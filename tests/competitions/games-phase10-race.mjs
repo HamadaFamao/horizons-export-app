@@ -1828,7 +1828,7 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
     };
 
     try {
-      // 1. Default /games renders side-by-side Spin & Race cards with mode buttons inside each card
+      // 1. Default /games renders side-by-side bespoke Spin & Race cover cards with ZERO exposed mode buttons
       await act(async () => {
         root.render(
           React.createElement(
@@ -1847,19 +1847,21 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
       const gamesGrid = host.querySelector('[data-testid="arcade-games-grid"]');
       const spinCard = host.querySelector('[data-testid="arcade-game-card-spin"]');
       const raceCard = host.querySelector('[data-testid="arcade-game-card-race"]');
-      assert.ok(gamesGrid && spinCard && raceCard, 'Hub must render side-by-side Spin and Race cards');
+      assert.ok(gamesGrid && spinCard && raceCard, 'Hub must render side-by-side Spin and Race cover cards');
       assert.equal(host.querySelector('[data-testid="arcade-game-selector"]'), null, 'Top toggle bar must be removed');
-      assert.ok(spinCard.querySelector('[data-testid="arcade-mode-hub"]'), 'Spin card must contain arcade-mode-hub');
-      for (const tid of [
-        'arcade-mode-public',
-        'arcade-mode-friends',
-        'arcade-open-create-btn',
-        'arcade-open-quick-btn',
-        'arcade-open-leaderboard-btn',
-      ]) {
-        assert.ok(spinCard.querySelector(`[data-testid="${tid}"]`), `Spin card must contain ${tid}`);
-      }
-      assert.ok(raceCard.querySelector('[data-testid="arcade-race-mode-hub"]'), 'Race card must contain arcade-race-mode-hub');
+      assert.equal(spinCard.querySelector('[data-testid="arcade-mode-hub"]'), null, 'Outer Spin cover card must NOT expose mode buttons');
+      assert.equal(raceCard.querySelector('[data-testid="arcade-race-mode-hub"]'), null, 'Outer Race cover card must NOT expose mode buttons');
+      assert.ok(host.querySelector('[data-testid="arcade-live-rooms-strip"]'), 'Live voice rooms strip must appear on hub');
+
+      // Clicking Race cover card enters themed Snakes & Ladders hub with its 5 mode buttons
+      await act(async () => { raceCard.click(); });
+      await act(async () => { await new Promise((r) => setTimeout(r, 25)); });
+      const raceThemedStage = host.querySelector('[data-testid="arcade-game-themed-stage"]');
+      assert.ok(raceThemedStage && raceThemedStage.getAttribute('data-game') === 'race', 'Race themed stage must render inside Race card');
+      assert.ok(host.querySelector('[data-testid="arcade-theme-bg-race"]'), 'Race identity backdrop must render inside Race game');
+      assert.ok(host.querySelector('[data-testid="arcade-back-to-games"]'), 'Back to All Games button must render inside Race hub');
+      const raceModeHub = host.querySelector('[data-testid="arcade-race-mode-hub"]');
+      assert.ok(raceModeHub, 'arcade-race-mode-hub must render inside Race themed stage');
       for (const tid of [
         'arcade-race-mode-public',
         'arcade-race-mode-friends',
@@ -1867,11 +1869,10 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
         'arcade-race-open-quick-btn',
         'arcade-race-open-leaderboard-btn',
       ]) {
-        assert.ok(raceCard.querySelector(`[data-testid="${tid}"]`), `Race card must contain ${tid}`);
+        assert.ok(raceModeHub.querySelector(`[data-testid="${tid}"]`), `Race themed stage must contain ${tid}`);
       }
-      assert.ok(host.querySelector('[data-testid="arcade-live-rooms-strip"]'), 'Live voice rooms strip must appear on hub');
 
-      // 2. ?game=race highlights Race card on Hub, then Create (all 6 stakes, 2/4/6/8 players, 2v2 toggle) + Quick Match
+      // 2. ?game=race opens themed Race hub directly, then Create (all 6 stakes, 2/4/6/8 players, 2v2 toggle) + Quick Match
       await act(async () => {
         root.render(
           React.createElement(
@@ -1886,11 +1887,10 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
         );
       });
       await act(async () => { await new Promise((r) => setTimeout(r, 35)); });
+      const raceStageFromUrl = host.querySelector('[data-testid="arcade-game-themed-stage"]');
+      assert.ok(raceStageFromUrl && raceStageFromUrl.getAttribute('data-game') === 'race', '?game=race must open themed Race hub directly');
       assert.ok(host.querySelector('[data-testid="arcade-race-mode-hub"]'), '?game=race must render Race mode hub');
-      assert.ok(
-        host.querySelector('[data-testid="arcade-game-card-race"]')?.className.includes('border-emerald-400'),
-        '?game=race must highlight the Snakes & Ladders card'
-      );
+      assert.ok(host.querySelector('[data-testid="arcade-theme-bg-race"]'), '?game=race must show emerald Snakes & Ladders themed background');
 
       await act(async () => { host.querySelector('[data-testid="arcade-race-open-create-btn"]').click(); });
       const createView = host.querySelector('[data-testid="arcade-race-create-view"]');
@@ -2053,6 +2053,21 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
         stageHeader && stageHeader.querySelector('[data-testid="arcade-race-resign-btn"]'),
         'Resign Game button must live inside the active stage header'
       );
+      assert.ok(
+        stageHeader && stageHeader.querySelector('[data-testid="arcade-race-back-to-modes"]'),
+        'Back to modes button must live inside stage header so no double header wastes vertical space'
+      );
+      const pageRoot = host.querySelector('[data-testid="arcade-page-root"]');
+      assert.ok(
+        pageRoot && pageRoot.className.includes('h-[100dvh]') && pageRoot.className.includes('overflow-hidden'),
+        'Active Race match must lock viewport to 100dvh with overflow-hidden (no vertical page scroll on mobile)'
+      );
+      const oppsBar = host.querySelector('[data-testid="arcade-race-opponents-bar"]');
+      const boardFrame = host.querySelector('[data-testid="arcade-race-board-frame"]');
+      const playerDock = host.querySelector('[data-testid="arcade-race-player-dock"]');
+      assert.ok(oppsBar && boardFrame && playerDock, 'Active playing cockpit must render opponents bar, board frame, and thumb-friendly player dice dock');
+      assert.ok(playerDock.querySelector('[data-testid="arcade-race-roll-btn"]'), 'Active player roll die button must live in the bottom dock');
+      assert.ok(readRepoFile('src/components/PwaInstallButton.jsx').includes("location.pathname.startsWith('/games')"), 'PWA install floating button must hide on /games');
       assert.equal(host.querySelector('[data-testid="arcade-games-grid"]'), null, 'Other game cards must stay hidden during round');
       assert.equal(host.querySelector('[data-testid="arcade-game-card-spin"]'), null);
       assert.equal(host.querySelector('[data-testid="arcade-live-rooms-strip"]'), null, 'Live voice rooms strip must stay hidden during active round');

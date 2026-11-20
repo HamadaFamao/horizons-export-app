@@ -1306,8 +1306,25 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       assert.ok(header && header.textContent.includes('Famo Games Arcade'));
       assert.ok(header.querySelector('[data-testid="arcade-header-leaderboard-btn"]'));
 
+      // Level-1 General Hub shows bespoke Game Cover Cards with ZERO exposed mode buttons
+      const spinCard = host.querySelector('[data-testid="arcade-game-card-spin"]');
+      const raceCard = host.querySelector('[data-testid="arcade-game-card-race"]');
+      assert.ok(spinCard && raceCard, 'General /games hub must render Spin and Race cover cards');
+      assert.equal(host.querySelector('[data-testid="arcade-mode-hub"]'), null, 'Mode buttons must NOT appear on outer hub cards');
+      assert.equal(host.querySelector('[data-testid="arcade-leaderboard"]'), null, 'Leaderboard must NOT render on hub');
+      assert.equal(host.querySelector('[data-testid="arcade-honor-podium"]'), null, 'Honor podium must NOT render on hub');
+
+      // Enter Spin themed game hub -> reveals 5 mode buttons + identity background & back-to-games
+      await act(async () => {
+        spinCard.click();
+      });
+      const spinThemedStage = host.querySelector('[data-testid="arcade-game-themed-stage"]');
+      assert.ok(spinThemedStage && spinThemedStage.getAttribute('data-game') === 'spin', 'Spin themed stage must render after opening Spin card');
+      assert.ok(host.querySelector('[data-testid="arcade-theme-bg-spin"]'), 'Spin identity backdrop must render inside game');
+      assert.ok(host.querySelector('[data-testid="arcade-back-to-games"]'), 'Back to All Games button must render inside game hub');
+
       const modeHub = host.querySelector('[data-testid="arcade-mode-hub"]');
-      assert.ok(modeHub, 'arcade-mode-hub must render on default /games');
+      assert.ok(modeHub, 'arcade-mode-hub must render inside Spin game hub');
       const modeIds = [
         'arcade-mode-public',
         'arcade-mode-friends',
@@ -1318,8 +1335,6 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       for (const tid of modeIds) {
         assert.ok(modeHub.querySelector(`[data-testid="${tid}"]`), `Hub must contain ${tid}`);
       }
-      assert.equal(host.querySelector('[data-testid="arcade-leaderboard"]'), null, 'Leaderboard must NOT render on hub');
-      assert.equal(host.querySelector('[data-testid="arcade-honor-podium"]'), null, 'Honor podium must NOT render on hub');
 
       // 2. Public mode hides hub, shows back bar, keeps leaderboard hidden
       await act(async () => {
@@ -1427,6 +1442,17 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       assert.ok(host.querySelector('[data-testid="arcade-back-to-modes"]'));
       assert.ok(host.querySelector('[data-testid="arcade-quick-join-btn"]'));
       assert.equal(host.querySelector('[data-testid="arcade-leaderboard"]'), null);
+
+      // 8. Clicking arcade-back-to-modes returns to Spin game hub, and arcade-back-to-games returns to general hub
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-back-to-modes"]').click();
+      });
+      assert.ok(host.querySelector('[data-testid="arcade-mode-hub"]'), 'Back to modes returns to Spin game hub');
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-back-to-games"]').click();
+      });
+      assert.ok(host.querySelector('[data-testid="arcade-games-grid"]'), 'Back to games returns to general cover cards hub');
+      assert.equal(host.querySelector('[data-testid="arcade-mode-hub"]'), null);
     } finally {
       globalThis.__PHASE10_TEST_AUTH__ = prevTestAuth;
       await act(async () => {
@@ -1919,6 +1945,9 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       });
 
       await act(async () => {
+        host.querySelector('[data-testid="arcade-game-card-spin"]').click();
+      });
+      await act(async () => {
         host.querySelector('[data-testid="arcade-open-quick-btn"]').click();
       });
       await act(async () => {
@@ -2088,8 +2117,13 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
         await new Promise((r) => setTimeout(r, 35));
       });
 
+      assert.ok(host.querySelector('[data-testid="arcade-game-card-spin"]'));
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-game-card-spin"]').click();
+      });
+
       const hubOpenStrip = host.querySelector('[data-testid="arcade-hub-public-rounds"]');
-      assert.ok(hubOpenStrip, 'Hub must render arcade-hub-public-rounds when open public rounds exist');
+      assert.ok(hubOpenStrip, 'Spin game hub must render arcade-hub-public-rounds when open public rounds exist');
       assert.ok(hubOpenStrip.textContent.includes('Nora'));
       const publicTile = host.querySelector('[data-testid="arcade-mode-public"]');
       assert.ok(publicTile.textContent.includes('2'), 'Public tile badge must show open waiting rounds count');

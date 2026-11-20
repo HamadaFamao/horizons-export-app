@@ -213,6 +213,8 @@ export default function ArcadeRaceView({
   initialQuickMin = 100,
   initialQuickMax = 500,
   onOpenLeaderboard,
+  onBackToGames,
+  lockedViewport = false,
   onNotify,
   onClearUrlParams,
   onSyncUrlSession,
@@ -505,7 +507,7 @@ export default function ArcadeRaceView({
   }, [activeSessionStatus, refreshLobby]);
 
   const activeSession = useMemo(() => {
-    if (activeView === 'hub') {
+    if (activeView === 'hub' || activeView === 'game-hub') {
       return focusedKnownSession || joinedSession || null;
     }
     const targetMode = activeView === 'friends' ? 'friends' : activeView === 'public' ? 'public' : modeTab;
@@ -1420,7 +1422,7 @@ export default function ArcadeRaceView({
       </div>
     ) : null;
 
-  const renderPlayerCard = (p) => {
+  const getPlayerUiState = (p) => {
     const uid = String(p.user_id);
     const isMe = uid === String(user?.id);
     const isResigned = Boolean(p.left_at);
@@ -1430,27 +1432,162 @@ export default function ArcadeRaceView({
       !isResigned;
     const displayRoll = isCurrentTurn && diceRollingPreview ? diceRollingPreview : p.last_roll;
     const progressPct = Math.min(100, Math.max(0, Number(p.position || 0)));
-    const ringRadius = 17;
-    const ringCircumference = 2 * Math.PI * ringRadius;
-    const ringProgress = Math.max(0, Math.min(1, turnRemainingSec / TURN_DURATION_SEC));
-    const ringDashOffset = ringCircumference * (1 - ringProgress);
-    const dots = DICE_DOT_POSITIONS[Math.min(Math.max(Number(displayRoll) || 1, 1), 6)] || DICE_DOT_POSITIONS[1];
     const canRoll = Boolean(
       isCurrentTurn && isMe && isJoinedActive && !isResigned && !rolling && !anyoneMoving
     );
-    const showDiceControl = Boolean(
-      (activeSession?.status === 'playing' && (displayRoll || isCurrentTurn)) || displayRoll
+    return { uid, isMe, isResigned, isCurrentTurn, displayRoll, progressPct, canRoll };
+  };
+
+  const renderTurnRingSvg = (ringSize = 40, ringRadius = 17) => {
+    const ringCircumference = 2 * Math.PI * ringRadius;
+    const ringProgress = Math.max(0, Math.min(1, turnRemainingSec / TURN_DURATION_SEC));
+    const ringDashOffset = ringCircumference * (1 - ringProgress);
+    const cx = ringSize / 2;
+    return (
+      <svg
+        data-testid="race-turn-timer-ring"
+        viewBox={`0 0 ${ringSize} ${ringSize}`}
+        className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
+      >
+        <circle
+          cx={cx}
+          cy={cx}
+          r={ringRadius}
+          fill="none"
+          stroke="rgba(255,255,255,0.18)"
+          strokeWidth="3"
+        />
+        <circle
+          cx={cx}
+          cy={cx}
+          r={ringRadius}
+          fill="none"
+          stroke={turnRemainingSec <= 4 ? '#f43f5e' : '#10b981'}
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeDasharray={ringCircumference}
+          strokeDashoffset={ringDashOffset}
+        />
+      </svg>
     );
+  };
+
+  const renderDiceDots = (displayRoll, color, dotClassName = 'w-2 h-2') => {
+    if (!displayRoll) {
+      return <span className="text-xl leading-none select-none" aria-hidden="true">🎲</span>;
+    }
+    const dots =
+      DICE_DOT_POSITIONS[Math.min(Math.max(Number(displayRoll) || 1, 1), 6)] || DICE_DOT_POSITIONS[1];
+    return dots.map(([dx, dy], idx) => (
+      <span
+        key={idx}
+        className={`absolute ${dotClassName} rounded-full`}
+        style={{
+          left: `${dx}%`,
+          top: `${dy}%`,
+          transform: 'translate(-50%,-50%)',
+          backgroundColor: color || '#0f172a',
+        }}
+      />
+    ));
+  };
+
+  const renderOpponentTile = (p, isDense = false) => {
+    const { uid, isMe, isResigned, isCurrentTurn, displayRoll, progressPct } = getPlayerUiState(p);
+    return (
+      <div
+        key={p.id || uid}
+        data-testid="arcade-race-opponent-card"
+        className={`relative overflow-hidden rounded-xl border ${
+          isDense ? 'px-1 py-0.5 gap-1' : 'px-1.5 py-1 gap-1.5'
+        } flex items-center min-w-0 transition-colors ${
+          isResigned
+            ? 'bg-rose-950/40 border-rose-500/45 opacity-60'
+            : isCurrentTurn
+              ? 'bg-emerald-500/20 border-emerald-400/80 shadow-[0_0_12px_rgba(16,185,129,0.28)]'
+              : 'bg-white/5 border-white/10'
+        }`}
+      >
+        <div
+          className="absolute inset-y-0 start-0 opacity-20 pointer-events-none"
+          style={{ width: `${progressPct}%`, backgroundColor: p.color || '#10b981' }}
+        />
+
+        <div className={`relative ${isDense ? 'w-6 h-6' : 'w-8 h-8'} flex items-center justify-center shrink-0 z-10`}>
+          {isCurrentTurn ? renderTurnRingSvg(isDense ? 24 : 32, isDense ? 10 : 13) : null}
+          <img
+            src={p.avatar_url || FALLBACK_AVATAR}
+            alt={p.name || 'Player'}
+            className={`${isDense ? 'w-5 h-5' : 'w-6 h-6'} rounded-full object-cover border border-white/30`}
+          />
+          {isCurrentTurn ? (
+            <span
+              className={`absolute -bottom-1 -end-1 min-w-[14px] h-[13px] rounded-full px-0.5 text-[7px] font-black flex items-center justify-center border border-slate-950 ${
+                turnRemainingSec <= 4 ? 'bg-rose-500 text-white' : 'bg-emerald-400 text-slate-950'
+              }`}
+              dir="ltr"
+            >
+              {turnRemainingSec}s
+            </span>
+          ) : (
+            <span
+              className={`absolute bottom-0 end-0 ${isDense ? 'w-1.5 h-1.5' : 'w-2 h-2'} rounded-full border border-slate-950`}
+              style={{ backgroundColor: p.color || '#10b981' }}
+            />
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1 z-10">
+          <div className="flex items-center gap-0.5 min-w-0">
+            <span className={`${isDense ? 'text-[10px]' : 'text-[10px] sm:text-[11px]'} font-bold text-white truncate`}>
+              {p.name || t('s2.raceGame.fallbackUser')}
+            </span>
+            {isMe && !isResigned ? (
+              <span className="text-[8px] text-amber-300 font-bold shrink-0">
+                {t('s2.raceGame.youParen')}
+              </span>
+            ) : null}
+            {p.team_key && !isResigned ? (
+              <span
+                className={`text-[8px] font-black px-1 rounded-full shrink-0 ${
+                  p.team_key === 'A' ? 'bg-cyan-500/25 text-cyan-200' : 'bg-violet-500/25 text-violet-200'
+                }`}
+              >
+                {p.team_key}
+              </span>
+            ) : null}
+          </div>
+          <div className="flex items-center justify-between gap-1 text-[9px] font-bold text-white/70" dir="ltr">
+            <span>{isResigned ? t('s2.raceGame.resignedBadge') : `${Number(p.position || 0)}/100`}</span>
+            {displayRoll ? <span className="text-amber-300">🎲{displayRoll}</span> : null}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderDockPlayer = (p) => {
+    const { uid, isMe, isResigned, isCurrentTurn, displayRoll, progressPct, canRoll } = getPlayerUiState(p);
+    const showDiceControl = Boolean(
+      (activeSession?.status === 'playing' && (displayRoll || isCurrentTurn || (isMe && isJoinedActive))) ||
+        displayRoll
+    );
+    const activeTurnPlayerName =
+      activePlayers.find((pl) => String(pl.user_id) === String(activeSession?.current_turn_user_id))?.name ||
+      t('s2.raceGame.fallbackPlayer');
 
     return (
       <div
         key={p.id || uid}
-        className={`relative overflow-hidden rounded-xl border px-2.5 py-2 flex items-center gap-2 transition-colors ${
+        data-testid="arcade-race-player-dock"
+        className={`relative overflow-hidden rounded-2xl border px-3 py-2 flex items-center justify-between gap-2.5 transition-colors ${
           isResigned
-            ? 'bg-rose-950/40 border-rose-500/45 opacity-60'
-            : isCurrentTurn
-              ? 'bg-emerald-500/15 border-emerald-400/70'
-              : 'bg-white/5 border-white/10'
+            ? 'bg-rose-950/45 border-rose-500/45 opacity-75'
+            : canRoll
+              ? 'bg-emerald-500/20 border-emerald-400/75 shadow-[0_0_24px_rgba(16,185,129,0.22)]'
+              : isCurrentTurn
+                ? 'bg-emerald-500/15 border-emerald-400/60'
+                : 'bg-white/5 border-white/15'
         }`}
       >
         <div
@@ -1458,42 +1595,16 @@ export default function ArcadeRaceView({
           style={{ width: `${progressPct}%`, backgroundColor: p.color || '#10b981' }}
         />
 
-        <div className="relative w-10 h-10 flex items-center justify-center shrink-0">
-          {isCurrentTurn ? (
-            <svg
-              data-testid="race-turn-timer-ring"
-              viewBox="0 0 40 40"
-              className="absolute inset-0 w-10 h-10 -rotate-90 pointer-events-none"
-            >
-              <circle
-                cx="20"
-                cy="20"
-                r={ringRadius}
-                fill="none"
-                stroke="rgba(255,255,255,0.18)"
-                strokeWidth="3"
-              />
-              <circle
-                cx="20"
-                cy="20"
-                r={ringRadius}
-                fill="none"
-                stroke={turnRemainingSec <= 4 ? '#f43f5e' : '#10b981'}
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeDasharray={ringCircumference}
-                strokeDashoffset={ringDashOffset}
-              />
-            </svg>
-          ) : null}
+        <div className="relative w-11 h-11 flex items-center justify-center shrink-0 z-10">
+          {isCurrentTurn ? renderTurnRingSvg(44, 19) : null}
           <img
             src={p.avatar_url || FALLBACK_AVATAR}
             alt={p.name || 'Player'}
-            className="w-7 h-7 rounded-full object-cover border border-white/30"
+            className="w-8 h-8 rounded-full object-cover border border-white/30"
           />
           {isCurrentTurn ? (
             <span
-              className={`absolute -bottom-1 -end-1 min-w-[18px] h-[16px] rounded-full px-1 text-[9px] font-black flex items-center justify-center border border-slate-950 ${
+              className={`absolute -bottom-1 -end-1 min-w-[20px] h-[16px] rounded-full px-1 text-[9px] font-black flex items-center justify-center border border-slate-950 ${
                 turnRemainingSec <= 4 ? 'bg-rose-500 text-white' : 'bg-emerald-400 text-slate-950'
               }`}
               dir="ltr"
@@ -1509,17 +1620,17 @@ export default function ArcadeRaceView({
         </div>
 
         <div className="min-w-0 flex-1 z-10">
-          <div className="flex items-center gap-1 min-w-0">
-            <span className="text-xs font-bold text-white truncate">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="text-xs sm:text-sm font-black text-white truncate">
               {p.name || t('s2.raceGame.fallbackUser')}
             </span>
             {isMe && !isResigned ? (
-              <span className="text-[9px] text-amber-300 font-bold shrink-0">
+              <span className="text-[10px] text-amber-300 font-black shrink-0">
                 {t('s2.raceGame.youParen')}
               </span>
             ) : null}
             {isResigned ? (
-              <span className="text-[9px] text-rose-300 font-black shrink-0">
+              <span className="text-[10px] text-rose-300 font-black shrink-0">
                 {t('s2.raceGame.resignedBadge')}
               </span>
             ) : null}
@@ -1533,8 +1644,22 @@ export default function ArcadeRaceView({
               </span>
             ) : null}
           </div>
-          <div className="text-[10px] font-bold text-white/65" dir="ltr">
-            {Number(p.position || 0)}/100
+
+          <div className="flex items-center gap-2 mt-0.5 min-w-0">
+            <span className="text-[11px] font-black text-emerald-300 shrink-0" dir="ltr">
+              {Number(p.position || 0)}/100
+            </span>
+            {activeSession?.status === 'playing' ? (
+              <span
+                className={`text-[11px] font-bold truncate ${
+                  isMyTurn ? 'text-emerald-200' : 'text-white/65'
+                }`}
+              >
+                {isMyTurn
+                  ? t('s2.raceGame.yourTurnRoll')
+                  : t('s2.raceGame.waitingForPlayer', { name: activeTurnPlayerName })}
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -1546,34 +1671,19 @@ export default function ArcadeRaceView({
             onClick={canRoll ? () => void executeRollDice(false) : undefined}
             aria-label={canRoll ? t('s2.raceGame.yourTurnRoll') : `Dice ${displayRoll || ''}`}
             title={canRoll ? t('s2.raceGame.yourTurnRoll') : undefined}
-            className={`relative shrink-0 w-11 h-11 rounded-xl flex items-center justify-center border-b-4 border-e-2 z-10 transition ${
+            className={`relative shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center border-b-4 border-e-2 z-10 transition ${
               canRoll
-                ? 'cursor-pointer ring-2 ring-emerald-400 hover:scale-105 active:scale-90'
-                : 'cursor-default opacity-80'
+                ? 'cursor-pointer ring-2 ring-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.5)] hover:scale-105 active:scale-95'
+                : 'cursor-default opacity-70'
             } ${isCurrentTurn && rolling ? 'animate-spin' : ''}`}
             style={{
               background: 'linear-gradient(135deg, #ffffff, #e2e8f0)',
               borderColor: p.color || '#0f172a',
             }}
           >
-            {displayRoll ? (
-              dots.map(([dx, dy], idx) => (
-                <span
-                  key={idx}
-                  className="absolute w-1.5 h-1.5 rounded-full"
-                  style={{
-                    left: `${dx}%`,
-                    top: `${dy}%`,
-                    transform: 'translate(-50%,-50%)',
-                    backgroundColor: p.color || '#0f172a',
-                  }}
-                />
-              ))
-            ) : (
-              <span className="text-lg leading-none" aria-hidden="true">🎲</span>
-            )}
+            {renderDiceDots(displayRoll, p.color, 'w-2 h-2')}
             {canRoll ? (
-              <span className="absolute -top-1 -end-1 w-3 h-3 rounded-full bg-emerald-400 border border-slate-900" />
+              <span className="absolute -top-1 -end-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-slate-900 animate-pulse" />
             ) : null}
           </button>
         ) : null}
@@ -1581,371 +1691,469 @@ export default function ArcadeRaceView({
     );
   };
 
-  const renderActiveStage = () => (
-    <div
-      data-testid="arcade-race-stage"
-      className="rounded-3xl bg-slate-900/90 border border-emerald-400/30 p-3 sm:p-4 flex flex-col gap-3 shadow-2xl"
-    >
-      {activeSession ? (
-        <>
-          <div
-            data-testid="arcade-race-stage-header"
-            className="flex items-center justify-between gap-2"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <RaceGameIcon size={32} live={activeSession.status === 'playing'} />
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-sm font-black text-white truncate">
-                    {activeSession.mode === 'friends'
-                      ? t('phase10.arcade.friendsMode', { defaultValue: 'وضع الأصدقاء' })
-                      : t('phase10.arcade.publicMode', { defaultValue: 'الوضع العام' })}
-                  </span>
-                  {activeSession.team_mode ? (
-                    <span className="rounded-full bg-cyan-500/20 border border-cyan-400/35 px-1.5 py-0.5 text-[10px] font-black text-cyan-200 shrink-0">
-                      {t('phase10.arcade.raceTeamModeBadge', { defaultValue: '٢ ضد ٢' })}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="text-[11px] text-amber-300 font-bold" dir="ltr">
-                  🪙 {Number(activeSession.entry_cost || 0).toLocaleString()} • {activePlayers.length}/
-                  {activeSession.max_players} • 🏆 {activeNetPrize.toLocaleString()}
-                </div>
-              </div>
-            </div>
+  const renderActiveStage = () => {
+    const isPlaying = activeSession?.status === 'playing';
+    const dockFocusPlayer = isPlaying
+      ? myPlayer ||
+        activePlayers.find((p) => String(p.user_id) === String(activeSession?.current_turn_user_id)) ||
+        activePlayers[0] ||
+        null
+      : null;
+    const topBarPlayers = dockFocusPlayer
+      ? activePlayers.filter((p) => String(p.user_id) !== String(dockFocusPlayer.user_id))
+      : activePlayers;
+    const opponentsGridClass =
+      topBarPlayers.length <= 1
+        ? 'grid grid-cols-1 gap-1.5'
+        : topBarPlayers.length === 2
+          ? 'grid grid-cols-2 gap-1.5'
+          : topBarPlayers.length === 3
+            ? 'grid grid-cols-3 gap-1.5'
+            : 'grid grid-cols-4 gap-1';
+    const showStageBackButton = Boolean(activeView !== 'hub' && activeView !== 'game-hub');
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              {activeSession.status === 'playing' && isJoinedActive && !myPlayer?.left_at ? (
-                <button
-                  type="button"
-                  data-testid="arcade-race-resign-btn"
-                  disabled={busyAction}
-                  onClick={() => void handleResignSession()}
-                  className="py-1.5 px-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 font-bold text-[11px] transition inline-flex items-center gap-1 disabled:opacity-50"
-                >
-                  <Flag className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t('s2.raceGame.resignGame')}</span>
-                </button>
-              ) : null}
-
-              {!isJoinedActive && activeSession.status !== 'finished' ? (
-                <button
-                  type="button"
-                  data-testid="arcade-race-dismiss-stage-btn"
-                  onClick={() => handleDismissStage(activeSession.id)}
-                  aria-label={t('phase10.arcade.closeResultBtn', { defaultValue: 'إغلاق النتيجة' })}
-                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-rose-500/30 border border-white/15 flex items-center justify-center text-white/80 hover:text-white transition shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              ) : null}
-            </div>
-          </div>
-
-          {countdownSec !== null && activeSession.status === 'waiting' ? (
+    return (
+      <div
+        data-testid="arcade-race-stage"
+        className={
+          lockedViewport
+            ? 'flex-1 min-h-0 rounded-2xl sm:rounded-3xl bg-slate-900/90 border border-emerald-400/30 p-2 sm:p-3 flex flex-col gap-1.5 shadow-2xl overflow-hidden'
+            : 'rounded-3xl bg-slate-900/90 border border-emerald-400/30 p-3 sm:p-4 flex flex-col gap-3 shadow-2xl'
+        }
+      >
+        {activeSession ? (
+          <>
+            {/* Zone 1: Compact Stage Header */}
             <div
-              data-testid="arcade-race-prestart-countdown"
-              role="status"
-              className="rounded-2xl bg-emerald-500/20 border border-emerald-400/45 px-3 py-2 flex items-center justify-center gap-2 text-xs font-black text-emerald-200"
+              data-testid="arcade-race-stage-header"
+              className="shrink-0 flex items-center justify-between gap-2"
             >
-              <Clock className="w-4 h-4 shrink-0 text-emerald-300" />
-              <span>
-                {t('phase10.arcade.preSpinCountdown', {
-                  sec: Math.max(1, countdownSec),
-                  defaultValue: `اكتمل العدد! تبدأ الجولة خلال ${Math.max(1, countdownSec)} ث...`,
-                })}
-              </span>
-            </div>
-          ) : null}
-
-          {activeSession.mode === 'friends' && activeSession.invite_code ? (
-            <div className="rounded-2xl bg-purple-500/15 border border-purple-400/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs">
-                <span className="text-white/70">
-                  {t('phase10.arcade.inviteCodeLabel', { defaultValue: 'كود الدعوة:' })}{' '}
-                </span>
-                <span className="font-mono font-black text-purple-200 tracking-widest" dir="ltr">
-                  {activeSession.invite_code}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleCopyInviteLink}
-                  className="inline-flex items-center gap-1 rounded-xl bg-white/10 hover:bg-white/20 px-2.5 py-1 text-[11px] font-bold"
-                >
-                  {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>
-                    {copiedCode
-                      ? t('s2.roomCore.copied', { defaultValue: 'تم النسخ' })
-                      : t('phase10.arcade.copyLink', { defaultValue: 'نسخ الرابط' })}
-                  </span>
-                </button>
-                {activeSession.status === 'waiting' && (isCreatorActive || isJoinedActive) ? (
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                {showStageBackButton ? (
                   <button
                     type="button"
-                    onClick={() => setInviteModalOpen(true)}
-                    className="inline-flex items-center gap-1 rounded-xl bg-purple-500 hover:bg-purple-400 px-2.5 py-1 text-[11px] font-black text-white"
+                    data-testid="arcade-race-back-to-modes"
+                    onClick={() => setActiveView?.('game-hub')}
+                    className="inline-flex items-center gap-1 rounded-xl bg-white/10 hover:bg-white/15 px-2 py-1 text-[11px] font-black text-white transition shrink-0"
                   >
-                    <UserPlus className="w-3.5 h-3.5" />
-                    <span>{t('phase10.arcade.inviteFriendsBtn', { defaultValue: 'دعوة أصدقاء' })}</span>
+                    {isRtl ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />}
+                    <span className="hidden xs:inline sm:inline">
+                      {t('phase10.arcade.backToModes', { defaultValue: 'كل الأوضاع' })}
+                    </span>
                   </button>
                 ) : null}
-              </div>
-            </div>
-          ) : null}
 
-          {activeSession.status === 'playing' ? (
-            <div
-              className={`rounded-xl px-3 py-1.5 text-center text-xs font-black border ${
-                isMyTurn
-                  ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
-                  : 'bg-white/5 border-white/10 text-white/75'
-              }`}
-            >
-              {isMyTurn
-                ? t('s2.raceGame.yourTurnRoll')
-                : t('s2.raceGame.waitingForPlayer', {
-                    name:
-                      activePlayers.find(
-                        (p) => String(p.user_id) === String(activeSession.current_turn_user_id)
-                      )?.name || t('s2.raceGame.fallbackPlayer'),
-                  })}
-            </div>
-          ) : null}
-
-          {/* Pure SVG Board */}
-          <div className="relative rounded-2xl bg-slate-950 p-1.5 sm:p-2 border border-white/10 flex justify-center">
-            <div className="relative w-full max-w-[520px] aspect-square">
-              <RaceBoardSvg
-                players={activePlayers}
-                animatingPositions={animatingPositions}
-                animatingCoords={animatingCoords}
-                currentTurnUserId={activeSession.current_turn_user_id}
-                isPlaying={activeSession.status === 'playing'}
-                animatingPlayerId={animatingPlayerId}
-                turnRemainingSec={activeSession.status === 'playing' ? turnRemainingSec : null}
-                turnDurationSec={TURN_DURATION_SEC}
-              />
-
-              {specialEvent ? (
-                <div className="pointer-events-none absolute bottom-2 inset-x-3 z-20 flex justify-center">
-                  <div
-                    className={`rounded-xl px-3 py-1.5 font-black text-xs border shadow-lg ${
-                      specialEvent.includes('ladder')
-                        ? 'bg-emerald-600/95 text-white border-emerald-300'
-                        : specialEvent.includes('snake')
-                          ? 'bg-rose-600/95 text-white border-rose-300'
-                          : specialEvent.includes('overshoot')
-                            ? 'bg-slate-800/95 text-white border-slate-400'
-                            : 'bg-indigo-600/95 text-white border-indigo-300'
-                    }`}
-                  >
-                    {specialEvent.includes('ladder') &&
-                      t('phase10.race.climbingLadder', { defaultValue: t('s2.raceGame.eventLadder') })}
-                    {specialEvent.includes('snake') &&
-                      t('phase10.race.slidingSnake', { defaultValue: t('s2.raceGame.eventSnake') })}
-                    {specialEvent.includes('overshoot') && t('s2.raceGame.eventOvershoot')}
-                    {specialEvent.includes('bump') &&
-                      !specialEvent.includes('ladder') &&
-                      !specialEvent.includes('snake') &&
-                      !specialEvent.includes('overshoot') &&
-                      t('s2.raceGame.eventBump')}
+                <RaceGameIcon size={26} live={isPlaying} />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1 min-w-0">
+                    <span className="text-xs sm:text-sm font-black text-white truncate">
+                      {activeSession.mode === 'friends'
+                        ? t('phase10.arcade.friendsMode', { defaultValue: 'وضع الأصدقاء' })
+                        : t('phase10.arcade.publicMode', { defaultValue: 'الوضع العام' })}
+                    </span>
+                    {activeSession.team_mode ? (
+                      <span className="rounded-full bg-cyan-500/20 border border-cyan-400/35 px-1.5 py-0.5 text-[9px] font-black text-cyan-200 shrink-0">
+                        {t('phase10.arcade.raceTeamModeBadge', { defaultValue: '٢ ضد ٢' })}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="text-[10px] sm:text-[11px] text-amber-300 font-bold truncate" dir="ltr">
+                    🪙 {Number(activeSession.entry_cost || 0).toLocaleString()} • {activePlayers.length}/
+                    {activeSession.max_players} • 🏆 {activeNetPrize.toLocaleString()}
                   </div>
                 </div>
-              ) : null}
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {isPlaying && isJoinedActive && !myPlayer?.left_at ? (
+                  <button
+                    type="button"
+                    data-testid="arcade-race-resign-btn"
+                    disabled={busyAction}
+                    onClick={() => void handleResignSession()}
+                    className="py-1 px-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 font-bold text-[11px] transition inline-flex items-center gap-1 disabled:opacity-50"
+                  >
+                    <Flag className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t('s2.raceGame.resignGame')}</span>
+                  </button>
+                ) : null}
+
+                {!isJoinedActive && activeSession.status !== 'finished' ? (
+                  <button
+                    type="button"
+                    data-testid="arcade-race-dismiss-stage-btn"
+                    onClick={() => handleDismissStage(activeSession.id)}
+                    aria-label={t('phase10.arcade.closeResultBtn', { defaultValue: 'إغلاق النتيجة' })}
+                    className="w-7 h-7 rounded-full bg-white/10 hover:bg-rose-500/30 border border-white/15 flex items-center justify-center text-white/80 hover:text-white transition shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                ) : null}
+              </div>
             </div>
-          </div>
 
-          {/* Player Roster & 15s Turn Rings (Tap dice inside active card to roll) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">{activePlayers.map(renderPlayerCard)}</div>
+            {/* Zone 2: Horizontal Opponents Strip (single compact row up to 4p) */}
+            {topBarPlayers.length > 0 ? (
+              <div data-testid="arcade-race-opponents-bar" className={`shrink-0 ${opponentsGridClass}`}>
+                {topBarPlayers.map((pl) => renderOpponentTile(pl, topBarPlayers.length >= 4))}
+              </div>
+            ) : null}
 
-          {/* Waiting Controls */}
-          {activeSession.status === 'waiting' ? (
-            <div className="space-y-2 pt-1">
-              <div className="flex flex-wrap gap-2">
-                {!isJoinedActive && activePlayers.length < activeSession.max_players ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleJoinSession(activeSession.id)}
-                    disabled={busyAction}
-                    className="flex-1 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition disabled:opacity-50"
+            {/* Zone 3: Responsive Fluid Square SVG Board */}
+            <div
+              data-testid="arcade-race-board-frame"
+              className={
+                lockedViewport
+                  ? 'flex-1 min-h-0 rounded-2xl bg-slate-950/95 p-1 sm:p-1.5 border border-emerald-400/20 flex items-center justify-center overflow-hidden'
+                  : 'relative rounded-2xl bg-slate-950 p-1.5 sm:p-2 border border-white/10 flex justify-center'
+              }
+            >
+              {lockedViewport ? (
+                <div
+                  className="w-full h-full flex items-center justify-center min-h-0 min-w-0"
+                  style={{ containerType: 'size' }}
+                >
+                  <div
+                    className="relative shrink-0"
+                    style={{
+                      width: 'min(100cqw, 100cqh)',
+                      height: 'min(100cqw, 100cqh)',
+                    }}
                   >
-                    {t('s2.raceGame.joinWithCost', {
-                      amount: Number(activeSession.entry_cost || 0).toLocaleString(),
-                    })}
-                  </button>
-                ) : null}
+                    <RaceBoardSvg
+                      players={activePlayers}
+                      animatingPositions={animatingPositions}
+                      animatingCoords={animatingCoords}
+                      currentTurnUserId={activeSession.current_turn_user_id}
+                      isPlaying={isPlaying}
+                      animatingPlayerId={animatingPlayerId}
+                      turnRemainingSec={isPlaying ? turnRemainingSec : null}
+                      turnDurationSec={TURN_DURATION_SEC}
+                    />
 
-                {isJoinedActive ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleLeaveSession()}
-                    disabled={busyAction}
-                    className="flex-1 py-2.5 rounded-2xl border border-white/20 text-white/80 font-bold text-xs hover:bg-white/10"
-                  >
-                    {t('s2.raceGame.leaveAndRefund')}
-                  </button>
-                ) : null}
+                    {specialEvent ? (
+                      <div className="pointer-events-none absolute bottom-2 inset-x-3 z-20 flex justify-center">
+                        <div
+                          className={`rounded-xl px-3 py-1 font-black text-xs border shadow-lg ${
+                            specialEvent.includes('ladder')
+                              ? 'bg-emerald-600/95 text-white border-emerald-300'
+                              : specialEvent.includes('snake')
+                                ? 'bg-rose-600/95 text-white border-rose-300'
+                                : specialEvent.includes('overshoot')
+                                  ? 'bg-slate-800/95 text-white border-slate-400'
+                                  : 'bg-indigo-600/95 text-white border-indigo-300'
+                          }`}
+                        >
+                          {specialEvent.includes('ladder') &&
+                            t('phase10.race.climbingLadder', { defaultValue: t('s2.raceGame.eventLadder') })}
+                          {specialEvent.includes('snake') &&
+                            t('phase10.race.slidingSnake', { defaultValue: t('s2.raceGame.eventSnake') })}
+                          {specialEvent.includes('overshoot') && t('s2.raceGame.eventOvershoot')}
+                          {specialEvent.includes('bump') &&
+                            !specialEvent.includes('ladder') &&
+                            !specialEvent.includes('snake') &&
+                            !specialEvent.includes('overshoot') &&
+                            t('s2.raceGame.eventBump')}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              ) : (
+                <div className="relative w-full max-w-[520px] aspect-square">
+                  <RaceBoardSvg
+                    players={activePlayers}
+                    animatingPositions={animatingPositions}
+                    animatingCoords={animatingCoords}
+                    currentTurnUserId={activeSession.current_turn_user_id}
+                    isPlaying={isPlaying}
+                    animatingPlayerId={animatingPlayerId}
+                    turnRemainingSec={isPlaying ? turnRemainingSec : null}
+                    turnDurationSec={TURN_DURATION_SEC}
+                  />
 
-                {activeSession.mode === 'friends' && isCreatorActive && activePlayers.length >= 2 ? (
-                  <button
-                    type="button"
-                    data-testid="arcade-race-start-btn"
-                    onClick={() => void handleManualStart()}
-                    disabled={busyAction}
-                    className="flex-1 py-2.5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs"
+                  {specialEvent ? (
+                    <div className="pointer-events-none absolute bottom-2 inset-x-3 z-20 flex justify-center">
+                      <div
+                        className={`rounded-xl px-3 py-1.5 font-black text-xs border shadow-lg ${
+                          specialEvent.includes('ladder')
+                            ? 'bg-emerald-600/95 text-white border-emerald-300'
+                            : specialEvent.includes('snake')
+                              ? 'bg-rose-600/95 text-white border-rose-300'
+                              : specialEvent.includes('overshoot')
+                                ? 'bg-slate-800/95 text-white border-slate-400'
+                                : 'bg-indigo-600/95 text-white border-indigo-300'
+                        }`}
+                      >
+                        {specialEvent.includes('ladder') &&
+                          t('phase10.race.climbingLadder', { defaultValue: t('s2.raceGame.eventLadder') })}
+                        {specialEvent.includes('snake') &&
+                          t('phase10.race.slidingSnake', { defaultValue: t('s2.raceGame.eventSnake') })}
+                        {specialEvent.includes('overshoot') && t('s2.raceGame.eventOvershoot')}
+                        {specialEvent.includes('bump') &&
+                          !specialEvent.includes('ladder') &&
+                          !specialEvent.includes('snake') &&
+                          !specialEvent.includes('overshoot') &&
+                          t('s2.raceGame.eventBump')}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              )}
+            </div>
+
+            {/* Zone 4: Thumb-Friendly Bottom Player & Dice Dock / Waiting / Finished Controls */}
+            {isPlaying && dockFocusPlayer ? (
+              <div className="shrink-0">{renderDockPlayer(dockFocusPlayer)}</div>
+            ) : null}
+
+            {activeSession.status === 'waiting' ? (
+              <div
+                className={
+                  lockedViewport
+                    ? 'shrink-0 space-y-1.5 max-h-[38dvh] overflow-y-auto'
+                    : 'shrink-0 space-y-2 pt-1'
+                }
+              >
+                {countdownSec !== null ? (
+                  <div
+                    data-testid="arcade-race-prestart-countdown"
+                    role="status"
+                    className="rounded-xl bg-emerald-500/20 border border-emerald-400/45 px-2.5 py-1.5 flex items-center justify-center gap-1.5 text-[11px] font-black text-emerald-200"
                   >
-                    {t('phase10.arcade.raceStartBtn', { defaultValue: t('s2.raceGame.startRace') })}
-                  </button>
-                ) : activeSession.mode === 'public' ? (
-                  <div className="flex-1 flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 px-3 py-2 text-[11px] font-bold text-emerald-200">
-                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    <Clock className="w-3.5 h-3.5 shrink-0 text-emerald-300" />
                     <span>
-                      {t('phase10.arcade.autoStartWhenFull', {
-                        max: activeSession.max_players,
-                        defaultValue: `تبدأ الجولة تلقائياً فور اكتمال (${activeSession.max_players}) لاعبين`,
+                      {t('phase10.arcade.preSpinCountdown', {
+                        sec: Math.max(1, countdownSec),
+                        defaultValue: `اكتمل العدد! تبدأ الجولة خلال ${Math.max(1, countdownSec)} ث...`,
                       })}
                     </span>
                   </div>
                 ) : null}
-              </div>
 
-              {isCreatorActive ? (
-                !confirmCancel ? (
+                {activeSession.mode === 'friends' && activeSession.invite_code ? (
+                  <div className="rounded-xl bg-purple-500/15 border border-purple-400/30 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-[11px]">
+                      <span className="text-white/70">
+                        {t('phase10.arcade.inviteCodeLabel', { defaultValue: 'كود الدعوة:' })}{' '}
+                      </span>
+                      <span className="font-mono font-black text-purple-200 tracking-widest" dir="ltr">
+                        {activeSession.invite_code}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleCopyInviteLink}
+                        className="inline-flex items-center gap-1 rounded-lg bg-white/10 hover:bg-white/20 px-2 py-1 text-[10px] font-bold"
+                      >
+                        {copiedCode ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        <span>
+                          {copiedCode
+                            ? t('s2.roomCore.copied', { defaultValue: 'تم النسخ' })
+                            : t('phase10.arcade.copyLink', { defaultValue: 'نسخ الرابط' })}
+                        </span>
+                      </button>
+                      {isCreatorActive || isJoinedActive ? (
+                        <button
+                          type="button"
+                          onClick={() => setInviteModalOpen(true)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-purple-500 hover:bg-purple-400 px-2 py-1 text-[10px] font-black text-white"
+                        >
+                          <UserPlus className="w-3 h-3" />
+                          <span>{t('phase10.arcade.inviteFriendsBtn', { defaultValue: 'دعوة أصدقاء' })}</span>
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className="flex flex-wrap gap-1.5">
+                  {!isJoinedActive && activePlayers.length < activeSession.max_players ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleJoinSession(activeSession.id)}
+                      disabled={busyAction}
+                      className="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition disabled:opacity-50"
+                    >
+                      {t('s2.raceGame.joinWithCost', {
+                        amount: Number(activeSession.entry_cost || 0).toLocaleString(),
+                      })}
+                    </button>
+                  ) : null}
+
+                  {isJoinedActive ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleLeaveSession()}
+                      disabled={busyAction}
+                      className="flex-1 py-2 rounded-xl border border-white/20 text-white/80 font-bold text-xs hover:bg-white/10"
+                    >
+                      {t('s2.raceGame.leaveAndRefund')}
+                    </button>
+                  ) : null}
+
+                  {activeSession.mode === 'friends' && isCreatorActive && activePlayers.length >= 2 ? (
+                    <button
+                      type="button"
+                      data-testid="arcade-race-start-btn"
+                      onClick={() => void handleManualStart()}
+                      disabled={busyAction}
+                      className="flex-1 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs"
+                    >
+                      {t('phase10.arcade.raceStartBtn', { defaultValue: t('s2.raceGame.startRace') })}
+                    </button>
+                  ) : activeSession.mode === 'public' ? (
+                    <div className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1.5 text-[10px] font-bold text-emerald-200">
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {t('phase10.arcade.autoStartWhenFull', {
+                          max: activeSession.max_players,
+                          defaultValue: `تبدأ الجولة تلقائياً فور اكتمال (${activeSession.max_players}) لاعبين`,
+                        })}
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+
+                {isCreatorActive ? (
+                  !confirmCancel ? (
+                    <button
+                      type="button"
+                      data-testid="arcade-race-cancel-btn"
+                      onClick={() => setConfirmCancel(true)}
+                      className="w-full py-1 rounded-xl text-[11px] font-bold text-rose-300 hover:bg-rose-500/15 inline-flex items-center justify-center gap-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{t('s2.raceGame.cancelGame')}</span>
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2 rounded-xl bg-rose-500/15 border border-rose-400/30 p-1">
+                      <button
+                        type="button"
+                        data-testid="arcade-race-confirm-cancel-btn"
+                        onClick={() => void handleCancelSession()}
+                        disabled={busyAction}
+                        className="flex-1 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-black"
+                      >
+                        {t('s2.liveRoom.confirm', { defaultValue: 'تأكيد' })}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmCancel(false)}
+                        className="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-bold"
+                      >
+                        {t('common.cancel', { defaultValue: 'إلغاء' })}
+                      </button>
+                    </div>
+                  )
+                ) : null}
+              </div>
+            ) : null}
+
+            {activeSession.status === 'finished' ? (
+              <div
+                data-testid="arcade-race-result-box"
+                className="shrink-0 space-y-2 pt-1.5 border-t border-white/10"
+              >
+                {activeWinner ? (
+                  <div className="rounded-2xl bg-amber-500/20 border border-amber-400/50 p-2.5 flex items-center gap-2.5">
+                    <img
+                      src={activeWinner.avatar_url || FALLBACK_AVATAR}
+                      alt={activeWinner.name}
+                      className="w-10 h-10 rounded-full border-2 border-amber-300 object-cover shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[10px] font-bold text-amber-300">🏆 {t('s2.raceGame.winnerTitle')}</div>
+                      <div className="text-xs sm:text-sm font-black text-white truncate">{activeWinner.name}</div>
+                    </div>
+                    <div className="text-sm sm:text-base font-black text-amber-200 shrink-0" dir="ltr">
+                      +{Number(activeSession.winner_coins || 0).toLocaleString()} 🪙
+                    </div>
+                  </div>
+                ) : null}
+
+                {activeSession.rematch_session?.status === 'waiting' ? (
+                  <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 text-center">
+                    {t('phase10.race.rematchReadyBanner', {
+                      count: Number(activeSession.rematch_session.player_count || 0),
+                      max: Number(activeSession.rematch_session.max_players || activeSession.max_players),
+                      defaultValue: `طلب إعادة نفس الجولة متاح (${Number(activeSession.rematch_session.player_count || 0)}/${Number(activeSession.rematch_session.max_players || activeSession.max_players)})`,
+                    })}
+                  </div>
+                ) : null}
+
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    data-testid="arcade-race-cancel-btn"
-                    onClick={() => setConfirmCancel(true)}
-                    className="w-full py-1.5 rounded-xl text-[11px] font-bold text-rose-300 hover:bg-rose-500/15 inline-flex items-center justify-center gap-1"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>{t('s2.raceGame.cancelGame')}</span>
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-2 rounded-xl bg-rose-500/15 border border-rose-400/30 p-1.5">
-                    <button
-                      type="button"
-                      data-testid="arcade-race-confirm-cancel-btn"
-                      onClick={() => void handleCancelSession()}
-                      disabled={busyAction}
-                      className="flex-1 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-black"
-                    >
-                      {t('s2.liveRoom.confirm', { defaultValue: 'تأكيد' })}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmCancel(false)}
-                      className="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-bold"
-                    >
-                      {t('common.cancel', { defaultValue: 'إلغاء' })}
-                    </button>
-                  </div>
-                )
-              ) : null}
-            </div>
-          ) : null}
-
-          {/* Result Box */}
-          {activeSession.status === 'finished' ? (
-            <div data-testid="arcade-race-result-box" className="space-y-2.5 pt-2 border-t border-white/10">
-              {activeWinner ? (
-                <div className="rounded-2xl bg-amber-500/20 border border-amber-400/50 p-3 flex items-center gap-3">
-                  <img
-                    src={activeWinner.avatar_url || FALLBACK_AVATAR}
-                    alt={activeWinner.name}
-                    className="w-11 h-11 rounded-full border-2 border-amber-300 object-cover"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-bold text-amber-300">🏆 {t('s2.raceGame.winnerTitle')}</div>
-                    <div className="text-sm font-black text-white truncate">{activeWinner.name}</div>
-                  </div>
-                  <div className="text-base font-black text-amber-200 shrink-0" dir="ltr">
-                    +{Number(activeSession.winner_coins || 0).toLocaleString()} 🪙
-                  </div>
-                </div>
-              ) : null}
-
-              {activeSession.rematch_session?.status === 'waiting' ? (
-                <div className="rounded-2xl bg-emerald-500/15 border border-emerald-400/35 px-3 py-2 text-[11px] font-bold text-emerald-200 text-center">
-                  {t('phase10.race.rematchReadyBanner', {
-                    count: Number(activeSession.rematch_session.player_count || 0),
-                    max: Number(activeSession.rematch_session.max_players || activeSession.max_players),
-                    defaultValue: `طلب إعادة نفس الجولة متاح (${Number(activeSession.rematch_session.player_count || 0)}/${Number(activeSession.rematch_session.max_players || activeSession.max_players)})`,
-                  })}
-                </div>
-              ) : null}
-
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  data-testid="arcade-race-rematch-btn"
-                  disabled={busyAction}
-                  onClick={() => {
-                    const rm = activeSession.rematch_session;
-                    const alreadyInRematch =
-                      rm?.status === 'waiting' &&
-                      user?.id &&
-                      Array.isArray(rm.player_ids) &&
-                      rm.player_ids.some((pid) => String(pid) === String(user.id));
-                    if (alreadyInRematch) {
-                      focusSession(rm.id);
-                      if (rm.mode) {
-                        setModeTab?.(rm.mode);
-                        setActiveView?.(rm.mode);
+                    data-testid="arcade-race-rematch-btn"
+                    disabled={busyAction}
+                    onClick={() => {
+                      const rm = activeSession.rematch_session;
+                      const alreadyInRematch =
+                        rm?.status === 'waiting' &&
+                        user?.id &&
+                        Array.isArray(rm.player_ids) &&
+                        rm.player_ids.some((pid) => String(pid) === String(user.id));
+                      if (alreadyInRematch) {
+                        focusSession(rm.id);
+                        if (rm.mode) {
+                          setModeTab?.(rm.mode);
+                          setActiveView?.(rm.mode);
+                        }
+                      } else {
+                        void handleRematchSameGroup(activeSession.id);
                       }
-                    } else {
-                      void handleRematchSameGroup(activeSession.id);
-                    }
-                  }}
-                  className="flex-1 min-w-[140px] py-2.5 px-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition active:scale-95 disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
-                >
-                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    {activeSession.rematch_session?.status === 'waiting'
-                      ? t('phase10.race.acceptRematch', {
-                          count: Number(activeSession.rematch_session.player_count || 0),
-                          max: Number(activeSession.rematch_session.max_players || activeSession.max_players),
-                          defaultValue: `قبول إعادة الجولة (${Number(activeSession.rematch_session.player_count || 0)}/${Number(activeSession.rematch_session.max_players || activeSession.max_players)})`,
-                        })
-                      : t('phase10.race.rematchSameGroup', {
-                          defaultValue: 'إعادة مع نفس المجموعة',
-                        })}
-                  </span>
-                </button>
+                    }}
+                    className="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition active:scale-95 disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {activeSession.rematch_session?.status === 'waiting'
+                        ? t('phase10.race.acceptRematch', {
+                            count: Number(activeSession.rematch_session.player_count || 0),
+                            max: Number(activeSession.rematch_session.max_players || activeSession.max_players),
+                            defaultValue: `قبول إعادة الجولة (${Number(activeSession.rematch_session.player_count || 0)}/${Number(activeSession.rematch_session.max_players || activeSession.max_players)})`,
+                          })
+                        : t('phase10.race.rematchSameGroup', {
+                            defaultValue: 'إعادة مع نفس المجموعة',
+                          })}
+                    </span>
+                  </button>
 
-                <button
-                  type="button"
-                  data-testid="arcade-race-close-stage-btn"
-                  onClick={() => handleDismissStage(activeSession.id)}
-                  className="py-2.5 px-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-xs transition active:scale-95"
-                >
-                  {t('phase10.arcade.closeResultBtn', { defaultValue: 'إغلاق النتيجة' })}
-                </button>
+                  <button
+                    type="button"
+                    data-testid="arcade-race-close-stage-btn"
+                    onClick={() => handleDismissStage(activeSession.id)}
+                    className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-xs transition active:scale-95"
+                  >
+                    {t('phase10.arcade.closeResultBtn', { defaultValue: 'إغلاق النتيجة' })}
+                  </button>
+                </div>
               </div>
+            ) : null}
+          </>
+        ) : (
+          <div className="py-6 text-center flex flex-col items-center gap-3">
+            <div className="w-40">
+              <RaceBoardSvg players={EMPTY_ARRAY} compact />
             </div>
-          ) : null}
-        </>
-      ) : (
-        <div className="py-6 text-center flex flex-col items-center gap-3">
-          <div className="w-40">
-            <RaceBoardSvg players={EMPTY_ARRAY} compact />
+            <div className="text-sm font-black text-white">
+              {t('phase10.arcade.noFocusedRound', { defaultValue: 'اختر جولة مفتوحة أو افتح جولة جديدة الآن!' })}
+            </div>
+            <button
+              type="button"
+              onClick={() => openCreateView(activeView === 'friends' ? 'friends' : 'public')}
+              className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 text-xs font-black transition active:scale-95"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{t('phase10.arcade.tabCreate', { defaultValue: 'جولة جديدة' })}</span>
+            </button>
           </div>
-          <div className="text-sm font-black text-white">
-            {t('phase10.arcade.noFocusedRound', { defaultValue: 'اختر جولة مفتوحة أو افتح جولة جديدة الآن!' })}
-          </div>
-          <button
-            type="button"
-            onClick={() => openCreateView(activeView === 'friends' ? 'friends' : 'public')}
-            className="inline-flex items-center gap-1.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 text-xs font-black transition active:scale-95"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('phase10.arcade.tabCreate', { defaultValue: 'جولة جديدة' })}</span>
-          </button>
-        </div>
-      )}
-    </div>
-  );
+        )}
+      </div>
+    );
+  };
 
   const renderRoundCardsList = (modeForCreate) => (
     <div className="space-y-3">
@@ -2091,11 +2299,11 @@ export default function ArcadeRaceView({
   );
 
   return (
-    <div dir={isRtl ? 'rtl' : 'ltr'} className="space-y-4">
+    <div dir={isRtl ? 'rtl' : 'ltr'} className={lockedViewport ? 'flex-1 min-h-0 flex flex-col overflow-hidden' : 'space-y-4'}>
       {!onNotify && localError ? (
         <div
           role="alert"
-          className="rounded-2xl bg-rose-500/20 border border-rose-400/40 px-3.5 py-2 text-xs sm:text-sm font-semibold text-rose-100 flex items-center justify-between gap-2"
+          className="rounded-2xl bg-rose-500/20 border border-rose-400/40 px-3.5 py-2 text-xs sm:text-sm font-semibold text-rose-100 flex items-center justify-between gap-2 shrink-0"
         >
           <span>{localError}</span>
           <button type="button" onClick={() => setLocalError('')} className="p-1 hover:bg-white/10 rounded-full">
@@ -2107,7 +2315,7 @@ export default function ArcadeRaceView({
       {!onNotify && localNotice ? (
         <div
           role="status"
-          className="rounded-2xl bg-emerald-500/20 border border-emerald-400/40 px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-100 flex items-center justify-between gap-2"
+          className="rounded-2xl bg-emerald-500/20 border border-emerald-400/40 px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-100 flex items-center justify-between gap-2 shrink-0"
         >
           <span>{localNotice}</span>
           <button type="button" onClick={() => setLocalNotice('')} className="p-1 hover:bg-white/10 rounded-full">
@@ -2116,16 +2324,45 @@ export default function ArcadeRaceView({
         </div>
       ) : null}
 
-      {activeView === 'hub' ? (
+      {activeView === 'hub' || activeView === 'game-hub' ? (
         <div className="space-y-4">
-          <section className="space-y-2">
-            <div className="text-[11px] font-bold text-white/60 px-0.5">
-              {t('phase10.arcade.raceSubtitle', {
-                defaultValue: 'اختر وضع السباق للبدء في السلم والثعبان فوراً',
-              })}
+          <section
+            data-testid="arcade-game-themed-stage"
+            data-game="race"
+            className="rounded-3xl bg-gradient-to-b from-emerald-950/85 via-slate-900/90 to-slate-950/95 border border-emerald-400/35 p-3.5 sm:p-5 space-y-4 shadow-2xl"
+          >
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                {onBackToGames ? (
+                  <button
+                    type="button"
+                    data-testid="arcade-back-to-games"
+                    onClick={onBackToGames}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-1.5 text-xs font-black text-white transition shrink-0"
+                  >
+                    {isRtl ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />}
+                    <span>{t('s2.gamesLobby.title', { defaultValue: 'الألعاب' })}</span>
+                  </button>
+                ) : (
+                  <span />
+                )}
+
+                <div className="flex items-center gap-2 min-w-0">
+                  <RaceGameIcon size={32} live />
+                  <div className="text-sm sm:text-base font-black text-white truncate">
+                    {t('phase10.arcade.raceGameTitle', { defaultValue: 'السلم والثعبان' })}
+                  </div>
+                </div>
+              </div>
+              <p className="text-[11px] font-semibold text-emerald-200/80 leading-relaxed">
+                {t('phase10.arcade.raceSubtitle', {
+                  defaultValue: 'اختر وضع السباق للبدء في السلم والثعبان فوراً',
+                })}
+              </p>
             </div>
-            <div data-testid="arcade-race-mode-hub" className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
-              {hubCards.map((card) => {
+
+            <div data-testid="arcade-race-mode-hub" className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {hubCards.map((card, idx) => {
                 const Icon = card.icon;
                 return (
                   <button
@@ -2133,7 +2370,9 @@ export default function ArcadeRaceView({
                     type="button"
                     data-testid={card.testId}
                     onClick={card.onClick}
-                    className={`relative rounded-2xl border px-1 py-2.5 sm:px-3 sm:py-3.5 flex flex-col items-center justify-center gap-1.5 text-center transition active:scale-95 min-w-0 ${card.accent}`}
+                    className={`relative rounded-2xl border px-2 py-3 sm:px-3 sm:py-3.5 flex flex-col items-center justify-center gap-1.5 text-center transition active:scale-95 min-w-0 ${
+                      idx === hubCards.length - 1 ? 'col-span-2 sm:col-span-1' : ''
+                    } ${card.accent}`}
                   >
                     {card.badgeCount > 0 ? (
                       <span
@@ -2143,10 +2382,10 @@ export default function ArcadeRaceView({
                         {card.badgeCount}
                       </span>
                     ) : null}
-                    <span className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg}`}>
+                    <span className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg}`}>
                       <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                     </span>
-                    <span className="text-[10px] sm:text-xs font-black text-white leading-tight line-clamp-2 max-w-full">
+                    <span className="text-xs font-black text-white leading-tight line-clamp-2 max-w-full">
                       {card.label}
                     </span>
                   </button>
@@ -2237,35 +2476,45 @@ export default function ArcadeRaceView({
           ) : null}
         </div>
       ) : (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/5 border border-white/10 px-2.5 py-1.5">
-            <button
-              type="button"
-              data-testid="arcade-race-back-to-modes"
-              onClick={() => setActiveView?.('hub')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 px-2.5 py-1.5 text-xs font-black text-white transition shrink-0"
-            >
-              {isRtl ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />}
-              <span>{t('phase10.arcade.backToModes', { defaultValue: 'كل الأوضاع' })}</span>
-            </button>
+        <div className={lockedViewport ? 'flex-1 min-h-0 flex flex-col overflow-hidden' : 'space-y-4'}>
+          {!(activeSession && (activeView === 'public' || activeView === 'friends')) ? (
+            <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/5 border border-white/10 px-2.5 py-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="arcade-race-back-to-modes"
+                onClick={() => setActiveView?.('game-hub')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 px-2.5 py-1.5 text-xs font-black text-white transition shrink-0"
+              >
+                {isRtl ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />}
+                <span>{t('phase10.arcade.backToModes', { defaultValue: 'كل الأوضاع' })}</span>
+              </button>
 
-            <div className="text-xs sm:text-sm font-black text-emerald-200 truncate">{activeViewTitle}</div>
+              <div className="text-xs sm:text-sm font-black text-emerald-200 truncate">{activeViewTitle}</div>
 
-            <button
-              type="button"
-              onClick={() => (onOpenLeaderboard ? onOpenLeaderboard() : setActiveView?.('leaderboard'))}
-              aria-label={t('phase10.arcade.tabLeaderboard', { defaultValue: 'المتصدرون' })}
-              className="w-8 h-8 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0 transition"
-            >
-              <Trophy className="w-4 h-4" />
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => (onOpenLeaderboard ? onOpenLeaderboard() : setActiveView?.('leaderboard'))}
+                aria-label={t('phase10.arcade.tabLeaderboard', { defaultValue: 'المتصدرون' })}
+                className="w-8 h-8 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0 transition"
+              >
+                <Trophy className="w-4 h-4" />
+              </button>
+            </div>
+          ) : null}
 
           {activeView === 'public' ? (
-            <div className="space-y-4">
+            <div className={activeSession && lockedViewport ? 'flex-1 min-h-0 flex flex-col overflow-hidden' : 'space-y-4'}>
               {!activeSession ? renderIncomingInvitesBanner() : null}
               {activeSession ? (
-                <div className="max-w-2xl mx-auto w-full">{renderActiveStage()}</div>
+                <div
+                  className={
+                    lockedViewport
+                      ? 'max-w-2xl mx-auto w-full flex-1 min-h-0 flex flex-col overflow-hidden'
+                      : 'max-w-2xl mx-auto w-full'
+                  }
+                >
+                  {renderActiveStage()}
+                </div>
               ) : (
                 renderRoundCardsList('public')
               )}
@@ -2273,7 +2522,7 @@ export default function ArcadeRaceView({
           ) : null}
 
           {activeView === 'friends' ? (
-            <div className="space-y-4">
+            <div className={activeSession && lockedViewport ? 'flex-1 min-h-0 flex flex-col overflow-hidden' : 'space-y-4'}>
               {!activeSession ? (
                 <>
                   <form
@@ -2315,7 +2564,15 @@ export default function ArcadeRaceView({
                   {renderRoundCardsList('friends')}
                 </>
               ) : (
-                <div className="max-w-2xl mx-auto w-full">{renderActiveStage()}</div>
+                <div
+                  className={
+                    lockedViewport
+                      ? 'max-w-2xl mx-auto w-full flex-1 min-h-0 flex flex-col overflow-hidden'
+                      : 'max-w-2xl mx-auto w-full'
+                  }
+                >
+                  {renderActiveStage()}
+                </div>
               )}
             </div>
           ) : null}

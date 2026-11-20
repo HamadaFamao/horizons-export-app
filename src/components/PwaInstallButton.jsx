@@ -117,6 +117,7 @@ export default function PwaInstallButton() {
     isHidden ||
     location.pathname.startsWith('/live/') ||
     location.pathname.startsWith('/rooms/') ||
+    location.pathname.startsWith('/games') ||
     (location.pathname === '/live' && new URLSearchParams(location.search).has('create')) ||
     (location.pathname === '/profile' &&
       new URLSearchParams(location.search).get('space') === 'family-meeting')

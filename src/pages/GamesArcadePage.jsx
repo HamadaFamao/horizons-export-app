@@ -57,11 +57,12 @@ const FALLBACK_AVATAR =
     '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" rx="48" fill="#1e293b"/><circle cx="48" cy="38" r="16" fill="#475569"/><path d="M18 84c6-16 20-24 30-24s24 8 30 24" fill="#475569"/></svg>'
   );
 
-function resolveInitialView({ urlTab, urlInviteCode, urlMode, hasQuickParams, urlSessionId, urlRaceId }) {
+function resolveInitialView({ urlGame, urlTab, urlInviteCode, urlMode, hasQuickParams, urlSessionId, urlRaceId }) {
   if (urlTab === 'leaderboard') return 'leaderboard';
   if (urlInviteCode || urlMode === 'friends') return 'friends';
   if (hasQuickParams) return 'quick';
   if (urlMode === 'public' || urlSessionId || urlRaceId) return 'public';
+  if (urlGame === 'spin' || urlGame === 'race') return 'game-hub';
   return 'hub';
 }
 
@@ -85,7 +86,7 @@ export default function GamesArcadePage() {
     urlGame === 'race' || Boolean(urlRaceId) ? 'race' : 'spin'
   );
   const [activeView, setActiveView] = useState(() =>
-    resolveInitialView({ urlTab, urlInviteCode, urlMode, hasQuickParams, urlSessionId, urlRaceId })
+    resolveInitialView({ urlGame, urlTab, urlInviteCode, urlMode, hasQuickParams, urlSessionId, urlRaceId })
   );
   const [modeTab, setModeTab] = useState(
     urlInviteCode || urlMode === 'friends' ? 'friends' : 'public'
@@ -243,7 +244,7 @@ export default function GamesArcadePage() {
   }, []);
 
   useEffect(() => {
-    if (selectedGame !== 'race' || activeView === 'hub') {
+    if (selectedGame !== 'race' || activeView === 'hub' || activeView === 'game-hub') {
       setRaceHasActiveSession(false);
     }
   }, [selectedGame, activeView]);
@@ -255,7 +256,7 @@ export default function GamesArcadePage() {
   }, [refreshWallet, refreshLiveRooms, refreshRaceHubLobby]);
 
   useEffect(() => {
-    if (activeView === 'hub') {
+    if (activeView === 'hub' || activeView === 'game-hub') {
       void refreshRaceHubLobby();
     }
   }, [activeView, refreshRaceHubLobby]);
@@ -268,7 +269,7 @@ export default function GamesArcadePage() {
 
   // Sync selectedGame, activeView & query-derived state when URL params change
   const lastUrlViewSigRef = useRef(
-    `${urlTab || ''}|${urlInviteCode || ''}|${urlMode || ''}|${hasQuickParams ? '1' : '0'}|${urlSessionId || ''}|${urlRaceId || ''}`
+    `${urlGame || ''}|${urlTab || ''}|${urlInviteCode || ''}|${urlMode || ''}|${hasQuickParams ? '1' : '0'}|${urlSessionId || ''}|${urlRaceId || ''}`
   );
   useEffect(() => {
     if (urlGame === 'race' || Boolean(urlRaceId)) {
@@ -278,6 +279,7 @@ export default function GamesArcadePage() {
     }
 
     const nextView = resolveInitialView({
+      urlGame,
       urlTab,
       urlInviteCode,
       urlMode,
@@ -285,7 +287,7 @@ export default function GamesArcadePage() {
       urlSessionId,
       urlRaceId,
     });
-    const nextUrlViewSig = `${urlTab || ''}|${urlInviteCode || ''}|${urlMode || ''}|${hasQuickParams ? '1' : '0'}|${urlSessionId || ''}|${urlRaceId || ''}`;
+    const nextUrlViewSig = `${urlGame || ''}|${urlTab || ''}|${urlInviteCode || ''}|${urlMode || ''}|${hasQuickParams ? '1' : '0'}|${urlSessionId || ''}|${urlRaceId || ''}`;
     if (nextUrlViewSig !== lastUrlViewSigRef.current) {
       lastUrlViewSigRef.current = nextUrlViewSig;
       setActiveView(nextView);
@@ -405,7 +407,7 @@ export default function GamesArcadePage() {
   }, [selectedGame, activeSessionStatus, refreshLobby]);
 
   const activeSession = useMemo(() => {
-    if (activeView === 'hub') {
+    if (activeView === 'hub' || activeView === 'game-hub') {
       return focusedKnownSession || joinedSession || null;
     }
     const targetMode = activeView === 'friends' ? 'friends' : activeView === 'public' ? 'public' : modeTab;
@@ -935,13 +937,13 @@ export default function GamesArcadePage() {
         activeSession.status === 'spinning' ||
         activeSession.status === 'finished')
   );
-  const inActiveRound = Boolean(
-    spinInActiveRound ||
-      (selectedGame === 'race' &&
-        activeView !== 'hub' &&
-        activeView !== 'leaderboard' &&
-        raceHasActiveSession)
+  const isLockedRaceMatch = Boolean(
+    selectedGame === 'race' &&
+      (activeView === 'public' || activeView === 'friends') &&
+      raceHasActiveSession
   );
+  const activeGameTheme = activeView !== 'hub' && activeView !== 'leaderboard' ? selectedGame : null;
+  const inActiveRound = Boolean(spinInActiveRound || isLockedRaceMatch);
   const visibleRoundCards = activeView === 'friends' ? lobby.friends_sessions : lobby.public_sessions;
 
   const activeViewTitle = useMemo(() => {
@@ -958,6 +960,26 @@ export default function GamesArcadePage() {
     }
     return '';
   }, [activeView, createMode, t]);
+
+  const openGameHub = useCallback(
+    (targetGame) => {
+      setErrorMsg('');
+      setBannerNotice('');
+      if (targetGame !== 'spin') {
+        stopSpinSound();
+      }
+      setSelectedGame(targetGame);
+      setActiveView('game-hub');
+      if (searchParams.has('game') || searchParams.has('race') || searchParams.has('spin')) {
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.set('game', targetGame);
+        if (targetGame === 'race') nextParams.delete('spin');
+        else nextParams.delete('race');
+        setSearchParams(nextParams, { replace: true });
+      }
+    },
+    [searchParams, setSearchParams, stopSpinSound]
+  );
 
   const openCreateView = (mode) => {
     setCreateMode(mode);
@@ -1556,56 +1578,6 @@ export default function GamesArcadePage() {
     },
   ];
 
-  const raceHubCards = [
-    {
-      id: 'public',
-      testId: 'arcade-race-mode-public',
-      icon: Zap,
-      label: t('phase10.arcade.tabPublic', { defaultValue: 'الوضع العام' }),
-      badgeCount: raceOpenPublicRounds.length,
-      accent: 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/25',
-      iconBg: 'bg-emerald-500/25 text-emerald-300',
-      onClick: () => selectHubGameMode('race', 'public', 'public'),
-    },
-    {
-      id: 'friends',
-      testId: 'arcade-race-mode-friends',
-      icon: Users,
-      label: t('phase10.arcade.tabFriends', { defaultValue: 'الأصدقاء' }),
-      badgeCount: raceIncomingInvites.length,
-      accent: 'bg-purple-500/15 border-purple-400/35 text-purple-200 hover:bg-purple-500/25',
-      iconBg: 'bg-purple-500/25 text-purple-300',
-      onClick: () => selectHubGameMode('race', 'friends', 'friends'),
-    },
-    {
-      id: 'create',
-      testId: 'arcade-race-open-create-btn',
-      icon: Plus,
-      label: t('phase10.arcade.tabCreate', { defaultValue: 'جولة جديدة' }),
-      accent: 'bg-cyan-500/15 border-cyan-400/35 text-cyan-200 hover:bg-cyan-500/25',
-      iconBg: 'bg-cyan-500/25 text-cyan-300',
-      onClick: () => selectHubGameMode('race', 'create', 'public'),
-    },
-    {
-      id: 'quick',
-      testId: 'arcade-race-open-quick-btn',
-      icon: Shuffle,
-      label: t('phase10.arcade.tabQuick', { defaultValue: 'عشوائي سريع' }),
-      accent: 'bg-amber-500/15 border-amber-400/35 text-amber-200 hover:bg-amber-500/25',
-      iconBg: 'bg-amber-500/25 text-amber-300',
-      onClick: () => selectHubGameMode('race', 'quick'),
-    },
-    {
-      id: 'leaderboard',
-      testId: 'arcade-race-open-leaderboard-btn',
-      icon: Trophy,
-      label: t('phase10.arcade.tabLeaderboard', { defaultValue: 'المتصدرون' }),
-      accent: 'bg-rose-500/15 border-rose-400/35 text-rose-200 hover:bg-rose-500/25',
-      iconBg: 'bg-rose-500/25 text-rose-300',
-      onClick: () => selectHubGameMode('race', 'leaderboard'),
-    },
-  ];
-
   const handleJoinRaceFromHub = async (inv) => {
     if (!inv?.session_id || busyAction) return;
     setErrorMsg('');
@@ -1755,24 +1727,98 @@ export default function GamesArcadePage() {
     ) : null;
 
   return (
-    <div dir={isRtl ? 'rtl' : 'ltr'} className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white pb-20">
+    <div
+      data-testid="arcade-page-root"
+      dir={isRtl ? 'rtl' : 'ltr'}
+      className={
+        isLockedRaceMatch
+          ? 'h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none flex flex-col relative text-white bg-slate-950'
+          : 'min-h-screen relative text-white pb-20 bg-slate-950'
+      }
+    >
       <Helmet>
         <title>{t('phase10.arcade.pageTitle', { defaultValue: 'صالة ألعاب فامو — عجلة الحظ ولوحة الشرف' })}</title>
       </Helmet>
 
-      <div className="max-w-5xl mx-auto px-3 sm:px-6 pt-3 space-y-3.5">
-        {/* Visual Content Banner Managed from Admin Visual Content */}
-        <DisplayLocation locationKey="games.arcade.banner" />
+      {/* Themed Identity Backdrop per Active Game */}
+      {activeGameTheme === 'spin' ? (
+        <div
+          data-testid="arcade-theme-bg-spin"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.22),rgba(49,46,129,0.25)_45%,rgba(2,6,23,1)_85%)]"
+        >
+          <svg viewBox="0 0 400 400" className="absolute -top-24 inset-x-0 mx-auto w-[460px] h-[460px] opacity-15">
+            <circle cx="200" cy="200" r="185" fill="none" stroke="#fbbf24" strokeWidth="1.5" strokeDasharray="8 10" />
+            <circle cx="200" cy="200" r="135" fill="none" stroke="#f59e0b" strokeWidth="1" />
+            <circle cx="200" cy="200" r="85" fill="none" stroke="#a855f7" strokeWidth="1.5" strokeDasharray="4 8" />
+            {Array.from({ length: 12 }, (_, idx) => {
+              const rad = (idx * Math.PI) / 6;
+              return (
+                <line
+                  key={idx}
+                  x1="200"
+                  y1="200"
+                  x2={200 + Math.cos(rad) * 185}
+                  y2={200 + Math.sin(rad) * 185}
+                  stroke="#fcd34d"
+                  strokeWidth="0.9"
+                />
+              );
+            })}
+          </svg>
+        </div>
+      ) : activeGameTheme === 'race' ? (
+        <div
+          data-testid="arcade-theme-bg-race"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.22),rgba(17,94,89,0.22)_45%,rgba(2,6,23,1)_85%)]"
+        >
+          <svg viewBox="0 0 400 400" className="w-full h-full opacity-[0.09]" preserveAspectRatio="xMidYMid slice">
+            {Array.from({ length: 8 }, (_, r) =>
+              Array.from({ length: 8 }, (_, c) =>
+                (r + c) % 2 === 0 ? (
+                  <rect key={`${r}-${c}`} x={c * 50} y={r * 50} width="50" height="50" fill="#10b981" />
+                ) : null
+              )
+            )}
+            <g stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" opacity="0.75">
+              <line x1="70" y1="340" x2="170" y2="120" />
+              <line x1="92" y1="348" x2="192" y2="128" />
+              <line x1="250" y1="320" x2="320" y2="95" />
+              <line x1="272" y1="326" x2="342" y2="101" />
+            </g>
+          </svg>
+        </div>
+      ) : (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950"
+        />
+      )}
 
-        {/* Sleek Single-Row Compact Top Bar (~48px) */}
+      <div
+        className={
+          isLockedRaceMatch
+            ? 'relative z-10 max-w-4xl w-full mx-auto px-2 sm:px-4 pt-1.5 pb-1.5 flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden'
+            : 'relative z-10 max-w-5xl mx-auto px-3 sm:px-6 pt-3 space-y-3.5'
+        }
+      >
+        {/* Visual Content Banner Managed from Admin Visual Content */}
+        {!isLockedRaceMatch ? <DisplayLocation locationKey="games.arcade.banner" /> : null}
+
+        {/* Sleek Single-Row Compact Top Bar */}
         <header
-          className={`min-h-[48px] rounded-2xl bg-slate-900/90 border ${
-            selectedGame === 'race' && activeView !== 'hub' ? 'border-emerald-400/25' : 'border-amber-400/25'
-          } px-3 py-1.5 flex items-center justify-between gap-2 shadow-lg`}
+          className={`${
+            isLockedRaceMatch ? 'h-10 min-h-[40px] px-2.5 py-1 shrink-0' : 'min-h-[48px] px-3 py-1.5'
+          } rounded-2xl bg-slate-900/90 border ${
+            selectedGame === 'race' && activeView !== 'hub' && activeView !== 'leaderboard'
+              ? 'border-emerald-400/25'
+              : 'border-amber-400/25'
+          } flex items-center justify-between gap-2 shadow-lg`}
         >
           <div className="flex items-center gap-2 min-w-0">
             {activeView !== 'hub' && selectedGame === 'race' && activeView !== 'leaderboard' ? (
-              <RaceGameIcon size={28} live />
+              <RaceGameIcon size={isLockedRaceMatch ? 24 : 28} live />
             ) : activeView !== 'hub' && selectedGame === 'spin' && activeView !== 'leaderboard' ? (
               <SpinWheelIcon size={28} live />
             ) : (
@@ -1784,13 +1830,17 @@ export default function GamesArcadePage() {
             <h1 className="text-sm sm:text-base font-black tracking-tight text-white truncate">
               {activeView !== 'hub' && selectedGame === 'race' && activeView !== 'leaderboard'
                 ? t('phase10.arcade.raceGameTitle', { defaultValue: 'السلم والثعبان' })
-                : t('phase10.arcade.title', { defaultValue: 'صالة ألعاب فامو' })}
+                : activeView !== 'hub' && selectedGame === 'spin' && activeView !== 'leaderboard'
+                  ? t('phase10.arcade.spinGameTitle', { defaultValue: 'عجلة الحظ' })
+                  : t('phase10.arcade.title', { defaultValue: 'صالة ألعاب فامو' })}
             </h1>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             <div
-              className="h-8 rounded-xl bg-black/45 border border-amber-400/30 px-2.5 flex items-center gap-1 text-xs font-black text-amber-300"
+              className={`${
+                isLockedRaceMatch ? 'h-7 px-2 text-[11px]' : 'h-8 px-2.5 text-xs'
+              } rounded-xl bg-black/45 border border-amber-400/30 flex items-center gap-1 font-black text-amber-300`}
               dir="ltr"
             >
               <span aria-hidden="true">🪙</span>
@@ -1804,7 +1854,7 @@ export default function GamesArcadePage() {
               onClick={toggleSoundMuted}
               aria-label={soundMuted ? t('s2.spinGame.unmuteSound') : t('s2.spinGame.muteSound')}
               title={soundMuted ? t('s2.spinGame.unmuteSound') : t('s2.spinGame.muteSound')}
-              className={`w-8 h-8 rounded-xl border flex items-center justify-center transition ${
+              className={`${isLockedRaceMatch ? 'w-7 h-7' : 'w-8 h-8'} rounded-xl border flex items-center justify-center transition ${
                 soundMuted
                   ? 'bg-rose-500/20 border-rose-400/40 text-rose-200'
                   : 'bg-white/10 hover:bg-white/15 border-white/15 text-white/85'
@@ -1819,7 +1869,7 @@ export default function GamesArcadePage() {
               onClick={() => setActiveView('leaderboard')}
               aria-label={t('phase10.arcade.tabLeaderboard', { defaultValue: 'المتصدرون' })}
               title={t('phase10.arcade.tabLeaderboard', { defaultValue: 'المتصدرون' })}
-              className={`w-8 h-8 rounded-xl border flex items-center justify-center transition ${
+              className={`${isLockedRaceMatch ? 'w-7 h-7' : 'w-8 h-8'} rounded-xl border flex items-center justify-center transition ${
                 activeView === 'leaderboard'
                   ? 'bg-amber-500 border-amber-400 text-slate-950'
                   : 'bg-white/10 hover:bg-white/15 border-white/15 text-amber-300'
@@ -1834,14 +1884,14 @@ export default function GamesArcadePage() {
                 void refreshWallet();
                 void refreshLiveRooms();
                 void refreshRaceHubLobby();
-                if (selectedGame === 'race' && activeView !== 'hub') {
+                if (selectedGame === 'race' && activeView !== 'hub' && activeView !== 'leaderboard') {
                   setRaceRefreshSignal((n) => n + 1);
                 } else {
                   void refreshLobby();
                 }
               }}
               aria-label={t('s2.roomsLobby.refreshRoomsAria')}
-              className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 flex items-center justify-center transition"
+              className={`${isLockedRaceMatch ? 'w-7 h-7' : 'w-8 h-8'} rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 flex items-center justify-center transition`}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${selectedGame === 'spin' && loadingLobby ? 'animate-spin' : ''}`} />
             </button>
@@ -1851,16 +1901,18 @@ export default function GamesArcadePage() {
         {errorMsg ? (
           <div
             role="alert"
-            className="rounded-2xl bg-rose-500/20 border border-rose-400/40 px-3.5 py-2 text-xs sm:text-sm font-semibold text-rose-100 flex items-center justify-between gap-2"
+            className={`rounded-2xl bg-rose-500/20 border border-rose-400/40 font-semibold text-rose-100 flex items-center justify-between gap-2 ${
+              isLockedRaceMatch ? 'px-2.5 py-1 text-xs shrink-0' : 'px-3.5 py-2 text-xs sm:text-sm'
+            }`}
           >
-            <span>{errorMsg}</span>
-            <button type="button" onClick={() => setErrorMsg('')} className="p-1 hover:bg-white/10 rounded-full">
+            <span className="truncate">{errorMsg}</span>
+            <button type="button" onClick={() => setErrorMsg('')} className="p-0.5 hover:bg-white/10 rounded-full shrink-0">
               <X className="w-4 h-4" />
             </button>
           </div>
         ) : null}
 
-        {bannerNotice ? (
+        {bannerNotice && !isLockedRaceMatch ? (
           <div
             role="status"
             className="rounded-2xl bg-emerald-500/20 border border-emerald-400/40 px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-100 flex items-center justify-between gap-2"
@@ -1876,129 +1928,251 @@ export default function GamesArcadePage() {
           <div className="space-y-4">
             <section
               data-testid="arcade-games-grid"
-              className="grid grid-cols-2 gap-2.5 sm:gap-4"
+              className="grid grid-cols-2 gap-3 sm:gap-5"
             >
-              {/* Game Card 1: Spin Wheel */}
-              <div
+              {/* Bespoke Game Cover 1: Spin Wheel */}
+              <button
+                type="button"
                 data-testid="arcade-game-card-spin"
-                className={`rounded-3xl bg-slate-900/90 border p-3 sm:p-4 space-y-3 shadow-xl flex flex-col justify-between ${
-                  selectedGame === 'spin' ? 'border-amber-400/50' : 'border-white/15'
-                }`}
+                onClick={() => openGameHub('spin')}
+                className="group relative overflow-hidden rounded-3xl border border-amber-400/50 bg-gradient-to-b from-amber-500/25 via-indigo-950 to-slate-950 p-3.5 sm:p-5 min-h-[220px] sm:min-h-[270px] flex flex-col items-center justify-between text-center shadow-[0_14px_34px_rgba(245,158,11,0.18)] transition active:scale-[0.98] hover:border-amber-300/85"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <SpinWheelIcon size={38} live />
-                    <div className="min-w-0">
-                      <h2 className="text-xs sm:text-base font-black text-white truncate">
-                        {t('phase10.arcade.spinGameTitle', { defaultValue: 'عجلة الحظ' })}
-                      </h2>
-                      <div className="text-[10px] sm:text-xs font-bold text-amber-300/85 truncate" dir="ltr">
-                        {openPublicRounds.length > 0
-                          ? `• ${openPublicRounds.length} ${t('phase10.arcade.tabPublic', { defaultValue: 'الوضع العام' })}`
-                          : t('phase10.arcade.chooseModePrompt', { defaultValue: 'اختر طريقة اللعب' })}
-                      </div>
-                    </div>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 200 200"
+                  className="pointer-events-none absolute -top-10 inset-x-0 mx-auto w-52 h-52 opacity-15"
+                >
+                  <circle cx="100" cy="100" r="88" fill="none" stroke="#fbbf24" strokeWidth="1.5" strokeDasharray="6 6" />
+                  <circle cx="100" cy="100" r="58" fill="none" stroke="#fde68a" strokeWidth="1" />
+                  {Array.from({ length: 8 }, (_, idx) => {
+                    const rad = (idx * Math.PI) / 4;
+                    return (
+                      <line
+                        key={idx}
+                        x1="100"
+                        y1="100"
+                        x2={100 + Math.cos(rad) * 88}
+                        y2={100 + Math.sin(rad) * 88}
+                        stroke="#fbbf24"
+                        strokeWidth="0.9"
+                      />
+                    );
+                  })}
+                </svg>
+
+                <div className="relative z-10 w-full flex items-center justify-between gap-1 min-h-[22px]">
+                  {openPublicRounds.length > 0 ? (
+                    <span
+                      className="rounded-full bg-amber-400/20 border border-amber-300/45 px-2 py-0.5 text-[10px] font-black text-amber-200"
+                      dir="ltr"
+                    >
+                      ● {openPublicRounds.length}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  {lobby.my_invites?.length > 0 ? (
+                    <span
+                      className="rounded-full bg-purple-500/30 border border-purple-300/50 px-2 py-0.5 text-[10px] font-black text-purple-100"
+                      dir="ltr"
+                    >
+                      +{lobby.my_invites.length}
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="relative z-10 my-2 flex items-center justify-center">
+                  <div className="rounded-full bg-amber-400/15 border border-amber-300/35 p-2.5 shadow-[0_0_28px_rgba(245,158,11,0.3)] group-hover:scale-105 transition">
+                    <SpinWheelIcon size={80} live />
                   </div>
                 </div>
 
-                <div data-testid="arcade-mode-hub" className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-                  {hubCards.map((card, idx) => {
-                    const Icon = card.icon;
-                    return (
-                      <button
-                        key={card.id}
-                        type="button"
-                        data-testid={card.testId}
-                        onClick={card.onClick}
-                        className={`relative rounded-2xl border px-1.5 py-2 sm:px-2 sm:py-2.5 flex flex-col items-center justify-center gap-1 text-center transition active:scale-95 min-w-0 ${
-                          idx === 4 ? 'col-span-2 sm:col-span-1' : ''
-                        } ${card.accent}`}
-                      >
-                        {card.badgeCount > 0 ? (
-                          <span
-                            className="absolute top-1 end-1 min-w-[16px] h-4 rounded-full bg-amber-400 text-slate-950 px-1 text-[10px] font-black flex items-center justify-center"
-                            dir="ltr"
-                          >
-                            {card.badgeCount}
-                          </span>
-                        ) : null}
-                        <span className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg}`}>
-                          <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                        </span>
-                        <span className="text-[10px] sm:text-[11px] font-black text-white leading-tight line-clamp-2 max-w-full">
-                          {card.label}
-                        </span>
-                      </button>
-                    );
-                  })}
+                <div className="relative z-10 w-full space-y-2">
+                  <div>
+                    <h2 className="text-sm sm:text-lg font-black text-white truncate">
+                      {t('phase10.arcade.spinGameTitle', { defaultValue: 'عجلة الحظ' })}
+                    </h2>
+                    <p className="text-[11px] sm:text-xs font-semibold text-amber-100/75 line-clamp-2 mt-0.5">
+                      {t('s2.gamesLobby.spinDesc', { defaultValue: 'الفائز يأخذ الجائزة! انضم للعجلة وجرّب حظك' })}
+                    </p>
+                  </div>
+                  <div className="w-full rounded-2xl bg-amber-500/20 group-hover:bg-amber-500/30 border border-amber-400/40 px-2.5 py-1.5 flex items-center justify-center gap-1.5 text-xs font-black text-amber-200">
+                    <span>{t('phase10.homeShelf.playNow', { defaultValue: 'العب الآن' })}</span>
+                    {isRtl ? <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> : <ArrowRight className="w-3.5 h-3.5 shrink-0" />}
+                  </div>
                 </div>
-              </div>
+              </button>
 
-              {/* Game Card 2: Snakes & Ladders */}
-              <div
+              {/* Bespoke Game Cover 2: Snakes & Ladders */}
+              <button
+                type="button"
                 data-testid="arcade-game-card-race"
-                className={`rounded-3xl bg-slate-900/90 border p-3 sm:p-4 space-y-3 shadow-xl flex flex-col justify-between ${
-                  selectedGame === 'race' ? 'border-emerald-400/55' : 'border-white/15'
-                }`}
+                onClick={() => openGameHub('race')}
+                className="group relative overflow-hidden rounded-3xl border border-emerald-400/50 bg-gradient-to-b from-emerald-500/25 via-teal-950 to-slate-950 p-3.5 sm:p-5 min-h-[220px] sm:min-h-[270px] flex flex-col items-center justify-between text-center shadow-[0_14px_34px_rgba(16,185,129,0.18)] transition active:scale-[0.98] hover:border-emerald-300/85"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <RaceGameIcon size={38} live />
-                    <div className="min-w-0">
-                      <h2 className="text-xs sm:text-base font-black text-white truncate">
-                        {t('phase10.arcade.raceGameTitle', { defaultValue: 'السلم والثعبان' })}
-                      </h2>
-                      <div className="text-[10px] sm:text-xs font-bold text-emerald-300/85 truncate" dir="ltr">
-                        {raceOpenPublicRounds.length > 0
-                          ? `• ${raceOpenPublicRounds.length} ${t('phase10.arcade.tabPublic', { defaultValue: 'الوضع العام' })}`
-                          : t('phase10.arcade.raceSubtitle', { defaultValue: 'اختر وضع السباق' })}
-                      </div>
-                    </div>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 200 200"
+                  className="pointer-events-none absolute inset-0 w-full h-full opacity-15"
+                >
+                  {Array.from({ length: 5 }, (_, r) =>
+                    Array.from({ length: 5 }, (_, c) =>
+                      (r + c) % 2 === 0 ? (
+                        <rect key={`${r}-${c}`} x={c * 40} y={r * 40} width="40" height="40" fill="#10b981" />
+                      ) : null
+                    )
+                  )}
+                  <g stroke="#fbbf24" strokeWidth="2.5" strokeLinecap="round">
+                    <line x1="28" y1="168" x2="82" y2="52" />
+                    <line x1="42" y1="174" x2="96" y2="58" />
+                    <line x1="33" y1="145" x2="47" y2="151" />
+                    <line x1="49" y1="111" x2="63" y2="117" />
+                    <line x1="65" y1="77" x2="79" y2="83" />
+                  </g>
+                </svg>
+
+                <div className="relative z-10 w-full flex items-center justify-between gap-1 min-h-[22px]">
+                  {raceOpenPublicRounds.length > 0 ? (
+                    <span
+                      className="rounded-full bg-emerald-400/20 border border-emerald-300/45 px-2 py-0.5 text-[10px] font-black text-emerald-200"
+                      dir="ltr"
+                    >
+                      ● {raceOpenPublicRounds.length}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  {raceIncomingInvites.length > 0 ? (
+                    <span
+                      className="rounded-full bg-purple-500/30 border border-purple-300/50 px-2 py-0.5 text-[10px] font-black text-purple-100"
+                      dir="ltr"
+                    >
+                      +{raceIncomingInvites.length}
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="relative z-10 my-2 flex items-center justify-center">
+                  <div className="rounded-full bg-emerald-400/15 border border-emerald-300/35 p-2.5 shadow-[0_0_28px_rgba(16,185,129,0.3)] group-hover:scale-105 transition">
+                    <RaceGameIcon size={80} live />
                   </div>
                 </div>
 
-                <div data-testid="arcade-race-mode-hub" className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-                  {raceHubCards.map((card, idx) => {
-                    const Icon = card.icon;
-                    return (
-                      <button
-                        key={card.id}
-                        type="button"
-                        data-testid={card.testId}
-                        onClick={card.onClick}
-                        className={`relative rounded-2xl border px-1.5 py-2 sm:px-2 sm:py-2.5 flex flex-col items-center justify-center gap-1 text-center transition active:scale-95 min-w-0 ${
-                          idx === 4 ? 'col-span-2 sm:col-span-1' : ''
-                        } ${card.accent}`}
-                      >
-                        {card.badgeCount > 0 ? (
-                          <span
-                            className="absolute top-1 end-1 min-w-[16px] h-4 rounded-full bg-amber-400 text-slate-950 px-1 text-[10px] font-black flex items-center justify-center"
-                            dir="ltr"
-                          >
-                            {card.badgeCount}
-                          </span>
-                        ) : null}
-                        <span className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg}`}>
-                          <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                        </span>
-                        <span className="text-[10px] sm:text-[11px] font-black text-white leading-tight line-clamp-2 max-w-full">
-                          {card.label}
-                        </span>
-                      </button>
-                    );
-                  })}
+                <div className="relative z-10 w-full space-y-2">
+                  <div>
+                    <h2 className="text-sm sm:text-lg font-black text-white truncate">
+                      {t('phase10.arcade.raceGameTitle', { defaultValue: 'السلم والثعبان' })}
+                    </h2>
+                    <p className="text-[11px] sm:text-xs font-semibold text-emerald-100/75 line-clamp-2 mt-0.5">
+                      {t('s2.gamesLobby.raceDesc', { defaultValue: 'ارمِ النرد وتسابق إلى خط النهاية!' })}
+                    </p>
+                  </div>
+                  <div className="w-full rounded-2xl bg-emerald-500/20 group-hover:bg-emerald-500/30 border border-emerald-400/40 px-2.5 py-1.5 flex items-center justify-center gap-1.5 text-xs font-black text-emerald-200">
+                    <span>{t('phase10.homeShelf.playNow', { defaultValue: 'العب الآن' })}</span>
+                    {isRtl ? <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> : <ArrowRight className="w-3.5 h-3.5 shrink-0" />}
+                  </div>
                 </div>
-              </div>
+              </button>
             </section>
 
             {/* Incoming Invites (Friends & Rematches) */}
             {renderIncomingInvitesBanner()}
             {renderRaceHubIncomingInvitesBanner()}
 
-            {/* Active Spin Stage shown on hub ONLY if user has an active focused/joined session */}
+            {/* Live Voice Rooms Playing Games Right Now */}
+            {renderLiveRoomsStrip()}
+          </div>
+        ) : selectedGame === 'race' && activeView !== 'leaderboard' ? (
+          <div className={isLockedRaceMatch ? 'flex-1 min-h-0 flex flex-col overflow-hidden' : 'space-y-4'}>
+            <ArcadeRaceView
+              user={user}
+              userCoins={userCoins}
+              soundMuted={soundMuted}
+              onRefreshWallet={refreshWallet}
+              activeView={activeView}
+              setActiveView={setActiveView}
+              modeTab={modeTab}
+              setModeTab={setModeTab}
+              urlRaceId={urlRaceId}
+              urlInviteCode={urlInviteCode}
+              initialQuickMin={ENTRY_OPTIONS.includes(qMin) ? qMin : 100}
+              initialQuickMax={ENTRY_OPTIONS.includes(qMax) ? qMax : 500}
+              onOpenLeaderboard={() => setActiveView('leaderboard')}
+              onBackToGames={() => setActiveView('hub')}
+              lockedViewport={isLockedRaceMatch}
+              onNotify={handleRaceNotify}
+              onClearUrlParams={handleClearRaceUrlParams}
+              onSyncUrlSession={handleSyncRaceUrlSession}
+              onActiveSessionChange={handleRaceActiveSessionChange}
+              refreshSignal={raceRefreshSignal}
+            />
+          </div>
+        ) : activeView === 'game-hub' ? (
+          <div className="space-y-4">
+            <section
+              data-testid="arcade-game-themed-stage"
+              data-game="spin"
+              className="rounded-3xl bg-gradient-to-b from-amber-950/75 via-indigo-950/90 to-slate-950/95 border border-amber-400/40 p-3.5 sm:p-5 space-y-4 shadow-2xl"
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    data-testid="arcade-back-to-games"
+                    onClick={() => setActiveView('hub')}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 px-2.5 py-1.5 text-xs font-black text-white transition shrink-0"
+                  >
+                    {isRtl ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />}
+                    <span>{t('s2.gamesLobby.title', { defaultValue: 'الألعاب' })}</span>
+                  </button>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <SpinWheelIcon size={32} live />
+                    <h2 className="text-sm sm:text-base font-black text-white truncate">
+                      {t('phase10.arcade.spinGameTitle', { defaultValue: 'عجلة الحظ' })}
+                    </h2>
+                  </div>
+                </div>
+                <p className="text-[11px] font-semibold text-amber-200/80 leading-relaxed">
+                  {t('phase10.arcade.chooseModePrompt', { defaultValue: 'اختر طريقة اللعب' })}
+                </p>
+              </div>
+
+              <div data-testid="arcade-mode-hub" className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {hubCards.map((card, idx) => {
+                  const Icon = card.icon;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      data-testid={card.testId}
+                      onClick={card.onClick}
+                      className={`relative rounded-2xl border px-2 py-2.5 sm:py-3 flex flex-col items-center justify-center gap-1.5 text-center transition active:scale-95 min-w-0 ${
+                        idx === 4 ? 'col-span-2 sm:col-span-1' : ''
+                      } ${card.accent}`}
+                    >
+                      {card.badgeCount > 0 ? (
+                        <span
+                          className="absolute top-1.5 end-1.5 min-w-[16px] h-4 rounded-full bg-amber-400 text-slate-950 px-1 text-[10px] font-black flex items-center justify-center"
+                          dir="ltr"
+                        >
+                          {card.badgeCount}
+                        </span>
+                      ) : null}
+                      <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg}`}>
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <span className="text-[11px] font-black text-white leading-tight line-clamp-2 max-w-full">
+                        {card.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {renderIncomingInvitesBanner()}
             {activeSession ? <section>{renderActiveStage()}</section> : null}
 
-            {/* Open Public Arcade Rounds Waiting for Players */}
             {openPublicRounds.length > 0 ? (
               <section
                 data-testid="arcade-hub-public-rounds"
@@ -2079,32 +2253,6 @@ export default function GamesArcadePage() {
                 </div>
               </section>
             ) : null}
-
-            {/* Live Voice Rooms Playing Games Right Now */}
-            {renderLiveRoomsStrip()}
-          </div>
-        ) : selectedGame === 'race' && activeView !== 'leaderboard' ? (
-          <div className="space-y-4">
-            <ArcadeRaceView
-              user={user}
-              userCoins={userCoins}
-              soundMuted={soundMuted}
-              onRefreshWallet={refreshWallet}
-              activeView={activeView}
-              setActiveView={setActiveView}
-              modeTab={modeTab}
-              setModeTab={setModeTab}
-              urlRaceId={urlRaceId}
-              urlInviteCode={urlInviteCode}
-              initialQuickMin={ENTRY_OPTIONS.includes(qMin) ? qMin : 100}
-              initialQuickMax={ENTRY_OPTIONS.includes(qMax) ? qMax : 500}
-              onOpenLeaderboard={() => setActiveView('leaderboard')}
-              onNotify={handleRaceNotify}
-              onClearUrlParams={handleClearRaceUrlParams}
-              onSyncUrlSession={handleSyncRaceUrlSession}
-              onActiveSessionChange={handleRaceActiveSessionChange}
-              refreshSignal={raceRefreshSignal}
-            />
           </div>
         ) : (
           /* Single-Focus Mode View: Hub Completely Hidden + 1-Line Back Bar */
@@ -2115,7 +2263,7 @@ export default function GamesArcadePage() {
                 data-testid="arcade-back-to-modes"
                 onClick={() =>
                   setActiveView(
-                    activeView === 'leaderboard' ? prevNonLbViewRef.current || 'hub' : 'hub'
+                    activeView === 'leaderboard' ? prevNonLbViewRef.current || 'hub' : 'game-hub'
                   )
                 }
                 className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 px-2.5 py-1.5 text-xs font-black text-white transition shrink-0"
