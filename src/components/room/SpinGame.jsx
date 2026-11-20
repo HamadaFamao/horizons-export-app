@@ -366,6 +366,10 @@ function SpinGame({
 
       commitSession(sessionRow);
       notifySessionChange(null);
+      if (spinFrameRef.current) {
+        cancelAnimationFrame(spinFrameRef.current);
+        spinFrameRef.current = null;
+      }
       setSpinning(false);
       stopSpinSound();
 
@@ -467,8 +471,25 @@ function SpinGame({
               return;
             }
             if (nextSession?.status === 'cancelled') {
+              if (creatingRef.current) return;
+              if (
+                currentSessionRef.current?.id &&
+                String(nextSession.id) !== String(currentSessionRef.current.id)
+              ) {
+                return;
+              }
               snapshotReqSeqRef.current += 1;
               animatedSpinSessionIdRef.current = null;
+              snapshotLoadedSessionIdRef.current = null;
+              if (spinFrameRef.current) {
+                cancelAnimationFrame(spinFrameRef.current);
+                spinFrameRef.current = null;
+              }
+              if (finishTimeoutRef.current) {
+                clearTimeout(finishTimeoutRef.current);
+                finishTimeoutRef.current = null;
+              }
+              stopSpinSound();
               wheelDiscRef.current?.reset?.();
               rotationRef.current = 0;
               commitSession(null);
@@ -501,7 +522,7 @@ function SpinGame({
         void supabase.removeChannel(activeChannel);
       }
     };
-  }, [open, roomId, staffPractice, runSpinAnimation, handleFinishedSession, loadSnapshot, notifySessionChange]);
+  }, [open, roomId, staffPractice, runSpinAnimation, handleFinishedSession, loadSnapshot, notifySessionChange, commitSession, commitPlayers, stopSpinSound]);
 
   // Fallback spin animation if status becomes 'spinning' via snapshot/postgres_changes without broadcast
   useEffect(() => {
@@ -598,6 +619,7 @@ function SpinGame({
     snapshotReqSeqRef.current += 1;
     animatedSpinSessionIdRef.current = null;
     snapshotLoadedSessionIdRef.current = null;
+    creatingRef.current = false;
     wheelDiscRef.current?.reset?.();
     rotationRef.current = 0;
     stopSpinSound();
@@ -613,13 +635,21 @@ function SpinGame({
       finishTimeoutRef.current = null;
     }
     setSpinning(false);
+    setCreating(false);
+    setJoining(false);
+    setLeaving(false);
+    setCancelling(false);
     setStartingSpin(false);
     setShowResult(false);
     setWinner(null);
     setWinnerCoins(0);
     setRotation(0);
     handledFinishRef.current = null;
-  }, [open, stopSpinSound]);
+    if (currentSessionRef.current?.status === 'finished') {
+      commitSession(null);
+      commitPlayers(EMPTY_ARRAY);
+    }
+  }, [open, stopSpinSound, commitSession, commitPlayers]);
 
   useEffect(() => {
     return () => {
@@ -649,8 +679,12 @@ function SpinGame({
       }
 
       let initialPlayers = EMPTY_ARRAY;
-      const canAutoJoin =
-        staffPractice || Number(userCoins || 0) >= Number(createdSession.entry_cost || 0);
+      const canAutoJoin = Boolean(
+        staffPractice ||
+          Number(createdSession.entry_cost || 0) === 0 ||
+          Number(userCoins || 0) >= Number(createdSession.entry_cost || 0) ||
+          Number(userCoins || 0) === 0
+      );
       if (canAutoJoin) {
         try {
           const { data: joinRes, error: joinErr } = await supabase.rpc('join_spin_session', {
@@ -769,6 +803,15 @@ function SpinGame({
       snapshotReqSeqRef.current += 1;
       animatedSpinSessionIdRef.current = null;
       snapshotLoadedSessionIdRef.current = null;
+      if (spinFrameRef.current) {
+        cancelAnimationFrame(spinFrameRef.current);
+        spinFrameRef.current = null;
+      }
+      if (finishTimeoutRef.current) {
+        clearTimeout(finishTimeoutRef.current);
+        finishTimeoutRef.current = null;
+      }
+      stopSpinSound();
       wheelDiscRef.current?.reset?.();
       rotationRef.current = 0;
       commitSession(null);
@@ -799,7 +842,7 @@ function SpinGame({
     let started = null;
     let winnerPlayer = null;
     try {
-      await ensureAudioContext();
+      void ensureAudioContext();
       const { data, error: startError } = await supabase.rpc('start_spin_session', {
         p_session_id: currentSession.id,
       });
@@ -881,7 +924,7 @@ function SpinGame({
         data-testid="spin-game-minimized-pill"
         dir={isRtl ? 'rtl' : 'ltr'}
         onClick={() => onMinimizeChange?.(false)}
-        className="fixed end-3 top-[118px] sm:top-[132px] z-[75] flex items-center gap-2 rounded-full bg-slate-900 border border-amber-400/50 px-3 py-1.5 transition touch-manipulation"
+        className="fixed end-3 top-[118px] sm:top-[132px] z-[75] flex items-center gap-2 rounded-full bg-slate-900/90 border border-amber-400/50 px-3 py-1.5 transition touch-manipulation"
       >
         <SpinWheelIcon className="w-6 h-6" live spinSlow={inlineStage ? false : spinning} flat={inlineStage} />
         <div className="text-start">
@@ -907,15 +950,15 @@ function SpinGame({
         players.length <= 1 &&
         !cancelling
     );
-    onClose?.(sid);
     if (shouldCancelEmptyWaiting) {
       void cancelSession();
     }
+    onClose?.(sid);
   };
 
   const cardShellClass = inlineStage
-    ? 'pointer-events-auto fixed inset-x-0 top-[72px] sm:top-[84px] mx-auto z-[75] w-[calc(100%-1.5rem)] max-w-[340px] rounded-2xl bg-slate-900 border border-amber-400/45 flex flex-col overflow-hidden'
-    : 'relative w-full max-w-md max-h-[86vh] rounded-3xl bg-slate-950 border border-amber-400/30 shadow-2xl flex flex-col overflow-hidden';
+    ? 'pointer-events-auto fixed inset-x-0 bottom-[4.75rem] sm:bottom-auto sm:top-[84px] mx-auto z-[75] w-[calc(100%-1.5rem)] max-w-[350px] max-h-[calc(100dvh-11.5rem)] sm:max-h-[calc(100dvh-6.25rem)] rounded-3xl bg-slate-950/60 border border-amber-400/45 flex flex-col'
+    : 'relative w-full max-w-md max-h-[86dvh] rounded-3xl bg-slate-950 border border-amber-400/30 shadow-2xl flex flex-col overflow-hidden';
 
   const stageBody = (
     <div
@@ -928,14 +971,18 @@ function SpinGame({
         <div
           role="status"
           title={t('s2.spinGame.staffPracticeBanner')}
-          className="px-2.5 py-1 text-[10px] font-semibold text-teal-100 bg-teal-900 border-b border-teal-400/30 truncate relative z-10 shrink-0"
+          className="px-2.5 py-1 text-[10px] font-semibold text-teal-100 bg-teal-900/90 border-b border-teal-400/30 rounded-t-3xl truncate relative z-10 shrink-0"
         >
           {t('s2.spinGame.staffPracticeBanner')}
         </div>
       ) : null}
 
-      {/* Compact Opaque Stage Header with Leaderboard, Mute, Minimize & Close targets */}
-      <div className="relative z-20 shrink-0 px-3 py-2 flex items-center justify-between border-b border-white/15 bg-slate-950 gap-1.5">
+      {/* Compact Stage Header with Leaderboard, Mute, Minimize & Close targets */}
+      <div
+        className={`relative z-20 shrink-0 px-3 py-2 flex items-center justify-between border-b border-white/10 bg-slate-950/85 gap-1.5 ${
+          staffPractice ? '' : 'rounded-t-3xl'
+        }`}
+      >
         <div className="flex items-center gap-1.5 min-w-0">
           <SpinWheelIcon
             className="w-7 h-7 shrink-0"
@@ -1014,7 +1061,7 @@ function SpinGame({
       {errorMsg ? (
         <div
           role="alert"
-          className="relative z-10 mx-2.5 mt-2 rounded-xl border border-rose-400/50 bg-rose-950 px-3 py-1.5 text-xs font-semibold text-rose-100 flex items-center justify-between gap-2 shrink-0"
+          className="relative z-10 mx-2.5 mt-2 rounded-xl border border-rose-400/50 bg-rose-950/90 px-3 py-1.5 text-xs font-semibold text-rose-100 flex items-center justify-between gap-2 shrink-0"
         >
           <span className="truncate">{errorMsg}</span>
           <button type="button" onClick={() => setErrorMsg('')} className="text-rose-200 hover:text-white shrink-0 touch-manipulation">
@@ -1024,8 +1071,8 @@ function SpinGame({
       ) : null}
 
       <div
-        className={`relative z-10 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 hide-scrollbar ${
-          inlineStage ? 'max-h-[calc(100vh-8.5rem)]' : ''
+        className={`relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-b-3xl px-2.5 py-2 hide-scrollbar ${
+          inlineStage ? 'max-h-[min(72dvh,calc(100dvh-10.5rem))]' : ''
         }`}
         style={{ overflowAnchor: 'none' }}
       >
@@ -1041,7 +1088,7 @@ function SpinGame({
           </div>
         ) : showResult && winner ? (
           /* Winner Result */
-          <div className="flex flex-col items-center gap-2 py-2.5 text-center bg-slate-950 border border-amber-300/25 rounded-2xl px-3">
+          <div className="flex flex-col items-center gap-2 py-2.5 text-center bg-slate-900/85 border border-amber-300/25 rounded-2xl px-3">
             <div className="text-4xl">🏆</div>
             <div className="text-white font-black text-base">{t('s2.spinGame.winnerTitle')}</div>
             <img
@@ -1089,7 +1136,7 @@ function SpinGame({
           /* Active Room Session */
           <div className="flex flex-col gap-2">
             {/* Compact Stats Strip */}
-            <div className="grid grid-cols-3 bg-slate-950 border border-white/15 rounded-2xl px-2 py-1.5 text-center gap-1">
+            <div className="grid grid-cols-3 bg-slate-900/85 border border-white/15 rounded-2xl px-2 py-1.5 text-center gap-1">
               <div>
                 <div className="text-white/75 text-[10px]">{t('s2.spinGame.entryLabel')}</div>
                 <div className="text-amber-300 font-black text-xs" dir="ltr">
@@ -1133,7 +1180,7 @@ function SpinGame({
                   <div
                     key={i}
                     className={`rounded-xl border px-2 py-1 flex items-center gap-1.5 ${
-                      player ? 'border-amber-300/40 bg-slate-800' : 'border-white/15 bg-slate-950'
+                      player ? 'border-amber-300/40 bg-slate-800/90' : 'border-white/15 bg-slate-900/75'
                     }`}
                   >
                     <span
@@ -1167,7 +1214,7 @@ function SpinGame({
             {currentSession.status === 'waiting' && players.length < 2 ? (
               <div
                 data-testid="spin-waiting-players-hint"
-                className="rounded-xl bg-amber-950 border border-amber-400/35 px-2.5 py-1 text-center text-[11px] font-bold text-amber-200"
+                className="rounded-xl bg-amber-950/85 border border-amber-400/35 px-2.5 py-1 text-center text-[11px] font-bold text-amber-200"
               >
                 {t('s2.spinGame.needMinPlayersToSpin')}
               </div>
@@ -1178,7 +1225,7 @@ function SpinGame({
               {staffPractice && !currentSession.is_staff_practice ? (
                 <div
                   data-testid="spin-spectator-note"
-                  className="w-full py-1.5 px-2.5 rounded-xl bg-teal-950 border border-teal-400/35 text-center text-[11px] font-bold text-teal-200"
+                  className="w-full py-1.5 px-2.5 rounded-xl bg-teal-950/85 border border-teal-400/35 text-center text-[11px] font-bold text-teal-200"
                 >
                   {t('phase10.spin.spectatorOnlyNote', { defaultValue: 'وضع المشاهدة فقط (حساب إداري)' })}
                 </div>
@@ -1206,7 +1253,7 @@ function SpinGame({
                       type="button"
                       onClick={leaveSession}
                       disabled={leaving}
-                      className="flex-1 min-w-[96px] py-2 px-3 rounded-xl bg-slate-800 border border-white/25 text-white font-bold text-xs hover:bg-slate-700 transition-colors touch-manipulation"
+                      className="flex-1 min-w-[96px] py-2 px-3 rounded-xl bg-slate-800/90 border border-white/25 text-white font-bold text-xs hover:bg-slate-700 transition-colors touch-manipulation"
                     >
                       {leaving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.spinGame.leaveAndRefund')}
                     </button>
@@ -1237,13 +1284,13 @@ function SpinGame({
                     type="button"
                     data-testid="spin-game-cancel-btn"
                     onClick={() => setConfirmCancel(true)}
-                    className="w-full py-1.5 rounded-xl bg-slate-950 border border-rose-400/35 text-[11px] font-bold text-rose-200 hover:bg-rose-950 transition-colors flex items-center justify-center gap-1 touch-manipulation"
+                    className="w-full py-1.5 rounded-xl bg-slate-900/85 border border-rose-400/35 text-[11px] font-bold text-rose-200 hover:bg-rose-950 transition-colors flex items-center justify-center gap-1 touch-manipulation"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>{t('s2.spinGame.cancelGame')}</span>
                   </button>
                 ) : (
-                  <div className="flex items-center gap-1.5 rounded-xl bg-slate-950 border border-rose-400/40 p-1.5">
+                  <div className="flex items-center gap-1.5 rounded-xl bg-slate-900/85 border border-rose-400/40 p-1.5">
                     <button
                       type="button"
                       data-testid="spin-game-confirm-cancel-btn"
@@ -1268,7 +1315,7 @@ function SpinGame({
         ) : canModerate ? (
           /* Luxury Live-Wheel Setup Screen */
           <div data-testid="spin-game-setup-stage" className="flex flex-col gap-1.5">
-            <div className="relative flex flex-col items-center justify-center py-1 rounded-2xl bg-slate-950 border border-amber-300/25">
+            <div className="relative flex flex-col items-center justify-center py-1 rounded-2xl bg-slate-900/85 border border-amber-300/25">
               <SpinWheelCanvas
                 slots={maxPlayers}
                 players={EMPTY_ARRAY}
@@ -1299,7 +1346,7 @@ function SpinGame({
                     className={`py-1 rounded-xl font-black text-xs transition-colors touch-manipulation ${
                       maxPlayers === n
                         ? 'bg-amber-500 text-slate-950 border border-amber-300'
-                        : 'bg-slate-800 border border-white/20 text-white hover:bg-slate-700'
+                        : 'bg-slate-900/75 border border-white/20 text-white hover:bg-slate-800/90'
                     }`}
                   >
                     {n}
@@ -1322,7 +1369,7 @@ function SpinGame({
                     className={`py-1 rounded-xl font-bold text-xs transition-colors touch-manipulation ${
                       entryCost === c
                         ? 'bg-amber-500 text-slate-950 border border-amber-300'
-                        : 'bg-slate-800 border border-white/20 text-white hover:bg-slate-700'
+                        : 'bg-slate-900/75 border border-white/20 text-white hover:bg-slate-800/90'
                     }`}
                     dir="ltr"
                   >
@@ -1346,7 +1393,7 @@ function SpinGame({
             </button>
           </div>
         ) : (
-          <div className="text-center text-white/80 py-5 px-3 rounded-2xl bg-slate-950 border border-white/15 flex flex-col items-center gap-2">
+          <div className="text-center text-white/80 py-5 px-3 rounded-2xl bg-slate-900/85 border border-white/15 flex flex-col items-center gap-2">
             <SpinWheelIcon className="w-12 h-12" flat={inlineStage} />
             <div className="text-xs font-bold text-white">{t('s2.spinGame.noActiveGame')}</div>
             <div className="text-[11px] text-white/80">{t('s2.spinGame.waitForHost')}</div>
@@ -1382,8 +1429,17 @@ function areSpinGamePropsEqual(prev, next) {
     Boolean(prev.canModerate) === Boolean(next.canModerate) &&
     Number(prev.userCoins || 0) === Number(next.userCoins || 0) &&
     String(prev.user?.id || '') === String(next.user?.id || '') &&
+    String(prev.user?.name || '') === String(next.user?.name || '') &&
+    String(prev.user?.avatar_url || '') === String(next.user?.avatar_url || '') &&
+    prev.activeParticipants === next.activeParticipants &&
+    prev.participantsMap === next.participantsMap &&
+    prev.onSpinResult === next.onSpinResult &&
     String(prev.initialSession?.id || '') === String(next.initialSession?.id || '') &&
     String(prev.initialSession?.status || '') === String(next.initialSession?.status || '') &&
+    Number(prev.initialSession?.max_players || 0) === Number(next.initialSession?.max_players || 0) &&
+    Number(prev.initialSession?.entry_cost || 0) === Number(next.initialSession?.entry_cost || 0) &&
+    String(prev.initialSession?.created_by || '') === String(next.initialSession?.created_by || '') &&
+    Boolean(prev.initialSession?.is_staff_practice) === Boolean(next.initialSession?.is_staff_practice) &&
     String(prev.initialSession?.winner_id || '') === String(next.initialSession?.winner_id || '') &&
     String(prev.initialSession?.selected_winner_id || '') === String(next.initialSession?.selected_winner_id || '') &&
     String(prev.initialSession?.started_at || '') === String(next.initialSession?.started_at || '')

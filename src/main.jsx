@@ -51,13 +51,66 @@ function setupServiceWorkerLifecycle() {
   }
 
   if (import.meta.env.PROD && !LOOPBACK_HOSTNAMES.includes(hostname)) {
+    const SW_RELOAD_GUARD_KEY = 'famo_sw_reloaded_at';
+    const SW_RELOAD_COOLDOWN_MS = 15000;
     let refreshing = false;
+    let pendingReloadTimer = null;
     const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
+
+    const hasActiveVoiceHost = () =>
+      Boolean(document.querySelector('[data-persistent-voice-host]'));
+
+    const canSafelyReload = () => {
+      try {
+        const lastReloadAt = Number(sessionStorage.getItem(SW_RELOAD_GUARD_KEY) || 0);
+        if (Number.isFinite(lastReloadAt) && Date.now() - lastReloadAt < SW_RELOAD_COOLDOWN_MS) {
+          return false;
+        }
+        sessionStorage.setItem(SW_RELOAD_GUARD_KEY, String(Date.now()));
+      } catch {
+        // Ignore sessionStorage restrictions
+      }
+      return true;
+    };
+
+    const stopPendingReloadWatchers = () => {
+      if (pendingReloadTimer !== null) {
+        window.clearInterval(pendingReloadTimer);
+        pendingReloadTimer = null;
+      }
+      window.removeEventListener('popstate', flushPendingSwReload);
+    };
+
+    const executeGuardedReload = () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.__famoSwReloadPending = false;
+      stopPendingReloadWatchers();
+      if (!canSafelyReload()) return;
+      window.location.reload();
+    };
+
+    function flushPendingSwReload() {
+      if (!window.__famoSwReloadPending || refreshing) return;
+      if (hasActiveVoiceHost()) return;
+      executeGuardedReload();
+    }
+
+    const scheduleDeferredReload = () => {
+      window.__famoSwReloadPending = true;
+      window.addEventListener('popstate', flushPendingSwReload);
+      if (pendingReloadTimer === null) {
+        pendingReloadTimer = window.setInterval(flushPendingSwReload, 10000);
+      }
+    };
+
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadControllerAtBoot || refreshing) return;
-      if (document.querySelector('[data-persistent-voice-host]')) return;
-      refreshing = true;
-      window.location.reload();
+      if (hasActiveVoiceHost()) {
+        scheduleDeferredReload();
+        return;
+      }
+      executeGuardedReload();
     });
 
     const registerProdSw = () => {
@@ -70,7 +123,11 @@ function setupServiceWorkerLifecycle() {
     };
     const triggerSwUpdate = () => {
       if (document.visibilityState !== 'visible') return;
-      if (document.querySelector('[data-persistent-voice-host]')) return;
+      if (window.__famoSwReloadPending) {
+        flushPendingSwReload();
+        if (refreshing) return;
+      }
+      if (hasActiveVoiceHost()) return;
       navigator.serviceWorker
         .getRegistration?.()
         .then((reg) => reg?.update?.().catch(() => {}))

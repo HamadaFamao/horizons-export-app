@@ -30,7 +30,19 @@ export function useSpinAudio(soundMuted = false) {
         audioCtxRef.current = new AudioCtx();
       }
       if (audioCtxRef.current.state === 'suspended') {
-        await audioCtxRef.current.resume();
+        let timerId = null;
+        try {
+          const resumePromise = Promise.resolve(audioCtxRef.current.resume());
+          resumePromise.catch(() => {});
+          await Promise.race([
+            resumePromise,
+            new Promise((r) => {
+              timerId = setTimeout(r, 200);
+            }),
+          ]);
+        } finally {
+          if (timerId !== null) clearTimeout(timerId);
+        }
       }
       return audioCtxRef.current;
     } catch {

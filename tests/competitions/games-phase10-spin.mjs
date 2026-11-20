@@ -461,7 +461,7 @@ before(async () => {
 
     export { supabase } from './src/lib/supabaseClient.js';
     export { default as SpinWheelIcon } from './src/components/games/SpinWheelIcon.jsx';
-    export { default as SpinWheelCanvas } from './src/components/games/SpinWheelCanvas.jsx';
+    export { default as SpinWheelCanvas, useSpinAudio } from './src/components/games/SpinWheelCanvas.jsx';
     export { default as ArcadeLeaderboardPanel } from './src/components/games/ArcadeLeaderboardPanel.jsx';
     export { default as GamesLobby } from './src/components/room/GamesLobby.jsx';
     export { default as SpinGame } from './src/components/room/SpinGame.jsx';
@@ -646,8 +646,9 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     });
 
     const spinSrc = readRepoFile('src/components/room/SpinGame.jsx');
-    assert.match(spinSrc, /bg-slate-900 border border-amber-400\/45/, 'SpinGame inline stage must use opaque bg-slate-900 shell');
+    assert.match(spinSrc, /bg-slate-950\/60 border border-amber-400\/45/, 'SpinGame inline stage must use RaceGame-aligned bg-slate-950/60 shell');
     assert.doesNotMatch(spinSrc, /bg-slate-950\/45/, 'SpinGame inline stage must NOT use translucent bg-slate-950/45 SaveLayer blend pass');
+    assert.doesNotMatch(spinSrc, /100vh/, 'SpinGame inline stage must NOT use 100vh lvh sizing');
     assert.match(spinSrc, /renderer=\{inlineStage \? 'svg' : 'canvas'\}/, 'SpinGame inline stage must use SVG renderer');
     assert.doesNotMatch(spinSrc, /backdrop-blur/, 'SpinGame must not use GPU-stalling backdrop-blur');
     assert.doesNotMatch(spinSrc, /blur-3xl/, 'SpinGame must not render blur-3xl orb');
@@ -806,11 +807,13 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       );
       assert.ok(
         inlineStage &&
-          inlineStage.className.includes('bg-slate-900') &&
+          inlineStage.className.includes('bottom-[4.75rem]') &&
+          inlineStage.className.includes('rounded-3xl') &&
+          inlineStage.className.includes('bg-slate-950/60') &&
           !inlineStage.className.includes('bg-slate-950/45'),
-        'Must render opaque GPU-safe bg-slate-900 inline stage'
+        'Must render RaceGame-aligned bottom-[4.75rem] rounded-3xl bg-slate-950/60 inline stage'
       );
-      assert.ok(inlineStage.className.includes('overflow-hidden'), 'Inline stage card must clip cleanly with overflow-hidden');
+      assert.equal(inlineStage.className.includes('overflow-hidden'), false, 'Inline stage fixed root must NOT use overflow-hidden');
       assert.ok(!inlineStage.className.includes('backdrop-blur'), 'Inline stage must not apply backdrop-blur');
       assert.ok(host.querySelector('[data-testid="spin-wheel-svg"]'), 'Live setup wheel pure SVG must appear directly on initial setup stage');
       assert.equal(host.querySelector('canvas'), null, 'In-room inlineSpinGame must not mount a canvas element');
@@ -1783,10 +1786,12 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       assert.ok(stage && stage.className.includes('z-[75]'), 'Inline SpinGame stage must use z-[75]');
       assert.ok(
         stage &&
-          stage.className.includes('bg-slate-900') &&
+          stage.className.includes('bottom-[4.75rem]') &&
+          stage.className.includes('rounded-3xl') &&
+          stage.className.includes('bg-slate-950/60') &&
           !stage.className.includes('bg-slate-950/45') &&
           !stage.className.includes('backdrop-blur') &&
-          stage.className.includes('overflow-hidden')
+          !stage.className.includes('overflow-hidden')
       );
 
       const setupStage = host.querySelector('[data-testid="spin-game-setup-stage"]');
@@ -2699,7 +2704,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     const roomSeatsSrc = readRepoFile('src/components/room/RoomSeats.jsx');
     const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
 
-    assert.match(spinGameSrc, /fixed inset-x-0 top-\[72px\][\s\S]*?z-\[75\]/);
+    assert.match(spinGameSrc, /fixed inset-x-0 bottom-\[4\.75rem\] sm:bottom-auto sm:top-\[84px\][\s\S]*?z-\[75\]/);
     assert.doesNotMatch(spinGameSrc, /fixed inset-0[\s\S]*?h-\[?100dvh/);
     assert.match(spinGameSrc, /renderer=\{inlineStage \? 'svg' : 'canvas'\}/);
     assert.doesNotMatch(wheelIconSrc, /drop-shadow/);
@@ -3584,20 +3589,26 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       const stage = host.querySelector('[data-testid="spin-game-stage"]');
       const setupStage = host.querySelector('[data-testid="spin-game-setup-stage"]');
       assert.ok(stage && setupStage, 'Inline Spin setup stage must render cleanly');
-      assert.ok((stage.className || '').includes('top-[72px]'), 'Inline Spin stage must top-anchor at top-[72px] to avoid bottom jump');
-      assert.ok((stage.className || '').includes('bg-slate-900'), 'Inline Spin stage must use opaque bg-slate-900 shell');
-      assert.ok((stage.className || '').includes('overflow-hidden'), 'Inline Spin stage must include overflow-hidden');
+      assert.ok((stage.className || '').includes('bottom-[4.75rem]'), 'Inline Spin stage must anchor at bottom-[4.75rem] above chat footer');
+      assert.ok((stage.className || '').includes('rounded-3xl'), 'Inline Spin stage must use rounded-3xl shell matching RaceGame');
+      assert.ok((stage.className || '').includes('bg-slate-950/60'), 'Inline Spin stage must use RaceGame-aligned bg-slate-950/60 shell');
+      assert.equal((stage.className || '').includes('overflow-hidden'), false, 'Inline Spin fixed root must NOT include overflow-hidden');
       assert.equal((stage.className || '').includes('bg-slate-950/45'), false, 'Inline Spin stage must NOT use translucent bg-slate-950/45');
-      assert.equal((stage.className || '').includes('100dvh'), false, 'Inline Spin stage must NOT use 100dvh');
+      assert.equal((stage.className || '').includes('100vh'), false, 'Inline Spin stage must NOT use 100vh lvh');
       assert.equal((stage.className || '').includes('shadow-['), false, 'Inline Spin stage must NOT apply blurred shadow-[...]');
       assert.equal(Boolean(stage.style.contain), false, 'Fixed inline Spin stage must NOT set style.contain');
       assert.equal(Boolean(stage.style.isolation), false, 'Fixed inline Spin stage must NOT set style.isolation');
 
       const headerNode = stage.querySelector('[data-testid="spin-room-leaderboard-btn"]')?.parentNode?.parentNode;
       assert.ok((headerNode?.className || '').includes('z-20'), 'Spin stage header must use z-20');
+      assert.ok((headerNode?.className || '').includes('rounded-t-3xl'), 'Spin stage header must use rounded-t-3xl');
 
       const scrollBody = setupStage.parentNode;
       assert.equal(scrollBody?.style?.overflowAnchor, 'none', 'Scrollable body must disable scroll anchoring jitter');
+      assert.ok((scrollBody?.className || '').includes('min-h-0'), 'Scrollable body must include min-h-0');
+      assert.ok((scrollBody?.className || '').includes('rounded-b-3xl'), 'Scrollable body must include rounded-b-3xl');
+      assert.ok((scrollBody?.className || '').includes('dvh'), 'Scrollable body must use dvh units');
+      assert.equal((scrollBody?.className || '').includes('100vh'), false, 'Scrollable body must NEVER use 100vh lvh');
 
       const svgWheel = setupStage.querySelector('[data-testid="spin-wheel-svg"]');
       assert.ok(svgWheel, 'Setup stage must render SVG wheel');
@@ -3719,6 +3730,536 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       supabase.from = origFrom;
       supabase.channel = origChannel;
       supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('Phase 10.12 regression — non-blocking Web Audio startSpin, realtime cancelled ID guard, wallet-0 Seat #1 auto-join, finished close reset, and overlay/SW contracts', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      SpinGame,
+      useSpinAudio,
+      supabase,
+    } = bundle;
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+    });
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+    const origGetChannels = supabase.getChannels;
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    let resumeCalls = 0;
+    class HangingAudioContext {
+      constructor() {
+        this.state = 'suspended';
+        this.currentTime = 0;
+        this.destination = {};
+      }
+      resume() {
+        resumeCalls += 1;
+        return new Promise(() => {});
+      }
+      close() {
+        this.state = 'closed';
+      }
+      createOscillator() {
+        return {
+          type: 'square',
+          frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+          connect() {},
+          disconnect() {},
+          start() {},
+          stop() {},
+        };
+      }
+      createBiquadFilter() {
+        return {
+          type: 'bandpass',
+          frequency: { setValueAtTime() {} },
+          Q: { setValueAtTime() {} },
+          connect() {},
+          disconnect() {},
+        };
+      }
+      createGain() {
+        return {
+          gain: {
+            value: 0.1,
+            cancelScheduledValues() {},
+            setValueAtTime() {},
+            linearRampToValueAtTime() {},
+            exponentialRampToValueAtTime() {},
+          },
+          connect() {},
+          disconnect() {},
+        };
+      }
+    }
+
+    globalThis.AudioContext = HangingAudioContext;
+    globalThis.webkitAudioContext = HangingAudioContext;
+
+    try {
+      // (a1) ensureAudioContext itself must never hang when AudioContext.prototype.resume never resolves
+      let audioApi = null;
+      function AudioProbe() {
+        audioApi = useSpinAudio(false);
+        return null;
+      }
+      await act(async () => {
+        root.render(React.createElement(AudioProbe));
+      });
+      const audioStart = Date.now();
+      const ctxRes = await audioApi.ensureAudioContext();
+      const audioElapsed = Date.now() - audioStart;
+      assert.ok(ctxRes instanceof HangingAudioContext, 'ensureAudioContext must resolve to AudioContext after timeout');
+      assert.ok(audioElapsed >= 150 && audioElapsed < 800, `ensureAudioContext must cap hanging resume() around 200ms (got ${audioElapsed}ms)`);
+      assert.ok(resumeCalls >= 1, 'Hanging AudioContext.prototype.resume must have been invoked');
+
+      // (a2) + (b) startSpin calls start_spin_session immediately despite hanging AudioContext.resume,
+      // and unrelated old status='cancelled' realtime payload does NOT wipe the active session
+      const rpcCalls = [];
+      let startRpcTs = 0;
+      let sessionChangeEvents = [];
+      let realtimeSessionCb = null;
+
+      const activeSess = {
+        id: 'spin-1012-live',
+        room_id: 'room-1012',
+        created_by: 'host-12',
+        status: 'waiting',
+        max_players: 4,
+        entry_cost: 100,
+        is_staff_practice: false,
+      };
+      const twoPlayers = [
+        { id: 'p-12-1', session_id: 'spin-1012-live', user_id: 'host-12', seat_number: 1, name: 'Host12', avatar_url: null },
+        { id: 'p-12-2', session_id: 'spin-1012-live', user_id: 'guest-12', seat_number: 2, name: 'Guest12', avatar_url: null },
+      ];
+
+      supabase.getChannels = () => [];
+      supabase.removeChannel = () => Promise.resolve('ok');
+      supabase.channel = (topic) => ({
+        subTopic: topic,
+        topic: `realtime:${topic}`,
+        on(type, filter, cb) {
+          if (type === 'postgres_changes' && filter?.table === 'room_spin_sessions') {
+            realtimeSessionCb = cb;
+          }
+          return this;
+        },
+        subscribe() {
+          return this;
+        },
+        send() {
+          return Promise.resolve('ok');
+        },
+        unsubscribe() {
+          return Promise.resolve('ok');
+        },
+      });
+      supabase.rpc = async (fn, params) => {
+        rpcCalls.push({ fn, params });
+        if (fn === 'get_room_spin_snapshot') {
+          return { data: { session: activeSess, players: twoPlayers }, error: null };
+        }
+        if (fn === 'start_spin_session') {
+          startRpcTs = Date.now();
+          return { data: { success: true, winner_id: 'guest-12' }, error: null };
+        }
+        return { data: null, error: null };
+      };
+      supabase.from = (table) => ({
+        select() { return this; },
+        eq() { return this; },
+        in() { return this; },
+        is() { return this; },
+        order() { return this; },
+        limit() { return this; },
+        maybeSingle: async () => ({ data: activeSess, error: null }),
+        then: (cb) =>
+          cb({
+            data: table === 'room_spin_players' ? twoPlayers : [],
+            error: null,
+          }),
+      });
+
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              key: 'p1012-live',
+              open: true,
+              roomJoined: true,
+              onClose: () => {},
+              onSessionChange: (s) => sessionChangeEvents.push(s),
+              roomId: 'room-1012',
+              user: { id: 'host-12', name: 'Host12' },
+              canModerate: true,
+              staffPractice: false,
+              userCoins: 5000,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      assert.ok(typeof realtimeSessionCb === 'function', 'SpinGame must register room_spin_sessions realtime callback');
+      assert.ok(host.querySelector('[data-testid="spin-game-start-btn"]'), 'Active 2-player waiting round must expose spin-game-start-btn');
+
+      // Emit unrelated old session cancelled -> MUST NOT wipe active session!
+      const eventsBeforeStaleCancel = sessionChangeEvents.length;
+      await act(async () => {
+        realtimeSessionCb({
+          new: {
+            id: 'old-stale-session-999',
+            room_id: 'room-1012',
+            status: 'cancelled',
+            is_staff_practice: false,
+          },
+        });
+        await new Promise((r) => setTimeout(r, 25));
+      });
+      assert.equal(host.querySelector('[data-testid="spin-game-setup-stage"]'), null, 'Unrelated old cancelled payload must NOT wipe active round to Setup');
+      assert.ok(host.querySelector('[data-testid="spin-game-start-btn"]'), 'Active round controls must stay mounted after unrelated cancelled payload');
+      assert.equal(
+        sessionChangeEvents.slice(eventsBeforeStaleCancel).some((s) => s === null),
+        false,
+        'Unrelated cancelled payload must NOT notify parent with null session'
+      );
+
+      // Click Start Spin with hanging AudioContext.prototype.resume -> must call start_spin_session immediately!
+      const resumeBeforeStart = resumeCalls;
+      const clickTs = Date.now();
+      const startBtn = host.querySelector('[data-testid="spin-game-start-btn"]');
+      await act(async () => {
+        startBtn.click();
+        await new Promise((r) => setTimeout(r, 35));
+      });
+      assert.ok(startRpcTs > 0, 'start_spin_session RPC must fire even when AudioContext.prototype.resume never resolves');
+      assert.ok(startRpcTs - clickTs < 150, `start_spin_session must be invoked immediately without awaiting resume() (took ${startRpcTs - clickTs}ms)`);
+      assert.ok(resumeCalls > resumeBeforeStart, 'Hanging resume() must have been triggered non-blockingly');
+      const wedgesEl = host.querySelector('[data-testid="spin-wheel-svg-wedges"]');
+      const discEl = host.querySelector('[data-testid="spin-wheel-disc"]');
+      assert.ok(
+        wedgesEl && String(wedgesEl.getAttribute('transform') || '').startsWith('rotate('),
+        'Wheel SVG wedges must rotate imperatively after startSpin'
+      );
+      assert.ok(
+        discEl && String(discEl.style.transform || '').startsWith('rotate('),
+        'Wheel HTML disc overlay must rotate imperatively after startSpin'
+      );
+
+      // Matching session ID cancelled -> MUST clear cleanly back to Setup!
+      await act(async () => {
+        realtimeSessionCb({
+          new: {
+            id: 'spin-1012-live',
+            room_id: 'room-1012',
+            status: 'cancelled',
+            is_staff_practice: false,
+          },
+        });
+        await new Promise((r) => setTimeout(r, 25));
+      });
+      assert.ok(host.querySelector('[data-testid="spin-game-setup-stage"]'), 'Matching session ID cancelled payload must reset cleanly to Setup');
+
+      // (c) createSession with userCoins === 0 (pre-hydration wallet) STILL calls join_spin_session & shows Seat #1 on wheel
+      const zeroCalls = [];
+      let zeroSession = null;
+      let zeroPlayers = [];
+      supabase.rpc = async (fn, params) => {
+        zeroCalls.push({ fn, params });
+        if (fn === 'get_room_spin_snapshot') {
+          return { data: { session: zeroSession, players: zeroPlayers }, error: null };
+        }
+        if (fn === 'create_spin_session') {
+          zeroSession = {
+            id: 'spin-zero-1',
+            room_id: params.p_room_id,
+            created_by: 'host-zero',
+            status: 'waiting',
+            max_players: params.p_max_players,
+            entry_cost: params.p_entry_cost,
+            is_staff_practice: false,
+          };
+          return { data: zeroSession, error: null };
+        }
+        if (fn === 'join_spin_session') {
+          zeroPlayers = [
+            {
+              id: 'zp-1',
+              session_id: params.p_session_id,
+              user_id: params.p_user_id,
+              seat_number: 1,
+              name: 'Hamada ااا',
+              avatar_url: 'https://cdn.example.com/hamada.jpg',
+            },
+          ];
+          return { data: { success: true, seat_number: 1 }, error: null };
+        }
+        return { data: null, error: null };
+      };
+      supabase.from = (table) => ({
+        select() { return this; },
+        eq() { return this; },
+        in() { return this; },
+        is() { return this; },
+        order() { return this; },
+        limit() { return this; },
+        maybeSingle: async () => ({ data: zeroSession, error: null }),
+        then: (cb) =>
+          cb({
+            data: table === 'room_spin_players' ? zeroPlayers : [],
+            error: null,
+          }),
+      });
+
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              key: 'p1012-zero-wallet',
+              open: true,
+              roomJoined: true,
+              onClose: () => {},
+              roomId: 'room-zero',
+              user: {
+                id: 'host-zero',
+                name: 'Hamada ااا',
+                avatar_url: 'https://cdn.example.com/hamada.jpg',
+              },
+              canModerate: true,
+              staffPractice: false,
+              userCoins: 0,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+
+      const zeroSetup = host.querySelector('[data-testid="spin-game-setup-stage"]');
+      assert.ok(zeroSetup, 'Moderator with unhydrated userCoins=0 must still see Setup stage');
+      const zeroCreateBtn = [...zeroSetup.querySelectorAll('button')].find((b) =>
+        /create/i.test(b.textContent || '')
+      );
+      assert.ok(zeroCreateBtn, 'Create button must render with userCoins=0');
+      await act(async () => {
+        zeroCreateBtn.click();
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      assert.ok(
+        zeroCalls.some((c) => c.fn === 'join_spin_session' && c.params?.p_session_id === 'spin-zero-1' && c.params?.p_user_id === 'host-zero'),
+        'createSession with userCoins === 0 must STILL call join_spin_session for Seat #1'
+      );
+      const seat1Badge = host.querySelector('[data-testid="spin-wheel-seat-badge-1"]');
+      const seat1Avatar = host.querySelector('[data-testid="spin-wheel-avatar-1"]');
+      assert.ok(seat1Badge && seat1Badge.textContent.includes('Hamada'), 'Seat #1 badge must render creator on the wheel');
+      assert.ok(seat1Avatar && seat1Avatar.getAttribute('src') === 'https://cdn.example.com/hamada.jpg', 'Seat #1 avatar must render on the wheel');
+      assert.ok(host.textContent.includes('1 / 4'), 'Seat count 1 / 4 must reflect Seat #1 auto-join even when client userCoins was 0');
+
+      // (d) Closing after status === 'finished' clears currentSession cleanly on reopen
+      let finRealtimeCb = null;
+      let holdNextSnapshot = false;
+      const finSess = {
+        id: 'spin-fin-1012',
+        room_id: 'room-fin',
+        created_by: 'host-fin',
+        status: 'spinning',
+        max_players: 4,
+        entry_cost: 100,
+        is_staff_practice: false,
+      };
+      const finPlayers = [
+        { id: 'fp-1', session_id: 'spin-fin-1012', user_id: 'host-fin', seat_number: 1, name: 'WinnerHost', avatar_url: null },
+        { id: 'fp-2', session_id: 'spin-fin-1012', user_id: 'guest-fin', seat_number: 2, name: 'RunnerUp', avatar_url: null },
+      ];
+
+      supabase.channel = (topic) => ({
+        subTopic: topic,
+        topic: `realtime:${topic}`,
+        on(type, filter, cb) {
+          if (type === 'postgres_changes' && filter?.table === 'room_spin_sessions') {
+            finRealtimeCb = cb;
+          }
+          return this;
+        },
+        subscribe() { return this; },
+        send() { return Promise.resolve('ok'); },
+        unsubscribe() { return Promise.resolve('ok'); },
+      });
+      supabase.rpc = async (fn) => {
+        if (fn === 'get_room_spin_snapshot') {
+          if (holdNextSnapshot) {
+            return new Promise(() => {});
+          }
+          return { data: { session: finSess, players: finPlayers }, error: null };
+        }
+        return { data: null, error: null };
+      };
+      supabase.from = (table) => ({
+        select() { return this; },
+        eq() { return this; },
+        in() { return this; },
+        is() { return this; },
+        order() { return this; },
+        limit() { return this; },
+        maybeSingle: async () => ({ data: finSess, error: null }),
+        then: (cb) =>
+          cb({
+            data: table === 'room_spin_players' ? finPlayers : [],
+            error: null,
+          }),
+      });
+
+      const renderFinSpin = async (openFlag) => {
+        await act(async () => {
+          root.render(
+            React.createElement(
+              I18nextProvider,
+              { i18n: i18nInst },
+              React.createElement(SpinGame, {
+                key: 'p1012-fin-close',
+                open: openFlag,
+                roomJoined: true,
+                onClose: () => {},
+                roomId: 'room-fin',
+                user: { id: 'host-fin', name: 'WinnerHost' },
+                canModerate: true,
+                staffPractice: false,
+                userCoins: 5000,
+                inlineStage: true,
+                minimized: false,
+              })
+            )
+          );
+        });
+      };
+
+      await renderFinSpin(true);
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+      assert.ok(typeof finRealtimeCb === 'function');
+
+      await act(async () => {
+        finRealtimeCb({
+          new: {
+            ...finSess,
+            status: 'finished',
+            winner_id: 'host-fin',
+            winner_coins: 180,
+          },
+        });
+        await new Promise((r) => setTimeout(r, 35));
+      });
+      assert.ok(host.querySelector('[data-testid="spin-room-close-result-btn"]'), 'Finished realtime event must render winner result view');
+
+      // Close while status === 'finished', then reopen with slow snapshot -> must show Setup immediately (not stale finished session)
+      await renderFinSpin(false);
+      holdNextSnapshot = true;
+      await renderFinSpin(true);
+      assert.equal(host.querySelector('[data-testid="spin-room-close-result-btn"]'), null, 'Reopening after closing finished round must not show stale result');
+      assert.ok(host.querySelector('[data-testid="spin-game-setup-stage"]'), 'Closing finished round must clear currentSession cleanly');
+
+      // (e) Phase 10.12 source contract assertions across Spin core, room overlays, and SW/cache config
+      const spinWheelCanvasSrc = readRepoFile('src/components/games/SpinWheelCanvas.jsx');
+      const spinGameSrc = readRepoFile('src/components/room/SpinGame.jsx');
+      const pwaBtnSrc = readRepoFile('src/components/PwaInstallButton.jsx');
+      const vehicleJsxSrc = readRepoFile('src/components/cosmetics/VehicleEntranceOverlay.jsx');
+      const vehicleCssSrc = readRepoFile('src/components/cosmetics/vehicle-entrance.css');
+      const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
+      const viteConfigSrc = readRepoFile('vite.config.js');
+      const vercelJsonSrc = readRepoFile('vercel.json');
+      const mainSrc = readRepoFile('src/main.jsx');
+
+      assert.match(spinWheelCanvasSrc, /Promise\.race\(\[[\s\S]*?200/, 'SpinWheelCanvas ensureAudioContext must guard resume() with a 200ms Promise.race timeout');
+      assert.match(spinGameSrc, /void ensureAudioContext\(\)/, 'SpinGame startSpin must call ensureAudioContext non-blockingly');
+      assert.doesNotMatch(spinGameSrc, /await ensureAudioContext\(\)/, 'SpinGame must never await ensureAudioContext before RPC');
+      assert.match(spinGameSrc, /prev\.activeParticipants === next\.activeParticipants/, 'areSpinGamePropsEqual must compare activeParticipants');
+      assert.match(spinGameSrc, /prev\.participantsMap === next\.participantsMap/, 'areSpinGamePropsEqual must compare participantsMap');
+      assert.match(spinGameSrc, /prev\.onSpinResult === next\.onSpinResult/, 'areSpinGamePropsEqual must compare onSpinResult');
+      assert.match(spinGameSrc, /prev\.user\?\.name/, 'areSpinGamePropsEqual must compare user?.name');
+      assert.match(spinGameSrc, /prev\.user\?\.avatar_url/, 'areSpinGamePropsEqual must compare user?.avatar_url');
+
+      assert.match(pwaBtnSrc, /location\.pathname\.startsWith\(['"]\/rooms\/['"]\)/, 'PwaInstallButton must hide on /rooms/ routes');
+      assert.match(vehicleJsxSrc, /paused\s*=\s*false/, 'VehicleEntranceOverlay must accept paused = false prop');
+      const cyberWarpIdx = vehicleCssSrc.indexOf('.famo-vehicle-stage--cyber_warp .famo-vehicle-track');
+      const videoTrackIdx = vehicleCssSrc.lastIndexOf('.famo-vehicle-stage--video');
+      const hasHigherSpecVideo = /\.famo-vehicle-stage--video\.famo-vehicle-stage\s+\.famo-vehicle-track/.test(vehicleCssSrc);
+      assert.ok(
+        hasHigherSpecVideo || (cyberWarpIdx !== -1 && videoTrackIdx > cyberWarpIdx),
+        'vehicle-entrance.css --video track rule must win over --cyber_warp'
+      );
+      assert.match(liveRoomSrc, /<VehicleEntranceOverlay[\s\S]*?paused=\{spinStageExpanded\}/, 'LiveRoomPage must pass paused={spinStageExpanded} to VehicleEntranceOverlay');
+      assert.match(liveRoomSrc, /session\?\.status === ['"]cancelled['"][\s\S]*?activeSpinSessionRef\.current\?\.id/, 'LiveRoomPage must guard room_spin_sessions cancelled updates by active session ID');
+      assert.match(liveRoomSrc, /session\?\.status === ['"]finished['"][\s\S]*?setShowSpinGame\(true\)/, 'LiveRoomPage must preserve Spin stage via setShowSpinGame(true) on finished rounds');
+
+      assert.match(viteConfigSrc, /navigateFallback:\s*null/, 'vite.config.js must disable CacheFirst navigateFallback');
+      assert.match(viteConfigSrc, /handler:\s*['"]NetworkFirst['"]/, 'vite.config.js must use NetworkFirst for HTML navigations');
+      const vercelCfg = JSON.parse(vercelJsonSrc);
+      const vercelRules = [...(vercelCfg.headers || []), ...(vercelCfg.routes || [])];
+      const hasCacheRule = (pathMatch, headerValueMatch) =>
+        vercelRules.some((r) => {
+          const target = String(r.source || r.src || '');
+          if (!pathMatch.test(target)) return false;
+          if (Array.isArray(r.headers)) {
+            return r.headers.some(
+              (h) => /^cache-control$/i.test(h.key || '') && headerValueMatch.test(String(h.value || ''))
+            );
+          }
+          if (r.headers && typeof r.headers === 'object') {
+            return Object.entries(r.headers).some(
+              ([k, v]) => /^cache-control$/i.test(k) && headerValueMatch.test(String(v || ''))
+            );
+          }
+          return false;
+        });
+      assert.ok(hasCacheRule(/sw\\?\.js/, /no-cache,\s*no-store,\s*must-revalidate/), 'vercel.json must serve /sw.js with no-cache headers');
+      assert.ok(hasCacheRule(/index\\?\.html/, /no-cache,\s*no-store,\s*must-revalidate/), 'vercel.json must serve /index.html with no-cache headers');
+      assert.ok(hasCacheRule(/\/assets\//, /immutable/), 'vercel.json must serve /assets/* as immutable');
+      assert.match(mainSrc, /__famoSwReloadPending/, 'src/main.jsx must defer SW reload via __famoSwReloadPending when voice host is mounted');
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      supabase.getChannels = origGetChannels;
       host.parentNode?.removeChild(host);
       dom.restore();
     }

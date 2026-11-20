@@ -442,18 +442,44 @@ export default defineConfig({
 				cleanupOutdatedCaches: true,
 				clientsClaim: true,
 				skipWaiting: true,
-				globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,gif,webp,woff,woff2,ttf,eot}'],
+				navigateFallback: null,
+				globPatterns: ['manifest.webmanifest', 'favicon*.{ico,png,svg}', 'icons/**/*.{png,svg,ico}'],
 				// Oversized, non-critical assets (marketing branding art, an unoptimized
-				// favicon.svg) are excluded from eager precaching so the SW install stays
-				// fast; they're still cached on first use via the runtime "images" rule below.
+				// favicon.svg, and heavy media folders) are excluded from eager precaching
+				// so the SW install stays fast; they're cached on first use via runtimeCaching.
 				globIgnores: ['**/favicon.svg', '**/branding/**', '**/creator-photos/**', '**/live-studios/**', '**/vision_bundle-*.js', '**/accessories/**', '**/gifts/**', '**/room-backgrounds/**', '**/crush-demos/**', '**/meeting-backgrounds/**'],
 				maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MiB, covers the main app bundle
-				navigateFallbackDenylist: [/^\/api\//, /^\/(?:privacy|data-deletion)(?:\/|\?|$)/],
 				runtimeCaching: [
+					{
+						// Always fetch fresh index.html on navigation; fall back to cache only offline
+						urlPattern: ({ request, url, sameOrigin }) =>
+							sameOrigin && request.mode === 'navigate' && !url.pathname.startsWith('/api/'),
+						handler: 'NetworkFirst',
+						options: {
+							cacheName: 'html-navigation',
+							networkTimeoutSeconds: 3,
+							expiration: {
+								maxEntries: 5,
+								maxAgeSeconds: 60 * 60 * 24,
+							},
+						},
+					},
 					{
 						// Never cache Supabase API requests (auth, rest, storage, realtime)
 						urlPattern: /^https:\/\/[^/]+\.supabase\.co\/.*/i,
 						handler: 'NetworkOnly',
+					},
+					{
+						// Content-hashed Vite JS/CSS chunks under /assets/* are immutable
+						urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/'),
+						handler: 'CacheFirst',
+						options: {
+							cacheName: 'hashed-assets',
+							expiration: {
+								maxEntries: 120,
+								maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+							},
+						},
 					},
 					{
 						urlPattern: ({ request }) => request.destination === 'image',

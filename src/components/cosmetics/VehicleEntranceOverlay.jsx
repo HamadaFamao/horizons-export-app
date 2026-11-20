@@ -60,6 +60,7 @@ export default function VehicleEntranceOverlay({
   entrance,
   container = null,
   muted,
+  paused = false,
   onComplete,
 }) {
   const { t, i18n } = useTranslation();
@@ -67,6 +68,8 @@ export default function VehicleEntranceOverlay({
   const isMuted = typeof muted === 'boolean' ? muted : ctxMuted;
   const isMutedRef = useRef(isMuted);
   isMutedRef.current = isMuted;
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
   const doneRef = useRef(onComplete);
   doneRef.current = onComplete;
   const videoRef = useRef(null);
@@ -132,14 +135,39 @@ export default function VehicleEntranceOverlay({
   }, [entrance, mediaKind]);
 
   useEffect(() => {
-    if (!entrance || typeof window === 'undefined' || !soundSource) return undefined;
+    if (!entrance || paused || typeof window === 'undefined' || !soundSource) return undefined;
     soundRef.current?.stop?.();
     soundRef.current = playGiftSound(soundSource, { muted: isMutedRef.current });
     return () => {
       soundRef.current?.stop?.();
       soundRef.current = null;
     };
-  }, [entrance, soundSource]);
+  }, [entrance, paused, soundSource]);
+
+  useEffect(() => {
+    if (paused) {
+      if (videoRef.current) {
+        try {
+          videoRef.current.pause?.();
+        } catch {
+          // Ignore pause failures in headless DOM shims
+        }
+      }
+      soundRef.current?.stop?.();
+      soundRef.current = null;
+      return undefined;
+    }
+    const videoEl = videoRef.current;
+    return () => {
+      if (videoEl) {
+        try {
+          videoEl.pause?.();
+        } catch {
+          // Ignore pause failures in headless DOM shims
+        }
+      }
+    };
+  }, [paused, entrance, mediaUrl]);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -148,7 +176,7 @@ export default function VehicleEntranceOverlay({
     soundRef.current?.setMuted?.(isMuted);
   }, [isMuted]);
 
-  if (!entrance || typeof document === 'undefined') return null;
+  if (!entrance || paused || typeof document === 'undefined') return null;
 
   const motion =
     entrance.style_meta?.motion ||
@@ -172,7 +200,7 @@ export default function VehicleEntranceOverlay({
 
   const handleVideoCanPlay = async () => {
     const video = videoRef.current;
-    if (!video || !video.paused) return;
+    if (!video || !video.paused || pausedRef.current) return;
     const wantMuted = Boolean(isMutedRef.current);
     video.muted = wantMuted;
     try {

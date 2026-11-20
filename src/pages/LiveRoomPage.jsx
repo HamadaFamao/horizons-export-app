@@ -2044,6 +2044,22 @@ useEffect(() => {
   }, []);
 
   const handleSpinSessionChange = useCallback((nextSess) => {
+    const raceExpandedNow =
+      Boolean(showRaceGameRef.current && !raceMinimizedRef.current) ||
+      Boolean(
+        activeRaceSessionRef.current?.id &&
+          !raceMinimizedRef.current &&
+          String(dismissedRaceSessionIdRef.current) !== String(activeRaceSessionRef.current.id)
+      );
+    if (
+      !nextSess &&
+      activeSpinSessionRef.current?.status === 'spinning' &&
+      !spinMinimizedRef.current &&
+      !raceExpandedNow &&
+      String(dismissedSpinSessionIdRef.current) !== String(activeSpinSessionRef.current.id)
+    ) {
+      setShowSpinGame(true);
+    }
     setActiveSpinSession(nextSess || null);
   }, []);
 
@@ -8121,23 +8137,47 @@ useEffect(() => {
         async (payload) => {
           const session = payload?.new;
           if (session?.id && Boolean(session.is_staff_practice)) return;
+          const raceExpandedNow =
+            Boolean(showRaceGameRef.current && !raceMinimizedRef.current) ||
+            Boolean(
+              activeRaceSessionRef.current?.id &&
+                !raceMinimizedRef.current &&
+                String(dismissedRaceSessionIdRef.current) !== String(activeRaceSessionRef.current.id)
+            );
           if (session?.status === 'waiting' ||
               session?.status === 'spinning') {
-            const raceExpandedNow =
-              Boolean(showRaceGameRef.current && !raceMinimizedRef.current) ||
-              Boolean(
-                activeRaceSessionRef.current?.id &&
-                  !raceMinimizedRef.current &&
-                  String(dismissedRaceSessionIdRef.current) !== String(activeRaceSessionRef.current.id)
-              );
             if (raceExpandedNow) {
               setSpinMinimized(true);
             }
             setActiveSpinSession(session);
+          } else if (session?.status === 'cancelled') {
+            const currentId = activeSpinSessionRef.current?.id;
+            if (!currentId || (session?.id && String(session.id) === String(currentId))) {
+              setActiveSpinSession(null);
+              setSpinMinimized(false);
+              setDismissedSpinSessionId(null);
+            }
           } else {
-            setActiveSpinSession(null);
-            setSpinMinimized(false);
-            setDismissedSpinSessionId(null);
+            const currentId = activeSpinSessionRef.current?.id;
+            const eventSessionId = session?.id || payload?.old?.id;
+            const matchesCurrent =
+              Boolean(eventSessionId) &&
+              Boolean(currentId) &&
+              String(currentId) === String(eventSessionId);
+            if (
+              session?.status === 'finished' &&
+              !spinMinimizedRef.current &&
+              !raceExpandedNow &&
+              String(dismissedSpinSessionIdRef.current) !== String(session.id) &&
+              (matchesCurrent || Boolean(showSpinGameRef.current))
+            ) {
+              setShowSpinGame(true);
+            }
+            if (!currentId || !eventSessionId || matchesCurrent) {
+              setActiveSpinSession(null);
+              setSpinMinimized(false);
+              setDismissedSpinSessionId(null);
+            }
           }
         }
       );
@@ -9556,6 +9596,7 @@ useEffect(() => {
         onComplete={() => setRoomGiftEffects(prev => prev.slice(1))} />}
       {vehicleEntrances[0] && <VehicleEntranceOverlay key={vehicleEntrances[0].key}
         entrance={vehicleEntrances[0]}
+        paused={spinStageExpanded}
         onComplete={() => setVehicleEntrances(prev => prev.slice(1))} />}
 
       <div className="relative z-10 flex flex-col h-full overflow-hidden">

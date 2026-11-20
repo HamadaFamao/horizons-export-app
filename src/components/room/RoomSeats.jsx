@@ -281,7 +281,9 @@ export default function RoomSeats({
                               <RoomEmojiAsset
                                 src={activeEffect.src}
                                 alt={activeEmojiMeta?.label || t("s2.roomCore.reaction")}
-                                className="w-16 h-16 object-contain drop-shadow-lg"
+                                className={`w-16 h-16 object-contain ${
+                                  pauseBackdropBlur ? "" : "drop-shadow-lg"
+                                }`}
                                 style={{
                                   animation: `seatEmojiPop 0.3s ease-out forwards, ${
                                     activeEffect.animation || "emojiBounce 0.8s ease-in-out infinite"
@@ -391,7 +393,9 @@ export default function RoomSeats({
 
                         <div className="mt-1 w-full text-xs sm:text-sm truncate flex items-center justify-center">
                           <span
-                            className={`max-w-[64px] truncate text-[11px] drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)] ${
+                            className={`max-w-[64px] truncate text-[11px] ${
+                              pauseBackdropBlur ? "" : "drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]"
+                            } ${
                               !s.user_id
                                 ? "text-white/80 font-semibold"
                                 : isHostUser
@@ -406,7 +410,11 @@ export default function RoomSeats({
                         </div>
 
                         {s.user_id && micGiftTotalsReady ? (
-                          <div className="mt-0.5 text-[10px] font-bold text-amber-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] flex items-center justify-center gap-1">
+                          <div
+                            className={`mt-0.5 text-[10px] font-bold text-amber-300 ${
+                              pauseBackdropBlur ? "" : "drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
+                            } flex items-center justify-center gap-1`}
+                          >
                             <span>💰</span>
                             <span>
                               {(micGiftTotals?.[s.user_id] || 0).toLocaleString(locale)}
