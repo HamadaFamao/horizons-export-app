@@ -61,72 +61,217 @@
   border-color: #10b7dd40;
 }
 
+.home-carousel--games > .home-games-card {
+  flex: 0 0 180px !important;
+  flex-basis: 180px !important;
+}
+
+@media (max-width: 740px) {
+  .home-carousel--games > .home-games-card {
+    flex: 0 0 164px !important;
+    flex-basis: 164px !important;
+  }
+}
+
+.famo-home .home-carousel--games > .home-games-card,
 .home-games-card {
+  position: relative;
+  overflow: hidden;
   display: flex !important;
   flex-direction: column;
+  align-items: center;
   justify-content: space-between;
   padding: 12px !important;
-  height: 224px !important;
-  min-height: 224px;
-  border-radius: 18px !important;
-  background: linear-gradient(160deg, #1b1730 0%, #141928 100%) !important;
-  border: 1px solid rgba(251, 191, 36, 0.22) !important;
+  height: 256px !important;
+  min-height: 256px !important;
+  border-radius: 22px !important;
+  background: linear-gradient(170deg, #1b1730 0%, #141928 58%, #020617 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.34) !important;
   color: #f8fafc !important;
   text-decoration: none;
-  gap: 8px;
+  text-align: center;
+  gap: 6px;
 }
 
+.dark .famo-home .home-carousel--games > .home-games-card--quick,
 .home-games-card--quick {
-  background: linear-gradient(160deg, #102a36 0%, #121c2c 100%) !important;
-  border-color: rgba(16, 183, 221, 0.35) !important;
+  background: linear-gradient(170deg, rgba(8, 145, 178, 0.3) 0%, #0f1c2e 55%, #020617 100%) !important;
+  border-color: rgba(34, 211, 238, 0.45) !important;
+  box-shadow: 0 10px 26px rgba(6, 182, 212, 0.16);
 }
 
+.dark .famo-home .home-carousel--games > .home-games-card--friends,
 .home-games-card--friends {
-  background: linear-gradient(160deg, #2d2015 0%, #1d1624 100%) !important;
-  border-color: rgba(245, 158, 11, 0.35) !important;
+  background: linear-gradient(170deg, rgba(168, 85, 247, 0.28) 0%, #241838 55%, #020617 100%) !important;
+  border-color: rgba(192, 132, 252, 0.48) !important;
+  box-shadow: 0 10px 26px rgba(168, 85, 247, 0.16);
 }
 
+.dark .famo-home .home-carousel--games > .home-games-card--leader,
 .home-games-card--leader {
-  background: linear-gradient(160deg, #221e33 0%, #151722 100%) !important;
-  border-color: rgba(168, 85, 247, 0.32) !important;
+  background: linear-gradient(170deg, rgba(139, 92, 246, 0.28) 0%, #1b1735 55%, #020617 100%) !important;
+  border-color: rgba(251, 191, 36, 0.44) !important;
+  box-shadow: 0 10px 26px rgba(245, 158, 11, 0.14);
 }
 
-.home-games-card--spin {
-  background: linear-gradient(160deg, #2b1d14 0%, #18172b 100%) !important;
-  border-color: rgba(251, 191, 36, 0.38) !important;
+.dark .famo-home .home-carousel--games > .home-games-card--spin,
+.dark .famo-home .home-carousel--games > .home-games-card--round-spin,
+.home-games-card--spin,
+.home-games-card--round-spin {
+  background: linear-gradient(175deg, rgba(245, 158, 11, 0.28) 0%, #1e1b4b 54%, #020617 100%) !important;
+  border-color: rgba(251, 191, 36, 0.52) !important;
+  box-shadow: 0 12px 28px rgba(245, 158, 11, 0.18);
 }
 
+.dark .famo-home .home-carousel--games > .home-games-card--race,
+.dark .famo-home .home-carousel--games > .home-games-card--round-race,
 .home-games-card--race,
 .home-games-card--round-race {
-  background: linear-gradient(160deg, #0d2e2d 0%, #111d2e 100%) !important;
-  border-color: rgba(16, 185, 129, 0.38) !important;
+  background: linear-gradient(175deg, rgba(16, 185, 129, 0.28) 0%, #042f2e 54%, #020617 100%) !important;
+  border-color: rgba(52, 211, 153, 0.52) !important;
+  box-shadow: 0 12px 28px rgba(16, 185, 129, 0.18);
 }
 
+.dark .famo-home .home-carousel--games > .home-games-card--ludo,
 .home-games-card--ludo {
-  background: linear-gradient(160deg, #351624 0%, #1d182b 100%) !important;
-  border-color: rgba(244, 63, 94, 0.36) !important;
+  background: linear-gradient(175deg, rgba(244, 63, 94, 0.28) 0%, #1f1738 54%, #020617 100%) !important;
+  border-color: rgba(251, 113, 133, 0.5) !important;
+  box-shadow: 0 12px 28px rgba(244, 63, 94, 0.16);
 }
 
+.dark .famo-home .home-carousel--games > .home-games-card--trivia,
 .home-games-card--trivia {
-  background: linear-gradient(160deg, #231942 0%, #141c32 100%) !important;
-  border-color: rgba(139, 92, 246, 0.38) !important;
+  background: linear-gradient(175deg, rgba(139, 92, 246, 0.3) 0%, #171b3d 54%, #020617 100%) !important;
+  border-color: rgba(167, 139, 250, 0.5) !important;
+  box-shadow: 0 12px 28px rgba(139, 92, 246, 0.16);
 }
 
+.dark .famo-home .home-carousel--games > .home-games-card--slots,
 .home-games-card--slots {
-  background: linear-gradient(160deg, #361926 0%, #241822 100%) !important;
-  border-color: rgba(249, 115, 22, 0.38) !important;
+  background: linear-gradient(175deg, rgba(249, 115, 22, 0.28) 0%, #2c1523 54%, #020617 100%) !important;
+  border-color: rgba(251, 146, 60, 0.5) !important;
+  box-shadow: 0 12px 28px rgba(249, 115, 22, 0.16);
 }
 
+.dark .famo-home .home-carousel--games > .home-games-card--crack,
 .home-games-card--crack {
-  background: linear-gradient(160deg, #312312 0%, #1c1824 100%) !important;
-  border-color: rgba(234, 179, 8, 0.38) !important;
+  background: linear-gradient(175deg, rgba(234, 179, 8, 0.28) 0%, #23191e 54%, #020617 100%) !important;
+  border-color: rgba(250, 204, 21, 0.5) !important;
+  box-shadow: 0 12px 28px rgba(234, 179, 8, 0.16);
+}
+
+.home-games-card__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.17;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .home-games-card__head {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 20px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 6px;
+}
+
+.home-games-card__head--between {
+  justify-content: space-between;
+}
+
+.home-games-cover-medallion {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  transition: transform 0.18s ease;
+}
+
+.home-games-card:hover .home-games-cover-medallion {
+  transform: scale(1.05);
+}
+
+.home-games-cover-medallion--compact {
+  padding: 6px;
+}
+
+.home-games-cover-medallion--spin {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(252, 211, 77, 0.36);
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.28);
+}
+
+.home-games-cover-medallion--race {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(110, 231, 183, 0.36);
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.28);
+}
+
+.home-games-cover-medallion--ludo {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(253, 164, 175, 0.38);
+  box-shadow: 0 0 22px rgba(244, 63, 94, 0.25);
+}
+
+.home-games-cover-medallion--trivia {
+  background: rgba(139, 92, 246, 0.16);
+  border-color: rgba(196, 181, 253, 0.38);
+  box-shadow: 0 0 22px rgba(139, 92, 246, 0.26);
+}
+
+.home-games-cover-medallion--slots {
+  background: rgba(249, 115, 22, 0.16);
+  border-color: rgba(253, 186, 116, 0.38);
+  box-shadow: 0 0 22px rgba(249, 115, 22, 0.26);
+}
+
+.home-games-cover-medallion--crack {
+  background: rgba(234, 179, 8, 0.16);
+  border-color: rgba(253, 224, 71, 0.38);
+  box-shadow: 0 0 22px rgba(234, 179, 8, 0.26);
+}
+
+.home-games-cover-medallion--quick {
+  width: 60px;
+  height: 60px;
+  color: #67e8f9;
+  background: rgba(34, 211, 238, 0.15);
+  border-color: rgba(103, 232, 249, 0.4);
+  box-shadow: 0 0 22px rgba(6, 182, 212, 0.25);
+}
+
+.home-games-cover-medallion--friends {
+  width: 60px;
+  height: 60px;
+  color: #e9d5ff;
+  background: rgba(192, 132, 252, 0.16);
+  border-color: rgba(216, 180, 254, 0.42);
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.25);
+}
+
+.home-games-card__body {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.home-games-card__body--stack {
+  gap: 4px;
 }
 
 .home-games-pill {
@@ -199,11 +344,12 @@
 .home-games-card__stake {
   display: flex;
   align-items: baseline;
+  justify-content: center;
   gap: 5px;
 }
 
 .home-games-card__stake strong {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 900;
   color: #fde68a;
   line-height: 1.1;
@@ -217,6 +363,7 @@
 .home-games-card__meta {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
 }
 
@@ -228,15 +375,19 @@
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
   color: #e2e8f0;
 }
 
 .home-games-card__title {
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.3;
+  font-size: 13.5px;
+  font-weight: 900;
+  line-height: 1.25;
   color: #ffffff;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .home-games-card__title--compact {
@@ -248,24 +399,32 @@
 .home-games-card__desc,
 .home-games-card__foot {
   margin: 0;
-  font-size: 11px;
-  line-height: 1.35;
-  color: #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: rgba(241, 245, 249, 0.78);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .home-games-leader-avatar {
-  width: 44px;
-  height: 44px;
+  position: relative;
+  z-index: 1;
+  width: 58px;
+  height: 58px;
   border-radius: 999px;
   overflow: hidden;
-  border: 2px solid #f59e0b;
+  border: 2px solid #fbbf24;
   background: #27223d;
+  box-shadow: 0 0 22px rgba(245, 158, 11, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
+  font-weight: 900;
+  font-size: 18px;
   color: #fde68a;
 }
 
@@ -285,15 +444,72 @@
 }
 
 .home-games-card__cta {
-  margin-top: auto;
+  position: relative;
+  z-index: 1;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 7px 10px;
-  border-radius: 10px;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 14px;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 900;
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.home-games-card__cta--spin {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+
+.home-games-card__cta--race {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+}
+
+.home-games-card__cta--ludo {
+  background: rgba(244, 63, 94, 0.22);
+  border-color: rgba(251, 113, 133, 0.45);
+  color: #fecdd3;
+}
+
+.home-games-card__cta--trivia {
+  background: rgba(139, 92, 246, 0.24);
+  border-color: rgba(167, 139, 250, 0.45);
+  color: #ddd6fe;
+}
+
+.home-games-card__cta--slots {
+  background: rgba(249, 115, 22, 0.22);
+  border-color: rgba(251, 146, 60, 0.45);
+  color: #fed7aa;
+}
+
+.home-games-card__cta--crack {
+  background: rgba(234, 179, 8, 0.22);
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #fef08a;
+}
+
+.home-games-card__cta--quick {
+  background: rgba(6, 182, 212, 0.22);
+  border-color: rgba(34, 211, 238, 0.45);
+  color: #a5f3fc;
+}
+
+.home-games-card__cta--friends {
+  background: rgba(168, 85, 247, 0.24);
+  border-color: rgba(192, 132, 252, 0.45);
+  color: #e9d5ff;
+}
+
+.home-games-card__cta--leader {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #fde68a;
 }

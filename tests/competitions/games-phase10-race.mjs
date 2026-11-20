@@ -2260,7 +2260,9 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
       assert.ok(html.includes(enJson.phase10.homeShelf.subtitle.replace(/&/g, '&amp;')), 'Shelf must render multi-game subtitle');
       for (const g of ['spin', 'race', 'ludo', 'trivia', 'slots', 'crack']) {
         assert.ok(html.includes(`data-testid="home-games-card-game-${g}"`), `Must render direct card home-games-card-game-${g}`);
+        assert.ok(html.includes(`data-testid="home-games-cover-art-${g}"`), `Must render bespoke cover art for ${g}`);
       }
+      assert.ok(html.includes('data-testid="home-games-cover-medallion"'), 'Game cards must render glowing hero medallion cover frames');
       assert.match(html, /data-testid="race-game-icon"/);
       assert.match(html, /\/games\?game=race&amp;race=race-open-88/);
       assert.match(html, /\/games\?spin=spin-open-55/);
