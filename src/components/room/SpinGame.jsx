@@ -131,6 +131,7 @@ function SpinGame({
   const finishTimeoutRef = useRef(null);
   const handledFinishRef = useRef(null);
   const snapshotReqSeqRef = useRef(0);
+  const playersReqSeqRef = useRef(0);
   const creatingRef = useRef(false);
   const hasFetchedSnapshotRef = useRef(false);
   const animatedSpinSessionIdRef = useRef(null);
@@ -177,7 +178,7 @@ function SpinGame({
   const notifySessionChange = useCallback((nextSession) => {
     const normalized = nextSession || null;
     const nextSig = normalized
-      ? `${normalized.id ?? ''}:${normalized.status ?? ''}:${normalized.winner_id ?? ''}:${normalized.target_rotation ?? ''}`
+      ? `${normalized.id ?? ''}:${normalized.status ?? ''}:${normalized.winner_id ?? ''}:${normalized.selected_winner_id ?? ''}:${normalized.started_at ?? ''}:${normalized.target_rotation ?? ''}`
       : 'null';
     if (lastNotifiedSessionSigRef.current === nextSig) return;
     lastNotifiedSessionSigRef.current = nextSig;
@@ -211,6 +212,7 @@ function SpinGame({
 
   const loadPlayers = useCallback(
     async (sessionId) => {
+      const reqSeq = ++playersReqSeqRef.current;
       if (!sessionId) {
         commitPlayers(EMPTY_ARRAY);
         return EMPTY_ARRAY;
@@ -223,16 +225,34 @@ function SpinGame({
           .is('refunded_at', null)
           .order('seat_number', { ascending: true });
 
-        if (error || !playersData?.length) {
+        if (reqSeq !== playersReqSeqRef.current) {
+          return playersRef.current;
+        }
+
+        if (error) {
+          return playersRef.current;
+        }
+
+        if (!playersData?.length) {
           commitPlayers(EMPTY_ARRAY);
           return EMPTY_ARRAY;
         }
 
         const userIds = playersData.map((p) => p.user_id).filter(Boolean);
-        const { data: profiles } = await supabase
-          .from('v_user_profile_public')
-          .select('id, name, avatar_url')
-          .in('id', userIds);
+        let profiles = null;
+        try {
+          const { data: profilesData } = await supabase
+            .from('v_user_profile_public')
+            .select('id, name, avatar_url')
+            .in('id', userIds);
+          profiles = profilesData;
+        } catch {
+          profiles = null;
+        }
+
+        if (reqSeq !== playersReqSeqRef.current) {
+          return playersRef.current;
+        }
 
         const profilesMap = new Map((profiles || []).map((pr) => [String(pr.id), pr]));
         const merged = hydratePlayerProfiles(
@@ -245,17 +265,19 @@ function SpinGame({
         commitPlayers(merged);
         return merged;
       } catch {
-        commitPlayers(EMPTY_ARRAY);
-        return EMPTY_ARRAY;
+        return playersRef.current;
       }
     },
     [hydratePlayerProfiles, commitPlayers]
   );
 
   useEffect(() => {
-    if (creatingRef.current) return;
-    if (initialSession && (!currentSessionRef.current || currentSessionRef.current.id !== initialSession.id)) {
-      commitSession(initialSession);
+    if (creatingRef.current || !initialSession) return;
+    const isNewSession =
+      !currentSessionRef.current ||
+      String(currentSessionRef.current.id) !== String(initialSession.id);
+    commitSession(initialSession);
+    if (isNewSession) {
       void loadPlayers(initialSession.id);
     }
   }, [initialSession, loadPlayers, commitSession]);
@@ -283,6 +305,7 @@ function SpinGame({
         if (!error && data && typeof data === 'object') {
           const nextSess = data.session || null;
           snapshotLoadedSessionIdRef.current = nextSess?.id ? String(nextSess.id) : null;
+          playersReqSeqRef.current += 1;
           commitSession(nextSess);
           notifySessionChange(nextSess);
           commitPlayers(hydratePlayerProfiles(Array.isArray(data.players) ? data.players : EMPTY_ARRAY));
@@ -305,6 +328,7 @@ function SpinGame({
         if (fallbackSess?.id) {
           await loadPlayers(fallbackSess.id);
         } else {
+          playersReqSeqRef.current += 1;
           commitPlayers(EMPTY_ARRAY);
         }
       } catch {
@@ -479,6 +503,7 @@ function SpinGame({
                 return;
               }
               snapshotReqSeqRef.current += 1;
+              playersReqSeqRef.current += 1;
               animatedSpinSessionIdRef.current = null;
               snapshotLoadedSessionIdRef.current = null;
               if (spinFrameRef.current) {
@@ -589,6 +614,7 @@ function SpinGame({
             filter: `session_id=eq.${sessionId}`,
           },
           () => {
+            if (creatingRef.current) return;
             void loadPlayers(sessionId);
           }
         )
@@ -617,6 +643,7 @@ function SpinGame({
     if (open) return;
     lastNotifiedSessionSigRef.current = undefined;
     snapshotReqSeqRef.current += 1;
+    playersReqSeqRef.current += 1;
     animatedSpinSessionIdRef.current = null;
     snapshotLoadedSessionIdRef.current = null;
     creatingRef.current = false;
@@ -679,6 +706,7 @@ function SpinGame({
       }
 
       let initialPlayers = EMPTY_ARRAY;
+      let autoJoinError = '';
       const canAutoJoin = Boolean(
         staffPractice ||
           Number(createdSession.entry_cost || 0) === 0 ||
@@ -691,8 +719,15 @@ function SpinGame({
             p_session_id: createdSession.id,
             p_user_id: user.id,
           });
-          if (!joinErr && joinRes?.success) {
-            onCoinsUpdated?.();
+          const alreadyJoined = Boolean(
+            !joinErr &&
+              joinRes?.error &&
+              /already joined/i.test(String(joinRes.error))
+          );
+          if ((!joinErr && joinRes?.success) || alreadyJoined) {
+            if (!alreadyJoined) {
+              onCoinsUpdated?.();
+            }
             const loaded = await loadPlayers(createdSession.id);
             if (loaded.length > 0) {
               initialPlayers = loaded;
@@ -704,20 +739,27 @@ function SpinGame({
                 {
                   session_id: createdSession.id,
                   user_id: user.id,
-                  seat_number: Number(joinRes.seat_number || 1),
+                  seat_number: Number(joinRes?.seat_number || 1),
                   name: myKnown?.name || myKnown?.display_name || user?.name || null,
                   avatar_url: myKnown?.avatar_url || user?.avatar_url || null,
                 },
               ]);
             }
+          } else {
+            const detail = joinErr?.message || joinRes?.error || t('s2.spinGame.errorJoinFailed');
+            console.warn('[SpinGame] Creator auto-join failed:', detail);
+            autoJoinError = detail;
           }
-        } catch {
-          // Best-effort creator seat auto-join; manual Join button remains available if skipped
+        } catch (joinCatchErr) {
+          const detail = joinCatchErr?.message || t('s2.spinGame.errorJoinFailed');
+          console.warn('[SpinGame] Creator auto-join threw:', detail);
+          autoJoinError = detail;
         }
       }
 
       // Apply session + initial Seat #1 players atomically so UI never flashes an empty wheel card
       snapshotReqSeqRef.current += 1;
+      playersReqSeqRef.current += 1;
       snapshotLoadedSessionIdRef.current = String(createdSession.id);
       wheelDiscRef.current?.reset?.();
       rotationRef.current = 0;
@@ -725,6 +767,9 @@ function SpinGame({
       commitPlayers(initialPlayers);
       commitSession(createdSession);
       notifySessionChange(createdSession);
+      if (autoJoinError) {
+        setErrorMsg(autoJoinError);
+      }
       releasedViaTimeout = true;
       setTimeout(() => {
         creatingRef.current = false;
@@ -742,7 +787,11 @@ function SpinGame({
   const joinSession = async () => {
     if (!currentSession?.id || !user?.id || joining) return;
     setErrorMsg('');
-    if (!staffPractice && userCoins < currentSession.entry_cost) {
+    if (
+      !staffPractice &&
+      Number(userCoins || 0) > 0 &&
+      Number(userCoins) < Number(currentSession.entry_cost || 0)
+    ) {
       setErrorMsg(t('s2.spinGame.notEnoughCoinsJoin', { amount: currentSession.entry_cost }));
       return;
     }
@@ -753,7 +802,13 @@ function SpinGame({
         p_user_id: user.id,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t('s2.spinGame.errorJoinFailed'));
+      if (!data?.success) {
+        if (/already joined/i.test(String(data?.error || ''))) {
+          await loadPlayers(currentSession.id);
+          return;
+        }
+        throw new Error(data?.error || t('s2.spinGame.errorJoinFailed'));
+      }
       onCoinsUpdated?.();
       await loadPlayers(currentSession.id);
     } catch (err) {
@@ -801,6 +856,7 @@ function SpinGame({
       }
       onCoinsUpdated?.();
       snapshotReqSeqRef.current += 1;
+      playersReqSeqRef.current += 1;
       animatedSpinSessionIdRef.current = null;
       snapshotLoadedSessionIdRef.current = null;
       if (spinFrameRef.current) {
@@ -1234,8 +1290,14 @@ function SpinGame({
                   {!isJoined && !isFull && currentSession.status === 'waiting' ? (
                     <button
                       type="button"
+                      data-testid="spin-game-join-btn"
                       onClick={joinSession}
-                      disabled={joining || (!staffPractice && userCoins < sessionEntryCost)}
+                      disabled={
+                        joining ||
+                        (!staffPractice &&
+                          Number(userCoins || 0) > 0 &&
+                          Number(userCoins) < sessionEntryCost)
+                      }
                       className="flex-1 min-w-[100px] py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs disabled:opacity-50 transition-colors touch-manipulation"
                     >
                       {joining ? (

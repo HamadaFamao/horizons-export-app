@@ -4264,4 +4264,645 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       dom.restore();
     }
   });
+
+  test('Phase 10.13 P0 regression — LiveRoomPage unique prefixed sibling game keys, session-signature dedupe, and SQL rejoin guard', () => {
+    const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
+    const spinGameSrc = readRepoFile('src/components/room/SpinGame.jsx');
+    const sqlMigrationSrc = readRepoFile(
+      'supabase/migrations/20261120210000_phase10_13_spin_rejoin_refunded_guard.sql'
+    );
+
+    // 1. All 4 root-container sibling game components MUST have distinct prefixed keys
+    const spinKeyMatch = liveRoomSrc.match(/<SpinGame\b[^>]*\bkey=\{([^}]+)\}/);
+    const raceKeyMatch = liveRoomSrc.match(/<RaceGame\b[^>]*\bkey=\{([^}]+)\}/);
+    const ludoKeyMatch = liveRoomSrc.match(/<LudoGame\b[^>]*\bkey=\{([^}]+)\}/);
+    const triviaKeyMatch = liveRoomSrc.match(/<TriviaGame\b[^>]*\bkey=\{([^}]+)\}/);
+
+    assert.ok(spinKeyMatch, 'LiveRoomPage must pass explicit key prop to <SpinGame>');
+    assert.ok(raceKeyMatch, 'LiveRoomPage must pass explicit key prop to <RaceGame>');
+    assert.ok(ludoKeyMatch, 'LiveRoomPage must pass explicit key prop to <LudoGame>');
+    assert.ok(triviaKeyMatch, 'LiveRoomPage must pass explicit key prop to <TriviaGame>');
+
+    assert.match(spinKeyMatch[1], /^`spin:/, '<SpinGame> key must be prefixed with spin:');
+    assert.match(raceKeyMatch[1], /^`race:/, '<RaceGame> key must be prefixed with race:');
+    assert.match(ludoKeyMatch[1], /^`ludo:/, '<LudoGame> key must be prefixed with ludo:');
+    assert.match(triviaKeyMatch[1], /^`trivia:/, '<TriviaGame> key must be prefixed with trivia:');
+
+    const gameKeys = [
+      spinKeyMatch[1].trim(),
+      raceKeyMatch[1].trim(),
+      ludoKeyMatch[1].trim(),
+      triviaKeyMatch[1].trim(),
+    ];
+    assert.equal(
+      new Set(gameKeys).size,
+      4,
+      `SpinGame, RaceGame, LudoGame, and TriviaGame must have 4 unique keys (got: ${gameKeys.join(', ')})`
+    );
+
+    // Scan all root-level JSX sibling component keys rendered alongside GamesLobby/SpinGame/RaceGame/LudoGame/TriviaGame
+    const gamesBlockStart = liveRoomSrc.indexOf('<SpinGame');
+    assert.ok(gamesBlockStart > 0, 'Expected <SpinGame> mount block in LiveRoomPage.jsx');
+    const gamesTail = liveRoomSrc.slice(gamesBlockStart);
+    const siblingKeyMatches = [...gamesTail.matchAll(/<([A-Z][A-Za-z0-9]*)\b[^>]*\bkey=\{([^}]+)\}/g)];
+    const siblingKeys = siblingKeyMatches.map((m) => m[2].trim());
+    assert.equal(
+      new Set(siblingKeys).size,
+      siblingKeys.length,
+      `Duplicate sibling React key detected in LiveRoomPage root game block: ${siblingKeys.join(', ')}`
+    );
+
+    // 2. Session-signature deduplication in handleSpinSessionChange & handleRaceSessionChange
+    assert.match(liveRoomSrc, /function\s+getSpinSessionSignature\s*\(/, 'LiveRoomPage must define getSpinSessionSignature');
+    assert.match(liveRoomSrc, /function\s+getRaceSessionSignature\s*\(/, 'LiveRoomPage must define getRaceSessionSignature');
+    assert.match(
+      liveRoomSrc,
+      /handleSpinSessionChange\s*=\s*useCallback\([\s\S]*?getSpinSessionSignature\(prevSess\)\s*===\s*nextSig/,
+      'handleSpinSessionChange must deduplicate unchanged session snapshots by signature'
+    );
+    assert.match(
+      liveRoomSrc,
+      /handleRaceSessionChange\s*=\s*useCallback\([\s\S]*?getRaceSessionSignature\(prevSess\)\s*===\s*nextSig/,
+      'handleRaceSessionChange must deduplicate unchanged session snapshots by signature'
+    );
+
+    // 3. SpinGame source-level sequence & realtime creation guards
+    assert.match(spinGameSrc, /playersReqSeqRef\s*=\s*useRef\(0\)/, 'SpinGame must guard loadPlayers with monotonic playersReqSeqRef');
+    assert.match(spinGameSrc, /if\s*\(creatingRef\.current\)\s*return;/, 'SpinGame realtime players handler must skip while creatingRef.current is active');
+
+    // 4. SQL migration converts unique constraints to partial WHERE refunded_at IS NULL and filters refunded_at IS NULL
+    assert.match(
+      sqlMigrationSrc,
+      /CREATE UNIQUE INDEX IF NOT EXISTS room_spin_players_session_id_user_id_active_key[\s\S]*?WHERE refunded_at IS NULL/i,
+      'SQL migration must enforce partial unique index on (session_id, user_id) WHERE refunded_at IS NULL'
+    );
+    assert.match(
+      sqlMigrationSrc,
+      /CREATE UNIQUE INDEX IF NOT EXISTS room_spin_players_session_id_seat_number_active_key[\s\S]*?WHERE refunded_at IS NULL/i,
+      'SQL migration must enforce partial unique index on (session_id, seat_number) WHERE refunded_at IS NULL'
+    );
+    assert.match(
+      sqlMigrationSrc,
+      /CREATE OR REPLACE FUNCTION public\.join_spin_session[\s\S]*?refunded_at IS NULL[\s\S]*?generate_series/i,
+      'join_spin_session must filter refunded_at IS NULL and allocate lowest free active seat'
+    );
+  });
+
+  test('Phase 10.13 SpinGame self-healing — loadPlayers error preserve & seq race guard, Already joined recovery, userCoins=0 clickable Join, createSession auto-join handling, and same-ID initialSession sync', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      SpinGame,
+      supabase,
+    } = bundle;
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+    });
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+    const origGetChannels = supabase.getChannels;
+    const origWarn = console.warn;
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    const warnLogs = [];
+    console.warn = (...args) => {
+      warnLogs.push(args.map(String).join(' '));
+    };
+
+    try {
+      // (a) loadPlayers transient error/throw preserves Seat #1, and stale out-of-order response is discarded
+      let realtimePlayersCb = null;
+      const sessA = {
+        id: 'spin-1013-a',
+        room_id: 'room-1013-a',
+        created_by: 'host-a',
+        status: 'waiting',
+        max_players: 2,
+        entry_cost: 100,
+        is_staff_practice: false,
+      };
+      const seat1A = {
+        id: 'p-1013-1',
+        session_id: 'spin-1013-a',
+        user_id: 'host-a',
+        seat_number: 1,
+        name: 'Hamada ااا',
+        avatar_url: 'https://cdn.example.com/hamada.jpg',
+      };
+      const seat2A = {
+        id: 'p-1013-2',
+        session_id: 'spin-1013-a',
+        user_id: 'guest-a',
+        seat_number: 2,
+        name: 'Queen Egypt',
+        avatar_url: 'https://cdn.example.com/queen.jpg',
+      };
+
+      let playersReadMode = 'seat1';
+      let resolveSlowRead = null;
+
+      supabase.getChannels = () => [];
+      supabase.removeChannel = () => Promise.resolve('ok');
+      supabase.channel = (topic) => ({
+        subTopic: topic,
+        topic: `realtime:${topic}`,
+        on(type, filter, cb) {
+          if (type === 'postgres_changes' && filter?.table === 'room_spin_players') {
+            realtimePlayersCb = cb;
+          }
+          return this;
+        },
+        subscribe() {
+          return this;
+        },
+        unsubscribe() {
+          return Promise.resolve('ok');
+        },
+      });
+      supabase.rpc = async (fn) => {
+        if (fn === 'get_room_spin_snapshot') {
+          return { data: { session: sessA, players: [seat1A] }, error: null };
+        }
+        return { data: null, error: null };
+      };
+      supabase.from = (table) => {
+        const builder = {
+          select() { return this; },
+          eq() { return this; },
+          in() { return this; },
+          is() { return this; },
+          order() { return this; },
+          limit() { return this; },
+          maybeSingle: async () => ({ data: sessA, error: null }),
+          then(resolve, reject) {
+            if (table !== 'room_spin_players') {
+              return Promise.resolve({ data: [], error: null }).then(resolve, reject);
+            }
+            if (playersReadMode === 'error') {
+              return Promise.resolve({ data: null, error: { message: 'transient 502' } }).then(resolve, reject);
+            }
+            if (playersReadMode === 'throw') {
+              return Promise.reject(new Error('network reset')).then(resolve, reject);
+            }
+            if (playersReadMode === 'slow-empty') {
+              const p = new Promise((res) => {
+                resolveSlowRead = res;
+              });
+              return p.then(resolve, reject);
+            }
+            if (playersReadMode === 'two-players') {
+              return Promise.resolve({ data: [seat1A, seat2A], error: null }).then(resolve, reject);
+            }
+            return Promise.resolve({ data: [seat1A], error: null }).then(resolve, reject);
+          },
+        };
+        return builder;
+      };
+
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              key: 'p1013-load-players',
+              open: true,
+              roomJoined: true,
+              onClose: () => {},
+              roomId: 'room-1013-a',
+              user: { id: 'host-a', name: 'Hamada ااا', avatar_url: seat1A.avatar_url },
+              canModerate: true,
+              staffPractice: false,
+              userCoins: 5000,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      assert.equal(typeof realtimePlayersCb, 'function', 'SpinGame must subscribe to room_spin_players realtime');
+      assert.ok(host.textContent.includes('1 / 2'), 'Initial snapshot must show 1 / 2');
+      assert.ok(host.textContent.includes('Hamada'), 'Initial snapshot must show Seat #1 Hamada');
+
+      // Transient DB read error must preserve Seat #1 (never wipe to 0 / 2)
+      playersReadMode = 'error';
+      await act(async () => {
+        realtimePlayersCb({});
+        await new Promise((r) => setTimeout(r, 25));
+      });
+      assert.ok(host.textContent.includes('1 / 2'), 'Transient loadPlayers error must preserve 1 / 2');
+      assert.ok(host.textContent.includes('Hamada'), 'Transient loadPlayers error must preserve Seat #1');
+
+      // Thrown exception in loadPlayers must also preserve Seat #1
+      playersReadMode = 'throw';
+      await act(async () => {
+        realtimePlayersCb({});
+        await new Promise((r) => setTimeout(r, 25));
+      });
+      assert.ok(host.textContent.includes('1 / 2'), 'loadPlayers throw must preserve 1 / 2');
+      assert.ok(host.textContent.includes('Hamada'), 'loadPlayers throw must preserve Seat #1');
+
+      // Out-of-order race: req #1 is slow and resolves with stale [], req #2 finishes first with [seat1A, seat2A]
+      playersReadMode = 'slow-empty';
+      await act(async () => {
+        realtimePlayersCb({});
+        await new Promise((r) => setTimeout(r, 10));
+      });
+      assert.equal(typeof resolveSlowRead, 'function', 'Slow loadPlayers request #1 must be in flight');
+
+      playersReadMode = 'two-players';
+      await act(async () => {
+        realtimePlayersCb({});
+        await new Promise((r) => setTimeout(r, 25));
+      });
+      assert.ok(host.textContent.includes('2 / 2'), 'Newer loadPlayers request #2 must update UI to 2 / 2');
+      assert.ok(host.textContent.includes('Queen Egypt'), 'Newer loadPlayers request #2 must render Seat #2');
+
+      // Now settle stale slow request #1 with empty [] -> MUST be discarded!
+      await act(async () => {
+        resolveSlowRead({ data: [], error: null });
+        await new Promise((r) => setTimeout(r, 25));
+      });
+      assert.ok(host.textContent.includes('2 / 2'), 'Stale out-of-order loadPlayers response must NOT overwrite 2 / 2');
+      assert.ok(host.textContent.includes('Hamada') && host.textContent.includes('Queen Egypt'), 'Both players must remain intact after stale loadPlayers settles');
+
+      // (b) + (c) Join button stays clickable when userCoins === 0, and joinSession self-heals on 'Already joined'
+      const sessB = {
+        id: 'spin-1013-b',
+        room_id: 'room-1013-b',
+        created_by: 'host-b',
+        status: 'waiting',
+        max_players: 2,
+        entry_cost: 100,
+        is_staff_practice: false,
+      };
+      const seat1B = {
+        id: 'p-1013-b1',
+        session_id: 'spin-1013-b',
+        user_id: 'host-b',
+        seat_number: 1,
+        name: 'Hamada ااا',
+        avatar_url: 'https://cdn.example.com/hamada.jpg',
+      };
+      const joinRpcCallsB = [];
+
+      supabase.rpc = async (fn, params) => {
+        if (fn === 'get_room_spin_snapshot') {
+          return { data: { session: sessB, players: [] }, error: null };
+        }
+        if (fn === 'join_spin_session') {
+          joinRpcCallsB.push(params);
+          return { data: { success: false, error: 'Already joined' }, error: null };
+        }
+        return { data: null, error: null };
+      };
+      supabase.from = (table) => ({
+        select() { return this; },
+        eq() { return this; },
+        in() { return this; },
+        is() { return this; },
+        order() { return this; },
+        limit() { return this; },
+        maybeSingle: async () => ({ data: sessB, error: null }),
+        then: (cb) =>
+          cb({
+            data: table === 'room_spin_players' ? [seat1B] : [],
+            error: null,
+          }),
+      });
+
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              key: 'p1013-already-joined-zero-coins',
+              open: true,
+              roomJoined: true,
+              onClose: () => {},
+              roomId: 'room-1013-b',
+              user: { id: 'host-b', name: 'Hamada ااا', avatar_url: seat1B.avatar_url },
+              canModerate: true,
+              staffPractice: false,
+              userCoins: 0,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      const isBtnDisabled = (el) => Boolean(el?.disabled || el?.hasAttribute('disabled'));
+      const joinBtnZero = host.querySelector('[data-testid="spin-game-join-btn"]');
+      assert.ok(joinBtnZero, 'Join button must render when session shows 0/2 players');
+      assert.equal(
+        isBtnDisabled(joinBtnZero),
+        false,
+        'Join button MUST remain clickable when userCoins === 0 (pre-hydration wallet)'
+      );
+
+      // Click Join with userCoins === 0 -> RPC returns 'Already joined' -> self-heals Seat #1 cleanly without alert!
+      await act(async () => {
+        joinBtnZero.click();
+        await new Promise((r) => setTimeout(r, 35));
+      });
+      assert.equal(
+        joinRpcCallsB.length,
+        1,
+        'joinSession must call server join_spin_session authoritatively when userCoins === 0'
+      );
+      assert.equal(
+        host.querySelector('[role="alert"]'),
+        null,
+        'Already joined self-heal must NOT surface an error alert'
+      );
+      assert.ok(host.textContent.includes('1 / 2'), 'Already joined self-heal must recover 1 / 2 into UI');
+      assert.ok(host.textContent.includes('Hamada'), 'Already joined self-heal must recover Seat #1 player');
+      assert.ok(
+        host.textContent.includes(enJson.s2.spinGame.leaveAndRefund),
+        'Recovered Seat #1 must render Leave & Refund button'
+      );
+
+      // Positive hydrated balance strictly below entry_cost MUST disable Join button
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              key: 'p1013-low-positive-coins',
+              open: true,
+              roomJoined: true,
+              onClose: () => {},
+              roomId: 'room-1013-b',
+              user: { id: 'host-b', name: 'Hamada ااا' },
+              canModerate: false,
+              staffPractice: false,
+              userCoins: 50,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+      const joinBtnLow = host.querySelector('[data-testid="spin-game-join-btn"]');
+      assert.ok(joinBtnLow, 'Join button must render for unjoined player');
+      assert.equal(
+        isBtnDisabled(joinBtnLow),
+        true,
+        'Join button must disable when hydrated userCoins > 0 and userCoins < entry_cost'
+      );
+      const joinCallsBeforeLowClick = joinRpcCallsB.length;
+      await act(async () => {
+        joinBtnLow.click();
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      assert.equal(
+        joinRpcCallsB.length,
+        joinCallsBeforeLowClick,
+        'Disabled low-coins Join button must not invoke join_spin_session RPC when 0 < userCoins < entry_cost'
+      );
+
+      // (d) createSession auto-join: 'Already joined' hydrates Seat #1, while other failures surface errorMsg cleanly
+      let autoJoinBehavior = 'already-joined';
+      const createdSessD1 = {
+        id: 'spin-1013-d1',
+        room_id: 'room-1013-d',
+        created_by: 'host-d',
+        status: 'waiting',
+        max_players: 4,
+        entry_cost: 100,
+        is_staff_practice: false,
+      };
+      const seat1D1 = {
+        id: 'p-1013-d1',
+        session_id: 'spin-1013-d1',
+        user_id: 'host-d',
+        seat_number: 1,
+        name: 'CreatorD',
+        avatar_url: null,
+      };
+      supabase.rpc = async (fn, params) => {
+        if (fn === 'get_room_spin_snapshot') {
+          return { data: { session: null, players: [] }, error: null };
+        }
+        if (fn === 'create_spin_session') {
+          return {
+            data: { ...createdSessD1, id: autoJoinBehavior === 'already-joined' ? 'spin-1013-d1' : 'spin-1013-d2', max_players: params.p_max_players, entry_cost: params.p_entry_cost },
+            error: null,
+          };
+        }
+        if (fn === 'join_spin_session') {
+          if (autoJoinBehavior === 'already-joined') {
+            return { data: { success: false, error: 'Already joined' }, error: null };
+          }
+          return { data: { success: false, error: 'Not enough coins' }, error: null };
+        }
+        return { data: null, error: null };
+      };
+      supabase.from = (table) => ({
+        select() { return this; },
+        eq() { return this; },
+        in() { return this; },
+        is() { return this; },
+        order() { return this; },
+        limit() { return this; },
+        maybeSingle: async () => ({ data: null, error: null }),
+        then: (cb) =>
+          cb({
+            data: table === 'room_spin_players' && autoJoinBehavior === 'already-joined' ? [seat1D1] : [],
+            error: null,
+          }),
+      });
+
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              key: 'p1013-create-already-joined',
+              open: true,
+              roomJoined: true,
+              onClose: () => {},
+              roomId: 'room-1013-d',
+              user: { id: 'host-d', name: 'CreatorD' },
+              canModerate: true,
+              staffPractice: false,
+              userCoins: 5000,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      const createBtnD1 = [...host.querySelectorAll('button')].find((b) =>
+        /create/i.test(b.textContent || '')
+      );
+      assert.ok(createBtnD1);
+      await act(async () => {
+        createBtnD1.click();
+        await new Promise((r) => setTimeout(r, 35));
+      });
+      assert.ok(host.textContent.includes('1 / 4'), 'createSession with Already joined auto-join must still hydrate Seat #1');
+      assert.ok(host.textContent.includes('CreatorD'), 'createSession Already joined must show creator name on Seat #1');
+      assert.equal(host.querySelector('[role="alert"]'), null, 'createSession Already joined must not show error alert');
+
+      // Now verify non-Already-joined auto-join failure surfaces errorMsg cleanly
+      autoJoinBehavior = 'insufficient';
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              key: 'p1013-create-join-fail',
+              open: true,
+              roomJoined: true,
+              onClose: () => {},
+              roomId: 'room-1013-d',
+              user: { id: 'host-d', name: 'CreatorD' },
+              canModerate: true,
+              staffPractice: false,
+              userCoins: 0,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      const createBtnD2 = [...host.querySelectorAll('button')].find((b) =>
+        /create/i.test(b.textContent || '')
+      );
+      assert.ok(createBtnD2);
+      await act(async () => {
+        createBtnD2.click();
+        await new Promise((r) => setTimeout(r, 35));
+      });
+      const alertD2 = host.querySelector('[role="alert"]');
+      assert.ok(alertD2 && alertD2.textContent.includes('Not enough coins'), 'createSession auto-join failure must surface errorMsg cleanly instead of swallowing');
+
+      // (e) initialSession same-ID status transition syncs via commitSession
+      const sessEWaiting = {
+        id: 'spin-1013-e',
+        room_id: 'room-1013-e',
+        created_by: 'host-e',
+        status: 'waiting',
+        max_players: 2,
+        entry_cost: 100,
+        is_staff_practice: false,
+      };
+      const playersE = [
+        { id: 'pe-1', session_id: 'spin-1013-e', user_id: 'host-e', seat_number: 1, name: 'HostE', avatar_url: null },
+        { id: 'pe-2', session_id: 'spin-1013-e', user_id: 'guest-e', seat_number: 2, name: 'GuestE', avatar_url: null },
+      ];
+      supabase.rpc = async (fn) => {
+        if (fn === 'get_room_spin_snapshot') {
+          return { data: { session: sessEWaiting, players: playersE }, error: null };
+        }
+        return { data: null, error: null };
+      };
+      supabase.from = (table) => ({
+        select() { return this; },
+        eq() { return this; },
+        in() { return this; },
+        is() { return this; },
+        order() { return this; },
+        limit() { return this; },
+        maybeSingle: async () => ({ data: sessEWaiting, error: null }),
+        then: (cb) => cb({ data: table === 'room_spin_players' ? playersE : [], error: null }),
+      });
+
+      const renderSessionE = async (initSess) => {
+        await act(async () => {
+          root.render(
+            React.createElement(
+              I18nextProvider,
+              { i18n: i18nInst },
+              React.createElement(SpinGame, {
+                key: 'p1013-same-id-sync',
+                open: true,
+                roomJoined: true,
+                onClose: () => {},
+                roomId: 'room-1013-e',
+                user: { id: 'host-e', name: 'HostE' },
+                canModerate: true,
+                staffPractice: false,
+                userCoins: 5000,
+                initialSession: initSess,
+                inlineStage: true,
+                minimized: false,
+              })
+            )
+          );
+        });
+      };
+
+      await renderSessionE(sessEWaiting);
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+      assert.ok(host.querySelector('[data-testid="spin-game-start-btn"]'), 'Waiting session must expose start button');
+
+      await renderSessionE({
+        ...sessEWaiting,
+        status: 'spinning',
+        selected_winner_id: 'host-e',
+        started_at: new Date().toISOString(),
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+      assert.equal(
+        host.querySelector('[data-testid="spin-game-start-btn"]'),
+        null,
+        'Same-ID initialSession status update to spinning must sync via commitSession and hide waiting controls'
+      );
+    } finally {
+      console.warn = origWarn;
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      supabase.getChannels = origGetChannels;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
 });

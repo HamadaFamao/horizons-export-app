@@ -399,6 +399,35 @@ const PK_AUDIO_TRACKS = [
   '/sounds/pk-audio/crowd.mp3',
 ];
 
+function getSpinSessionSignature(sess) {
+  if (!sess?.id) return '';
+  return [
+    sess.id,
+    sess.status ?? '',
+    sess.max_players ?? '',
+    sess.entry_cost ?? '',
+    sess.started_at ?? '',
+    sess.winner_id ?? '',
+    sess.selected_winner_id ?? '',
+    Boolean(sess.is_staff_practice),
+  ].join('|');
+}
+
+function getRaceSessionSignature(sess) {
+  if (!sess?.id) return '';
+  return [
+    sess.id,
+    sess.status ?? '',
+    sess.max_players ?? '',
+    sess.entry_cost ?? '',
+    sess.started_at ?? '',
+    sess.winner_id ?? '',
+    sess.current_turn_user_id ?? '',
+    sess.turn_number ?? '',
+    Boolean(sess.is_staff_practice),
+  ].join('|');
+}
+
 export default function LiveRoomPage({ persistentRoomId = null, isMinimized = false }) {
   // ==========================================
   // 1. Contexts & Router
@@ -2044,6 +2073,8 @@ useEffect(() => {
   }, []);
 
   const handleSpinSessionChange = useCallback((nextSess) => {
+    const normalizedNext = nextSess || null;
+    const prevSess = activeSpinSessionRef.current || null;
     const raceExpandedNow =
       Boolean(showRaceGameRef.current && !raceMinimizedRef.current) ||
       Boolean(
@@ -2052,18 +2083,27 @@ useEffect(() => {
           String(dismissedRaceSessionIdRef.current) !== String(activeRaceSessionRef.current.id)
       );
     if (
-      !nextSess &&
-      activeSpinSessionRef.current?.status === 'spinning' &&
+      !normalizedNext &&
+      prevSess?.status === 'spinning' &&
       !spinMinimizedRef.current &&
       !raceExpandedNow &&
-      String(dismissedSpinSessionIdRef.current) !== String(activeSpinSessionRef.current.id)
+      String(dismissedSpinSessionIdRef.current) !== String(prevSess.id)
     ) {
       setShowSpinGame(true);
     }
-    setActiveSpinSession(nextSess || null);
+    const nextSig = getSpinSessionSignature(normalizedNext);
+    if (getSpinSessionSignature(prevSess) === nextSig) {
+      return;
+    }
+    activeSpinSessionRef.current = normalizedNext;
+    setActiveSpinSession((prev) =>
+      getSpinSessionSignature(prev) === nextSig ? prev : normalizedNext
+    );
   }, []);
 
   const handleRaceSessionChange = useCallback((nextSess) => {
+    const normalizedNext = nextSess || null;
+    const prevSess = activeRaceSessionRef.current || null;
     const spinExpandedNow =
       Boolean(showSpinGameRef.current && !spinMinimizedRef.current) ||
       Boolean(
@@ -2072,15 +2112,22 @@ useEffect(() => {
           String(dismissedSpinSessionIdRef.current) !== String(activeSpinSessionRef.current.id)
       );
     if (
-      !nextSess &&
-      activeRaceSessionRef.current?.status === 'playing' &&
+      !normalizedNext &&
+      prevSess?.status === 'playing' &&
       !raceMinimizedRef.current &&
       !spinExpandedNow &&
-      String(dismissedRaceSessionIdRef.current) !== String(activeRaceSessionRef.current.id)
+      String(dismissedRaceSessionIdRef.current) !== String(prevSess.id)
     ) {
       setShowRaceGame(true);
     }
-    setActiveRaceSession(nextSess || null);
+    const nextSig = getRaceSessionSignature(normalizedNext);
+    if (getRaceSessionSignature(prevSess) === nextSig) {
+      return;
+    }
+    activeRaceSessionRef.current = normalizedNext;
+    setActiveRaceSession((prev) =>
+      getRaceSessionSignature(prev) === nextSig ? prev : normalizedNext
+    );
   }, []);
 
   const handleRefreshRoomWallet = useCallback(() => {
@@ -10462,7 +10509,7 @@ useEffect(() => {
       />
 
       <SpinGame
-        key={user?.id || 'guest'}
+        key={`spin:${user?.id || 'guest'}`}
         staffPractice={false}
         roomJoined={isJoinedToRoom}
         open={spinStageOpen}
@@ -10483,7 +10530,7 @@ useEffect(() => {
       />
 
       <RaceGame
-        key={user?.id || 'guest'}
+        key={`race:${user?.id || 'guest'}`}
         staffPractice={false}
         roomJoined={isJoinedToRoom}
         open={raceStageOpen}
@@ -10504,7 +10551,7 @@ useEffect(() => {
       />
 
       <LudoGame
-        key={`${user?.id}:${staffPractice}`}
+        key={`ludo:${user?.id || 'guest'}:${staffPractice}`}
         staffPractice={staffPractice}
         open={showLudoGame}
         onClose={() => setShowLudoGame(false)}
@@ -10933,7 +10980,7 @@ useEffect(() => {
       )}
 
       <TriviaGame
-        key={`${user?.id}:${staffPractice}`}
+        key={`trivia:${user?.id || 'guest'}:${staffPractice}`}
         staffPractice={staffPractice}
         open={showTriviaGame}
         onClose={() => setShowTriviaGame(false)}
