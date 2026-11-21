@@ -341,6 +341,17 @@ export default function NotificationBell({ className }) {
       );
       return;
     }
+    if (notif.entity_type === 'arcade_ludo') {
+      const codeMatch = String(notif.message || '').match(/#([A-Z0-9]{6})\b/i);
+      navigate(
+        codeMatch
+          ? `/games?game=ludo&mode=friends&code=${encodeURIComponent(codeMatch[1].toUpperCase())}`
+          : notif.entity_id
+            ? `/games?game=ludo&ludo=${encodeURIComponent(notif.entity_id)}`
+            : '/games?game=ludo&mode=friends'
+      );
+      return;
+    }
     if (notif.actor_profile_id) {
       navigate(`/user/${notif.actor_profile_id}`);
     }

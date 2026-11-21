@@ -13,10 +13,12 @@ import { fetchActiveDemoVisitorCounts } from '@/lib/demoVisitorsService';
 import { fetchActiveRoomGamesSummary, getRoomActiveGameMeta } from '@/lib/roomGameIndicators';
 import SpinWheelIcon from '@/components/games/SpinWheelIcon';
 import RaceGameIcon from '@/components/games/RaceGameIcon';
+import LudoGameIcon from '@/components/games/LudoGameIcon';
 
 function renderActiveGameIcon(activeGameMeta) {
   if (activeGameMeta?.key === 'spin') return <SpinWheelIcon className="w-3 h-3" />;
   if (activeGameMeta?.key === 'race') return <RaceGameIcon className="w-3 h-3" />;
+  if (activeGameMeta?.key === 'ludo') return <LudoGameIcon className="w-3 h-3" />;
   return <span>{activeGameMeta?.emoji}</span>;
 }
 

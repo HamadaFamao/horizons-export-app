@@ -85,6 +85,7 @@ import SpinWheelIcon from "@/components/games/SpinWheelIcon";
 import RaceGame from "@/components/room/RaceGame";
 import RaceGameIcon from "@/components/games/RaceGameIcon";
 import LudoGame from "@/components/room/LudoGame";
+import LudoGameIcon from "@/components/games/LudoGameIcon";
 import CrackGame from "@/components/room/CrackGame";
 import SlotGame from "@/components/room/SlotGame";
 import TriviaGame from "@/components/room/TriviaGame";
@@ -424,6 +425,25 @@ function getRaceSessionSignature(sess) {
     sess.winner_id ?? '',
     sess.current_turn_user_id ?? '',
     sess.turn_number ?? '',
+    Boolean(sess.is_staff_practice),
+  ].join('|');
+}
+
+function getLudoSessionSignature(sess) {
+  if (!sess?.id) return '';
+  return [
+    sess.id,
+    sess.status ?? '',
+    sess.max_players ?? '',
+    sess.entry_cost ?? '',
+    Boolean(sess.team_mode),
+    sess.game_variant ?? 'classic',
+    sess.started_at ?? '',
+    sess.winner_id ?? '',
+    sess.winner_team ?? '',
+    sess.current_turn_user_id ?? '',
+    sess.last_roll ?? '',
+    sess.last_move?.seq ?? '',
     Boolean(sess.is_staff_practice),
   ].join('|');
 }
@@ -812,22 +832,9 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
     return () => _tokenSub.unsubscribe();
   }, []);
 
-  // Cache the active Ludo session ID so it's available synchronously in beforeunload
+  // Active Ludo session state is kept in sync below (and cached in activeLudoSessionIdRef for beforeunload)
   const [showLudoGame, setShowLudoGame] = useState(false);
   const [showTriviaGame, setShowTriviaGame] = useState(false);
-  useEffect(() => {
-    if (!showLudoGame || !roomId) return;
-    supabase
-      .from('room_ludo_sessions')
-      .select('id')
-      .eq('room_id', roomId)
-        .eq('is_staff_practice', staffPracticeRef.current)
-      .eq('status', 'playing')
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data?.id) activeLudoSessionIdRef.current = data.id;
-      });
-  }, [showLudoGame, roomId, staffPractice]);
 
   const processGlobalMsgQueue = useCallback(() => {
     setGlobalMsgQueue(prev => {
@@ -1552,10 +1559,13 @@ useEffect(() => {
   const [showRaceGame, setShowRaceGame] = useState(false);
   const [raceMinimized, setRaceMinimized] = useState(false);
   const [dismissedRaceSessionId, setDismissedRaceSessionId] = useState(null);
+  const [ludoMinimized, setLudoMinimized] = useState(false);
+  const [dismissedLudoSessionId, setDismissedLudoSessionId] = useState(null);
   const [showCrackGame, setShowCrackGame] = useState(false);
   const [showSlotGame, setShowSlotGame] = useState(false);
   const [activeSpinSession, setActiveSpinSession] = useState(null);
   const [activeRaceSession, setActiveRaceSession] = useState(null);
+  const [activeLudoSession, setActiveLudoSession] = useState(null);
   const bgVideoRef = useRef(null);
   const activeSpinSessionRef = useRef(null);
   activeSpinSessionRef.current = activeSpinSession;
@@ -1573,6 +1583,15 @@ useEffect(() => {
   raceMinimizedRef.current = raceMinimized;
   const dismissedRaceSessionIdRef = useRef(null);
   dismissedRaceSessionIdRef.current = dismissedRaceSessionId;
+  const activeLudoSessionRef = useRef(null);
+  activeLudoSessionRef.current = activeLudoSession;
+  activeLudoSessionIdRef.current = activeLudoSession?.status === 'playing' ? activeLudoSession.id : null;
+  const showLudoGameRef = useRef(false);
+  showLudoGameRef.current = showLudoGame;
+  const ludoMinimizedRef = useRef(false);
+  ludoMinimizedRef.current = ludoMinimized;
+  const dismissedLudoSessionIdRef = useRef(null);
+  dismissedLudoSessionIdRef.current = dismissedLudoSessionId;
   useEffect(() => {
     setRoomRole('guest');
     setMyRoomRole(null);
@@ -1582,12 +1601,16 @@ useEffect(() => {
     let active = true;
     setActiveSpinSession(null);
     setActiveRaceSession(null);
+    setActiveLudoSession(null);
     setShowSpinGame(false);
     setShowRaceGame(false);
+    setShowLudoGame(false);
     setSpinMinimized(false);
     setRaceMinimized(false);
+    setLudoMinimized(false);
     setDismissedSpinSessionId(null);
     setDismissedRaceSessionId(null);
+    setDismissedLudoSessionId(null);
     Promise.all([
       supabase
         .from('room_spin_sessions')
@@ -1607,10 +1630,20 @@ useEffect(() => {
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle(),
-    ]).then(([spinRes, raceRes]) => {
+      supabase
+        .from('room_ludo_sessions')
+        .select('*')
+        .eq('room_id', roomId)
+        .eq('is_staff_practice', false)
+        .in('status', ['waiting', 'playing'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]).then(([spinRes, raceRes, ludoRes]) => {
       if (!active) return;
       setActiveSpinSession(spinRes?.data || null);
       setActiveRaceSession(raceRes?.data || null);
+      setActiveLudoSession(ludoRes?.data || null);
     });
     return () => { active = false; };
   }, [roomId]);
@@ -1634,6 +1667,15 @@ useEffect(() => {
       .then(({ data, error }) => {
         if (!active || error || !data || typeof data !== 'object') return;
         setActiveRaceSession(data.session || null);
+      })
+      .catch(() => {});
+    supabase
+      .rpc('get_room_ludo_snapshot', {
+        p_room_id: roomId,
+      })
+      .then(({ data, error }) => {
+        if (!active || error || !data || typeof data !== 'object') return;
+        setActiveLudoSession(data.session || null);
       })
       .catch(() => {});
     return () => { active = false; };
@@ -1986,7 +2028,17 @@ useEffect(() => {
       (Boolean(activeRaceSession?.id) && String(dismissedRaceSessionId) !== String(activeRaceSession.id))
     )
   );
-  const spinStageExpanded = Boolean((spinStageOpen && !spinMinimized) || (raceStageOpen && !raceMinimized));
+  const ludoStageOpen = Boolean(
+    isJoinedToRoom && (
+      showLudoGame ||
+      (Boolean(activeLudoSession?.id) && String(dismissedLudoSessionId) !== String(activeLudoSession.id))
+    )
+  );
+  const spinStageExpanded = Boolean(
+    (spinStageOpen && !spinMinimized) ||
+    (raceStageOpen && !raceMinimized) ||
+    (ludoStageOpen && !ludoMinimized)
+  );
   const spinStageExpandedRef = useRef(false);
   spinStageExpandedRef.current = spinStageExpanded;
 
@@ -2021,6 +2073,10 @@ useEffect(() => {
     if (activeRaceSessionRef.current?.id) {
       setRaceMinimized(true);
     }
+    setShowLudoGame(false);
+    if (activeLudoSessionRef.current?.id) {
+      setLudoMinimized(true);
+    }
     setDismissedSpinSessionId(null);
     setSpinMinimized(false);
     setShowSpinGame(true);
@@ -2031,9 +2087,27 @@ useEffect(() => {
     if (activeSpinSessionRef.current?.id) {
       setSpinMinimized(true);
     }
+    setShowLudoGame(false);
+    if (activeLudoSessionRef.current?.id) {
+      setLudoMinimized(true);
+    }
     setDismissedRaceSessionId(null);
     setRaceMinimized(false);
     setShowRaceGame(true);
+  }, []);
+
+  const openLudoStage = useCallback(() => {
+    setShowSpinGame(false);
+    if (activeSpinSessionRef.current?.id) {
+      setSpinMinimized(true);
+    }
+    setShowRaceGame(false);
+    if (activeRaceSessionRef.current?.id) {
+      setRaceMinimized(true);
+    }
+    setDismissedLudoSessionId(null);
+    setLudoMinimized(false);
+    setShowLudoGame(true);
   }, []);
 
   const handleSpinMinimizeChange = useCallback((nextMin) => {
@@ -2043,6 +2117,10 @@ useEffect(() => {
       setShowRaceGame(false);
       if (activeRaceSessionRef.current?.id) {
         setRaceMinimized(true);
+      }
+      setShowLudoGame(false);
+      if (activeLudoSessionRef.current?.id) {
+        setLudoMinimized(true);
       }
     }
   }, []);
@@ -2054,6 +2132,25 @@ useEffect(() => {
       setShowSpinGame(false);
       if (activeSpinSessionRef.current?.id) {
         setSpinMinimized(true);
+      }
+      setShowLudoGame(false);
+      if (activeLudoSessionRef.current?.id) {
+        setLudoMinimized(true);
+      }
+    }
+  }, []);
+
+  const handleLudoMinimizeChange = useCallback((nextMin) => {
+    const next = Boolean(nextMin);
+    setLudoMinimized(next);
+    if (!next) {
+      setShowSpinGame(false);
+      if (activeSpinSessionRef.current?.id) {
+        setSpinMinimized(true);
+      }
+      setShowRaceGame(false);
+      if (activeRaceSessionRef.current?.id) {
+        setRaceMinimized(true);
       }
     }
   }, []);
@@ -2070,6 +2167,13 @@ useEffect(() => {
     if (sid) setDismissedRaceSessionId(String(sid));
     setShowRaceGame(false);
     setRaceMinimized(false);
+  }, []);
+
+  const handleLudoClose = useCallback((closedSessionId) => {
+    const sid = closedSessionId || activeLudoSessionRef.current?.id || null;
+    if (sid) setDismissedLudoSessionId(String(sid));
+    setShowLudoGame(false);
+    setLudoMinimized(false);
   }, []);
 
   const handleSpinSessionChange = useCallback((nextSess) => {
@@ -2127,6 +2231,43 @@ useEffect(() => {
     activeRaceSessionRef.current = normalizedNext;
     setActiveRaceSession((prev) =>
       getRaceSessionSignature(prev) === nextSig ? prev : normalizedNext
+    );
+  }, []);
+
+  const handleLudoSessionChange = useCallback((nextSess) => {
+    const normalizedNext = nextSess || null;
+    const prevSess = activeLudoSessionRef.current || null;
+    const otherGameExpandedNow =
+      Boolean(showSpinGameRef.current && !spinMinimizedRef.current) ||
+      Boolean(
+        activeSpinSessionRef.current?.id &&
+          !spinMinimizedRef.current &&
+          String(dismissedSpinSessionIdRef.current) !== String(activeSpinSessionRef.current.id)
+      ) ||
+      Boolean(showRaceGameRef.current && !raceMinimizedRef.current) ||
+      Boolean(
+        activeRaceSessionRef.current?.id &&
+          !raceMinimizedRef.current &&
+          String(dismissedRaceSessionIdRef.current) !== String(activeRaceSessionRef.current.id)
+      );
+    if (
+      !normalizedNext &&
+      prevSess?.status === 'playing' &&
+      !ludoMinimizedRef.current &&
+      !otherGameExpandedNow &&
+      String(dismissedLudoSessionIdRef.current) !== String(prevSess.id)
+    ) {
+      setShowLudoGame(true);
+    }
+    const nextSig = getLudoSessionSignature(normalizedNext);
+    if (getLudoSessionSignature(prevSess) === nextSig) {
+      return;
+    }
+    activeLudoSessionRef.current = normalizedNext;
+    activeLudoSessionIdRef.current =
+      normalizedNext?.status === 'playing' ? normalizedNext.id : null;
+    setActiveLudoSession((prev) =>
+      getLudoSessionSignature(prev) === nextSig ? prev : normalizedNext
     );
   }, []);
 
@@ -2270,6 +2411,142 @@ useEffect(() => {
               animation_url: null,
               is_to_all: false,
               is_global: winnerCoins >= 50000,
+              ts: Date.now(),
+            },
+          });
+        }
+      }
+    },
+    [roomId, enqueueLargeGiftBanner, t]
+  );
+
+  const handleLudoResultBroadcast = useCallback(
+    ({
+      winnerName,
+      winnerAvatar,
+      winnerId,
+      winnerCoins,
+      totalPlayers,
+      teamMode,
+      winnerTeam,
+      winningTeamPlayers,
+      perPlayerPrize,
+      totalTeamPrize,
+    }) => {
+      const now = Date.now();
+      const teamNames = (winningTeamPlayers || []).map((p) => p.name).filter(Boolean);
+      const teamAvatars = (winningTeamPlayers || []).map((p) => p.avatar_url || null);
+      const listFormatter =
+        typeof Intl !== 'undefined' && Intl.ListFormat
+          ? new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' })
+          : null;
+      const teamNamesText =
+        teamNames.length > 1
+          ? listFormatter
+            ? listFormatter.format(teamNames)
+            : teamNames.join(', ')
+          : teamNames[0] || winnerName || t('s2.liveRoom.teamFallback');
+      const effectivePerPlayerPrize = Number(perPlayerPrize || winnerCoins || 0);
+      const effectiveTotalTeamPrize = Number(
+        totalTeamPrize || effectivePerPlayerPrize * (winningTeamPlayers?.length || 0) || 0
+      );
+      const teamAnnouncementText =
+        teamMode && winnerTeam
+          ? t('s2.liveRoom.ludoTeamAnnouncement', {
+              team: winnerTeam,
+              names: teamNamesText,
+              amount: effectivePerPlayerPrize.toLocaleString(),
+            })
+          : null;
+
+      const resultMsg = {
+        id:
+          teamMode && winnerTeam
+            ? `result_ludo_team_${winnerTeam}_${roomId}_${now}`
+            : `result_ludo_${winnerId}_${roomId}_${now}`,
+        type: 'spin_result',
+        winner_name: winnerName,
+        winner_avatar: winnerAvatar,
+        winner_id: winnerId,
+        winner_coins: winnerCoins,
+        total_players: totalPlayers,
+        game_type: teamMode ? 'ludo_team' : 'ludo',
+        team_mode: Boolean(teamMode),
+        winner_team: teamMode ? winnerTeam : null,
+        winning_team_names: teamMode ? teamNames : null,
+        winning_team_avatars: teamMode ? teamAvatars : null,
+        per_player_prize: teamMode ? effectivePerPlayerPrize : null,
+        total_team_prize: teamMode ? effectiveTotalTeamPrize : null,
+        announcement_text: teamMode ? teamAnnouncementText : null,
+        created_at: new Date(now + 1000).toISOString(),
+      };
+
+      setRoomGiftMessages((prev) => {
+        if (prev.some((m) => m.id === resultMsg.id)) return prev;
+        return [...prev, resultMsg];
+      });
+
+      if (channelRef.current) {
+        channelRef.current.send({
+          type: 'broadcast',
+          event: 'spin_result',
+          payload: {
+            room_id: roomId,
+            ...resultMsg,
+            ts: now,
+          },
+        });
+      }
+
+      const bigWinValue = teamMode ? effectivePerPlayerPrize : Number(winnerCoins || 0);
+      if (bigWinValue >= 5000) {
+        const bannerSenderName =
+          teamMode && winnerTeam
+            ? t('s2.liveRoom.ludoTeamWonBanner', { team: winnerTeam })
+            : winnerName;
+        const bannerSenderAvatar = teamMode
+          ? winningTeamPlayers?.[0]?.avatar_url || winnerAvatar
+          : winnerAvatar;
+        const bannerReceiverName = teamMode
+          ? t('s2.liveRoom.ludoTeamEachWon', {
+              names: teamNamesText,
+              amount: effectivePerPlayerPrize.toLocaleString(),
+            })
+          : `🪙 ${Number(winnerCoins || 0).toLocaleString()}`;
+        const isGlobalBanner = teamMode
+          ? effectivePerPlayerPrize >= 50000
+          : Number(winnerCoins || 0) >= 50000;
+
+        enqueueLargeGiftBanner({
+          senderName: bannerSenderName,
+          senderAvatar: bannerSenderAvatar,
+          receiverName: bannerReceiverName,
+          receiverAvatar: null,
+          giftName: t('s2.liveRoom.ludoWinnerBanner'),
+          giftIcon: null,
+          teamWinnerNames: teamMode ? teamNames : null,
+          teamWinnerAvatars: teamMode ? teamAvatars : null,
+          isToAll: false,
+          roomId,
+          isGlobal: isGlobalBanner,
+        });
+
+        if (globalGiftChannelRef.current) {
+          globalGiftChannelRef.current.send({
+            type: 'broadcast',
+            event: 'large_gift_banner',
+            payload: {
+              room_id: roomId,
+              sender_name: bannerSenderName,
+              sender_avatar: bannerSenderAvatar,
+              receiver_name: bannerReceiverName,
+              team_winner_names: teamMode ? teamNames : null,
+              team_winner_avatars: teamMode ? teamAvatars : null,
+              gift_name: t('s2.liveRoom.ludoWinnerBanner'),
+              gift_icon: null,
+              animation_url: null,
+              is_to_all: false,
+              is_global: isGlobalBanner,
               ts: Date.now(),
             },
           });
@@ -4957,7 +5234,7 @@ useEffect(() => {
       .eq('room_id', roomId)
       .eq('is_staff_practice', false)
       .in('status', ['waiting', 'spinning']);
-    const [{ data: spinData }, { data: raceData }] = await Promise.all([
+    const [{ data: spinData }, { data: raceData }, { data: ludoData }] = await Promise.all([
       spinQuery
         .order('created_at', { ascending: false })
         .limit(1)
@@ -4971,10 +5248,20 @@ useEffect(() => {
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle(),
+      supabase
+        .from('room_ludo_sessions')
+        .select('*')
+        .eq('room_id', roomId)
+        .eq('is_staff_practice', false)
+        .in('status', ['waiting', 'playing'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
     if (mountedRef.current) {
       setActiveSpinSession(spinData || null);
       setActiveRaceSession(raceData || null);
+      setActiveLudoSession(ludoData || null);
     }
 
     try {
@@ -5244,7 +5531,7 @@ useEffect(() => {
         .from("room_ludo_sessions")
         .select("id")
         .eq("room_id", roomId)
-        .eq('is_staff_practice', staffPracticeRef.current)
+        .eq("is_staff_practice", false)
         .eq("status", "playing")
         .maybeSingle();
       if (ludoSession?.id) {
@@ -6270,12 +6557,16 @@ useEffect(() => {
       setLeaveRoomOpen(false);
       setShowSpinGame(false);
       setShowRaceGame(false);
+      setShowLudoGame(false);
       setSpinMinimized(false);
       setRaceMinimized(false);
+      setLudoMinimized(false);
       setActiveSpinSession(null);
       setActiveRaceSession(null);
+      setActiveLudoSession(null);
       setDismissedSpinSessionId(null);
       setDismissedRaceSessionId(null);
+      setDismissedLudoSessionId(null);
       isMinimizedRef.current = false;
       miniRoomActiveRef.current = false;
       if (pkScoreSyncTimerRef.current) {
@@ -8269,6 +8560,67 @@ useEffect(() => {
         }
       );
 
+      ch.on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'room_ludo_sessions',
+          filter: `room_id=eq.${roomId}`,
+        },
+        async (payload) => {
+          const session = payload?.new;
+          if (session?.id && Boolean(session.is_staff_practice)) return;
+          const otherGameExpandedNow =
+            Boolean(showSpinGameRef.current && !spinMinimizedRef.current) ||
+            Boolean(
+              activeSpinSessionRef.current?.id &&
+                !spinMinimizedRef.current &&
+                String(dismissedSpinSessionIdRef.current) !== String(activeSpinSessionRef.current.id)
+            ) ||
+            Boolean(showRaceGameRef.current && !raceMinimizedRef.current) ||
+            Boolean(
+              activeRaceSessionRef.current?.id &&
+                !raceMinimizedRef.current &&
+                String(dismissedRaceSessionIdRef.current) !== String(activeRaceSessionRef.current.id)
+            );
+          if (session?.status === 'waiting' || session?.status === 'playing') {
+            if (otherGameExpandedNow) {
+              setLudoMinimized(true);
+            }
+            setActiveLudoSession(session);
+          } else if (session?.status === 'cancelled') {
+            const currentId = activeLudoSessionRef.current?.id;
+            if (!currentId || (session?.id && String(session.id) === String(currentId))) {
+              setActiveLudoSession(null);
+              setLudoMinimized(false);
+              setDismissedLudoSessionId(null);
+            }
+          } else {
+            const currentId = activeLudoSessionRef.current?.id;
+            const eventSessionId = session?.id || payload?.old?.id;
+            const matchesCurrent =
+              Boolean(eventSessionId) &&
+              Boolean(currentId) &&
+              String(currentId) === String(eventSessionId);
+            if (
+              session?.status === 'finished' &&
+              !ludoMinimizedRef.current &&
+              !otherGameExpandedNow &&
+              String(dismissedLudoSessionIdRef.current) !== String(session.id) &&
+              (matchesCurrent || Boolean(showLudoGameRef.current))
+            ) {
+              setShowLudoGame(true);
+            }
+            if (!currentId || !eventSessionId || matchesCurrent) {
+              setActiveLudoSession(null);
+              setLudoMinimized(false);
+              setDismissedLudoSessionId(null);
+            }
+          }
+        }
+      );
+
       ch.on("broadcast", { event: "pk_score_updated" }, async ({ payload }) => {
         try {
           if (payload?.room_id && String(payload.room_id) === String(roomId)) {
@@ -9894,6 +10246,10 @@ useEffect(() => {
                   openRaceStage();
                   return;
                 }
+                if (activeLudoSession?.id) {
+                  openLudoStage();
+                  return;
+                }
                 setShowGamesLobby(true);
               }}
               className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition active:scale-90 shadow-lg ${
@@ -9901,22 +10257,28 @@ useEffect(() => {
                   ? 'bg-amber-500/90 text-white shadow-amber-500/40 ring-2 ring-amber-300/70'
                   : activeRaceSession
                     ? 'bg-emerald-500/90 text-white shadow-emerald-500/40 ring-2 ring-emerald-300/70'
-                    : spinStageExpanded
-                      ? 'bg-slate-900/70 border border-white/20 text-white/85'
-                      : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
+                    : activeLudoSession
+                      ? 'bg-rose-500/90 text-white shadow-rose-500/40 ring-2 ring-rose-300/70'
+                      : spinStageExpanded
+                        ? 'bg-slate-900/70 border border-white/20 text-white/85'
+                        : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
               }`}
               title={
                 activeSpinSession
                   ? t('s2.spinGame.title')
                   : activeRaceSession
                     ? t('s2.raceGame.title')
-                    : t('s2.liveRoom.games')
+                    : activeLudoSession
+                      ? t('s2.ludoGame.title')
+                      : t('s2.liveRoom.games')
               }
             >
               {activeSpinSession ? (
                 <SpinWheelIcon className="w-7 h-7" live flat />
               ) : activeRaceSession ? (
                 <RaceGameIcon className="w-7 h-7" live />
+              ) : activeLudoSession ? (
+                <LudoGameIcon className="w-7 h-7" live />
               ) : (
                 '🎮'
               )}
@@ -10490,6 +10852,7 @@ useEffect(() => {
         onClose={() => setShowGamesLobby(false)}
         activeSpinSession={activeSpinSession}
         activeRaceSession={activeRaceSession}
+        activeLudoSession={activeLudoSession}
         canModerate={canManageRoomGames}
         onOpenArcade={() => {
           setShowGamesLobby(false);
@@ -10499,7 +10862,7 @@ useEffect(() => {
           setShowGamesLobby(false);
           if (gameId === 'spin') openSpinStage();
           if (gameId === 'race') openRaceStage();
-          if (gameId === 'ludo') setShowLudoGame(true);
+          if (gameId === 'ludo') openLudoStage();
           if (gameId === 'crack') setShowCrackGame(true);
           if (gameId === 'slot') setShowSlotGame(true);
           if (gameId === 'slots') setShowSlotGame(true);
@@ -10551,144 +10914,24 @@ useEffect(() => {
       />
 
       <LudoGame
-        key={`ludo:${user?.id || 'guest'}:${staffPractice}`}
-        staffPractice={staffPractice}
-        open={showLudoGame}
-        onClose={() => setShowLudoGame(false)}
+        key={`ludo:${user?.id || 'guest'}`}
+        staffPractice={false}
+        roomJoined={isJoinedToRoom}
+        open={ludoStageOpen}
+        onClose={handleLudoClose}
         roomId={roomId}
         user={user}
         canModerate={canManageRoomGames}
+        activeParticipants={nonDemoParticipants}
+        participantsMap={participantsMap}
         userCoins={userWalletCoins}
-        onCoinsUpdated={() => {
-          if (user?.id) {
-            fetchUserWallet(user.id)
-              .then(({ data }) => {
-                if (data) setUserWalletCoins(data.coins || 0);
-              })
-              .catch(console.error);
-          }
-        }}
-        onLudoResult={({ winnerName, winnerAvatar,
-                          winnerId, winnerCoins,
-                          totalPlayers,
-                          teamMode,
-                          winnerTeam,
-                          winningTeamPlayers,
-                          perPlayerPrize,
-                          totalTeamPrize }) => {
-          const now = Date.now();
-          const teamNames = (winningTeamPlayers || []).map(p => p.name).filter(Boolean);
-          const teamAvatars = (winningTeamPlayers || []).map(p => p.avatar_url || null);
-          const listFormatter = typeof Intl !== 'undefined' && Intl.ListFormat
-            ? new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' })
-            : null;
-          const teamNamesText = teamNames.length > 1
-            ? (listFormatter ? listFormatter.format(teamNames) : teamNames.join(', '))
-            : (teamNames[0] || winnerName || t('s2.liveRoom.teamFallback'));
-          const effectivePerPlayerPrize = Number(perPlayerPrize || winnerCoins || 0);
-          const effectiveTotalTeamPrize = Number(
-            totalTeamPrize || (effectivePerPlayerPrize * (winningTeamPlayers?.length || 0)) || 0
-          );
-          const teamAnnouncementText = teamMode && winnerTeam
-            ? t('s2.liveRoom.ludoTeamAnnouncement', {
-                team: winnerTeam,
-                names: teamNamesText,
-                amount: effectivePerPlayerPrize.toLocaleString(),
-              })
-            : null;
-
-          const resultMsg = {
-            id: teamMode && winnerTeam
-              ? `result_ludo_team_${winnerTeam}_${roomId}_${now}`
-              : `result_${winnerId}_${roomId}`,
-            type: 'spin_result',
-            winner_name: winnerName,
-            winner_avatar: winnerAvatar,
-            winner_id: winnerId,
-            winner_coins: winnerCoins,
-            total_players: totalPlayers,
-            game_type: teamMode ? 'ludo_team' : 'ludo',
-            team_mode: !!teamMode,
-            winner_team: teamMode ? winnerTeam : null,
-            winning_team_names: teamMode ? teamNames : null,
-            winning_team_avatars: teamMode ? teamAvatars : null,
-            per_player_prize: teamMode ? effectivePerPlayerPrize : null,
-            total_team_prize: teamMode ? effectiveTotalTeamPrize : null,
-            announcement_text: teamMode ? teamAnnouncementText : null,
-            created_at: new Date(now + 1000).toISOString(),
-          };
-
-          setRoomGiftMessages(prev => {
-            if (prev.some(m => m.id === resultMsg.id)) return prev;
-            return [...prev, resultMsg];
-          });
-
-          if (channelRef.current) {
-            channelRef.current.send({
-              type: 'broadcast',
-              event: 'spin_result',
-              payload: {
-                room_id: roomId,
-                ...resultMsg,
-                ts: now,
-              },
-            });
-          }
-
-          const bigWinValue = teamMode ? effectivePerPlayerPrize : winnerCoins;
-          if (bigWinValue >= 5000) {
-            const bannerSenderName = teamMode && winnerTeam
-              ? t('s2.liveRoom.ludoTeamWonBanner', { team: winnerTeam })
-              : winnerName;
-            const bannerSenderAvatar = teamMode
-              ? (winningTeamPlayers?.[0]?.avatar_url || winnerAvatar)
-              : winnerAvatar;
-            const bannerReceiverName = teamMode
-              ? t('s2.liveRoom.ludoTeamEachWon', {
-                  names: teamNamesText,
-                  amount: effectivePerPlayerPrize.toLocaleString(),
-                })
-              : `🪙 ${winnerCoins.toLocaleString()}`;
-            const isGlobalBanner = teamMode
-              ? effectivePerPlayerPrize >= 50000
-              : winnerCoins >= 50000;
-
-            enqueueLargeGiftBanner({
-              senderName: bannerSenderName,
-              senderAvatar: bannerSenderAvatar,
-              receiverName: bannerReceiverName,
-              receiverAvatar: null,
-              giftName: t('s2.liveRoom.ludoWinnerBanner'),
-              giftIcon: null,
-              teamWinnerNames: teamMode ? teamNames : null,
-              teamWinnerAvatars: teamMode ? teamAvatars : null,
-              isToAll: false,
-              roomId: roomId,
-              isGlobal: isGlobalBanner,
-            });
-
-            if (globalGiftChannelRef.current) {
-              globalGiftChannelRef.current.send({
-                type: 'broadcast',
-                event: 'large_gift_banner',
-                payload: {
-                  room_id: roomId,
-                  sender_name: bannerSenderName,
-                  sender_avatar: bannerSenderAvatar,
-                  receiver_name: bannerReceiverName,
-                  team_winner_names: teamMode ? teamNames : null,
-                  team_winner_avatars: teamMode ? teamAvatars : null,
-                  gift_name: t('s2.liveRoom.ludoWinnerBanner'),
-                  gift_icon: null,
-                  animation_url: null,
-                  is_to_all: false,
-                  is_global: isGlobalBanner,
-                  ts: Date.now(),
-                },
-              });
-            }
-          }
-        }}
+        initialSession={activeLudoSession}
+        inlineStage
+        minimized={ludoMinimized}
+        onMinimizeChange={handleLudoMinimizeChange}
+        onSessionChange={handleLudoSessionChange}
+        onCoinsUpdated={handleRefreshRoomWallet}
+        onLudoResult={handleLudoResultBroadcast}
       />
 
       <CrackGame

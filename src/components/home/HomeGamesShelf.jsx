@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import SpinWheelIcon from '@/components/games/SpinWheelIcon';
 import RaceGameIcon from '@/components/games/RaceGameIcon';
+import LudoGameIcon from '@/components/games/LudoGameIcon';
 import './home-games-shelf.css';
 
 const GAME_ENTRY_META = {
@@ -38,15 +39,14 @@ const GAME_ENTRY_META = {
     isArcade: true,
   },
   ludo: {
-    to: '/rooms',
+    to: '/games?game=ludo',
     themeClass: 'home-games-card--ludo',
-    orbClass: 'home-games-icon-orb--ludo',
-    emoji: '🎯',
+    orbClass: '',
     titleKey: 's2.gamesLobby.ludoName',
     defaultTitle: 'Ludo Game',
     descKey: 'phase10.homeShelf.ludoCardDesc',
-    defaultDesc: 'Classic 4-piece board race in rooms',
-    isArcade: false,
+    defaultDesc: 'Classic & Flash Ludo with 2v2 teams',
+    isArcade: true,
   },
   trivia: {
     to: '/rooms',
@@ -146,10 +146,10 @@ function renderCoverArtwork(kind) {
     );
   }
 
-  if (kind === 'ludo') {
+  if (kind === 'ludo' || kind === 'round-ludo') {
     return (
       <svg
-        data-testid="home-games-cover-art-ludo"
+        data-testid={`home-games-cover-art-${kind}`}
         aria-hidden="true"
         viewBox="0 0 200 200"
         className="home-games-card__art"
@@ -480,6 +480,8 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
                       <SpinWheelIcon size={64} live={openCount > 0} />
                     ) : item.game === 'race' ? (
                       <RaceGameIcon size={64} live={openCount > 0} />
+                    ) : item.game === 'ludo' ? (
+                      <LudoGameIcon size={64} live={openCount > 0} />
                     ) : (
                       renderRoomGameHeroIcon(item.game)
                     )}
@@ -503,31 +505,55 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
             }
 
             if (item.kind === 'round') {
+              const isLudo = item.game === 'ludo';
               const isRace = item.game === 'race';
+              const roundGame = isLudo ? 'ludo' : isRace ? 'race' : 'spin';
               const maxPlayers = Number(item.max_players || 4);
               const seats = `${item.player_count || 0}/${maxPlayers}`;
               const netPrize = Math.floor(Number(item.entry_cost || 0) * maxPlayers * 0.9);
-              const roundHref = isRace
-                ? `/games?game=race&race=${encodeURIComponent(item.id)}`
-                : `/games?spin=${encodeURIComponent(item.id)}`;
+              const roundHref = isLudo
+                ? `/games?game=ludo&ludo=${encodeURIComponent(item.id)}`
+                : isRace
+                  ? `/games?game=race&race=${encodeURIComponent(item.id)}`
+                  : `/games?spin=${encodeURIComponent(item.id)}`;
               return (
                 <Link
-                  key={`round-${isRace ? 'race' : 'spin'}-${item.id}`}
+                  key={`round-${roundGame}-${item.id}`}
                   to={roundHref}
                   className={`home-person-slide home-games-card home-games-card--cover home-games-card--round ${
-                    isRace ? 'home-games-card--round-race' : 'home-games-card--round-spin'
+                    isLudo
+                      ? 'home-games-card--ludo home-games-card--round-ludo'
+                      : isRace
+                        ? 'home-games-card--round-race'
+                        : 'home-games-card--round-spin'
                   }`}
                 >
-                  {renderCoverArtwork(isRace ? 'round-race' : 'round-spin')}
+                  {renderCoverArtwork(isLudo ? 'round-ludo' : isRace ? 'round-race' : 'round-spin')}
 
                   <div className="home-games-card__head">
-                    <span className={`home-games-pill ${isRace ? 'home-games-pill--live' : 'home-games-pill--gold'}`}>
-                      {t('phase10.homeShelf.openTable', { defaultValue: 'Open Table' })}
+                    <span
+                      className={`home-games-pill ${
+                        isLudo
+                          ? 'home-games-pill--amber'
+                          : isRace
+                            ? 'home-games-pill--live'
+                            : 'home-games-pill--gold'
+                      }`}
+                    >
+                      {isLudo && item.game_variant === 'flash'
+                        ? t('phase10.ludo.flashBadge', { defaultValue: 'Flash' })
+                        : t('phase10.homeShelf.openTable', { defaultValue: 'Open Table' })}
                     </span>
                   </div>
 
-                  <div className={`home-games-cover-medallion home-games-cover-medallion--${isRace ? 'race' : 'spin'} home-games-cover-medallion--compact`}>
-                    {isRace ? <RaceGameIcon size={44} live /> : <SpinWheelIcon size={44} live />}
+                  <div className={`home-games-cover-medallion home-games-cover-medallion--${roundGame} home-games-cover-medallion--compact`}>
+                    {isLudo ? (
+                      <LudoGameIcon size={44} live />
+                    ) : isRace ? (
+                      <RaceGameIcon size={44} live />
+                    ) : (
+                      <SpinWheelIcon size={44} live />
+                    )}
                   </div>
 
                   <div className="home-games-card__body home-games-card__body--stack">
@@ -552,7 +578,7 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
 
                   {renderCoverCta(
                     t('phase10.homeShelf.joinNow', { defaultValue: 'Join Table' }),
-                    isRace ? 'race' : 'spin'
+                    roundGame
                   )}
                 </Link>
               );

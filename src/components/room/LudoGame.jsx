@@ -1,3153 +1,3292 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabaseClient';
-import { Loader2, X, Settings } from 'lucide-react';
+import {
+  Loader2,
+  X,
+  Settings,
+  Volume2,
+  VolumeX,
+  Trash2,
+  Minimize2,
+  Trophy,
+  RefreshCw,
+  Sparkles,
+  Lock,
+  Unlock,
+  Users,
+  Zap,
+  Crown,
+  Shuffle,
+  Smile,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ROOM_EMOJIS } from "@/lib/roomEmojis";
-import { RoomEmojiAsset } from "@/components/room/RoomChat";
-
+import LudoBoardSvg from '@/components/games/LudoBoardSvg';
+import LudoGameIcon from '@/components/games/LudoGameIcon';
+import LudoEmojiStage, { LudoEmojiPickerButton } from '@/components/games/LudoEmojiStage';
+import { playLudoSound } from '@/components/games/ludoSoundEngine';
+import ArcadeLeaderboardPanel from '@/components/games/ArcadeLeaderboardPanel';
 import {
   FALLBACK_AVATAR,
   MAX_PLAYERS_OPTIONS,
   ENTRY_COST_OPTIONS,
   PLAYER_COLORS,
-  PLAYER_LIGHT_COLORS,
-  PLAYER_DARK_COLORS,
-  TRACK_CELLS,
-  SAFE_SQUARES,
-  START_POSITIONS,
-  HOME_ENTRY_LOGICAL_INDEX,
-  HOME_ENTRY_ARROW_CELLS,
-  HOME_COLUMNS,
-  HOME_BASES,
-  PIECE_STACK_OFFSETS,
-  getPieceStackOffset,
-  VISUAL_SEAT_LAYOUTS
+  LUDO_PERSONAL_TARGET,
+  LUDO_TEAM_TARGET,
+  getPlayerColorIndex,
+  getEffectiveTeam,
+  getControlledPlayer,
+  getLudoMovablePieces,
+  getLudoStepPath,
+  getPieceBoardCoords,
 } from './ludoUtils';
+
+const TURN_DURATION_SEC = 15;
+const STEP_HOP_MS = 125;
+const AUTO_MOVE_DELAY_MS = 420;
+const TIMER_RING_RADIUS = 15.5;
+const TIMER_RING_CIRCUMFERENCE = 2 * Math.PI * TIMER_RING_RADIUS;
+const EMPTY_ARRAY = [];
+const EMPTY_OBJECT = {};
+
+const DICE_DOT_POSITIONS = {
+  1: [[50, 50]],
+  2: [[26, 26], [74, 74]],
+  3: [[26, 26], [50, 50], [74, 74]],
+  4: [[26, 26], [74, 26], [26, 74], [74, 74]],
+  5: [[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]],
+  6: [[26, 20], [74, 20], [26, 50], [74, 50], [26, 80], [74, 80]],
+};
+
+async function cleanupExistingChannel(topic) {
+  const channels = supabase.getChannels?.();
+  const existing = Array.isArray(channels)
+    ? channels.filter(
+        (ch) => ch?.subTopic === topic || ch?.topic === topic || ch?.topic === `realtime:${topic}`
+      )
+    : [];
+  for (const ch of existing) {
+    try {
+      await Promise.race([
+        Promise.resolve(supabase.removeChannel(ch)),
+        new Promise((resolve) => setTimeout(resolve, 250)),
+      ]);
+    } catch {
+      // ignore teardown errors when replacing stale channels
+    }
+  }
+}
 
 export default function LudoGame({
   staffPractice = false,
+  roomJoined = true,
   open,
   onClose,
   roomId,
   user,
   canModerate,
-  userCoins,
+  activeParticipants = EMPTY_ARRAY,
+  participantsMap = EMPTY_OBJECT,
+  userCoins = 0,
   onCoinsUpdated,
   onLudoResult,
+  onSessionChange,
+  initialSession = null,
+  inlineStage = false,
+  minimized = false,
+  onMinimizeChange,
 }) {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
-  const getEmojiLabel = (em) => t(`s2.ludoGame.emoji_${em.id}`);
-  const [currentSession, setCurrentSession] = useState(null);
+
+  const [currentSession, setCurrentSession] = useState(initialSession || null);
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [gameVariant, setGameVariant] = useState('classic');
   const [maxPlayers, setMaxPlayers] = useState(4);
+  const [entryCost, setEntryCost] = useState(ENTRY_COST_OPTIONS[1] ?? 100);
   const [teamMode, setTeamMode] = useState(false);
-  const [entryCost, setEntryCost] = useState(100);
-  useEffect(() => { setEntryCost(staffPractice ? 0 : ENTRY_COST_OPTIONS[0]); }, [staffPractice]);
-  const [seatOverrides, setSeatOverrides] = useState({});
-  const [selectedTeamPlayerId, setSelectedTeamPlayerId] = useState(null);
-  const [teamsDirty, setTeamsDirty] = useState(false);
-  const [savingTeams, setSavingTeams] = useState(false);
   const [joining, setJoining] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [rolling, setRolling] = useState(false);
-  const [lastRoll, setLastRoll] = useState(null);
+  const [movingPiece, setMovingPiece] = useState(false);
+  const [resigning, setResigning] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [assigningTeam, setAssigningTeam] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [noticeMsg, setNoticeMsg] = useState('');
+
+  const [winner, setWinner] = useState(null);
+  const [winningTeam, setWinningTeam] = useState(null);
+  const [winningTeamPlayers, setWinningTeamPlayers] = useState([]);
+  const [winnerCoins, setWinnerCoins] = useState(0);
+  const [resultPlayers, setResultPlayers] = useState([]);
+  const [showResult, setShowResult] = useState(false);
+  const [lastFinishedSessionId, setLastFinishedSessionId] = useState(null);
+  const [rematchInfo, setRematchInfo] = useState(null);
+  const [rematchBusy, setRematchBusy] = useState(false);
+
   const [diceAnimating, setDiceAnimating] = useState(false);
   const [diceDisplay, setDiceDisplay] = useState(null);
-  const [remoteDiceAnimating, setRemoteDiceAnimating] = useState(false);
-  const [remoteDiceDisplay, setRemoteDiceDisplay] = useState(0);
-  const [selectedPiece, setSelectedPiece] = useState(null);
+  const [lastRoll, setLastRoll] = useState(null);
   const [movablePieces, setMovablePieces] = useState([]);
-  const [winner, setWinner] = useState(null);
-  const [winnerCoins, setWinnerCoins] = useState(0);
-  const [showResult, setShowResult] = useState(false);
-  const [consecutiveSixes, setConsecutiveSixes] = useState(0);
-  const [message, setMessage] = useState('');
-  const [resignedTeammateName, setResignedTeammateName] = useState(null);
-  const [autoHeaderGlow, setAutoHeaderGlow] = useState(false);
-  const [turnPulseUserId, setTurnPulseUserId] = useState(null);
-  const [diceResultPulseKey, setDiceResultPulseKey] = useState('');
-  const [diceSixGlowKey, setDiceSixGlowKey] = useState('');
-  const [finishToast, setFinishToast] = useState('');
-  const [recentFinishedUserId, setRecentFinishedUserId] = useState(null);
-  const [showSettingsMenu, setShowSettingsMenu] = useState(false);
-  const [turnTimeLeft, setTurnTimeLeft] = useState(12);
-  const [soundMuted, setSoundMuted] = useState(false);
-  const [bumpFlash, setBumpFlash] = useState(null); // {x, y, colorIdx}
+  const [selectedPiece, setSelectedPiece] = useState(null);
+  const [animatingCoords, setAnimatingCoords] = useState({});
+  const [bumpEffect, setBumpEffect] = useState(null);
+  const [unlockEffect, setUnlockEffect] = useState(null);
   const [sixFlash, setSixFlash] = useState(false);
-  const [emojiPickerFor, setEmojiPickerFor] = useState(null);
+  const [turnRemainingSec, setTurnRemainingSec] = useState(null);
+  const [turnIntro, setTurnIntro] = useState(null);
+
   const [ludoEmojiEffects, setLudoEmojiEffects] = useState([]);
-  const [sendToAll, setSendToAll] = useState(false);
-  const LUDO_EMOJI_IDS = [
-  "fist",
-  "bottle",
-  "kissing",
-  "kiss",
-  "alarm_clock",
-  "clinking",
-  "clap",
-  "dancer",
-  "donkey",
-  "laughing",
-  "running",
-  "money_face",
-];
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [emojiTargetUserId, setEmojiTargetUserId] = useState(null);
 
-const LUDO_EMOJIS = LUDO_EMOJI_IDS
-  .map(id => ROOM_EMOJIS.find(e => e.id === id))
-  .filter(Boolean);
-  
-
-  const canvasRef = useRef(null);
-  const channelRef = useRef(null);
-  const resultFiredRef = useRef(false);
-  const lastSeenRollRef = useRef(null);
-  const avatarImagesRef = useRef({});
-  const pieceMoveAnimRef = useRef({});
-  const lastPieceCanvasPosRef = useRef({});
-  const boardAnimFrameRef = useRef(null);
-  const finishFxTimerRef = useRef(null);
-  const turnTimerRef = useRef(null);
-  const autoActionStateRef = useRef({});
-  const teamEliminationHandledRef = useRef(false);
-  const previousPlayersRef = useRef([]);
-  const previousResignedTeammateRef = useRef(null);
-  const movingPieceRef = useRef(false);
-  const homeEntryDebugSnapshotRef = useRef('');
-  const previousTurnUserIdRef = useRef(null);
-  const previousDiceResultKeyRef = useRef('');
-  const leftTurnActionRef = useRef({ inFlight: false, key: '' });
-  const savingTeamsRef = useRef(false);
-  const teamTurnCycleRef = useRef(0);
-  const soundMutedRef = useRef(false);
-  const bumpFlashTimerRef = useRef(null);
-  const [isAutoPlay, setIsAutoPlay] = useState(false);
-  const [turnGlowTick, setTurnGlowTick] = useState(0);
-  const inactivePlayersRef = useRef(new Set());
-  const autoPlayVersionRef = useRef(0);
-  const disconnectedResignRef = useRef(new Set());
-  const playerCardRefs = useRef({});
-  
-
-  // ─── Sound utility ────────────────────────────
-  const playSound = (type) => {
-    if (soundMutedRef.current) return;
+  const [soundMuted, setSoundMuted] = useState(() => {
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.connect(g); g.connect(ctx.destination);
+      return typeof window !== 'undefined' && window.localStorage?.getItem('famo_room_ludo_muted') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [showSettingsMenu, setShowSettingsMenu] = useState(false);
+  const [showRoomLb, setShowRoomLb] = useState(false);
 
-      if (type === 'roll') {
-        o.type = 'square'; o.frequency.setValueAtTime(220, ctx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.08);
-        g.gain.setValueAtTime(0.18, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
-        o.start(); o.stop(ctx.currentTime + 0.12);
-      } else if (type === 'six') {
-        // Fanfare for 6
-        [0, 0.07, 0.14].forEach((delay, i) => {
-          const o2 = ctx.createOscillator();
-          const g2 = ctx.createGain();
-          o2.connect(g2); g2.connect(ctx.destination);
-          o2.type = 'triangle';
-          o2.frequency.setValueAtTime([523, 659, 784][i], ctx.currentTime + delay);
-          g2.gain.setValueAtTime(0.22, ctx.currentTime + delay);
-          g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.12);
-          o2.start(ctx.currentTime + delay);
-          o2.stop(ctx.currentTime + delay + 0.13);
-        });
-        return;
-      } else if (type === 'move') {
-        o.type = 'sine'; o.frequency.setValueAtTime(660, ctx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.06);
-        g.gain.setValueAtTime(0.12, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
-        o.start(); o.stop(ctx.currentTime + 0.09);
-      } else if (type === 'exit') {
-        // Exit base — ascending pop
-        o.type = 'sine'; o.frequency.setValueAtTime(330, ctx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.1);
-        g.gain.setValueAtTime(0.2, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
-        o.start(); o.stop(ctx.currentTime + 0.15);
-      } else if (type === 'finish') {
-        // Goal reached — victory chime
-        [0, 0.1, 0.2, 0.32].forEach((delay, i) => {
-          const o2 = ctx.createOscillator();
-          const g2 = ctx.createGain();
-          o2.connect(g2); g2.connect(ctx.destination);
-          o2.type = 'sine';
-          o2.frequency.setValueAtTime([523, 659, 784, 1047][i], ctx.currentTime + delay);
-          g2.gain.setValueAtTime(0.2, ctx.currentTime + delay);
-          g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.18);
-          o2.start(ctx.currentTime + delay);
-          o2.stop(ctx.currentTime + delay + 0.19);
-        });
-        return;
-      } else if (type === 'bump') {
-        o.type = 'sawtooth'; o.frequency.setValueAtTime(180, ctx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.18);
-        g.gain.setValueAtTime(0.22, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
-        o.start(); o.stop(ctx.currentTime + 0.2);
-      } else if (type === 'applause') {
-        // Energetic victory fanfare — ascending chords + sparkle
-        const notes = [
-          { f: 523, t: 0,    dur: 0.35 },
-          { f: 659, t: 0.08, dur: 0.35 },
-          { f: 784, t: 0.16, dur: 0.35 },
-          { f: 1047,t: 0.28, dur: 0.5  },
-          { f: 880, t: 0.36, dur: 0.4  },
-          { f: 1047,t: 0.48, dur: 0.55 },
-          { f: 1319,t: 0.6,  dur: 0.7  },
-        ];
-        notes.forEach(({ f, t: noteOffset, dur }) => {
-          const o2 = ctx.createOscillator();
-          const g2 = ctx.createGain();
-          o2.connect(g2); g2.connect(ctx.destination);
-          o2.type = 'triangle';
-          o2.frequency.setValueAtTime(f, ctx.currentTime + noteOffset);
-          g2.gain.setValueAtTime(0, ctx.currentTime + noteOffset);
-          g2.gain.linearRampToValueAtTime(0.22, ctx.currentTime + noteOffset + 0.02);
-          g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + noteOffset + dur);
-          o2.start(ctx.currentTime + noteOffset);
-          o2.stop(ctx.currentTime + noteOffset + dur + 0.05);
-        });
-        // Bass punch at start
-        const bass = ctx.createOscillator();
-        const bassGain = ctx.createGain();
-        bass.connect(bassGain); bassGain.connect(ctx.destination);
-        bass.type = 'sine';
-        bass.frequency.setValueAtTime(130, ctx.currentTime);
-        bass.frequency.exponentialRampToValueAtTime(65, ctx.currentTime + 0.3);
-        bassGain.gain.setValueAtTime(0.3, ctx.currentTime);
-        bassGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-        bass.start(ctx.currentTime);
-        bass.stop(ctx.currentTime + 0.36);
-        // Sparkle high notes
-        [0.3, 0.5, 0.65, 0.8].forEach((sparkleOffset, i) => {
-          const os = ctx.createOscillator();
-          const gs = ctx.createGain();
-          os.connect(gs); gs.connect(ctx.destination);
-          os.type = 'sine';
-          os.frequency.setValueAtTime([1568, 1760, 1976, 2093][i], ctx.currentTime + sparkleOffset);
-          gs.gain.setValueAtTime(0.1, ctx.currentTime + sparkleOffset);
-          gs.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + sparkleOffset + 0.15);
-          os.start(ctx.currentTime + sparkleOffset);
-          os.stop(ctx.currentTime + sparkleOffset + 0.16);
-        });
-        return;
-      }
-    } catch (_) {}
-  };
+  const channelRef = useRef(null);
+  const playStageRef = useRef(null);
+  const playerCardRefs = useRef({});
+  const resultFiredRef = useRef(null);
+  const snapshotReqSeqRef = useRef(0);
+  const creatingRef = useRef(false);
+  const movingPieceRef = useRef(false);
+  const snapshotLoadedSessionIdRef = useRef(null);
+  const lastAnimatedSeqRef = useRef(0);
+  const animatedSessionIdRef = useRef(null);
+  const localDiceIntervalRef = useRef(null);
+  const hopIntervalRef = useRef(null);
+  const hopTimeoutRef = useRef(null);
+  const autoMoveTimerRef = useRef(null);
+  const noticeTimerRef = useRef(null);
+  const bumpTimerRef = useRef(null);
+  const unlockTimerRef = useRef(null);
+  const sixFlashTimerRef = useRef(null);
+  const turnIntroTimerRef = useRef(null);
+  const emojiTimersRef = useRef(new Set());
+  const serverOffsetMsRef = useRef(0);
+  const localTurnStartMsRef = useRef(null);
+  const autoTriggeredTurnKeyRef = useRef(null);
+  const autoAdvanceBusyRef = useRef(false);
+  const previousTurnRef = useRef(null);
+  const previousStatusRef = useRef(null);
+  const disconnectedResignRef = useRef(new Set());
+  const lastNotifiedSessionSigRef = useRef(undefined);
 
-  // ─── Helpers ─────────────────────────────────
-  const isPlayerLeft = (player) => Boolean(player?.left_at);
+  const currentSessionRef = useRef(currentSession);
+  currentSessionRef.current = currentSession;
+  const initialSessionRef = useRef(initialSession);
+  initialSessionRef.current = initialSession;
+  const lastFinishedSessionIdRef = useRef(lastFinishedSessionId);
+  lastFinishedSessionIdRef.current = lastFinishedSessionId;
+  const showResultRef = useRef(showResult);
+  showResultRef.current = showResult;
+  const soundMutedRef = useRef(soundMuted);
+  soundMutedRef.current = soundMuted;
+  const playersRef = useRef(players);
+  playersRef.current = players;
+  const participantsMapRef = useRef(participantsMap);
+  participantsMapRef.current = participantsMap;
+  const activeParticipantsRef = useRef(activeParticipants);
+  activeParticipantsRef.current = activeParticipants;
+  const onSessionChangeRef = useRef(onSessionChange);
+  onSessionChangeRef.current = onSessionChange;
+  const onLudoResultRef = useRef(onLudoResult);
+  onLudoResultRef.current = onLudoResult;
+  const onCoinsUpdatedRef = useRef(onCoinsUpdated);
+  onCoinsUpdatedRef.current = onCoinsUpdated;
+  const tRef = useRef(t);
+  tRef.current = t;
+  const movePieceRef = useRef(null);
+  const loadSnapshotRef = useRef(null);
+  const turnAutoStateRef = useRef({});
 
-  const getActivePlayersList = useCallback((playersList = players) =>
-    (playersList || []).filter(p => !p.refunded_at && !isPlayerLeft(p)),
-  [players]);
-
-  // FIX #2: In classic mode, left players are always excluded from waiting list display
-  const getVisiblePlayersList = useCallback((playersList = players, sessionArg = currentSession) => {
-    const isTeamSession =
-      Number(sessionArg?.max_players || 0) === 4 &&
-      sessionArg?.team_mode === true;
-    if (isTeamSession) return (playersList || []).filter(p => !p.refunded_at);
-    // Classic mode: always exclude left players from all views
-    return (playersList || []).filter(p => !p.refunded_at && !isPlayerLeft(p));
-  }, [players, currentSession]);
-
-  function isTeamMode(sessionArg) {
-    const s = sessionArg || currentSession;
-    if (Number(s?.max_players || 0) !== 4) return false;
-    return s?.team_mode === true;
-  }
-
-  const getEffectiveSeat = (player) => {
-    if (!player) return 0;
-    const override = seatOverrides[String(player.user_id)];
-    return override !== undefined ? Number(override) : Number(player.seat_number || 0);
-  };
-
-  const getEffectiveTeam = (player) => {
-    if (!player) return null;
-    const seat = getEffectiveSeat(player);
-    return seat === 1 || seat === 3 ? 'A' : 'B';
-  };
-
-  const getLudoTeam = getEffectiveTeam;
-
-  const normalizeColorIndex = (idx) => {
-    const n = Number(idx);
-    if (!Number.isFinite(n)) return 0;
-    return ((n % 4) + 4) % 4;
-  };
-
-  // Color index is always derived from absolute seat_number.
-  // seat 1=Red(0), seat 2=Blue(1), seat 3=Yellow(2), seat 4=Green(3)
-  // For 2-player: seats 1,2 map to colors 0,2 (Red,Yellow — opposite corners)
-  // For 3-player: seats 1,2,3 map to colors 0,1,2
-  const getPlayerColorIndex = (player, playersList = players) => {
-    let seat = Number(player?.seat_number || 1);
-    if (seat > 100) seat = seat - 100;
-    const totalPlayers = Number(currentSession?.max_players || playersList.length || 4);
-    const layout = VISUAL_SEAT_LAYOUTS[totalPlayers] || [0, 1, 2, 3];
-    const seatIdx = Math.max(0, seat - 1);
-    return normalizeColorIndex(layout[seatIdx] ?? seatIdx);
-  };
-
-  const getRelativeVisualSeat = (player, playersList = players) => {
-    const totalPlayers = playersList.length;
-    if (!totalPlayers) return 0;
-
-    const layout = VISUAL_SEAT_LAYOUTS[totalPlayers] || [0, 1, 2, 3];
-    const sortedBySeat = [...playersList].sort((a, b) => a.seat_number - b.seat_number);
-
-    // FIX #6: Graceful fallback when user is not in the game (observer mode)
-    const myPlayerInGame = sortedBySeat.find(
-      p => String(p.user_id) === String(user?.id)
-    );
-    const myBaseIndex = myPlayerInGame
-      ? sortedBySeat.findIndex(p => String(p.user_id) === String(myPlayerInGame.user_id))
-      : 0;
-
-    const playerIndex = sortedBySeat.findIndex(p => String(p.user_id) === String(player.user_id));
-    if (playerIndex === -1) return 0;
-
-    const relativeIndex = ((playerIndex - myBaseIndex) % totalPlayers + totalPlayers) % totalPlayers;
-    return layout[relativeIndex] ?? 0;
-  };
-
-  // ─── Cleanup ─────────────────────────────────
+  // Keep all stakes available even when staffPractice prop is passed
   useEffect(() => {
-    return () => {
-      if (finishFxTimerRef.current) clearTimeout(finishFxTimerRef.current);
-      if (turnTimerRef.current) clearInterval(turnTimerRef.current);
-      if (boardAnimFrameRef.current) cancelAnimationFrame(boardAnimFrameRef.current);
-      if (bumpFlashTimerRef.current) clearTimeout(bumpFlashTimerRef.current);
-      pieceMoveAnimRef.current = {};
-      lastPieceCanvasPosRef.current = {};
-    };
+    void staffPractice;
+  }, [staffPractice]);
+
+  const showNotice = useCallback((text, durationMs = 2400) => {
+    setNoticeMsg(text || '');
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    if (text) {
+      noticeTimerRef.current = setTimeout(() => {
+        setNoticeMsg('');
+      }, durationMs);
+    }
   }, []);
 
-  // Drive the turn-owner glow pulse via state tick — triggers fresh drawBoard with current players
-  useEffect(() => {
-    if (currentSession?.status !== 'playing' || !currentSession?.current_turn_user_id) return;
-    const interval = setInterval(() => setTurnGlowTick(tick => (tick + 1) % 1000), 80);
-    return () => clearInterval(interval);
-  }, [currentSession?.status, currentSession?.current_turn_user_id]);
+  const notifySessionChange = useCallback((nextSession) => {
+    const normalized = nextSession || null;
+    const nextSig = normalized
+      ? `${normalized.id ?? ''}:${normalized.status ?? ''}:${normalized.current_turn_user_id ?? ''}:${normalized.winner_id ?? ''}:${normalized.winner_team ?? ''}:${normalized.last_move?.seq ?? ''}`
+      : 'null';
+    if (lastNotifiedSessionSigRef.current === nextSig) return;
+    lastNotifiedSessionSigRef.current = nextSig;
+    onSessionChangeRef.current?.(normalized);
+  }, []);
 
-  useEffect(() => { soundMutedRef.current = soundMuted; }, [soundMuted]);
-
-  useEffect(() => {
-    if (maxPlayers !== 4 && teamMode) setTeamMode(false);
-  }, [maxPlayers, teamMode]);
-
-  useEffect(() => {
-    if (currentSession?.status === 'playing') {
-      teamEliminationHandledRef.current = false;
+  const clearTimersAndIntervals = useCallback(() => {
+    if (localDiceIntervalRef.current) {
+      clearInterval(localDiceIntervalRef.current);
+      localDiceIntervalRef.current = null;
     }
-  }, [currentSession?.id, currentSession?.status]);
+    if (hopIntervalRef.current) {
+      clearInterval(hopIntervalRef.current);
+      hopIntervalRef.current = null;
+    }
+    if (hopTimeoutRef.current) {
+      clearTimeout(hopTimeoutRef.current);
+      hopTimeoutRef.current = null;
+    }
+    if (autoMoveTimerRef.current) {
+      clearTimeout(autoMoveTimerRef.current);
+      autoMoveTimerRef.current = null;
+    }
+    if (noticeTimerRef.current) {
+      clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = null;
+    }
+    if (bumpTimerRef.current) {
+      clearTimeout(bumpTimerRef.current);
+      bumpTimerRef.current = null;
+    }
+    if (unlockTimerRef.current) {
+      clearTimeout(unlockTimerRef.current);
+      unlockTimerRef.current = null;
+    }
+    if (sixFlashTimerRef.current) {
+      clearTimeout(sixFlashTimerRef.current);
+      sixFlashTimerRef.current = null;
+    }
+    if (turnIntroTimerRef.current) {
+      clearTimeout(turnIntroTimerRef.current);
+      turnIntroTimerRef.current = null;
+    }
+    emojiTimersRef.current.forEach((timerId) => clearTimeout(timerId));
+    emojiTimersRef.current.clear();
+  }, []);
 
   useEffect(() => {
-    if (!open || !roomId) return;
-    loadSession();
-  }, [open, roomId, staffPractice]);
+    return () => {
+      clearTimersAndIntervals();
+    };
+  }, [clearTimersAndIntervals]);
 
-  useEffect(() => {
-    if (currentSession?.status === 'playing' || !currentSession?.id) {
-      setSeatOverrides({});
-      setSelectedTeamPlayerId(null);
-      setTeamsDirty(false);
+  const hydratePlayerProfiles = useCallback((rows) => {
+    if (!Array.isArray(rows) || !rows.length) return [];
+    const fallbackById = new Map();
+    const mapArg = participantsMapRef.current;
+    const listArg = activeParticipantsRef.current;
+    if (mapArg && typeof mapArg === 'object') {
+      Object.values(mapArg).forEach((p) => {
+        if (p?.user_id || p?.id) fallbackById.set(String(p.user_id || p.id), p);
+      });
     }
-    // Reset inactive tracking on new session
-    if (!currentSession?.id) {
-      inactivePlayersRef.current = new Set();
-      setIsAutoPlay(false);
+    if (Array.isArray(listArg)) {
+      listArg.forEach((p) => {
+        if (p?.user_id || p?.id) fallbackById.set(String(p.user_id || p.id), p);
+      });
     }
-  }, [currentSession?.id, currentSession?.status]);
+    return rows.map((p) => {
+      const known = fallbackById.get(String(p.user_id));
+      return {
+        ...p,
+        name:
+          (p.name && p.name !== 'User' ? p.name : null) ||
+          known?.name ||
+          known?.display_name ||
+          p.name ||
+          tRef.current('s2.ludoGame.fallbackUser', { defaultValue: 'User' }),
+        avatar_url: p.avatar_url || known?.avatar_url || known?.avatar || null,
+      };
+    });
+  }, []);
 
-  // FIX #2 (cont): Clear resignedTeammateName when session resets
-  useEffect(() => {
-    if (!currentSession?.id) {
-      setResignedTeammateName(null);
-    }
-  }, [currentSession?.id]);
-
-  // ─── Remote dice animation ────────────────────
-  useEffect(() => {
-    if (!currentSession?.id) return;
-
-    const roll = Number(currentSession.display_roll || 0);
-    const turnUserId = String(currentSession.current_turn_user_id || '');
-    const displayRollUserId = String(currentSession.display_roll_user_id || '');
-
-    if (roll < 1 || roll > 6 || !turnUserId || !displayRollUserId) {
-      setRemoteDiceAnimating(false);
-      return;
-    }
-
-    if (turnUserId !== displayRollUserId) {
-      setRemoteDiceAnimating(false);
-      return;
-    }
-
-    const key = `${displayRollUserId}-${roll}-${currentSession.last_roll || 0}`;
-    if (lastSeenRollRef.current === key) return;
-    lastSeenRollRef.current = key;
-
-    if (displayRollUserId === String(user?.id)) return;
-
-    setRemoteDiceAnimating(true);
-    let count = 0;
-    const interval = setInterval(() => {
-      setRemoteDiceDisplay(Math.floor(Math.random() * 6) + 1);
-      count++;
-      if (count >= 9) {
-        clearInterval(interval);
-        setRemoteDiceDisplay(roll);
-        setRemoteDiceAnimating(false);
+  const triggerLastMoveAnimation = useCallback(
+    (lastMove, playersList, sessionObj) => {
+      if (!lastMove || typeof lastMove !== 'object') return;
+      const seq = Number(lastMove.seq || 0);
+      if (seq > 0) {
+        if (seq <= lastAnimatedSeqRef.current) return;
+        lastAnimatedSeqRef.current = seq;
       }
-    }, 70);
 
-    return () => clearInterval(interval);
-  }, [
-    currentSession?.id,
-    currentSession?.display_roll,
-    currentSession?.current_turn_user_id,
-    currentSession?.last_roll,
-    user?.id,
-  ]);
+      const variant = sessionObj?.game_variant === 'flash' ? 'flash' : 'classic';
+      const maxP = Number(sessionObj?.max_players || 4);
+      const isTeam = Boolean(sessionObj?.team_mode && maxP === 4);
+      const visibleBoardPlayers = (playersList || []).filter(
+        (p) => p && !p.refunded_at && (isTeam || !p.left_at)
+      );
 
-  // ─── Dice result pulse ────────────────────────
+      if (lastMove.action === 'triple_six' || lastMove.triple_six) {
+        playLudoSound('bump', soundMutedRef.current);
+        showNotice(tRef.current('s2.ludoGame.threeSixesTurnLost', { defaultValue: 'Three 6s! Turn lost.' }));
+        return;
+      }
+
+      if (lastMove.action === 'pass') {
+        showNotice(
+          tRef.current('s2.ludoGame.noValidMoveTurnPassed', {
+            defaultValue: 'No valid move. Turn passed.',
+          }),
+          1800
+        );
+        return;
+      }
+
+      if (lastMove.action === 'roll') {
+        if (Number(lastMove.roll) === 6) {
+          playLudoSound('six', soundMutedRef.current);
+          setSixFlash(true);
+          if (sixFlashTimerRef.current) clearTimeout(sixFlashTimerRef.current);
+          sixFlashTimerRef.current = setTimeout(() => setSixFlash(false), 550);
+        }
+        return;
+      }
+
+      if (lastMove.action === 'move' && lastMove.piece_number && lastMove.piece_owner_id) {
+        const pieceNum = Number(lastMove.piece_number);
+        const ownerPlayer = visibleBoardPlayers.find(
+          (p) => String(p.user_id) === String(lastMove.piece_owner_id)
+        );
+        const fromPos = Number(lastMove.from_pos);
+        const toPos = Number(lastMove.new_pos);
+        const rollVal = Number(lastMove.roll || 1);
+
+        if (!ownerPlayer || !Number.isFinite(fromPos) || !Number.isFinite(toPos)) {
+          return;
+        }
+
+        const pieceKey = `piece${pieceNum}`;
+        const animKey = `${ownerPlayer.user_id}-${pieceNum}`;
+        const wasUnlocked = Boolean(ownerPlayer.has_captured) && !Boolean(lastMove.lane_unlocked);
+        const steps = getLudoStepPath(fromPos, toPos, rollVal, {
+          variant,
+          hasCaptured: wasUnlocked,
+        });
+
+        const coordsList = (steps.length ? steps : [toPos])
+          .map((posVal) =>
+            getPieceBoardCoords(
+              { ...ownerPlayer, [pieceKey]: posVal },
+              pieceNum - 1,
+              visibleBoardPlayers,
+              user?.id,
+              maxP
+            )
+          )
+          .filter(Boolean);
+
+        const finishEffects = () => {
+          setAnimatingCoords((prev) => {
+            if (!prev[animKey]) return prev;
+            const next = { ...prev };
+            delete next[animKey];
+            return next;
+          });
+
+          if (lastMove.bumped) {
+            const destCoords = coordsList[coordsList.length - 1];
+            if (destCoords) {
+              setBumpEffect({
+                x: destCoords.x,
+                y: destCoords.y,
+                color: PLAYER_COLORS[destCoords.colorIdx] || '#f43f5e',
+                key: `${seq || Date.now()}`,
+              });
+              if (bumpTimerRef.current) clearTimeout(bumpTimerRef.current);
+              bumpTimerRef.current = setTimeout(() => setBumpEffect(null), 650);
+            }
+            playLudoSound('bump', soundMutedRef.current);
+            showNotice(
+              tRef.current('s2.ludoGame.bumpedOpponent', {
+                defaultValue: 'Opponent sent home!',
+              })
+            );
+          }
+
+          if (lastMove.lane_unlocked) {
+            setUnlockEffect({
+              userId: ownerPlayer.user_id,
+              key: `${seq || Date.now()}`,
+            });
+            if (unlockTimerRef.current) clearTimeout(unlockTimerRef.current);
+            unlockTimerRef.current = setTimeout(() => setUnlockEffect(null), 1150);
+            playLudoSound('unlock', soundMutedRef.current);
+            showNotice(
+              tRef.current('phase10.ludo.laneUnlockToast', {
+                defaultValue: '🔓 Home lane unlocked! Race to the center!',
+              }),
+              2800
+            );
+          }
+
+          if (lastMove.piece_finished) {
+            playLudoSound('finish', soundMutedRef.current);
+            showNotice(
+              tRef.current('s2.ludoGame.pieceFinishedToast', {
+                defaultValue: 'Piece finished!',
+              })
+            );
+          }
+        };
+
+        if (hopIntervalRef.current) {
+          clearInterval(hopIntervalRef.current);
+          hopIntervalRef.current = null;
+        }
+        if (hopTimeoutRef.current) {
+          clearTimeout(hopTimeoutRef.current);
+          hopTimeoutRef.current = null;
+        }
+
+        if (coordsList.length <= 1) {
+          if (coordsList[0]) {
+            setAnimatingCoords({
+              [animKey]: { x: coordsList[0].x, y: coordsList[0].y, hopY: 12 },
+            });
+            playLudoSound(fromPos === -1 && toPos === 0 ? 'exit' : 'step', soundMutedRef.current);
+            hopTimeoutRef.current = setTimeout(() => {
+              hopTimeoutRef.current = null;
+              finishEffects();
+            }, STEP_HOP_MS);
+          } else {
+            finishEffects();
+          }
+          return;
+        }
+
+        let stepIdx = 0;
+        const emitStep = (idx) => {
+          const pt = coordsList[idx];
+          if (!pt) return;
+          const isFinal = idx === coordsList.length - 1;
+          setAnimatingCoords({
+            [animKey]: { x: pt.x, y: pt.y, hopY: isFinal ? 0 : 13 },
+          });
+          playLudoSound(fromPos === -1 && idx === 0 ? 'exit' : 'step', soundMutedRef.current);
+        };
+
+        emitStep(0);
+        hopIntervalRef.current = setInterval(() => {
+          stepIdx += 1;
+          if (stepIdx < coordsList.length) {
+            emitStep(stepIdx);
+          } else {
+            clearInterval(hopIntervalRef.current);
+            hopIntervalRef.current = null;
+            finishEffects();
+          }
+        }, STEP_HOP_MS);
+      }
+    },
+    [showNotice, user?.id]
+  );
+
+  const loadPlayers = useCallback(
+    async (sessionId) => {
+      if (!sessionId) {
+        setPlayers([]);
+        return [];
+      }
+      try {
+        const { data: playersData, error } = await supabase
+          .from('room_ludo_players')
+          .select('*')
+          .eq('session_id', sessionId)
+          .is('refunded_at', null)
+          .order('seat_number', { ascending: true });
+
+        if (error || !playersData?.length) {
+          setPlayers([]);
+          return [];
+        }
+
+        const userIds = playersData.map((p) => p.user_id).filter(Boolean);
+        const { data: profiles } = await supabase
+          .from('v_user_profile_public')
+          .select('id, name, avatar_url')
+          .in('id', userIds);
+
+        const profilesMap = new Map((profiles || []).map((pr) => [String(pr.id), pr]));
+        const merged = hydratePlayerProfiles(
+          playersData.map((p) => ({
+            ...p,
+            name: profilesMap.get(String(p.user_id))?.name || p.name || null,
+            avatar_url: profilesMap.get(String(p.user_id))?.avatar_url || p.avatar_url || null,
+          }))
+        );
+        setPlayers(merged);
+        return merged;
+      } catch {
+        setPlayers([]);
+        return [];
+      }
+    },
+    [hydratePlayerProfiles]
+  );
+
+  const handleFinishedSession = useCallback(
+    async (sessionRow, playersOverride = null) => {
+      if (!sessionRow?.id) return;
+      if (resultFiredRef.current === sessionRow.id) return;
+      resultFiredRef.current = sessionRow.id;
+
+      if (autoMoveTimerRef.current) {
+        clearTimeout(autoMoveTimerRef.current);
+        autoMoveTimerRef.current = null;
+      }
+      if (hopIntervalRef.current) {
+        clearInterval(hopIntervalRef.current);
+        hopIntervalRef.current = null;
+      }
+
+      setCurrentSession(sessionRow);
+      notifySessionChange(null);
+      setAnimatingCoords({});
+      setMovablePieces([]);
+      setSelectedPiece(null);
+      setLastRoll(null);
+      setDiceDisplay(null);
+      setDiceAnimating(false);
+      setTurnRemainingSec(null);
+      setLastFinishedSessionId(sessionRow.id);
+      lastFinishedSessionIdRef.current = sessionRow.id;
+
+      let ps = Array.isArray(playersOverride) && playersOverride.length > 0
+        ? hydratePlayerProfiles(playersOverride)
+        : await loadPlayers(sessionRow.id);
+
+      if (!ps.length && playersRef.current.length > 0) {
+        ps = playersRef.current;
+      }
+
+      setResultPlayers(ps);
+
+      if (sessionRow.winner_team) {
+        const teamWinners = ps
+          .filter((p) => getEffectiveTeam(p) === sessionRow.winner_team && !p.refunded_at)
+          .sort((a, b) => Number(a.seat_number || 0) - Number(b.seat_number || 0));
+        const activeTeamWinners = teamWinners.filter((p) => !p.left_at);
+        const displayWinners = activeTeamWinners.length > 0 ? activeTeamWinners : teamWinners;
+        const perPlayerPrize = Number(sessionRow.winner_coins || sessionRow.per_player_prize || 0);
+        const totalTeamPrize = perPlayerPrize * Math.max(1, displayWinners.length);
+
+        setWinner(null);
+        setWinningTeam(sessionRow.winner_team);
+        setWinningTeamPlayers(displayWinners);
+        setWinnerCoins(perPlayerPrize);
+        setShowResult(true);
+        showResultRef.current = true;
+        playLudoSound('victory', soundMutedRef.current);
+
+        const announcerId = displayWinners[0]?.user_id;
+        if (String(announcerId) === String(user?.id) && displayWinners.length > 0) {
+          onLudoResultRef.current?.({
+            teamMode: true,
+            winnerTeam: sessionRow.winner_team,
+            winningTeamPlayers: displayWinners.map((p) => ({
+              user_id: p.user_id,
+              name: p.name,
+              avatar_url: p.avatar_url,
+              seat_number: p.seat_number,
+            })),
+            perPlayerPrize,
+            totalTeamPrize,
+            winnerCoins: perPlayerPrize,
+            totalPlayers: ps.length,
+          });
+        }
+      } else {
+        const w = ps.find((p) => String(p.user_id) === String(sessionRow.winner_id)) || null;
+        if (!w && !sessionRow.winner_id) {
+          setTimeout(() => void loadSnapshotRef.current?.({ silent: true }), 500);
+          return;
+        }
+        const resolvedWinner = w || {
+          user_id: sessionRow.winner_id,
+          name: tRef.current('s2.ludoGame.fallbackPlayer', { defaultValue: 'Winner' }),
+          avatar_url: null,
+        };
+        const prize = Number(sessionRow.winner_coins || 0);
+
+        setWinner(resolvedWinner);
+        setWinningTeam(null);
+        setWinningTeamPlayers([]);
+        setWinnerCoins(prize);
+        setShowResult(true);
+        showResultRef.current = true;
+        playLudoSound('victory', soundMutedRef.current);
+
+        if (String(sessionRow.winner_id) === String(user?.id)) {
+          onLudoResultRef.current?.({
+            winnerName: resolvedWinner.name,
+            winnerAvatar: resolvedWinner.avatar_url,
+            winnerId: resolvedWinner.user_id,
+            winnerCoins: prize,
+            totalPlayers: ps.length,
+          });
+        }
+      }
+
+      onCoinsUpdatedRef.current?.();
+      void loadSnapshotRef.current?.({ silent: true });
+    },
+    [hydratePlayerProfiles, loadPlayers, notifySessionChange, user?.id]
+  );
+
+  const loadSnapshot = useCallback(
+    async ({ silent = false, forceClearResult = false } = {}) => {
+      if (!roomId || !roomJoined || creatingRef.current) return;
+      const seq = ++snapshotReqSeqRef.current;
+      if (!silent && !currentSessionRef.current && !initialSessionRef.current) {
+        setLoading(true);
+      }
+      try {
+        const targetFinishedId = forceClearResult ? null : lastFinishedSessionIdRef.current;
+        const { data, error } = await supabase.rpc('get_room_ludo_snapshot', {
+          p_room_id: roomId,
+          p_last_finished_id: targetFinishedId || null,
+        });
+        if (seq !== snapshotReqSeqRef.current || creatingRef.current) return;
+
+        if (!error && data && typeof data === 'object') {
+          if (data.server_time) {
+            const serverMs = Date.parse(data.server_time);
+            if (Number.isFinite(serverMs)) {
+              serverOffsetMsRef.current = serverMs - Date.now();
+            }
+          }
+
+          const nextRematch = data.rematch_session || null;
+          setRematchInfo(nextRematch);
+
+          const nextSess = data.session || null;
+          const merged = hydratePlayerProfiles(Array.isArray(data.players) ? data.players : []);
+
+          if (showResultRef.current && !forceClearResult) {
+            const iAmInNext = merged.some((p) => String(p.user_id) === String(user?.id));
+            if (nextSess?.status === 'playing' && iAmInNext) {
+              resultFiredRef.current = null;
+              setShowResult(false);
+              showResultRef.current = false;
+              setWinner(null);
+              setWinningTeam(null);
+              setWinningTeamPlayers([]);
+              setWinnerCoins(0);
+              setLastFinishedSessionId(null);
+              lastFinishedSessionIdRef.current = null;
+              setRematchInfo(null);
+              animatedSessionIdRef.current = String(nextSess.id);
+              lastAnimatedSeqRef.current = Number(nextSess.last_move?.seq || 0);
+              snapshotLoadedSessionIdRef.current = String(nextSess.id);
+              setCurrentSession(nextSess);
+              notifySessionChange(nextSess);
+              setPlayers(merged);
+            } else if (
+              !nextRematch &&
+              nextSess?.status === 'waiting' &&
+              nextSess.parent_session_id &&
+              String(nextSess.parent_session_id) === String(lastFinishedSessionIdRef.current)
+            ) {
+              setRematchInfo({
+                id: nextSess.id,
+                status: nextSess.status,
+                entry_cost: nextSess.entry_cost,
+                max_players: nextSess.max_players,
+                team_mode: nextSess.team_mode,
+                game_variant: nextSess.game_variant,
+                player_count: merged.length,
+                player_ids: merged.map((p) => p.user_id),
+              });
+            }
+            return;
+          }
+
+          if (nextSess?.status === 'finished') {
+            void handleFinishedSession(nextSess, merged);
+            return;
+          }
+
+          if (nextSess?.id) {
+            const sidStr = String(nextSess.id);
+            if (animatedSessionIdRef.current !== sidStr) {
+              animatedSessionIdRef.current = sidStr;
+              lastAnimatedSeqRef.current = Number(nextSess.last_move?.seq || 0);
+            } else if (nextSess.last_move) {
+              triggerLastMoveAnimation(nextSess.last_move, merged, nextSess);
+            }
+          } else {
+            animatedSessionIdRef.current = null;
+            lastAnimatedSeqRef.current = 0;
+          }
+
+          snapshotLoadedSessionIdRef.current = nextSess?.id ? String(nextSess.id) : null;
+          setCurrentSession(nextSess);
+          notifySessionChange(nextSess);
+          setPlayers(merged);
+          return;
+        }
+
+        // Safe fallback if snapshot RPC is unavailable in offline unit harness
+        const { data: fallbackSess } = await supabase
+          .from('room_ludo_sessions')
+          .select('*')
+          .eq('room_id', roomId)
+          .in('status', ['waiting', 'playing'])
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (seq !== snapshotReqSeqRef.current || creatingRef.current) return;
+        if (showResultRef.current && !forceClearResult) return;
+
+        setCurrentSession(fallbackSess || null);
+        notifySessionChange(fallbackSess || null);
+        if (fallbackSess?.id) {
+          animatedSessionIdRef.current = String(fallbackSess.id);
+          lastAnimatedSeqRef.current = Number(fallbackSess.last_move?.seq || 0);
+          await loadPlayers(fallbackSess.id);
+        } else {
+          setPlayers([]);
+        }
+      } catch {
+        // Degrade gracefully without freezing UI
+      } finally {
+        setLoading(false);
+      }
+    },
+    [
+      roomId,
+      roomJoined,
+      user?.id,
+      hydratePlayerProfiles,
+      handleFinishedSession,
+      loadPlayers,
+      notifySessionChange,
+      triggerLastMoveAnimation,
+    ]
+  );
+  loadSnapshotRef.current = loadSnapshot;
+
   useEffect(() => {
-    if (currentSession?.status !== 'playing') {
-      previousDiceResultKeyRef.current = '';
-      setDiceResultPulseKey('');
-      setDiceSixGlowKey('');
-      return;
+    if (creatingRef.current) return;
+    if (
+      initialSession &&
+      !showResultRef.current &&
+      (!currentSessionRef.current || currentSessionRef.current.id !== initialSession.id)
+    ) {
+      if (initialSession.status === 'finished') {
+        void handleFinishedSession(initialSession);
+        return;
+      }
+      setCurrentSession(initialSession);
+      animatedSessionIdRef.current = String(initialSession.id);
+      lastAnimatedSeqRef.current = Number(initialSession.last_move?.seq || 0);
+      void loadPlayers(initialSession.id);
     }
+  }, [initialSession, handleFinishedSession, loadPlayers]);
 
-    const rollVal = Number(currentSession?.display_roll || 0);
-    const rollUserId = String(currentSession?.display_roll_user_id || '');
-    const sessionRoll = Number(currentSession?.last_roll || 0);
-    if (rollVal < 1 || rollVal > 6 || !rollUserId) return;
+  // Reset refs when switching rooms
+  useEffect(() => {
+    lastNotifiedSessionSigRef.current = undefined;
+    snapshotLoadedSessionIdRef.current = null;
+    resultFiredRef.current = null;
+    animatedSessionIdRef.current = null;
+    lastAnimatedSeqRef.current = 0;
+    setLastFinishedSessionId(null);
+    lastFinishedSessionIdRef.current = null;
+    setRematchInfo(null);
+  }, [roomId]);
 
-    const rollKey = `${rollUserId}-${rollVal}-${sessionRoll}`;
-    if (previousDiceResultKeyRef.current === rollKey) return;
-    previousDiceResultKeyRef.current = rollKey;
+  // Initial load on open
+  useEffect(() => {
+    if (!open || !roomId || !roomJoined) return;
+    setErrorMsg('');
+    setConfirmCancel(false);
+    setShowSettingsMenu(false);
+    void loadSnapshot({ silent: Boolean(currentSessionRef.current || initialSessionRef.current) });
+  }, [open, roomId, roomJoined, loadSnapshot]);
 
-    setDiceResultPulseKey(rollKey);
-
-    if (rollVal === 6) {
-      setDiceSixGlowKey(rollKey);
-      const sixTimer = setTimeout(() => {
-        setDiceSixGlowKey(prev => (prev === rollKey ? '' : prev));
-      }, 500);
-      return () => clearTimeout(sixTimer);
-    }
-  }, [
-    currentSession?.status,
-    currentSession?.display_roll,
-    currentSession?.display_roll_user_id,
-    currentSession?.last_roll,
-  ]);
-
-  // ─── Auto-play when board is closed ──────────
-  // When the player closes the board mid-game, immediately mark them inactive
-  // so the turn timer fires auto-play instead of freezing the game.
+  // Clean reset when panel closes
   useEffect(() => {
     if (open) return;
-    if (currentSession?.status !== 'playing' || !currentSession?.id) return;
-    const myPlayer = players.find(p => String(p.user_id) === String(user?.id));
-    if (!myPlayer || myPlayer.left_at || myPlayer.refunded_at) return;
-    inactivePlayersRef.current.add(String(user?.id));
-    setIsAutoPlay(v => !v);
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ─── Turn countdown timer ─────────────────────
-  useEffect(() => {
-    const myPlayer = players.find(p => String(p.user_id) === String(user?.id));
-    const isMine =
-      String(currentSession?.current_turn_user_id) === String(user?.id) &&
-      !!myPlayer && !myPlayer.left_at;
-
-    if (!isMine || currentSession?.status !== 'playing') {
-      setTurnTimeLeft(12);
-      if (turnTimerRef.current) { clearInterval(turnTimerRef.current); turnTimerRef.current = null; }
-      return;
-    }
-
-    if (turnTimerRef.current) { clearInterval(turnTimerRef.current); turnTimerRef.current = null; }
-
-    const autoMode = inactivePlayersRef.current.has(String(user?.id));
-    const sessionId = currentSession.id;
-    const userId = user?.id;
-    const lastRollNow = Number(currentSession?.last_roll || 0);
-
-    // Direct DB auto-action — bypasses stale React closures entirely
-    const fireAutoAction = async () => {
-      try {
-        // Check it's still our turn from DB
-        const { data: sess } = await supabase
-          .from('room_ludo_sessions')
-          .select('current_turn_user_id, last_roll, status')
-          .eq('id', sessionId)
-          .single();
-
-        if (!sess || sess.status !== 'playing') return;
-        if (String(sess.current_turn_user_id) !== String(userId)) return;
-
-        if (!sess.last_roll || sess.last_roll === 0) {
-          // Need to roll
-          await supabase.rpc('get_ludo_roll', { p_session_id: sessionId, p_user_id: userId });
-          await refreshSession();
-          // After roll, the last_roll dep will change and trigger this effect again
-        } else {
-          // Need to move — get fresh player data
-          const { data: playerData } = await supabase
-            .from('room_ludo_players')
-            .select('*')
-            .eq('session_id', sessionId)
-            .eq('user_id', userId)
-            .maybeSingle();
-
-          if (!playerData) return;
-          const movable = getMovablePieces(playerData, sess.last_roll);
-          if (movable.length > 0) {
-            await supabase.rpc('move_ludo_piece', {
-              p_session_id: sessionId,
-              p_user_id: userId,
-              p_piece_number: movable[0],
-            });
-          }
-          await refreshSession();
-        }
-      } catch (e) {
-        console.error('Auto-play error:', e);
-      }
-    };
-
-    if (autoMode) {
-      setTurnTimeLeft(0);
-      const WAIT = lastRollNow > 0 ? 500 : 1200;
-      let done = false;
-      const autoTimer = setTimeout(() => {
-        if (done) return;
-        done = true;
-        fireAutoAction();
-      }, WAIT);
-      return () => { done = true; clearTimeout(autoTimer); };
-    }
-
-    // Active: 12s countdown
-    setTurnTimeLeft(12);
-    let remaining = 12;
-    let done = false;
-
-    turnTimerRef.current = setInterval(() => {
-      if (done) return;
-      remaining -= 1;
-      setTurnTimeLeft(remaining);
-      if (remaining > 0) return;
-
-      clearInterval(turnTimerRef.current);
-      turnTimerRef.current = null;
-      done = true;
-
-      inactivePlayersRef.current.add(String(userId));
-      setIsAutoPlay(v => !v); // trigger re-render so next turn uses autoMode
-      fireAutoAction();
-    }, 1000);
-
-    return () => {
-      done = true;
-      if (turnTimerRef.current) { clearInterval(turnTimerRef.current); turnTimerRef.current = null; }
-    };
-  }, [currentSession?.id, currentSession?.current_turn_user_id, currentSession?.last_roll, currentSession?.status, open, isAutoPlay]);
-
-  // ─── Resign notifications ─────────────────────
-  useEffect(() => {
-    if (!currentSession?.id) {
-      previousPlayersRef.current = players;
-      return;
-    }
-
-    const prevMap = new Map(
-      (previousPlayersRef.current || []).map(p => [String(p.user_id), p])
-    );
-    const me = players.find(p => String(p.user_id) === String(user?.id));
-
-    players.forEach((p) => {
-      const prev = prevMap.get(String(p.user_id));
-      const justResigned =
-        !!prev && !prev.left_at && !!p.left_at;
-      if (!justResigned) return;
-
-      if (isTeamMode()) {
-        if (!me || isPlayerLeft(me)) return;
-        const sameTeam = getEffectiveTeam(me) === getEffectiveTeam(p);
-        const isSelf = String(me.user_id) === String(p.user_id);
-        if (!sameTeam || isSelf) return;
-        setMessage(t('s2.ludoGame.teammateResignedAutoPlay', { name: p.name || t('s2.ludoGame.fallbackPlayer') }));
-        setTimeout(() => setMessage(''), 2600);
-        setResignedTeammateName(p.name || t('s2.ludoGame.yourTeammate'));
-      } else {
-        setMessage(t('s2.ludoGame.playerResigned', { name: p.name || t('s2.ludoGame.fallbackPlayer') }));
-        setTimeout(() => setMessage(''), 2200);
-      }
-    });
-
-    previousPlayersRef.current = players;
-  }, [players, currentSession?.id, currentSession?.team_mode, currentSession?.max_players, user?.id]);
-
-  // ─── Realtime ─────────────────────────────────
-  // Subscription stays active even when the board is closed so turn changes
-  // reach the auto-play logic and the game never freezes.
-  useEffect(() => {
-    if (!roomId) return;
-
-    const channel = supabase
-      .channel(`${staffPractice ? 'staff_practice_' : ''}ludo_${roomId}`)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'room_ludo_sessions',
-        filter: `room_id=eq.${roomId}`,
-      }, (payload) => {
-        const s = payload.new;
-        if (s?.id && Boolean(s.is_staff_practice) !== staffPractice) return;
-        if (s?.status === 'finished') {
-          if (resultFiredRef.current) return;
-          resultFiredRef.current = true;
-          setCurrentSession(s);
-          loadPlayers(s.id).then(async ps => {
-            let winningTeamPlayers = s.winner_team
-              ? ps.filter(p => getEffectiveTeam(p) === s.winner_team)
-              : [];
-
-            if (s.winner_team && winningTeamPlayers.length === 0) {
-              const reloadedPlayers = await loadPlayers(s.id);
-              winningTeamPlayers = (reloadedPlayers || []).filter(
-                p => getEffectiveTeam(p) === s.winner_team
-              );
-            }
-
-            const perPlayerPrize = Number(s.winner_coins || s.per_player_prize || 0);
-            const totalTeamPrize = perPlayerPrize * winningTeamPlayers.length;
-
-            if (s.winner_team) {
-              const sortedWinners = [...winningTeamPlayers].sort((a, b) => a.seat_number - b.seat_number);
-              const announcerId = sortedWinners[0]?.user_id;
-
-              setWinner(null);
-              setWinnerCoins(perPlayerPrize);
-              setShowResult(true);
-              setResignedTeammateName(null);
-              setMessage(t('s2.ludoGame.teamWinsMsg', { team: s.winner_team }));
-              setTimeout(() => setMessage(''), 3000);
-
-              if (String(announcerId) === String(user?.id) && sortedWinners.length > 0) {
-                !staffPractice && onLudoResult?.({
-                  teamMode: true,
-                  winnerTeam: s.winner_team,
-                  winningTeamPlayers: sortedWinners.map(p => ({
-                    user_id: p.user_id,
-                    name: p.name,
-                    avatar_url: p.avatar_url,
-                    seat_number: p.seat_number,
-                  })),
-                  perPlayerPrize,
-                  totalTeamPrize,
-                  winnerCoins: perPlayerPrize,
-                  totalPlayers: ps.length,
-                });
-              }
-            } else {
-              const w = ps.find(p => String(p.user_id) === String(s.winner_id));
-              if (!w) { resultFiredRef.current = false; return; }
-
-              // Only block if this looks like a false positive (no pieces finished AND
-              // other players are still active — i.e. not a resignation win)
-              const otherActivePlayers = ps.filter(
-                p => String(p.user_id) !== String(s.winner_id) && !p.left_at && !p.refunded_at
-              );
-              const isResignationWin = otherActivePlayers.length === 0;
-              const isNormalWin = Number(w.pieces_finished || 0) >= 4;
-
-              if (!isNormalWin && !isResignationWin) {
-                // False positive — game not actually over
-                resultFiredRef.current = false;
-                setCurrentSession(prev => prev
-                  ? { ...s, status: 'playing', winner_id: null, winner_coins: 0 }
-                  : prev
-                );
-                return;
-              }
-
-              setWinner(w);
-              setWinnerCoins(s.winner_coins || 0);
-              setShowResult(true);
-              setResignedTeammateName(null);
-              if (String(s.winner_id) === String(user?.id)) {
-                !staffPractice && onLudoResult?.({
-                  winnerName: w.name,
-                  winnerAvatar: w.avatar_url,
-                  winnerId: w.user_id,
-                  winnerCoins: s.winner_coins || 0,
-                  totalPlayers: ps.length,
-                });
-              }
-            }
-
-            setTimeout(() => {
-              resultFiredRef.current = false;
-              setCurrentSession(null);
-              setPlayers([]);
-              setShowResult(false);
-              setWinner(null);
-              setLastRoll(null);
-              setMovablePieces([]);
-            }, 6000);
-          });
-        } else {
-          setCurrentSession(s);
-        }
-      })
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'room_ludo_players',
-      }, async () => {
-        if (currentSession?.id && !savingTeamsRef.current) {
-          const refreshedPlayers = await loadPlayers(currentSession.id);
-          await maybeEndGameForEliminatedTeam(refreshedPlayers, currentSession);
-        }
-      })
-
-      .on('broadcast', { event: 'ludo_emoji' }, ({ payload }) => {
-  if (!payload?.emoji || !payload?.target_user_id) return;
-
-  const senderId = String(payload.sender_user_id || payload.sender_id || '');
-  const isAll = String(payload.target_user_id) === 'all';
-
-  const targets = isAll
-  ? (payload.target_user_ids || [])
-      .filter(id => String(id) !== senderId)
-      .map(id => String(id))
-  : [String(payload.target_user_id)];
-
-  const createdIds = targets.map(targetId => {
-    const id = `${senderId}_${targetId}_${payload.ts || Date.now()}`;
-
-    setLudoEmojiEffects(prev => [
-      ...prev,
-      {
-        id,
-        emoji: payload.emoji,
-        senderUserId: senderId,
-        targetUserId: targetId,
-      }
-    ]);
-
-    return id;
-  });
-
-  setTimeout(() => {
-    setLudoEmojiEffects(prev => prev.filter(x => !createdIds.includes(x.id)));
-  }, 3000);
-})
-
-      .subscribe();
-
-    channelRef.current = channel;
-    return () => supabase.removeChannel(channel);
-  }, [roomId, currentSession?.id, staffPractice]);
-
-  // FIX #5: drawBoard depends on movablePieces, selectedPiece, user too
-  useEffect(() => {
-    if (!canvasRef.current || !currentSession) return;
-    drawBoard();
-  }, [players, currentSession, movablePieces, selectedPiece, user?.id, sixFlash, bumpFlash, turnGlowTick]);
-
-  // Preload avatars
-  useEffect(() => {
-    players.forEach(p => {
-      if (p.avatar_url && !avatarImagesRef.current[p.user_id]) {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          avatarImagesRef.current[p.user_id] = img;
-          drawBoard();
-        };
-        img.src = p.avatar_url;
-        avatarImagesRef.current[p.user_id] = img;
-      }
-    });
-  }, [players]);
-
-  // ─── DB ──────────────────────────────────────
-  const loadSession = async () => {
-    setLoading(true);
-    try {
-      const { data } = await supabase
-        .from('room_ludo_sessions')
-        .select('*')
-        .eq('room_id', roomId)
-        .eq('is_staff_practice', staffPractice)
-        .in('status', ['waiting', 'playing'])
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      setCurrentSession(data || null);
-      if (data?.id) await loadPlayers(data.id);
-      else setPlayers([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadPlayers = async (sessionId) => {
-    if (!sessionId) return [];
-    const { data: playersData } = await supabase
-      .from('room_ludo_players')
-      .select('*')
-      .eq('session_id', sessionId)
-      .is('refunded_at', null)
-      .order('seat_number', { ascending: true });
-
-    if (!playersData?.length) { setPlayers([]); return []; }
-
-    const userIds = playersData.map(p => p.user_id);
-    const { data: profiles } = await supabase
-      .from('v_user_profile_public')
-      .select('id, name, avatar_url')
-      .in('id', userIds);
-
-    const profilesMap = new Map((profiles || []).map(p => [p.id, p]));
-    const merged = playersData.map(p => ({
-      ...p,
-      name: profilesMap.get(p.user_id)?.name || t('s2.ludoGame.fallbackUser'),
-      avatar_url: profilesMap.get(p.user_id)?.avatar_url || null,
-    }));
-
-    setPlayers(merged);
-    return merged;
-  };
-
-  const endGame = async (winningTeam, sessionArg = currentSession) => {
-    if (!sessionArg?.id || !winningTeam) return;
-    if (sessionArg.status === 'finished') return;
-    if (teamEliminationHandledRef.current) return;
-    teamEliminationHandledRef.current = true;
-
-    const { data, error } = await supabase.rpc('finish_ludo_team_game', {
-      p_session_id: sessionArg.id,
-      p_winning_team: winningTeam,
-    });
-
-    if (error || !data?.success) {
-      teamEliminationHandledRef.current = false;
-      console.error('Failed to end team game:', error || data?.error);
-      return;
-    }
-
-    if (turnTimerRef.current) { clearInterval(turnTimerRef.current); turnTimerRef.current = null; }
-    onCoinsUpdated?.();
-    setMessage(t('s2.ludoGame.teamWinsMsg', { team: winningTeam }));
-    setTimeout(() => setMessage(''), 3000);
-    setCurrentSession(prev => prev
-      ? { ...prev, status: 'finished', winner_team: winningTeam, winner_id: data?.winner_id || prev.winner_id || null, winner_coins: data?.winner_coins || prev.winner_coins || 0, current_turn_user_id: null }
-      : prev
-    );
-  };
-
-  const maybeEndGameForEliminatedTeam = async (playersList = players, sessionArg = currentSession) => {
-    if (!sessionArg?.id || sessionArg?.status !== 'playing') return;
-    if (!isTeamMode(sessionArg)) return;
-
-    const activePlayers = (playersList || []).filter(p => !p.refunded_at && !p.left_at);
-    const teamAPlayers = activePlayers.filter(p => getEffectiveTeam(p) === 'A');
-    const teamBPlayers = activePlayers.filter(p => getEffectiveTeam(p) === 'B');
-
-    if (teamAPlayers.length === 0 && teamBPlayers.length > 0) { await endGame('B', sessionArg); return; }
-    if (teamBPlayers.length === 0 && teamAPlayers.length > 0) { await endGame('A', sessionArg); }
-  };
-
-  // ─── Board geometry ───────────────────────────
-  const getPieceBoardPlacement = (player, pieceIndex, playersList = players) => {
-    const pieces = [player.piece1, player.piece2, player.piece3, player.piece4];
-    const pos = pieces[pieceIndex];
-    if (typeof pos !== 'number') return null;
-
-    // geometryIdx: which corner/lane/base to use — always relative to current viewer
-    // so each player sees themselves at bottom-left and others around the board.
-    const geometryIdx = normalizeColorIndex(getRelativeVisualSeat(player, playersList));
-
-    // colorIdx: the player's absolute color (derived from seat_number) — never changes.
-    // Used only for ring color and piece color, NOT for board geometry.
-    const colorIdx = normalizeColorIndex(getPlayerColorIndex(player, playersList));
-    const finishedTriangleSlots = [
-      [[8.35, 7.2], [8.35, 7.8], [8.7, 7.35], [8.7, 7.65]],
-      [[7.2, 8.35], [7.8, 8.35], [7.35, 8.7], [7.65, 8.7]],
-      [[6.65, 7.2], [6.65, 7.8], [6.3, 7.35], [6.3, 7.65]],
-      [[7.2, 6.65], [7.8, 6.65], [7.35, 6.3], [7.65, 6.3]],
-    ];
-
-    if (pos === 57) {
-      const finishedPieceIndices = pieces
-        .map((piecePos, idx) => ({ piecePos, idx }))
-        .filter(item => item.piecePos === 57)
-        .map(item => item.idx);
-      const slotIndex = Math.max(0, finishedPieceIndices.indexOf(pieceIndex));
-      const slots = finishedTriangleSlots[geometryIdx] || [[7.5, 7.5]];
-      const [row, col] = slots[Math.min(slotIndex, slots.length - 1)] || [7.5, 7.5];
-      return { row, col, colorIdx, isFinished: true, zone: 'finished', seatNumber: Number(player?.seat_number || 0), logicalPos: pos, trackIndex: null };
-    }
-
-    if (pos === -1) {
-      const homeBase = HOME_BASES[geometryIdx];
-      if (!homeBase || !homeBase[pieceIndex]) return null;
-      const [baseRow, baseCol] = homeBase[pieceIndex];
-      return { row: baseRow, col: baseCol, colorIdx, isFinished: false, zone: 'base', seatNumber: Number(player?.seat_number || 0), logicalPos: pos, trackIndex: null };
-    }
-
-    if (pos >= 0 && pos <= 51) {
-      const adjustedPos = (pos + START_POSITIONS[geometryIdx]) % 52;
-      const [entryRow, entryCol] = HOME_ENTRY_ARROW_CELLS[geometryIdx] || [];
-      const entryTrackIndex = TRACK_CELLS.findIndex(([row, col]) => row === entryRow && col === entryCol);
-      const trackCell = TRACK_CELLS[adjustedPos];
-      const isInvalidOuterAfterEntry =
-        entryTrackIndex !== -1 &&
-        adjustedPos === (entryTrackIndex + 1) % TRACK_CELLS.length;
-
-      if (isInvalidOuterAfterEntry) {
-        const homeCol = HOME_COLUMNS[geometryIdx];
-        if (!homeCol || !homeCol[0]) return null;
-        const [row, col] = homeCol[0];
-        return { row: row + 0.0001, col, colorIdx, isFinished: false, zone: 'home-lane', seatNumber: Number(player?.seat_number || 0), logicalPos: pos, trackIndex: adjustedPos, derivedFromOuterTrack: true };
-      }
-
-      if (!trackCell) return null;
-      const [row, col] = trackCell;
-      return { row, col, colorIdx, isFinished: false, zone: 'outer-track', seatNumber: Number(player?.seat_number || 0), logicalPos: pos, trackIndex: adjustedPos };
-    }
-
-    if (pos >= 52 && pos <= 56) {
-      const homeColIdx = pos - 52;
-      const homeCol = HOME_COLUMNS[geometryIdx];
-      if (!homeCol || !homeCol[homeColIdx]) return null;
-      const [row, col] = homeCol[homeColIdx];
-      return { row, col, colorIdx, isFinished: false, zone: 'home-lane', seatNumber: Number(player?.seat_number || 0), logicalPos: pos, trackIndex: null };
-    }
-
-    return null;
-  };
-
-  const getPieceCanvasPosition = (player, pieceIndex, cellSize, playersList = players) => {
-    const placement = getPieceBoardPlacement(player, pieceIndex, playersList);
-    if (!placement) return null;
-    const isCenteredCell = placement.zone === 'outer-track' || placement.zone === 'home-lane';
-    return {
-      ...placement,
-      x: placement.col * cellSize + (isCenteredCell ? cellSize / 2 : 0),
-      y: placement.row * cellSize + (isCenteredCell ? cellSize / 2 : 0),
-    };
-  };
-
-  // ─── Debug home-entry mapping ─────────────────
-  useEffect(() => {
-    const cellSize = canvasRef.current ? canvasRef.current.width / 15 : 0;
-    const debugRows = [];
-
-    players.forEach((player) => {
-      [player.piece1, player.piece2, player.piece3, player.piece4].forEach((pos, pieceIdx) => {
-        if (typeof pos !== 'number' || pos < 49 || pos > 53) return;
-        const placement = getPieceBoardPlacement(player, pieceIdx, players);
-        const canvasPos = cellSize > 0 ? getPieceCanvasPosition(player, pieceIdx, cellSize, players) : null;
-        if (!placement) return;
-        debugRows.push({
-          seat_number: Number(player?.seat_number || 0),
-          piece_number: pieceIdx + 1,
-          piece_position: pos,
-          rendered_cell: [placement.row, placement.col],
-          rendered_xy: canvasPos ? [Number(canvasPos.x.toFixed(1)), Number(canvasPos.y.toFixed(1))] : null,
-          zone: placement.zone,
-          track_index: placement.trackIndex,
-        });
-      });
-    });
-
-    const snapshot = JSON.stringify(debugRows);
-    if (!debugRows.length || snapshot === homeEntryDebugSnapshotRef.current) return;
-    homeEntryDebugSnapshotRef.current = snapshot;
-    console.debug('Ludo home-entry mapping', debugRows);
-  }, [players, currentSession?.id]);
-
-  // ─── Draw board ───────────────────────────────
-  const drawBoard = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width;
-    const CELLS = 15;
-    const cellSize = W / CELLS;
-    const boardPlayers = getVisiblePlayersList(players, currentSession);
-
-    const getVisualColorIndex = (visualIdx) => {
-      const playerAtVisual = boardPlayers.find(p => getRelativeVisualSeat(p, boardPlayers) === visualIdx);
-      return normalizeColorIndex(playerAtVisual ? getPlayerColorIndex(playerAtVisual, boardPlayers) : visualIdx);
-    };
-
-    // Pulsing glow phase (0→1→0) on a ~1.2 s cycle — drives home + piece glow
-    const glowPhase = (currentSession?.status === 'playing' && currentSession?.current_turn_user_id)
-      ? (Math.sin(performance.now() / 600 * Math.PI) + 1) / 2
-      : 0;
-
-    ctx.clearRect(0, 0, W, W);
-
-    // Six flash glow border
-    if (sixFlash) {
-      ctx.save();
-      ctx.shadowColor = '#fbbf24';
-      ctx.shadowBlur = 40;
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(3, 3, W - 6, W - 6);
-      ctx.restore();
-    }
-
-    const bgGrad = ctx.createRadialGradient(W/2, W/2, 0, W/2, W/2, W);
-    bgGrad.addColorStop(0, '#1e293b');
-    bgGrad.addColorStop(1, '#0f172a');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, W, W);
-
-    const homeColors = [
-      { bg: '#fca5a5', border: '#ef4444', grad1: '#f87171', grad2: '#dc2626' },
-      { bg: '#93c5fd', border: '#3b82f6', grad1: '#60a5fa', grad2: '#2563eb' },
-      { bg: '#fcd34d', border: '#f59e0b', grad1: '#fbbf24', grad2: '#d97706' },
-      { bg: '#86efac', border: '#22c55e', grad1: '#4ade80', grad2: '#16a34a' },
-    ];
-
-    const homeRects = [
-      { r: 9, c: 0, w: 6, h: 6 },
-      { r: 9, c: 9, w: 6, h: 6 },
-      { r: 0, c: 9, w: 6, h: 6 },
-      { r: 0, c: 0, w: 6, h: 6 },
-    ];
-
-    // currentTurnPlayer and currentTurnVisualIdx from component scope
-    const currentTurnVisualIdx = currentTurnPlayer
-      ? getRelativeVisualSeat(currentTurnPlayer, boardPlayers)
-      : -1;
-
-    homeRects.forEach((rect, i) => {
-      const realColorIdx = getVisualColorIndex(i);
-      const x = rect.c * cellSize;
-      const y = rect.r * cellSize;
-      const w = rect.w * cellSize;
-      const h = rect.h * cellSize;
-      const isTurnHome = i === currentTurnVisualIdx;
-
-      // Border — pulsing glow for active turn home
-      ctx.save();
-      if (isTurnHome) {
-        ctx.shadowColor = PLAYER_COLORS[realColorIdx];
-        ctx.shadowBlur = 16 + glowPhase * 26;
-      }
-      ctx.fillStyle = homeColors[realColorIdx].border;
-      ctx.fillRect(x, y, w, h);
-      ctx.restore();
-
-      // Inner gradient — slightly dimmer for inactive homes
-      const innerGrad = ctx.createLinearGradient(x, y, x + w, y + h);
-      if (isTurnHome) {
-        innerGrad.addColorStop(0, homeColors[realColorIdx].grad1);
-        innerGrad.addColorStop(1, homeColors[realColorIdx].grad2);
-      } else {
-        // Darker/less saturated for inactive
-        innerGrad.addColorStop(0, homeColors[realColorIdx].grad1 + 'bb');
-        innerGrad.addColorStop(1, homeColors[realColorIdx].grad2 + 'bb');
-      }
-      ctx.fillStyle = innerGrad;
-      ctx.fillRect(x + cellSize * 0.5, y + cellSize * 0.5, w - cellSize, h - cellSize);
-
-      // Active turn: pulsing white border ring
-      if (isTurnHome) {
-        ctx.save();
-        ctx.strokeStyle = `rgba(255,255,255,${(0.55 + glowPhase * 0.4).toFixed(2)})`;
-        ctx.lineWidth = 3;
-        ctx.shadowColor = PLAYER_COLORS[realColorIdx];
-        ctx.shadowBlur = 10 + glowPhase * 20;
-        ctx.strokeRect(x + cellSize * 0.6, y + cellSize * 0.6, w - cellSize * 1.2, h - cellSize * 1.2);
-        ctx.restore();
-      }
-
-      const cx = x + w / 2;
-      const cy = y + h / 2;
-      ctx.beginPath();
-      ctx.arc(cx, cy, cellSize * 2, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.15)';
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx, cy, cellSize * 1.8, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(0,0,0,0.1)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    });
-
-    for (let i = 0; i < TRACK_CELLS.length; i++) {
-      const [row, col] = TRACK_CELLS[i];
-      const x = col * cellSize;
-      const y = row * cellSize;
-
-      let cellColor = '#f8fafc';
-      let isStart = false;
-      const startIndices = [39, 26, 13, 0];
-      const startIdx = startIndices.indexOf(i);
-
-      if (startIdx !== -1) {
-        const realColorIdx = getVisualColorIndex(startIdx);
-        cellColor = homeColors[realColorIdx].grad1;
-        isStart = true;
-      } else if (SAFE_SQUARES.includes(i)) {
-        cellColor = '#e2e8f0';
-      }
-
-      ctx.fillStyle = cellColor;
-      ctx.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.6)';
-      ctx.fillRect(x + 1, y + 1, cellSize - 2, 2);
-      ctx.fillRect(x + 1, y + 1, 2, cellSize - 2);
-      ctx.fillStyle = 'rgba(0,0,0,0.15)';
-      ctx.fillRect(x + 1, y + cellSize - 3, cellSize - 2, 2);
-      ctx.fillRect(x + cellSize - 3, y + 1, 2, cellSize - 2);
-      ctx.strokeStyle = 'rgba(0,0,0,0.1)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
-
-      if (SAFE_SQUARES.includes(i) && !isStart) {
-        ctx.save();
-        ctx.shadowColor = 'rgba(251, 191, 36, 0.8)';
-        ctx.shadowBlur = 6;
-        ctx.fillStyle = '#fbbf24';
-        ctx.font = `${cellSize * 0.6}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('⭐', x + cellSize / 2, y + cellSize / 2 + 1);
-        ctx.restore();
-      }
-    }
-
-    // Arrow cell coordinates — these are on the outer track and must NOT be colored as home lane
-    const arrowCellSet = new Set(
-      HOME_ENTRY_ARROW_CELLS.map(([r, c]) => `${r}_${c}`)
-    );
-
-    HOME_COLUMNS.forEach((col, playerIdx) => {
-      const realColorIdx = getVisualColorIndex(playerIdx);
-      col.forEach(([row, c]) => {
-        // Skip the arrow/entry cell — it belongs to the outer track, not the home lane
-        if (arrowCellSet.has(`${row}_${c}`)) return;
-        const x = c * cellSize;
-        const y = row * cellSize;
-        const grad = ctx.createLinearGradient(x, y, x + cellSize, y + cellSize);
-        grad.addColorStop(0, homeColors[realColorIdx].grad1 + '80');
-        grad.addColorStop(1, homeColors[realColorIdx].grad2 + '80');
-        ctx.fillStyle = grad;
-        ctx.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
-        ctx.strokeStyle = homeColors[realColorIdx].border + '60';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
-      });
-    });
-
-    const arrows = [
-      { r: 14, c: 7, colorIdx: 0, dir: 'up' },
-      { r: 7, c: 14, colorIdx: 1, dir: 'left' },
-      { r: 0, c: 7, colorIdx: 2, dir: 'down' },
-      { r: 7, c: 0, colorIdx: 3, dir: 'right' },
-    ];
-    arrows.forEach(({ r, c, colorIdx, dir }) => {
-      const realColorIdx = getVisualColorIndex(colorIdx);
-      const color = PLAYER_COLORS[realColorIdx];
-      const cx = c * cellSize + cellSize / 2;
-      const cy = r * cellSize + cellSize / 2;
-      ctx.save();
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 8;
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      const s = cellSize * 0.15;
-      const l = cellSize * 0.35;
-      if (dir === 'up') {
-        ctx.moveTo(cx, cy - l); ctx.lineTo(cx - s*2, cy); ctx.lineTo(cx - s, cy);
-        ctx.lineTo(cx - s, cy + l); ctx.lineTo(cx + s, cy + l); ctx.lineTo(cx + s, cy); ctx.lineTo(cx + s*2, cy);
-      } else if (dir === 'down') {
-        ctx.moveTo(cx, cy + l); ctx.lineTo(cx - s*2, cy); ctx.lineTo(cx - s, cy);
-        ctx.lineTo(cx - s, cy - l); ctx.lineTo(cx + s, cy - l); ctx.lineTo(cx + s, cy); ctx.lineTo(cx + s*2, cy);
-      } else if (dir === 'left') {
-        ctx.moveTo(cx - l, cy); ctx.lineTo(cx, cy - s*2); ctx.lineTo(cx, cy - s);
-        ctx.lineTo(cx + l, cy - s); ctx.lineTo(cx + l, cy + s); ctx.lineTo(cx, cy + s); ctx.lineTo(cx, cy + s*2);
-      } else if (dir === 'right') {
-        ctx.moveTo(cx + l, cy); ctx.lineTo(cx, cy - s*2); ctx.lineTo(cx, cy - s);
-        ctx.lineTo(cx - l, cy - s); ctx.lineTo(cx - l, cy + s); ctx.lineTo(cx, cy + s); ctx.lineTo(cx, cy + s*2);
-      }
-      ctx.fill();
-      ctx.restore();
-    });
-
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(6 * cellSize, 6 * cellSize, 3 * cellSize, 3 * cellSize);
-
-    const triPoints = [
-      [[9,6],[9,9],[7.5,7.5]],
-      [[6,9],[9,9],[7.5,7.5]],
-      [[6,6],[6,9],[7.5,7.5]],
-      [[6,6],[9,6],[7.5,7.5]],
-    ];
-    triPoints.forEach((pts, i) => {
-      const realColorIdx = getVisualColorIndex(i);
-      ctx.beginPath();
-      ctx.moveTo(pts[0][1] * cellSize, pts[0][0] * cellSize);
-      ctx.lineTo(pts[1][1] * cellSize, pts[1][0] * cellSize);
-      ctx.lineTo(pts[2][1] * cellSize, pts[2][0] * cellSize);
-      ctx.closePath();
-      const triColor = PLAYER_COLORS[realColorIdx];
-      const grad = ctx.createLinearGradient(pts[0][1]*cellSize, pts[0][0]*cellSize, pts[2][1]*cellSize, pts[2][0]*cellSize);
-      grad.addColorStop(0, triColor + 'ee');
-      grad.addColorStop(1, triColor + '66');
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    });
-
-    // Draw pieces
-    const drawablePieces = [];
-    boardPlayers.forEach((player) => {
-      const pieces = [player.piece1, player.piece2, player.piece3, player.piece4];
-      pieces.forEach((pos, pieceIdx) => {
-        const piecePos = getPieceCanvasPosition(player, pieceIdx, cellSize, boardPlayers);
-        if (!piecePos) return;
-        drawablePieces.push({ player, pieceIdx, piecePos });
-      });
-    });
-
-    const stackedByCell = new Map();
-    drawablePieces.forEach((item) => {
-      const key = `${Math.round(item.piecePos.x)}_${Math.round(item.piecePos.y)}`;
-      if (!stackedByCell.has(key)) stackedByCell.set(key, []);
-      stackedByCell.get(key).push(item);
-    });
-
-    const nowTs = performance.now();
-    let needsMoveAnimationFrame = false;
-    const seenPieceKeys = new Set();
-
-    stackedByCell.forEach((cellPieces) => {
-      cellPieces.forEach((item, stackIndex) => {
-        const { player, pieceIdx, piecePos } = item;
-        const { x, y, colorIdx: rawColorIdx } = piecePos;
-        const colorIdx = normalizeColorIndex(rawColorIdx);
-        const [offX, offY] = getPieceStackOffset(stackIndex);
-        const px = x + offX;
-        const py = y + offY;
-        const pieceKey = `${player.user_id}-${pieceIdx}`;
-        seenPieceKeys.add(pieceKey);
-
-        const prevPos = lastPieceCanvasPosRef.current[pieceKey];
-
-        // Always record current position — no animation to avoid false movement bugs
-        lastPieceCanvasPosRef.current[pieceKey] = { x: px, y: py };
-
-        // Only animate if an animation is already in progress (from movePiece RPC)
-        const activeAnim = pieceMoveAnimRef.current[pieceKey];
-
-        let drawX = px;
-        let drawY = py;
-        let hopY = 0;
-
-        if (activeAnim) {
-          const elapsed = nowTs - activeAnim.start;
-          const animProgress = Math.max(0, Math.min(1, elapsed / activeAnim.duration));
-          const eased = 1 - Math.pow(1 - animProgress, 2.2);
-          drawX = activeAnim.fromX + (activeAnim.toX - activeAnim.fromX) * eased;
-          drawY = activeAnim.fromY + (activeAnim.toY - activeAnim.fromY) * eased;
-          // Hop arc — small bounce per step
-          hopY = Math.sin(animProgress * Math.PI) * cellSize * 0.38;
-
-          if (animProgress >= 1) {
-            // Step done — check queue
-            if (activeAnim.queue && activeAnim.queue.length > 0) {
-              const next = activeAnim.queue[0];
-              pieceMoveAnimRef.current[pieceKey] = {
-                fromX: activeAnim.toX, fromY: activeAnim.toY,
-                toX: next.toX, toY: next.toY,
-                start: nowTs,
-                duration: 160,
-                queue: activeAnim.queue.slice(1),
-              };
-              needsMoveAnimationFrame = true;
-            } else {
-              delete pieceMoveAnimRef.current[pieceKey];
-            }
-          } else {
-            needsMoveAnimationFrame = true;
-          }
-        }
-
-        const r = cellSize * 0.42;
-        const isMyPiece = String(player.user_id) === String(user?.id);
-        const isMovable = isMyPiece && movablePieces.includes(pieceIdx + 1);
-        const isSelected = isMyPiece && selectedPiece === pieceIdx + 1;
-        const drawYFinal = drawY - hopY;
-
-        ctx.save();
-
-        // Subtle shadow when hopping
-        if (hopY > 3) {
-          ctx.beginPath();
-          const sc = Math.max(0.5, 1 - hopY / (cellSize * 0.5));
-          ctx.ellipse(drawX, drawY + r * 0.2, r * sc, r * 0.13 * sc, 0, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(0,0,0,${0.22 * sc})`;
-          ctx.fill();
-        }
-
-        // Movable / selected glow ring
-        if (isMovable || isSelected) {
-          ctx.beginPath();
-          ctx.arc(drawX, drawYFinal, r + 7, 0, Math.PI * 2);
-          ctx.shadowColor = isSelected ? '#ffffff' : PLAYER_COLORS[colorIdx];
-          ctx.shadowBlur = isSelected ? 20 : 14;
-          ctx.fillStyle = isSelected ? 'rgba(255,255,255,0.88)' : `${PLAYER_COLORS[colorIdx]}50`;
-          ctx.fill();
-          ctx.shadowBlur = 0;
-          if (isMovable) {
-            ctx.beginPath();
-            ctx.arc(drawX, drawYFinal, r + 11, 0, Math.PI * 2);
-            ctx.lineWidth = 2.5;
-            ctx.strokeStyle = `${PLAYER_COLORS[colorIdx]}99`;
-            ctx.stroke();
-          }
-        }
-
-        // Turn-owner pulsing ring on ALL pieces of the active player
-        const isTurnOwnerPiece = String(player.user_id) === String(currentSession?.current_turn_user_id);
-        if (isTurnOwnerPiece && !isMovable && !isSelected && glowPhase > 0) {
-          const ringAlpha = Math.round((0.28 + glowPhase * 0.45) * 255).toString(16).padStart(2, '0');
-          ctx.beginPath();
-          ctx.arc(drawX, drawYFinal, r + 5 + glowPhase * 5, 0, Math.PI * 2);
-          ctx.shadowColor = PLAYER_COLORS[colorIdx];
-          ctx.shadowBlur = 8 + glowPhase * 14;
-          ctx.strokeStyle = `${PLAYER_COLORS[colorIdx]}${ringAlpha}`;
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
-          ctx.shadowBlur = 0;
-        }
-
-        ctx.shadowColor = 'rgba(0,0,0,0.55)';
-        ctx.shadowBlur = 6;
-        ctx.shadowOffsetY = 3;
-
-        const img = avatarImagesRef.current[player.user_id];
-        if (img?.complete && img?.naturalWidth > 0) {
-          ctx.beginPath();
-          ctx.arc(drawX, drawYFinal, r, 0, Math.PI * 2);
-          ctx.closePath();
-          ctx.fillStyle = PLAYER_COLORS[colorIdx];
-          ctx.fill();
-          ctx.save();
-          ctx.clip();
-          ctx.drawImage(img, drawX - r, drawYFinal - r, r * 2, r * 2);
-          ctx.restore();
-        } else {
-          const pieceGrad = ctx.createRadialGradient(drawX - r*0.3, drawYFinal - r*0.3, r*0.1, drawX, drawYFinal, r);
-          pieceGrad.addColorStop(0, homeColors[colorIdx].grad1);
-          pieceGrad.addColorStop(1, homeColors[colorIdx].grad2);
-          ctx.beginPath();
-          ctx.arc(drawX, drawYFinal, r, 0, Math.PI * 2);
-          ctx.fillStyle = pieceGrad;
-          ctx.fill();
-          ctx.fillStyle = 'white';
-          ctx.font = `bold ${Math.round(r)}px sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.shadowColor = 'rgba(0,0,0,0.5)';
-          ctx.shadowBlur = 2;
-          ctx.fillText(pieceIdx + 1, drawX, drawYFinal + 1);
-        }
-
-        ctx.shadowColor = 'rgba(0,0,0,0)';
-        ctx.shadowBlur = 0;
-        ctx.shadowOffsetY = 0;
-
-        // Outer colored ring (thick, clearly shows player color)
-        ctx.beginPath();
-        ctx.arc(drawX, drawYFinal, r + 2.5, 0, Math.PI * 2);
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = PLAYER_COLORS[colorIdx];
-        ctx.stroke();
-        // Inner white ring
-        ctx.beginPath();
-        ctx.arc(drawX, drawYFinal, r, 0, Math.PI * 2);
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-        ctx.stroke();
-
-        // Gloss
-        ctx.beginPath();
-        ctx.arc(drawX, drawYFinal - r * 0.28, r * 0.52, 0, Math.PI * 2);
-        const glossGrad = ctx.createLinearGradient(drawX, drawYFinal - r, drawX, drawYFinal);
-        glossGrad.addColorStop(0, 'rgba(255,255,255,0.52)');
-        glossGrad.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = glossGrad;
-        ctx.fill();
-
-        ctx.restore();
-      });
-    });
-
-    // ── Bump flash overlay ────────────────────────
-    if (bumpFlash) {
-      const flashAge = nowTs - bumpFlash.startTs;
-      const flashDur = 450;
-      if (flashAge < flashDur) {
-        needsMoveAnimationFrame = true;
-        const alpha = (1 - flashAge / flashDur) * 0.8;
-        const flashR = (flashAge / flashDur) * cellSize * 1.5;
-        ctx.save();
-        const radGrad = ctx.createRadialGradient(bumpFlash.x, bumpFlash.y, 0, bumpFlash.x, bumpFlash.y, flashR);
-        radGrad.addColorStop(0, `rgba(255,100,0,${alpha})`);
-        radGrad.addColorStop(0.45, `rgba(255,220,0,${alpha * 0.55})`);
-        radGrad.addColorStop(1, 'rgba(255,180,0,0)');
-        ctx.beginPath();
-        ctx.arc(bumpFlash.x, bumpFlash.y, flashR, 0, Math.PI * 2);
-        ctx.fillStyle = radGrad;
-        ctx.fill();
-        // 💥 emoji
-        if (flashAge < 280) {
-          ctx.font = `${Math.round(cellSize * 0.9)}px sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.globalAlpha = alpha;
-          ctx.fillText('💥', bumpFlash.x, bumpFlash.y - flashR * 0.3);
-          ctx.globalAlpha = 1;
-        }
-        ctx.restore();
-      }
-    }
-
-    // Cleanup stale refs
-    Object.keys(lastPieceCanvasPosRef.current).forEach((key) => {
-      if (!seenPieceKeys.has(key)) delete lastPieceCanvasPosRef.current[key];
-    });
-    Object.keys(pieceMoveAnimRef.current).forEach((key) => {
-      if (!seenPieceKeys.has(key)) delete pieceMoveAnimRef.current[key];
-    });
-
-    if (needsMoveAnimationFrame && !boardAnimFrameRef.current) {
-      boardAnimFrameRef.current = requestAnimationFrame(() => {
-        boardAnimFrameRef.current = null;
-        drawBoard();
-      });
-    }
-  };
-
-  // ─── Game logic ───────────────────────────────
-  const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-  const DICE_REVEAL_DELAY = 650;
-  const TRIPLE_SIX_REVEAL_DELAY = 320;
-
-  const getLogicalNextPos = (pos, roll) => {
-    if (pos === 57) return null;
-    if (pos === -1) return roll === 6 ? 0 : null;
-
-    const ARROW = 50; // arrow cell = valid resting position on outer track
-
-    if (pos >= 0 && pos <= ARROW) {
-      const target = pos + roll;
-      if (target <= ARROW) return target;          // stays on outer track (incl. arrow)
-      // Past the arrow → into home lane
-      // target 51 = 1 step past arrow = lane pos 1
-      const stepsInLane = target - ARROW;          // 1=lane1(52), 2=lane2(53)...
-      const dest = 51 + stepsInLane;               // 52, 53, 54, 55, 56, 57
-      if (dest <= 57) return dest;
-      return null;                                  // overshoot
-    }
-
-    if (pos >= 52 && pos <= 56) {
-      const target = pos + roll;
-      if (target <= 56) return target;
-      if (target === 57) return 57;
-      return null;
-    }
-
-    return null;
-  };
-
-  const getMovablePieces = (player, roll) => {
-    const pieces = [player.piece1, player.piece2, player.piece3, player.piece4];
-    const movable = [];
-    pieces.forEach((pos, idx) => {
-      if (pos === 57) return;
-      const nextPos = getLogicalNextPos(pos, roll);
-      if (nextPos !== null && nextPos <= 57) movable.push(idx + 1);
-    });
-    return movable;
-  };
-
-  // ─── Roll dice ────────────────────────────────
-  const rollDice = async () => {
-    if (!currentSession?.id || !user?.id) return;
-    if (!isMyTurn || rolling) return;
-
-    // Player is actively rolling — remove from inactive set so auto-play stops
-    inactivePlayersRef.current.delete(String(user.id));
-    setIsAutoPlay(false);
-autoPlayVersionRef.current += 1;
-
-    setRolling(true);
-    setDiceAnimating(true);
+    clearTimersAndIntervals();
+    setShowSettingsMenu(false);
+    setShowRoomLb(false);
+    setEmojiPickerOpen(false);
+    setConfirmCancel(false);
+    setErrorMsg('');
+    setNoticeMsg('');
+    setDiceAnimating(false);
+    setDiceDisplay(null);
+    setLastRoll(null);
     setMovablePieces([]);
     setSelectedPiece(null);
-    setMessage('');
-
-    const interval = setInterval(() => {
-      setDiceDisplay(Math.floor(Math.random() * 6) + 1);
-    }, 70);
-
-    try {
-      const { data, error } = await supabase.rpc('get_ludo_roll', {
-        p_session_id: currentSession.id,
-        p_user_id: user.id,
-      });
-
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t('s2.ludoGame.errorRollFailed'));
-
-      const finalRoll = Number(data.roll || 0);
-
-      clearInterval(interval);
-      setDiceAnimating(false);
-      setRolling(false);
-      setDiceDisplay(finalRoll);
-      setLastRoll(finalRoll);
-
-      if (finalRoll === 6) {
-        playSound('six');
-        setSixFlash(true);
-        setTimeout(() => setSixFlash(false), 600);
-      } else {
-        playSound('roll');
-      }
-
-      if (typeof data.consecutive_sixes === 'number') {
-        setConsecutiveSixes(data.consecutive_sixes);
-      }
-
-      if (data.triple_six === true) {
-        setDiceDisplay(6);
-        setLastRoll(6);
-        setMovablePieces([]);
-        setSelectedPiece(null);
-        setMessage(t('s2.ludoGame.threeSixesTurnLost'));
-        setTimeout(() => setMessage(''), 2000);
-        await wait(TRIPLE_SIX_REVEAL_DELAY);
-        setLastRoll(null);
-        setDiceDisplay(null);
-        await refreshSession();
-        return;
-      }
-
-      if (data.turn_passed) {
-        setMessage(data.all_in_home ? t('s2.ludoGame.needSixTurnPassed') : t('s2.ludoGame.turnPassed'));
-        setTimeout(() => setMessage(''), 2000);
-        await wait(DICE_REVEAL_DELAY);
-        // Reset dice state BEFORE refreshSession so canRoll reflects the new turn correctly
-        setLastRoll(null);
-        setDiceDisplay(null);
-        setMovablePieces([]);
-        setSelectedPiece(null);
-        await refreshSession();
-        return;
-      }
-
-      // FIX #3: Load fresh player data from server after RPC instead of using stale state
-      const { data: freshPlayerData } = await supabase
-        .from('room_ludo_players')
-        .select('*')
-        .eq('session_id', currentSession.id)
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (!freshPlayerData) {
-        setLastRoll(null);
-        setDiceDisplay(null);
-        await refreshSession();
-        return;
-      }
-
-      const movable = getMovablePieces(freshPlayerData, finalRoll);
-      setMovablePieces(movable);
-
-      if (movable.length === 0) {
-        setMessage(t('s2.ludoGame.noValidMoveTurnPassed'));
-        setTimeout(() => setMessage(''), 1700);
-        // Reset dice so the next player's turn starts clean
-        setLastRoll(null);
-        setDiceDisplay(null);
-        setMovablePieces([]);
-        setSelectedPiece(null);
-        await refreshSession();
-        return;
-      }
-
-      if (movable.length === 1) {
-  await movePiece(movable[0]);
-  return;
-}
-
-      setMessage(t('s2.ludoGame.tapHighlightedPiece'));
-    } catch (err) {
-      clearInterval(interval);
-      setDiceAnimating(false);
-      alert(err.message || t('s2.ludoGame.errorRollFailed'));
-    } finally {
-      clearInterval(interval);
-      setRolling(false);
+    setAnimatingCoords({});
+    setBumpEffect(null);
+    setUnlockEffect(null);
+    setSixFlash(false);
+    setTurnIntro(null);
+    setTurnRemainingSec(null);
+    setLudoEmojiEffects([]);
+    setShowResult(false);
+    showResultRef.current = false;
+    setWinner(null);
+    setWinningTeam(null);
+    setWinningTeamPlayers([]);
+    setWinnerCoins(0);
+    setResultPlayers([]);
+    setLastFinishedSessionId(null);
+    lastFinishedSessionIdRef.current = null;
+    setRematchInfo(null);
+    resultFiredRef.current = null;
+    if (currentSessionRef.current?.status === 'finished') {
+      setCurrentSession(null);
     }
-  };
+  }, [open, clearTimersAndIntervals]);
 
-  const refreshSession = async () => {
-    const refreshedPlayers = await loadPlayers(currentSession.id);
-    const { data: sd } = await supabase
-      .from('room_ludo_sessions')
-      .select('*')
-      .eq('id', currentSession.id)
-      .single();
-    if (sd) setCurrentSession(sd);
-    await maybeEndGameForEliminatedTeam(refreshedPlayers, sd || currentSession);
-    return { players: refreshedPlayers || [], session: sd || null };
-  };
-
-  const sendLudoEmoji = async (targetUserId, emoji) => {
-  if (!channelRef.current || !currentSession?.id || !user?.id) return;
-
-  const payload = {
-  session_id: currentSession.id,
-  room_id: roomId,
-  sender_id: user.id,
-  sender_user_id: user.id,
-  target_user_id: targetUserId,
-  target_user_ids: String(targetUserId) === "all"
-    ? players
-        .filter(p => String(p.user_id) !== String(user.id))
-        .map(p => String(p.user_id))
-    : [String(targetUserId)],
-  emoji: emoji?.id || emoji,
-  ts: Date.now(),
-};
-
-  await channelRef.current.send({
-    type: "broadcast",
-    event: "ludo_emoji",
-    payload,
-  });
-
-  const targets = String(targetUserId) === "all"
-    ? players
-        .filter(p => String(p.user_id) !== String(user.id))
-        .map(p => String(p.user_id))
-    : [String(targetUserId)];
-
-  const localIds = targets.map(targetId => {
-    const localId = `${user.id}_${targetId}_${payload.ts}_local`;
-
-    setLudoEmojiEffects(prev => [
-      ...prev,
-      {
-        id: localId,
-        emoji: payload.emoji,
-        senderUserId: String(user.id),
-        targetUserId: targetId,
-      }
-    ]);
-
-    return localId;
-  });
-
-  setTimeout(() => {
-    setLudoEmojiEffects(prev => prev.filter(x => !localIds.includes(x.id)));
-  }, 3000);
-
-  setEmojiPickerFor(null);
-};
-
-  const forceAdvanceTurnFromLeft = async (leftUserId, sessionArg = currentSession) => {
-    if (!sessionArg?.id || !leftUserId) return false;
-
-    const { data, error } = await supabase.rpc('advance_resigned_ludo_turn', {
-      p_session_id: sessionArg.id, p_user_id: leftUserId,
-    });
-    return !error && data === true;
-  };
-
-  const autoPlayLeftTurn = async (leftPlayer, sessionArg = currentSession) => {
-    if (!leftPlayer?.user_id || !sessionArg?.id) return;
-
-    const { data: rollData, error: rollError } = await supabase.rpc('get_ludo_roll', {
-      p_session_id: sessionArg.id,
-      p_user_id: leftPlayer.user_id,
-    });
-
-    if (rollError || !rollData?.success) {
-      await forceAdvanceTurnFromLeft(leftPlayer.user_id, sessionArg, players);
-      return;
-    }
-
-    if (rollData.triple_six === true || rollData.turn_passed) {
-      await refreshSession();
-      return;
-    }
-
-    const refreshed = await refreshSession();
-    const latestPlayers = refreshed?.players || players;
-    const latestSession = refreshed?.session || sessionArg;
-    const latestLeft = latestPlayers.find(p => String(p.user_id) === String(leftPlayer.user_id));
-    if (!latestLeft) return;
-
-    const rollVal = Number(latestSession?.last_roll ?? rollData.roll ?? 0);
-    const movable = getMovablePieces(latestLeft, rollVal);
-    if (movable.length > 0) {
-      await supabase.rpc('move_ludo_piece', {
-        p_session_id: sessionArg.id,
-        p_user_id: leftPlayer.user_id,
-        p_piece_number: movable[0],
-      });
-    }
-
-    await refreshSession();
-  };
-
-  // Handle resigned player turns
+  // Turn intro toast when game starts or turn changes
   useEffect(() => {
-    if (!open || currentSession?.status !== 'playing' || !currentSession?.id) return;
+    if (!open || currentSession?.status !== 'playing' || showResult) return;
 
-    const turnUserId = String(currentSession?.current_turn_user_id || '');
-    if (!turnUserId) return;
+    const currentTurn = currentSession?.current_turn_user_id
+      ? String(currentSession.current_turn_user_id)
+      : null;
+    const previousTurn = previousTurnRef.current;
+    const previousStatus = previousStatusRef.current;
+    const gameJustStarted = previousStatus === 'waiting' && currentSession?.status === 'playing';
+    const turnChanged = previousTurn && currentTurn && previousTurn !== currentTurn;
 
-    const me = players.find(p => String(p.user_id) === String(user?.id));
-    if (!me || isPlayerLeft(me)) return;
+    if (!gameJustStarted && !turnChanged) {
+      previousTurnRef.current = currentTurn;
+      previousStatusRef.current = currentSession?.status || null;
+      return;
+    }
 
-    const turnPlayer = players.find(p => String(p.user_id) === turnUserId);
-    if (!turnPlayer || !isPlayerLeft(turnPlayer)) return;
+    // Clear stale dice UI on turn change
+    if (turnChanged) {
+      setLastRoll(null);
+      setDiceDisplay(null);
+      setMovablePieces([]);
+      setSelectedPiece(null);
+    }
 
-    const key = `${currentSession.id}:${turnUserId}:${currentSession.last_roll || 0}:${currentSession.display_roll || 0}`;
-    if (leftTurnActionRef.current.inFlight || leftTurnActionRef.current.key === key) return;
+    const activePlayer = players.find((p) => String(p.user_id) === currentTurn);
+    const activeColorIdx = activePlayer ? getPlayerColorIndex(activePlayer, currentSession.max_players || 4) : 0;
+    setTurnIntro({
+      key: `${currentTurn || 'ludo'}_${Date.now()}`,
+      title: gameJustStarted
+        ? t('s2.ludoGame.startLudo', { defaultValue: 'Ludo' })
+        : t('phase10.ludo.waitingForPlayer', {
+            name: activePlayer?.name || t('s2.ludoGame.fallbackPlayer', { defaultValue: 'Player' }),
+            defaultValue: `Waiting for ${activePlayer?.name || 'Player'}...`,
+          }),
+      subtitle: activePlayer?.name || t('s2.ludoGame.fallbackPlayer', { defaultValue: 'Player' }),
+      color: PLAYER_COLORS[activeColorIdx] || '#f43f5e',
+    });
 
-    leftTurnActionRef.current.inFlight = true;
-    leftTurnActionRef.current.key = key;
+    if (turnIntroTimerRef.current) clearTimeout(turnIntroTimerRef.current);
+    turnIntroTimerRef.current = setTimeout(() => setTurnIntro(null), 1600);
 
-    (async () => {
-      try {
-        if (isTeamMode()) {
-          await autoPlayLeftTurn(turnPlayer, currentSession);
-        } else {
-          await forceAdvanceTurnFromLeft(turnUserId, currentSession, players);
-          await refreshSession();
-        }
-      } catch (err) {
-        console.error('Failed to process resigned turn:', err);
-      } finally {
-        leftTurnActionRef.current.inFlight = false;
-      }
-    })();
+    previousTurnRef.current = currentTurn;
+    previousStatusRef.current = currentSession?.status || null;
   }, [
     open,
-    currentSession?.id,
     currentSession?.status,
     currentSession?.current_turn_user_id,
-    currentSession?.last_roll,
-    currentSession?.display_roll,
+    currentSession?.max_players,
     players,
-    user?.id,
+    showResult,
+    t,
   ]);
 
-  // ─── Move piece ───────────────────────────────
-  const movePiece = async (pieceNumber) => {
-    if (!currentSession?.id || !user?.id) return;
+  useEffect(() => {
+    previousTurnRef.current = currentSessionRef.current?.current_turn_user_id
+      ? String(currentSessionRef.current.current_turn_user_id)
+      : null;
+    previousStatusRef.current = currentSessionRef.current?.status || null;
+  }, [currentSession?.id]);
 
-    const myPlayerBefore = players.find(p => String(p.user_id) === String(user.id));
-    const beforeFinished = Number(myPlayerBefore?.pieces_finished || 0);
+  // Spawn flying emoji effects cleanly
+  const spawnEmojiEffects = useCallback((senderId, targetUserIdOrAll, emojiId, ts = Date.now()) => {
+    const isAll = String(targetUserIdOrAll) === 'all';
+    const currentPlayers = playersRef.current || [];
+    const targets = isAll
+      ? currentPlayers
+          .filter((p) => String(p.user_id) !== String(senderId))
+          .map((p) => String(p.user_id))
+      : [String(targetUserIdOrAll)];
 
-    setMovablePieces([]);
-    setSelectedPiece(null);
+    const effectiveTargets = isAll ? (targets.length ? targets : ['all']) : targets;
+    const total = effectiveTargets.length;
+    const batch = effectiveTargets.map((targetId, idx) => ({
+      id: `${senderId}_${targetId}_${ts}_${idx}`,
+      emoji: emojiId,
+      senderUserId: String(senderId),
+      targetUserId: isAll ? 'all' : targetId,
+      isAll,
+      spreadIndex: idx,
+      spreadTotal: total,
+    }));
 
-    try {
-      const { data, error } = await supabase.rpc('move_ludo_piece', {
-        p_session_id: currentSession.id,
-        p_user_id: user.id,
-        p_piece_number: pieceNumber,
-      });
+    const createdIds = batch.map((item) => item.id);
+    setLudoEmojiEffects((prev) => [...prev, ...batch]);
+    playLudoSound('emoji', soundMutedRef.current);
 
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t('s2.ludoGame.errorMoveFailed'));
+    const timerId = setTimeout(() => {
+      emojiTimersRef.current.delete(timerId);
+      setLudoEmojiEffects((prev) => prev.filter((x) => !createdIds.includes(x.id)));
+    }, 2400);
+    emojiTimersRef.current.add(timerId);
+  }, []);
 
-      if (typeof data.new_pos === 'number' && data.piece_number) {
-        const pieceKey = `piece${data.piece_number}`;
-        const pieceRefKey = `${user.id}-${data.piece_number - 1}`;
-        const myPlayerNow = players.find(p => String(p.user_id) === String(user.id));
-        const wasInBase = (myPlayerNow?.[pieceKey] ?? -1) === -1;
+  // Room-scoped Realtime channel (stable — zero unfiltered table leaks!)
+  useEffect(() => {
+    if (!open || !roomId) return undefined;
 
-        // Build step-by-step path for hop animation
-        const canvas = canvasRef.current;
-        if (canvas && myPlayerNow) {
-          const cellSize = canvas.width / 15;
-          const boardPlayers = getVisiblePlayersList(players, currentSession);
-          const oldPos = myPlayerNow[pieceKey] ?? -1;
-          const newPos = data.new_pos;
+    let cancelled = false;
+    let activeChannel = null;
+    const topic = `ludo_${roomId}`;
 
-          // Build list of intermediate logical positions
-          const steps = [];
-          if (oldPos === -1 && newPos === 0) {
-            steps.push(0);
-          } else if (oldPos >= 0 && newPos > oldPos && newPos <= 57) {
-            // Walk each logical step
-            for (let p = oldPos + 1; p <= newPos; p++) steps.push(p);
-          } else {
-            steps.push(newPos);
+    (async () => {
+      await cleanupExistingChannel(topic);
+      if (cancelled) return;
+
+      const channel = supabase
+        .channel(topic)
+        .on('broadcast', { event: 'ludo_emoji' }, ({ payload }) => {
+          if (!payload?.emoji || !payload?.target_user_id) return;
+          const senderId = String(payload.sender_user_id || payload.sender_id || '');
+          if (senderId && String(senderId) === String(user?.id)) return;
+          spawnEmojiEffects(
+            senderId,
+            payload.is_all ? 'all' : payload.target_user_id,
+            payload.emoji,
+            payload.ts || Date.now()
+          );
+        })
+        .on('broadcast', { event: 'rematch_created' }, ({ payload }) => {
+          if (!payload) return;
+          if (payload.rematch_session) {
+            setRematchInfo(payload.rematch_session);
           }
-
-          // Convert logical steps to canvas positions
-          const canvasSteps = steps.map(logPos => {
-            const fakePlayer = { ...myPlayerNow, [pieceKey]: logPos };
-            return getPieceCanvasPosition(fakePlayer, data.piece_number - 1, cellSize, boardPlayers);
-          }).filter(Boolean);
-
-          if (canvasSteps.length >= 1) {
-            const HOP_MS = 160; // ms per step
-            const startNow = performance.now();
-
-            if (canvasSteps.length === 1) {
-              // Single step — simple move
-              const from = getPieceCanvasPosition(myPlayerNow, data.piece_number - 1, cellSize, boardPlayers);
-              if (from) {
-                pieceMoveAnimRef.current[pieceRefKey] = {
-                  fromX: from.x, fromY: from.y,
-                  toX: canvasSteps[0].x, toY: canvasSteps[0].y,
-                  start: startNow, duration: HOP_MS * 1.5,
-                };
+          void loadSnapshot({ silent: true });
+        })
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'room_ludo_sessions',
+            filter: `room_id=eq.${roomId}`,
+          },
+          ({ new: nextSession }) => {
+            if (!nextSession?.id) return;
+            if (nextSession.status === 'finished') {
+              if (nextSession.last_move) {
+                triggerLastMoveAnimation(nextSession.last_move, playersRef.current, nextSession);
               }
-            } else {
-              // Multi-step: chain animations with per-step delay
-              pieceMoveAnimRef.current[pieceRefKey] = {
-                fromX: canvasSteps[0].x, fromY: canvasSteps[0].y,
-                toX: canvasSteps[1]?.x ?? canvasSteps[0].x,
-                toY: canvasSteps[1]?.y ?? canvasSteps[0].y,
-                start: startNow, duration: HOP_MS,
-                // Queue: remaining steps to animate after this one
-                queue: canvasSteps.slice(2).map((pos, i) => ({
-                  toX: pos.x, toY: pos.y,
-                  delay: HOP_MS * (i + 1),
-                })),
-              };
+              void handleFinishedSession(nextSession);
+              return;
             }
-          }
-        }
-
-        setPlayers(prev =>
-          prev.map(p =>
-            String(p.user_id) === String(user.id) ? { ...p, [pieceKey]: data.new_pos } : p
-          )
-        );
-        if (wasInBase && data.new_pos === 0) playSound('exit');
-        else playSound('move');
-      }
-
-      onCoinsUpdated?.();
-      await new Promise(resolve => setTimeout(resolve, 180));
-
-      if (data.bumped) {
-        // Trigger bump flash on canvas at bumped piece last position
-        const canvas = canvasRef.current;
-        if (canvas) {
-          const cellSize = canvas.width / 15;
-          // Flash at destination cell of moving piece
-          const myPlayer = players.find(p => String(p.user_id) === String(user.id));
-          if (myPlayer && typeof data.new_pos === 'number') {
-            const placement = getPieceBoardPlacement(
-              { ...myPlayer, [`piece${data.piece_number}`]: data.new_pos },
-              (data.piece_number || 1) - 1,
-              players
-            );
-            if (placement) {
-              const fx = placement.col * cellSize + cellSize / 2;
-              const fy = placement.row * cellSize + cellSize / 2;
-              setBumpFlash({ x: fx, y: fy, startTs: performance.now() });
-              if (bumpFlashTimerRef.current) clearTimeout(bumpFlashTimerRef.current);
-              bumpFlashTimerRef.current = setTimeout(() => setBumpFlash(null), 500);
+            if (nextSession.status === 'cancelled') {
+              if (
+                showResultRef.current &&
+                String(nextSession.id) !== String(currentSessionRef.current?.id)
+              ) {
+                void loadSnapshot({ silent: true });
+                return;
+              }
+              snapshotReqSeqRef.current += 1;
+              snapshotLoadedSessionIdRef.current = null;
+              setCurrentSession(null);
+              notifySessionChange(null);
+              setPlayers([]);
+              setConfirmCancel(false);
+              setShowSettingsMenu(false);
+              setAnimatingCoords({});
+              setMovablePieces([]);
+              setSelectedPiece(null);
+              setLastRoll(null);
+              setDiceDisplay(null);
+              setTurnRemainingSec(null);
+              return;
             }
+            void loadSnapshot({ silent: true });
           }
-        }
-        playSound('bump');
-      }
+        )
+        .subscribe();
 
-      const refreshed = await refreshSession();
-      const myPlayerAfter = (refreshed.players || []).find(p => String(p.user_id) === String(user.id));
-      const afterFinished = Number(myPlayerAfter?.pieces_finished ?? data?.pieces_finished ?? beforeFinished);
-      const pieceReachedGoal = data.new_pos === 57;
-
-      // Reset dice state so the player can roll again
-      // Covers: rolled 6 (extra_turn), piece reached goal (also extra_turn in DB)
-      if (data.extra_turn && !data.winner) {
-        setLastRoll(null);
-        setDiceDisplay(null);
-        setMovablePieces([]);
-        setSelectedPiece(null);
-      }
-
-      if (pieceReachedGoal && afterFinished > beforeFinished) {
-        playSound('finish');
-        setFinishToast(t('s2.ludoGame.pieceFinishedToast'));
-        setMessage(t('s2.ludoGame.pieceFinishedRollAgain'));
-        setRecentFinishedUserId(String(user.id));
-        if (finishFxTimerRef.current) clearTimeout(finishFxTimerRef.current);
-        finishFxTimerRef.current = setTimeout(() => {
-          setFinishToast('');
-          setRecentFinishedUserId(null);
-          setMessage('');
-        }, 2200);
-      } else if (data.bumped) {
-        setMessage(t('s2.ludoGame.bumpedOpponent'));
-        setTimeout(() => setMessage(''), 3000);
-      } else if (data.extra_turn && !data.winner) {
-        setMessage(t('s2.ludoGame.rolledSixPlayAgain'));
-        setTimeout(() => setMessage(''), 3000);
-      } else {
-        setMessage('');
-      }
-    } catch (err) {
-      alert(err.message || t('s2.ludoGame.errorMoveFailed'));
-    }
-  };
-
-  const handlePieceSelect = async (pieceNumber) => {
-    if (!movablePieces.includes(pieceNumber)) return;
-    if (movingPieceRef.current) return;
-    movingPieceRef.current = true;
-    // Player is actively selecting — remove from inactive set
-    inactivePlayersRef.current.delete(String(user?.id));
-    setIsAutoPlay(false);autoPlayVersionRef.current += 1;
-    setSelectedPiece(pieceNumber);
-    try {
-      await movePiece(pieceNumber);
-    } finally {
-      movingPieceRef.current = false;
-    }
-  };
-
-  const handleCanvasClick = (e) => {
-  if (!isMyTurn) return;
-
-  inactivePlayersRef.current.delete(String(user?.id));
-  setIsAutoPlay(false);
-  autoPlayVersionRef.current += 1;
-
-  if (!movablePieces.length) return;
-  if (movingPieceRef.current) return;
-
-    const boardPlayers = getVisiblePlayersList(players, currentSession);
-    const myPlayerLocal = boardPlayers.find(p => String(p.user_id) === String(user?.id));
-    if (!myPlayerLocal) return;
-
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    const x = (e.clientX - rect.left) * scaleX;
-    const y = (e.clientY - rect.top) * scaleY;
-    const cellSize = canvas.width / 15;
-    const hitRadius = cellSize * 1.1;
-
-    const stackedByCell = new Map();
-    boardPlayers.forEach((player) => {
-      const pieces = [player.piece1, player.piece2, player.piece3, player.piece4];
-      pieces.forEach((pos, pieceIdx) => {
-        const piecePos = getPieceCanvasPosition(player, pieceIdx, cellSize, boardPlayers);
-        if (!piecePos || piecePos.isFinished) return;
-        const key = `${Math.round(piecePos.x)}_${Math.round(piecePos.y)}`;
-        if (!stackedByCell.has(key)) stackedByCell.set(key, []);
-        stackedByCell.get(key).push({ player, pieceIdx, piecePos });
-      });
-    });
-
-    const movablePieceOffsetMap = new Map();
-    stackedByCell.forEach((cellPieces) => {
-      cellPieces.forEach((item, stackIndex) => {
-        if (String(item.player.user_id) !== String(user?.id)) return;
-        if (!movablePieces.includes(item.pieceIdx + 1)) return;
-        movablePieceOffsetMap.set(item.pieceIdx + 1, getPieceStackOffset(stackIndex));
-      });
-    });
-
-    for (const pieceNum of movablePieces) {
-      const piecePos = getPieceCanvasPosition(myPlayerLocal, pieceNum - 1, cellSize, boardPlayers);
-      if (!piecePos || piecePos.isFinished) continue;
-      const [offX, offY] = movablePieceOffsetMap.get(pieceNum) || [0, 0];
-      const px = piecePos.x + offX;
-      const py = piecePos.y + offY;
-      const dx = x - px;
-      const dy = y - py;
-      if (dx * dx + dy * dy <= hitRadius * hitRadius) {
-        handlePieceSelect(pieceNum);
+      if (cancelled) {
+        void supabase.removeChannel(channel);
         return;
       }
+      activeChannel = channel;
+      channelRef.current = channel;
+    })();
+
+    return () => {
+      cancelled = true;
+      if (channelRef.current === activeChannel) {
+        channelRef.current = null;
+      }
+      if (activeChannel) {
+        void supabase.removeChannel(activeChannel);
+      }
+    };
+  }, [open, roomId, user?.id, handleFinishedSession, loadSnapshot, notifySessionChange, spawnEmojiEffects, triggerLastMoveAnimation]);
+
+  // Session-scoped players Realtime channel (strictly filtered by session_id!)
+  useEffect(() => {
+    if (!open || !currentSession?.id) return undefined;
+
+    let cancelled = false;
+    let playersChannel = null;
+    const sessionId = currentSession.id;
+    const topic = `ludo_players_${sessionId}`;
+
+    if (!creatingRef.current && snapshotLoadedSessionIdRef.current !== String(sessionId)) {
+      void loadPlayers(sessionId);
+    }
+
+    (async () => {
+      await cleanupExistingChannel(topic);
+      if (cancelled) return;
+
+      const channel = supabase
+        .channel(topic)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'room_ludo_players',
+            filter: `session_id=eq.${sessionId}`,
+          },
+          () => {
+            void loadSnapshot({ silent: true });
+          }
+        )
+        .subscribe();
+
+      if (cancelled) {
+        void supabase.removeChannel(channel);
+        return;
+      }
+      playersChannel = channel;
+    })();
+
+    return () => {
+      cancelled = true;
+      if (playersChannel) {
+        void supabase.removeChannel(playersChannel);
+      }
+    };
+  }, [open, currentSession?.id, loadPlayers, loadSnapshot]);
+
+  // Derived session / rules state
+  const activeVariant = currentSession?.game_variant === 'flash' ? 'flash' : 'classic';
+  const isTeamSession = Boolean(
+    currentSession?.team_mode && Number(currentSession?.max_players || 4) === 4
+  );
+  const personalTarget = LUDO_PERSONAL_TARGET[activeVariant] || 4;
+  const teamTarget = LUDO_TEAM_TARGET[activeVariant] || 8;
+  const activePlayers = useMemo(
+    () => players.filter((p) => !p.refunded_at && !p.left_at),
+    [players]
+  );
+  const visiblePlayers = useMemo(
+    () => players.filter((p) => !p.refunded_at && (isTeamSession || !p.left_at)),
+    [players, isTeamSession]
+  );
+
+  const myPlayer = useMemo(
+    () => players.find((p) => String(p.user_id) === String(user?.id)) || null,
+    [players, user?.id]
+  );
+  const isJoined = Boolean(myPlayer && !myPlayer.refunded_at);
+  const isFull = players.length >= Number(currentSession?.max_players || 0);
+  const isMyTurn = Boolean(
+    currentSession?.status === 'playing' &&
+      !showResult &&
+      user?.id &&
+      String(currentSession?.current_turn_user_id) === String(user.id) &&
+      myPlayer &&
+      !myPlayer.left_at &&
+      !myPlayer.refunded_at
+  );
+
+  const turnPlayer = useMemo(
+    () =>
+      players.find((p) => String(p.user_id) === String(currentSession?.current_turn_user_id)) ||
+      null,
+    [players, currentSession?.current_turn_user_id]
+  );
+
+  const controlledPlayer = useMemo(() => {
+    if (!turnPlayer) return null;
+    return getControlledPlayer(turnPlayer, players, currentSession);
+  }, [turnPlayer, players, currentSession]);
+
+  const isTeammateHelping = Boolean(
+    currentSession?.status === 'playing' &&
+      isTeamSession &&
+      turnPlayer &&
+      controlledPlayer &&
+      String(turnPlayer.user_id) !== String(controlledPlayer.user_id)
+  );
+
+  const effectiveRoll = useMemo(() => {
+    if (currentSession?.status !== 'playing') return 0;
+    const localVal = Number(lastRoll || 0);
+    const serverVal = Number(currentSession?.last_roll || 0);
+    if (isMyTurn) return localVal || serverVal;
+    return serverVal || Number(currentSession?.display_roll || 0);
+  }, [currentSession?.status, currentSession?.last_roll, currentSession?.display_roll, lastRoll, isMyTurn]);
+
+  const activeMovablePieces = useMemo(() => {
+    if (!isMyTurn || diceAnimating || movingPiece || !controlledPlayer) return EMPTY_ARRAY;
+    if (movablePieces.length > 0) return movablePieces;
+    const rollNow = Number(lastRoll || currentSession?.last_roll || 0);
+    if (rollNow < 1 || rollNow > 6) return EMPTY_ARRAY;
+    return getLudoMovablePieces(controlledPlayer, rollNow, {
+      variant: activeVariant,
+      hasCaptured: Boolean(controlledPlayer.has_captured),
+    });
+  }, [
+    isMyTurn,
+    diceAnimating,
+    movingPiece,
+    controlledPlayer,
+    movablePieces,
+    lastRoll,
+    currentSession?.last_roll,
+    activeVariant,
+  ]);
+
+  const netPrize = Math.floor(Number(currentSession?.entry_cost || 0) * players.length * 0.9);
+  const setupPreviewPrize = Math.floor(Number(entryCost || 0) * Number(maxPlayers || 4) * 0.9);
+
+  const activeTurnKey =
+    currentSession?.status === 'playing' && !showResult
+      ? `${currentSession.id || ''}:${currentSession.current_turn_user_id || ''}:${currentSession.turn_started_at || ''}:${currentSession.last_roll || 0}`
+      : null;
+
+  turnAutoStateRef.current = {
+    isMyTurn,
+    isJoined,
+    canModerate: Boolean(canModerate),
+    myLeft: Boolean(myPlayer?.left_at),
+    rolling,
+    movingPiece,
+    sessionId: currentSession?.id || null,
+  };
+
+  // Track local turn anchor whenever active turn changes
+  useEffect(() => {
+    if (!activeTurnKey) {
+      localTurnStartMsRef.current = null;
+      autoTriggeredTurnKeyRef.current = null;
+      setTurnRemainingSec(null);
+      return;
+    }
+    localTurnStartMsRef.current = Date.now();
+    autoTriggeredTurnKeyRef.current = null;
+  }, [activeTurnKey]);
+
+  // 15-second turn countdown ring + secure server auto_advance_room_ludo_turn on timeout
+  useEffect(() => {
+    if (currentSession?.status !== 'playing' || showResult) {
+      setTurnRemainingSec(null);
+      return undefined;
+    }
+
+    const parsedTurnStart = currentSession?.turn_started_at
+      ? Date.parse(currentSession.turn_started_at)
+      : NaN;
+    const useServerClock = Number.isFinite(parsedTurnStart);
+    if (!useServerClock && !localTurnStartMsRef.current) {
+      localTurnStartMsRef.current = Date.now();
+    }
+
+    const computeRemaining = () => {
+      const nowMs = useServerClock ? Date.now() + serverOffsetMsRef.current : Date.now();
+      const startMs = useServerClock ? parsedTurnStart : localTurnStartMsRef.current || nowMs;
+      const elapsedMs = Math.max(0, nowMs - startMs);
+      const remMs = TURN_DURATION_SEC * 1000 - elapsedMs;
+      const sec = Math.max(0, Math.min(TURN_DURATION_SEC, Math.ceil(remMs / 1000)));
+      setTurnRemainingSec(sec);
+
+      const st = turnAutoStateRef.current;
+      const canTriggerAuto = (st.isJoined && !st.myLeft) || st.canModerate;
+      if (
+        sec === 0 &&
+        canTriggerAuto &&
+        st.sessionId &&
+        !st.rolling &&
+        !st.movingPiece &&
+        !autoAdvanceBusyRef.current &&
+        autoTriggeredTurnKeyRef.current !== activeTurnKey
+      ) {
+        autoTriggeredTurnKeyRef.current = activeTurnKey;
+        autoAdvanceBusyRef.current = true;
+        supabase
+          .rpc('auto_advance_room_ludo_turn', { p_session_id: st.sessionId })
+          .then(({ data }) => {
+            if (data?.last_move) {
+              triggerLastMoveAnimation(data.last_move, playersRef.current, currentSessionRef.current);
+            }
+            if (data?.winner) {
+              onCoinsUpdatedRef.current?.();
+            }
+            void loadSnapshotRef.current?.({ silent: true });
+          })
+          .catch(() => {
+            // Allow retry on next cycle if RPC failed transiently
+            setTimeout(() => {
+              if (autoTriggeredTurnKeyRef.current === activeTurnKey) {
+                autoTriggeredTurnKeyRef.current = null;
+              }
+            }, 2200);
+          })
+          .finally(() => {
+            autoAdvanceBusyRef.current = false;
+          });
+      }
+    };
+
+    computeRemaining();
+    const interval = setInterval(computeRemaining, 250);
+    return () => clearInterval(interval);
+  }, [activeTurnKey, currentSession?.status, currentSession?.turn_started_at, showResult, triggerLastMoveAnimation]);
+
+  // Watchdog: auto-resign disconnected active turn player after 45s offline
+  useEffect(() => {
+    if (!roomId || !currentSession?.id || currentSession?.status !== 'playing') return undefined;
+
+    let stopped = false;
+    const tick = async () => {
+      try {
+        const turnUid = currentSession.current_turn_user_id;
+        if (!turnUid) return;
+        const tp = players.find((p) => String(p.user_id) === String(turnUid));
+        if (!tp || tp.left_at || tp.refunded_at) return;
+
+        const { data: participant } = await supabase
+          .from('live_room_participants')
+          .select('user_id,left_at,last_seen_at')
+          .eq('room_id', roomId)
+          .eq('user_id', turnUid)
+          .maybeSingle();
+
+        if (stopped) return;
+        const lastSeen = participant?.last_seen_at ? new Date(participant.last_seen_at).getTime() : 0;
+        const offlineMs = Date.now() - lastSeen;
+        const isDisconnected = !participant || participant.left_at || !lastSeen || offlineMs > 45000;
+        if (!isDisconnected) return;
+
+        const key = `${currentSession.id}:${turnUid}`;
+        if (disconnectedResignRef.current.has(key)) return;
+        disconnectedResignRef.current.add(key);
+
+        const { data, error } = await supabase.rpc('resign_ludo_game', {
+          p_session_id: currentSession.id,
+          p_user_id: turnUid,
+        });
+        if (error || data?.success === false) {
+          disconnectedResignRef.current.delete(key);
+          return;
+        }
+        onCoinsUpdatedRef.current?.();
+        await loadSnapshot({ silent: true });
+      } catch {
+        // non-fatal watchdog tick
+      }
+    };
+
+    const interval = setInterval(tick, 6000);
+    return () => {
+      stopped = true;
+      clearInterval(interval);
+    };
+  }, [roomId, currentSession?.id, currentSession?.status, currentSession?.current_turn_user_id, players, loadSnapshot]);
+
+  // ─── Actions ────────────────────────────────────────────────────────
+  const createSession = async () => {
+    if (!canModerate || !roomId || !user?.id || creating) return;
+    setErrorMsg('');
+    if (entryCost > 0 && Number(userCoins || 0) < Number(entryCost)) {
+      setErrorMsg(
+        t('s2.ludoGame.needCoinsToJoin', {
+          amount: Number(entryCost).toLocaleString(),
+          defaultValue: `Need ${Number(entryCost).toLocaleString()} coins to join`,
+        })
+      );
+      return;
+    }
+
+    setCreating(true);
+    creatingRef.current = true;
+    snapshotReqSeqRef.current += 1;
+    let releasedViaTimeout = false;
+    try {
+      const { data, error } = await supabase.rpc('create_board_game_session', {
+        p_game: 'ludo',
+        p_room_id: roomId,
+        p_max_players: maxPlayers,
+        p_entry_cost: entryCost,
+        p_team_mode: maxPlayers === 4 && teamMode,
+        p_game_variant: gameVariant,
+      });
+      if (error) throw error;
+      const createdSession = data && typeof data === 'object' ? data : null;
+      if (!createdSession?.id) {
+        throw new Error(t('s2.ludoGame.errorCreateFailed', { defaultValue: 'Failed to create' }));
+      }
+
+      onCoinsUpdatedRef.current?.();
+
+      // Creator is auto-joined into Seat #1 atomically in create_board_game_session
+      let initialPlayers = await loadPlayers(createdSession.id);
+      if (!initialPlayers.length) {
+        const myKnown =
+          participantsMapRef.current?.[user.id] ||
+          activeParticipantsRef.current?.find((p) => String(p.user_id) === String(user.id));
+        initialPlayers = hydratePlayerProfiles([
+          {
+            id: `local-seat-${user.id}`,
+            session_id: createdSession.id,
+            user_id: user.id,
+            seat_number: 1,
+            color: PLAYER_COLORS[0],
+            team_key: createdSession.team_mode ? 'A' : null,
+            piece1: -1,
+            piece2: -1,
+            piece3: -1,
+            piece4: -1,
+            pieces_finished: 0,
+            has_captured: false,
+            captures_count: 0,
+            name: myKnown?.name || myKnown?.display_name || user?.name || null,
+            avatar_url: myKnown?.avatar_url || user?.avatar_url || null,
+          },
+        ]);
+      }
+
+      snapshotReqSeqRef.current += 1;
+      snapshotLoadedSessionIdRef.current = String(createdSession.id);
+      animatedSessionIdRef.current = String(createdSession.id);
+      lastAnimatedSeqRef.current = 0;
+      setPlayers(initialPlayers);
+      setCurrentSession(createdSession);
+      notifySessionChange(createdSession);
+      releasedViaTimeout = true;
+      setTimeout(() => {
+        creatingRef.current = false;
+      }, 350);
+    } catch (err) {
+      const raw = String(err?.message || '');
+      if (raw.includes('not_enough_coins')) {
+        setErrorMsg(
+          t('s2.ludoGame.needCoinsToJoin', {
+            amount: Number(entryCost).toLocaleString(),
+            defaultValue: `Need ${Number(entryCost).toLocaleString()} coins to join`,
+          })
+        );
+      } else {
+        setErrorMsg(raw || t('s2.ludoGame.errorCreateFailed', { defaultValue: 'Failed to create' }));
+      }
+    } finally {
+      if (!releasedViaTimeout) creatingRef.current = false;
+      setCreating(false);
     }
   };
 
-  // ─── Session management ───────────────────────
   const joinSession = async () => {
-    if (!currentSession?.id || !user?.id) return;
-    if (userCoins < currentSession.entry_cost) { alert(t('s2.ludoGame.needCoinsToJoin', { amount: currentSession.entry_cost })); return; }
+    if (!currentSession?.id || !user?.id || joining) return;
+    setErrorMsg('');
+    if (Number(userCoins || 0) < Number(currentSession.entry_cost || 0)) {
+      setErrorMsg(
+        t('s2.ludoGame.needCoinsToJoin', {
+          amount: Number(currentSession.entry_cost || 0).toLocaleString(),
+          defaultValue: `Need ${Number(currentSession.entry_cost || 0).toLocaleString()} coins to join`,
+        })
+      );
+      return;
+    }
     setJoining(true);
     try {
-      const { data, error } = await supabase.rpc('join_ludo_session', { p_session_id: currentSession.id, p_user_id: user.id });
+      const { data, error } = await supabase.rpc('join_ludo_session', {
+        p_session_id: currentSession.id,
+        p_user_id: user.id,
+      });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t('s2.ludoGame.errorJoinFailed'));
-      onCoinsUpdated?.();
-      await loadPlayers(currentSession.id);
+      if (data?.success === false) {
+        throw new Error(data?.error || t('s2.ludoGame.errorJoinFailed', { defaultValue: 'Failed to join' }));
+      }
+      onCoinsUpdatedRef.current?.();
+      await loadSnapshot({ silent: true });
     } catch (err) {
-      alert(err.message || t('s2.ludoGame.errorJoinFailed'));
+      setErrorMsg(err?.message || t('s2.ludoGame.errorJoinFailed', { defaultValue: 'Failed to join' }));
     } finally {
       setJoining(false);
     }
   };
 
   const leaveSession = async () => {
-    if (!currentSession?.id || !user?.id) return;
+    if (!currentSession?.id || !user?.id || leaving) return;
+    setErrorMsg('');
     setLeaving(true);
     try {
-      const { data, error } = await supabase.rpc('leave_ludo_session', { p_session_id: currentSession.id, p_user_id: user.id });
+      const { data, error } = await supabase.rpc('leave_ludo_session', {
+        p_session_id: currentSession.id,
+        p_user_id: user.id,
+      });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t('s2.ludoGame.errorLeaveFailed'));
-      onCoinsUpdated?.();
-      const refreshedPlayers = await loadPlayers(currentSession.id);
-      await maybeEndGameForEliminatedTeam(refreshedPlayers, currentSession);
+      if (data?.success === false) {
+        throw new Error(data?.error || t('s2.ludoGame.errorLeaveFailed', { defaultValue: 'Failed to leave' }));
+      }
+      onCoinsUpdatedRef.current?.();
+      await loadSnapshot({ silent: true });
     } catch (err) {
-      alert(err.message || t('s2.ludoGame.errorLeaveFailed'));
+      setErrorMsg(err?.message || t('s2.ludoGame.errorLeaveFailed', { defaultValue: 'Failed to leave' }));
     } finally {
       setLeaving(false);
     }
   };
 
-  const startGame = async () => {
-    if (!currentSession?.id || !canModerate) return;
+  const swapPlayerTeam = async (playerToMove) => {
+    if (!currentSession?.id || !playerToMove || assigningTeam || players.length !== 4) return;
+    setErrorMsg('');
+    const currentTeam = getEffectiveTeam(playerToMove);
+    const partnerFromOtherTeam = players.find(
+      (p) => String(p.id) !== String(playerToMove.id) && getEffectiveTeam(p) !== currentTeam
+    );
+    if (!partnerFromOtherTeam) return;
 
-    if (isTeamMode()) {
-      if (players.length !== 4) { alert(t('s2.ludoGame.teamModeRequiresFour')); return; }
-      if (!areTeamsComplete()) { alert(t('s2.ludoGame.completeTeamsPrompt')); return; }
-      if (teamsDirty) { alert(t('s2.ludoGame.saveTeamsBeforeStart')); return; }
-      const sortedFresh = [...players].sort((a, b) => a.seat_number - b.seat_number);
-      const firstPlayerForTeam = sortedFresh[0];
-      if (!firstPlayerForTeam?.user_id) return;
-      // Reset cycle counter at game start
-      teamTurnCycleRef.current = 0;
-      const { error } = await supabase.rpc('start_board_game_session', { p_game: 'ludo', p_session_id: currentSession.id });
-      if (error) alert(error.message || t('s2.ludoGame.errorStartFailed'));
-      return;
-    } else {
-      if (getActivePlayersList(players).length < 2) { alert(t('s2.ludoGame.needMinPlayers')); return; }
+    setAssigningTeam(true);
+    try {
+      const assignments = players.map((p) => {
+        if (String(p.id) === String(playerToMove.id)) {
+          return { id: p.id, seat: Number(partnerFromOtherTeam.seat_number) };
+        }
+        if (String(p.id) === String(partnerFromOtherTeam.id)) {
+          return { id: p.id, seat: Number(playerToMove.seat_number) };
+        }
+        return { id: p.id, seat: Number(p.seat_number) };
+      });
+      const { error } = await supabase.rpc('set_board_game_teams', {
+        p_game: 'ludo',
+        p_session_id: currentSession.id,
+        p_assignments: assignments,
+      });
+      if (error) throw error;
+      await loadSnapshot({ silent: true });
+    } catch (err) {
+      setErrorMsg(
+        err?.message || t('s2.ludoGame.errorSaveTeamsFailed', { defaultValue: 'Failed to save teams' })
+      );
+    } finally {
+      setAssigningTeam(false);
     }
+  };
 
-    const firstPlayer = getActivePlayersList(players)[0];
-    const { error } = await supabase.rpc('start_board_game_session', { p_game: 'ludo', p_session_id: currentSession.id });
-    if (error) alert(error.message || t('s2.ludoGame.errorStartFailed'));
+  const assignRandomTeams = async () => {
+    if (!currentSession?.id || assigningTeam || players.length !== 4) return;
+    setErrorMsg('');
+    setAssigningTeam(true);
+    try {
+      const shuffled = [...players].sort(() => Math.random() - 0.5);
+      const assignments = shuffled.map((p, idx) => ({
+        id: p.id,
+        seat: idx + 1,
+      }));
+      const { error } = await supabase.rpc('set_board_game_teams', {
+        p_game: 'ludo',
+        p_session_id: currentSession.id,
+        p_assignments: assignments,
+      });
+      if (error) throw error;
+      await loadSnapshot({ silent: true });
+    } catch (err) {
+      setErrorMsg(
+        err?.message || t('s2.ludoGame.errorSaveTeamsFailed', { defaultValue: 'Failed to save teams' })
+      );
+    } finally {
+      setAssigningTeam(false);
+    }
+  };
+
+  const startGame = async () => {
+    if (!currentSession?.id || !canModerate || starting) return;
+    setErrorMsg('');
+    if (isTeamSession && activePlayers.length !== 4) {
+      setErrorMsg(
+        t('s2.ludoGame.teamModeRequiresFour', {
+          defaultValue: 'Team mode requires exactly 4 players',
+        })
+      );
+      return;
+    }
+    if (!isTeamSession && activePlayers.length < 2) {
+      setErrorMsg(
+        t('s2.ludoGame.needMinPlayers', { defaultValue: 'Need at least 2 players' })
+      );
+      return;
+    }
+    setStarting(true);
+    try {
+      const { data, error } = await supabase.rpc('start_board_game_session', {
+        p_game: 'ludo',
+        p_session_id: currentSession.id,
+      });
+      if (error) throw error;
+      if (data && typeof data === 'object' && data.id) {
+        setCurrentSession(data);
+        notifySessionChange(data);
+      }
+      await loadSnapshot({ silent: true });
+    } catch (err) {
+      setErrorMsg(
+        err?.message || t('s2.ludoGame.errorStartFailed', { defaultValue: 'Failed to start game' })
+      );
+    } finally {
+      setStarting(false);
+    }
   };
 
   const cancelSession = async () => {
-    if (!currentSession?.id || !user?.id) return;
-    const confirmed = window.confirm(t('s2.ludoGame.confirmCancelGame'));
-    if (!confirmed) return;
+    if (!currentSession?.id || !user?.id || cancelling) return;
+    setErrorMsg('');
+    setCancelling(true);
     try {
-      const { data, error } = await supabase.rpc('cancel_ludo_session', { p_session_id: currentSession.id, p_user_id: user.id });
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t('s2.ludoGame.errorCancelFailed'));
-      onCoinsUpdated?.();
+      const { data, error } = await supabase.rpc('cancel_ludo_session', {
+        p_session_id: currentSession.id,
+        p_user_id: user.id,
+      });
+      if (error || data?.success === false) {
+        throw new Error(
+          data?.error || t('s2.ludoGame.errorCancelFailed', { defaultValue: 'Failed to cancel' })
+        );
+      }
+      onCoinsUpdatedRef.current?.();
+      snapshotReqSeqRef.current += 1;
+      snapshotLoadedSessionIdRef.current = null;
       setCurrentSession(null);
+      notifySessionChange(null);
       setPlayers([]);
+      setConfirmCancel(false);
+      setShowSettingsMenu(false);
+      setAnimatingCoords({});
+      setMovablePieces([]);
+      setSelectedPiece(null);
+      setLastRoll(null);
+      setDiceDisplay(null);
+      setTurnRemainingSec(null);
     } catch (err) {
-      alert(err.message || t('s2.ludoGame.errorCancelFailed'));
+      setErrorMsg(
+        err?.message || t('s2.ludoGame.errorCancelFailed', { defaultValue: 'Failed to cancel' })
+      );
+    } finally {
+      setCancelling(false);
     }
   };
 
   const resignSession = async () => {
-    if (!currentSession?.id || !user?.id) return;
+    if (!currentSession?.id || !user?.id || resigning) return;
+    setErrorMsg('');
+    setResigning(true);
     try {
-      const { data, error } = await supabase.rpc('resign_ludo_game', { p_session_id: currentSession.id, p_user_id: user.id });
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t('s2.ludoGame.errorResignFailed'));
-      onCoinsUpdated?.();
-      setShowSettingsMenu(false);
-
-      if (data.game_ended) {
-        if (!data.winner_id) {
-          // No winner — all resigned, just close
-          setCurrentSession(null);
-          setPlayers([]);
-          setShowResult(false);
-          setWinner(null);
-        } else {
-          // Winner exists — reload session so realtime + result screen fires correctly
-          const { data: sd } = await supabase
-            .from('room_ludo_sessions')
-            .select('*')
-            .eq('id', currentSession.id)
-            .single();
-          if (sd) setCurrentSession(sd);
-          await loadPlayers(currentSession.id);
-        }
-        return;
-      }
-
-      // Game continues — reload players and pass turn if needed
-      const refreshedPlayers = await loadPlayers(currentSession.id);
-      const { data: sd } = await supabase
-        .from('room_ludo_sessions')
-        .select('*')
-        .eq('id', currentSession.id)
-        .single();
-      if (sd) setCurrentSession(sd);
-      await maybeEndGameForEliminatedTeam(refreshedPlayers, sd || currentSession);
-    } catch (err) {
-      alert(err.message || t('s2.ludoGame.errorResignFailed'));
-    }
-  };
-
-  const createSession = async () => {
-    if (!canModerate || !roomId || !user?.id) return;
-    setCreating(true);
-    try {
-      const { data, error } = await supabase.rpc('create_board_game_session', {
-        p_game: 'ludo', p_room_id: roomId, p_max_players: maxPlayers,
-        p_entry_cost: staffPractice ? 0 : entryCost, p_team_mode: maxPlayers === 4 && teamMode,
-      });
-      if (error) throw error;
-      setCurrentSession(data);
-      setPlayers([]);
-    } catch (err) {
-      alert(err.message || t('s2.ludoGame.errorCreateFailed'));
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  // Auto-resign Ludo players who left the live room/browser
-useEffect(() => {
-  if (!roomId || !currentSession?.id || currentSession?.status !== 'playing') return;
-
-  let cancelled = false;
-
-  const checkDisconnectedPlayers = async () => {
-    try {
-      const { data: activeRows } = await supabase
-        .from('live_room_participants')
-        .select('user_id')
-        .eq('room_id', roomId)
-        .is('left_at', null);
-
-      const activeRoomUserIds = new Set(
-        (activeRows || []).map(r => String(r.user_id))
-      );
-
-      const { data: ludoRows } = await supabase
-        .from('room_ludo_players')
-        .select('user_id,left_at,refunded_at')
-        .eq('session_id', currentSession.id)
-        .is('refunded_at', null);
-
-      if (cancelled) return;
-
-      for (const p of ludoRows || []) {
-        const uid = String(p.user_id);
-        if (!uid || p.left_at) continue;
-        if (activeRoomUserIds.has(uid)) continue;
-
-        const key = `${currentSession.id}:${uid}`;
-        if (disconnectedResignRef.current.has(key)) continue;
-        disconnectedResignRef.current.add(key);
-
-        const { data, error } = await supabase.rpc('resign_ludo_game', {
-          p_session_id: currentSession.id,
-          p_user_id: uid,
-        });
-
-        if (error || data?.success === false) {
-          console.warn('[LUDO_AUTO_RESIGN_FAILED]', uid, error || data?.error);
-          disconnectedResignRef.current.delete(key);
-          continue;
-        }
-
-        await refreshSession();
-      }
-    } catch (e) {
-      console.warn('[LUDO_DISCONNECT_WATCHDOG_ERROR]', e);
-    }
-  };
-
-  checkDisconnectedPlayers();
-  const interval = setInterval(checkDisconnectedPlayers, 4000);
-
-  return () => {
-    cancelled = true;
-    clearInterval(interval);
-  };
-}, [roomId, currentSession?.id, currentSession?.status]);
-
-useEffect(() => {
-  if (!roomId || !currentSession?.id || currentSession?.status !== 'playing') return;
-
-  let stopped = false;
-
-  const tick = async () => {
-    try {
-      const turnUserId = currentSession.current_turn_user_id;
-      if (!turnUserId) return;
-
-      const turnPlayer = players.find(
-        p => String(p.user_id) === String(turnUserId)
-      );
-
-      if (!turnPlayer || turnPlayer.left_at || turnPlayer.refunded_at) return;
-
-      const { data: participant } = await supabase
-        .from('live_room_participants')
-        .select('user_id,left_at,last_seen_at')
-        .eq('room_id', roomId)
-        .eq('user_id', turnUserId)
-        .maybeSingle();
-
-      if (stopped) return;
-
-      const lastSeen = participant?.last_seen_at
-        ? new Date(participant.last_seen_at).getTime()
-        : 0;
-
-      const offlineMs = Date.now() - lastSeen;
-
-      // Heartbeat runs every 20s, so 45s is a safe offline threshold
-      const isDisconnected =
-        !participant ||
-        participant.left_at ||
-        !lastSeen ||
-        offlineMs > 45000;
-
-      if (!isDisconnected) return;
-
-      const key = `${currentSession.id}:${turnUserId}`;
-      if (disconnectedResignRef.current.has(key)) return;
-      disconnectedResignRef.current.add(key);
-
       const { data, error } = await supabase.rpc('resign_ludo_game', {
         p_session_id: currentSession.id,
-        p_user_id: turnUserId,
+        p_user_id: user.id,
       });
-
       if (error || data?.success === false) {
-        console.warn('[LUDO_AUTO_RESIGN_FAILED]', error || data?.error);
-        disconnectedResignRef.current.delete(key);
+        throw new Error(
+          data?.error || t('s2.ludoGame.errorResignFailed', { defaultValue: 'Failed to resign' })
+        );
+      }
+      onCoinsUpdatedRef.current?.();
+      setShowSettingsMenu(false);
+      if (data?.game_ended) {
+        if (!data?.winner_id && !data?.winner_team) {
+          setCurrentSession(null);
+          notifySessionChange(null);
+          setPlayers([]);
+        } else {
+          await handleFinishedSession({
+            ...currentSession,
+            status: 'finished',
+            winner_id: data.winner_id || null,
+            winner_team: data.winner_team || null,
+            winner_coins: Number(data.winner_coins || 0),
+          });
+        }
+      } else {
+        await loadSnapshot({ silent: true });
+      }
+    } catch (err) {
+      setErrorMsg(
+        err?.message || t('s2.ludoGame.errorResignFailed', { defaultValue: 'Failed to resign' })
+      );
+    } finally {
+      setResigning(false);
+    }
+  };
+
+  const movePiece = useCallback(
+    async (pieceNumber) => {
+      const sess = currentSessionRef.current;
+      if (!sess?.id || !user?.id || movingPieceRef.current) return;
+      if (autoMoveTimerRef.current) {
+        clearTimeout(autoMoveTimerRef.current);
+        autoMoveTimerRef.current = null;
+      }
+
+      movingPieceRef.current = true;
+      setMovingPiece(true);
+      setSelectedPiece(pieceNumber);
+      setMovablePieces([]);
+      setErrorMsg('');
+
+      try {
+        const { data, error } = await supabase.rpc('move_ludo_piece', {
+          p_session_id: sess.id,
+          p_user_id: user.id,
+          p_piece_number: pieceNumber,
+        });
+        if (error) throw error;
+        if (data?.success === false) {
+          throw new Error(
+            data?.error || tRef.current('s2.ludoGame.errorMoveFailed', { defaultValue: 'Failed to move piece' })
+          );
+        }
+
+        const ownerId = data?.piece_owner_id || controlledPlayer?.user_id || user.id;
+        const pieceKey = `piece${data?.piece_number || pieceNumber}`;
+        const updatedPlayers = playersRef.current.map((p) => {
+          if (String(p.user_id) !== String(ownerId)) return p;
+          const nextP = { ...p };
+          if (typeof data?.new_pos === 'number') {
+            nextP[pieceKey] = data.new_pos;
+          }
+          if (data?.lane_unlocked) {
+            nextP.has_captured = true;
+            nextP.captures_count = Number(p.captures_count || 0) + 1;
+          } else if (data?.bumped) {
+            nextP.captures_count = Number(p.captures_count || 0) + 1;
+          }
+          if (data?.piece_finished) {
+            nextP.pieces_finished = Number(p.pieces_finished || 0) + 1;
+          }
+          return nextP;
+        });
+
+        setPlayers(updatedPlayers);
+
+        const moveEvent = data?.last_move || {
+          seq: lastAnimatedSeqRef.current + 1,
+          action: 'move',
+          actor_user_id: user.id,
+          piece_owner_id: ownerId,
+          piece_number: data?.piece_number || pieceNumber,
+          roll: data?.roll || lastRoll || sess.last_roll || 1,
+          from_pos: data?.from_pos,
+          new_pos: data?.new_pos,
+          bumped: Boolean(data?.bumped),
+          lane_unlocked: Boolean(data?.lane_unlocked),
+          piece_finished: Boolean(data?.piece_finished),
+        };
+        triggerLastMoveAnimation(moveEvent, updatedPlayers, sess);
+
+        if (data?.extra_turn && !data?.winner) {
+          setLastRoll(null);
+          setDiceDisplay(null);
+          if (!data?.bumped && !data?.piece_finished && !data?.lane_unlocked) {
+            showNotice(
+              tRef.current('s2.ludoGame.rolledSixPlayAgain', {
+                defaultValue: 'Extra turn! Roll again!',
+              }),
+              2000
+            );
+          }
+        } else {
+          setLastRoll(null);
+          setDiceDisplay(null);
+        }
+
+        if (data?.winner) {
+          const finishedSession = {
+            ...sess,
+            status: 'finished',
+            winner_id: data.winner_id || sess.winner_id || user.id,
+            winner_team: data.winner_team || null,
+            winner_coins: Number(data.winner_coins || data.per_player_prize || 0),
+            per_player_prize: Number(data.per_player_prize || data.winner_coins || 0),
+          };
+          await handleFinishedSession(finishedSession, updatedPlayers);
+        } else {
+          onCoinsUpdatedRef.current?.();
+          await loadSnapshotRef.current?.({ silent: true });
+        }
+      } catch (err) {
+        setErrorMsg(
+          err?.message ||
+            tRef.current('s2.ludoGame.errorMoveFailed', { defaultValue: 'Failed to move piece' })
+        );
+        await loadSnapshotRef.current?.({ silent: true });
+      } finally {
+        setSelectedPiece(null);
+        setMovingPiece(false);
+        movingPieceRef.current = false;
+      }
+    },
+    [controlledPlayer?.user_id, handleFinishedSession, lastRoll, showNotice, triggerLastMoveAnimation, user?.id]
+  );
+  movePieceRef.current = movePiece;
+
+  const rollDice = async () => {
+    if (!currentSession?.id || !user?.id || !isMyTurn || rolling || movingPiece) return;
+    if (Number(lastRoll || currentSession.last_roll || 0) > 0 && activeMovablePieces.length > 0) {
+      return;
+    }
+
+    setErrorMsg('');
+    setRolling(true);
+    setDiceAnimating(true);
+    playLudoSound('roll', soundMutedRef.current);
+
+    if (localDiceIntervalRef.current) clearInterval(localDiceIntervalRef.current);
+    let ticks = 0;
+    localDiceIntervalRef.current = setInterval(() => {
+      setDiceDisplay(Math.floor(Math.random() * 6) + 1);
+      ticks += 1;
+      if (ticks >= 6) {
+        clearInterval(localDiceIntervalRef.current);
+        localDiceIntervalRef.current = null;
+      }
+    }, 60);
+
+    try {
+      const { data, error } = await supabase.rpc('get_ludo_roll', {
+        p_session_id: currentSession.id,
+        p_user_id: user.id,
+      });
+      if (localDiceIntervalRef.current) {
+        clearInterval(localDiceIntervalRef.current);
+        localDiceIntervalRef.current = null;
+      }
+      setDiceAnimating(false);
+
+      if (error) throw error;
+      if (data?.success === false) {
+        throw new Error(
+          data?.error || t('s2.ludoGame.errorRollFailed', { defaultValue: 'Failed to roll' })
+        );
+      }
+
+      const rollVal = Number(data?.roll || 0);
+      setDiceDisplay(rollVal || null);
+      setLastRoll(rollVal || null);
+
+      if (data?.last_move?.seq) {
+        lastAnimatedSeqRef.current = Math.max(lastAnimatedSeqRef.current, Number(data.last_move.seq));
+      }
+
+      if (rollVal === 6 && !data?.triple_six) {
+        playLudoSound('six', soundMutedRef.current);
+        setSixFlash(true);
+        if (sixFlashTimerRef.current) clearTimeout(sixFlashTimerRef.current);
+        sixFlashTimerRef.current = setTimeout(() => setSixFlash(false), 550);
+      }
+
+      if (data?.triple_six) {
+        playLudoSound('bump', soundMutedRef.current);
+        showNotice(t('s2.ludoGame.threeSixesTurnLost', { defaultValue: 'Three 6s! Turn lost.' }));
+        setLastRoll(null);
+        setMovablePieces([]);
+        await loadSnapshot({ silent: true });
         return;
       }
 
-      await refreshSession();
-    } catch (e) {
-      console.warn('[LUDO_AUTO_RESIGN_WATCHDOG_ERROR]', e);
+      if (data?.turn_passed) {
+        showNotice(
+          data?.all_in_home
+            ? t('s2.ludoGame.needSixTurnPassed', { defaultValue: 'Need 6 to start. Turn passed.' })
+            : t('s2.ludoGame.noValidMoveTurnPassed', { defaultValue: 'No valid move. Turn passed.' }),
+          1800
+        );
+        setLastRoll(null);
+        setMovablePieces([]);
+        await loadSnapshot({ silent: true });
+        return;
+      }
+
+      const targetOwnerId = data?.controlled_user_id || controlledPlayer?.user_id || user.id;
+      const ownerPlayer =
+        playersRef.current.find((p) => String(p.user_id) === String(targetOwnerId)) ||
+        controlledPlayer;
+
+      const movable = Array.isArray(data?.movable_pieces)
+        ? data.movable_pieces.map(Number).filter((n) => n >= 1 && n <= 4)
+        : ownerPlayer
+          ? getLudoMovablePieces(ownerPlayer, rollVal, {
+              variant: activeVariant,
+              hasCaptured: Boolean(ownerPlayer.has_captured),
+            })
+          : [];
+
+      setMovablePieces(movable);
+      setCurrentSession((prev) =>
+        prev ? { ...prev, last_roll: rollVal, display_roll: rollVal, display_roll_user_id: user.id } : prev
+      );
+
+      if (movable.length === 0) {
+        setLastRoll(null);
+        await loadSnapshot({ silent: true });
+        return;
+      }
+
+      if (movable.length === 1) {
+        if (autoMoveTimerRef.current) clearTimeout(autoMoveTimerRef.current);
+        autoMoveTimerRef.current = setTimeout(() => {
+          autoMoveTimerRef.current = null;
+          void movePieceRef.current?.(movable[0]);
+        }, AUTO_MOVE_DELAY_MS);
+      } else {
+        showNotice(
+          t('s2.ludoGame.tapHighlightedPiece', {
+            defaultValue: 'Tap a highlighted piece to move.',
+          }),
+          2600
+        );
+      }
+    } catch (err) {
+      if (localDiceIntervalRef.current) {
+        clearInterval(localDiceIntervalRef.current);
+        localDiceIntervalRef.current = null;
+      }
+      setDiceAnimating(false);
+      setErrorMsg(
+        err?.message || t('s2.ludoGame.errorRollFailed', { defaultValue: 'Failed to roll' })
+      );
+    } finally {
+      setRolling(false);
     }
   };
 
-  tick();
-  const interval = setInterval(tick, 5000);
+  const handlePieceClick = useCallback(
+    (pieceNum) => {
+      if (!isMyTurn || movingPieceRef.current) return;
+      if (!activeMovablePieces.includes(pieceNum)) return;
+      void movePieceRef.current?.(pieceNum);
+    },
+    [isMyTurn, activeMovablePieces]
+  );
 
-  return () => {
-    stopped = true;
-    clearInterval(interval);
-  };
-}, [
-  roomId,
-  currentSession?.id,
-  currentSession?.status,
-  currentSession?.current_turn_user_id,
-  players,
-]);
+  const handleSendLudoEmoji = useCallback(
+    (targetUserIdOrAll, emojiObj) => {
+      if (!currentSession?.id || !user?.id || !emojiObj) return;
+      const emojiId = typeof emojiObj === 'object' ? emojiObj.id : String(emojiObj);
+      const isAll = String(targetUserIdOrAll) === 'all';
+      const ts = Date.now();
 
-  // ─── Derived state ────────────────────────────
-  const visiblePlayers = getVisiblePlayersList(players, currentSession);
-  const activePlayers = getActivePlayersList(players);
-  const isJoined = activePlayers.some(p => String(p.user_id) === String(user?.id));
-  const isFull = activePlayers.length >= (currentSession?.max_players || 0);
-  const myPlayer = players.find(p => String(p.user_id) === String(user?.id));
-  const isMyTurn =
-    String(currentSession?.current_turn_user_id) === String(user?.id) &&
-    isJoined &&
-    !myPlayer?.left_at;
-  const netPrize = Math.floor((currentSession?.entry_cost || 0) * players.length * 0.9);
+      spawnEmojiEffects(user.id, targetUserIdOrAll, emojiId, ts);
 
-  // Current turn player — used in both JSX and drawBoard
-  const currentTurnPlayer = visiblePlayers.find(
-    p => String(p.user_id) === String(currentSession?.current_turn_user_id)
-  ) || null;
-  const currentTurnColorIdx = currentTurnPlayer
-    ? normalizeColorIndex(getPlayerColorIndex(currentTurnPlayer, visiblePlayers))
-    : -1;
+      channelRef.current?.send({
+        type: 'broadcast',
+        event: 'ludo_emoji',
+        payload: {
+          session_id: currentSession.id,
+          room_id: roomId,
+          sender_id: user.id,
+          sender_user_id: user.id,
+          target_user_id: targetUserIdOrAll,
+          is_all: isAll,
+          emoji: emojiId,
+          ts,
+        },
+      });
+    },
+    [currentSession?.id, roomId, spawnEmojiEffects, user?.id]
+  );
 
-  const getTeamPlayers = (teamLetter) => players.filter(p => getEffectiveTeam(p) === teamLetter);
-
-  const areTeamsComplete = () => {
-    if (!isTeamMode() || players.length !== 4) return false;
-    return getTeamPlayers('A').length === 2 && getTeamPlayers('B').length === 2;
-  };
-
-  const winningTeamPlayers = currentSession?.winner_team
-    ? players.filter(p => getEffectiveTeam(p) === currentSession.winner_team)
-    : [];
-  const perPlayerPrize = Number(currentSession?.winner_coins || currentSession?.per_player_prize || 0);
-  const totalTeamPrize = perPlayerPrize * winningTeamPlayers.length;
-
-  const meInTeamMode = isTeamMode()
-    ? players.find(p => String(p.user_id) === String(user?.id))
-    : null;
-  const teammatePlayer = meInTeamMode
-    ? players.find(p => String(p.user_id) !== String(user?.id) && getEffectiveTeam(p) === getEffectiveTeam(meInTeamMode))
-    : null;
-  const teammatePillBaseClass = 'h-[26px] min-w-[170px] max-w-[170px] px-3 rounded-full text-xs font-bold leading-[26px] flex items-center justify-center whitespace-nowrap overflow-hidden text-ellipsis transition-colors duration-200';
-  const teamHeaderStatusText = resignedTeammateName
-    ? t('s2.ludoGame.autoTeammateStatus', { name: resignedTeammateName })
-    : (teammatePlayer?.name ? t('s2.ludoGame.yourTeammateStatus', { name: teammatePlayer.name }) : null);
-
-  useEffect(() => {
-    const wasAuto = !!previousResignedTeammateRef.current;
-    const isAuto = !!resignedTeammateName;
-    previousResignedTeammateRef.current = resignedTeammateName;
-    if (!isAuto || wasAuto) return;
-    setAutoHeaderGlow(true);
-    const glowTimer = setTimeout(() => setAutoHeaderGlow(false), 800);
-    return () => clearTimeout(glowTimer);
-  }, [resignedTeammateName]);
-
-  useEffect(() => {
-    if (currentSession?.status !== 'playing') {
-      previousTurnUserIdRef.current = null;
-      setTurnPulseUserId(null);
-      return;
+  const handleClose = () => {
+    setShowSettingsMenu(false);
+    setShowRoomLb(false);
+    setEmojiPickerOpen(false);
+    const sid = currentSession?.id || null;
+    if (
+      sid &&
+      currentSession?.status === 'waiting' &&
+      canModerate &&
+      String(currentSession.created_by) === String(user?.id) &&
+      players.length <= 1 &&
+      !cancelling
+    ) {
+      void cancelSession();
     }
-    const turnUserId = String(currentSession?.current_turn_user_id || '');
-    if (!turnUserId || previousTurnUserIdRef.current === turnUserId) return;
-    previousTurnUserIdRef.current = turnUserId;
-    setTurnPulseUserId(turnUserId);
-    const pulseTimer = setTimeout(() => setTurnPulseUserId(null), 360);
-    return () => clearTimeout(pulseTimer);
-  }, [currentSession?.status, currentSession?.current_turn_user_id]);
-
-  useEffect(() => {
-    if (!showResult || !currentSession?.id) return;
-    loadPlayers(currentSession.id);
-  }, [showResult, currentSession?.winner_team, currentSession?.id, winningTeamPlayers.length]);
-
-  // Play victory sound for ALL viewers when result screen appears
-  useEffect(() => {
-    if (!showResult) return;
-    playSound('applause');
-  }, [showResult]);
-
-  // Keep autoAction ref in sync
-  autoActionStateRef.current = {
-    sessionId: currentSession?.id,
-    turnUserId: currentSession?.current_turn_user_id,
-    lastRoll,
-    sessionLastRoll: currentSession?.last_roll ?? 0,
-    movablePieces,
-    rolling,
-    rollDice,
-    handlePieceSelect,
+    onClose?.(sid);
   };
 
-  // ─── Team assignment UI ───────────────────────
-  const togglePlayerTeam = (userId) => {
-    const userIdStr = String(userId);
-    const player = players.find(p => String(p.user_id) === userIdStr);
-    if (!player) return;
-
-    if (!selectedTeamPlayerId) { setSelectedTeamPlayerId(userIdStr); return; }
-
-    const selectedIdStr = String(selectedTeamPlayerId);
-    if (selectedIdStr === userIdStr) { setSelectedTeamPlayerId(null); return; }
-
-    const selectedPlayer = players.find(p => String(p.user_id) === selectedIdStr);
-    if (!selectedPlayer) { setSelectedTeamPlayerId(userIdStr); return; }
-
-    const currentTeam = getEffectiveTeam(player);
-    const selectedTeam = getEffectiveTeam(selectedPlayer);
-
-    if (selectedTeam === currentTeam) { setSelectedTeamPlayerId(userIdStr); return; }
-
-    const seatA = getEffectiveSeat(selectedPlayer);
-    const seatB = getEffectiveSeat(player);
-    setSeatOverrides(prev => ({ ...prev, [selectedIdStr]: seatB, [userIdStr]: seatA }));
-    setTeamsDirty(true);
-    setSelectedTeamPlayerId(null);
+  const handleDismissResult = () => {
+    resultFiredRef.current = null;
+    setShowResult(false);
+    showResultRef.current = false;
+    setWinner(null);
+    setWinningTeam(null);
+    setWinningTeamPlayers([]);
+    setWinnerCoins(0);
+    setResultPlayers([]);
+    setLastFinishedSessionId(null);
+    lastFinishedSessionIdRef.current = null;
+    setRematchInfo(null);
+    setCurrentSession(null);
+    setPlayers([]);
+    notifySessionChange(null);
+    void loadSnapshot({ silent: true, forceClearResult: true });
   };
 
-  const assignRandomTeams = () => {
-    if (players.length !== 4) return;
-    const shuffled = [...players].sort(() => Math.random() - 0.5);
-    const overrides = {};
-    shuffled.forEach((p, i) => { overrides[String(p.user_id)] = i + 1; });
-    setSeatOverrides(overrides);
-    setTeamsDirty(true);
-    setSelectedTeamPlayerId(null);
-  };
-
-  const saveTeams = async () => {
-    if (!currentSession?.id || !teamsDirty || savingTeams) return;
-    setSavingTeams(true);
-    savingTeamsRef.current = true;
+  const handleRematch = async () => {
+    const targetId = lastFinishedSessionIdRef.current || currentSession?.id;
+    if (!targetId || rematchBusy) return;
+    setErrorMsg('');
+    setRematchBusy(true);
     try {
-      const { error } = await supabase.rpc('set_board_game_teams', {
-        p_game: 'ludo', p_session_id: currentSession.id,
-        p_assignments: players.map(player => ({ id: player.id, seat: getEffectiveSeat(player) })),
+      const { data, error } = await supabase.rpc('request_room_ludo_rematch', {
+        p_session_id: targetId,
       });
       if (error) throw error;
-      await loadPlayers(currentSession.id);
-      setSeatOverrides({});
-      setTeamsDirty(false);
+      if (data?.success === false) {
+        throw new Error(
+          data?.error || t('s2.ludoGame.errorJoinFailed', { defaultValue: 'Failed to join' })
+        );
+      }
+
+      onCoinsUpdatedRef.current?.();
+      const nextSess = data?.session || (data?.id ? data : null);
+      const nextPlayers = Array.isArray(data?.players)
+        ? hydratePlayerProfiles(data.players)
+        : null;
+
+      if (nextSess?.id) {
+        const nextCount = nextPlayers
+          ? nextPlayers.length
+          : Number(rematchInfo?.player_count || 0) + 1;
+        const nextIds = nextPlayers
+          ? nextPlayers.map((p) => p.user_id)
+          : [...(rematchInfo?.player_ids || []), user?.id].filter(Boolean);
+
+        channelRef.current?.send({
+          type: 'broadcast',
+          event: 'rematch_created',
+          payload: {
+            parentSessionId: targetId,
+            sessionId: nextSess.id,
+            rematch_session: {
+              id: nextSess.id,
+              status: nextSess.status || 'waiting',
+              entry_cost: nextSess.entry_cost,
+              max_players: nextSess.max_players,
+              team_mode: nextSess.team_mode,
+              game_variant: nextSess.game_variant,
+              player_count: nextCount,
+              player_ids: nextIds,
+            },
+          },
+        });
+
+        resultFiredRef.current = null;
+        setShowResult(false);
+        showResultRef.current = false;
+        setWinner(null);
+        setWinningTeam(null);
+        setWinningTeamPlayers([]);
+        setWinnerCoins(0);
+        setResultPlayers([]);
+        setLastFinishedSessionId(null);
+        lastFinishedSessionIdRef.current = null;
+        setRematchInfo(null);
+        snapshotReqSeqRef.current += 1;
+        snapshotLoadedSessionIdRef.current = String(nextSess.id);
+        animatedSessionIdRef.current = String(nextSess.id);
+        lastAnimatedSeqRef.current = Number(nextSess.last_move?.seq || 0);
+        setCurrentSession(nextSess);
+        notifySessionChange(nextSess);
+        if (nextPlayers) {
+          setPlayers(nextPlayers);
+        } else {
+          await loadPlayers(nextSess.id);
+        }
+      } else {
+        await loadSnapshot({ silent: true, forceClearResult: true });
+      }
     } catch (err) {
-      console.error(err);
-      alert(err.message || t('s2.ludoGame.errorSaveTeamsFailed'));
+      const raw = String(err?.message || '');
+      if (raw.includes('not_enough_coins')) {
+        setErrorMsg(
+          t('s2.ludoGame.needCoinsToJoin', {
+            amount: Number(currentSession?.entry_cost || 0).toLocaleString(),
+            defaultValue: `Need ${Number(currentSession?.entry_cost || 0).toLocaleString()} coins to join`,
+          })
+        );
+      } else {
+        setErrorMsg(raw || t('s2.ludoGame.errorJoinFailed', { defaultValue: 'Failed to join' }));
+      }
     } finally {
-      savingTeamsRef.current = false;
-      setSavingTeams(false);
+      setRematchBusy(false);
     }
   };
 
-  // ─── Dice rendering ───────────────────────────
-  const isDiceOwnerPlayer = (player) => {
-    const displayRollUserId = currentSession?.display_roll_user_id;
-    const currentTurnUserId = currentSession?.current_turn_user_id;
-    const displayRoll = Number(currentSession?.display_roll || 0);
-    const pid = String(player?.user_id);
-    if (displayRoll > 0 && displayRollUserId && String(displayRollUserId) === pid) return true;
-    if (String(currentTurnUserId) === pid) return true;
-    return false;
+  const toggleSoundMute = () => {
+    setSoundMuted((v) => {
+      const next = !v;
+      try {
+        window.localStorage?.setItem('famo_room_ludo_muted', next ? '1' : '0');
+      } catch {
+        // non-fatal
+      }
+      return next;
+    });
   };
 
-  const getVisibleDiceValueForPlayer = (player) => {
-    const pid = String(player?.user_id || '');
-    const myId = String(user?.id || '');
-    const currentTurnUserId = String(currentSession?.current_turn_user_id || '');
-    const displayRollUserId = String(currentSession?.display_roll_user_id || '');
-    const displayRoll = Number(currentSession?.display_roll || 0);
-    const isLocalCurrentTurn = pid === myId && currentTurnUserId === myId;
+  // ─── Player Card Renderer ───────────────────────────────────────────
+  const renderPlayerCard = (p) => {
+    const uid = String(p.user_id);
+    const colorIdx = getPlayerColorIndex(p, currentSession?.max_players || 4);
+    const playerColor = PLAYER_COLORS[colorIdx] || '#f43f5e';
+    const isCurrentTurn =
+      currentSession?.status === 'playing' &&
+      String(currentSession?.current_turn_user_id) === uid;
+    const isMe = String(user?.id) === uid;
+    const isResigned = Boolean(p.left_at);
+    const teamKey = isTeamSession ? getEffectiveTeam(p) : null;
+    const finishedCount = Number(p.pieces_finished || 0);
+    const hasCaptured = Boolean(p.has_captured);
+    const isFlashLocked =
+      currentSession?.status === 'playing' &&
+      activeVariant === 'flash' &&
+      !hasCaptured &&
+      finishedCount < personalTarget &&
+      !isResigned;
 
-    if (isLocalCurrentTurn && diceDisplay >= 1 && diceDisplay <= 6) return diceDisplay;
-    if (currentTurnUserId === pid && displayRollUserId === pid && remoteDiceAnimating && remoteDiceDisplay >= 1 && remoteDiceDisplay <= 6) return remoteDiceDisplay;
-    if (displayRollUserId === pid && displayRoll >= 1 && displayRoll <= 6) return displayRoll;
-    return 0;
-  };
+    const showCountdownRing =
+      isCurrentTurn &&
+      !isResigned &&
+      turnRemainingSec !== null &&
+      Number.isFinite(Number(turnRemainingSec));
+    const ringRatio = showCountdownRing
+      ? Math.max(0, Math.min(1, Number(turnRemainingSec) / TURN_DURATION_SEC))
+      : 0;
+    const ringDashOffset = TIMER_RING_CIRCUMFERENCE * (1 - ringRatio);
 
-  const renderDiceSlot = (player) => {
-    if (!player || currentSession?.status !== 'playing') return null;
+    const canRollNow =
+      isCurrentTurn &&
+      isMe &&
+      !isResigned &&
+      !rolling &&
+      !movingPiece &&
+      !diceAnimating &&
+      activeMovablePieces.length === 0;
 
-    const pid = String(player.user_id);
-    const displayRollUserId = String(currentSession?.display_roll_user_id || '');
-    const currentTurnUserId = String(currentSession?.current_turn_user_id || '');
-    const displayRoll = Number(currentSession?.display_roll || 0);
-
-    const isDisplayRollOwner = displayRoll > 0 && displayRollUserId === pid;
-    const isCurrentTurnPlayer = currentTurnUserId === pid;
-    const shouldShowDice = isDisplayRollOwner || isCurrentTurnPlayer;
-
-    if (!shouldShowDice) return <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 invisible" aria-hidden="true" />;
-
-    const colorIdx = getPlayerColorIndex(player);
-    const sessionRoll = Number(currentSession?.last_roll || 0);
-    const isTurnMine = pid === String(user?.id) && isMyTurn;
-
-    // FIX (renderDiceSlot): Use !sessionRoll instead of sessionRoll === 0 to handle null
-    const sessionLastRoll = Number(currentSession?.last_roll || 0);
-    const canRoll = isTurnMine && !rolling && !sessionLastRoll && movablePieces.length === 0;
-
-    const faceValue = getVisibleDiceValueForPlayer(player);
-    const hasValue = faceValue >= 1 && faceValue <= 6;
-    const isLocalDice = pid === String(user?.id) && isCurrentTurnPlayer;
-    const isRollingNow = isCurrentTurnPlayer && (isLocalDice ? diceAnimating : remoteDiceAnimating);
-    const isTurnPulseDice = isCurrentTurnPlayer && String(turnPulseUserId || '') === pid && !isRollingNow;
-    const showSettledValue = !isRollingNow && hasValue;
-    const resultRollKey = `${displayRollUserId}-${displayRoll}-${sessionRoll}`;
-    const isResultPulse = showSettledValue && displayRollUserId === pid && diceResultPulseKey === resultRollKey;
-    const isSixGlow = !isRollingNow && displayRollUserId === pid && displayRoll === 6 && diceSixGlowKey === resultRollKey;
+    const displayFace =
+      isCurrentTurn && isMe && diceDisplay
+        ? diceDisplay
+        : isCurrentTurn && effectiveRoll
+          ? effectiveRoll
+          : Number(p.last_roll || 0) || 5;
+    const safeFace = Math.min(6, Math.max(1, Number(displayFace) || 5));
+    const dots = DICE_DOT_POSITIONS[safeFace] || DICE_DOT_POSITIONS[5];
+    const isDiceReadyPulse = canRollNow;
 
     return (
-      <button
-        type="button"
-        aria-label={t('s2.ludoGame.rollDiceAria')}
-        disabled={!canRoll}
-        onPointerDown={(e) => { e.stopPropagation(); if (canRoll) rollDice(); }}
-        onClick={(e) => { e.stopPropagation(); }}
-        className={`relative z-[80] w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center select-none ${canRoll ? 'cursor-pointer active:scale-95' : 'cursor-default'}`}
-        style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', pointerEvents: 'auto' }}
+      <div
+        key={p.id || uid}
+        ref={(el) => {
+          if (el) playerCardRefs.current[uid] = el;
+          else delete playerCardRefs.current[uid];
+        }}
+        data-testid={`ludo-player-card-${uid}`}
+        className={`relative flex items-center gap-1 rounded-xl px-1.5 py-1.5 transition-colors ${
+          isResigned
+            ? 'bg-rose-950/45 border border-rose-500/50 opacity-60'
+            : isCurrentTurn
+              ? 'bg-slate-900/90 border shadow-md z-20'
+              : 'bg-slate-900/70 border border-white/15'
+        }`}
+        style={
+          isCurrentTurn && !isResigned
+            ? { borderColor: playerColor, boxShadow: `0 0 12px ${playerColor}55` }
+            : undefined
+        }
       >
+        {/* Avatar + 15s Timer Ring */}
         <div
-          className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 flex items-center justify-center shadow-lg"
-          style={{
-            borderColor: PLAYER_COLORS[colorIdx],
-            background: `linear-gradient(135deg, ${PLAYER_COLORS[colorIdx]}22, ${PLAYER_COLORS[colorIdx]}55)`,
-            boxShadow: `0 4px 12px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.25), 0 0 12px ${PLAYER_COLORS[colorIdx]}55${isSixGlow ? ', 0 0 14px rgba(250,204,21,0.55)' : ''}`,
-            transformOrigin: 'center center',
-            animation: isRollingNow
-              ? 'ludoDiceRollSpin 620ms linear 1 both'
-              : (isTurnPulseDice
-                ? 'ludoTurnDiceNudge 360ms ease-out 1'
-                : (isCurrentTurnPlayer ? 'ludoActiveTurnDicePulse 1.2s ease-in-out infinite' : 'none')),
-          }}
+          className="relative w-8 h-8 flex items-center justify-center shrink-0"
+          data-testid={showCountdownRing ? 'ludo-turn-timer-ring' : undefined}
         >
-          {showSettledValue ? (
-            <span
-              className="text-2xl sm:text-3xl font-black leading-none"
-              style={{ color: PLAYER_COLORS[colorIdx], animation: isResultPulse ? 'ludoDiceResultPop 360ms ease-out 1' : 'none', transformOrigin: 'center center' }}
-            >
-              {faceValue}
-            </span>
-          ) : (
-            <span className="text-xl sm:text-2xl opacity-80">🎲</span>
-          )}
+          {showCountdownRing ? (
+            <>
+              <svg
+                viewBox="0 0 36 36"
+                className="absolute inset-0 w-8 h-8 -rotate-90 pointer-events-none"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="18"
+                  cy="18"
+                  r={TIMER_RING_RADIUS}
+                  fill="none"
+                  stroke="rgba(255,255,255,0.18)"
+                  strokeWidth="2.6"
+                />
+                <circle
+                  cx="18"
+                  cy="18"
+                  r={TIMER_RING_RADIUS}
+                  fill="none"
+                  stroke={Number(turnRemainingSec) <= 4 ? '#f43f5e' : playerColor}
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeDasharray={TIMER_RING_CIRCUMFERENCE.toFixed(2)}
+                  strokeDashoffset={ringDashOffset.toFixed(2)}
+                />
+              </svg>
+              <span
+                className={`absolute -top-1 -start-1 z-20 rounded-full px-1 leading-tight text-[8px] font-black border ${
+                  Number(turnRemainingSec) <= 4
+                    ? 'bg-rose-600 text-white border-rose-200'
+                    : 'bg-slate-950 text-amber-200 border-amber-400/60'
+                }`}
+                dir="ltr"
+              >
+                {turnRemainingSec}s
+              </span>
+            </>
+          ) : null}
+
+          <img
+            src={p.avatar_url || FALLBACK_AVATAR}
+            alt={p.name}
+            className="w-[26px] h-[26px] rounded-full object-cover border border-white/25"
+            onError={(e) => {
+              e.currentTarget.src = FALLBACK_AVATAR;
+            }}
+          />
+          <span
+            className="absolute bottom-0 end-0 w-2 h-2 rounded-full border border-slate-900"
+            style={{ backgroundColor: playerColor }}
+          />
         </div>
-        {canRoll && <span className="absolute top-2 right-2 sm:top-3 sm:right-3 w-3 h-3 rounded-full bg-emerald-400 animate-ping" />}
-      </button>
+
+        {/* Name (row 1 full width), Team + Progress Dots + Flash Lock (row 2) */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1 min-w-0">
+            <span className="text-white text-[10.5px] font-bold truncate leading-tight">
+              {p.name}
+            </span>
+          </div>
+
+          <div className="mt-0.5 flex items-center gap-1 flex-wrap">
+            {teamKey ? (
+              <span
+                className={`text-[8px] font-black px-1 leading-tight rounded-full shrink-0 ${
+                  teamKey === 'A'
+                    ? 'bg-cyan-500/30 text-cyan-200 border border-cyan-400/40'
+                    : 'bg-violet-500/30 text-violet-200 border border-violet-400/40'
+                }`}
+              >
+                {teamKey}
+              </span>
+            ) : null}
+
+            {/* Finish progress dots */}
+            <div className="flex items-center gap-0.5" aria-hidden="true">
+              {Array.from({ length: personalTarget }).map((_, idx) => (
+                <span
+                  key={idx}
+                  className="w-[7px] h-[7px] rounded-full border"
+                  style={{
+                    backgroundColor: idx < finishedCount ? playerColor : 'rgba(255,255,255,0.12)',
+                    borderColor: idx < finishedCount ? '#ffffff' : 'rgba(255,255,255,0.28)',
+                  }}
+                />
+              ))}
+            </div>
+
+            {activeVariant === 'flash' && currentSession?.status === 'playing' && !isResigned ? (
+              isFlashLocked ? (
+                <span
+                  title={t('phase10.ludo.laneLockedHint', { defaultValue: 'Capture 1 opponent piece to unlock your home lane!' })}
+                  className="inline-flex items-center rounded px-0.5 py-[1px] bg-amber-500/20 text-amber-200 text-[8px] font-bold"
+                >
+                  <Lock className="w-2.5 h-2.5" />
+                </span>
+              ) : (
+                <span
+                  title={t('phase10.ludo.laneUnlocked', { defaultValue: 'Home lane unlocked!' })}
+                  className="inline-flex items-center rounded px-0.5 py-[1px] bg-emerald-500/20 text-emerald-200 text-[8px] font-bold"
+                >
+                  <Unlock className="w-2.5 h-2.5" />
+                </span>
+              )
+            ) : null}
+
+            {isMe && !isResigned && !isCurrentTurn ? (
+              <span className="text-amber-300 text-[8px] font-black shrink-0 leading-tight">
+                {t('s2.ludoGame.youBadge', { defaultValue: 'You' })}
+              </span>
+            ) : null}
+
+            {isResigned ? (
+              <span className="text-[8px] font-black text-rose-300 leading-tight">
+                {t('s2.raceGame.resignedBadge', { defaultValue: 'Resigned' })}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Quick Emoji button on opponents (omitted while their dice is active to keep name spacious) */}
+        {!isMe && !isCurrentTurn && currentSession?.status === 'playing' && user?.id ? (
+          <button
+            type="button"
+            data-testid={`ludo-card-emoji-btn-${uid}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setEmojiTargetUserId(uid);
+              setEmojiPickerOpen(true);
+            }}
+            aria-label={t('s2.ludoGame.sendEmoji', { defaultValue: 'Send emoji' })}
+            className="w-6 h-6 rounded-lg bg-white/10 hover:bg-amber-500/25 text-amber-200 flex items-center justify-center shrink-0 transition active:scale-90"
+          >
+            <Smile className="w-3.5 h-3.5" />
+          </button>
+        ) : null}
+
+        {/* Tactile 3D Dot Dice (zero plain numeric text!) right beside active player */}
+        {isCurrentTurn && !isResigned ? (
+          <button
+            type="button"
+            data-testid="ludo-roll-btn"
+            disabled={!canRollNow}
+            onClick={canRollNow ? () => void rollDice() : undefined}
+            aria-label={t('s2.ludoGame.rollDiceAria', { defaultValue: 'Roll dice' })}
+            className={`relative shrink-0 w-9 h-9 rounded-xl border-b-4 border-e-2 transition-transform ${
+              isDiceReadyPulse
+                ? 'cursor-pointer ring-2 ring-emerald-400 active:scale-90 hover:scale-105'
+                : 'cursor-default opacity-85'
+            } ${diceAnimating && isMe ? 'animate-spin' : ''}`}
+            style={{
+              background: 'linear-gradient(145deg, #ffffff 0%, #f1f5f9 65%, #cbd5e1 100%)',
+              borderColor: playerColor,
+              boxShadow: isDiceReadyPulse
+                ? '0 4px 12px rgba(16,185,129,0.45), inset 0 1px 0 rgba(255,255,255,0.9)'
+                : '0 2px 6px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.8)',
+            }}
+          >
+            {dots.map(([dx, dy], dotIdx) => (
+              <span
+                key={dotIdx}
+                aria-hidden="true"
+                className="absolute w-[5.5px] h-[5.5px] rounded-full shadow-inner"
+                style={{
+                  left: `${dx}%`,
+                  top: `${dy}%`,
+                  transform: 'translate(-50%, -50%)',
+                  backgroundColor: safeFace === 6 ? '#dc2626' : playerColor,
+                }}
+              />
+            ))}
+            {isDiceReadyPulse ? (
+              <span
+                aria-hidden="true"
+                className="absolute -top-1 -end-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-slate-950"
+              />
+            ) : null}
+          </button>
+        ) : null}
+      </div>
     );
   };
 
-  // ─── Render ───────────────────────────────────
   if (!open) return null;
 
-  // homeColors needed inside drawBoard but also in JSX (piece fallback gradient)
-  const homeColors = [
-    { bg: '#fca5a5', border: '#ef4444', grad1: '#f87171', grad2: '#dc2626' },
-    { bg: '#93c5fd', border: '#3b82f6', grad1: '#60a5fa', grad2: '#2563eb' },
-    { bg: '#fcd34d', border: '#f59e0b', grad1: '#fbbf24', grad2: '#d97706' },
-    { bg: '#86efac', border: '#22c55e', grad1: '#4ade80', grad2: '#16a34a' },
-  ];
-
-  return (
-    <div className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center"
-      dir={isRtl ? 'rtl' : 'ltr'}
-      onClick={() => { setShowSettingsMenu(false); onClose(); }}>
-      <style>{`
-      @keyframes ludoEmojiFly {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, 0) scale(0.5);
-  }
-  15% {
-    opacity: 1;
-    transform: translate(-50%, -12px) scale(1.15);
-  }
-  55% {
-    opacity: 1;
-    transform: translate(calc(-50% + var(--emoji-dx)), var(--emoji-dy)) scale(1);
-  }
-  85% {
-    opacity: 1;
-    transform: translate(calc(-50% + var(--emoji-dx)), var(--emoji-dy)) scale(1.08);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(calc(-50% + var(--emoji-dx)), calc(var(--emoji-dy) - 15px)) scale(0.9);
-  }
-}
-        @keyframes ludoDiceRollSpin {
-          0%   { transform: rotate(0deg)   scale(1);    }
-          50%  { transform: rotate(180deg) scale(1.03); }
-          100% { transform: rotate(360deg) scale(1);    }
-        }
-          @keyframes ludoEmojiFloat {
-  0%   { opacity: 0; transform: translate(-50%, 8px) scale(0.65); }
-  18%  { opacity: 1; transform: translate(-50%, 0) scale(1.25); }
-  70%  { opacity: 1; transform: translate(-50%, -20px) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -38px) scale(0.9); }
-}
-        @keyframes ludoTurnCardGlow {
-          0%   { box-shadow: 0 0 0 rgba(255,255,255,0); }
-          50%  { box-shadow: 0 0 14px rgba(255,255,255,0.24); }
-          100% { box-shadow: 0 0 0 rgba(255,255,255,0); }
-        }
-        @keyframes ludoTurnDiceNudge {
-          0%   { transform: scale(1); }
-          50%  { transform: scale(1.05); }
-          100% { transform: scale(1); }
-        }
-        @keyframes ludoDiceResultPop {
-          0%   { transform: scale(1); }
-          50%  { transform: scale(1.15); }
-          100% { transform: scale(1); }
-        }
-        @keyframes ludoHomePulse {
-          0%,100% { opacity: 1; }
-          50%      { opacity: 0.6; }
-        }
-        @keyframes ludoActiveTurnDicePulse {
-          0%,100% { transform: scale(1);    filter: brightness(1);   }
-          50%     { transform: scale(1.07); filter: brightness(1.18); }
-        }
-        @keyframes ludoActiveTurnCardGlow {
-          0%,100% { transform: scale(1); }
-          50%     { transform: scale(1.045); }
-        }
-      `}</style>
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-      <div
-        className="relative w-full max-w-md bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden h-[95dvh] max-h-[95dvh]"
-        onClick={e => e.stopPropagation()}
+  // Compact minimized pill inside voice room so mics, gifts & chat stay clear
+  if (inlineStage && minimized) {
+    const pillMax = currentSession?.max_players || maxPlayers;
+    return (
+      <button
+        type="button"
+        data-testid="ludo-minimized-pill"
+        dir={isRtl ? 'rtl' : 'ltr'}
+        onClick={() => onMinimizeChange?.(false)}
+        className="fixed end-3 top-[218px] sm:top-[232px] z-[75] flex items-center gap-2 rounded-full bg-slate-950/88 border border-rose-400/55 px-3 py-1.5 shadow-[0_8px_20px_rgba(244,63,94,0.28)] hover:scale-105 transition active:scale-95"
       >
-        {/* Handle */}
-        <div className="flex justify-center pt-3 pb-1 sm:hidden">
+        <LudoGameIcon className="w-6 h-6" live />
+        <div className="text-start">
+          <div className="text-[11px] font-black text-rose-200 leading-tight">
+            {t('s2.ludoGame.title', { defaultValue: 'Ludo' })}
+          </div>
+          <div className="text-[10px] font-bold text-white/80 leading-tight" dir="ltr">
+            {currentSession
+              ? `${players.length}/${pillMax}`
+              : t('s2.gamesLobby.live', { defaultValue: 'Live' })}
+          </div>
+        </div>
+      </button>
+    );
+  }
+
+  const cardShellClass = inlineStage
+    ? `pointer-events-auto fixed inset-x-0 bottom-[4.75rem] sm:bottom-auto sm:top-[84px] mx-auto z-[75] w-[calc(100%-1.5rem)] max-w-[356px] rounded-3xl ${
+        showRoomLb ? 'bg-slate-950/[0.94]' : 'bg-slate-950/55'
+      } border border-rose-300/40 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col`
+    : 'relative w-full max-w-md bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-rose-400/25 shadow-2xl flex flex-col max-h-[92vh]';
+
+  const stageBody = (
+    <div
+      data-testid="ludo-game-stage"
+      dir={isRtl ? 'rtl' : 'ltr'}
+      className={cardShellClass}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (showSettingsMenu) setShowSettingsMenu(false);
+      }}
+    >
+      {!inlineStage ? (
+        <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
           <div className="w-12 h-1.5 rounded-full bg-white/20" />
         </div>
+      ) : null}
 
-        {staffPractice && <div role="status" className="px-4 py-2 text-xs text-teal-100 bg-teal-900/70 border-b border-teal-400/30">{t('s2.ludoGame.staffPracticeBanner')}</div>}
-        {/* Header */}
-        <div className="px-4 py-2.5 flex items-center justify-between border-b border-white/10 shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">🎯</span>
-            <span className="font-bold text-white text-lg">{t('s2.ludoGame.title')}</span>
-          </div>
-          <div className="flex items-center gap-3">
-            {isTeamMode() && currentSession?.status === 'playing' && isJoined && teamHeaderStatusText && (
-              <div
-                className={`${teammatePillBaseClass} border border-white/20 text-white ${resignedTeammateName ? 'bg-red-800/95' : 'bg-green-600/95'}`}
-                style={{ boxShadow: resignedTeammateName && autoHeaderGlow ? '0 0 12px rgba(239,68,68,0.55)' : 'none', transition: 'box-shadow 200ms ease, background-color 200ms ease' }}
-              >
-                {teamHeaderStatusText}
-              </div>
-            )}
-            {currentSession && (
-              ((canModerate && currentSession.status === 'waiting') || (isJoined && currentSession.status === 'playing'))
-            ) && (
-              <div className="relative">
-                <button onClick={() => setShowSettingsMenu(v => !v)} aria-label={t('s2.ludoGame.settings')} className="text-white/50 hover:text-white p-0.5">
-                  <Settings className="w-5 h-5" />
-                </button>
-                {showSettingsMenu && (
-                  <div className={`absolute ${isRtl ? 'left-0' : 'right-0'} top-7 z-50 bg-slate-800 border border-white/10 rounded-xl shadow-xl min-w-[160px] overflow-hidden`} onClick={e => e.stopPropagation()}>
-                    <button
-                      onClick={() => setSoundMuted(v => !v)}
-                      className={`w-full ${isRtl ? 'text-right' : 'text-left'} px-4 py-2.5 text-white font-bold text-sm hover:bg-white/10 transition flex items-center gap-2`}
-                    >
-                      {soundMuted ? t('s2.ludoGame.unmuteSound') : t('s2.ludoGame.muteSound')}
-                    </button>
-                    {currentSession.status === 'waiting' && canModerate && (
-                      <button onClick={() => { setShowSettingsMenu(false); cancelSession(); }} className={`w-full ${isRtl ? 'text-right' : 'text-left'} px-4 py-2.5 text-rose-400 font-bold text-sm hover:bg-rose-500/10 transition`}>
-                        {t('s2.ludoGame.cancelGame')}
-                      </button>
-                    )}
-                    {currentSession.status === 'playing' && isJoined && (
-                      <button onClick={resignSession} className={`w-full ${isRtl ? 'text-right' : 'text-left'} px-4 py-2.5 text-amber-300 font-bold text-sm hover:bg-amber-500/10 transition`}>
-                        {t('s2.ludoGame.resignGame')}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-            <button onClick={onClose} aria-label={t('s2.ludoGame.close')} className="text-white/50 hover:text-white">
-              <X className="w-5 h-5" />
-            </button>
+      {/* Header */}
+      <div
+        className={`relative z-30 px-2.5 py-2 flex items-center justify-between border-b border-white/15 gap-1.5 ${
+          inlineStage ? 'bg-slate-900/65 rounded-t-3xl' : 'px-4 py-2.5'
+        }`}
+      >
+        <div className="flex items-center gap-1.5 min-w-0">
+          <LudoGameIcon className="w-7 h-7 shrink-0" live={Boolean(currentSession)} />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="font-black text-white text-xs sm:text-sm truncate leading-tight">
+                {t('s2.ludoGame.title', { defaultValue: 'Ludo' })}
+              </span>
+              {currentSession ? (
+                <span
+                  className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-[1px] text-[9px] font-black border shrink-0 ${
+                    activeVariant === 'flash'
+                      ? 'bg-amber-500/25 text-amber-200 border-amber-400/45'
+                      : 'bg-indigo-500/25 text-indigo-200 border-indigo-400/45'
+                  }`}
+                >
+                  {activeVariant === 'flash' ? <Zap className="w-2.5 h-2.5" /> : <Crown className="w-2.5 h-2.5" />}
+                  {activeVariant === 'flash'
+                    ? t('phase10.ludo.flashBadge', { defaultValue: 'Flash' })
+                    : t('phase10.ludo.classicBadge', { defaultValue: 'Classic' })}
+                </span>
+              ) : null}
+              {isTeamSession ? (
+                <span className="rounded-full px-1.5 py-[1px] text-[9px] font-black bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 shrink-0">
+                  2v2
+                </span>
+              ) : null}
+            </div>
+            <div className="text-[10px] font-bold text-amber-300 leading-tight" dir="ltr">
+              🪙 {(userCoins || 0).toLocaleString()}
+            </div>
           </div>
         </div>
 
-        <div className={`flex-1 px-3 ${currentSession?.status === 'playing'
-          ? `${isTeamMode() ? 'pt-2 pb-2' : 'pt-1 pb-2'} overflow-hidden flex flex-col`
-          : 'pt-1 pb-8 overflow-y-auto'}`}>
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-6 h-6 animate-spin text-white/50" />
-            </div>
-          ) : showResult && currentSession?.winner_team ? (
-            <div className="flex flex-col items-center gap-4 py-8">
-              <div className="text-7xl animate-bounce">🏆</div>
-              <div className="text-white font-black text-3xl">{t('s2.ludoGame.teamWinsTitle', { team: currentSession.winner_team })}</div>
-              {winningTeamPlayers.length > 0 ? (
-                <div className="w-full max-w-sm bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4">
-                  <div className="text-amber-200 text-sm font-bold text-center mb-3">{t('s2.ludoGame.teamPrizeCoins', { amount: totalTeamPrize.toLocaleString() })}</div>
-                  <div className="grid grid-cols-1 gap-3">
-                    {winningTeamPlayers.map((player) => (
-                      <div key={player.id} className="flex items-center justify-between gap-3 rounded-xl bg-white/5 border border-white/10 px-3 py-2">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <img src={player.avatar_url || FALLBACK_AVATAR} alt={player.name} className="w-12 h-12 rounded-full border-2 border-amber-400 object-cover" onError={e => e.currentTarget.src = FALLBACK_AVATAR} />
-                          <div className="min-w-0">
-                            <div className="text-white font-bold truncate">{player.name}</div>
-                            <div className="text-amber-300 text-sm font-black">{t('s2.ludoGame.plusPlayerCoins', { amount: perPlayerPrize.toLocaleString() })}</div>
-                          </div>
-                        </div>
-                        <div className={`text-[10px] font-black leading-tight px-2 py-1 rounded-full shrink-0 ${currentSession.winner_team === 'A' ? 'bg-cyan-400/20 text-cyan-200 border border-cyan-300/40' : 'bg-violet-400/20 text-violet-200 border border-violet-300/40'}`}>
-                          {t('s2.ludoGame.teamName', { team: currentSession.winner_team })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-white/50" /></div>
-              )}
-            </div>
-          ) : showResult && winner ? (
-            <div className="flex flex-col items-center gap-4 py-8">
-              <div className="text-7xl animate-bounce">🏆</div>
-              <div className="text-white font-black text-3xl">{t('s2.ludoGame.winnerTitle')}</div>
-              <img src={winner.avatar_url || FALLBACK_AVATAR} alt={winner.name} className="w-24 h-24 rounded-full border-4 border-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.8)] object-cover" onError={e => e.currentTarget.src = FALLBACK_AVATAR} />
-              <div className="text-amber-300 font-black text-2xl">{winner.name}</div>
-              <div className="bg-amber-500/20 border border-amber-500/40 rounded-2xl px-6 py-3 text-center">
-                <div className="text-amber-300 text-sm font-bold">{t('s2.ludoGame.wonLabel')}</div>
-                <div className="text-amber-200 text-3xl font-black">🪙 {winnerCoins.toLocaleString()}</div>
-              </div>
-            </div>
-          ) : currentSession ? (
-            <div className={`relative flex flex-col flex-1 ${currentSession?.status === 'playing' ? 'gap-1 mt-0' : 'gap-2'}`}>
-              {/* Info bar */}
-              <div className="flex items-center justify-between bg-slate-800 border border-white/10 rounded-xl px-3 py-1.5 shrink-0">
-                <div className="text-center">
-                  <div className="text-white/40 text-[9px] uppercase font-bold">{t('s2.ludoGame.entryLabel')}</div>
-                  <div className="text-amber-400 font-black text-xs">🪙 {currentSession.entry_cost.toLocaleString()}</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-white/40 text-[9px] uppercase font-bold">{t('s2.ludoGame.playersLabel')}</div>
-                  <div className="text-white font-black text-xs">{visiblePlayers.length}/{currentSession.max_players}</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-white/40 text-[9px] uppercase font-bold">{t('s2.ludoGame.prizeLabel')}</div>
-                  <div className="text-emerald-400 font-black text-xs">🪙 {netPrize.toLocaleString()}</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-white/40 text-[9px] uppercase font-bold">{t('s2.ludoGame.myCoinsLabel')}</div>
-                  <div className={`font-black text-xs ${userCoins >= currentSession.entry_cost ? 'text-white' : 'text-rose-400'}`}>
-                    🪙 {(userCoins || 0).toLocaleString()}
-                  </div>
-                </div>
-              </div>
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            data-testid="ludo-room-leaderboard-btn"
+            onClick={() => setShowRoomLb((v) => !v)}
+            aria-label={t('phase10.arcade.tabLeaderboard', { defaultValue: 'المتصدرون' })}
+            title={t('phase10.arcade.tabLeaderboard', { defaultValue: 'المتصدرون' })}
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition ${
+              showRoomLb
+                ? 'bg-amber-500 text-slate-950'
+                : 'text-amber-300 hover:text-amber-200 hover:bg-white/15'
+            }`}
+          >
+            <Trophy className="w-4 h-4" />
+          </button>
 
-              {/* Playing layout */}
-              {currentSession.status === 'playing' && (() => {
-                const diceSideByVisualIdx = ['right', 'left', 'left', 'right'];
-                const playersWithVisuals = visiblePlayers.map((p) => {
-                  const visualIdx = getRelativeVisualSeat(p, visiblePlayers);
-                  const colorIdx = getPlayerColorIndex(p, visiblePlayers);
-                  return { player: p, visualIdx, colorIdx };
-                });
+          <button
+            type="button"
+            data-testid="ludo-mute-btn"
+            aria-pressed={soundMuted}
+            onClick={toggleSoundMute}
+            aria-label={
+              soundMuted
+                ? t('s2.ludoGame.unmuteSound', { defaultValue: 'Unmute' })
+                : t('s2.ludoGame.muteSound', { defaultValue: 'Mute' })
+            }
+            className="w-8 h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition"
+          >
+            {soundMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          </button>
 
-                const renderPlayerWithDice = (entry) => {
-                  if (!entry) return null;
-                  const { player: p, visualIdx, colorIdx } = entry;
-                  const team = getEffectiveTeam(p);
-                  const isCurrentTurn = String(currentSession.current_turn_user_id) === String(p.user_id);
-                  const isTurnPulseCard = isCurrentTurn && String(turnPulseUserId || '') === String(p.user_id);
-                  const piecesFinished = p.pieces_finished || 0;
-                  const isFinishFx = String(recentFinishedUserId) === String(p.user_id);
-                  const diceSide = diceSideByVisualIdx[visualIdx] || 'right';
-                  const isAutoForViewer = isTeamMode() && (p.left_at) && (() => {
-                    const me = players.find(pl => String(pl.user_id) === String(user?.id));
-                    return me && String(me.user_id) !== String(p.user_id) && getEffectiveTeam(me) === getEffectiveTeam(p);
-                  })();
-
-                  const playerCard = (
-  <div
-    ref={(el) => {
-      if (el) playerCardRefs.current[String(p.user_id)] = el;
-    }}
-    className="flex flex-col items-center gap-0.5 rounded-xl p-1 backdrop-blur-sm transition"
-                      style={{
-                        background: isCurrentTurn ? `${PLAYER_COLORS[colorIdx]}44` : 'rgba(0,0,0,0.55)',
-                        outline: isCurrentTurn ? `2px solid ${PLAYER_COLORS[colorIdx]}` : 'none',
-                        boxShadow: isFinishFx ? `0 0 0 2px ${PLAYER_COLORS[colorIdx]}, 0 0 18px ${PLAYER_COLORS[colorIdx]}cc` : undefined,
-                        animation: isTurnPulseCard
-                          ? 'ludoTurnCardGlow 360ms ease-out 1'
-                          : (isCurrentTurn ? 'ludoActiveTurnCardGlow 1.2s ease-in-out infinite' : 'none'),
-                        maxWidth: '60px',
-                      }}
+          {currentSession ? (
+            <div className="relative">
+              <button
+                type="button"
+                data-testid="ludo-settings-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowSettingsMenu((v) => !v);
+                }}
+                aria-label={t('s2.ludoGame.settings', { defaultValue: 'Settings' })}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition"
+              >
+                <Settings className="w-4 h-4" />
+              </button>
+              {showSettingsMenu ? (
+                <div
+                  className="absolute end-0 top-9 z-50 bg-slate-800 border border-white/15 rounded-xl shadow-xl min-w-[170px]"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleSoundMute();
+                      setShowSettingsMenu(false);
+                    }}
+                    className="w-full text-start px-3.5 py-2.5 text-white font-bold text-xs hover:bg-white/10 transition rounded-t-xl"
+                  >
+                    {soundMuted
+                      ? t('s2.ludoGame.unmuteSound', { defaultValue: 'Unmute Sound' })
+                      : t('s2.ludoGame.muteSound', { defaultValue: 'Mute Sound' })}
+                  </button>
+                  {currentSession?.status === 'playing' && isJoined && !myPlayer?.left_at ? (
+                    <button
+                      type="button"
+                      data-testid="ludo-resign-btn"
+                      onClick={() => void resignSession()}
+                      disabled={resigning}
+                      className="w-full text-start px-3.5 py-2.5 text-amber-300 font-bold text-xs hover:bg-amber-500/10 transition"
                     >
-                      <img src={p.avatar_url || FALLBACK_AVATAR} alt={p.name} className="w-7 h-7 rounded-full object-cover"
-                        style={{ border: `2px solid ${PLAYER_COLORS[colorIdx]}`, opacity: isAutoForViewer ? 0.75 : 1 }}
-                        onError={e => e.currentTarget.src = FALLBACK_AVATAR}
+                      {resigning
+                        ? '...'
+                        : t('s2.ludoGame.resignGame', { defaultValue: 'Resign Game' })}
+                    </button>
+                  ) : null}
+                  {canModerate && currentSession?.status === 'waiting' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmCancel(true);
+                        setShowSettingsMenu(false);
+                      }}
+                      className="w-full text-start px-3.5 py-2.5 text-rose-400 font-bold text-xs hover:bg-rose-500/10 transition rounded-b-xl"
+                    >
+                      {t('s2.ludoGame.cancelGame', { defaultValue: 'Cancel Game' })}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {typeof onMinimizeChange === 'function' ? (
+            <button
+              type="button"
+              data-testid="ludo-minimize-btn"
+              onClick={() => onMinimizeChange(true)}
+              aria-label={t('phase10.ludo.minimize', { defaultValue: 'تصغير' })}
+              className="w-8 h-8 rounded-full flex items-center justify-center text-white/80 hover:text-rose-200 hover:bg-white/15 transition"
+            >
+              <Minimize2 className="w-4 h-4" />
+            </button>
+          ) : null}
+
+          <button
+            type="button"
+            data-testid="ludo-close-btn"
+            onClick={handleClose}
+            aria-label={t('s2.ludoGame.close', { defaultValue: 'Close' })}
+            className="w-8 h-8 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-rose-500/30 transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Inline Error Alert Banner */}
+      {errorMsg ? (
+        <div
+          role="alert"
+          data-testid="ludo-error-alert"
+          className="relative z-20 mx-2.5 mt-2 rounded-xl border border-rose-400/50 bg-rose-950/90 px-3 py-1.5 text-xs font-semibold text-rose-100 flex items-center justify-between gap-2"
+        >
+          <span className="truncate">{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMsg('')}
+            className="text-rose-200 hover:text-white shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ) : null}
+
+      {/* Body */}
+      <div
+        className={`relative z-10 flex-1 overflow-y-auto overscroll-contain hide-scrollbar rounded-b-3xl ${
+          inlineStage ? 'px-2.5 py-2 max-h-[75vh]' : 'p-3'
+        }`}
+      >
+        {showRoomLb ? (
+          <ArcadeLeaderboardPanel
+            compact
+            onBack={() => setShowRoomLb(false)}
+            backLabel={t('phase10.ludo.backToBoard', { defaultValue: 'العودة للوحة' })}
+          />
+        ) : loading ? (
+          <div className="flex items-center justify-center py-10">
+            <Loader2 className="w-6 h-6 animate-spin text-rose-400" />
+          </div>
+        ) : showResult && (winner || winningTeam) ? (
+          /* ─── Result Screen ─────────────────────────────────────────── */
+          <div
+            data-testid="ludo-result-box"
+            className="flex flex-col items-center gap-2.5 py-4 px-3 text-center rounded-2xl bg-slate-900/75 border border-amber-300/30"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
+              <Trophy className="w-7 h-7" />
+            </div>
+
+            {winningTeam ? (
+              <>
+                <div className="text-white font-black text-base">
+                  {t('s2.ludoGame.teamWinsTitle', {
+                    team: winningTeam,
+                    defaultValue: `Team ${winningTeam} Wins!`,
+                  })}
+                </div>
+                <div className="flex items-center justify-center gap-3">
+                  {winningTeamPlayers.map((wp) => (
+                    <div key={wp.user_id} className="flex flex-col items-center gap-1">
+                      <img
+                        src={wp.avatar_url || FALLBACK_AVATAR}
+                        alt={wp.name}
+                        className="w-12 h-12 rounded-full border-3 border-amber-400 shadow-lg object-cover"
+                        onError={(e) => {
+                          e.currentTarget.src = FALLBACK_AVATAR;
+                        }}
                       />
-                      <div className="text-white text-[9px] font-bold max-w-[56px] truncate text-center leading-tight">{p.name}</div>
-                      {isTeamMode() && team && (
-                        <div className="relative">
-                          <div className={`text-[9px] font-black leading-tight px-1.5 py-[1px] rounded-full ${team === 'A' ? 'bg-cyan-400/20 text-cyan-200 border border-cyan-300/40' : 'bg-violet-400/20 text-violet-200 border border-violet-300/40'}`}>{team}</div>
-                          {isAutoForViewer && (
-                            <span className="pointer-events-none absolute -top-[2px] -right-[2px] text-[9px] leading-none font-semibold px-[5px] py-[1px] rounded-full bg-amber-900/95 text-amber-100 border border-amber-400/40 opacity-[0.85]">{t('s2.ludoGame.autoBadge')}</span>
-                          )}
-                        </div>
-                      )}
-                      <div className="flex gap-0.5">
-                        {[0,1,2,3].map(i => (
-                          <div key={i} className="w-[9px] h-[9px] rounded-full border-2 shadow"
-                            style={{ backgroundColor: i < piecesFinished ? PLAYER_COLORS[colorIdx] : 'transparent', borderColor: PLAYER_COLORS[colorIdx] }}
-                          />
-                        ))}
+                      <span className="text-amber-200 text-[11px] font-black max-w-[90px] truncate">
+                        {wp.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="bg-amber-500/20 border border-amber-500/40 rounded-2xl px-4 py-2 w-full">
+                  <div className="text-amber-200 text-[10px] font-bold">
+                    {t('phase10.ludo.eachTeammatePrize', {
+                      amount: Number(winnerCoins || 0).toLocaleString(),
+                      defaultValue: `+${Number(winnerCoins || 0).toLocaleString()} 🪙 each`,
+                    })}
+                  </div>
+                  <div className="text-amber-300 text-lg font-black" dir="ltr">
+                    🪙 {Number(winnerCoins || 0).toLocaleString()}
+                  </div>
+                  <div className="text-[10px] text-white/70 font-semibold">
+                    {t('s2.ludoGame.teamPrizeCoins', {
+                      amount: Number(winnerCoins * Math.max(1, winningTeamPlayers.length)).toLocaleString(),
+                      defaultValue: `Team prize: ${Number(winnerCoins * Math.max(1, winningTeamPlayers.length)).toLocaleString()} coins`,
+                    })}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-white font-black text-lg">
+                  {t('s2.ludoGame.winnerTitle', { defaultValue: 'WINNER!' })}
+                </div>
+                <img
+                  src={winner?.avatar_url || FALLBACK_AVATAR}
+                  alt={winner?.name}
+                  className="w-16 h-16 rounded-full border-4 border-amber-400 shadow-lg object-cover"
+                  onError={(e) => {
+                    e.currentTarget.src = FALLBACK_AVATAR;
+                  }}
+                />
+                <div className="text-amber-300 font-black text-base">{winner?.name}</div>
+                <div className="bg-amber-500/20 border border-amber-500/40 rounded-2xl px-5 py-2">
+                  <div className="text-amber-200 text-[11px] font-bold mb-0.5">
+                    {t('s2.ludoGame.wonLabel', { defaultValue: 'Won' })}
+                  </div>
+                  <div className="text-amber-300 text-xl font-black" dir="ltr">
+                    🪙 {Number(winnerCoins || 0).toLocaleString()}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Match Stats (Captures & Finished Pieces) */}
+            {resultPlayers.length > 0 ? (
+              <div className="w-full rounded-xl bg-slate-950/65 border border-white/10 p-2 flex flex-col gap-1">
+                <div className="flex items-center justify-between text-[10px] font-bold text-white/65 px-1">
+                  <span>{t('s2.ludoGame.playersLabel', { defaultValue: 'Players' })}</span>
+                  <span>
+                    {t('phase10.ludo.finishedStat', { defaultValue: 'Finished' })} /{' '}
+                    {t('phase10.ludo.capturesStat', { defaultValue: 'Captures' })}
+                  </span>
+                </div>
+                {resultPlayers.map((rp) => {
+                  const cIdx = getPlayerColorIndex(rp, currentSession?.max_players || 4);
+                  return (
+                    <div
+                      key={rp.user_id}
+                      className="flex items-center justify-between gap-2 text-[10px] px-1.5 py-0.5 rounded-lg bg-white/5"
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: PLAYER_COLORS[cIdx] }}
+                        />
+                        <span className="text-white font-bold truncate">{rp.name}</span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 text-white/80 font-bold" dir="ltr">
+                        <span>🏁 {Number(rp.pieces_finished || 0)}/{personalTarget}</span>
+                        <span>💥 {Number(rp.captures_count || 0)}</span>
                       </div>
                     </div>
                   );
+                })}
+              </div>
+            ) : null}
 
-                  const emojiButton = (
-  <div className="relative shrink-0">
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation();
-        setEmojiPickerFor(prev =>
-          prev === String(p.user_id) ? null : String(p.user_id)
-        );
-      }}
-      className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15
-        text-sm flex items-center justify-center active:scale-95 transition"
-      title={t('s2.ludoGame.sendEmoji')}
-      aria-label={t('s2.ludoGame.sendEmoji')}
-    >
-      😊
-    </button>
+            {rematchInfo?.status === 'waiting' ? (
+              <div
+                data-testid="ludo-rematch-banner"
+                className="w-full rounded-2xl bg-emerald-500/15 border border-emerald-400/35 px-3 py-1.5 text-[11px] font-bold text-emerald-200 text-center"
+              >
+                {t('phase10.ludo.rematchReadyBanner', {
+                  count: Number(rematchInfo.player_count || 0),
+                  max: Number(rematchInfo.max_players || currentSession?.max_players || 2),
+                  defaultValue: `إعادة مباراة جاهزة (${Number(rematchInfo.player_count || 0)}/${Number(rematchInfo.max_players || currentSession?.max_players || 2)})`,
+                })}
+              </div>
+            ) : null}
 
-    {emojiPickerFor === String(p.user_id) && (
-  <div
-  className="fixed z-[120] left-3 right-3 bottom-[120px]
-    max-h-[260px] overflow-y-auto
-    grid grid-cols-5 gap-2 rounded-2xl bg-slate-950/95
-    border border-white/15 p-2 shadow-2xl backdrop-blur-md"
-  onClick={(e) => e.stopPropagation()}
-  onMouseDown={(e) => e.stopPropagation()}
-  onTouchStart={(e) => e.stopPropagation()}
->
-  <button
-  type="button"
-  onClick={(e) => {
-    e.stopPropagation();
-    setSendToAll(prev => !prev);
-  }}
-  className={`col-span-5 rounded-xl border px-3 py-2 text-xs font-bold transition
-    ${sendToAll
-      ? 'bg-green-500/20 border-green-400 text-green-200'
-      : 'bg-white/10 border-white/20 text-white/70'
-    }`}
->
-  {sendToAll ? t('s2.ludoGame.sendToAllActive') : t('s2.ludoGame.sendToAll')}
-</button>
-    {LUDO_EMOJIS.map((em) => (
-      <button
-        key={em.id}
-        type="button"
-        onClick={(e) => {
-  e.stopPropagation();
-  sendLudoEmoji(sendToAll ? "all" : p.user_id, em);
-}}
-onContextMenu={(e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  sendLudoEmoji("all", em);
-}}
-        className="w-11 h-11 rounded-xl bg-white/5 hover:bg-white/15
-          flex items-center justify-center active:scale-90 transition"
-        title={getEmojiLabel(em)}
-      >
-        <RoomEmojiAsset
-          src={em.src}
-          alt={getEmojiLabel(em)}
-          className="w-9 h-9 object-contain pointer-events-none"
-          style={{
-            transform: em.flip ? "scaleX(-1)" : undefined,
-          }}
-        />
-      </button>
-    ))}
-  </div>
-)}
-
-    {ludoEmojiEffects
-  .filter(x => String(x.senderUserId) === String(p.user_id))
-  .map(x => {
-    const em = LUDO_EMOJIS.find(e => e.id === x.emoji);
-    if (!em) return null;
-
-    const senderEl = playerCardRefs.current[String(x.senderUserId)];
-    const targetEl = playerCardRefs.current[String(x.targetUserId)];
-
-    let dx = 0;
-    let dy = -70;
-
-    if (senderEl && targetEl) {
-      const srcRect = senderEl.getBoundingClientRect();
-      const tgtRect = targetEl.getBoundingClientRect();
-
-      const sx = srcRect.left + srcRect.width / 2;
-      const sy = srcRect.top + srcRect.height / 2;
-      const tx = tgtRect.left + tgtRect.width / 2;
-      const ty = tgtRect.top + tgtRect.height / 2;
-
-      dx = tx - sx;
-      dy = ty - sy;
-    }
-
-    return (
-      <div
-        key={x.id}
-        className="pointer-events-none absolute top-1/2 left-1/2 z-[95]"
-        style={{
-          "--emoji-dx": `${dx}px`,
-          "--emoji-dy": `${dy}px`,
-          animation: "ludoEmojiFly 3s ease-out forwards",
-          filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.65))",
-        }}
-      >
-        <RoomEmojiAsset
-          src={em.src}
-          alt={getEmojiLabel(em)}
-          className="w-16 h-16 object-contain"
-          style={{
-            transform: em.flip ? "scaleX(-1)" : undefined,
-          }}
-          loop={false}
-        />
-      </div>
-    );
-  })}
-  </div>
-);
-
-                  return (
-  <div
-    key={p.id}
-    className={`relative flex items-center gap-1 sm:gap-2 min-h-[64px] sm:min-h-[80px] ${isFinishFx ? 'animate-bounce' : ''}`}
-  >
-    {diceSide === 'left' && renderDiceSlot(p)}
-    {playerCard}
-    {emojiButton}
-    {diceSide === 'right' && renderDiceSlot(p)}
-  </div>
-);
-                };
-
-                const topLeft = playersWithVisuals.find(x => x.visualIdx === 3);
-                const topRight = playersWithVisuals.find(x => x.visualIdx === 2);
-                const bottomLeft = playersWithVisuals.find(x => x.visualIdx === 0);
-                const bottomRight = playersWithVisuals.find(x => x.visualIdx === 1);
-
-                return (
-                  <div dir="ltr" className="flex-1 flex flex-col min-h-0">
-                    <div className="mt-1 shrink-0 min-h-[64px] sm:min-h-[80px]">
-                      <div className="flex items-center justify-between px-1">
-                        <div className="flex-1 flex justify-start">{renderPlayerWithDice(topLeft)}</div>
-                        <div className="flex-1 flex justify-end">{renderPlayerWithDice(topRight)}</div>
-                      </div>
-                    </div>
-
-                    <div className="mt-1 flex-1 flex flex-col justify-center items-center min-h-0 w-full relative">
-                      {finishToast && (
-                        <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20 pointer-events-none rounded-full bg-amber-400/95 px-3 py-1 text-xs font-black text-slate-900 shadow-lg animate-bounce">
-                          {finishToast}
-                        </div>
-                      )}
-                      <div
-                        className={`relative bg-slate-800 rounded-xl p-1.5 border border-white/5 transition-all duration-500 flex items-center justify-center shrink min-h-0 ${recentFinishedUserId ? 'animate-pulse' : ''}`}
-                        style={{
-                          boxShadow: recentFinishedUserId
-                            ? '0 0 0 2px rgba(251,191,36,0.45), 0 0 24px rgba(251,191,36,0.35)'
-                            : undefined,
-                          maxHeight: '100%', maxWidth: '100%', aspectRatio: '1 / 1'
-                        }}
-                      >
-                        <canvas ref={canvasRef} width={600} height={600} onClick={handleCanvasClick} className="w-full h-full rounded-lg object-contain" />
-                        {isTeamMode() && playersWithVisuals.map(({ player: bp, visualIdx: vi }) => {
-                          const bTeam = getEffectiveTeam(bp);
-                          const cornerClass = ['bottom-2 left-2 sm:bottom-3 sm:left-3','bottom-2 right-2 sm:bottom-3 sm:right-3','top-2 right-2 sm:top-3 sm:right-3','top-2 left-2 sm:top-3 sm:left-3'][vi];
-                          return (
-                            <div key={bp.id} className={`pointer-events-none absolute ${cornerClass} z-10 w-[16px] h-[16px] sm:w-[18px] sm:h-[18px] flex items-center justify-center rounded-full text-[8px] sm:text-[9px] font-black border shadow-md ${bTeam === 'A' ? 'bg-cyan-500/85 text-white border-cyan-300/70' : 'bg-violet-500/85 text-white border-violet-300/70'}`}>
-                              {bTeam}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="mt-1 shrink-0 min-h-[64px] sm:min-h-[80px]">
-                      <div className="flex items-center justify-between px-1">
-                        <div className="flex-1 flex justify-start">{renderPlayerWithDice(bottomLeft)}</div>
-                        <div className="flex-1 flex justify-end">{renderPlayerWithDice(bottomRight)}</div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* Board (non-playing) */}
-              {currentSession.status !== 'playing' && (
-                <div className={`relative bg-slate-800 rounded-xl p-1.5 border border-white/5 transition-all duration-300 mx-auto w-full max-w-[500px] ${recentFinishedUserId ? 'animate-pulse' : ''}`}
-                  style={{ boxShadow: recentFinishedUserId ? '0 0 0 2px rgba(251,191,36,0.45), 0 0 24px rgba(251,191,36,0.35)' : undefined }}>
-                  {finishToast && (
-                    <div className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded-full bg-amber-400/95 px-3 py-1 text-xs font-black text-slate-900 shadow-lg animate-bounce">{finishToast}</div>
-                  )}
-                  <canvas ref={canvasRef} width={600} height={600} onClick={handleCanvasClick} className="w-full aspect-square rounded-lg" />
-                </div>
-              )}
-
-              {/* Waiting: team selection or player list */}
-              {currentSession.status === 'waiting' && isTeamMode() && players.length === 4 ? (
-                <div className="flex flex-col gap-3">
-                  <div className="text-center text-white/70 text-xs font-bold uppercase tracking-wider">{t('s2.ludoGame.assignTeams')}</div>
-                  <div className="grid grid-cols-2 gap-3">
-                    {['A', 'B'].map(teamLetter => (
-                      <div key={teamLetter} className={`${teamLetter === 'A' ? 'bg-cyan-500/10 border-cyan-500/30' : 'bg-violet-500/10 border-violet-500/30'} border-2 rounded-xl p-3`}>
-                        <div className={`${teamLetter === 'A' ? 'text-cyan-300' : 'text-violet-300'} font-bold text-sm text-center mb-2`}>{t('s2.ludoGame.teamName', { team: teamLetter })}</div>
-                        <div className="flex flex-col gap-2">
-                          {getTeamPlayers(teamLetter).map(p => {
-                            const colorIdx = getPlayerColorIndex(p);
-                            const isSelected = String(selectedTeamPlayerId) === String(p.user_id);
-                            const effSeat = getEffectiveSeat(p);
-                            return (
-                              <button key={p.id} onClick={() => togglePlayerTeam(p.user_id)}
-                                className={`flex items-center gap-2 ${teamLetter === 'A' ? 'bg-cyan-400/10 hover:bg-cyan-400/20 border-cyan-400/30' : 'bg-violet-400/10 hover:bg-violet-400/20 border-violet-400/30'} border rounded-lg px-2 py-2 transition cursor-pointer active:scale-95 ${isSelected ? 'ring-2 ring-white scale-[1.02]' : ''}`}
-                              >
-                                <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: PLAYER_COLORS[effSeat - 1] || PLAYER_COLORS[colorIdx] }} />
-                                <img src={p.avatar_url || FALLBACK_AVATAR} alt={p.name} className="w-6 h-6 rounded-full object-cover" onError={e => e.currentTarget.src = FALLBACK_AVATAR} />
-                                <span className="text-white text-xs font-bold truncate flex-1">{p.name}</span>
-                                {String(p.user_id) === String(user?.id) && <span className="text-amber-300 text-[8px] shrink-0">{t('s2.ludoGame.youBadge')}</span>}
-                                {(p.left_at) && <span className="text-amber-200 text-[8px] shrink-0 px-1 py-[1px] rounded-full bg-white/10 border border-amber-300/40">{t('s2.ludoGame.autoBadge')}</span>}
-                                <span className="text-white/30 text-[7px] shrink-0 font-mono">{t('s2.ludoGame.seatShort', { seat: effSeat })}</span>
-                              </button>
-                            );
-                          })}
-                          {getTeamPlayers(teamLetter).length < 2 && (
-                            <div className="flex items-center justify-center py-3 text-white/40 text-xs">
-                              {2 - getTeamPlayers(teamLetter).length === 1
-                                ? t('s2.ludoGame.oneSlotAvailable')
-                                : t('s2.ludoGame.slotsAvailable', { count: 2 - getTeamPlayers(teamLetter).length })}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <button onClick={assignRandomTeams} className="w-full py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs active:scale-95 transition">{t('s2.ludoGame.randomTeams')}</button>
-                  <button onClick={saveTeams} disabled={!teamsDirty || savingTeams} className="w-full py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 border border-cyan-400/40 text-white font-bold text-xs active:scale-95 transition disabled:opacity-40 disabled:cursor-not-allowed">
-                    {savingTeams ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.ludoGame.saveTeams')}
-                  </button>
-                  <div className="text-center text-white/50 text-[10px]">
-                    {areTeamsComplete() ? <span className="text-green-400">{t('s2.ludoGame.teamsReady')}</span> : <span>{t('s2.ludoGame.swapPlayersHint')}</span>}
-                  </div>
-                </div>
-              ) : currentSession.status !== 'playing' ? (
-                <div className="grid grid-cols-2 gap-1.5">
-                  {visiblePlayers.map(p => {
-                    const colorIdx = getPlayerColorIndex(p);
-                    const isResignedTeammate = isTeamMode() && (p.left_at) && (() => {
-                      const me = players.find(pl => String(pl.user_id) === String(user?.id));
-                      return me && String(me.user_id) !== String(p.user_id) && getEffectiveTeam(me) === getEffectiveTeam(p);
-                    })();
-                    return (
-                      <div key={p.id} className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
-                        <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: PLAYER_COLORS[colorIdx] }} />
-                        <img src={p.avatar_url || FALLBACK_AVATAR} alt={p.name} className="w-7 h-7 rounded-full object-cover" onError={e => e.currentTarget.src = FALLBACK_AVATAR} />
-                        <span className="text-white text-xs font-bold truncate">{p.name}</span>
-                        {isResignedTeammate && <span className={`text-amber-200 text-[9px] shrink-0 px-1.5 py-[1px] rounded-full bg-white/10 border border-amber-300/40 ${isRtl ? 'mr-auto' : 'ml-auto'}`}>{t('s2.ludoGame.autoBadge')}</span>}
-                        {String(p.user_id) === String(user?.id) && <span className="text-amber-300 text-[9px] shrink-0">{t('s2.ludoGame.youBadge')}</span>}
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : null}
-
-              {/* Actions */}
-              <div className="flex flex-wrap gap-2 mt-1">
-                {!isJoined && !isFull && currentSession.status === 'waiting' && (
-                  <button onClick={joinSession} disabled={joining} className="flex-1 py-2.5 rounded-xl bg-amber-500 text-white font-black text-xs disabled:opacity-50 active:scale-95 transition">
-                    {joining ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : (staffPractice ? t('s2.ludoGame.joinFreePractice') : t('s2.ludoGame.joinWithCost', { amount: currentSession.entry_cost.toLocaleString() }))}
-                  </button>
+            <div className="flex flex-wrap gap-2 w-full pt-1">
+              <button
+                type="button"
+                data-testid="ludo-rematch-btn"
+                disabled={rematchBusy}
+                onClick={() => void handleRematch()}
+                className="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition active:scale-95 disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+              >
+                {rematchBusy ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
                 )}
-                {isJoined && currentSession.status === 'waiting' && (
-                  <button onClick={leaveSession} disabled={leaving} className="flex-1 py-2.5 rounded-xl border border-white/20 text-white/70 font-bold text-xs bg-white/5 active:scale-95 transition">
-                    {leaving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.ludoGame.leaveAndRefund')}
-                  </button>
-                )}
-                {canModerate && currentSession.status === 'waiting' && (
-                  <button onClick={startGame} disabled={isTeamMode() ? !areTeamsComplete() : activePlayers.length < 2} className="flex-1 py-2.5 rounded-xl bg-blue-500 text-white font-black text-xs disabled:opacity-50 active:scale-95 transition">
-                    {t('s2.ludoGame.startLudo')}
-                  </button>
-                )}
+                <span>
+                  {rematchInfo?.status === 'waiting'
+                    ? t('phase10.ludo.acceptRematch', {
+                        count: Number(rematchInfo.player_count || 0),
+                        max: Number(rematchInfo.max_players || currentSession?.max_players || 2),
+                        defaultValue: `قبول الإعادة (${Number(rematchInfo.player_count || 0)}/${Number(rematchInfo.max_players || currentSession?.max_players || 2)})`,
+                      })
+                    : t('phase10.ludo.rematchSameGroup', {
+                        defaultValue: 'إعادة بنفس المجموعة',
+                      })}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="ludo-close-result-btn"
+                onClick={handleDismissResult}
+                className="py-2 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition active:scale-95"
+              >
+                {t('phase10.arcade.closeResultBtn', { defaultValue: 'إغلاق النتيجة' })}
+              </button>
+            </div>
+          </div>
+        ) : currentSession ? (
+          /* ─── Waiting & Playing Stage ───────────────────────────────── */
+          <div ref={playStageRef} className="relative flex flex-col gap-2">
+            {/* Creative Flying Interactive Emojis over Board + Player Cards */}
+            <LudoEmojiStage
+              effects={ludoEmojiEffects}
+              anchorRefs={playerCardRefs}
+              stageRef={playStageRef}
+            />
+
+            {/* Stats Strip */}
+            <div className="grid grid-cols-4 bg-slate-900/70 border border-white/15 rounded-xl px-2 py-1.5 text-center gap-1">
+              <div>
+                <div className="text-white/65 text-[9px] font-bold">
+                  {t('s2.ludoGame.entryLabel', { defaultValue: 'Entry' })}
+                </div>
+                <div className="text-amber-300 font-black text-xs" dir="ltr">
+                  {Number(currentSession.entry_cost || 0) === 0
+                    ? t('s2.ludoGame.freeToPlay', { defaultValue: 'Free' })
+                    : `🪙 ${Number(currentSession.entry_cost || 0).toLocaleString()}`}
+                </div>
+              </div>
+              <div>
+                <div className="text-white/65 text-[9px] font-bold">
+                  {t('s2.ludoGame.playersLabel', { defaultValue: 'Players' })}
+                </div>
+                <div className="text-white font-black text-xs" dir="ltr">
+                  {players.length}/{currentSession.max_players}
+                </div>
+              </div>
+              <div>
+                <div className="text-white/65 text-[9px] font-bold">
+                  {t('s2.ludoGame.prizeLabel', { defaultValue: 'Prize' })}
+                </div>
+                <div className="text-emerald-300 font-black text-xs" dir="ltr">
+                  {Number(currentSession.entry_cost || 0) === 0 ? '🆓' : `🪙 ${netPrize.toLocaleString()}`}
+                </div>
+              </div>
+              <div>
+                <div className="text-white/65 text-[9px] font-bold">
+                  {t('phase10.ludo.finishedStat', { defaultValue: 'Finished' })}
+                </div>
+                <div className="text-rose-200 font-black text-xs" dir="ltr">
+                  {isTeamSession ? `${teamTarget} (2v2)` : `${personalTarget}`}
+                </div>
               </div>
             </div>
-          ) : (
+
+            {/* Playing Status & Emoji Picker Bar */}
+            {currentSession.status === 'playing' ? (
+              <div className="flex items-center gap-1.5">
+                <div
+                  className={`flex-1 min-w-0 text-center py-1 px-2 rounded-xl text-[11px] font-black transition-colors flex items-center justify-center gap-1.5 ${
+                    isMyTurn
+                      ? 'bg-emerald-500 text-slate-950 border border-emerald-300'
+                      : 'bg-slate-900/75 text-white/85 border border-white/15'
+                  }`}
+                >
+                  <span className="truncate">
+                    {isMyTurn
+                      ? activeMovablePieces.length > 0
+                        ? t('phase10.ludo.yourTurnMove', { defaultValue: 'Tap a glowing piece to move' })
+                        : t('phase10.ludo.yourTurnRoll', { defaultValue: 'Your turn! Tap the die' })
+                      : t('phase10.ludo.waitingForPlayer', {
+                          name: turnPlayer?.name || t('s2.ludoGame.fallbackPlayer', { defaultValue: 'Player' }),
+                          defaultValue: `Waiting for ${turnPlayer?.name || '...'}`,
+                        })}
+                  </span>
+                  {turnRemainingSec !== null ? (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[9px] font-black shrink-0 ${
+                        isMyTurn ? 'bg-slate-950/20 text-slate-950' : 'bg-rose-500/25 text-rose-200'
+                      }`}
+                      dir="ltr"
+                    >
+                      {turnRemainingSec}s
+                    </span>
+                  ) : null}
+                </div>
+
+                <LudoEmojiPickerButton
+                  players={players}
+                  viewerUserId={user?.id}
+                  maxPlayers={currentSession.max_players || 4}
+                  initialTargetUserId={emojiTargetUserId}
+                  open={emojiPickerOpen}
+                  onOpenChange={setEmojiPickerOpen}
+                  onSendEmoji={handleSendLudoEmoji}
+                  disabled={!user?.id || players.length < 2}
+                  compact
+                  popoverPlacement="bottom"
+                />
+              </div>
+            ) : null}
+
+            {/* 2v2 Teammate Help Banner */}
+            {isTeammateHelping ? (
+              <div
+                data-testid="ludo-teammate-help-banner"
+                className="rounded-xl bg-cyan-500/20 border border-cyan-400/45 px-2.5 py-1 text-center text-[11px] font-black text-cyan-100 flex items-center justify-center gap-1.5"
+              >
+                <Users className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                <span className="truncate">
+                  {t('phase10.ludo.teammateHelpBadge', {
+                    name: controlledPlayer?.name || '',
+                    defaultValue: `Helping ${controlledPlayer?.name || ''}`,
+                  })}
+                </span>
+              </div>
+            ) : null}
+
+            {/* Pure SVG Ludo Board */}
+            <div className="relative bg-slate-950/85 rounded-2xl p-1 border border-rose-400/25 flex justify-center">
+              <div
+                className={`relative w-full aspect-square ${
+                  inlineStage ? 'max-w-[300px]' : 'max-w-[390px]'
+                }`}
+              >
+                <LudoBoardSvg
+                  players={visiblePlayers}
+                  viewerUserId={user?.id}
+                  maxPlayers={currentSession.max_players || 4}
+                  teamMode={isTeamSession}
+                  gameVariant={activeVariant}
+                  currentTurnUserId={currentSession.current_turn_user_id}
+                  controlledUserId={controlledPlayer?.user_id || null}
+                  isPlaying={currentSession.status === 'playing'}
+                  movablePieces={activeMovablePieces}
+                  selectedPiece={selectedPiece}
+                  lastRoll={effectiveRoll}
+                  animatingCoords={animatingCoords}
+                  bumpEffect={bumpEffect}
+                  unlockEffect={unlockEffect}
+                  sixFlash={sixFlash}
+                  onPieceClick={handlePieceClick}
+                />
+
+                {turnIntro ? (
+                  <div className="pointer-events-none absolute top-2 inset-x-3 z-20 flex justify-center">
+                    <div
+                      className="rounded-xl border px-3 py-1 text-center bg-slate-950/90 shadow-lg"
+                      style={{ borderColor: turnIntro.color || '#f43f5e' }}
+                    >
+                      <div className="text-[10px] font-black text-white/75">{turnIntro.title}</div>
+                      <div className="text-xs font-black text-white">✨ {turnIntro.subtitle}</div>
+                    </div>
+                  </div>
+                ) : null}
+
+                {noticeMsg ? (
+                  <div
+                    data-testid="ludo-notice-toast"
+                    className="pointer-events-none absolute bottom-2 inset-x-3 z-20 flex justify-center"
+                  >
+                    <div className="rounded-xl px-3 py-1 font-black text-[11px] bg-slate-950/92 text-amber-200 border border-amber-400/45 shadow-lg text-center">
+                      {noticeMsg}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+
+            {/* Interactive 2v2 Team Swap (waiting, 4 players, team mode) */}
+            {currentSession.status === 'waiting' &&
+            isTeamSession &&
+            players.length === 4 &&
             canModerate ? (
-              <div className="flex flex-col gap-4 py-2">
-                <div className="text-center text-white/50 text-sm">{t('s2.ludoGame.noActiveCreatePrompt')}</div>
-                <div>
-                  <div className="text-white/70 text-xs font-bold mb-2 uppercase tracking-wider">{t('s2.ludoGame.numberOfPlayers')}</div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {MAX_PLAYERS_OPTIONS.map(n => (
-                      <button key={n} onClick={() => setMaxPlayers(n)}
-                        className={`py-3 rounded-xl font-black text-lg active:scale-95 transition ${maxPlayers === n ? 'bg-amber-500 text-white' : 'bg-white/10 text-white/70 hover:bg-white/20'}`}>
-                        {n}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-white/70 text-xs font-bold mb-2 uppercase tracking-wider">{t('s2.ludoGame.modeLabel')}</div>
-                  <button onClick={() => { if (maxPlayers !== 4) return; setTeamMode(v => !v); }} disabled={maxPlayers !== 4}
-                    className={`w-full py-2.5 rounded-xl font-bold text-xs active:scale-95 transition ${maxPlayers === 4 ? (teamMode ? 'bg-cyan-500 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20') : 'bg-white/5 text-white/40 cursor-not-allowed'}`}>
-                    {teamMode ? t('s2.ludoGame.team2v2On') : t('s2.ludoGame.team2v2Off')}
+              <div data-testid="ludo-team-swap-panel" className="flex flex-col gap-1.5 my-0.5">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-white/80 text-[11px] font-bold">
+                    {t('s2.ludoGame.assignTeams', { defaultValue: 'Assign Teams' })}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="ludo-random-teams-btn"
+                    disabled={assigningTeam}
+                    onClick={() => void assignRandomTeams()}
+                    className="inline-flex items-center gap-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 px-2 py-1 text-[10px] font-bold text-white transition active:scale-95 disabled:opacity-50"
+                  >
+                    <Shuffle className="w-3 h-3" />
+                    <span>{t('s2.ludoGame.randomTeams', { defaultValue: 'Random Teams' })}</span>
                   </button>
-                  {maxPlayers !== 4 && <div className="text-[10px] text-white/45 mt-1">{t('s2.ludoGame.teamModeFourOnly')}</div>}
                 </div>
-                <div>
-                  <div className="text-white/70 text-xs font-bold mb-2 uppercase tracking-wider">{t('s2.ludoGame.entryCostLabel')}</div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(staffPractice ? [0] : ENTRY_COST_OPTIONS).map(c => (
-                      <button key={c} onClick={() => setEntryCost(c)}
-                        className={`py-2.5 rounded-xl font-bold text-xs active:scale-95 transition ${entryCost === c ? 'bg-amber-500 text-white' : 'bg-white/10 text-white/70 hover:bg-white/20'}`}>
-                        {c === 0 ? '🆓' : c >= 1000 ? t('s2.ludoGame.compactK', { value: c / 1000 }) : c}
-                      </button>
-                    ))}
-                  </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {['A', 'B'].map((team) => (
+                    <div
+                      key={team}
+                      className={`rounded-xl border p-1.5 ${
+                        team === 'A'
+                          ? 'bg-cyan-500/10 border-cyan-400/35'
+                          : 'bg-violet-500/10 border-violet-400/35'
+                      }`}
+                    >
+                      <div
+                        className={`text-[10px] font-black text-center mb-1 ${
+                          team === 'A' ? 'text-cyan-300' : 'text-violet-300'
+                        }`}
+                      >
+                        {t('s2.ludoGame.teamName', { team, defaultValue: `Team ${team}` })}
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        {players
+                          .filter((p) => getEffectiveTeam(p) === team)
+                          .map((p) => {
+                            const cIdx = getPlayerColorIndex(p, 4);
+                            return (
+                              <div
+                                key={p.id || p.user_id}
+                                className="flex items-center gap-1 rounded-lg bg-slate-900/75 px-1.5 py-1"
+                              >
+                                <span
+                                  className="w-2 h-2 rounded-full shrink-0"
+                                  style={{ backgroundColor: PLAYER_COLORS[cIdx] }}
+                                />
+                                <img
+                                  src={p.avatar_url || FALLBACK_AVATAR}
+                                  alt={p.name}
+                                  className="w-4 h-4 rounded-full object-cover shrink-0"
+                                  onError={(e) => {
+                                    e.currentTarget.src = FALLBACK_AVATAR;
+                                  }}
+                                />
+                                <span className="text-white text-[10px] font-bold truncate flex-1">
+                                  {p.name}
+                                </span>
+                                <button
+                                  type="button"
+                                  data-testid={`ludo-swap-team-${p.user_id}`}
+                                  disabled={assigningTeam}
+                                  onClick={() => void swapPlayerTeam(p)}
+                                  className="text-[9px] px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white font-black shrink-0"
+                                >
+                                  {team === 'A' ? (isRtl ? '←B' : '→B') : isRtl ? '←A' : '→A'}
+                                </button>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 text-center">
-                  <div className="text-amber-200/70 text-[10px] font-bold uppercase mb-1">
-                    {entryCost === 0 ? t('s2.ludoGame.freeToPlay') : t('s2.ludoGame.winnerGetsAfterFee')}
-                  </div>
-                  <div className="text-amber-400 font-black text-2xl">
-                    {entryCost === 0 ? t('s2.ludoGame.noEntryCost') : `🪙 ${Math.floor(entryCost * maxPlayers * 0.9).toLocaleString()}`}
-                  </div>
-                </div>
-                <button onClick={createSession} disabled={creating} className="w-full py-3 rounded-xl bg-gradient-to-r from-red-500 via-blue-500 to-green-500 text-white font-black text-sm active:scale-95 transition disabled:opacity-50">
-                  {creating ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.ludoGame.createLudoGame')}
-                </button>
               </div>
             ) : (
-              <div className="text-center text-white/40 py-12">
-                <div className="text-5xl mb-3">🎯</div>
-                <div className="text-base font-bold text-white/60">{t('s2.ludoGame.noActiveGame')}</div>
-                <div className="text-xs mt-2">{t('s2.ludoGame.waitForHost')}</div>
+              <div className="grid grid-cols-2 gap-1.5 my-0.5">
+                {visiblePlayers.map(renderPlayerCard)}
               </div>
-            )
-          )}
-        </div>
+            )}
+
+            {/* Waiting minimum players hint */}
+            {currentSession.status === 'waiting' &&
+            ((isTeamSession && activePlayers.length < 4) || (!isTeamSession && activePlayers.length < 2)) ? (
+              <div
+                data-testid="ludo-waiting-players-hint"
+                className="rounded-xl bg-amber-500/15 border border-amber-300/35 px-2.5 py-1 text-center text-[11px] font-bold text-amber-200"
+              >
+                {isTeamSession
+                  ? t('s2.ludoGame.teamModeRequiresFour', {
+                      defaultValue: 'Team mode requires exactly 4 players',
+                    })
+                  : t('s2.ludoGame.needMinPlayers', { defaultValue: 'Need at least 2 players' })}
+              </div>
+            ) : null}
+
+            {/* Waiting Action Buttons */}
+            {currentSession.status === 'waiting' ? (
+              <div className="flex flex-wrap gap-1.5 mt-0.5">
+                {!isJoined && !isFull ? (
+                  <button
+                    type="button"
+                    data-testid="ludo-join-btn"
+                    onClick={() => void joinSession()}
+                    disabled={joining || Number(userCoins || 0) < Number(currentSession.entry_cost || 0)}
+                    className="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs disabled:opacity-50 transition active:scale-95"
+                  >
+                    {joining ? (
+                      <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                    ) : Number(currentSession.entry_cost || 0) === 0 ? (
+                      t('s2.ludoGame.joinFreePractice', { defaultValue: 'Join Free' })
+                    ) : (
+                      t('s2.ludoGame.joinWithCost', {
+                        amount: Number(currentSession.entry_cost || 0).toLocaleString(),
+                        defaultValue: `Join 🪙 ${Number(currentSession.entry_cost || 0).toLocaleString()}`,
+                      })
+                    )}
+                  </button>
+                ) : null}
+
+                {isJoined ? (
+                  <button
+                    type="button"
+                    data-testid="ludo-leave-btn"
+                    onClick={() => void leaveSession()}
+                    disabled={leaving}
+                    className="flex-1 py-2 rounded-xl border border-white/20 text-white/85 font-bold text-xs bg-slate-900/75 hover:bg-slate-800/85 transition active:scale-95"
+                  >
+                    {leaving ? (
+                      <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                    ) : (
+                      t('s2.ludoGame.leaveAndRefund', { defaultValue: 'Leave & Refund' })
+                    )}
+                  </button>
+                ) : null}
+
+                {canModerate ? (
+                  <button
+                    type="button"
+                    data-testid="ludo-start-btn"
+                    onClick={() => void startGame()}
+                    disabled={starting}
+                    className={`flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xs disabled:opacity-50 transition active:scale-95 ${
+                      (isTeamSession && activePlayers.length < 4) ||
+                      (!isTeamSession && activePlayers.length < 2)
+                        ? 'opacity-80'
+                        : ''
+                    }`}
+                  >
+                    {starting ? (
+                      <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                    ) : (
+                      t('s2.ludoGame.startLudo', { defaultValue: 'Start Ludo' })
+                    )}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* Inline 2-step Cancel (no native browser dialogs) */}
+            {canModerate && currentSession.status === 'waiting' ? (
+              <div className="pt-0.5">
+                {!confirmCancel ? (
+                  <button
+                    type="button"
+                    data-testid="ludo-cancel-btn"
+                    onClick={() => setConfirmCancel(true)}
+                    className="w-full py-1.5 rounded-xl bg-slate-900/70 border border-rose-400/30 text-[11px] font-bold text-rose-200 hover:bg-rose-500/20 transition flex items-center justify-center gap-1"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{t('s2.ludoGame.cancelGame', { defaultValue: 'Cancel Game' })}</span>
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-1.5 rounded-xl bg-slate-900/90 border border-rose-400/45 p-1.5">
+                    <button
+                      type="button"
+                      data-testid="ludo-confirm-cancel-btn"
+                      onClick={() => void cancelSession()}
+                      disabled={cancelling}
+                      className="flex-1 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black transition"
+                    >
+                      {cancelling ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto" />
+                      ) : (
+                        t('s2.liveRoom.confirm', { defaultValue: 'Confirm' })
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmCancel(false)}
+                      className="px-2.5 py-1.5 rounded-lg bg-slate-700 border border-white/20 text-white text-[11px] font-bold hover:bg-slate-600"
+                    >
+                      {t('common.cancel', { defaultValue: 'Cancel' })}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </div>
+        ) : canModerate ? (
+          /* ─── Setup Screen ──────────────────────────────────────────── */
+          <div data-testid="ludo-setup-stage" className="flex flex-col gap-2 py-0.5">
+            {/* Compact Live SVG Board Preview + Prize & Rule Badge */}
+            <div className="flex items-center gap-2.5 p-2 rounded-2xl bg-slate-900/60 border border-rose-300/25">
+              <div className="w-[104px] sm:w-[114px] shrink-0">
+                <LudoBoardSvg compact gameVariant={gameVariant} />
+              </div>
+              <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                <div className="flex items-center gap-1 text-[11px] font-black text-amber-200">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span className="truncate">
+                    {t('s2.ludoGame.winnerGetsAfterFee', { defaultValue: 'Winner gets' })}
+                  </span>
+                </div>
+                <div className="text-amber-300 font-black text-base leading-none" dir="ltr">
+                  {entryCost === 0
+                    ? t('s2.ludoGame.freeToPlay', { defaultValue: 'Free' })
+                    : `🪙 ${setupPreviewPrize.toLocaleString()}`}
+                </div>
+                <div
+                  data-testid="ludo-variant-summary"
+                  className={`rounded-xl px-2 py-1 text-[10px] font-bold leading-snug border ${
+                    gameVariant === 'flash'
+                      ? 'bg-amber-500/15 border-amber-400/35 text-amber-100'
+                      : 'bg-indigo-500/15 border-indigo-400/35 text-indigo-100'
+                  }`}
+                >
+                  {gameVariant === 'flash'
+                    ? t('phase10.ludo.flashShortDesc', {
+                        defaultValue:
+                          '1 piece starts out • Capture 1 opponent to unlock your home lane • 2 pieces to win (4 in 2v2)',
+                      })
+                    : t('phase10.ludo.classicShortDesc', {
+                        defaultValue:
+                          '4 pieces start in base • Open home lane • 4 pieces to win (8 in 2v2)',
+                      })}
+                </div>
+              </div>
+            </div>
+
+            {/* Game Mode Selector: Classic vs Flash */}
+            <div>
+              <div className="text-white/80 text-[11px] font-bold mb-1">
+                {t('phase10.ludo.variantLabel', { defaultValue: 'Game Mode' })}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  data-testid="ludo-variant-classic"
+                  aria-pressed={gameVariant === 'classic'}
+                  onClick={() => setGameVariant('classic')}
+                  className={`py-1.5 px-2 rounded-xl font-black text-xs transition active:scale-95 flex items-center justify-center gap-1.5 border ${
+                    gameVariant === 'classic'
+                      ? 'bg-indigo-500 text-white border-indigo-300 shadow-md'
+                      : 'bg-slate-900/75 text-white/80 hover:bg-slate-800/85 border-white/15'
+                  }`}
+                >
+                  <Crown className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t('phase10.ludo.classicName', { defaultValue: 'Classic' })}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="ludo-variant-flash"
+                  aria-pressed={gameVariant === 'flash'}
+                  onClick={() => setGameVariant('flash')}
+                  className={`py-1.5 px-2 rounded-xl font-black text-xs transition active:scale-95 flex items-center justify-center gap-1.5 border ${
+                    gameVariant === 'flash'
+                      ? 'bg-amber-500 text-slate-950 border-amber-200 shadow-md'
+                      : 'bg-slate-900/75 text-white/80 hover:bg-slate-800/85 border-white/15'
+                  }`}
+                >
+                  <Zap className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t('phase10.ludo.flashName', { defaultValue: 'Flash' })}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Players + Team 2v2 */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <div className="text-white/80 text-[11px] font-bold mb-1">
+                  {t('s2.ludoGame.numberOfPlayers', { defaultValue: 'Players' })}
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  {MAX_PLAYERS_OPTIONS.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      data-testid={`ludo-max-players-${n}`}
+                      onClick={() => {
+                        setMaxPlayers(n);
+                        if (n !== 4) setTeamMode(false);
+                      }}
+                      className={`py-1.5 rounded-xl font-black text-xs transition active:scale-95 ${
+                        maxPlayers === n
+                          ? 'bg-amber-500 text-slate-950 border border-amber-300'
+                          : 'bg-slate-900/75 text-white/85 hover:bg-slate-800/85 border border-white/15'
+                      }`}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-white/80 text-[11px] font-bold mb-1">
+                  {t('s2.ludoGame.modeLabel', { defaultValue: 'Mode' })}
+                </div>
+                <button
+                  type="button"
+                  data-testid="ludo-team-mode-btn"
+                  aria-pressed={teamMode}
+                  onClick={() => {
+                    if (maxPlayers !== 4) return;
+                    setTeamMode((v) => !v);
+                  }}
+                  disabled={maxPlayers !== 4}
+                  className={`w-full py-1.5 px-2 rounded-xl font-bold text-xs active:scale-95 transition border ${
+                    maxPlayers === 4
+                      ? teamMode
+                        ? 'bg-cyan-500 text-slate-950 border-cyan-300 font-black'
+                        : 'bg-slate-900/75 border-white/15 text-white/90 hover:bg-slate-800/85'
+                      : 'bg-white/5 border-white/10 text-white/40 cursor-not-allowed'
+                  }`}
+                >
+                  {teamMode
+                    ? t('s2.ludoGame.team2v2On', { defaultValue: 'Team 2v2 ON' })
+                    : t('s2.ludoGame.team2v2Off', { defaultValue: 'Team 2v2 OFF' })}
+                </button>
+              </div>
+            </div>
+
+            {/* Entry Cost (All 7 stakes ALWAYS visible & selectable!) */}
+            <div>
+              <div className="text-white/80 text-[11px] font-bold mb-1">
+                {t('s2.ludoGame.entryCostLabel', { defaultValue: 'Entry Cost' })}
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                {ENTRY_COST_OPTIONS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    data-testid={`ludo-entry-cost-${c}`}
+                    onClick={() => setEntryCost(c)}
+                    className={`py-1.5 rounded-xl font-bold text-[11px] transition active:scale-95 ${
+                      entryCost === c
+                        ? 'bg-amber-500 text-slate-950 border border-amber-300 font-black'
+                        : 'bg-slate-900/75 text-white/85 hover:bg-slate-800/85 border border-white/15'
+                    }`}
+                    dir="ltr"
+                  >
+                    {c === 0 ? t('s2.ludoGame.freeToPlay', { defaultValue: 'Free' }) : c.toLocaleString()}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Create Submit */}
+            <button
+              type="button"
+              data-testid="ludo-create-btn"
+              onClick={() => void createSession()}
+              disabled={creating}
+              className="w-full py-2 rounded-2xl bg-gradient-to-r from-rose-500 via-red-500 to-amber-500 hover:brightness-110 text-white font-black text-sm shadow-lg transition active:scale-95 disabled:opacity-50"
+            >
+              {creating ? (
+                <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+              ) : (
+                t('s2.ludoGame.createLudoGame', { defaultValue: 'Create Ludo Game' })
+              )}
+            </button>
+          </div>
+        ) : (
+          <div className="text-center text-white/80 py-6 px-3 rounded-2xl bg-slate-900/60 border border-white/15 flex flex-col items-center gap-2">
+            <LudoGameIcon className="w-12 h-12" />
+            <div className="text-xs font-bold text-white">
+              {t('s2.ludoGame.noActiveGame', { defaultValue: 'No active Ludo game' })}
+            </div>
+            <div className="text-[11px] text-white/75">
+              {t('s2.ludoGame.waitForHost', { defaultValue: 'Wait for the host to start one' })}
+            </div>
+          </div>
+        )}
       </div>
+    </div>
+  );
+
+  if (inlineStage) {
+    return stageBody;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[85] bg-black/65 flex items-end sm:items-center justify-center sm:p-4"
+      dir={isRtl ? 'rtl' : 'ltr'}
+      onClick={handleClose}
+    >
+      {stageBody}
     </div>
   );
 }

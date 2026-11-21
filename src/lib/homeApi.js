@@ -694,12 +694,16 @@ export async function loadHomeCrushShowcase(limit = 12) {
 }
 
 export async function loadHomeGamesShowcase() {
-  const [spinLobbyRes, raceLobbyRes, boardRes] = await Promise.allSettled([
+  const [spinLobbyRes, raceLobbyRes, ludoLobbyRes, boardRes] = await Promise.allSettled([
     supabase.rpc('list_arcade_spin_lobby', {
       p_focus_session_id: null,
       p_invite_code: null,
     }),
     supabase.rpc('list_arcade_race_lobby', {
+      p_focus_session_id: null,
+      p_invite_code: null,
+    }),
+    supabase.rpc('list_arcade_ludo_lobby', {
       p_focus_session_id: null,
       p_invite_code: null,
     }),
@@ -717,6 +721,10 @@ export async function loadHomeGamesShowcase() {
     raceLobbyRes.status === 'fulfilled' && !raceLobbyRes.value?.error
       ? raceLobbyRes.value.data || {}
       : {};
+  const ludoLobbyData =
+    ludoLobbyRes.status === 'fulfilled' && !ludoLobbyRes.value?.error
+      ? ludoLobbyRes.value.data || {}
+      : {};
   const leaders =
     boardRes.status === 'fulfilled' && !boardRes.value?.error && Array.isArray(boardRes.value.data)
       ? boardRes.value.data
@@ -732,6 +740,11 @@ export async function loadHomeGamesShowcase() {
         (s) => s && (s.status === 'waiting' || s.status === 'playing')
       )
     : [];
+  const waitingLudo = Array.isArray(ludoLobbyData.public_sessions)
+    ? ludoLobbyData.public_sessions.filter(
+        (s) => s && (s.status === 'waiting' || s.status === 'playing')
+      )
+    : [];
 
   const openSpinRounds = waitingSpin
     .slice(0, 4)
@@ -739,11 +752,14 @@ export async function loadHomeGamesShowcase() {
   const openRaceRounds = waitingRace
     .slice(0, 4)
     .map((s) => ({ kind: 'round', game: 'race', ...s }));
+  const openLudoRounds = waitingLudo
+    .slice(0, 4)
+    .map((s) => ({ kind: 'round', game: 'ludo', ...s }));
 
   const gameEntries = [
     { kind: 'game_entry', game: 'spin', open_count: waitingSpin.length },
     { kind: 'game_entry', game: 'race', open_count: waitingRace.length },
-    { kind: 'game_entry', game: 'ludo', open_count: 0 },
+    { kind: 'game_entry', game: 'ludo', open_count: waitingLudo.length },
     { kind: 'game_entry', game: 'trivia', open_count: 0 },
     { kind: 'game_entry', game: 'slots', open_count: 0 },
     { kind: 'game_entry', game: 'crack', open_count: 0 },
@@ -757,6 +773,7 @@ export async function loadHomeGamesShowcase() {
 
   return [
     ...gameEntries,
+    ...openLudoRounds,
     ...openRaceRounds,
     ...openSpinRounds,
     { kind: 'quick_join', min_cost: 100, max_cost: 500 },
