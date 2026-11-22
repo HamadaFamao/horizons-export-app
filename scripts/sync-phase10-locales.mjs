@@ -1526,8 +1526,179 @@ const PHASE10_19_TRANSLATIONS = {
   },
 };
 
-const EN = { ...LEGACY_EN, ...PHASE10_19_TRANSLATIONS.en };
-const AR = { ...LEGACY_AR, ...PHASE10_19_TRANSLATIONS.ar };
+const PHASE10_20_TRANSLATIONS = {
+  en: {
+    'phase10.trivia.customStakeLabel': 'Custom Stake (×1,000)',
+    'phase10.trivia.customStakePlaceholder': 'e.g. 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': 'Multiples of 1,000 coins (1,000 – 1,000,000)',
+    'phase10.trivia.customStakeMultipleError': 'Enter a whole multiple of 1,000 coins (e.g. 1,000, 2,000, 10,000) — no fractional or uneven numbers.',
+    'phase10.trivia.snapToValidStake': 'Snap to {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'Questions are generated in the language of your topic prompt.',
+  },
+  ar: {
+    'phase10.trivia.customStakeLabel': 'قيمة اشتراك مخصصة · مضاعفات ١٬٠٠٠',
+    'phase10.trivia.customStakePlaceholder': 'مثال: 2000 أو 10000...',
+    'phase10.trivia.customStakeStepHint': 'مضاعفات ١٬٠٠٠ عملة فقط: ١٬٠٠٠ – ١٬٠٠٠٬٠٠٠',
+    'phase10.trivia.customStakeMultipleError': 'أدخل مضاعفاً صحيحاً للرقم ١٬٠٠٠ (مثل ١٬٠٠٠ أو ٢٬٠٠٠ أو ١٠٬٠٠٠) بدون كسور أو أرقام غير مكتملة.',
+    'phase10.trivia.snapToValidStake': 'ضبط إلى {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'تُنشأ الأسئلة بنفس لغة نص الموضوع الذي تكتبه.',
+  },
+  de: {
+    'phase10.trivia.customStakeLabel': 'Eigener Einsatz (×1.000)',
+    'phase10.trivia.customStakePlaceholder': 'z. B. 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': 'Nur Vielfache von 1.000 Münzen (1.000 – 1.000.000)',
+    'phase10.trivia.customStakeMultipleError': 'Gib ein ganzzahliges Vielfaches von 1.000 Münzen ein (z. B. 1.000, 2.000, 10.000) — keine krummen Beträge.',
+    'phase10.trivia.snapToValidStake': 'Auf {{amount}} setzen',
+    'phase10.trivia.aiPromptLangHint': 'Die Fragen werden in der Sprache deines Thementextes erstellt.',
+  },
+  es: {
+    'phase10.trivia.customStakeLabel': 'Entrada personalizada (×1.000)',
+    'phase10.trivia.customStakePlaceholder': 'Ej.: 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': 'Múltiplos de 1.000 monedas (1.000 – 1.000.000)',
+    'phase10.trivia.customStakeMultipleError': 'Introduce un múltiplo exacto de 1.000 monedas (p. ej., 1.000, 2.000, 10.000), sin decimales ni cifras sueltas.',
+    'phase10.trivia.snapToValidStake': 'Ajustar a {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'Las preguntas se generan en el idioma en que escribas el tema.',
+  },
+  fa: {
+    'phase10.trivia.customStakeLabel': 'ورودیه دلخواه · ضرایب ۱٬۰۰۰',
+    'phase10.trivia.customStakePlaceholder': 'مثلاً 2000 یا 10000...',
+    'phase10.trivia.customStakeStepHint': 'فقط ضرایب صحیح ۱٬۰۰۰ سکه: ۱٬۰۰۰ تا ۱٬۰۰۰٬۰۰۰',
+    'phase10.trivia.customStakeMultipleError': 'لطفاً مضرب صحیحی از ۱٬۰۰۰ سکه وارد کنید (مانند ۱٬۰۰۰، ۲٬۰۰۰، ۱۰٬۰۰۰) — بدون اعشار یا عدد ناقص.',
+    'phase10.trivia.snapToValidStake': 'تنظیم روی {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'پرسش‌ها دقیقاً به همان زبان متن موضوع شما تولید می‌شوند.',
+  },
+  fr: {
+    'phase10.trivia.customStakeLabel': 'Mise personnalisée (×1 000)',
+    'phase10.trivia.customStakePlaceholder': 'Ex. : 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': 'Multiples de 1 000 pièces (1 000 – 1 000 000)',
+    'phase10.trivia.customStakeMultipleError': 'Saisissez un multiple entier de 1 000 pièces (ex. 1 000, 2 000, 10 000) — sans décimales ni écart.',
+    'phase10.trivia.snapToValidStake': 'Ajuster à {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'Les questions sont générées dans la langue de votre sujet.',
+  },
+  hi: {
+    'phase10.trivia.customStakeLabel': 'कस्टम शुल्क (×1,000)',
+    'phase10.trivia.customStakePlaceholder': 'जैसे 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': '1,000 कॉइन के गुणज (1,000 – 1,000,000)',
+    'phase10.trivia.customStakeMultipleError': '1,000 कॉइन का पूर्ण गुणज दर्ज करें (जैसे 1,000, 2,000, 10,000) — दशमलव या अधूरे अंक नहीं।',
+    'phase10.trivia.snapToValidStake': '{{amount}} पर सेट करें',
+    'phase10.trivia.aiPromptLangHint': 'प्रश्न आपके विषय प्रॉम्प्ट की भाषा में ही बनाए जाते हैं।',
+  },
+  id: {
+    'phase10.trivia.customStakeLabel': 'Taruhan Kustom (×1.000)',
+    'phase10.trivia.customStakePlaceholder': 'mis. 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': 'Kelipatan 1.000 koin (1.000 – 1.000.000)',
+    'phase10.trivia.customStakeMultipleError': 'Masukkan kelipatan bulat dari 1.000 koin (mis. 1.000, 2.000, 10.000) — tanpa angka pecahan atau ganjil.',
+    'phase10.trivia.snapToValidStake': 'Sesuaikan ke {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'Soal dibuat sesuai bahasa topik yang Anda tulis.',
+  },
+  it: {
+    'phase10.trivia.customStakeLabel': 'Quota personalizzata (×1.000)',
+    'phase10.trivia.customStakePlaceholder': 'Es. 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': 'Multipli di 1.000 monete (1.000 – 1.000.000)',
+    'phase10.trivia.customStakeMultipleError': 'Inserisci un multiplo intero di 1.000 monete (es. 1.000, 2.000, 10.000) — niente decimali o cifre irregolari.',
+    'phase10.trivia.snapToValidStake': 'Imposta a {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'Le domande vengono generate nella lingua del tema inserito.',
+  },
+  ja: {
+    'phase10.trivia.customStakeLabel': 'カスタム参加費 (×1,000)',
+    'phase10.trivia.customStakePlaceholder': '例: 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': '1,000コイン単位（1,000〜1,000,000）',
+    'phase10.trivia.customStakeMultipleError': '1,000コインの整数倍（例：1,000、2,000、10,000）を入力してください。端数や小数は不可です。',
+    'phase10.trivia.snapToValidStake': '{{amount}}に合わせる',
+    'phase10.trivia.aiPromptLangHint': '入力したトピックの言語に合わせて問題が生成されます。',
+  },
+  ko: {
+    'phase10.trivia.customStakeLabel': '맞춤 참가비 (×1,000)',
+    'phase10.trivia.customStakePlaceholder': '예: 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': '1,000코인 단위 (1,000 – 1,000,000)',
+    'phase10.trivia.customStakeMultipleError': '1,000코인의 정수 배수(예: 1,000, 2,000, 10,000)를 입력하세요. 소수나 끝자리는 허용되지 않습니다.',
+    'phase10.trivia.snapToValidStake': '{{amount}}(으)로 맞추기',
+    'phase10.trivia.aiPromptLangHint': '입력한 주제 문구의 언어에 맞춰 문제가 생성됩니다.',
+  },
+  ms: {
+    'phase10.trivia.customStakeLabel': 'Yuran Tersuai (×1,000)',
+    'phase10.trivia.customStakePlaceholder': 'cth. 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': 'Gandaan 1,000 syiling (1,000 – 1,000,000)',
+    'phase10.trivia.customStakeMultipleError': 'Masukkan gandaan genap 1,000 syiling (cth. 1,000, 2,000, 10,000) — tiada pecahan atau angka ganjil.',
+    'phase10.trivia.snapToValidStake': 'Laraskan ke {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'Soalan dijana mengikut bahasa topik yang anda tulis.',
+  },
+  nb: {
+    'phase10.trivia.customStakeLabel': 'Egendefinert innsats (×1 000)',
+    'phase10.trivia.customStakePlaceholder': 'f.eks. 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': 'Multipler av 1 000 mynter (1 000 – 1 000 000)',
+    'phase10.trivia.customStakeMultipleError': 'Skriv inn et helt multiplum av 1 000 mynter (f.eks. 1 000, 2 000, 10 000) — ingen desimaler eller ujevne tall.',
+    'phase10.trivia.snapToValidStake': 'Sett til {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'Spørsmålene lages på språket du skriver emnet på.',
+  },
+  nl: {
+    'phase10.trivia.customStakeLabel': 'Aangepaste inleg (×1.000)',
+    'phase10.trivia.customStakePlaceholder': 'bijv. 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': 'Veelvouden van 1.000 munten (1.000 – 1.000.000)',
+    'phase10.trivia.customStakeMultipleError': 'Voer een geheel veelvoud van 1.000 munten in (bijv. 1.000, 2.000, 10.000) — geen decimalen of oneffen bedragen.',
+    'phase10.trivia.snapToValidStake': 'Zet op {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'Vragen worden gegenereerd in de taal van je onderwerp.',
+  },
+  pl: {
+    'phase10.trivia.customStakeLabel': 'Własna stawka (×1 000)',
+    'phase10.trivia.customStakePlaceholder': 'np. 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': 'Wielokrotności 1 000 monet (1 000 – 1 000 000)',
+    'phase10.trivia.customStakeMultipleError': 'Wpisz pełną wielokrotność 1 000 monet (np. 1 000, 2 000, 10 000) — bez ułamków i końcówek.',
+    'phase10.trivia.snapToValidStake': 'Ustaw na {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'Pytania są generowane w języku wpisanego tematu.',
+  },
+  pt: {
+    'phase10.trivia.customStakeLabel': 'Entrada personalizada (×1.000)',
+    'phase10.trivia.customStakePlaceholder': 'Ex.: 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': 'Múltiplos de 1.000 moedas (1.000 – 1.000.000)',
+    'phase10.trivia.customStakeMultipleError': 'Informe um múltiplo inteiro de 1.000 moedas (ex.: 1.000, 2.000, 10.000) — sem frações ou valores quebrados.',
+    'phase10.trivia.snapToValidStake': 'Ajustar para {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'As perguntas são geradas no idioma em que você escrever o tema.',
+  },
+  ru: {
+    'phase10.trivia.customStakeLabel': 'Своя ставка (×1 000)',
+    'phase10.trivia.customStakePlaceholder': 'Напр.: 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': 'Кратно 1 000 монет (1 000 – 1 000 000)',
+    'phase10.trivia.customStakeMultipleError': 'Введите число, кратное 1 000 монет (напр. 1 000, 2 000, 10 000) — без дробей и неровных сумм.',
+    'phase10.trivia.snapToValidStake': 'Установить {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'Вопросы создаются на языке вашего текстового запроса.',
+  },
+  tr: {
+    'phase10.trivia.customStakeLabel': 'Özel Giriş Ücreti (×1.000)',
+    'phase10.trivia.customStakePlaceholder': 'örn. 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': '1.000 jetonun katları (1.000 – 1.000.000)',
+    'phase10.trivia.customStakeMultipleError': '1.000 jetonun tam katını girin (örn. 1.000, 2.000, 10.000) — küsuratlı veya ara sayılar geçersizdir.',
+    'phase10.trivia.snapToValidStake': '{{amount}} olarak ayarla',
+    'phase10.trivia.aiPromptLangHint': 'Sorular, yazdığınız konu metninin dilinde oluşturulur.',
+  },
+  ur: {
+    'phase10.trivia.customStakeLabel': 'حسبِ منشا فیس · 1,000 کے ضروب',
+    'phase10.trivia.customStakePlaceholder': 'مثلاً 2000، 10000...',
+    'phase10.trivia.customStakeStepHint': '1,000 سکوں کے ضروب: 1,000 – 1,000,000',
+    'phase10.trivia.customStakeMultipleError': '1,000 سکوں کا پورا ضُرب درج کریں (مثلاً 1,000، 2,000، 10,000) — کسر یا نامکمل عدد کی اجازت نہیں۔',
+    'phase10.trivia.snapToValidStake': '{{amount}} پر سیٹ کریں',
+    'phase10.trivia.aiPromptLangHint': 'سوالات آپ کے موضوع کی زبان کے مطابق تیار کیے جاتے ہیں۔',
+  },
+  vi: {
+    'phase10.trivia.customStakeLabel': 'Mức cược tùy chỉnh (×1.000)',
+    'phase10.trivia.customStakePlaceholder': 'VD: 2000, 10000...',
+    'phase10.trivia.customStakeStepHint': 'Bội số của 1.000 xu (1.000 – 1.000.000)',
+    'phase10.trivia.customStakeMultipleError': 'Nhập bội số nguyên của 1.000 xu (VD: 1.000, 2.000, 10.000) — không dùng số lẻ hoặc thập phân.',
+    'phase10.trivia.snapToValidStake': 'Đặt thành {{amount}}',
+    'phase10.trivia.aiPromptLangHint': 'Câu hỏi sẽ được tạo đúng theo ngôn ngữ chủ đề bạn nhập.',
+  },
+  zh: {
+    'phase10.trivia.customStakeLabel': '自定义入场费 (×1,000)',
+    'phase10.trivia.customStakePlaceholder': '如：2000、10000...',
+    'phase10.trivia.customStakeStepHint': '仅限 1,000 金币的整数倍（1,000 – 1,000,000）',
+    'phase10.trivia.customStakeMultipleError': '请输入 1,000 金币的整数倍（如 1,000、2,000、10,000），不支持小数或零头。',
+    'phase10.trivia.snapToValidStake': '调整为 {{amount}}',
+    'phase10.trivia.aiPromptLangHint': '题目将根据您输入的主题提示词语言生成。',
+  },
+};
+
+const EN = { ...LEGACY_EN, ...PHASE10_19_TRANSLATIONS.en, ...PHASE10_20_TRANSLATIONS.en };
+const AR = { ...LEGACY_AR, ...PHASE10_19_TRANSLATIONS.ar, ...PHASE10_20_TRANSLATIONS.ar };
 
 const DIFFICULTY_SUFFIXES = ['Mixed', 'Easy', 'Medium', 'Hard'];
 
@@ -1612,6 +1783,7 @@ function main() {
   }
 
   const p19EnKeys = Object.keys(PHASE10_19_TRANSLATIONS.en).sort();
+  const p20EnKeys = Object.keys(PHASE10_20_TRANSLATIONS.en).sort();
   const files = fs.readdirSync(LOCALES_DIR).filter((f) => f.endsWith('.json')).sort();
   if (files.length !== 21) {
     throw new Error(`Expected 21 locale files, got ${files.length}`);
@@ -1635,6 +1807,23 @@ function main() {
         throw new Error(`Placeholder mismatch in ${lang}.${k}: "${langDict[k]}" vs "${PHASE10_19_TRANSLATIONS.en[k]}"`);
       }
     }
+
+    const p20LangDict = PHASE10_20_TRANSLATIONS[lang];
+    if (!p20LangDict) {
+      throw new Error(`Missing PHASE10_20_TRANSLATIONS map for locale "${lang}"`);
+    }
+    const p20LangKeys = Object.keys(p20LangDict).sort();
+    if (JSON.stringify(p20LangKeys) !== JSON.stringify(p20EnKeys)) {
+      throw new Error(`Phase 10.20 key mismatch for "${lang}"`);
+    }
+    for (const k of p20EnKeys) {
+      if (typeof p20LangDict[k] !== 'string' || p20LangDict[k].trim().length === 0) {
+        throw new Error(`Empty Phase 10.20 translation for ${lang}.${k}`);
+      }
+      if (extractPlaceholders(p20LangDict[k]) !== extractPlaceholders(PHASE10_20_TRANSLATIONS.en[k])) {
+        throw new Error(`Placeholder mismatch in ${lang}.${k}: "${p20LangDict[k]}" vs "${PHASE10_20_TRANSLATIONS.en[k]}"`);
+      }
+    }
   }
 
   const leafCounts = new Map();
@@ -1653,10 +1842,14 @@ function main() {
       }
     }
 
-    // Apply all Phase 10.19 translations natively for each of the 21 languages.
+    // Apply all Phase 10.19 and Phase 10.20 translations natively for each of the 21 languages.
     const p19Dict = PHASE10_19_TRANSLATIONS[lang];
     for (const k of p19EnKeys) {
       deepSet(data, k, p19Dict[k]);
+    }
+    const p20Dict = PHASE10_20_TRANSLATIONS[lang];
+    for (const k of p20EnKeys) {
+      deepSet(data, k, p20Dict[k]);
     }
 
     fs.writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
@@ -1692,7 +1885,7 @@ function main() {
     if (miss.length || extra.length) {
       throw new Error(`Parity failed for ${lang}: miss=${JSON.stringify(miss)} extra=${JSON.stringify(extra)}`);
     }
-    for (const k of p19EnKeys) {
+    for (const k of [...p19EnKeys, ...p20EnKeys]) {
       const val = deepGet(parsed, k);
       const enVal = deepGet(enBaseline.parsed, k);
       if (extractPlaceholders(val) !== extractPlaceholders(enVal)) {
@@ -1706,7 +1899,7 @@ function main() {
     throw new Error(`Mismatch leaf counts: ${JSON.stringify(Object.fromEntries(leafCounts))}`);
   }
 
-  console.log(`Synced ${p19EnKeys.length} Phase 10.19 keys across ${files.length} locales (${uniqueCounts[0]} leaves each).`);
+  console.log(`Synced ${p19EnKeys.length} Phase 10.19 + ${p20EnKeys.length} Phase 10.20 keys across ${files.length} locales (${uniqueCounts[0]} leaves each).`);
 }
 
 main();

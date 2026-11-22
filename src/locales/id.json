@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "Konfirmasi Batal?",
       "waitingCount": "{{count}} menunggu",
       "watchLiveBtn": "Tonton",
-      "winnerShareLabel": "Pemenang (90%)"
+      "winnerShareLabel": "Pemenang (90%)",
+      "aiPromptLangHint": "Soal dibuat sesuai bahasa topik yang Anda tulis.",
+      "customStakeLabel": "Taruhan Kustom (×1.000)",
+      "customStakeMultipleError": "Masukkan kelipatan bulat dari 1.000 koin (mis. 1.000, 2.000, 10.000) — tanpa angka pecahan atau ganjil.",
+      "customStakePlaceholder": "mis. 2000, 10000...",
+      "customStakeStepHint": "Kelipatan 1.000 koin (1.000 – 1.000.000)",
+      "snapToValidStake": "Sesuaikan ke {{amount}}"
     }
   }
 }

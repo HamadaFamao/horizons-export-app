@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "Potwierdzić anulowanie?",
       "waitingCount": "{{count}} czeka",
       "watchLiveBtn": "Oglądaj",
-      "winnerShareLabel": "Zwycięzca (90%)"
+      "winnerShareLabel": "Zwycięzca (90%)",
+      "aiPromptLangHint": "Pytania są generowane w języku wpisanego tematu.",
+      "customStakeLabel": "Własna stawka (×1 000)",
+      "customStakeMultipleError": "Wpisz pełną wielokrotność 1 000 monet (np. 1 000, 2 000, 10 000) — bez ułamków i końcówek.",
+      "customStakePlaceholder": "np. 2000, 10000...",
+      "customStakeStepHint": "Wielokrotności 1 000 monet (1 000 – 1 000 000)",
+      "snapToValidStake": "Ustaw na {{amount}}"
     }
   }
 }

@@ -21,12 +21,15 @@ import {
   Zap,
   Eye,
   Lock,
-  CheckCircle2,
-  XCircle,
   AlertTriangle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import TriviaGameIcon from '@/components/games/TriviaGameIcon';
+import {
+  TriviaQuestionFrame,
+  TriviaOptionFrame,
+  TriviaCenterTimerOrb,
+} from '@/components/games/TriviaStudioFrames';
 import {
   getTriviaMuted,
   setTriviaMuted,
@@ -46,22 +49,59 @@ const FALLBACK_AVATAR =
   );
 
 const ENTRY_COST_OPTIONS = [0, 100, 200, 500, 1000, 5000];
+const CUSTOM_STAKE_STEP = 1000;
+const CUSTOM_STAKE_MIN = 1000;
+const CUSTOM_STAKE_MAX = 1000000;
 const TIME_OPTIONS = [10, 15, 20, 30];
 const POINTS_OPTIONS = [50, 100, 200, 500, 1000];
 const AI_QUICK_COUNTS = [5, 10, 15, 20, 30];
 const DIFFICULTY_OPTIONS = ['mixed', 'easy', 'medium', 'hard'];
 const OPTION_KEYS = ['A', 'B', 'C', 'D'];
 
-// Distinct non-emerald / non-rose letter badges so correct (emerald) & wrong (rose) reveals never clash
-const OPTION_BADGE_STYLES = {
-  A: 'bg-sky-500/20 text-sky-300 border-sky-400/50',
-  B: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/50',
-  C: 'bg-amber-500/20 text-amber-300 border-amber-400/50',
-  D: 'bg-violet-500/20 text-violet-300 border-violet-400/50',
-};
-
 const OPTION_LETTERS_LTR = { A: 'A', B: 'B', C: 'C', D: 'D' };
 const OPTION_LETTERS_RTL = { A: 'أ', B: 'ب', C: 'ج', D: 'د' };
+
+function normalizeNumericDigits(raw) {
+  return String(raw ?? '')
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .trim();
+}
+
+function parseCustomStakeInput(raw) {
+  const normalized = normalizeNumericDigits(raw);
+  if (!normalized) {
+    return {
+      isActive: false,
+      isValid: true,
+      value: null,
+      numeric: NaN,
+      snapTarget: CUSTOM_STAKE_MIN,
+    };
+  }
+  const isStrictInt = /^\d+$/.test(normalized);
+  const numeric = Number(normalized);
+  const isValid =
+    isStrictInt &&
+    Number.isSafeInteger(numeric) &&
+    numeric >= CUSTOM_STAKE_MIN &&
+    numeric <= CUSTOM_STAKE_MAX &&
+    numeric % CUSTOM_STAKE_STEP === 0;
+  const snapTarget = Number.isFinite(numeric)
+    ? Math.min(
+        CUSTOM_STAKE_MAX,
+        Math.max(CUSTOM_STAKE_MIN, Math.round(numeric / CUSTOM_STAKE_STEP) * CUSTOM_STAKE_STEP)
+      )
+    : CUSTOM_STAKE_MIN;
+
+  return {
+    isActive: true,
+    isValid,
+    value: isValid ? numeric : null,
+    numeric,
+    snapTarget,
+  };
+}
 
 const EMPTY_BLANK_QUESTION = () => ({
   question_text: '',
@@ -188,8 +228,10 @@ export default function TriviaGame({
 
   // Create form state
   const [entryCost, setEntryCost] = useState(staffPractice ? 0 : ENTRY_COST_OPTIONS[0]);
+  const [customCostInput, setCustomCostInput] = useState('');
   useEffect(() => {
     setEntryCost(staffPractice ? 0 : ENTRY_COST_OPTIONS[0]);
+    if (staffPractice) setCustomCostInput('');
   }, [staffPractice]);
   const [timePerQ, setTimePerQ] = useState(15);
   const [pointsPerQ, setPointsPerQ] = useState(100);
@@ -1008,8 +1050,17 @@ export default function TriviaGame({
   }, [open, currentSession?.id]);
 
   // Derived values
-  const effectiveEntryCost = staffPractice ? 0 : entryCost;
-  const isAiLocked = staffPractice || effectiveEntryCost <= 0;
+  const customCostState = useMemo(() => parseCustomStakeInput(customCostInput), [customCostInput]);
+  const customCostActive = !staffPractice && customCostState.isActive;
+  const hasInvalidCustomCost = customCostActive && !customCostState.isValid;
+  const effectiveEntryCost = staffPractice
+    ? 0
+    : customCostActive
+      ? customCostState.isValid
+        ? customCostState.value
+        : entryCost
+      : entryCost;
+  const isAiLocked = staffPractice || effectiveEntryCost <= 0 || hasInvalidCustomCost;
   const isJoined = players.some((p) => String(p.user_id) === String(user?.id));
   const myPlayer = players.find((p) => String(p.user_id) === String(user?.id));
   const totalQuestions = Number(currentSession?.total_questions || 0);
@@ -1026,9 +1077,57 @@ export default function TriviaGame({
   );
   const isSpectator = Boolean(currentSession?.status === 'active' && !isJoined);
 
+  const applyCustomCostValue = useCallback((nextAmount) => {
+    const clamped = Math.min(
+      CUSTOM_STAKE_MAX,
+      Math.max(CUSTOM_STAKE_MIN, Math.round(Number(nextAmount || CUSTOM_STAKE_MIN) / CUSTOM_STAKE_STEP) * CUSTOM_STAKE_STEP)
+    );
+    setCustomCostInput(String(clamped));
+    setErrorMsg('');
+  }, []);
+
+  const stepCustomCost = useCallback(
+    (delta) => {
+      if (staffPractice) return;
+      let next;
+      if (customCostState.isActive) {
+        if (customCostState.isValid) {
+          next = customCostState.value + delta;
+        } else if (Number.isFinite(customCostState.numeric) && customCostState.numeric > 0) {
+          next =
+            delta > 0
+              ? Math.floor(customCostState.numeric / CUSTOM_STAKE_STEP) * CUSTOM_STAKE_STEP +
+                CUSTOM_STAKE_STEP
+              : customCostState.numeric > CUSTOM_STAKE_MIN
+                ? Math.floor((customCostState.numeric - 1) / CUSTOM_STAKE_STEP) * CUSTOM_STAKE_STEP
+                : CUSTOM_STAKE_MIN;
+        } else {
+          next = CUSTOM_STAKE_MIN;
+        }
+      } else if (delta > 0) {
+        const base = entryCost >= CUSTOM_STAKE_MIN ? entryCost : 0;
+        next = base + CUSTOM_STAKE_STEP;
+      } else {
+        const base = entryCost >= CUSTOM_STAKE_MIN ? entryCost : CUSTOM_STAKE_MIN;
+        next = base - CUSTOM_STAKE_STEP;
+      }
+      applyCustomCostValue(next);
+    },
+    [staffPractice, customCostState, entryCost, applyCustomCostValue]
+  );
+
   // AI Batch Generator (Paid-Only, Any Count 1..50, Replace or Append, Deduplicated)
   const generateWithAI = async (mode = 'replace') => {
     setErrorMsg('');
+    if (hasInvalidCustomCost) {
+      setErrorMsg(
+        t('phase10.trivia.customStakeMultipleError', {
+          defaultValue:
+            'Enter a whole multiple of 1,000 coins (e.g. 1,000, 2,000, 10,000) — no fractional or uneven numbers.',
+        })
+      );
+      return;
+    }
     if (isAiLocked) {
       setErrorMsg(
         t('phase10.trivia.aiPaidOnlyNotice', {
@@ -1081,7 +1180,7 @@ export default function TriviaGame({
             count: chunkSize,
             entry_cost: effectiveEntryCost,
             difficulty: aiDifficulty,
-            language: i18n.language,
+            fallback_language: i18n.language,
             exclude_questions: excludeList.slice(-50),
           },
         });
@@ -1173,7 +1272,7 @@ export default function TriviaGame({
           count: 1,
           entry_cost: effectiveEntryCost,
           difficulty: aiDifficulty,
-          language: i18n.language,
+          fallback_language: i18n.language,
           exclude_questions: excludeList,
         },
       });
@@ -1222,6 +1321,16 @@ export default function TriviaGame({
   const createSession = async () => {
     if (!canModerate || !hasContext || !user?.id || creating) return;
     setErrorMsg('');
+
+    if (hasInvalidCustomCost) {
+      setErrorMsg(
+        t('phase10.trivia.customStakeMultipleError', {
+          defaultValue:
+            'Enter a whole multiple of 1,000 coins (e.g. 1,000, 2,000, 10,000) — no fractional or uneven numbers.',
+        })
+      );
+      return;
+    }
 
     if (usedAi && effectiveEntryCost <= 0) {
       setErrorMsg(
@@ -1835,7 +1944,7 @@ export default function TriviaGame({
         data-testid="trivia-minimized-pill"
         dir={isRtl ? 'rtl' : 'ltr'}
         onClick={() => handleMinimizeToggle(false)}
-        className={`${pillPositionClass} !min-h-0 flex items-center gap-2 rounded-full bg-slate-950/[0.92] border border-violet-400/55 px-2.5 py-1.5 shadow-lg cursor-pointer select-none max-w-[calc(100vw-1.5rem)]`}
+        className={`${pillPositionClass} !min-h-0 flex items-center gap-2 rounded-full bg-slate-950/75 border border-amber-400/55 px-2.5 py-1.5 shadow-lg cursor-pointer select-none max-w-[calc(100vw-1.5rem)]`}
       >
         <TriviaGameIcon className="w-6 h-6" live={Boolean(currentSession)} />
         <div className="min-w-0 text-start">
@@ -1879,16 +1988,19 @@ export default function TriviaGame({
     );
   }
 
-  // Dual-surface translucent shell classes (no glass blur or heavy filters)
+  // Dual-surface sheer translucent shell classes (no glass blur or heavy filters)
+  const isSetupStage = !loading && !showResult && !currentSession && Boolean(canModerate);
   const stageShellClass = isBroadcastSurface
-    ? 'pointer-events-auto fixed inset-x-0 bottom-[4.25rem] sm:bottom-5 mx-auto z-[75] w-[calc(100%-1rem)] max-w-[420px] max-h-[62dvh] rounded-3xl bg-slate-950/[0.92] border border-violet-400/35 shadow-2xl flex flex-col overflow-hidden min-w-0'
+    ? `pointer-events-auto fixed inset-x-0 bottom-[4.25rem] sm:bottom-5 mx-auto z-[75] w-[calc(100%-1rem)] max-w-[420px] max-h-[62dvh] rounded-3xl ${
+        isSetupStage ? 'bg-slate-950/70' : 'bg-slate-950/[0.38]'
+      } border border-amber-400/45 shadow-2xl flex flex-col overflow-hidden min-w-0`
     : inlineStage
-      ? 'pointer-events-auto fixed inset-x-0 bottom-[4.75rem] sm:bottom-auto sm:top-[84px] mx-auto z-[75] w-[calc(100%-1rem)] sm:w-[calc(100%-1.5rem)] max-w-[400px] max-h-[calc(100dvh-10.75rem)] sm:max-h-[calc(100dvh-6.25rem)] rounded-3xl bg-slate-950/[0.92] border border-violet-400/35 shadow-2xl flex flex-col overflow-hidden min-w-0'
-      : 'relative w-full max-w-md max-h-[88dvh] rounded-t-3xl sm:rounded-3xl bg-slate-950/95 border border-violet-400/35 shadow-2xl flex flex-col overflow-hidden min-w-0';
+      ? `pointer-events-auto fixed inset-x-0 bottom-[4.75rem] sm:bottom-auto sm:top-[84px] mx-auto z-[75] w-[calc(100%-1rem)] sm:w-[calc(100%-1.5rem)] max-w-[400px] max-h-[calc(100dvh-10.75rem)] sm:max-h-[calc(100dvh-6.25rem)] rounded-3xl ${
+          isSetupStage ? 'bg-slate-950/[0.76]' : 'bg-slate-950/[0.48]'
+        } border border-amber-400/40 shadow-2xl flex flex-col overflow-hidden min-w-0`
+      : 'relative w-full max-w-md max-h-[88dvh] rounded-t-3xl sm:rounded-3xl bg-slate-950/75 border border-amber-400/40 shadow-2xl flex flex-col overflow-hidden min-w-0';
 
-  const circleRadius = 15;
-  const circleCircumference = 2 * Math.PI * circleRadius;
-  const circleOffset = circleCircumference * (1 - timeProgressPct / 100);
+  const rowTranslucentClass = isBroadcastSurface ? 'bg-slate-950/50' : 'bg-slate-950/[0.52]';
 
   const stageNode = (
     <div
@@ -1910,16 +2022,20 @@ export default function TriviaGame({
       ) : null}
 
       {/* Studio Header */}
-      <div className="shrink-0 px-3 py-2 flex items-center justify-between gap-2 border-b border-white/10 bg-slate-950/95 min-w-0">
+      <div
+        className={`shrink-0 px-3 py-2 flex items-center justify-between gap-2 border-b border-amber-300/20 ${
+          isBroadcastSurface ? 'bg-slate-950/[0.48]' : 'bg-slate-950/55'
+        } min-w-0`}
+      >
         <div className="flex items-center gap-2 min-w-0">
           <TriviaGameIcon className="w-8 h-8" live={Boolean(currentSession)} />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="font-black text-white text-xs sm:text-sm leading-tight shrink-0">
+              <span className="font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] text-xs sm:text-sm leading-tight shrink-0">
                 {triviaBrandName}
               </span>
             </div>
-            <div className="text-[10px] font-semibold text-white/70 leading-tight truncate">
+            <div className="text-[10px] font-semibold text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] leading-tight truncate">
               {currentSession?.status === 'active'
                 ? t('s2.triviaGame.questionOfTotal', {
                     current: currentQIndex,
@@ -2019,7 +2135,7 @@ export default function TriviaGame({
             </div>
 
             {winnerTeam ? (
-              <div className="w-full rounded-2xl bg-slate-900/90 border border-amber-400/35 p-3 space-y-2 min-w-0">
+              <div className={`w-full rounded-2xl ${rowTranslucentClass} border border-amber-400/40 p-3 space-y-2 min-w-0`}>
                 <div
                   className="font-black text-xl tracking-wide truncate"
                   style={{ color: winnerTeam.color || '#f59e0b' }}
@@ -2146,7 +2262,7 @@ export default function TriviaGame({
                 {sortedPlayers.slice(3, 8).map((p, idx) => (
                   <div
                     key={p.id || p.user_id}
-                    className="flex items-center gap-2 rounded-xl bg-slate-900/80 border border-white/10 px-2.5 py-1.5 text-xs min-w-0"
+                    className={`flex items-center gap-2 rounded-xl ${rowTranslucentClass} border border-white/15 px-2.5 py-1.5 text-xs min-w-0`}
                   >
                     <span className="text-white/55 font-black w-5 text-center shrink-0">
                       #{idx + 4}
@@ -2195,11 +2311,8 @@ export default function TriviaGame({
         ) : currentSession?.status === 'active' && currentQuestion ? (
           /* ─── Active Question Studio Arena ──────────────────────────────── */
           <div data-testid="trivia-active-stage" className="flex flex-col gap-2.5 min-w-0">
-            {/* High-Contrast Pearl-Ivory Question Card */}
-            <div
-              data-testid="trivia-question-card"
-              className="bg-slate-50 text-slate-900 border-2 border-amber-400/80 shadow-xl rounded-2xl p-3.5 space-y-2.5 min-w-0"
-            >
+            {/* Interlocking Gold Pointed-Hex Luminous Pearl-Ivory Question Frame */}
+            <TriviaQuestionFrame isRtl={isRtl}>
               <div className="flex items-center justify-between gap-2 min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                   <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600 text-white px-2.5 py-0.5 text-[11px] font-black shrink-0">
@@ -2217,62 +2330,30 @@ export default function TriviaGame({
                     <span>{currentSession.points_per_question || 100}</span>
                   </span>
                 </div>
-
-                {/* Circular SVG Countdown Timer */}
-                <div className="relative flex items-center justify-center w-9 h-9 shrink-0">
-                  <svg viewBox="0 0 36 36" className="w-9 h-9 -rotate-90" aria-hidden="true">
-                    <circle
-                      cx="18"
-                      cy="18"
-                      r={circleRadius}
-                      fill="none"
-                      stroke="#e2e8f0"
-                      strokeWidth="3.2"
-                    />
-                    <circle
-                      cx="18"
-                      cy="18"
-                      r={circleRadius}
-                      fill="none"
-                      stroke={timeLeft <= 5 ? '#e11d48' : '#4f46e5'}
-                      strokeWidth="3.2"
-                      strokeLinecap="round"
-                      strokeDasharray={circleCircumference}
-                      strokeDashoffset={circleOffset}
-                    />
-                  </svg>
-                  <span
-                    className={`absolute text-[11px] font-black ${
-                      timeLeft <= 5 ? 'text-rose-600' : 'text-slate-900'
-                    }`}
-                    dir="ltr"
-                  >
-                    {timeLeft}
-                  </span>
-                </div>
               </div>
 
-              {/* Linear Timer Bar */}
+              {/* Thin Timer Progress Bar */}
               <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all duration-200 ${
-                    timeLeft <= 5 ? 'bg-rose-500' : 'bg-indigo-600'
-                  }`}
-                  style={{ width: `${timeProgressPct}%` }}
+                  className="h-full rounded-full transition-all duration-200"
+                  style={{
+                    width: `${timeProgressPct}%`,
+                    backgroundColor: timeLeft <= 5 ? '#e11d48' : '#4f46e5',
+                  }}
                 />
               </div>
 
-              {/* Crisp Dark Question Copy */}
+              {/* Crisp Dark Ink Question Copy */}
               <div className="text-[#0f172a] font-black text-base sm:text-lg leading-snug break-words">
                 {currentQuestion.question_text}
               </div>
-            </div>
+            </TriviaQuestionFrame>
 
             {/* Late-Joiner Spectator Banner */}
             {isSpectator ? (
               <div
                 data-testid="trivia-spectator-banner"
-                className="rounded-xl bg-amber-500/15 border border-amber-400/40 px-3 py-2 text-xs font-bold text-amber-100 flex items-center gap-2 min-w-0"
+                className="rounded-xl bg-amber-500/20 border border-amber-400/45 px-3 py-2 text-xs font-bold text-amber-100 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] flex items-center gap-2 min-w-0"
               >
                 <Eye className="w-4 h-4 text-amber-300 shrink-0" />
                 <span className="min-w-0 break-words">
@@ -2284,39 +2365,39 @@ export default function TriviaGame({
               </div>
             ) : null}
 
-            {/* 4 Dark-Slate Option Cards */}
-            <div className="grid grid-cols-2 gap-2 min-w-0">
-              {OPTION_KEYS.map((opt) => {
+            {/* 4 Interlocking Gold Option Wings + Glowing Central Timer Orb */}
+            <div className="relative grid grid-cols-2 gap-2.5 min-w-0">
+              {OPTION_KEYS.map((opt, idx) => {
                 const optText = currentQuestion[`option_${opt.toLowerCase()}`];
                 const isSelected = selectedAnswer === opt;
                 const isCorrectChoice = isRevealed && effectiveRevealedAnswer === opt;
                 const isWrongSelected = isRevealed && isSelected && !isCorrectChoice;
+                const optionState = isRevealed
+                  ? isCorrectChoice
+                    ? 'correct'
+                    : isWrongSelected
+                      ? 'wrong'
+                      : 'dimmed'
+                  : isSelected
+                    ? 'selected'
+                    : 'idle';
+                const cornerPosition = isRtl
+                  ? ['tr', 'tl', 'br', 'bl'][idx]
+                  : ['tl', 'tr', 'bl', 'br'][idx];
                 const distCount = distributionTotals ? Number(distributionTotals.dist[opt] || 0) : 0;
                 const distPct =
                   distributionTotals && distributionTotals.sum > 0
                     ? Math.round((distCount / distributionTotals.sum) * 100)
                     : 0;
 
-                let cardStyle =
-                  '!bg-slate-900/95 hover:!bg-slate-800/95 !border-white/15 !text-white';
-                if (isRevealed) {
-                  if (isCorrectChoice) {
-                    cardStyle = '!bg-emerald-950/90 !border-emerald-400 !text-white shadow-md';
-                  } else if (isWrongSelected) {
-                    cardStyle = '!bg-rose-950/90 !border-rose-400 !text-white';
-                  } else {
-                    cardStyle = '!bg-slate-900/70 !border-white/10 !text-white/55';
-                  }
-                } else if (isSelected) {
-                  cardStyle = '!bg-indigo-950/95 !border-amber-400 !text-white';
-                }
-
                 return (
-                  <button
+                  <TriviaOptionFrame
                     key={opt}
-                    type="button"
-                    data-testid={`trivia-option-${opt}`}
-                    onClick={() => void submitAnswer(opt)}
+                    optionKey={opt}
+                    letterLabel={optionLetters[opt]}
+                    text={optText}
+                    state={optionState}
+                    selected={isSelected}
                     disabled={
                       Boolean(selectedAnswer) ||
                       isSpectator ||
@@ -2324,56 +2405,22 @@ export default function TriviaGame({
                       isRevealed ||
                       submittingAnswer
                     }
-                    className={`${cardStyle} !min-h-0 !rounded-2xl !border !p-2.5 flex flex-col justify-between gap-2 transition-colors active:scale-[0.98] disabled:cursor-default relative overflow-hidden min-w-0 ${
-                      isRtl ? 'text-right' : 'text-left'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-1.5 w-full min-w-0">
-                      <span
-                        className={`inline-flex items-center justify-center w-6 h-6 rounded-lg border text-xs font-black shrink-0 ${
-                          isCorrectChoice
-                            ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60'
-                            : isWrongSelected
-                              ? 'bg-rose-500/25 text-rose-200 border-rose-400/60'
-                              : OPTION_BADGE_STYLES[opt]
-                        }`}
-                      >
-                        {optionLetters[opt]}
-                      </span>
-                      {isCorrectChoice ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                      ) : isWrongSelected ? (
-                        <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
-                      ) : null}
-                    </div>
-
-                    <div className="text-xs sm:text-sm font-bold leading-snug break-words w-full min-w-0">
-                      {optText}
-                    </div>
-
-                    {isRevealed && distributionTotals ? (
-                      <div className="w-full space-y-1 pt-0.5">
-                        <div className="flex items-center justify-between text-[10px] font-bold text-white/75" dir="ltr">
-                          <span>{distCount}</span>
-                          <span>{distPct}%</span>
-                        </div>
-                        <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${
-                              isCorrectChoice
-                                ? 'bg-emerald-400'
-                                : isWrongSelected
-                                  ? 'bg-rose-400'
-                                  : 'bg-violet-400/70'
-                            }`}
-                            style={{ width: `${distPct}%` }}
-                          />
-                        </div>
-                      </div>
-                    ) : null}
-                  </button>
+                    isRtl={isRtl}
+                    cornerPosition={cornerPosition}
+                    distribution={
+                      isRevealed && distributionTotals
+                        ? { count: distCount, pct: distPct }
+                        : null
+                    }
+                    onClick={() => void submitAnswer(opt)}
+                  />
                 );
               })}
+
+              <TriviaCenterTimerOrb
+                seconds={timeLeft}
+                totalSeconds={Math.max(1, Number(currentSession?.time_per_question || 15))}
+              />
             </div>
 
             {/* Answer Feedback (Base + Speed Bonus + Streak) */}
@@ -2439,7 +2486,7 @@ export default function TriviaGame({
             {canModerate ? (
               <div
                 data-testid="trivia-host-controls"
-                className="rounded-xl bg-slate-900/90 border border-violet-400/30 p-2.5 flex flex-wrap items-center justify-between gap-2 min-w-0"
+                className={`rounded-xl ${rowTranslucentClass} border border-amber-400/30 p-2.5 flex flex-wrap items-center justify-between gap-2 min-w-0`}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="text-[11px] font-bold text-violet-200 truncate">
@@ -2490,7 +2537,7 @@ export default function TriviaGame({
 
             {/* Live My Score + Leaderboard */}
             <div className="space-y-1.5 min-w-0">
-              <div className="flex items-center justify-between text-[11px] font-bold text-white/65 px-1">
+              <div className="flex items-center justify-between text-[11px] font-bold text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] px-1">
                 <span className="flex items-center gap-1">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                   <span>{t('s2.triviaGame.liveScores', { defaultValue: 'Live Scores' })}</span>
@@ -2543,9 +2590,9 @@ export default function TriviaGame({
                   return (
                     <div
                       key={p.id || p.user_id}
-                      className="flex items-center gap-2 bg-slate-900/80 border border-white/10 rounded-xl px-2.5 py-1.5 text-xs min-w-0"
+                      className={`flex items-center gap-2 ${rowTranslucentClass} border border-white/15 rounded-xl px-2.5 py-1.5 text-xs min-w-0`}
                     >
-                      <span className="w-5 text-center font-black text-white/75 shrink-0">
+                      <span className="w-5 text-center font-black text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] shrink-0">
                         {['🥇', '🥈', '🥉'][i] || `${i + 1}`}
                       </span>
                       <img
@@ -2556,7 +2603,7 @@ export default function TriviaGame({
                           e.currentTarget.src = FALLBACK_AVATAR;
                         }}
                       />
-                      <span className="text-white font-bold truncate flex-1 min-w-0">
+                      <span className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] font-bold truncate flex-1 min-w-0">
                         {p.name}
                       </span>
                       {p.answered_current ? (
@@ -2586,8 +2633,8 @@ export default function TriviaGame({
           <div data-testid="trivia-waiting-stage" className="flex flex-col gap-2.5 min-w-0">
             {/* Compact Stats Grid */}
             <div className="grid grid-cols-4 gap-1.5 text-center min-w-0">
-              <div className="bg-slate-900/85 border border-white/10 rounded-xl p-2 min-w-0">
-                <div className="text-white/55 text-[9px] font-bold uppercase truncate">
+              <div className={`${rowTranslucentClass} border border-white/15 rounded-xl p-2 min-w-0`}>
+                <div className="text-white/75 text-[9px] font-bold uppercase truncate">
                   {t('s2.triviaGame.entryLabel', { defaultValue: 'Entry' })}
                 </div>
                 <div className="text-amber-300 font-black text-xs truncate" dir="ltr">
@@ -2596,25 +2643,25 @@ export default function TriviaGame({
                     : t('s2.triviaGame.free', { defaultValue: 'Free' })}
                 </div>
               </div>
-              <div className="bg-slate-900/85 border border-white/10 rounded-xl p-2 min-w-0">
-                <div className="text-white/55 text-[9px] font-bold uppercase truncate">
+              <div className={`${rowTranslucentClass} border border-white/15 rounded-xl p-2 min-w-0`}>
+                <div className="text-white/75 text-[9px] font-bold uppercase truncate">
                   {t('s2.triviaGame.questionsLabel', { defaultValue: 'Questions' })}
                 </div>
-                <div className="text-white font-black text-xs">{currentSession.total_questions}</div>
+                <div className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] font-black text-xs">{currentSession.total_questions}</div>
               </div>
-              <div className="bg-slate-900/85 border border-white/10 rounded-xl p-2 min-w-0">
-                <div className="text-white/55 text-[9px] font-bold uppercase truncate">
+              <div className={`${rowTranslucentClass} border border-white/15 rounded-xl p-2 min-w-0`}>
+                <div className="text-white/75 text-[9px] font-bold uppercase truncate">
                   {t('s2.triviaGame.timePerQuestionShort', { defaultValue: 'Time/Q' })}
                 </div>
-                <div className="text-white font-black text-xs" dir="ltr">
+                <div className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] font-black text-xs" dir="ltr">
                   {currentSession.time_per_question}s
                 </div>
               </div>
-              <div className="bg-slate-900/85 border border-white/10 rounded-xl p-2 min-w-0">
-                <div className="text-white/55 text-[9px] font-bold uppercase truncate">
+              <div className={`${rowTranslucentClass} border border-white/15 rounded-xl p-2 min-w-0`}>
+                <div className="text-white/75 text-[9px] font-bold uppercase truncate">
                   {t('s2.triviaGame.modeLabel', { defaultValue: 'Mode' })}
                 </div>
-                <div className="text-white font-black text-xs">
+                <div className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] font-black text-xs">
                   {currentSession.mode === 'team' ? '👥' : '🎯'}
                 </div>
               </div>
@@ -2737,7 +2784,7 @@ export default function TriviaGame({
                   {players.map((p) => (
                     <div
                       key={p.id || p.user_id}
-                      className="flex items-center gap-2 bg-slate-900/80 border border-white/10 rounded-xl p-2 min-w-0"
+                      className={`flex items-center gap-2 ${rowTranslucentClass} border border-white/15 rounded-xl p-2 min-w-0`}
                     >
                       <img
                         src={p.avatar_url || FALLBACK_AVATAR}
@@ -2747,7 +2794,7 @@ export default function TriviaGame({
                           e.currentTarget.src = FALLBACK_AVATAR;
                         }}
                       />
-                      <span className="text-white text-xs font-bold truncate flex-1 min-w-0">
+                      <span className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] text-xs font-bold truncate flex-1 min-w-0">
                         {p.name}
                       </span>
                       {String(p.user_id) === String(user?.id) ? (
@@ -2759,7 +2806,7 @@ export default function TriviaGame({
                   ))}
                 </div>
                 {players.length === 0 ? (
-                  <div className="rounded-xl bg-slate-900/70 border border-white/10 px-3 py-2 text-center text-[11px] text-white/65">
+                  <div className={`rounded-xl ${rowTranslucentClass} border border-white/15 px-3 py-2 text-center text-[11px] text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]`}>
                     {t('phase10.trivia.minPlayersHint', {
                       defaultValue: 'Waiting for at least 1 player to join before starting.',
                     })}
@@ -2999,31 +3046,134 @@ export default function TriviaGame({
 
             {/* Entry Cost Selector */}
             <div className="min-w-0">
-              <div className="text-white/75 text-[11px] font-bold mb-1 flex items-center gap-1">
+              <div className="text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] text-[11px] font-bold mb-1 flex items-center gap-1">
                 <span>🪙</span>
                 <span>{t('s2.triviaGame.entryCostLabel', { defaultValue: 'Entry Cost' })}</span>
               </div>
               <div className="grid grid-cols-3 gap-1.5 min-w-0">
-                {(staffPractice ? [0] : ENTRY_COST_OPTIONS).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    data-testid={`trivia-entry-cost-${c}`}
-                    onClick={() => setEntryCost(c)}
-                    className={`!min-h-0 !py-1.5 !px-2 !rounded-xl font-bold text-xs border transition ${
-                      entryCost === c
-                        ? '!bg-amber-500 !text-slate-950 !border-amber-300 font-black'
-                        : '!bg-slate-900/85 !border-white/15 !text-white/80 hover:!bg-slate-800'
-                    }`}
-                  >
-                    {c === 0
-                      ? t('s2.triviaGame.free', { defaultValue: 'Free' })
-                      : c >= 1000
-                        ? t('s2.triviaGame.compactK', { value: c / 1000, defaultValue: `${c / 1000}k` })
-                        : c}
-                  </button>
-                ))}
+                {(staffPractice ? [0] : ENTRY_COST_OPTIONS).map((c) => {
+                  const isPresetActive = customCostActive
+                    ? customCostState.isValid && customCostState.value === c
+                    : entryCost === c;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      data-testid={`trivia-entry-cost-${c}`}
+                      onClick={() => {
+                        setEntryCost(c);
+                        setCustomCostInput(c >= CUSTOM_STAKE_MIN ? String(c) : '');
+                        setErrorMsg('');
+                      }}
+                      className={`!min-h-0 !py-1.5 !px-2 !rounded-xl font-bold text-xs border transition ${
+                        isPresetActive
+                          ? '!bg-amber-500 !text-slate-950 !border-amber-300 font-black'
+                          : '!bg-slate-900/85 !border-white/15 !text-white/80 hover:!bg-slate-800'
+                      }`}
+                    >
+                      {c === 0
+                        ? t('s2.triviaGame.free', { defaultValue: 'Free' })
+                        : c >= 1000
+                          ? t('s2.triviaGame.compactK', { value: c / 1000, defaultValue: `${c / 1000}k` })
+                          : c}
+                    </button>
+                  );
+                })}
               </div>
+
+              {!staffPractice ? (
+                <div
+                  data-testid="trivia-custom-entry-cost"
+                  className="mt-2 rounded-xl bg-slate-900/75 border border-white/15 p-2 space-y-1.5 min-w-0"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 min-w-0">
+                    <span className="text-[11px] font-bold text-amber-200">
+                      {t('phase10.trivia.customStakeLabel', {
+                        defaultValue: 'Custom Stake (×1,000)',
+                      })}
+                    </span>
+                    <span className="text-[10px] font-semibold text-white/65">
+                      {t('phase10.trivia.customStakeStepHint', {
+                        defaultValue: 'Multiples of 1,000 coins (1,000 – 1,000,000)',
+                      })}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 min-w-0" dir="ltr">
+                    <button
+                      type="button"
+                      data-testid="trivia-custom-cost-dec"
+                      onClick={() => stepCustomCost(-CUSTOM_STAKE_STEP)}
+                      disabled={
+                        customCostActive
+                          ? customCostState.isValid && customCostState.value <= CUSTOM_STAKE_MIN
+                          : entryCost <= CUSTOM_STAKE_MIN
+                      }
+                      className="!min-h-0 !px-2.5 !py-1.5 !rounded-lg !bg-slate-800 hover:!bg-slate-700 !border !border-white/15 !text-amber-200 text-xs font-black disabled:opacity-40 shrink-0"
+                    >
+                      -1,000
+                    </button>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      data-testid="trivia-custom-cost-input"
+                      value={customCostInput}
+                      onChange={(e) => {
+                        setCustomCostInput(e.target.value);
+                        setErrorMsg('');
+                      }}
+                      aria-label={t('phase10.trivia.customStakeLabel', {
+                        defaultValue: 'Custom Stake (×1,000)',
+                      })}
+                      placeholder={t('phase10.trivia.customStakePlaceholder', {
+                        defaultValue: 'e.g. 2000, 10000...',
+                      })}
+                      className={`flex-1 min-w-0 !bg-slate-950/90 !border rounded-lg !px-2.5 !py-1.5 !text-white text-xs font-black text-center outline-none placeholder:text-white/35 ${
+                        hasInvalidCustomCost
+                          ? '!border-rose-400/80'
+                          : '!border-white/15 focus:!border-amber-400/65'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      data-testid="trivia-custom-cost-inc"
+                      onClick={() => stepCustomCost(CUSTOM_STAKE_STEP)}
+                      disabled={
+                        customCostState.isValid && customCostState.value >= CUSTOM_STAKE_MAX
+                      }
+                      className="!min-h-0 !px-2.5 !py-1.5 !rounded-lg !bg-amber-500/20 hover:!bg-amber-500/35 !border !border-amber-400/45 !text-amber-200 text-xs font-black disabled:opacity-40 shrink-0"
+                    >
+                      +1,000
+                    </button>
+                  </div>
+
+                  {hasInvalidCustomCost ? (
+                    <div
+                      role="alert"
+                      data-testid="trivia-custom-cost-error"
+                      className="rounded-lg bg-rose-950/85 border border-rose-400/55 px-2.5 py-1.5 text-[11px] font-semibold text-rose-100 flex flex-wrap items-center justify-between gap-2 min-w-0"
+                    >
+                      <span className="min-w-0 break-words flex-1">
+                        {t('phase10.trivia.customStakeMultipleError', {
+                          defaultValue:
+                            'Enter a whole multiple of 1,000 coins (e.g. 1,000, 2,000, 10,000) — no fractional or uneven numbers.',
+                        })}
+                      </span>
+                      <button
+                        type="button"
+                        data-testid="trivia-custom-cost-snap"
+                        onClick={() => applyCustomCostValue(customCostState.snapTarget)}
+                        className="!min-h-0 !px-2.5 !py-1 !rounded-md !bg-amber-500 hover:!bg-amber-400 !text-slate-950 !border-0 font-black text-[11px] shrink-0"
+                      >
+                        {t('phase10.trivia.snapToValidStake', {
+                          amount: customCostState.snapTarget.toLocaleString(),
+                          defaultValue: `Snap to ${customCostState.snapTarget.toLocaleString()}`,
+                        })}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
 
             {/* Warning if AI questions exist and user switched back to Free */}
@@ -3054,24 +3204,24 @@ export default function TriviaGame({
             ) : null}
 
             {/* Seconds & Points per Question */}
-            <div className="grid grid-cols-2 gap-2 min-w-0">
+            <div className="grid grid-cols-1 gap-2 min-w-0">
               <div className="min-w-0">
-                <div className="text-white/75 text-[11px] font-bold mb-1 flex items-center gap-1 truncate">
+                <div className="text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] text-[11px] font-bold mb-1 flex items-center gap-1 min-w-0">
                   <Timer className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                   <span className="truncate">
                     {t('s2.triviaGame.secondsPerQuestion', { defaultValue: 'Seconds / Q' })}
                   </span>
                 </div>
-                <div className="grid grid-cols-4 gap-1">
+                <div className="grid grid-cols-4 gap-1.5 min-w-0">
                   {TIME_OPTIONS.map((sec) => (
                     <button
                       key={sec}
                       type="button"
                       onClick={() => setTimePerQ(sec)}
-                      className={`!min-h-0 !py-1.5 !px-1 !rounded-lg font-bold text-[11px] border ${
+                      className={`min-w-0 !min-h-0 !py-1.5 !px-1 !rounded-lg font-bold text-[11px] border truncate ${
                         timePerQ === sec
                           ? '!bg-sky-500 !text-slate-950 !border-sky-300 font-black'
-                          : '!bg-slate-900/85 !border-white/15 !text-white/75'
+                          : '!bg-slate-900/85 !border-white/15 !text-white/80'
                       }`}
                     >
                       {t('s2.triviaGame.secondsShort', { seconds: sec, defaultValue: `${sec}s` })}
@@ -3081,22 +3231,22 @@ export default function TriviaGame({
               </div>
 
               <div className="min-w-0">
-                <div className="text-white/75 text-[11px] font-bold mb-1 flex items-center gap-1 truncate">
+                <div className="text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] text-[11px] font-bold mb-1 flex items-center gap-1 min-w-0">
                   <Zap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span className="truncate">
                     {t('s2.triviaGame.pointsPerQuestion', { defaultValue: 'Points / Q' })}
                   </span>
                 </div>
-                <div className="grid grid-cols-5 gap-1">
+                <div className="grid grid-cols-5 gap-1.5 min-w-0">
                   {POINTS_OPTIONS.map((pts) => (
                     <button
                       key={pts}
                       type="button"
                       onClick={() => setPointsPerQ(pts)}
-                      className={`!min-h-0 !py-1.5 !px-0.5 !rounded-lg font-bold text-[10px] border ${
+                      className={`min-w-0 !min-h-0 !py-1.5 !px-1 !rounded-lg font-bold text-[11px] border truncate ${
                         pointsPerQ === pts
                           ? '!bg-emerald-500 !text-slate-950 !border-emerald-300 font-black'
-                          : '!bg-slate-900/85 !border-white/15 !text-white/75'
+                          : '!bg-slate-900/85 !border-white/15 !text-white/80'
                       }`}
                     >
                       {pts}
@@ -3136,7 +3286,7 @@ export default function TriviaGame({
                 ) : null}
               </div>
 
-              {isAiLocked ? (
+              {isAiLocked && !hasInvalidCustomCost ? (
                 <div
                   data-testid="trivia-ai-paid-only-notice"
                   className="rounded-xl bg-slate-900/90 border border-amber-400/35 px-2.5 py-2 text-[11px] font-semibold text-amber-200 leading-snug"
@@ -3159,6 +3309,15 @@ export default function TriviaGame({
                 })}
                 className="w-full min-w-0 !bg-slate-900/90 !border !border-white/15 !rounded-xl !px-3 !py-2 !text-white text-xs outline-none placeholder:text-white/35 disabled:opacity-50"
               />
+
+              <div
+                data-testid="trivia-ai-prompt-lang-hint"
+                className="text-[10px] font-semibold text-violet-200/85 leading-snug px-0.5"
+              >
+                {t('phase10.trivia.aiPromptLangHint', {
+                  defaultValue: 'Questions are generated in the language of your topic prompt.',
+                })}
+              </div>
 
               {/* Difficulty Chips */}
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -3230,7 +3389,7 @@ export default function TriviaGame({
                   aria-label={t('s2.triviaGame.aiQuestionsCountLabel', { defaultValue: 'Questions:' })}
                   className="!w-16 !bg-slate-900/90 !border !border-white/15 !rounded-lg !px-2 !py-1 !text-white text-xs text-center font-black outline-none disabled:opacity-45"
                 />
-                <span className="text-[10px] text-white/50 font-semibold">
+                <span dir="ltr" className="text-[10px] text-white/60 font-semibold">
                   {t('phase10.trivia.aiCountRangeHint', { defaultValue: '1–50' })}
                 </span>
               </div>
@@ -3240,7 +3399,7 @@ export default function TriviaGame({
                 <button
                   type="button"
                   data-testid="trivia-ai-generate-btn"
-                  disabled={isAiLocked || generatingAI || !aiTopic.trim()}
+                  disabled={isAiLocked || hasInvalidCustomCost || generatingAI || !aiTopic.trim()}
                   onClick={() => void generateWithAI('replace')}
                   className="!min-h-0 !py-2 !px-2.5 !rounded-xl !bg-violet-500 hover:!bg-violet-400 !text-white !border-0 font-black text-xs disabled:opacity-45 flex items-center justify-center gap-1.5"
                 >
@@ -3256,7 +3415,7 @@ export default function TriviaGame({
                 <button
                   type="button"
                   data-testid="trivia-ai-append-btn"
-                  disabled={isAiLocked || generatingAI || !aiTopic.trim()}
+                  disabled={isAiLocked || hasInvalidCustomCost || generatingAI || !aiTopic.trim()}
                   onClick={() => void generateWithAI('append')}
                   className="!min-h-0 !py-2 !px-2.5 !rounded-xl !bg-slate-800 hover:!bg-slate-700 !text-violet-100 !border !border-violet-400/35 font-black text-xs disabled:opacity-45 flex items-center justify-center gap-1.5"
                 >
@@ -3484,7 +3643,7 @@ export default function TriviaGame({
               type="button"
               data-testid="trivia-create-btn"
               onClick={() => void createSession()}
-              disabled={creating || (usedAi && effectiveEntryCost <= 0)}
+              disabled={creating || hasInvalidCustomCost || (usedAi && effectiveEntryCost <= 0)}
               className="w-full !min-h-0 !py-2.5 !px-3 !rounded-2xl !bg-amber-500 hover:!bg-amber-400 !text-slate-950 !border-0 font-black text-sm disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {creating ? (
@@ -3504,12 +3663,12 @@ export default function TriviaGame({
           </div>
         ) : (
           /* ─── Idle State for Non-Host Audience ──────────────────────────── */
-          <div className="text-center text-white/75 py-8 px-4 rounded-2xl bg-slate-900/70 border border-white/10 flex flex-col items-center gap-2">
+          <div className={`text-center text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] py-8 px-4 rounded-2xl ${rowTranslucentClass} border border-white/15 flex flex-col items-center gap-2`}>
             <TriviaGameIcon className="w-12 h-12" />
             <div className="text-sm font-black text-white">
               {t('s2.triviaGame.noActiveGame', { defaultValue: 'No Active Game' })}
             </div>
-            <div className="text-xs text-white/65">
+            <div className="text-xs text-white/80">
               {t('s2.triviaGame.waitForHost', {
                 brand: triviaBrandName,
                 defaultValue: `Wait for the host to start a new ${triviaBrandName} session`,

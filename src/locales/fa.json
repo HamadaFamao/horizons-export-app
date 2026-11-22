@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "تأیید لغو؟",
       "waitingCount": "{{count}} در انتظار",
       "watchLiveBtn": "تماشا",
-      "winnerShareLabel": "برنده (۹۰٪)"
+      "winnerShareLabel": "برنده (۹۰٪)",
+      "aiPromptLangHint": "پرسش‌ها دقیقاً به همان زبان متن موضوع شما تولید می‌شوند.",
+      "customStakeLabel": "ورودیه دلخواه · ضرایب ۱٬۰۰۰",
+      "customStakeMultipleError": "لطفاً مضرب صحیحی از ۱٬۰۰۰ سکه وارد کنید (مانند ۱٬۰۰۰، ۲٬۰۰۰، ۱۰٬۰۰۰) — بدون اعشار یا عدد ناقص.",
+      "customStakePlaceholder": "مثلاً 2000 یا 10000...",
+      "customStakeStepHint": "فقط ضرایب صحیح ۱٬۰۰۰ سکه: ۱٬۰۰۰ تا ۱٬۰۰۰٬۰۰۰",
+      "snapToValidStake": "تنظیم روی {{amount}}"
     }
   }
 }

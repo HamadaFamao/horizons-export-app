@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "Annuleren bevestigen?",
       "waitingCount": "{{count}} wachtend",
       "watchLiveBtn": "Kijken",
-      "winnerShareLabel": "Winnaar (90%)"
+      "winnerShareLabel": "Winnaar (90%)",
+      "aiPromptLangHint": "Vragen worden gegenereerd in de taal van je onderwerp.",
+      "customStakeLabel": "Aangepaste inleg (×1.000)",
+      "customStakeMultipleError": "Voer een geheel veelvoud van 1.000 munten in (bijv. 1.000, 2.000, 10.000) — geen decimalen of oneffen bedragen.",
+      "customStakePlaceholder": "bijv. 2000, 10000...",
+      "customStakeStepHint": "Veelvouden van 1.000 munten (1.000 – 1.000.000)",
+      "snapToValidStake": "Zet op {{amount}}"
     }
   }
 }

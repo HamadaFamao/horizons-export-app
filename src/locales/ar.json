@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "تأكيد الإلغاء؟",
       "waitingCount": "{{count}} بانتظار البدء",
       "watchLiveBtn": "مشاهدة",
-      "winnerShareLabel": "الفائز (٩٠٪)"
+      "winnerShareLabel": "الفائز (٩٠٪)",
+      "aiPromptLangHint": "تُنشأ الأسئلة بنفس لغة نص الموضوع الذي تكتبه.",
+      "customStakeLabel": "قيمة اشتراك مخصصة · مضاعفات ١٬٠٠٠",
+      "customStakeMultipleError": "أدخل مضاعفاً صحيحاً للرقم ١٬٠٠٠ (مثل ١٬٠٠٠ أو ٢٬٠٠٠ أو ١٠٬٠٠٠) بدون كسور أو أرقام غير مكتملة.",
+      "customStakePlaceholder": "مثال: 2000 أو 10000...",
+      "customStakeStepHint": "مضاعفات ١٬٠٠٠ عملة فقط: ١٬٠٠٠ – ١٬٠٠٠٬٠٠٠",
+      "snapToValidStake": "ضبط إلى {{amount}}"
     }
   }
 }

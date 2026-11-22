@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "रद्द की पुष्टि करें?",
       "waitingCount": "{{count}} प्रतीक्षा में",
       "watchLiveBtn": "देखें",
-      "winnerShareLabel": "विजेता (90%)"
+      "winnerShareLabel": "विजेता (90%)",
+      "aiPromptLangHint": "प्रश्न आपके विषय प्रॉम्प्ट की भाषा में ही बनाए जाते हैं।",
+      "customStakeLabel": "कस्टम शुल्क (×1,000)",
+      "customStakeMultipleError": "1,000 कॉइन का पूर्ण गुणज दर्ज करें (जैसे 1,000, 2,000, 10,000) — दशमलव या अधूरे अंक नहीं।",
+      "customStakePlaceholder": "जैसे 2000, 10000...",
+      "customStakeStepHint": "1,000 कॉइन के गुणज (1,000 – 1,000,000)",
+      "snapToValidStake": "{{amount}} पर सेट करें"
     }
   }
 }

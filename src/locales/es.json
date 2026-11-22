@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "¿Confirmar cancelación?",
       "waitingCount": "{{count}} esperando",
       "watchLiveBtn": "Ver",
-      "winnerShareLabel": "Ganador (90%)"
+      "winnerShareLabel": "Ganador (90%)",
+      "aiPromptLangHint": "Las preguntas se generan en el idioma en que escribas el tema.",
+      "customStakeLabel": "Entrada personalizada (×1.000)",
+      "customStakeMultipleError": "Introduce un múltiplo exacto de 1.000 monedas (p. ej., 1.000, 2.000, 10.000), sin decimales ni cifras sueltas.",
+      "customStakePlaceholder": "Ej.: 2000, 10000...",
+      "customStakeStepHint": "Múltiplos de 1.000 monedas (1.000 – 1.000.000)",
+      "snapToValidStake": "Ajustar a {{amount}}"
     }
   }
 }

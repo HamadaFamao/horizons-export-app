@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "취소할까요?",
       "waitingCount": "{{count}}명 대기 중",
       "watchLiveBtn": "시청",
-      "winnerShareLabel": "우승자 (90%)"
+      "winnerShareLabel": "우승자 (90%)",
+      "aiPromptLangHint": "입력한 주제 문구의 언어에 맞춰 문제가 생성됩니다.",
+      "customStakeLabel": "맞춤 참가비 (×1,000)",
+      "customStakeMultipleError": "1,000코인의 정수 배수(예: 1,000, 2,000, 10,000)를 입력하세요. 소수나 끝자리는 허용되지 않습니다.",
+      "customStakePlaceholder": "예: 2000, 10000...",
+      "customStakeStepHint": "1,000코인 단위 (1,000 – 1,000,000)",
+      "snapToValidStake": "{{amount}}(으)로 맞추기"
     }
   }
 }

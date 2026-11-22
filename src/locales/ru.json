@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "Подтвердить отмену?",
       "waitingCount": "Ожидают: {{count}}",
       "watchLiveBtn": "Смотреть",
-      "winnerShareLabel": "Победитель (90%)"
+      "winnerShareLabel": "Победитель (90%)",
+      "aiPromptLangHint": "Вопросы создаются на языке вашего текстового запроса.",
+      "customStakeLabel": "Своя ставка (×1 000)",
+      "customStakeMultipleError": "Введите число, кратное 1 000 монет (напр. 1 000, 2 000, 10 000) — без дробей и неровных сумм.",
+      "customStakePlaceholder": "Напр.: 2000, 10000...",
+      "customStakeStepHint": "Кратно 1 000 монет (1 000 – 1 000 000)",
+      "snapToValidStake": "Установить {{amount}}"
     }
   }
 }

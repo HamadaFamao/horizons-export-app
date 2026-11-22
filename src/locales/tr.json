@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "İptal Onayla?",
       "waitingCount": "{{count}} bekliyor",
       "watchLiveBtn": "İzle",
-      "winnerShareLabel": "Kazanan (%90)"
+      "winnerShareLabel": "Kazanan (%90)",
+      "aiPromptLangHint": "Sorular, yazdığınız konu metninin dilinde oluşturulur.",
+      "customStakeLabel": "Özel Giriş Ücreti (×1.000)",
+      "customStakeMultipleError": "1.000 jetonun tam katını girin (örn. 1.000, 2.000, 10.000) — küsuratlı veya ara sayılar geçersizdir.",
+      "customStakePlaceholder": "örn. 2000, 10000...",
+      "customStakeStepHint": "1.000 jetonun katları (1.000 – 1.000.000)",
+      "snapToValidStake": "{{amount}} olarak ayarla"
     }
   }
 }

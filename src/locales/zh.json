@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "确认取消？",
       "waitingCount": "{{count}} 人等待中",
       "watchLiveBtn": "观看",
-      "winnerShareLabel": "胜者 (90%)"
+      "winnerShareLabel": "胜者 (90%)",
+      "aiPromptLangHint": "题目将根据您输入的主题提示词语言生成。",
+      "customStakeLabel": "自定义入场费 (×1,000)",
+      "customStakeMultipleError": "请输入 1,000 金币的整数倍（如 1,000、2,000、10,000），不支持小数或零头。",
+      "customStakePlaceholder": "如：2000、10000...",
+      "customStakeStepHint": "仅限 1,000 金币的整数倍（1,000 – 1,000,000）",
+      "snapToValidStake": "调整为 {{amount}}"
     }
   }
 }

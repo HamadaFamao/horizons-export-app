@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "中止しますか？",
       "waitingCount": "{{count}}人待機中",
       "watchLiveBtn": "視聴",
-      "winnerShareLabel": "勝者 (90%)"
+      "winnerShareLabel": "勝者 (90%)",
+      "aiPromptLangHint": "入力したトピックの言語に合わせて問題が生成されます。",
+      "customStakeLabel": "カスタム参加費 (×1,000)",
+      "customStakeMultipleError": "1,000コインの整数倍（例：1,000、2,000、10,000）を入力してください。端数や小数は不可です。",
+      "customStakePlaceholder": "例: 2000, 10000...",
+      "customStakeStepHint": "1,000コイン単位（1,000〜1,000,000）",
+      "snapToValidStake": "{{amount}}に合わせる"
     }
   }
 }

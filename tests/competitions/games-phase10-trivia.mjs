@@ -529,6 +529,17 @@ before(async () => {
         `,
         loader: 'js',
       }));
+      b.onResolve({ filter: /^(https:\/\/deno\.land\/|npm:@supabase\/)/ }, (args) => ({
+        path: args.path,
+        namespace: 'phase10-trivia-deno-shim',
+      }));
+      b.onLoad({ filter: /.*/, namespace: 'phase10-trivia-deno-shim' }, () => ({
+        contents: `
+          export const serve = () => {};
+          export const createClient = () => ({});
+        `,
+        loader: 'js',
+      }));
     },
   };
 
@@ -543,6 +554,7 @@ before(async () => {
     export { default as TriviaGameIcon } from './src/components/games/TriviaGameIcon.jsx';
     export * as triviaSoundEngine from './src/components/games/triviaSoundEngine.js';
     export { default as TriviaGame } from './src/components/room/TriviaGame.jsx';
+    export { TriviaQuestionFrame, TriviaOptionFrame, TriviaCenterTimerOrb } from './src/components/games/TriviaStudioFrames.jsx';
     export { default as ArcadeTriviaDirectory } from './src/components/games/ArcadeTriviaDirectory.jsx';
     export { default as GamesArcadePage } from './src/pages/GamesArcadePage.jsx';
     export { default as GamesLobby } from './src/components/room/GamesLobby.jsx';
@@ -551,6 +563,7 @@ before(async () => {
     export { GiftAudioProvider } from './src/contexts/GiftAudioContext.jsx';
     export { loadHomeGamesShowcase } from './src/lib/homeApi.js';
     export { listLiveTriviaHosts } from './src/lib/gamesArcadeService.js';
+    export { detectPromptLanguage } from './supabase/functions/quick-worker/index.ts';
   `;
 
   await build({
@@ -595,6 +608,7 @@ describe('Phase 10.19 — Trivia Dash Studio, Broadcast, Paid AI & Live Director
   test('1. Static zero-regression & security audit across Trivia UI, Broadcast, Arcade, LiveRoomPage, SQL migration & Edge Function', () => {
     const strictTriviaFiles = [
       'src/components/games/TriviaGameIcon.jsx',
+      'src/components/games/TriviaStudioFrames.jsx',
       'src/components/games/triviaSoundEngine.js',
       'src/components/room/TriviaGame.jsx',
       'src/components/games/ArcadeTriviaDirectory.jsx',
@@ -675,9 +689,23 @@ describe('Phase 10.19 — Trivia Dash Studio, Broadcast, Paid AI & Live Director
     assert.match(migSql, /CREATE OR REPLACE FUNCTION public\.list_live_trivia_hosts/);
     assert.match(migSql, /SELECT\s+famo_competitions\.require_staff_policy\(\)/i);
 
-    // Check quick-worker edge function: paid-only AI gate, no VIP gate, batch max 15, exclude_questions
+    // Check Phase 10.20 migration & quick-worker entry-cost multiples + prompt language preservation
+    const mig20Sql = readRepoFile('supabase/migrations/20261122130000_phase10_20_trivia_entry_cost_multiples.sql');
+    assert.match(mig20Sql, /invalid_entry_cost_multiple/);
+    assert.match(mig20Sql, /p_entry_cost\s+IN\s*\(\s*0\s*,\s*100\s*,\s*200\s*,\s*500\s*\)/i);
+    assert.match(mig20Sql, /p_entry_cost\s*>=\s*1000\s+AND\s+\(p_entry_cost\s*%\s*1000\)\s*=\s*0/i);
+    assert.match(mig20Sql, /ai_requires_paid_session/);
+    assert.match(mig20Sql, /REVOKE\s+ALL\s+ON\s+FUNCTION\s+public\.create_trivia_session/i);
+    assert.match(mig20Sql, /GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+public\.create_trivia_session[\s\S]*TO\s+authenticated/i);
+    assert.match(mig20Sql, /SELECT\s+famo_competitions\.require_staff_policy\(\)/i);
+
+    // Check quick-worker edge function: paid-only AI gate, no VIP gate, batch max 15, exclude_questions, multiples, prompt-language preservation
     const workerSrc = readRepoFile('supabase/functions/quick-worker/index.ts');
     assert.match(workerSrc, /paid_contest_required/);
+    assert.match(workerSrc, /invalid_entry_cost_multiple/);
+    assert.match(workerSrc, /export\s+function\s+detectPromptLanguage/);
+    assert.match(workerSrc, /fallback_language/);
+    assert.doesNotMatch(workerSrc, /target_language/, 'quick-worker must NEVER override prompt language with target_language');
     assert.match(workerSrc, /MAX_QUESTION_COUNT\s*=\s*15/);
     assert.match(workerSrc, /exclude_questions/);
     assert.match(workerSrc, /is_blocked/);
@@ -1548,7 +1576,7 @@ describe('Phase 10.19 — Trivia Dash Studio, Broadcast, Paid AI & Live Director
     }
   });
 
-  test('6. Full 21-locale parity & placeholder verification (including all Phase 10.19 phase10.trivia.* keys)', () => {
+  test('6. Full 21-locale parity & placeholder verification (including Phase 10.19 & Phase 10.20 phase10.trivia.* keys)', () => {
     const enObj = JSON.parse(readRepoFile('src/locales/en.json'));
     const arObj = JSON.parse(readRepoFile('src/locales/ar.json'));
     const enLeaves = flattenLeaves(enObj);
@@ -1574,6 +1602,12 @@ describe('Phase 10.19 — Trivia Dash Studio, Broadcast, Paid AI & Live Director
       'phase10.trivia.surfaceBroadcast',
       'phase10.trivia.hostInRoomBtn',
       'phase10.trivia.hostInBroadcastBtn',
+      'phase10.trivia.customStakeLabel',
+      'phase10.trivia.customStakePlaceholder',
+      'phase10.trivia.customStakeStepHint',
+      'phase10.trivia.customStakeMultipleError',
+      'phase10.trivia.snapToValidStake',
+      'phase10.trivia.aiPromptLangHint',
     ];
     for (const reqKey of requiredTriviaKeys) {
       assert.ok(enLeaves.has(reqKey), `en.json missing ${reqKey}`);
@@ -1597,6 +1631,334 @@ describe('Phase 10.19 — Trivia Dash Studio, Broadcast, Paid AI & Live Director
           );
         }
       }
+    }
+  });
+
+  test('7. Phase 10.20 — Custom 1,000-multiple entry cost, AI prompt-language preservation, sheer translucent stage & interlocking gold studio frames', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      TriviaGame,
+      detectPromptLanguage,
+      supabase,
+    } = bundle;
+
+    // 1. Verify quick-worker detectPromptLanguage keeps non-English prompts in their prompt language
+    assert.equal(detectPromptLanguage('تاريخ كرة القدم'), 'Arabic');
+    assert.equal(detectPromptLanguage('الفضاء والنجوم'), 'Arabic');
+    assert.equal(detectPromptLanguage('تاریخ ایران باستان'), 'Persian');
+    assert.equal(detectPromptLanguage('پاکستان کے مشہور شہر'), 'Urdu');
+    assert.equal(detectPromptLanguage('Türkiye tarihi ve coğrafyası'), 'Turkish');
+    assert.equal(detectPromptLanguage('Histoire de France'), 'French');
+    assert.equal(detectPromptLanguage('Historia de España'), 'Spanish');
+    assert.equal(detectPromptLanguage('Deutsche Geschichte'), 'German');
+    assert.equal(detectPromptLanguage('日本の歴史'), 'Japanese');
+    assert.equal(detectPromptLanguage('한국의 역사'), 'Korean');
+    assert.equal(detectPromptLanguage('中国历史'), 'Chinese');
+    assert.equal(detectPromptLanguage('История России'), 'Russian');
+    assert.equal(detectPromptLanguage('Football in Arabic'), 'Arabic');
+    assert.equal(detectPromptLanguage('2026'), null, 'Pure numeric topic returns null so fallback_language applies');
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+    });
+
+    const origRpc = supabase.rpc;
+    const origInvoke = supabase.functions.invoke;
+    const origChannel = supabase.channel;
+    const origGetChannels = supabase.getChannels;
+    const origRemoveChannel = supabase.removeChannel;
+
+    const invokeCalls = [];
+    const rpcCalls = [];
+    const nowIso = new Date().toISOString();
+    let modeSnapshot = {
+      server_time: nowIso,
+      session: null,
+      players: [],
+      teams: [],
+      current_question: null,
+      my_answer: null,
+      revealed_correct_answer: null,
+      question_stats: { answered_count: 0, total_players: 0, all_answered: false, distribution: null },
+    };
+
+    supabase.getChannels = () => [];
+    supabase.removeChannel = () => Promise.resolve('ok');
+    supabase.channel = () => ({
+      on() { return this; },
+      subscribe() { return this; },
+      send() { return Promise.resolve('ok'); },
+      unsubscribe() { return Promise.resolve('ok'); },
+    });
+
+    supabase.functions.invoke = async (fn, opts) => {
+      invokeCalls.push({ fn, body: opts?.body });
+      return {
+        data: {
+          questions: [
+            {
+              question_text: 'أي منتخب فاز بأول كأس عالم؟',
+              option_a: 'البرازيل',
+              option_b: 'أوروغواي',
+              option_c: 'إيطاليا',
+              option_d: 'الأرجنتين',
+              correct_answer: 'B',
+            },
+          ],
+        },
+        error: null,
+      };
+    };
+
+    supabase.rpc = async (fn, params) => {
+      rpcCalls.push({ fn, params });
+      if (fn === 'get_trivia_snapshot') {
+        return { data: modeSnapshot, error: null };
+      }
+      if (fn === 'create_trivia_session') {
+        return {
+          data: {
+            success: true,
+            session: {
+              id: 'trivia-p20-1',
+              room_id: params.p_room_id,
+              broadcast_id: params.p_broadcast_id,
+              host_surface: params.p_broadcast_id ? 'broadcast' : 'room',
+              entry_cost: params.p_entry_cost,
+              time_per_question: params.p_time_per_question,
+              points_per_question: params.p_points_per_question,
+              total_questions: params.p_questions.length,
+              mode: params.p_mode,
+              status: 'waiting',
+              used_ai: params.p_used_ai,
+              topic_label: params.p_topic_label,
+            },
+          },
+          error: null,
+        };
+      }
+      return { data: null, error: null };
+    };
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    try {
+      // 2. Setup stage under English UI: Custom 1,000-multiple validation + snap + +1,000 stepper + AI prompt language
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(TriviaGame, {
+              key: 'p20-setup',
+              open: true,
+              inlineStage: true,
+              roomId: 'room-p20-1',
+              user: { id: 'u-host', name: 'Host' },
+              canModerate: true,
+              isVIP: false,
+              userCoins: 25000,
+              onClose: () => {},
+            })
+          )
+        );
+      });
+      await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+
+      const customInput = host.querySelector('[data-testid="trivia-custom-cost-input"]');
+      assert.ok(host.querySelector('[data-testid="trivia-custom-entry-cost"]'));
+      assert.ok(customInput, 'trivia-custom-cost-input must render');
+      assert.ok(host.querySelector('[data-testid="trivia-ai-prompt-lang-hint"]'));
+
+      // Invalid non-multiple: 1005
+      await act(async () => { setInputValue(null, customInput, '1005'); });
+      assert.ok(host.querySelector('[data-testid="trivia-custom-cost-error"]'), '1005 must trigger trivia-custom-cost-error');
+      assert.equal(host.querySelector('[data-testid="trivia-ai-generate-btn"]').disabled, true, 'Invalid custom stake 1005 must disable AI generation');
+      assert.equal(host.querySelector('[data-testid="trivia-create-btn"]').disabled, true, 'Invalid custom stake 1005 must disable Create');
+
+      // Invalid non-multiple: 1500
+      await act(async () => { setInputValue(null, customInput, '1500'); });
+      assert.ok(host.querySelector('[data-testid="trivia-custom-cost-error"]'), '1500 must trigger trivia-custom-cost-error');
+      assert.equal(host.querySelector('[data-testid="trivia-ai-generate-btn"]').disabled, true, 'Invalid custom stake 1500 must disable AI generation');
+      assert.equal(host.querySelector('[data-testid="trivia-create-btn"]').disabled, true, 'Invalid custom stake 1500 must disable Create');
+
+      // Type 1005 then snap cleanly to 1000
+      await act(async () => { setInputValue(null, customInput, '1005'); });
+      const snapBtn = host.querySelector('[data-testid="trivia-custom-cost-snap"]');
+      assert.ok(snapBtn, 'trivia-custom-cost-snap must render for invalid stake');
+      await act(async () => { snapBtn.click(); });
+      assert.equal(customInput.value, '1000', 'Snap button must snap 1005 cleanly to 1000');
+      assert.equal(host.querySelector('[data-testid="trivia-custom-cost-error"]'), null, 'Error alert must clear after snap');
+      assert.equal(host.querySelector('[data-testid="trivia-ai-paid-only-notice"]'), null, 'Paid AI must unlock at 1000');
+
+      // Stepper +1000 -> 2000
+      await act(async () => { host.querySelector('[data-testid="trivia-custom-cost-inc"]').click(); });
+      assert.equal(customInput.value, '2000', '+1000 stepper must increment from 1000 to 2000');
+      assert.equal(host.querySelector('[data-testid="trivia-custom-cost-error"]'), null);
+      assert.equal(host.querySelector('[data-testid="trivia-create-btn"]').disabled, false);
+
+      // English UI + Arabic topic -> invokes quick-worker with topic intact + fallback_language: 'en' (no language override)
+      await act(async () => { setInputValue(null, host.querySelector('[data-testid="trivia-ai-topic-input"]'), 'تاريخ كرة القدم'); });
+      await act(async () => { setInputValue(null, host.querySelector('[data-testid="trivia-ai-count-input"]'), '1'); });
+      await act(async () => { host.querySelector('[data-testid="trivia-ai-generate-btn"]').click(); });
+      await act(async () => { await new Promise((r) => setTimeout(r, 35)); });
+
+      assert.equal(invokeCalls.length, 1);
+      assert.equal(invokeCalls[0].fn, 'quick-worker');
+      assert.equal(invokeCalls[0].body.topic, 'تاريخ كرة القدم');
+      assert.equal(invokeCalls[0].body.entry_cost, 2000);
+      assert.equal(invokeCalls[0].body.fallback_language, 'en');
+      assert.equal(Object.prototype.hasOwnProperty.call(invokeCalls[0].body, 'language'), false, 'Client must NOT pass overriding language field');
+
+      // Per-question regenerate also preserves fallback_language: 'en' and no overriding language
+      const regenBtn = host.querySelectorAll('button').find((b) => b.textContent.includes('Regenerate (1)'));
+      assert.ok(regenBtn, 'Per-question Regenerate (1) button must render');
+      await act(async () => { regenBtn.click(); });
+      await act(async () => { await new Promise((r) => setTimeout(r, 35)); });
+      assert.equal(invokeCalls.length, 2);
+      assert.equal(invokeCalls[1].body.fallback_language, 'en');
+      assert.equal(Object.prototype.hasOwnProperty.call(invokeCalls[1].body, 'language'), false);
+
+      // Submit Create Session -> passes p_entry_cost: 2000
+      await act(async () => { host.querySelector('[data-testid="trivia-create-btn"]').click(); });
+      await act(async () => { await new Promise((r) => setTimeout(r, 35)); });
+      const createCall = rpcCalls.find((c) => c.fn === 'create_trivia_session');
+      assert.ok(createCall, 'create_trivia_session must be called');
+      assert.equal(createCall.params.p_entry_cost, 2000);
+      assert.equal(createCall.params.p_used_ai, true);
+
+      // 3. Active Room Stage: Sheer bg-slate-950/[0.48] + Interlocking Gold Frames + Center Timer Orb
+      modeSnapshot = {
+        server_time: nowIso,
+        session: {
+          id: 'sess-p20-room',
+          room_id: 'room-p20-1',
+          broadcast_id: null,
+          host_surface: 'room',
+          entry_cost: 2000,
+          time_per_question: 20,
+          points_per_question: 100,
+          current_question: 1,
+          total_questions: 5,
+          question_started_at: nowIso,
+          mode: 'solo',
+          status: 'active',
+          topic_label: 'تاريخ كرة القدم',
+        },
+        players: [
+          { id: 'tp1', session_id: 'sess-p20-room', user_id: 'u-host', seat_number: 1, score: 0, total_time_ms: 0, name: 'Host', answered_current: false, correct_count: 0, wrong_count: 0, streak: 0 },
+        ],
+        teams: [],
+        current_question: {
+          id: 'q-p20-1',
+          question_order: 1,
+          question_text: 'أي منتخب فاز بأول كأس عالم؟',
+          option_a: 'البرازيل',
+          option_b: 'أوروغواي',
+          option_c: 'إيطاليا',
+          option_d: 'الأرجنتين',
+        },
+        my_answer: null,
+        revealed_correct_answer: null,
+        question_stats: { answered_count: 0, total_players: 1, all_answered: false, distribution: null },
+      };
+
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(TriviaGame, {
+              key: 'p20-room-active',
+              open: true,
+              inlineStage: true,
+              surface: 'room',
+              roomId: 'room-p20-1',
+              user: { id: 'u-host', name: 'Host' },
+              canModerate: true,
+              userCoins: 25000,
+              onClose: () => {},
+            })
+          )
+        );
+      });
+      await act(async () => { await new Promise((r) => setTimeout(r, 35)); });
+
+      const roomStage = host.querySelector('[data-testid="trivia-game-stage"]');
+      assert.ok(roomStage?.className.includes('bg-slate-950/[0.48]'), 'Active room stage must use sheer bg-slate-950/[0.48]');
+      assert.equal(roomStage?.className.includes('bg-slate-950/[0.92]'), false);
+      assert.equal(roomStage?.className.includes('backdrop-blur'), false);
+      assert.equal(host.querySelector('[data-testid="trivia-question-card"]')?.getAttribute('data-frame-style'), 'interlocking-gold');
+      for (const letter of ['A', 'B', 'C', 'D']) {
+        assert.equal(host.querySelector(`[data-testid="trivia-option-${letter}"]`)?.getAttribute('data-frame-style'), 'interlocking-gold');
+      }
+      const orb = host.querySelector('[data-testid="trivia-center-timer-orb"]');
+      assert.ok(orb, 'trivia-center-timer-orb must render');
+      assert.ok(orb.className.includes('pointer-events-none'), 'Center timer orb must be pointer-events-none');
+      assert.equal(host.querySelectorAll('filter').length, 0, 'Studio SVG frames must NEVER contain <filter>');
+
+      // 4. Active Broadcast Stage: Sheer bg-slate-950/[0.38] + Interlocking Gold Frames
+      modeSnapshot = {
+        ...modeSnapshot,
+        session: {
+          ...modeSnapshot.session,
+          id: 'sess-p20-bc',
+          room_id: null,
+          broadcast_id: 'bc-p20-1',
+          host_surface: 'broadcast',
+        },
+      };
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(TriviaGame, {
+              key: 'p20-bc-active',
+              open: true,
+              inlineStage: true,
+              surface: 'broadcast',
+              broadcastId: 'bc-p20-1',
+              user: { id: 'u-host', name: 'Host' },
+              canModerate: true,
+              userCoins: 25000,
+              onClose: () => {},
+            })
+          )
+        );
+      });
+      await act(async () => { await new Promise((r) => setTimeout(r, 35)); });
+
+      const bcStage = host.querySelector('[data-testid="trivia-game-stage"]');
+      assert.ok(bcStage?.className.includes('bg-slate-950/[0.38]'), 'Active broadcast stage must use sheer bg-slate-950/[0.38]');
+      assert.equal(bcStage?.className.includes('bg-slate-950/[0.92]'), false);
+      assert.equal(bcStage?.className.includes('backdrop-blur'), false);
+      assert.equal(host.querySelector('[data-testid="trivia-question-card"]')?.getAttribute('data-frame-style'), 'interlocking-gold');
+      for (const letter of ['A', 'B', 'C', 'D']) {
+        assert.equal(host.querySelector(`[data-testid="trivia-option-${letter}"]`)?.getAttribute('data-frame-style'), 'interlocking-gold');
+      }
+      assert.ok(host.querySelector('[data-testid="trivia-center-timer-orb"]'));
+    } finally {
+      await act(async () => { root.unmount(); });
+      supabase.rpc = origRpc;
+      supabase.functions.invoke = origInvoke;
+      supabase.channel = origChannel;
+      supabase.getChannels = origGetChannels;
+      supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
     }
   });
 });

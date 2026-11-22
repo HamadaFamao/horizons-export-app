@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "Confirm Cancel?",
       "waitingCount": "{{count}} waiting",
       "watchLiveBtn": "Watch",
-      "winnerShareLabel": "Winner (90%)"
+      "winnerShareLabel": "Winner (90%)",
+      "aiPromptLangHint": "Questions are generated in the language of your topic prompt.",
+      "customStakeLabel": "Custom Stake (×1,000)",
+      "customStakeMultipleError": "Enter a whole multiple of 1,000 coins (e.g. 1,000, 2,000, 10,000) — no fractional or uneven numbers.",
+      "customStakePlaceholder": "e.g. 2000, 10000...",
+      "customStakeStepHint": "Multiples of 1,000 coins (1,000 – 1,000,000)",
+      "snapToValidStake": "Snap to {{amount}}"
     }
   }
 }

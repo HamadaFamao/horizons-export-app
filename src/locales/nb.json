@@ -9799,7 +9799,13 @@
       "waitingConfirmCancel": "Bekreft avbryt?",
       "waitingCount": "{{count}} venter",
       "watchLiveBtn": "Se",
-      "winnerShareLabel": "Vinner (90 %)"
+      "winnerShareLabel": "Vinner (90 %)",
+      "aiPromptLangHint": "Spørsmålene lages på språket du skriver emnet på.",
+      "customStakeLabel": "Egendefinert innsats (×1 000)",
+      "customStakeMultipleError": "Skriv inn et helt multiplum av 1 000 mynter (f.eks. 1 000, 2 000, 10 000) — ingen desimaler eller ujevne tall.",
+      "customStakePlaceholder": "f.eks. 2000, 10000...",
+      "customStakeStepHint": "Multipler av 1 000 mynter (1 000 – 1 000 000)",
+      "snapToValidStake": "Sett til {{amount}}"
     }
   }
 }
