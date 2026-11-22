@@ -14,7 +14,7 @@ const SLOT_REEL_KEYFRAMES = `
   100% { transform: translate3d(0, 0, 0); }
 }
 @keyframes slotReelDecel {
-  0% { transform: translate3d(0, -75%, 0); }
+  0% { transform: translate3d(0, var(--slot-decel-from, -75%), 0); }
   100% { transform: translate3d(0, 0, 0); }
 }
 `;
@@ -50,15 +50,38 @@ function normalizeGrid(rawGrid) {
   );
 }
 
+export function getSlotReelMotion(turbo = false, anticipation = false) {
+  if (turbo) {
+    return {
+      delays: [640, 900, 1160, anticipation ? 1780 : 1460],
+      passThroughCounts: [12, 18, 24, anticipation ? 38 : 31],
+      loopDurationMs: 200,
+    };
+  }
+  return {
+    delays: [1400, 1950, 2500, anticipation ? 3850 : 3150],
+    passThroughCounts: [18, 27, 36, anticipation ? 58 : 46],
+    loopDurationMs: 320,
+  };
+}
+
 function getPassThroughSymbols(spinId, col, count) {
   const pool =
     Array.isArray(SLOT_SYMBOL_KEYS) && SLOT_SYMBOL_KEYS.length > 0
       ? SLOT_SYMBOL_KEYS
       : FALLBACK_KEYS;
-  return Array.from({ length: count }, (_, idx) => {
-    const pick = Math.abs(spinId * 31 + col * 17 + idx * 13 + 7) % pool.length;
-    return pool[pick];
-  });
+  const strip = [];
+  let prevSym = null;
+  for (let idx = 0; idx < count; idx += 1) {
+    let pick = Math.abs(spinId * 31 + col * 17 + idx * 13 + 7) % pool.length;
+    if (pool.length > 1 && pool[pick] === prevSym) {
+      pick = (pick + 1) % pool.length;
+    }
+    const sym = pool[pick];
+    strip.push(sym);
+    prevSym = sym;
+  }
+  return strip;
 }
 
 export default function SlotReelGrid({
@@ -92,20 +115,38 @@ export default function SlotReelGrid({
   }, [normGrid]);
 
   const [stoppedCols, setStoppedCols] = useState([false, false, false, false]);
+  const turboBool = Boolean(turbo);
+  const [latchedSpin, setLatchedSpin] = useState(() => ({
+    spinId,
+    phase,
+    turbo: turboBool,
+  }));
+
+  // Latch turbo per spinId on entering decelerating so CSS duration/strip match timers even if toggled mid-spin
+  let activeTurbo = latchedSpin.turbo;
+  if (phase === 'decelerating') {
+    if (latchedSpin.phase !== 'decelerating' || latchedSpin.spinId !== spinId) {
+      activeTurbo = turboBool;
+      setLatchedSpin({ spinId, phase, turbo: turboBool });
+    }
+  } else if (
+    latchedSpin.phase !== phase ||
+    latchedSpin.spinId !== spinId ||
+    latchedSpin.turbo !== turboBool
+  ) {
+    activeTurbo = turboBool;
+    setLatchedSpin({ spinId, phase, turbo: turboBool });
+  }
+
   const timersRef = useRef([]);
   const completedSpinRef = useRef(null);
   const onColumnStopRef = useRef(onColumnStop);
   const onAllStoppedRef = useRef(onAllStopped);
-  const turboRef = useRef(turbo);
 
   useEffect(() => {
     onColumnStopRef.current = onColumnStop;
     onAllStoppedRef.current = onAllStopped;
   }, [onColumnStop, onAllStopped]);
-
-  useEffect(() => {
-    turboRef.current = turbo;
-  }, [turbo]);
 
   const clearAllTimers = () => {
     timersRef.current.forEach((id) => clearTimeout(id));
@@ -117,13 +158,13 @@ export default function SlotReelGrid({
 
     if (phase === 'idle' || phase === 'pending') {
       completedSpinRef.current = null;
-      setStoppedCols([false, false, false, false]);
+      setStoppedCols((prev) => (prev.every((v) => !v) ? prev : [false, false, false, false]));
       return undefined;
     }
 
     if (phase === 'settled') {
       completedSpinRef.current = null;
-      setStoppedCols([true, true, true, true]);
+      setStoppedCols((prev) => (prev.every(Boolean) ? prev : [true, true, true, true]));
       return undefined;
     }
 
@@ -146,10 +187,7 @@ export default function SlotReelGrid({
     }
 
     setStoppedCols([false, false, false, false]);
-    const useTurbo = Boolean(turboRef.current);
-    const delays = useTurbo
-      ? [340, 500, 660, anticipation ? 1000 : 820]
-      : [820, 1200, 1580, anticipation ? 2380 : 1960];
+    const { delays } = getSlotReelMotion(activeTurbo, anticipation);
 
     timersRef.current = delays.map((delayMs, col) =>
       setTimeout(() => {
@@ -169,7 +207,7 @@ export default function SlotReelGrid({
     return () => {
       clearAllTimers();
     };
-  }, [phase, spinId, instantReveal, anticipation]);
+  }, [phase, spinId, instantReveal, anticipation, activeTurbo]);
 
   useEffect(() => () => clearAllTimers(), []);
 
@@ -217,9 +255,10 @@ export default function SlotReelGrid({
     return 'spinning';
   };
 
-  const decelDelays = turbo
-    ? [340, 500, 660, anticipation ? 1000 : 820]
-    : [820, 1200, 1580, anticipation ? 2380 : 1960];
+  const activeMotion = useMemo(
+    () => getSlotReelMotion(activeTurbo, anticipation),
+    [activeTurbo, anticipation]
+  );
 
   const isAnySpinning = phase === 'pending' || phase === 'decelerating';
 
@@ -304,13 +343,16 @@ export default function SlotReelGrid({
 
             const finalCol = [0, 1, 2, 3].map((r) => normGrid[r][col]);
             const prevCol = [0, 1, 2, 3].map((r) => normPrevGrid[r][col]);
+            const passCount = activeMotion.passThroughCounts[col];
+            const decelDurationMs = activeMotion.delays[col];
 
             const loopStrip = [...prevCol, ...prevCol.slice().reverse()];
             const decelStrip = [
               ...finalCol,
-              ...getPassThroughSymbols(spinId, col, 8),
+              ...getPassThroughSymbols(spinId, col, passCount),
               ...prevCol,
             ];
+            const decelFromPct = -((decelStrip.length - 4) / decelStrip.length) * 100;
 
             return (
               <div
@@ -360,7 +402,7 @@ export default function SlotReelGrid({
                     className="w-full h-[200%] flex flex-col will-change-transform"
                     style={{
                       animationName: 'slotReelLoop',
-                      animationDuration: turbo ? '220ms' : '360ms',
+                      animationDuration: `${activeMotion.loopDurationMs}ms`,
                       animationTimingFunction: 'linear',
                       animationIterationCount: 'infinite',
                     }}
@@ -368,7 +410,7 @@ export default function SlotReelGrid({
                     {loopStrip.map((sym, idx) => (
                       <div
                         key={idx}
-                        className="h-[46px] sm:h-[56px] w-full flex items-center justify-center opacity-90"
+                        className="h-[46px] sm:h-[56px] w-full shrink-0 flex items-center justify-center opacity-90"
                       >
                         <SlotSymbolSvg symbol={sym} className="w-8 h-8 sm:w-10 sm:h-10" />
                       </div>
@@ -377,18 +419,22 @@ export default function SlotReelGrid({
                 ) : (
                   <div
                     key={`decel-${spinId}-${col}`}
-                    className="w-full h-[400%] flex flex-col will-change-transform"
+                    data-pass-through={passCount}
+                    data-duration-ms={decelDurationMs}
+                    className="w-full flex flex-col will-change-transform"
                     style={{
+                      height: `${(decelStrip.length / 4) * 100}%`,
+                      '--slot-decel-from': `${decelFromPct}%`,
                       animationName: 'slotReelDecel',
-                      animationDuration: `${decelDelays[col]}ms`,
-                      animationTimingFunction: 'cubic-bezier(0.14, 0.88, 0.24, 1.02)',
+                      animationDuration: `${decelDurationMs}ms`,
+                      animationTimingFunction: 'cubic-bezier(0.22, 0.68, 0.26, 1.02)',
                       animationFillMode: 'forwards',
                     }}
                   >
                     {decelStrip.map((sym, idx) => (
                       <div
                         key={idx}
-                        className="h-[46px] sm:h-[56px] w-full flex items-center justify-center"
+                        className="h-[46px] sm:h-[56px] w-full shrink-0 flex items-center justify-center"
                       >
                         <SlotSymbolSvg symbol={sym} className="w-8 h-8 sm:w-10 sm:h-10" />
                       </div>

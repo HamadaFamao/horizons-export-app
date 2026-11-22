@@ -89,6 +89,14 @@ import LudoGameIcon from "@/components/games/LudoGameIcon";
 import CrackGame from "@/components/room/CrackGame";
 import SlotGame from "@/components/room/SlotGame";
 import { evaluateSlotWinAnnouncements, resolveSlotGiftName } from "@/lib/slotPolicy";
+import {
+  buildGameWinBanner,
+  formatBannerJumpMessage,
+  fromGlobalBannerBroadcastPayload,
+  isGameWinBanner,
+  resolveGameBannerParts,
+  toGlobalBannerBroadcastPayload,
+} from "@/lib/gameEventBanner";
 import TriviaGame from "@/components/room/TriviaGame";
 import TriviaGameIcon from "@/components/games/TriviaGameIcon";
 import RoomCoverReminder from '@/components/RoomCoverReminder';
@@ -1016,7 +1024,6 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
             while (globalGiftSeenRef.current.size > 200) globalGiftSeenRef.current.delete(globalGiftSeenRef.current.values().next().value);
           }
 
-          const isGlobal = payload.is_global || false;
           const animUrl = payload.animation_url || '';
 
           // Global announcements retain their price rules. Media from this room
@@ -1029,19 +1036,7 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
               animation_duration_ms: payload.animation_duration_ms }].slice(-20));
           }
 
-          enqueueLargeGiftBanner({
-            senderName: payload.sender_name,
-            senderAvatar: payload.sender_avatar,
-            receiverName: payload.receiver_name,
-            receiverAvatar: payload.receiver_avatar,
-            giftName: payload.gift_name,
-            giftIcon: payload.gift_icon,
-            teamWinnerNames: payload.team_winner_names || null,
-            teamWinnerAvatars: payload.team_winner_avatars || null,
-            isToAll: payload.is_to_all,
-            roomId: payload.room_id,
-            isGlobal,
-          });
+          enqueueLargeGiftBanner(fromGlobalBannerBroadcastPayload(payload));
         };
     receiveGlobalGiftRef.current = receiveGlobalGift;
     const globalGiftChannel = supabase.channel('global_large_gifts')
@@ -2556,35 +2551,24 @@ useEffect(() => {
 
       const BIG_WIN_THRESHOLD = 5000;
       if (winnerCoins >= BIG_WIN_THRESHOLD) {
-        enqueueLargeGiftBanner({
+        const banner = buildGameWinBanner({
+          gameType: 'spin',
           senderName: winnerName,
           senderAvatar: winnerAvatar,
-          receiverName: t('s2.liveRoom.coinsAmount', { amount: winnerCoins.toLocaleString() }),
-          receiverAvatar: null,
-          giftName: t('s2.liveRoom.spinWinnerBanner'),
-          giftIcon: null,
-          isToAll: false,
+          coinsWon: winnerCoins,
           roomId,
           isGlobal: winnerCoins >= 50000,
+          eventId: `spin:${roomId}:${winnerId || 'winner'}:${now}`,
+          t,
+          language: i18n.language,
         });
+        enqueueLargeGiftBanner(banner);
 
         if (globalGiftChannelRef.current) {
           globalGiftChannelRef.current.send({
             type: 'broadcast',
             event: 'large_gift_banner',
-            payload: {
-              room_id: roomId,
-              sender_name: winnerName,
-              sender_avatar: winnerAvatar,
-              receiver_name: `🪙 ${winnerCoins.toLocaleString()}`,
-              receiver_avatar: null,
-              gift_name: t('s2.liveRoom.spinWinnerBanner'),
-              gift_icon: null,
-              animation_url: null,
-              is_to_all: false,
-              is_global: winnerCoins >= 50000,
-              ts: Date.now(),
-            },
+            payload: toGlobalBannerBroadcastPayload(banner),
           });
         }
       }
@@ -2625,35 +2609,24 @@ useEffect(() => {
       }
 
       if (winnerCoins >= 5000) {
-        enqueueLargeGiftBanner({
+        const banner = buildGameWinBanner({
+          gameType: 'race',
           senderName: winnerName,
           senderAvatar: winnerAvatar,
-          receiverName: `🪙 ${winnerCoins.toLocaleString()}`,
-          receiverAvatar: null,
-          giftName: t('s2.liveRoom.raceWinnerBanner'),
-          giftIcon: null,
-          isToAll: false,
+          coinsWon: winnerCoins,
           roomId,
           isGlobal: winnerCoins >= 50000,
+          eventId: `race:${roomId}:${winnerId || 'winner'}:${now}`,
+          t,
+          language: i18n.language,
         });
+        enqueueLargeGiftBanner(banner);
 
         if (globalGiftChannelRef.current) {
           globalGiftChannelRef.current.send({
             type: 'broadcast',
             event: 'large_gift_banner',
-            payload: {
-              room_id: roomId,
-              sender_name: winnerName,
-              sender_avatar: winnerAvatar,
-              receiver_name: `🪙 ${winnerCoins.toLocaleString()}`,
-              receiver_avatar: null,
-              gift_name: t('s2.liveRoom.raceWinnerBanner'),
-              gift_icon: null,
-              animation_url: null,
-              is_to_all: false,
-              is_global: winnerCoins >= 50000,
-              ts: Date.now(),
-            },
+            payload: toGlobalBannerBroadcastPayload(banner),
           });
         }
       }
@@ -2741,55 +2714,36 @@ useEffect(() => {
 
       const bigWinValue = teamMode ? effectivePerPlayerPrize : Number(winnerCoins || 0);
       if (bigWinValue >= 5000) {
-        const bannerSenderName =
-          teamMode && winnerTeam
-            ? t('s2.liveRoom.ludoTeamWonBanner', { team: winnerTeam })
-            : winnerName;
         const bannerSenderAvatar = teamMode
           ? winningTeamPlayers?.[0]?.avatar_url || winnerAvatar
           : winnerAvatar;
-        const bannerReceiverName = teamMode
-          ? t('s2.liveRoom.ludoTeamEachWon', {
-              names: teamNamesText,
-              amount: effectivePerPlayerPrize.toLocaleString(),
-            })
-          : `🪙 ${Number(winnerCoins || 0).toLocaleString()}`;
         const isGlobalBanner = teamMode
           ? effectivePerPlayerPrize >= 50000
           : Number(winnerCoins || 0) >= 50000;
 
-        enqueueLargeGiftBanner({
-          senderName: bannerSenderName,
+        const banner = buildGameWinBanner({
+          gameType: teamMode ? 'ludo_team' : 'ludo',
+          senderName: winnerName,
           senderAvatar: bannerSenderAvatar,
-          receiverName: bannerReceiverName,
-          receiverAvatar: null,
-          giftName: t('s2.liveRoom.ludoWinnerBanner'),
-          giftIcon: null,
+          coinsWon: teamMode ? effectivePerPlayerPrize : Number(winnerCoins || 0),
+          teamWinner: teamMode ? winnerTeam : null,
           teamWinnerNames: teamMode ? teamNames : null,
           teamWinnerAvatars: teamMode ? teamAvatars : null,
-          isToAll: false,
+          perPlayerPrize: teamMode ? effectivePerPlayerPrize : null,
           roomId,
           isGlobal: isGlobalBanner,
+          eventId: resultMsg.id,
+          t,
+          language: i18n.language,
         });
+
+        enqueueLargeGiftBanner(banner);
 
         if (globalGiftChannelRef.current) {
           globalGiftChannelRef.current.send({
             type: 'broadcast',
             event: 'large_gift_banner',
-            payload: {
-              room_id: roomId,
-              sender_name: bannerSenderName,
-              sender_avatar: bannerSenderAvatar,
-              receiver_name: bannerReceiverName,
-              team_winner_names: teamMode ? teamNames : null,
-              team_winner_avatars: teamMode ? teamAvatars : null,
-              gift_name: t('s2.liveRoom.ludoWinnerBanner'),
-              gift_icon: null,
-              animation_url: null,
-              is_to_all: false,
-              is_global: isGlobalBanner,
-              ts: Date.now(),
-            },
+            payload: toGlobalBannerBroadcastPayload(banner),
           });
         }
       }
@@ -2874,41 +2828,28 @@ useEffect(() => {
       }
 
       if (decision.shouldTriggerBanner) {
-        const receiverName = resolvedGiftName
-          ? Number(coinsWon || 0) > 0
-            ? `🎁 ${resolvedGiftName} • 🪙 ${Number(coinsWon).toLocaleString()}`
-            : `🎁 ${resolvedGiftName}`
-          : `🪙 ${Number(coinsWon || 0).toLocaleString()}`;
-
-        enqueueLargeGiftBanner({
+        const banner = buildGameWinBanner({
+          gameType: 'slot',
           senderName,
           senderAvatar,
-          receiverName,
-          receiverAvatar: null,
-          giftName: t('s2.liveRoom.slotMachineBanner'),
+          coinsWon: Number(coinsWon || 0),
+          giftCode: giftCode || null,
+          giftName: resolvedGiftName || null,
           giftIcon: giftIcon || null,
-          isToAll: false,
           roomId,
           isGlobal: decision.isGlobalBanner,
+          eventId: resultMsg.id,
+          t,
+          language: i18n.language,
         });
+
+        enqueueLargeGiftBanner(banner);
 
         if (globalGiftChannelRef.current) {
           globalGiftChannelRef.current.send({
             type: 'broadcast',
             event: 'large_gift_banner',
-            payload: {
-              room_id: roomId,
-              sender_name: senderName,
-              sender_avatar: senderAvatar,
-              receiver_name: receiverName,
-              receiver_avatar: null,
-              gift_name: t('s2.liveRoom.slotMachineBanner'),
-              gift_icon: giftIcon || null,
-              animation_url: null,
-              is_to_all: false,
-              is_global: decision.isGlobalBanner,
-              ts: Date.now(),
-            },
+            payload: toGlobalBannerBroadcastPayload(banner),
           });
         }
       }
@@ -10510,11 +10451,14 @@ useEffect(() => {
         onLargeGiftBannerClick={(banner) => {
           const targetRoomId = banner?.roomId || banner?.room_id;
           if (!targetRoomId || String(targetRoomId) === String(roomId)) return;
+          const subjectName = isGameWinBanner(banner)
+            ? resolveGameBannerParts(t, banner, i18n.language).subjectName
+            : banner.senderName;
           setRoomJumpTarget({
             roomId: targetRoomId,
-            senderName: banner.senderName || t("s2.liveRoom.defaultUser"),
+            senderName: subjectName || t("s2.liveRoom.defaultUser"),
             senderAvatar: banner.senderAvatar || null,
-            message: t("s2.liveRoom.sentGiftBanner", { giftName: banner.giftName || t("s2.liveRoom.defaultGift") }),
+            message: formatBannerJumpMessage(t, banner, i18n.language),
           });
           setShowRoomJoinConfirm(true);
         }}
@@ -11402,40 +11346,30 @@ useEffect(() => {
           const myProfile = participantsMap?.[user?.id];
           const myName = myProfile?.name || myProfile?.display_name || t('s2.liveRoom.playerFallback');
           const myAvatar = myProfile?.avatar_url || null;
-          const bannerEmoji = eggGroup === 'gold' ? '🥇' : eggGroup === 'silver' ? '⚪' : '🟫';
 
-          const bannerPayload = {
-            room_id: roomId,
-            sender_name: myName,
-            sender_avatar: myAvatar,
-            receiver_name: `🪙 ${winAmount.toLocaleString()}`,
-            gift_name: t('s2.liveRoom.crackEggBanner', { emoji: bannerEmoji, order: eggOrder }),
-            gift_icon: null,
-            animation_url: null,
-            is_to_all: false,
-            is_global: isGlobal,
-            ts: Date.now(),
-          };
+          const banner = buildGameWinBanner({
+            gameType: 'crack',
+            senderName: myName,
+            senderAvatar: myAvatar,
+            coinsWon: winAmount,
+            eggGroup,
+            eggOrder,
+            roomId,
+            isGlobal,
+            eventId: `crack:${roomId}:${user?.id || 'player'}:${eggGroup || 'egg'}:${eggOrder || 0}:${Date.now()}`,
+            t,
+            language: i18n.language,
+          });
 
           if (globalGiftChannelRef.current) {
             globalGiftChannelRef.current.send({
               type: 'broadcast',
               event: 'large_gift_banner',
-              payload: bannerPayload,
+              payload: toGlobalBannerBroadcastPayload(banner),
             });
           }
 
-          enqueueLargeGiftBanner({
-            senderName: myName,
-            senderAvatar: myAvatar,
-            receiverName: `🪙 ${winAmount.toLocaleString()}`,
-            receiverAvatar: null,
-            giftName: t('s2.liveRoom.crackEggBanner', { emoji: bannerEmoji, order: eggOrder }),
-            giftIcon: null,
-            isToAll: false,
-            roomId: roomId,
-            isGlobal,
-          });
+          enqueueLargeGiftBanner(banner);
         }}
       />
 
@@ -11680,18 +11614,27 @@ useEffect(() => {
             });
           }
 
-          if (winnerCoins >= 10000) {
-            enqueueLargeGiftBanner({
+          if (winnerCoins >= 5000) {
+            const banner = buildGameWinBanner({
+              gameType: 'trivia',
               senderName: winnerName,
               senderAvatar: winnerAvatar,
-              receiverName: `🪙 ${winnerCoins.toLocaleString()}`,
-              receiverAvatar: null,
-              giftName: t('s2.liveRoom.triviaWinnerBanner'),
-              giftIcon: null,
-              isToAll: false,
-              roomId: roomId,
+              coinsWon: winnerCoins,
+              roomId,
               isGlobal: winnerCoins >= 50000,
+              eventId: `trivia:${roomId}:${winnerId || 'winner'}:${now}`,
+              t,
+              language: i18n.language,
             });
+            enqueueLargeGiftBanner(banner);
+
+            if (globalGiftChannelRef.current) {
+              globalGiftChannelRef.current.send({
+                type: 'broadcast',
+                event: 'large_gift_banner',
+                payload: toGlobalBannerBroadcastPayload(banner),
+              });
+            }
           }
         }}
       />

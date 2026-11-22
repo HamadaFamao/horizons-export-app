@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "Opplasting mislyktes. Prøv igjen.",
       "userMutedToast": "Bruker dempet",
       "userNotFound": "Bruker ikke funnet",
-      "userUnmutedToast": "Demping opphevet"
+      "userUnmutedToast": "Demping opphevet",
+      "wonGameBanner": "Vant {{reward}} i {{gameName}}",
+      "gameBannerSlots": "🎰 Lykkehjul-automat",
+      "gameBannerSpin": "🎡 Lykkehjul",
+      "gameBannerRace": "🎲 Stigespill",
+      "gameBannerLudo": "🎯 Ludo",
+      "gameBannerLudo2v2": "🎯 Ludo 2v2",
+      "gameBannerTrivia": "🧠 Dash Quiz",
+      "ludoTeamBannerSubject": "Lag {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} hver"
     },
     "roomModals": {
       "actionFailed": "Handlingen mislyktes",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "Trykk for å høre rommusikk",
       "roomLevelShort": "Nivå {{level}}",
       "roomXpRemaining": "{{xp}} XP gjenstår til nivå {{nextLevel}}",
-      "roomMaxLevel": "Maksnivå nådd"
+      "roomMaxLevel": "Maksnivå nådd",
+      "wonVerb": "vant",
+      "inGamePreposition": "i"
     },
     "gamesLobby": {
       "title": "Spill",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "Innsats per spinn",
       "payTable": "Gevinsttabell",
       "payJackpotLabel": "JACKPOT",
-      "payJackpotReward": "10× Innsats + Legendarisk Trofé",
+      "payJackpotReward": "10× Innsats + Nivå-baggave",
       "payGiftWinLabel": "GAVEGEVINST",
       "payGiftWinReward": "Eksklusiv Baggave",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

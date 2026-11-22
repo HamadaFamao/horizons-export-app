@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "بارگذاری ناموفق بود. لطفاً دوباره تلاش کنید.",
       "userMutedToast": "کاربر بی‌صدا شد",
       "userNotFound": "کاربر یافت نشد",
-      "userUnmutedToast": "بی‌صدایی کاربر لغو شد"
+      "userUnmutedToast": "بی‌صدایی کاربر لغو شد",
+      "wonGameBanner": "{{reward}} در {{gameName}} برنده شد",
+      "gameBannerSlots": "🎰 اسلات شانس",
+      "gameBannerSpin": "🎡 گردونه شانس",
+      "gameBannerRace": "🎲 مار و پله",
+      "gameBannerLudo": "🎯 لودو",
+      "gameBannerLudo2v2": "🎯 لودو ۲ در برابر ۲",
+      "gameBannerTrivia": "🧠 مسابقه دش",
+      "ludoTeamBannerSubject": "تیم {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} برای هر بازیکن"
     },
     "roomModals": {
       "actionFailed": "عملیات ناموفق بود",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "برای شنیدن موسیقی اتاق ضربه بزنید",
       "roomLevelShort": "سطح {{level}}",
       "roomXpRemaining": "{{xp}} XP باقی‌مانده تا سطح {{nextLevel}}",
-      "roomMaxLevel": "حداکثر سطح حاصل شد"
+      "roomMaxLevel": "حداکثر سطح حاصل شد",
+      "wonVerb": "برنده شد",
+      "inGamePreposition": "در"
     },
     "gamesLobby": {
       "title": "بازی‌ها",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "شرط هر چرخش",
       "payTable": "جدول جوایز",
       "payJackpotLabel": "جک‌پات",
-      "payJackpotReward": "10× شرط + جام افسانه‌ای",
+      "payJackpotReward": "10× شرط + هدیه کیف سطح",
       "payGiftWinLabel": "برد هدیه",
       "payGiftWinReward": "هدیه ویژه کیف",
       "payThreeSameCombo": "🍒🍒🍒 / ۳×",

@@ -88,8 +88,8 @@ const RESULT_META = {
 
 const FALLBACK_CATALOG_GIFTS = [
   { code: 'slot_lucky_charm', name_en: 'Lucky Charm', icon_url: null, gems_awarded: 1000, min_bet: 100 },
-  { code: 'slot_magic_crown', name_en: 'Magic Crown', icon_url: null, gems_awarded: 5000, min_bet: 100 },
-  { code: 'slot_diamond_heart', name_en: 'Diamond Heart', icon_url: null, gems_awarded: 25000, min_bet: 500 },
+  { code: 'slot_magic_crown', name_en: 'Magic Crown', icon_url: null, gems_awarded: 5000, min_bet: 500 },
+  { code: 'slot_diamond_heart', name_en: 'Diamond Heart', icon_url: null, gems_awarded: 25000, min_bet: 1000 },
   { code: 'slot_legendary_trophy', name_en: 'Legendary Trophy', icon_url: null, gems_awarded: 100000, min_bet: 5000 },
 ];
 
@@ -821,7 +821,7 @@ export default function SlotGame({
                   symbols: ['trophy', 'trophy', 'trophy', 'trophy'],
                   label: t('s2.slotGame.payJackpotLabel', { defaultValue: 'JACKPOT' }),
                   reward: t('s2.slotGame.payJackpotReward', {
-                    defaultValue: '10× Bet + Legendary Trophy',
+                    defaultValue: '10× Bet + Tier Bag Gift',
                   }),
                   color: 'text-amber-300',
                 },

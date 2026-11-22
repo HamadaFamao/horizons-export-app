@@ -14,10 +14,15 @@ import useParticipantIdentities from '@/hooks/useParticipantIdentities';
 import { useAuth } from '@/contexts/AuthContext';
 import useRoomGiftActivity from '@/hooks/useRoomGiftActivity';
 import { collectLiveActivities, globalGiftPayload } from '@/lib/liveActivityEvents';
+import {
+  fromGlobalBannerBroadcastPayload,
+  isGameWinBanner,
+  resolveGameBannerParts,
+} from '@/lib/gameEventBanner';
 import { supabase } from '@/lib/supabaseClient';
 
 export default function LiveActivityBar({ state, following, pkActive = false }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const ended = state.broadcast.state === 'ended';
   const announcement = useCommunityAnnouncement(state.broadcast.state !== 'ended');
@@ -136,15 +141,7 @@ export default function LiveActivityBar({ state, following, pkActive = false }) 
   const presentationGift =
     gift || (global?.animation_url ? { ...global, icon_url: global.gift_icon } : null);
   const banner = global
-    ? {
-        senderName: global.sender_name,
-        senderAvatar: global.sender_avatar,
-        receiverName: global.receiver_name,
-        receiverAvatar: global.receiver_avatar,
-        giftName: global.gift_name,
-        giftIcon: global.gift_icon,
-        isGlobal: global.is_global,
-      }
+    ? fromGlobalBannerBroadcastPayload(global)
     : gift && {
         senderName: gift.sender_name,
         senderAvatar: identityFor({ id: gift.sender_id })?.avatar_url,
@@ -154,6 +151,10 @@ export default function LiveActivityBar({ state, following, pkActive = false }) 
         giftIcon: gift.icon_url,
         isGlobal: tier === 'global',
       };
+  const isGameWin = Boolean(banner && isGameWinBanner(banner));
+  const gameBannerParts = isGameWin
+    ? resolveGameBannerParts(t, banner, i18n.language)
+    : null;
   const bannerAsset = banner?.giftIcon || gift?.animation_url || global?.animation_url;
   const joinedTarget = document.querySelector('.classic-chat-activity');
   const joined = activity?.joined;
@@ -208,26 +209,60 @@ export default function LiveActivityBar({ state, following, pkActive = false }) 
             />
           ) : banner ? (
             pkActive ? (
-              <div className="pk-gift-activity">
-                <span className="pk-gift-person">
-                  <img src={banner.senderAvatar || '/default-avatar.svg'} alt="" />
-                  <strong>{banner.senderName}</strong>
-                </span>
-                <span aria-hidden="true">→</span>
-                <span className="pk-gift-item">
-                  {/\.(json|lottie)(\?|$)/i.test(bannerAsset || '') ? (
-                    <RoomEmojiAsset src={bannerAsset} loop={false} />
-                  ) : (
-                    <GiftAsset url={bannerAsset} alt={banner.giftName} />
-                  )}
-                  <span>{banner.giftName}</span>
-                </span>
-                <span aria-hidden="true">→</span>
-                <span className="pk-gift-person">
-                  <img src={banner.receiverAvatar || '/default-avatar.svg'} alt="" />
-                  <strong>{banner.receiverName}</strong>
-                </span>
-              </div>
+              isGameWin && gameBannerParts ? (
+                <div
+                  className="pk-gift-activity"
+                  data-banner-kind="game_win"
+                  data-game-type={gameBannerParts.gameType || undefined}
+                >
+                  <span className="pk-gift-person">
+                    {gameBannerParts.isTeamAvatars && gameBannerParts.teamWinnerAvatars.length > 0 ? (
+                      gameBannerParts.teamWinnerAvatars.map((avatar, idx) => (
+                        <img
+                          key={`pk_team_winner_${idx}`}
+                          src={avatar || '/default-avatar.svg'}
+                          alt={gameBannerParts.teamWinnerNames[idx] || ''}
+                        />
+                      ))
+                    ) : (
+                      <img src={banner.senderAvatar || '/default-avatar.svg'} alt="" />
+                    )}
+                    <strong>{gameBannerParts.subjectName}</strong>
+                  </span>
+                  <span>{t('s2.roomCore.wonVerb', { defaultValue: 'won' })}</span>
+                  <span className="pk-gift-item">
+                    {gameBannerParts.giftIconUrl ? (
+                      <img src={gameBannerParts.giftIconUrl} alt={banner.giftName || ''} />
+                    ) : null}
+                    <span>{gameBannerParts.rewardText}</span>
+                  </span>
+                  <span>{t('s2.roomCore.inGamePreposition', { defaultValue: 'in' })}</span>
+                  <span className="pk-gift-person">
+                    <strong>{gameBannerParts.gameLabel}</strong>
+                  </span>
+                </div>
+              ) : (
+                <div className="pk-gift-activity" data-banner-kind="gift">
+                  <span className="pk-gift-person">
+                    <img src={banner.senderAvatar || '/default-avatar.svg'} alt="" />
+                    <strong>{banner.senderName}</strong>
+                  </span>
+                  <span aria-hidden="true">→</span>
+                  <span className="pk-gift-item">
+                    {/\.(json|lottie)(\?|$)/i.test(bannerAsset || '') ? (
+                      <RoomEmojiAsset src={bannerAsset} loop={false} />
+                    ) : (
+                      <GiftAsset url={bannerAsset} alt={banner.giftName} />
+                    )}
+                    <span>{banner.giftName}</span>
+                  </span>
+                  <span aria-hidden="true">→</span>
+                  <span className="pk-gift-person">
+                    <img src={banner.receiverAvatar || '/default-avatar.svg'} alt="" />
+                    <strong>{banner.receiverName}</strong>
+                  </span>
+                </div>
+              )
             ) : (
               <GiftActivityBanner largeGiftBanner={banner} />
             )

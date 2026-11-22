@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "Uploaden mislukt. Probeer het opnieuw.",
       "userMutedToast": "Gebruiker gedempt",
       "userNotFound": "Gebruiker niet gevonden",
-      "userUnmutedToast": "Dempen opgeheven"
+      "userUnmutedToast": "Dempen opgeheven",
+      "wonGameBanner": "Won {{reward}} in {{gameName}}",
+      "gameBannerSlots": "🎰 Geluksgokkast",
+      "gameBannerSpin": "🎡 Draaiwiel",
+      "gameBannerRace": "🎲 Slangen & Ladders",
+      "gameBannerLudo": "🎯 Ludo",
+      "gameBannerLudo2v2": "🎯 Ludo 2v2",
+      "gameBannerTrivia": "🧠 Dash Quiz",
+      "ludoTeamBannerSubject": "Team {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} elk"
     },
     "roomModals": {
       "actionFailed": "Actie mislukt",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "Tik om kamermuziek te horen",
       "roomLevelShort": "Niv.{{level}}",
       "roomXpRemaining": "Nog {{xp}} XP tot Niv.{{nextLevel}}",
-      "roomMaxLevel": "Hoogste niveau bereikt"
+      "roomMaxLevel": "Hoogste niveau bereikt",
+      "wonVerb": "won",
+      "inGamePreposition": "in"
     },
     "gamesLobby": {
       "title": "Spellen",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "Inzet per draai",
       "payTable": "Uitbetalingstabel",
       "payJackpotLabel": "JACKPOT",
-      "payJackpotReward": "10× Inzet + Legendarische Trofee",
+      "payJackpotReward": "10× Inzet + Niveau Tas-cadeau",
       "payGiftWinLabel": "CADEAUWINST",
       "payGiftWinReward": "Exclusief Tas-cadeau",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

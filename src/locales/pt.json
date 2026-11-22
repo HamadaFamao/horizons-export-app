@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "Falha no envio. Tente novamente.",
       "userMutedToast": "Usuário silenciado",
       "userNotFound": "Usuário não encontrado",
-      "userUnmutedToast": "Som do usuário reativado"
+      "userUnmutedToast": "Som do usuário reativado",
+      "wonGameBanner": "Ganhou {{reward}} em {{gameName}}",
+      "gameBannerSlots": "🎰 Caça-níqueis da Sorte",
+      "gameBannerSpin": "🎡 Roleta",
+      "gameBannerRace": "🎲 Cobras e Escadas",
+      "gameBannerLudo": "🎯 Ludo",
+      "gameBannerLudo2v2": "🎯 Ludo 2v2",
+      "gameBannerTrivia": "🧠 Dash Quiz",
+      "ludoTeamBannerSubject": "Equipe {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} cada"
     },
     "roomModals": {
       "actionFailed": "Falha na ação",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "Toque para ouvir a música da sala",
       "roomLevelShort": "Nív.{{level}}",
       "roomXpRemaining": "Faltam {{xp}} XP para Nív.{{nextLevel}}",
-      "roomMaxLevel": "Nível máximo atingido"
+      "roomMaxLevel": "Nível máximo atingido",
+      "wonVerb": "ganhou",
+      "inGamePreposition": "em"
     },
     "gamesLobby": {
       "title": "Jogos",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "Aposta por giro",
       "payTable": "Tabela de pagamentos",
       "payJackpotLabel": "JACKPOT",
-      "payJackpotReward": "10× Aposta + Troféu Lendário",
+      "payJackpotReward": "10× Aposta + Presente da Mochila por Nível",
       "payGiftWinLabel": "PRESENTE",
       "payGiftWinReward": "Presente Exclusivo da Mochila",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

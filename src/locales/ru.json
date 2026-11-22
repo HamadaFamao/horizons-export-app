@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "Ошибка загрузки. Попробуйте ещё раз.",
       "userMutedToast": "Пользователь заглушён",
       "userNotFound": "Пользователь не найден",
-      "userUnmutedToast": "Звук пользователя включён"
+      "userUnmutedToast": "Звук пользователя включён",
+      "wonGameBanner": "Выиграно {{reward}} в {{gameName}}",
+      "gameBannerSlots": "🎰 Удачные слоты",
+      "gameBannerSpin": "🎡 Колесо фортуны",
+      "gameBannerRace": "🎲 Змеи и лестницы",
+      "gameBannerLudo": "🎯 Лудо",
+      "gameBannerLudo2v2": "🎯 Лудо 2v2",
+      "gameBannerTrivia": "🧠 Викторина Dash",
+      "ludoTeamBannerSubject": "Команда {{team}} ({{names}})",
+      "eachWonAmount": "по 🪙 {{amount}}"
     },
     "roomModals": {
       "actionFailed": "Действие не удалось",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "Нажмите, чтобы услышать музыку комнаты",
       "roomLevelShort": "Ур.{{level}}",
       "roomXpRemaining": "Осталось {{xp}} XP до Ур.{{nextLevel}}",
-      "roomMaxLevel": "Достигнут макс. уровень"
+      "roomMaxLevel": "Достигнут макс. уровень",
+      "wonVerb": "выиграл(а)",
+      "inGamePreposition": "в"
     },
     "gamesLobby": {
       "title": "Игры",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "Ставка за вращение",
       "payTable": "Таблица выплат",
       "payJackpotLabel": "ДЖЕКПОТ",
-      "payJackpotReward": "10× Ставка + Легендарный Кубок",
+      "payJackpotReward": "10× Ставка + Подарок в Сумку по уровню",
       "payGiftWinLabel": "ПОДАРОК",
       "payGiftWinReward": "Эксклюзивный Подарок в Сумку",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

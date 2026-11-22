@@ -547,8 +547,10 @@ before(async () => {
     export * as slotPolicy from './src/lib/slotPolicy.js';
     export { default as SlotGameIcon } from './src/components/games/SlotGameIcon.jsx';
     export { default as SlotSymbolSvg } from './src/components/games/SlotSymbolSvg.jsx';
-    export { default as SlotReelGrid } from './src/components/games/SlotReelGrid.jsx';
+    export { default as SlotReelGrid, getSlotReelMotion } from './src/components/games/SlotReelGrid.jsx';
     export * as slotSoundEngine from './src/components/games/slotSoundEngine.js';
+    export * as gameEventBanner from './src/lib/gameEventBanner.js';
+    export { default as GiftActivityBanner } from './src/components/room/GiftActivityBanner.jsx';
     export { default as SlotGame } from './src/components/room/SlotGame.jsx';
     export { default as GamesLobby } from './src/components/room/GamesLobby.jsx';
     export { default as RoomChat } from './src/components/room/RoomChat.jsx';
@@ -595,9 +597,9 @@ after(() => {
   }
 });
 
-describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Security Audit', { concurrency: 1 }, () => {
-  test('1. SQL migration invariants, forbidden-pattern audit, boundary hygiene & 21-locale key/placeholder parity', () => {
-    // 1a. SQL migration invariants
+describe('Phase 10.22 — Lucky Slots Economy Rebalance, Velocity Reels & Cross-Game Event Banners', { concurrency: 1 }, () => {
+  test('1. SQL migration invariants, analytical + seeded Monte Carlo RTP proof, forbidden-pattern audit, boundary hygiene & 21-locale key/placeholder parity', () => {
+    // 1a. Phase 10.21 + Phase 10.22 SQL migration invariants
     const migSql = readRepoFile('supabase/migrations/20261122150000_phase10_21_slots_4x4_solo_and_arcade.sql');
     assert.match(migSql, /ALTER TABLE public\.slot_spins\s+ALTER COLUMN room_id DROP NOT NULL/i);
     assert.match(migSql, /ALTER TABLE public\.slot_spins\s+ADD COLUMN IF NOT EXISTS grid jsonb/i);
@@ -611,28 +613,40 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
       /REVOKE INSERT\(%I\),\s*UPDATE\(%I\),\s*REFERENCES\(%I\)\s+ON public\.slot_spins\s+FROM\s+PUBLIC,\s*anon,\s*authenticated/i
     );
 
-    const catalogMatch = migSql.match(
+    const mig22Path = 'supabase/migrations/20261122160000_phase10_22_slots_economy_rebalance.sql';
+    assert.equal(fs.existsSync(path.join(REPO_ROOT, mig22Path)), true, `${mig22Path} must exist`);
+    const mig22Sql = readRepoFile(mig22Path);
+    assert.match(mig22Sql, /\bBEGIN;/i);
+    assert.match(mig22Sql, /SET LOCAL lock_timeout = '5s';/i);
+    assert.match(mig22Sql, /NOTIFY pgrst,\s*'reload schema';/i);
+    assert.match(mig22Sql, /\bCOMMIT;/i);
+
+    const catalogMatch = mig22Sql.match(
       /CREATE OR REPLACE FUNCTION public\.get_slot_catalog\(\)[\s\S]*?\$function\$;/i
     );
-    assert.ok(catalogMatch, 'get_slot_catalog() function must be defined');
+    assert.ok(catalogMatch, 'Phase 10.22 get_slot_catalog() function must be defined');
     assert.match(catalogMatch[0], /IF\s+auth\.uid\(\)\s+IS NULL\s+THEN\s+RAISE EXCEPTION\s+'not_authorized'/i);
     assert.match(catalogMatch[0], /'bets',\s*jsonb_build_array\(\s*100,\s*500,\s*1000,\s*5000\s*\)/i);
-    assert.match(catalogMatch[0], /'multipliers',\s*jsonb_build_object\(/i);
+    assert.match(catalogMatch[0], /'multipliers',\s*jsonb_build_object\(\s*'small_win',\s*2,\s*'big_win',\s*5,\s*'jackpot',\s*10\s*\)/i);
+    assert.match(catalogMatch[0], /WHEN\s+'slot_lucky_charm'\s+THEN\s+100\b/i);
+    assert.match(catalogMatch[0], /WHEN\s+'slot_magic_crown'\s+THEN\s+500\b/i);
+    assert.match(catalogMatch[0], /WHEN\s+'slot_diamond_heart'\s+THEN\s+1000\b/i);
+    assert.match(catalogMatch[0], /WHEN\s+'slot_legendary_trophy'\s+THEN\s+5000\b/i);
     assert.match(catalogMatch[0], /'gifts',\s*coalesce\(v_gifts/i);
     assert.match(
-      migSql,
+      mig22Sql,
       /REVOKE ALL ON FUNCTION public\.get_slot_catalog\(\) FROM PUBLIC,\s*anon;\s*GRANT EXECUTE ON FUNCTION public\.get_slot_catalog\(\) TO authenticated;/i
     );
     assert.doesNotMatch(
-      migSql,
+      mig22Sql,
       /GRANT EXECUTE ON FUNCTION public\.get_slot_catalog\(\) TO (?:anon|PUBLIC)/i
     );
 
-    const playMatch = migSql.match(
+    const playMatch = mig22Sql.match(
       /CREATE OR REPLACE FUNCTION public\.play_slot_spin\(\s*p_user_id uuid,\s*p_room_id uuid,\s*p_bet_amount integer\s*\)[\s\S]*?\$function\$;/i
     );
     assert.ok(playMatch, 'Exact 3-arg play_slot_spin(p_user_id uuid, p_room_id uuid, p_bet_amount integer) must be defined');
-    assert.doesNotMatch(migSql, /play_slot_spin\([^)]*,[^)]*,[^)]*,/i, 'play_slot_spin must keep exact 3-arg signature');
+    assert.doesNotMatch(mig22Sql, /play_slot_spin\([^)]*,[^)]*,[^)]*,/i, 'play_slot_spin must keep exact 3-arg signature');
     assert.match(
       playMatch[0],
       /IF\s+p_room_id\s+IS NOT NULL\s+AND\s+NOT\s+coalesce\(public\.room_voice_access\(p_room_id\),\s*false\)/i,
@@ -649,10 +663,209 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
       'play_slot_spin must insert grid and winning_lines into slot_spins'
     );
     assert.match(
-      migSql,
+      playMatch[0],
+      /ELSIF\s+v_rand\s*<\s*v_jackpot_prob\s*\+\s*v_gift_prob\s*\+\s*0\.05\s+THEN/i,
+      'play_slot_spin must use 0.05 big_win probability'
+    );
+    assert.match(
+      playMatch[0],
+      /ELSIF\s+v_rand\s*<\s*v_jackpot_prob\s*\+\s*v_gift_prob\s*\+\s*0\.05\s*\+\s*0\.21\s+THEN/i,
+      'play_slot_spin must use 0.21 small_win probability'
+    );
+    assert.match(
+      mig22Sql,
       /REVOKE ALL ON FUNCTION public\.play_slot_spin\(uuid,\s*uuid,\s*integer\) FROM PUBLIC,\s*anon;\s*GRANT EXECUTE ON FUNCTION public\.play_slot_spin\(uuid,\s*uuid,\s*integer\) TO authenticated;/i
     );
-    assert.match(migSql, /famo_competitions\.require_staff_policy\(\)/i);
+    assert.match(mig22Sql, /famo_competitions\.require_staff_policy\(\)/i);
+
+    // Tier-matched Jackpot gifts & zero v_trophy_id fallthrough in gift_win for 100 / 500 / 1000
+    const oddsSectionMatch = playMatch[0].match(/IF\s+p_bet_amount\s*=\s*100\s+THEN[\s\S]*?END IF;\s*v_rand\s*:=\s*random\(\);/i);
+    assert.ok(oddsSectionMatch, 'Tier odds block must exist in play_slot_spin');
+    const giftWinSectionMatch = playMatch[0].match(/ELSIF\s+v_rand\s*<\s*v_jackpot_prob\s*\+\s*v_gift_prob\s+THEN[\s\S]*?ELSIF\s+v_rand\s*<\s*v_jackpot_prob\s*\+\s*v_gift_prob\s*\+\s*0\.05\s+THEN/i);
+    assert.ok(giftWinSectionMatch, 'gift_win branch must exist in play_slot_spin');
+
+    const giftGemByVar = {
+      v_charm_id: 1000,
+      v_crown_id: 5000,
+      v_diamond_id: 25000,
+      v_trophy_id: 100000,
+    };
+    const expectedPrimaryJackpotVar = {
+      100: 'v_charm_id',
+      500: 'v_crown_id',
+      1000: 'v_diamond_id',
+      5000: 'v_trophy_id',
+    };
+
+    const bigWinProbMatch = playMatch[0].match(/v_jackpot_prob\s*\+\s*v_gift_prob\s*\+\s*(0\.\d+)\s+THEN/i);
+    const smallWinProbMatch = playMatch[0].match(/v_jackpot_prob\s*\+\s*v_gift_prob\s*\+\s*0\.\d+\s*\+\s*(0\.\d+)\s+THEN/i);
+    const bigWinProb = Number(bigWinProbMatch[1]);
+    const smallWinProb = Number(smallWinProbMatch[1]);
+    assert.equal(bigWinProb, 0.05);
+    assert.equal(smallWinProb, 0.21);
+
+    const jackpotMultMatch = playMatch[0].match(/v_result_type\s*:=\s*'jackpot'[\s\S]*?v_coins_won\s*:=\s*p_bet_amount\s*\*\s*(\d+)/i);
+    const bigMultMatch = playMatch[0].match(/v_result_type\s*:=\s*'big_win'[\s\S]*?v_coins_won\s*:=\s*p_bet_amount\s*\*\s*(\d+)/i);
+    const smallMultMatch = playMatch[0].match(/v_result_type\s*:=\s*'small_win'[\s\S]*?v_coins_won\s*:=\s*p_bet_amount\s*\*\s*(\d+)/i);
+    const jackpotMult = Number(jackpotMultMatch[1]);
+    const bigMult = Number(bigMultMatch[1]);
+    const smallMult = Number(smallMultMatch[1]);
+    assert.deepEqual([smallMult, bigMult, jackpotMult], [2, 5, 10]);
+
+    // Parse gift_win branches per tier
+    const tierConfigs = {};
+    for (const bet of [100, 500, 1000, 5000]) {
+      const oddsTierRegex = new RegExp(
+        `(?:IF|ELSIF)\\s+p_bet_amount\\s*=\\s*${bet}\\s+THEN\\s+v_jackpot_prob\\s*:=\\s*(0\\.\\d+);[\\s\\S]*?v_jackpot_gift_id\\s*:=\\s*COALESCE\\(\\s*(v_[a-z_]+)\\b[\\s\\S]*?v_gift_prob\\s*:=\\s*(0\\.\\d+);`,
+        'i'
+      );
+      const m = oddsSectionMatch[0].match(oddsTierRegex);
+      assert.ok(m, `Missing odds definition for bet ${bet}`);
+      const jackpotProb = Number(m[1]);
+      const jackpotGiftVar = m[2];
+      const giftProb = Number(m[3]);
+      assert.equal(
+        jackpotGiftVar,
+        expectedPrimaryJackpotVar[bet],
+        `Bet ${bet} jackpot primary gift must be ${expectedPrimaryJackpotVar[bet]}`
+      );
+
+      const giftBranchRegex = new RegExp(
+        `(?:IF|ELSIF)\\s+p_bet_amount\\s*=\\s*${bet}\\s+THEN([\\s\\S]*?)(?=ELSIF\\s+p_bet_amount|END IF;\\s*v_win_row)`,
+        'i'
+      );
+      const gm = giftWinSectionMatch[0].match(giftBranchRegex);
+      assert.ok(gm, `Missing gift_win branch for bet ${bet}`);
+      const branchSql = gm[1];
+
+      if (bet !== 5000) {
+        assert.doesNotMatch(
+          branchSql,
+          /\bv_trophy_id\b/,
+          `Bet ${bet} gift_win must NEVER fall through into v_trophy_id`
+        );
+      }
+
+      // Compute exact gift distribution from SQL branch
+      const dist = [];
+      if (bet === 100) {
+        const directMatch = branchSql.match(/v_gift_id\s*:=\s*(v_[a-z_]+)\s*;/i);
+        assert.ok(directMatch);
+        dist.push({ prob: 1, gems: giftGemByVar[directMatch[1]] });
+      } else {
+        const condMatches = [...branchSql.matchAll(/(?:IF|ELSIF)\s+v_gift_rand\s*<\s*(0\.\d+)\s+THEN\s+v_gift_id\s*:=\s*COALESCE\(\s*(v_[a-z_]+)/gi)];
+        const elseMatch = branchSql.match(/ELSE\s+v_gift_id\s*:=\s*COALESCE\(\s*(v_[a-z_]+)/i);
+        assert.ok(condMatches.length >= 1 && elseMatch, `Bet ${bet} must have explicit v_gift_rand splits`);
+        let prevThreshold = 0;
+        for (const cm of condMatches) {
+          const threshold = Number(cm[1]);
+          dist.push({ prob: threshold - prevThreshold, gems: giftGemByVar[cm[2]] });
+          prevThreshold = threshold;
+        }
+        dist.push({ prob: 1 - prevThreshold, gems: giftGemByVar[elseMatch[1]] });
+      }
+
+      const expectedGiftWinGems = dist.reduce((sum, item) => sum + item.prob * item.gems, 0);
+      const jackpotGiftGems = giftGemByVar[jackpotGiftVar];
+      const coinRtp = smallWinProb * smallMult + bigWinProb * bigMult + jackpotProb * jackpotMult;
+      const giftRtpFace = (jackpotProb * jackpotGiftGems + giftProb * expectedGiftWinGems) / bet;
+      const faceValueRtp = coinRtp + giftRtpFace;
+      const recycle60Rtp = coinRtp + 0.60 * giftRtpFace;
+      const recycle75Rtp = coinRtp + 0.75 * giftRtpFace;
+
+      assert.ok(
+        faceValueRtp >= 0.80 && faceValueRtp <= 0.855,
+        `Bet ${bet} Face-Value RTP must be in [0.80, 0.855] (got ${(faceValueRtp * 100).toFixed(4)}%)`
+      );
+      assert.ok(
+        recycle60Rtp < 0.80,
+        `Bet ${bet} Recycle RTP @ 60% must be < 0.80 (got ${(recycle60Rtp * 100).toFixed(4)}%)`
+      );
+      assert.ok(
+        recycle75Rtp < 0.82,
+        `Bet ${bet} Recycle RTP @ 75% must be < 0.82 (got ${(recycle75Rtp * 100).toFixed(4)}%)`
+      );
+
+      tierConfigs[bet] = {
+        jackpotProb,
+        giftProb,
+        jackpotGiftGems,
+        dist,
+        faceValueRtp,
+        recycle60Rtp,
+        recycle75Rtp,
+      };
+    }
+
+    // Deterministic seeded Monte Carlo RTP verification across all 4 bet tiers
+    let prngState = 0x1022CAFE >>> 0;
+    const nextRand = () => {
+      prngState = (prngState + 0x6D2B79F5) >>> 0;
+      let z = prngState;
+      z = Math.imul(z ^ (z >>> 15), z | 1);
+      z ^= z + Math.imul(z ^ (z >>> 7), z | 61);
+      return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+    };
+    const MC_SPINS = 120000;
+    for (const bet of [100, 500, 1000, 5000]) {
+      const cfg = tierConfigs[bet];
+      let totalValue = 0;
+      for (let i = 0; i < MC_SPINS; i += 1) {
+        const r = nextRand();
+        const giftR = nextRand();
+        if (r < cfg.jackpotProb) {
+          totalValue += bet * jackpotMult + cfg.jackpotGiftGems;
+        } else if (r < cfg.jackpotProb + cfg.giftProb) {
+          let cum = 0;
+          let pickedGems = cfg.dist[cfg.dist.length - 1].gems;
+          for (const item of cfg.dist) {
+            cum += item.prob;
+            if (giftR < cum) {
+              pickedGems = item.gems;
+              break;
+            }
+          }
+          totalValue += pickedGems;
+        } else if (r < cfg.jackpotProb + cfg.giftProb + bigWinProb) {
+          totalValue += bet * bigMult;
+        } else if (r < cfg.jackpotProb + cfg.giftProb + bigWinProb + smallWinProb) {
+          totalValue += bet * smallMult;
+        }
+      }
+      const simFaceRtp = totalValue / (MC_SPINS * bet);
+      assert.ok(
+        Math.abs(simFaceRtp - cfg.faceValueRtp) < 0.015,
+        `Bet ${bet} Monte Carlo RTP (${(simFaceRtp * 100).toFixed(2)}%) must match analytical (${(cfg.faceValueRtp * 100).toFixed(2)}%)`
+      );
+      assert.ok(
+        simFaceRtp >= 0.79 && simFaceRtp <= 0.87,
+        `Bet ${bet} Monte Carlo RTP (${(simFaceRtp * 100).toFixed(2)}%) out of expected sanity window`
+      );
+    }
+
+    // Cross-file verification: min_bet & payJackpotReward match across SQL, SlotGame.jsx & en.json
+    const slotGameSrc = readRepoFile('src/components/room/SlotGame.jsx');
+    const enObj = JSON.parse(readRepoFile('src/locales/en.json'));
+    const enLeaves = flattenLeaves(enObj);
+    const expectedMinBetByCode = [
+      ['slot_lucky_charm', 100, 1000],
+      ['slot_magic_crown', 500, 5000],
+      ['slot_diamond_heart', 1000, 25000],
+      ['slot_legendary_trophy', 5000, 100000],
+    ];
+    for (const [code, minBet, gems] of expectedMinBetByCode) {
+      assert.match(
+        slotGameSrc,
+        new RegExp(`code:\\s*'${code}'[^}]*gems_awarded:\\s*${gems}[^}]*min_bet:\\s*${minBet}`),
+        `SlotGame.jsx FALLBACK_CATALOG_GIFTS must map ${code} to ${gems} gems and min_bet ${minBet}`
+      );
+    }
+    assert.match(
+      slotGameSrc,
+      /s2\.slotGame\.payJackpotReward[\s\S]*?defaultValue:\s*'10× Bet \+ Tier Bag Gift'/,
+      'SlotGame.jsx payJackpotReward defaultValue must match 10× Bet + Tier Bag Gift'
+    );
+    assert.equal(enLeaves.get('s2.slotGame.payJackpotReward'), '10× Bet + Tier Bag Gift');
 
     // 1b. Forbidden patterns across ALL new/rebuilt Slot files + GamesArcadePage Slots sections
     const slotFiles = [
@@ -728,9 +941,6 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
     assert.match(liveRoomSrc, /<SlotGame[\s\S]*?inlineStage=\{true\}[\s\S]*?standalone=\{false\}[\s\S]*?minimized=\{slotMinimized\}/);
 
     // 1d. 21-locale key parity, placeholder parity & canonical en.json copy
-    const enObj = JSON.parse(readRepoFile('src/locales/en.json'));
-    const enLeaves = flattenLeaves(enObj);
-
     const expectedEnCopy = {
       's2.slotGame.title': 'Lucky Slots',
       's2.slotGame.subtitle': 'Spin the 4×4 luxury reels & win coins or exclusive Bag gifts!',
@@ -739,6 +949,7 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
       's2.slotGame.tabPayTable': 'Pay Table',
       's2.slotGame.tabBag': 'Gift Bag',
       's2.slotGame.paylinesRule': '4 horizontal paylines across the 4×4 reels',
+      's2.slotGame.payJackpotReward': '10× Bet + Tier Bag Gift',
       's2.slotGame.resultNoWin': 'Try Again',
       's2.slotGame.resultSmallWin': '✨ WIN!',
       's2.slotGame.resultBigWin': '🔥 BIG WIN!',
@@ -758,6 +969,17 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
       's2.roomChat.wonSlotGame': 'won in Lucky Slots',
       's2.roomChat.wonSlotJackpot': 'hit the Lucky Slots JACKPOT',
       's2.roomChat.wonSlotGift': 'won a gift in Lucky Slots',
+      's2.roomCore.wonVerb': 'won',
+      's2.roomCore.inGamePreposition': 'in',
+      's2.liveRoom.wonGameBanner': 'Won {{reward}} in {{gameName}}',
+      's2.liveRoom.gameBannerSlots': '🎰 Lucky Slots',
+      's2.liveRoom.gameBannerSpin': '🎡 Spin Wheel',
+      's2.liveRoom.gameBannerRace': '🎲 Snakes & Ladders',
+      's2.liveRoom.gameBannerLudo': '🎯 Ludo',
+      's2.liveRoom.gameBannerLudo2v2': '🎯 Ludo 2v2',
+      's2.liveRoom.gameBannerTrivia': '🧠 Dash Quiz',
+      's2.liveRoom.ludoTeamBannerSubject': 'Team {{team}} ({{names}})',
+      's2.liveRoom.eachWonAmount': '🪙 {{amount}} each',
       'phase10.arcade.slotsGameTitle': 'Lucky Slots 4×4',
       'phase10.arcade.slotsBadge': '4×4',
       'phase10.homeShelf.slotsCardDesc': 'Spin the 4×4 luxury reels & win coins or Bag gifts',
@@ -767,16 +989,36 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
       assert.equal(enLeaves.get(k), expectedVal, `en.json key ${k} must match English canonical copy`);
     }
 
-    const requiredSlotKeys = [...enLeaves.keys()].filter(
-      (k) =>
-        k.startsWith('s2.slotGame.') ||
-        k.startsWith('phase10.arcade.slots') ||
-        k === 's2.roomChat.wonSlotGame' ||
-        k === 's2.roomChat.wonSlotJackpot' ||
-        k === 's2.roomChat.wonSlotGift' ||
-        k === 'phase10.homeShelf.slotsCardDesc'
-    );
-    assert.ok(requiredSlotKeys.length >= 70, `Expected full set of Slot keys (got ${requiredSlotKeys.length})`);
+    const phase1022BannerKeys = [
+      's2.slotGame.payJackpotReward',
+      's2.roomCore.wonVerb',
+      's2.roomCore.inGamePreposition',
+      's2.liveRoom.wonGameBanner',
+      's2.liveRoom.gameBannerSlots',
+      's2.liveRoom.gameBannerSpin',
+      's2.liveRoom.gameBannerRace',
+      's2.liveRoom.gameBannerLudo',
+      's2.liveRoom.gameBannerLudo2v2',
+      's2.liveRoom.gameBannerTrivia',
+      's2.liveRoom.ludoTeamBannerSubject',
+      's2.liveRoom.eachWonAmount',
+    ];
+
+    const requiredSlotKeys = [
+      ...new Set([
+        ...[...enLeaves.keys()].filter(
+          (k) =>
+            k.startsWith('s2.slotGame.') ||
+            k.startsWith('phase10.arcade.slots') ||
+            k === 's2.roomChat.wonSlotGame' ||
+            k === 's2.roomChat.wonSlotJackpot' ||
+            k === 's2.roomChat.wonSlotGift' ||
+            k === 'phase10.homeShelf.slotsCardDesc'
+        ),
+        ...phase1022BannerKeys,
+      ]),
+    ];
+    assert.ok(requiredSlotKeys.length >= 81, `Expected full set of Slot + Event Banner keys (got ${requiredSlotKeys.length})`);
 
     for (const loc of REQUIRED_LOCALES) {
       const locObj = JSON.parse(readRepoFile(`src/locales/${loc}.json`));
@@ -1085,9 +1327,9 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
     }
   });
 
-  test('4. SlotReelGrid renders 4x4 grid, detects Reel 4 anticipation, sequentially stops cols 0->1->2->3 & highlights settled paylines', async (t) => {
+  test('4. SlotReelGrid renders 4x4 grid, velocity-preserving normal/turbo timings & anticipation, decel attributes & settled paylines', async (t) => {
     const dom = installMiniDom();
-    const { React, act, createRoot, SlotReelGrid } = bundle;
+    const { React, act, createRoot, SlotReelGrid, getSlotReelMotion } = bundle;
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);
@@ -1098,12 +1340,50 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
       ['bell', 'star', 'lemon', 'grape'],
       ['grape', 'lemon', 'bell', 'cherry'],
     ];
+    const noAntGrid = [
+      ['cherry', 'lemon', 'grape', 'star'],
+      ['bell', 'diamond', 'trophy', 'cherry'],
+      ['star', 'cherry', 'lemon', 'bell'],
+      ['grape', 'bell', 'star', 'diamond'],
+    ];
     const winningLines = [
       { line_index: 0, symbol: 'cherry', match_count: 3, cells: [[0, 0], [0, 1], [0, 2]] },
     ];
 
     try {
-      // 4a. Idle state renders 4x4 grid, 4 cols, 16 cells
+      // 4a. getSlotReelMotion velocity & passThrough invariants
+      const normalNoAnt = getSlotReelMotion(false, false);
+      const normalAnt = getSlotReelMotion(false, true);
+      const turboNoAnt = getSlotReelMotion(true, false);
+      const turboAnt = getSlotReelMotion(true, true);
+
+      assert.deepEqual(normalNoAnt, { delays: [1400, 1950, 2500, 3150], passThroughCounts: [18, 27, 36, 46], loopDurationMs: 320 });
+      assert.deepEqual(normalAnt, { delays: [1400, 1950, 2500, 3850], passThroughCounts: [18, 27, 36, 58], loopDurationMs: 320 });
+      assert.deepEqual(turboNoAnt, { delays: [640, 900, 1160, 1460], passThroughCounts: [12, 18, 24, 31], loopDurationMs: 200 });
+      assert.deepEqual(turboAnt, { delays: [640, 900, 1160, 1780], passThroughCounts: [12, 18, 24, 38], loopDurationMs: 200 });
+
+      for (const [label, motion, minVel, maxVel] of [
+        ['normal-no-ant', normalNoAnt, 15.0, 16.8],
+        ['normal-ant', normalAnt, 15.0, 16.8],
+        ['turbo-no-ant', turboNoAnt, 23.0, 25.5],
+        ['turbo-ant', turboAnt, 23.0, 25.5],
+      ]) {
+        for (let c = 0; c < 4; c += 1) {
+          if (c > 0) {
+            assert.ok(
+              motion.passThroughCounts[c] > motion.passThroughCounts[c - 1],
+              `${label} col ${c} passThrough (${motion.passThroughCounts[c]}) must strictly exceed col ${c - 1} (${motion.passThroughCounts[c - 1]})`
+            );
+          }
+          const vel = (motion.passThroughCounts[c] + 4) / (motion.delays[c] / 1000);
+          assert.ok(
+            vel >= minVel && vel <= maxVel,
+            `${label} col ${c} velocity (${vel.toFixed(2)} cells/s) must be in [${minVel}, ${maxVel}]`
+          );
+        }
+      }
+
+      // 4b. Idle state renders 4x4 grid, 4 cols, 16 cells
       await act(async () => {
         root.render(React.createElement(SlotReelGrid, { grid: antGrid, phase: 'idle', spinId: 0 }));
       });
@@ -1122,10 +1402,20 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
         }
       }
 
-      // 4b. Fake timers on phase="decelerating" -> Reel 4 anticipation + sequential stop 0->1->2->3
+      // 4c. Fake timers: Normal anticipation [1400, 1950, 2500, 3850]ms + rendered data-pass-through / data-duration-ms
       t.mock.timers.enable({ apis: ['setTimeout'] });
-      const stopOrder = [];
+      let stopOrder = [];
       let allStoppedCalls = 0;
+
+      const verifyDecelAttrs = (motion) => {
+        for (let c = 0; c < 4; c += 1) {
+          const colEl = host.querySelector(`[data-testid="slot-reel-col-${c}"]`);
+          const decelStrip = colEl?.querySelector('[data-pass-through]');
+          assert.ok(decelStrip, `Col ${c} must render decel strip with data-pass-through`);
+          assert.equal(decelStrip.getAttribute('data-pass-through'), String(motion.passThroughCounts[c]));
+          assert.equal(decelStrip.getAttribute('data-duration-ms'), String(motion.delays[c]));
+        }
+      };
 
       await act(async () => {
         root.render(
@@ -1145,25 +1435,27 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
       assert.equal(host.querySelector('[data-testid="slot-reel-col-1"]').getAttribute('data-state'), 'spinning');
       assert.equal(host.querySelector('[data-testid="slot-reel-col-2"]').getAttribute('data-state'), 'spinning');
       assert.equal(host.querySelector('[data-testid="slot-reel-col-3"]').getAttribute('data-state'), 'anticipation');
+      verifyDecelAttrs(normalAnt);
       assert.equal(stopOrder.length, 0);
 
-      await act(async () => { t.mock.timers.tick(820); });
+      await act(async () => { t.mock.timers.tick(1400); });
       assert.deepEqual(stopOrder.map((x) => x.col), [0]);
       assert.equal(host.querySelector('[data-testid="slot-reel-col-0"]').getAttribute('data-state'), 'stopped');
       assert.equal(host.querySelector('[data-testid="slot-reel-col-3"]').getAttribute('data-state'), 'anticipation');
 
-      await act(async () => { t.mock.timers.tick(380); });
+      await act(async () => { t.mock.timers.tick(550); });
       assert.deepEqual(stopOrder.map((x) => x.col), [0, 1]);
       assert.equal(host.querySelector('[data-testid="slot-reel-col-1"]').getAttribute('data-state'), 'stopped');
 
-      await act(async () => { t.mock.timers.tick(380); });
+      await act(async () => { t.mock.timers.tick(550); });
       assert.deepEqual(stopOrder.map((x) => x.col), [0, 1, 2]);
       assert.equal(host.querySelector('[data-testid="slot-reel-col-2"]').getAttribute('data-state'), 'stopped');
       assert.equal(host.querySelector('[data-testid="slot-reel-col-3"]').getAttribute('data-state'), 'anticipation');
       assert.equal(allStoppedCalls, 0);
 
-      await act(async () => { t.mock.timers.tick(799); });
-      assert.equal(allStoppedCalls, 0, 'Anticipation col 3 must hold until 2380ms');
+      await act(async () => { t.mock.timers.tick(1349); });
+      assert.equal(allStoppedCalls, 0, 'Anticipation col 3 must hold until 3850ms');
+      assert.equal(host.querySelector('[data-testid="slot-reel-col-3"]').getAttribute('data-state'), 'anticipation');
 
       await act(async () => { t.mock.timers.tick(1); });
       assert.deepEqual(stopOrder.map((x) => x.col), [0, 1, 2, 3]);
@@ -1171,9 +1463,96 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
       assert.equal(host.querySelector('[data-testid="slot-reel-col-3"]').getAttribute('data-state'), 'stopped');
       assert.equal(allStoppedCalls, 1, 'onAllStopped must fire once col 3 stops');
 
+      // 4d. Normal non-anticipation [1400, 1950, 2500, 3150]ms
+      stopOrder = [];
+      allStoppedCalls = 0;
+      await act(async () => {
+        root.render(
+          React.createElement(SlotReelGrid, {
+            grid: noAntGrid,
+            phase: 'decelerating',
+            spinId: 2,
+            turbo: false,
+            instantReveal: false,
+            onColumnStop: (col, meta) => stopOrder.push({ col, anticipation: meta?.anticipation }),
+            onAllStopped: () => { allStoppedCalls += 1; },
+          })
+        );
+      });
+      assert.equal(host.querySelector('[data-testid="slot-reel-col-3"]').getAttribute('data-state'), 'spinning');
+      verifyDecelAttrs(normalNoAnt);
+      await act(async () => { t.mock.timers.tick(1400); });
+      assert.deepEqual(stopOrder.map((x) => x.col), [0]);
+      await act(async () => { t.mock.timers.tick(550); });
+      assert.deepEqual(stopOrder.map((x) => x.col), [0, 1]);
+      await act(async () => { t.mock.timers.tick(550); });
+      assert.deepEqual(stopOrder.map((x) => x.col), [0, 1, 2]);
+      await act(async () => { t.mock.timers.tick(649); });
+      assert.equal(allStoppedCalls, 0, 'Normal col 3 must hold until 3150ms');
+      await act(async () => { t.mock.timers.tick(1); });
+      assert.deepEqual(stopOrder.map((x) => x.col), [0, 1, 2, 3]);
+      assert.ok(stopOrder.every((x) => x.anticipation === false));
+      assert.equal(allStoppedCalls, 1);
+
+      // 4e. Turbo non-anticipation [640, 900, 1160, 1460]ms
+      stopOrder = [];
+      allStoppedCalls = 0;
+      await act(async () => {
+        root.render(
+          React.createElement(SlotReelGrid, {
+            grid: noAntGrid,
+            phase: 'decelerating',
+            spinId: 3,
+            turbo: true,
+            instantReveal: false,
+            onColumnStop: (col, meta) => stopOrder.push({ col, anticipation: meta?.anticipation }),
+            onAllStopped: () => { allStoppedCalls += 1; },
+          })
+        );
+      });
+      verifyDecelAttrs(turboNoAnt);
+      await act(async () => { t.mock.timers.tick(640); });
+      assert.deepEqual(stopOrder.map((x) => x.col), [0]);
+      await act(async () => { t.mock.timers.tick(260); });
+      assert.deepEqual(stopOrder.map((x) => x.col), [0, 1]);
+      await act(async () => { t.mock.timers.tick(260); });
+      assert.deepEqual(stopOrder.map((x) => x.col), [0, 1, 2]);
+      await act(async () => { t.mock.timers.tick(299); });
+      assert.equal(allStoppedCalls, 0, 'Turbo non-ant col 3 must hold until 1460ms');
+      await act(async () => { t.mock.timers.tick(1); });
+      assert.deepEqual(stopOrder.map((x) => x.col), [0, 1, 2, 3]);
+      assert.equal(allStoppedCalls, 1);
+
+      // 4f. Turbo anticipation [640, 900, 1160, 1780]ms
+      stopOrder = [];
+      allStoppedCalls = 0;
+      await act(async () => {
+        root.render(
+          React.createElement(SlotReelGrid, {
+            grid: antGrid,
+            phase: 'decelerating',
+            spinId: 4,
+            turbo: true,
+            instantReveal: false,
+            onColumnStop: (col, meta) => stopOrder.push({ col, anticipation: meta?.anticipation }),
+            onAllStopped: () => { allStoppedCalls += 1; },
+          })
+        );
+      });
+      assert.equal(host.querySelector('[data-testid="slot-reel-col-3"]').getAttribute('data-state'), 'anticipation');
+      verifyDecelAttrs(turboAnt);
+      await act(async () => { t.mock.timers.tick(1160); });
+      assert.deepEqual(stopOrder.map((x) => x.col), [0, 1, 2]);
+      await act(async () => { t.mock.timers.tick(619); });
+      assert.equal(allStoppedCalls, 0, 'Turbo anticipation col 3 must hold until 1780ms');
+      await act(async () => { t.mock.timers.tick(1); });
+      assert.deepEqual(stopOrder.map((x) => x.col), [0, 1, 2, 3]);
+      assert.ok(stopOrder.every((x) => x.anticipation === true));
+      assert.equal(allStoppedCalls, 1);
+
       t.mock.timers.reset();
 
-      // 4c. Settled state -> SVG payline, winning cells data-winning="true", non-winning cells opacity-45
+      // 4g. Settled state -> SVG payline, winning cells data-winning="true", non-winning cells opacity-45
       await act(async () => {
         root.render(
           React.createElement(SlotReelGrid, {
@@ -1254,8 +1633,8 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
             multipliers: { small_win: 2, big_win: 5, jackpot: 10 },
             gifts: [
               { id: 1, code: 'slot_lucky_charm', name_en: 'Lucky Charm', gems_awarded: 1000, min_bet: 100 },
-              { id: 2, code: 'slot_magic_crown', name_en: 'Magic Crown', gems_awarded: 5000, min_bet: 100 },
-              { id: 3, code: 'slot_diamond_heart', name_en: 'Diamond Heart', gems_awarded: 25000, min_bet: 500 },
+              { id: 2, code: 'slot_magic_crown', name_en: 'Magic Crown', gems_awarded: 5000, min_bet: 500 },
+              { id: 3, code: 'slot_diamond_heart', name_en: 'Diamond Heart', gems_awarded: 25000, min_bet: 1000 },
               { id: 4, code: 'slot_legendary_trophy', name_en: 'Legendary Trophy', gems_awarded: 100000, min_bet: 5000 },
             ],
           },
@@ -1350,14 +1729,19 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
       const payView = host.querySelector('[data-testid="slot-paytable-view"]');
       assert.ok(payView);
       assert.ok(payView.textContent.includes('4 horizontal paylines across the 4×4 reels'));
-      for (const [giftName, gems] of [
-        ['Lucky Charm', (1000).toLocaleString()],
-        ['Magic Crown', (5000).toLocaleString()],
-        ['Diamond Heart', (25000).toLocaleString()],
-        ['Legendary Trophy', (100000).toLocaleString()],
+      assert.ok(payView.textContent.includes('10× Bet + Tier Bag Gift'), 'Pay Table must show 10× Bet + Tier Bag Gift');
+      for (const [giftName, gems, minBet] of [
+        ['Lucky Charm', (1000).toLocaleString(), 100],
+        ['Magic Crown', (5000).toLocaleString(), 500],
+        ['Diamond Heart', (25000).toLocaleString(), 1000],
+        ['Legendary Trophy', (100000).toLocaleString(), 5000],
       ]) {
         assert.ok(payView.textContent.includes(giftName), `Pay Table must show ${giftName}`);
         assert.ok(payView.textContent.includes(gems), `Pay Table must show ${gems} gems`);
+        assert.ok(
+          payView.textContent.includes(`Unlocked from 🪙 ${minBet.toLocaleString()}+`),
+          `Pay Table must show tier unlock badge for ${giftName} (${minBet}+)`
+        );
       }
 
       await act(async () => { host.querySelector('[data-testid="slot-tab-bag"]').click(); });
@@ -1943,6 +2327,519 @@ describe('Phase 10.21 — Lucky Slots 4x4 Solo Overhaul, Arcade Integration & Se
       supabase.channel = origChannel;
       supabase.removeChannel = origRemoveChannel;
       host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('7. Cross-Game Event Banner (EN & AR RTL), cross-language broadcast round-trip, regular gift preservation & LiveRoomPage wiring', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      renderToStaticMarkup,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      GiftActivityBanner,
+      gameEventBanner,
+    } = bundle;
+
+    const {
+      isGameWinBanner,
+      buildGameWinBanner,
+      toGlobalBannerBroadcastPayload,
+      fromGlobalBannerBroadcastPayload,
+      formatBannerJumpMessage,
+    } = gameEventBanner;
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const arJson = JSON.parse(readRepoFile('src/locales/ar.json'));
+    const enI18n = i18next.createInstance();
+    await enI18n.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson }, ar: { translation: arJson } },
+    });
+    const arI18n = i18next.createInstance();
+    await arI18n.use(initReactI18next).init({
+      lng: 'ar',
+      fallbackLng: 'en',
+      resources: { ar: { translation: arJson }, en: { translation: enJson } },
+    });
+
+    assert.equal(enI18n.dir(), 'ltr');
+    assert.equal(arI18n.dir(), 'rtl');
+
+    const enT = enI18n.t.bind(enI18n);
+    const arT = arI18n.t.bind(arI18n);
+
+    const renderBanner = (inst, largeGiftBanner, onLargeGiftBannerClick) =>
+      renderToStaticMarkup(
+        React.createElement(
+          I18nextProvider,
+          { i18n: inst },
+          React.createElement(GiftActivityBanner, { largeGiftBanner, onLargeGiftBannerClick })
+        )
+      );
+
+    const stripStyleTag = (html) =>
+      html
+        .replace(/<style>[\s\S]*?<\/style>/g, '')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#x27;|&#39;/g, "'");
+
+    try {
+      const fmt = (n) => Number(n).toLocaleString();
+
+      // 7a. All 7 game-win variants + bag gift icon/no-icon + legacy fallback in BOTH EN & AR (RTL)
+      const variants = [
+        {
+          id: 'slot-coins-only',
+          isGlobal: false,
+          build: (t, lng) =>
+            buildGameWinBanner({
+              gameType: 'slot',
+              senderName: 'Mona',
+              senderAvatar: 'https://cdn.example.com/mona.png',
+              coinsWon: 25000,
+              roomId: 'room-slot-25k',
+              isGlobal: false,
+              t,
+              language: lng,
+            }),
+          expectedEn: { subject: 'Mona', reward: `🪙 ${fmt(25000)}`, game: '🎰 Lucky Slots' },
+          expectedAr: { subject: 'Mona', reward: `🪙 ${fmt(25000)}`, game: arJson.s2.liveRoom.gameBannerSlots },
+        },
+        {
+          id: 'slot-gift-with-icon',
+          isGlobal: false,
+          expectIconUrl: 'https://cdn.example.com/diamond_heart.png',
+          build: (t, lng) =>
+            buildGameWinBanner({
+              gameType: 'slot',
+              senderName: 'Karim',
+              senderAvatar: 'https://cdn.example.com/karim.png',
+              coinsWon: 0,
+              giftCode: 'slot_diamond_heart',
+              giftName: 'Diamond Heart',
+              giftIcon: 'https://cdn.example.com/diamond_heart.png',
+              roomId: 'room-slot-gift',
+              isGlobal: false,
+              t,
+              language: lng,
+            }),
+          expectedEn: { subject: 'Karim', reward: 'Diamond Heart', game: '🎰 Lucky Slots' },
+          expectedAr: { subject: 'Karim', reward: arJson.s2.slotGame.gifts.slot_diamond_heart, game: arJson.s2.liveRoom.gameBannerSlots },
+        },
+        {
+          id: 'slot-gift-no-icon',
+          isGlobal: false,
+          expectNoRewardImg: true,
+          build: (t, lng) =>
+            buildGameWinBanner({
+              gameType: 'slot',
+              senderName: 'Salma',
+              senderAvatar: 'https://cdn.example.com/salma.png',
+              coinsWon: 0,
+              giftCode: 'slot_diamond_heart',
+              giftName: 'Diamond Heart',
+              giftIcon: null,
+              roomId: 'room-slot-gift-noicon',
+              isGlobal: false,
+              t,
+              language: lng,
+            }),
+          expectedEn: { subject: 'Salma', reward: '💎 Diamond Heart', game: '🎰 Lucky Slots' },
+          expectedAr: { subject: 'Salma', reward: `💎 ${arJson.s2.slotGame.gifts.slot_diamond_heart}`, game: arJson.s2.liveRoom.gameBannerSlots },
+        },
+        {
+          id: 'slot-jackpot-global',
+          isGlobal: true,
+          expectIconUrl: 'https://cdn.example.com/trophy.png',
+          build: (t, lng) =>
+            buildGameWinBanner({
+              gameType: 'slot',
+              senderName: 'Layla',
+              senderAvatar: 'https://cdn.example.com/layla.png',
+              coinsWon: 50000,
+              giftCode: 'slot_legendary_trophy',
+              giftName: 'Legendary Trophy',
+              giftIcon: 'https://cdn.example.com/trophy.png',
+              roomId: 'room-slot-jp',
+              isGlobal: true,
+              t,
+              language: lng,
+            }),
+          expectedEn: { subject: 'Layla', reward: `🪙 ${fmt(50000)} + Legendary Trophy`, game: '🎰 Lucky Slots' },
+          expectedAr: { subject: 'Layla', reward: `🪙 ${fmt(50000)} + ${arJson.s2.slotGame.gifts.slot_legendary_trophy}`, game: arJson.s2.liveRoom.gameBannerSlots },
+        },
+        {
+          id: 'spin-win',
+          isGlobal: false,
+          build: (t, lng) =>
+            buildGameWinBanner({
+              gameType: 'spin',
+              senderName: 'Ziad',
+              senderAvatar: 'https://cdn.example.com/ziad.png',
+              coinsWon: 10000,
+              roomId: 'room-spin',
+              isGlobal: false,
+              t,
+              language: lng,
+            }),
+          expectedEn: { subject: 'Ziad', reward: `🪙 ${fmt(10000)}`, game: '🎡 Spin Wheel' },
+          expectedAr: { subject: 'Ziad', reward: `🪙 ${fmt(10000)}`, game: arJson.s2.liveRoom.gameBannerSpin },
+        },
+        {
+          id: 'race-win',
+          isGlobal: false,
+          build: (t, lng) =>
+            buildGameWinBanner({
+              gameType: 'race',
+              senderName: 'Hana',
+              senderAvatar: 'https://cdn.example.com/hana.png',
+              coinsWon: 8000,
+              roomId: 'room-race',
+              isGlobal: false,
+              t,
+              language: lng,
+            }),
+          expectedEn: { subject: 'Hana', reward: `🪙 ${fmt(8000)}`, game: '🎲 Snakes & Ladders' },
+          expectedAr: { subject: 'Hana', reward: `🪙 ${fmt(8000)}`, game: arJson.s2.liveRoom.gameBannerRace },
+        },
+        {
+          id: 'ludo-solo-win',
+          isGlobal: false,
+          build: (t, lng) =>
+            buildGameWinBanner({
+              gameType: 'ludo',
+              senderName: 'Youssef',
+              senderAvatar: 'https://cdn.example.com/youssef.png',
+              coinsWon: 12000,
+              roomId: 'room-ludo',
+              isGlobal: false,
+              t,
+              language: lng,
+            }),
+          expectedEn: { subject: 'Youssef', reward: `🪙 ${fmt(12000)}`, game: '🎯 Ludo' },
+          expectedAr: { subject: 'Youssef', reward: `🪙 ${fmt(12000)}`, game: arJson.s2.liveRoom.gameBannerLudo },
+        },
+        {
+          id: 'ludo-team-2v2',
+          isGlobal: false,
+          expectAvatars: ['https://cdn.example.com/ali.png', 'https://cdn.example.com/nora.png'],
+          build: (t, lng) =>
+            buildGameWinBanner({
+              gameType: 'ludo_team',
+              senderName: 'Ali',
+              senderAvatar: 'https://cdn.example.com/ali.png',
+              coinsWon: 12000,
+              teamWinner: 'A',
+              teamWinnerNames: ['Ali', 'Nora'],
+              teamWinnerAvatars: ['https://cdn.example.com/ali.png', 'https://cdn.example.com/nora.png'],
+              perPlayerPrize: 12000,
+              roomId: 'room-ludo-2v2',
+              isGlobal: false,
+              t,
+              language: lng,
+            }),
+          expectedEn: { subject: 'Team A (Ali and Nora)', reward: `🪙 ${fmt(12000)} each`, game: '🎯 Ludo 2v2' },
+          expectedAr: { subject: 'الفريق A (Ali وNora)', reward: `🪙 ${fmt(12000)} لكل لاعب`, game: arJson.s2.liveRoom.gameBannerLudo2v2 },
+        },
+        {
+          id: 'trivia-win',
+          isGlobal: false,
+          build: (t, lng) =>
+            buildGameWinBanner({
+              gameType: 'trivia',
+              senderName: 'Dina',
+              senderAvatar: 'https://cdn.example.com/dina.png',
+              coinsWon: 10000,
+              roomId: 'room-trivia',
+              isGlobal: false,
+              t,
+              language: lng,
+            }),
+          expectedEn: { subject: 'Dina', reward: `🪙 ${fmt(10000)}`, game: '🧠 Dash Quiz' },
+          expectedAr: { subject: 'Dina', reward: `🪙 ${fmt(10000)}`, game: arJson.s2.liveRoom.gameBannerTrivia },
+        },
+        {
+          id: 'crack-gold-egg-5',
+          isGlobal: true,
+          build: (t, lng) =>
+            buildGameWinBanner({
+              gameType: 'crack',
+              senderName: 'Rami',
+              senderAvatar: 'https://cdn.example.com/rami.png',
+              coinsWon: 50000,
+              eggGroup: 'gold',
+              eggOrder: 5,
+              roomId: 'room-crack',
+              isGlobal: true,
+              t,
+              language: lng,
+            }),
+          expectedEn: { subject: 'Rami', reward: `🪙 ${fmt(50000)}`, game: '🥇 Crack! Egg #5' },
+          expectedAr: { subject: 'Rami', reward: `🪙 ${fmt(50000)}`, game: '🥇 كسر البيضة! بيضة رقم 5' },
+        },
+        {
+          id: 'legacy-fallback-10k',
+          isGlobal: false,
+          build: () => ({
+            senderName: 'Tariq',
+            senderAvatar: 'https://cdn.example.com/tariq.png',
+            receiverName: `🪙 ${fmt(10000)}`,
+            giftName: '🎡 Spin Wheel',
+            receiverAvatar: null,
+            isToAll: false,
+            roomId: 'room-legacy',
+            isGlobal: false,
+          }),
+          expectedEn: { subject: 'Tariq', reward: `🪙 ${fmt(10000)}`, game: '🎡 Spin Wheel' },
+          expectedAr: { subject: 'Tariq', reward: `🪙 ${fmt(10000)}`, game: arJson.s2.liveRoom.gameBannerSpin },
+        },
+      ];
+
+      for (const v of variants) {
+        for (const [lang, inst, tFn, exp] of [
+          ['en', enI18n, enT, v.expectedEn],
+          ['ar', arI18n, arT, v.expectedAr],
+        ]) {
+          const banner = v.build(tFn, lang);
+          assert.equal(isGameWinBanner(banner), true, `${v.id} (${lang}) must be detected as game_win`);
+
+          const rawHtml = renderBanner(inst, banner, () => {});
+          const bodyHtml = stripStyleTag(rawHtml);
+
+          assert.match(bodyHtml, /data-banner-kind="game_win"/, `${v.id} (${lang}) must have data-banner-kind="game_win"`);
+          assert.ok(bodyHtml.includes('style="height:44px"'), `${v.id} (${lang}) must preserve 44px banner height`);
+          if (v.isGlobal) {
+            assert.ok(bodyHtml.includes('from-amber-900/90'), `${v.id} (${lang}) global banner must use amber gradient`);
+          } else {
+            assert.ok(bodyHtml.includes('from-purple-900/80'), `${v.id} (${lang}) room banner must use purple gradient`);
+          }
+
+          if (lang === 'en') {
+            assert.ok(bodyHtml.includes('dir="ltr"'), `${v.id} EN must set dir="ltr"`);
+            assert.match(bodyHtml, /animation:bannerScroll\s+14s/, `${v.id} EN must use bannerScroll`);
+            assert.doesNotMatch(bodyHtml, /\bsent\b/i, `${v.id} EN game_win must have ZERO "sent"`);
+            assert.ok(bodyHtml.includes(`>${enJson.s2.roomCore.wonVerb}<`), `${v.id} EN must render "won"`);
+            assert.ok(bodyHtml.includes(`>${enJson.s2.roomCore.inGamePreposition}<`), `${v.id} EN must render "in"`);
+          } else {
+            assert.ok(bodyHtml.includes('dir="rtl"'), `${v.id} AR must set dir="rtl"`);
+            assert.match(bodyHtml, /animation:bannerScrollRtl\s+14s/, `${v.id} AR must use bannerScrollRtl`);
+            assert.equal(bodyHtml.includes(arJson.s2.roomCore.sentVerb), false, `${v.id} AR game_win must have ZERO "أرسل"`);
+            assert.ok(bodyHtml.includes(`>${arJson.s2.roomCore.wonVerb}<`), `${v.id} AR must render "فاز بـ"`);
+            assert.ok(bodyHtml.includes(`>${arJson.s2.roomCore.inGamePreposition}<`), `${v.id} AR must render "في"`);
+          }
+
+          assert.equal(bodyHtml.includes('🎁'), false, `${v.id} (${lang}) game_win must have ZERO 🎁 emoji`);
+          assert.equal(bodyHtml.includes('/default-avatar.svg'), false, `${v.id} (${lang}) game_win must have ZERO /default-avatar.svg when avatars provided`);
+          assert.ok(bodyHtml.includes(exp.subject), `${v.id} (${lang}) missing subject "${exp.subject}"`);
+          assert.ok(bodyHtml.includes(exp.reward), `${v.id} (${lang}) missing reward "${exp.reward}"`);
+          assert.ok(bodyHtml.includes(exp.game), `${v.id} (${lang}) missing game "${exp.game}"`);
+
+          if (v.expectIconUrl) {
+            assert.ok(bodyHtml.includes(`src="${v.expectIconUrl}"`), `${v.id} (${lang}) must render reward icon ${v.expectIconUrl}`);
+          }
+          if (v.expectNoRewardImg) {
+            const firstHalf = bodyHtml.split('✦')[0];
+            const imgTags = firstHalf.match(/<img\b[^>]*>/g) || [];
+            assert.equal(imgTags.length, 1, `${v.id} (${lang}) without icon URL must render only winner avatar, zero reward <img>`);
+          }
+          if (v.expectAvatars) {
+            for (const av of v.expectAvatars) {
+              assert.ok(bodyHtml.includes(`src="${av}"`), `${v.id} (${lang}) must render team avatar ${av}`);
+            }
+          }
+        }
+      }
+
+      // Even when senderAvatar is null, /default-avatar.svg must NEVER appear on the reward side
+      const noAvatarWin = buildGameWinBanner({
+        gameType: 'slot',
+        senderName: 'Guest',
+        senderAvatar: null,
+        coinsWon: 10000,
+        roomId: 'r-noav',
+        t: enT,
+        language: 'en',
+      });
+      const noAvBody = stripStyleTag(renderBanner(enI18n, noAvatarWin)).split('✦')[0];
+      const afterWonChunk = noAvBody.slice(noAvBody.indexOf('>won<'));
+      assert.equal(afterWonChunk.includes('/default-avatar.svg'), false, 'Reward side must NEVER render /default-avatar.svg');
+
+      // 7b. Cross-language broadcast round-trip: Arabic sender payload -> English receiver renders English labels
+      const arSlotJackpot = buildGameWinBanner({
+        gameType: 'slot',
+        senderName: 'عمر',
+        senderAvatar: 'https://cdn.example.com/omar.png',
+        coinsWon: 50000,
+        giftCode: 'slot_legendary_trophy',
+        giftName: arJson.s2.slotGame.gifts.slot_legendary_trophy,
+        giftIcon: 'https://cdn.example.com/trophy.png',
+        roomId: 'room-ar-slot',
+        isGlobal: true,
+        t: arT,
+        language: 'ar',
+      });
+      assert.ok(arSlotJackpot.gameLabel.includes(arJson.s2.liveRoom.gameBannerSlots));
+
+      const wireSlot = JSON.parse(JSON.stringify(toGlobalBannerBroadcastPayload(arSlotJackpot)));
+      const rxSlot = fromGlobalBannerBroadcastPayload(wireSlot);
+      const rxSlotHtml = stripStyleTag(renderBanner(enI18n, rxSlot));
+      const rxSlotVisibleText = rxSlotHtml.replace(/<[^>]+>/g, '');
+      assert.ok(rxSlotVisibleText.includes('🎰 Lucky Slots'), 'Cross-lang round-trip must localize game label to English');
+      assert.ok(rxSlotVisibleText.includes(`🪙 ${fmt(50000)} + Legendary Trophy`), 'Cross-lang round-trip must localize slot gift name to English');
+      assert.equal(rxSlotVisibleText.includes(arJson.s2.liveRoom.gameBannerSlots), false, 'Must not leak sender Arabic game label into EN UI');
+      assert.equal(rxSlotVisibleText.includes(arJson.s2.slotGame.gifts.slot_legendary_trophy), false, 'Must not leak sender Arabic gift name into EN UI');
+
+      const arLudoTeam = buildGameWinBanner({
+        gameType: 'ludo_team',
+        senderName: 'Ali',
+        coinsWon: 12000,
+        teamWinner: 'A',
+        teamWinnerNames: ['Ali', 'Nora'],
+        teamWinnerAvatars: ['https://cdn.example.com/ali.png', 'https://cdn.example.com/nora.png'],
+        perPlayerPrize: 12000,
+        roomId: 'room-ar-ludo',
+        t: arT,
+        language: 'ar',
+      });
+      const wireLudo = JSON.parse(JSON.stringify(toGlobalBannerBroadcastPayload(arLudoTeam)));
+      const rxLudo = fromGlobalBannerBroadcastPayload(wireLudo);
+      const rxLudoHtml = stripStyleTag(renderBanner(enI18n, rxLudo));
+      assert.ok(rxLudoHtml.includes('Team A (Ali and Nora)'));
+      assert.ok(rxLudoHtml.includes(`🪙 ${fmt(12000)} each`));
+      assert.ok(rxLudoHtml.includes('🎯 Ludo 2v2'));
+
+      // 7c. Regular Paid Gift preservation (Sara -> Rose -> Omar & isToAll: true) in EN & AR
+      const paidGiftDirect = {
+        senderName: 'Sara',
+        senderAvatar: 'https://cdn.example.com/sara.png',
+        giftName: 'Rose',
+        giftIcon: null,
+        receiverName: 'Omar',
+        receiverAvatar: 'https://cdn.example.com/omar.png',
+        isToAll: false,
+        roomId: 'room-gift-1',
+        isGlobal: false,
+      };
+      const paidGiftAllGlobal = {
+        senderName: 'Sara',
+        senderAvatar: 'https://cdn.example.com/sara.png',
+        giftName: 'Rose',
+        giftIcon: 'https://cdn.example.com/rose.png',
+        receiverName: 'Everyone',
+        isToAll: true,
+        roomId: 'room-gift-2',
+        isGlobal: true,
+      };
+
+      assert.equal(isGameWinBanner(paidGiftDirect), false);
+      assert.equal(isGameWinBanner(paidGiftAllGlobal), false);
+
+      for (const [lang, inst] of [['en', enI18n], ['ar', arI18n]]) {
+        const directBody = stripStyleTag(renderBanner(inst, paidGiftDirect));
+        assert.match(directBody, /data-banner-kind="gift"/);
+        assert.ok(directBody.includes('style="height:44px"'));
+        assert.ok(directBody.includes('from-purple-900/80'));
+        assert.ok(directBody.includes('Sara'));
+        assert.ok(directBody.includes('Rose'));
+        assert.ok(directBody.includes('Omar'));
+        assert.ok(directBody.includes('src="https://cdn.example.com/omar.png"'));
+        assert.ok(directBody.includes('🎁'), 'Paid gift without giftIcon must still render 🎁');
+        assert.ok(directBody.includes(lang === 'en' ? `>${enJson.s2.roomCore.sentVerb}<` : `>${arJson.s2.roomCore.sentVerb}<`));
+        assert.ok(directBody.includes(lang === 'en' ? `>${enJson.s2.roomCore.toPreposition}<` : `>${arJson.s2.roomCore.toPreposition}<`));
+
+        const allBody = stripStyleTag(renderBanner(inst, paidGiftAllGlobal));
+        assert.match(allBody, /data-banner-kind="gift"/);
+        assert.ok(allBody.includes('from-amber-900/90'));
+        assert.ok(allBody.includes('src="https://cdn.example.com/rose.png"'));
+        assert.ok(allBody.includes('🌍'));
+        assert.ok(allBody.includes(lang === 'en' ? enJson.s2.roomCore.everyone : arJson.s2.roomCore.everyone));
+      }
+
+      // 7d. formatBannerJumpMessage for game wins vs regular gift in EN & AR
+      assert.equal(
+        formatBannerJumpMessage(enT, rxSlot, 'en'),
+        `Won 🪙 ${fmt(50000)} + Legendary Trophy in 🎰 Lucky Slots`
+      );
+      assert.equal(
+        formatBannerJumpMessage(arT, rxSlot, 'ar'),
+        `فاز بـ 🪙 ${fmt(50000)} + ${arJson.s2.slotGame.gifts.slot_legendary_trophy} في ${arJson.s2.liveRoom.gameBannerSlots}`
+      );
+      assert.equal(formatBannerJumpMessage(enT, paidGiftDirect, 'en'), 'Sent Rose');
+      assert.equal(formatBannerJumpMessage(arT, paidGiftDirect, 'ar'), 'أرسل Rose');
+
+      // 7e. Clickable interactive GiftActivityBanner mount
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      const root = createRoot(host);
+      const clicked = [];
+      try {
+        await act(async () => {
+          root.render(
+            React.createElement(
+              I18nextProvider,
+              { i18n: enI18n },
+              React.createElement(GiftActivityBanner, {
+                largeGiftBanner: rxSlot,
+                onLargeGiftBannerClick: (b) => clicked.push(b),
+              })
+            )
+          );
+        });
+        const btn = host.querySelector('button[data-banner-kind="game_win"]');
+        assert.ok(btn, 'Mounted banner button must render');
+        assert.equal(btn.getAttribute('data-game-type'), 'slot');
+        await act(async () => { btn.click(); });
+        assert.equal(clicked.length, 1);
+        assert.equal(clicked[0].roomId, 'room-ar-slot');
+      } finally {
+        await act(async () => { root.unmount(); });
+        host.parentNode?.removeChild(host);
+      }
+
+      // 7f. LiveRoomPage.jsx & LiveActivityBar.jsx source wiring check across all 6 games
+      const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
+      for (const expectedGameType of [
+        /buildGameWinBanner\(\{[\s\S]*?gameType:\s*'spin'/,
+        /buildGameWinBanner\(\{[\s\S]*?gameType:\s*'race'/,
+        /buildGameWinBanner\(\{[\s\S]*?gameType:\s*teamMode\s*\?\s*'ludo_team'\s*:\s*'ludo'/,
+        /buildGameWinBanner\(\{[\s\S]*?gameType:\s*'slot'/,
+        /buildGameWinBanner\(\{[\s\S]*?gameType:\s*'crack'/,
+        /buildGameWinBanner\(\{[\s\S]*?gameType:\s*'trivia'/,
+      ]) {
+        assert.match(liveRoomSrc, expectedGameType, `LiveRoomPage.jsx must route ${expectedGameType} via buildGameWinBanner`);
+      }
+      assert.match(
+        liveRoomSrc,
+        /onLargeGiftBannerClick=\{[\s\S]*?formatBannerJumpMessage\(t,\s*banner,\s*i18n\.language\)/,
+        'LiveRoomPage.jsx onLargeGiftBannerClick must use formatBannerJumpMessage'
+      );
+      assert.match(
+        liveRoomSrc,
+        /enqueueLargeGiftBanner\(fromGlobalBannerBroadcastPayload\(payload\)\)/,
+        'LiveRoomPage.jsx must normalize incoming global banners via fromGlobalBannerBroadcastPayload'
+      );
+      assert.doesNotMatch(
+        liveRoomSrc,
+        /receiverName:\s*['"`](?:🪙|🎁)/,
+        'LiveRoomPage.jsx must not construct raw legacy coin/gift receiverName strings for game banners'
+      );
+
+      const liveActivitySrc = readRepoFile('src/components/broadcast/LiveActivityBar.jsx');
+      assert.match(liveActivitySrc, /fromGlobalBannerBroadcastPayload/);
+      assert.match(liveActivitySrc, /isGameWinBanner/);
+      assert.match(liveActivitySrc, /resolveGameBannerParts/);
+      assert.match(liveActivitySrc, /data-banner-kind="game_win"/);
+      assert.match(liveActivitySrc, /<GiftActivityBanner\s+largeGiftBanner=\{banner\}/);
+    } finally {
       dom.restore();
     }
   });

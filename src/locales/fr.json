@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "Échec de l'envoi. Veuillez réessayer.",
       "userMutedToast": "Utilisateur mis en sourdine",
       "userNotFound": "Utilisateur introuvable",
-      "userUnmutedToast": "Sourdine retirée pour l'utilisateur"
+      "userUnmutedToast": "Sourdine retirée pour l'utilisateur",
+      "wonGameBanner": "A gagné {{reward}} dans {{gameName}}",
+      "gameBannerSlots": "🎰 Machine chanceuse",
+      "gameBannerSpin": "🎡 Roue de la chance",
+      "gameBannerRace": "🎲 Serpents et échelles",
+      "gameBannerLudo": "🎯 Ludo",
+      "gameBannerLudo2v2": "🎯 Ludo 2v2",
+      "gameBannerTrivia": "🧠 Quiz Dash",
+      "ludoTeamBannerSubject": "Équipe {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} chacun"
     },
     "roomModals": {
       "actionFailed": "Échec de l'action",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "Appuyez pour écouter la musique du salon",
       "roomLevelShort": "Niv.{{level}}",
       "roomXpRemaining": "{{xp}} XP restants avant Niv.{{nextLevel}}",
-      "roomMaxLevel": "Niveau maximum atteint"
+      "roomMaxLevel": "Niveau maximum atteint",
+      "wonVerb": "a gagné",
+      "inGamePreposition": "dans"
     },
     "gamesLobby": {
       "title": "Jeux",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "Mise par tour",
       "payTable": "Table des gains",
       "payJackpotLabel": "JACKPOT",
-      "payJackpotReward": "10× Mise + Trophée Légendaire",
+      "payJackpotReward": "10× Mise + Cadeau de Sac du Palier",
       "payGiftWinLabel": "CADEAU GAGNÉ",
       "payGiftWinReward": "Cadeau Exclusif de Sac",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "अपलोड विफल। कृपया पुनः प्रयास करें।",
       "userMutedToast": "उपयोगकर्ता को म्यूट किया गया",
       "userNotFound": "उपयोगकर्ता नहीं मिला",
-      "userUnmutedToast": "उपयोगकर्ता को अनम्यूट किया गया"
+      "userUnmutedToast": "उपयोगकर्ता को अनम्यूट किया गया",
+      "wonGameBanner": "{{gameName}} में {{reward}} जीता",
+      "gameBannerSlots": "🎰 लकी स्लॉट्स",
+      "gameBannerSpin": "🎡 स्पिन व्हील",
+      "gameBannerRace": "🎲 सांप और सीढ़ी",
+      "gameBannerLudo": "🎯 लूडो",
+      "gameBannerLudo2v2": "🎯 लूडो 2v2",
+      "gameBannerTrivia": "🧠 डैश क्विज़",
+      "ludoTeamBannerSubject": "टीम {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} प्रति खिलाड़ी"
     },
     "roomModals": {
       "actionFailed": "कार्रवाई विफल रही",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "रूम संगीत सुनने के लिए टैप करें",
       "roomLevelShort": "स्तर {{level}}",
       "roomXpRemaining": "स्तर {{nextLevel}} के लिए {{xp}} XP शेष",
-      "roomMaxLevel": "अधिकतम स्तर प्राप्त"
+      "roomMaxLevel": "अधिकतम स्तर प्राप्त",
+      "wonVerb": "ने जीता",
+      "inGamePreposition": "गेम:"
     },
     "gamesLobby": {
       "title": "गेम्स",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "प्रति स्पिन दांव",
       "payTable": "पे टेबल",
       "payJackpotLabel": "जैकपॉट",
-      "payJackpotReward": "10× दांव + लेजेंडरी ट्रॉफी",
+      "payJackpotReward": "10× दांव + टियर बैग गिफ्ट",
       "payGiftWinLabel": "गिफ़्ट जीत",
       "payGiftWinReward": "खास बैग गिफ्ट",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

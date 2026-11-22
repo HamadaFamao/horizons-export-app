@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "Upload fehlgeschlagen. Bitte erneut versuchen.",
       "userMutedToast": "Nutzer stummgeschaltet",
       "userNotFound": "Nutzer nicht gefunden",
-      "userUnmutedToast": "Stummschaltung aufgehoben"
+      "userUnmutedToast": "Stummschaltung aufgehoben",
+      "wonGameBanner": "{{reward}} bei {{gameName}} gewonnen",
+      "gameBannerSlots": "🎰 Glücksslots",
+      "gameBannerSpin": "🎡 Glücksrad",
+      "gameBannerRace": "🎲 Schlangen & Leitern",
+      "gameBannerLudo": "🎯 Ludo",
+      "gameBannerLudo2v2": "🎯 Ludo 2v2",
+      "gameBannerTrivia": "🧠 Dash-Quiz",
+      "ludoTeamBannerSubject": "Team {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} pro Spieler"
     },
     "roomModals": {
       "actionFailed": "Aktion fehlgeschlagen",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "Tippen, um Raummusik zu hören",
       "roomLevelShort": "Lv.{{level}}",
       "roomXpRemaining": "Noch {{xp}} XP bis Lv.{{nextLevel}}",
-      "roomMaxLevel": "Maximales Level erreicht"
+      "roomMaxLevel": "Maximales Level erreicht",
+      "wonVerb": "gewann",
+      "inGamePreposition": "bei"
     },
     "gamesLobby": {
       "title": "Spiele",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "Einsatz pro Dreh",
       "payTable": "Gewinntabelle",
       "payJackpotLabel": "JACKPOT",
-      "payJackpotReward": "10× Einsatz + Legendäre Trophäe",
+      "payJackpotReward": "10× Einsatz + Stufen-Taschengeschenk",
       "payGiftWinLabel": "GESCHENKGEWINN",
       "payGiftWinReward": "Exklusives Taschengeschenk",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

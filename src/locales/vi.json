@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "Tải lên thất bại. Vui lòng thử lại.",
       "userMutedToast": "Đã tắt tiếng người dùng",
       "userNotFound": "Không tìm thấy người dùng",
-      "userUnmutedToast": "Đã bật lại tiếng người dùng"
+      "userUnmutedToast": "Đã bật lại tiếng người dùng",
+      "wonGameBanner": "Đã thắng {{reward}} trong {{gameName}}",
+      "gameBannerSlots": "🎰 Máy quay may mắn",
+      "gameBannerSpin": "🎡 Vòng quay may mắn",
+      "gameBannerRace": "🎲 Rắn & Thang",
+      "gameBannerLudo": "🎯 Cờ Cá Ngựa",
+      "gameBannerLudo2v2": "🎯 Cờ Cá Ngựa 2v2",
+      "gameBannerTrivia": "🧠 Đố vui Dash",
+      "ludoTeamBannerSubject": "Đội {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} mỗi người"
     },
     "roomModals": {
       "actionFailed": "Thao tác thất bại",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "Chạm để nghe nhạc phòng",
       "roomLevelShort": "Cấp {{level}}",
       "roomXpRemaining": "Còn {{xp}} XP để lên Cấp {{nextLevel}}",
-      "roomMaxLevel": "Đã đạt cấp tối đa"
+      "roomMaxLevel": "Đã đạt cấp tối đa",
+      "wonVerb": "đã thắng",
+      "inGamePreposition": "trong"
     },
     "gamesLobby": {
       "title": "Trò chơi",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "Cược mỗi lượt",
       "payTable": "Bảng trả thưởng",
       "payJackpotLabel": "NỔ HŨ",
-      "payJackpotReward": "10× Cược + Cúp Huyền Thoại",
+      "payJackpotReward": "10× Cược + Quà Túi Theo Hạng",
       "payGiftWinLabel": "TRÚNG QUÀ",
       "payGiftWinReward": "Quà Túi Độc Quyền",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isGameWinBanner, resolveGameBannerParts } from '@/lib/gameEventBanner';
 
 const FALLBACK_AVATAR = '/default-avatar.svg';
 const BANNER_DISPLAY_MS = 9500;
@@ -13,7 +14,9 @@ function getBannerKey(banner) {
     [
       banner.roomId ?? banner.room_id ?? '',
       banner.broadcastId ?? banner.broadcast_id ?? '',
+      banner.gameType || banner.game_type || '',
       banner.senderName || '',
+      banner.winRewardText || '',
       banner.giftName || '',
       banner.receiverName || '',
       banner.ts || '',
@@ -68,6 +71,9 @@ export default function GiftActivityBanner({ largeGiftBanner, onLargeGiftBannerC
 
   if (!activeBanner) return null;
 
+  const isGameWin = isGameWinBanner(activeBanner);
+  const gameParts = isGameWin ? resolveGameBannerParts(t, activeBanner, i18n.language) : null;
+
   const isLudoTeamBanner =
     Array.isArray(activeBanner?.teamWinnerNames) && activeBanner.teamWinnerNames.length > 0;
   const teamWinnerNames = isLudoTeamBanner ? activeBanner.teamWinnerNames.slice(0, 2) : [];
@@ -88,46 +94,18 @@ export default function GiftActivityBanner({ largeGiftBanner, onLargeGiftBannerC
     onLargeGiftBannerClick && (resolvedRoomId || resolvedBroadcastId)
   );
 
-  const renderBannerContent = (repeatSuffix) => (
-    <>
-      <img
-        src={activeBanner.senderAvatar || FALLBACK_AVATAR}
-        alt={activeBanner.senderName || ''}
-        className="w-7 h-7 rounded-full object-cover border-2 border-purple-400/60 shrink-0 inline-block"
-        onError={(e) => {
-          e.currentTarget.src = FALLBACK_AVATAR;
-        }}
-      />
-      <span className="text-purple-300 font-bold text-sm">{activeBanner.senderName}</span>
-      <span className="text-purple-400 text-sm">{t('s2.roomCore.sentVerb')}</span>
-
-      {activeBanner.giftIcon ? (
-        <img
-          src={activeBanner.giftIcon}
-          alt={activeBanner.giftName || ''}
-          className="w-7 h-7 object-contain shrink-0 inline-block drop-shadow-[0_0_6px_rgba(245,158,11,0.8)]"
-        />
-      ) : (
-        <span className="text-lg">🎁</span>
-      )}
-      <span className="text-amber-300 font-bold text-sm">{activeBanner.giftName}</span>
-      <span className="text-purple-400 text-sm">{t('s2.roomCore.toPreposition')}</span>
-
-      {activeBanner.isToAll ? (
+  const renderBannerContent = (repeatSuffix) => {
+    if (isGameWin && gameParts) {
+      return (
         <>
-          <span className="text-xl">🌍</span>
-          <span className="text-rose-300 font-bold text-sm">{t('s2.roomCore.everyone')}</span>
-        </>
-      ) : (
-        <>
-          {isLudoTeamBanner ? (
+          {gameParts.isTeamAvatars && gameParts.teamWinnerAvatars.length > 0 ? (
             <div className="inline-flex items-center -space-x-2 shrink-0">
-              {teamWinnerNames.map((name, idx) => (
+              {gameParts.teamWinnerAvatars.map((avatar, idx) => (
                 <img
                   key={`team_banner_${repeatSuffix}_winner_${idx}`}
-                  src={teamWinnerAvatars[idx] || FALLBACK_AVATAR}
-                  alt={name}
-                  className="w-6 h-6 rounded-full object-cover border-2 border-rose-300/80 inline-block"
+                  src={avatar || FALLBACK_AVATAR}
+                  alt={gameParts.teamWinnerNames[idx] || ''}
+                  className="w-6 h-6 rounded-full object-cover border-2 border-purple-400/70 inline-block"
                   onError={(e) => {
                     e.currentTarget.src = FALLBACK_AVATAR;
                   }}
@@ -136,19 +114,100 @@ export default function GiftActivityBanner({ largeGiftBanner, onLargeGiftBannerC
             </div>
           ) : (
             <img
-              src={activeBanner.receiverAvatar || FALLBACK_AVATAR}
-              alt={activeBanner.receiverName || ''}
-              className="w-7 h-7 rounded-full object-cover border-2 border-rose-400/60 shrink-0 inline-block"
+              src={activeBanner.senderAvatar || activeBanner.sender_avatar || FALLBACK_AVATAR}
+              alt={gameParts.subjectName || ''}
+              className="w-7 h-7 rounded-full object-cover border-2 border-purple-400/60 shrink-0 inline-block"
               onError={(e) => {
                 e.currentTarget.src = FALLBACK_AVATAR;
               }}
             />
           )}
-          <span className="text-rose-300 font-bold text-sm">{activeBanner.receiverName}</span>
+          <span className="text-purple-300 font-bold text-sm">{gameParts.subjectName}</span>
+          <span className="text-purple-400 text-sm">
+            {t('s2.roomCore.wonVerb', { defaultValue: 'won' })}
+          </span>
+
+          {gameParts.giftIconUrl ? (
+            <img
+              src={gameParts.giftIconUrl}
+              alt={activeBanner.giftName || gameParts.rewardText || ''}
+              className="w-7 h-7 object-contain shrink-0 inline-block drop-shadow-[0_0_6px_rgba(245,158,11,0.8)]"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+          ) : null}
+          <span className="text-amber-300 font-bold text-sm">{gameParts.rewardText}</span>
+          <span className="text-purple-400 text-sm">
+            {t('s2.roomCore.inGamePreposition', { defaultValue: 'in' })}
+          </span>
+          <span className="text-rose-300 font-bold text-sm">{gameParts.gameLabel}</span>
         </>
-      )}
-    </>
-  );
+      );
+    }
+
+    return (
+      <>
+        <img
+          src={activeBanner.senderAvatar || FALLBACK_AVATAR}
+          alt={activeBanner.senderName || ''}
+          className="w-7 h-7 rounded-full object-cover border-2 border-purple-400/60 shrink-0 inline-block"
+          onError={(e) => {
+            e.currentTarget.src = FALLBACK_AVATAR;
+          }}
+        />
+        <span className="text-purple-300 font-bold text-sm">{activeBanner.senderName}</span>
+        <span className="text-purple-400 text-sm">{t('s2.roomCore.sentVerb')}</span>
+
+        {activeBanner.giftIcon ? (
+          <img
+            src={activeBanner.giftIcon}
+            alt={activeBanner.giftName || ''}
+            className="w-7 h-7 object-contain shrink-0 inline-block drop-shadow-[0_0_6px_rgba(245,158,11,0.8)]"
+          />
+        ) : (
+          <span className="text-lg">🎁</span>
+        )}
+        <span className="text-amber-300 font-bold text-sm">{activeBanner.giftName}</span>
+        <span className="text-purple-400 text-sm">{t('s2.roomCore.toPreposition')}</span>
+
+        {activeBanner.isToAll ? (
+          <>
+            <span className="text-xl">🌍</span>
+            <span className="text-rose-300 font-bold text-sm">{t('s2.roomCore.everyone')}</span>
+          </>
+        ) : (
+          <>
+            {isLudoTeamBanner ? (
+              <div className="inline-flex items-center -space-x-2 shrink-0">
+                {teamWinnerNames.map((name, idx) => (
+                  <img
+                    key={`team_banner_${repeatSuffix}_winner_${idx}`}
+                    src={teamWinnerAvatars[idx] || FALLBACK_AVATAR}
+                    alt={name}
+                    className="w-6 h-6 rounded-full object-cover border-2 border-rose-300/80 inline-block"
+                    onError={(e) => {
+                      e.currentTarget.src = FALLBACK_AVATAR;
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <img
+                src={activeBanner.receiverAvatar || FALLBACK_AVATAR}
+                alt={activeBanner.receiverName || ''}
+                className="w-7 h-7 rounded-full object-cover border-2 border-rose-400/60 shrink-0 inline-block"
+                onError={(e) => {
+                  e.currentTarget.src = FALLBACK_AVATAR;
+                }}
+              />
+            )}
+            <span className="text-rose-300 font-bold text-sm">{activeBanner.receiverName}</span>
+          </>
+        )}
+      </>
+    );
+  };
 
   return (
     <>
@@ -158,6 +217,8 @@ export default function GiftActivityBanner({ largeGiftBanner, onLargeGiftBannerC
       <button
         type="button"
         dir={i18n.dir()}
+        data-banner-kind={isGameWin ? 'game_win' : 'gift'}
+        data-game-type={isGameWin && gameParts?.gameType ? gameParts.gameType : undefined}
         disabled={!isClickable}
         onClick={() => {
           if (isClickable) onLargeGiftBannerClick?.(activeBanner);

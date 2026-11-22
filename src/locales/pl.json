@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "Przesyłanie nie powiodło się. Spróbuj ponownie.",
       "userMutedToast": "Wyciszono użytkownika",
       "userNotFound": "Nie znaleziono użytkownika",
-      "userUnmutedToast": "Wyłączono wyciszenie użytkownika"
+      "userUnmutedToast": "Wyłączono wyciszenie użytkownika",
+      "wonGameBanner": "Wygrano {{reward}} w {{gameName}}",
+      "gameBannerSlots": "🎰 Szczęśliwe automaty",
+      "gameBannerSpin": "🎡 Koło fortuny",
+      "gameBannerRace": "🎲 Węże i drabiny",
+      "gameBannerLudo": "🎯 Ludo",
+      "gameBannerLudo2v2": "🎯 Ludo 2 na 2",
+      "gameBannerTrivia": "🧠 Dash Quiz",
+      "ludoTeamBannerSubject": "Drużyna {{team}} ({{names}})",
+      "eachWonAmount": "po 🪙 {{amount}}"
     },
     "roomModals": {
       "actionFailed": "Działanie nie powiodło się",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "Dotknij, aby posłuchać muzyki w pokoju",
       "roomLevelShort": "Poz.{{level}}",
       "roomXpRemaining": "Pozostało {{xp}} XP do Poz.{{nextLevel}}",
-      "roomMaxLevel": "Osiągnięto maksymalny poziom"
+      "roomMaxLevel": "Osiągnięto maksymalny poziom",
+      "wonVerb": "wygrał(a)",
+      "inGamePreposition": "w"
     },
     "gamesLobby": {
       "title": "Gry",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "Stawka na obrót",
       "payTable": "Tabela wypłat",
       "payJackpotLabel": "JACKPOT",
-      "payJackpotReward": "10× Stawka + Legendarny Puchar",
+      "payJackpotReward": "10× Stawka + Prezent do Torby wg poziomu",
       "payGiftWinLabel": "WYGRANA PREZENTU",
       "payGiftWinReward": "Ekskluzywny Prezent do Torby",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

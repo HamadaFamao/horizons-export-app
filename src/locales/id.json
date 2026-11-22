@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "Gagal mengunggah. Silakan coba lagi.",
       "userMutedToast": "Pengguna dibisukan",
       "userNotFound": "Pengguna tidak ditemukan",
-      "userUnmutedToast": "Bisu pengguna dibuka"
+      "userUnmutedToast": "Bisu pengguna dibuka",
+      "wonGameBanner": "Memenangkan {{reward}} di {{gameName}}",
+      "gameBannerSlots": "🎰 Slot Keberuntungan",
+      "gameBannerSpin": "🎡 Roda Putar",
+      "gameBannerRace": "🎲 Ular Tangga",
+      "gameBannerLudo": "🎯 Ludo",
+      "gameBannerLudo2v2": "🎯 Ludo 2v2",
+      "gameBannerTrivia": "🧠 Kuis Cepat",
+      "ludoTeamBannerSubject": "Tim {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} masing-masing"
     },
     "roomModals": {
       "actionFailed": "Tindakan gagal",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "Ketuk untuk mendengar musik ruang",
       "roomLevelShort": "Lv.{{level}}",
       "roomXpRemaining": "Sisa {{xp}} XP ke Lv.{{nextLevel}}",
-      "roomMaxLevel": "Level maksimal tercapai"
+      "roomMaxLevel": "Level maksimal tercapai",
+      "wonVerb": "memenangkan",
+      "inGamePreposition": "di"
     },
     "gamesLobby": {
       "title": "Permainan",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "Taruhan per putaran",
       "payTable": "Tabel Hadiah",
       "payJackpotLabel": "JACKPOT",
-      "payJackpotReward": "10× Taruhan + Trofi Legendaris",
+      "payJackpotReward": "10× Taruhan + Hadiah Tas Tingkatan",
       "payGiftWinLabel": "MENANG HADIAH",
       "payGiftWinReward": "Hadiah Tas Eksklusif",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

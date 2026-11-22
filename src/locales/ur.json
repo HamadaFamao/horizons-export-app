@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "اپلوڈ ناکام رہا۔ براہ کرم دوبارہ کوشش کریں۔",
       "userMutedToast": "صارف کو میوٹ کر دیا گیا",
       "userNotFound": "صارف نہیں ملا",
-      "userUnmutedToast": "صارف کو ان میوٹ کر دیا گیا"
+      "userUnmutedToast": "صارف کو ان میوٹ کر دیا گیا",
+      "wonGameBanner": "{{gameName}} میں {{reward}} جیتا",
+      "gameBannerSlots": "🎰 لکی سلاٹس",
+      "gameBannerSpin": "🎡 اسپن وہیل",
+      "gameBannerRace": "🎲 سانپ اور سیڑھی",
+      "gameBannerLudo": "🎯 لڈو",
+      "gameBannerLudo2v2": "🎯 لڈو 2v2",
+      "gameBannerTrivia": "🧠 ڈیش کوئز",
+      "ludoTeamBannerSubject": "ٹیم {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} فی کھلاڑی"
     },
     "roomModals": {
       "actionFailed": "کارروائی ناکام ہو گئی",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "روم کی موسیقی سننے کے لیے تھپتھپائیں",
       "roomLevelShort": "لیول {{level}}",
       "roomXpRemaining": "لیول {{nextLevel}} کے لیے {{xp}} XP باقی",
-      "roomMaxLevel": "زیادہ سے زیادہ لیول مکمل"
+      "roomMaxLevel": "زیادہ سے زیادہ لیول مکمل",
+      "wonVerb": "نے جیتا",
+      "inGamePreposition": "گیم:"
     },
     "gamesLobby": {
       "title": "گیمز",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "فی اسپن شرط",
       "payTable": "ادائیگی کا جدول",
       "payJackpotLabel": "جیک پاٹ",
-      "payJackpotReward": "10× بیٹ + لیجنڈری ٹرافی",
+      "payJackpotReward": "10× بیٹ + درجے کا بیگ تحفہ",
       "payGiftWinLabel": "تحفہ جیت",
       "payGiftWinReward": "خصوصی بیگ تحفہ",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

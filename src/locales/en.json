@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "Upload failed. Please try again.",
       "userMutedToast": "User muted",
       "userNotFound": "User not found",
-      "userUnmutedToast": "User unmuted"
+      "userUnmutedToast": "User unmuted",
+      "wonGameBanner": "Won {{reward}} in {{gameName}}",
+      "gameBannerSlots": "🎰 Lucky Slots",
+      "gameBannerSpin": "🎡 Spin Wheel",
+      "gameBannerRace": "🎲 Snakes & Ladders",
+      "gameBannerLudo": "🎯 Ludo",
+      "gameBannerLudo2v2": "🎯 Ludo 2v2",
+      "gameBannerTrivia": "🧠 Dash Quiz",
+      "ludoTeamBannerSubject": "Team {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} each"
     },
     "roomModals": {
       "actionFailed": "Action failed",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "Tap to hear room music",
       "roomLevelShort": "Lv.{{level}}",
       "roomXpRemaining": "{{xp}} XP remaining to Lv.{{nextLevel}}",
-      "roomMaxLevel": "Max level reached"
+      "roomMaxLevel": "Max level reached",
+      "wonVerb": "won",
+      "inGamePreposition": "in"
     },
     "gamesLobby": {
       "title": "Games",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "Bet per spin",
       "payTable": "Pay Table",
       "payJackpotLabel": "JACKPOT",
-      "payJackpotReward": "10× Bet + Legendary Trophy",
+      "payJackpotReward": "10× Bet + Tier Bag Gift",
       "payGiftWinLabel": "GIFT WIN",
       "payGiftWinReward": "Exclusive Bag Gift",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "Error al subir. Inténtalo de nuevo.",
       "userMutedToast": "Usuario silenciado",
       "userNotFound": "Usuario no encontrado",
-      "userUnmutedToast": "Silencio desactivado"
+      "userUnmutedToast": "Silencio desactivado",
+      "wonGameBanner": "Ganó {{reward}} en {{gameName}}",
+      "gameBannerSlots": "🎰 Tragamonedas de la Suerte",
+      "gameBannerSpin": "🎡 Ruleta",
+      "gameBannerRace": "🎲 Serpientes y Escaleras",
+      "gameBannerLudo": "🎯 Ludo",
+      "gameBannerLudo2v2": "🎯 Ludo 2v2",
+      "gameBannerTrivia": "🧠 Dash Quiz",
+      "ludoTeamBannerSubject": "Equipo {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} cada uno"
     },
     "roomModals": {
       "actionFailed": "La acción falló",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "Toca para escuchar música de la sala",
       "roomLevelShort": "Nv.{{level}}",
       "roomXpRemaining": "Faltan {{xp}} XP para Nv.{{nextLevel}}",
-      "roomMaxLevel": "Nivel máximo alcanzado"
+      "roomMaxLevel": "Nivel máximo alcanzado",
+      "wonVerb": "ganó",
+      "inGamePreposition": "en"
     },
     "gamesLobby": {
       "title": "Juegos",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "Apuesta por giro",
       "payTable": "Tabla de pagos",
       "payJackpotLabel": "PREMIO MAYOR",
-      "payJackpotReward": "10× Apuesta + Trofeo Legendario",
+      "payJackpotReward": "10× Apuesta + Regalo de Bolsa de Nivel",
       "payGiftWinLabel": "REGALO",
       "payGiftWinReward": "Regalo Exclusivo de Bolsa",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

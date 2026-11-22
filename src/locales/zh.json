@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "上传失败，请重试。",
       "userMutedToast": "已静音该用户",
       "userNotFound": "未找到该用户",
-      "userUnmutedToast": "已取消静音该用户"
+      "userUnmutedToast": "已取消静音该用户",
+      "wonGameBanner": "在 {{gameName}} 中赢得了 {{reward}}",
+      "gameBannerSlots": "🎰 幸运老虎机",
+      "gameBannerSpin": "🎡 幸运转盘",
+      "gameBannerRace": "🎲 蛇梯棋",
+      "gameBannerLudo": "🎯 飞行棋",
+      "gameBannerLudo2v2": "🎯 飞行棋 2v2",
+      "gameBannerTrivia": "🧠 Dash 竞答",
+      "ludoTeamBannerSubject": "{{team}} 队（{{names}}）",
+      "eachWonAmount": "每人 🪙 {{amount}}"
     },
     "roomModals": {
       "actionFailed": "操作失败",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "点击收听房间音乐",
       "roomLevelShort": "Lv.{{level}}",
       "roomXpRemaining": "距离 Lv.{{nextLevel}} 还需 {{xp}} XP",
-      "roomMaxLevel": "已达最高等级"
+      "roomMaxLevel": "已达最高等级",
+      "wonVerb": "赢得了",
+      "inGamePreposition": "于"
     },
     "gamesLobby": {
       "title": "游戏",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "单次下注",
       "payTable": "赔率表",
       "payJackpotLabel": "头奖",
-      "payJackpotReward": "10× 下注 + 传奇奖杯",
+      "payJackpotReward": "10× 下注 + 等级背包礼物",
       "payGiftWinLabel": "礼物奖",
       "payGiftWinReward": "专属背包礼物",
       "payThreeSameCombo": "🍒🍒🍒 / 3连",

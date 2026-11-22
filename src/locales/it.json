@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "Caricamento non riuscito. Riprova.",
       "userMutedToast": "Utente silenziato",
       "userNotFound": "Utente non trovato",
-      "userUnmutedToast": "Audio utente riattivato"
+      "userUnmutedToast": "Audio utente riattivato",
+      "wonGameBanner": "Ha vinto {{reward}} in {{gameName}}",
+      "gameBannerSlots": "🎰 Slot Fortunate",
+      "gameBannerSpin": "🎡 Ruota della Fortuna",
+      "gameBannerRace": "🎲 Scale e Serpenti",
+      "gameBannerLudo": "🎯 Ludo",
+      "gameBannerLudo2v2": "🎯 Ludo 2v2",
+      "gameBannerTrivia": "🧠 Dash Quiz",
+      "ludoTeamBannerSubject": "Squadra {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} ciascuno"
     },
     "roomModals": {
       "actionFailed": "Azione non riuscita",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "Tocca per ascoltare la musica della stanza",
       "roomLevelShort": "Liv.{{level}}",
       "roomXpRemaining": "{{xp}} XP rimanenti al Liv.{{nextLevel}}",
-      "roomMaxLevel": "Livello massimo raggiunto"
+      "roomMaxLevel": "Livello massimo raggiunto",
+      "wonVerb": "ha vinto",
+      "inGamePreposition": "in"
     },
     "gamesLobby": {
       "title": "Giochi",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "Puntata per giro",
       "payTable": "Tabella pagamenti",
       "payJackpotLabel": "JACKPOT",
-      "payJackpotReward": "10× Puntata + Trofeo Leggendario",
+      "payJackpotReward": "10× Puntata + Regalo Borsa di Livello",
       "payGiftWinLabel": "REGALO VINTO",
       "payGiftWinReward": "Regalo Esclusivo Borsa",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

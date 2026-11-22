@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "업로드에 실패했습니다. 다시 시도해 주세요.",
       "userMutedToast": "사용자를 음소거했습니다",
       "userNotFound": "사용자를 찾을 수 없습니다",
-      "userUnmutedToast": "사용자 음소거를 해제했습니다"
+      "userUnmutedToast": "사용자 음소거를 해제했습니다",
+      "wonGameBanner": "{{gameName}}에서 {{reward}} 획득",
+      "gameBannerSlots": "🎰 럭키 슬롯",
+      "gameBannerSpin": "🎡 스핀 휠",
+      "gameBannerRace": "🎲 뱀과 사다리",
+      "gameBannerLudo": "🎯 루도",
+      "gameBannerLudo2v2": "🎯 루도 2v2",
+      "gameBannerTrivia": "🧠 대시 퀴즈",
+      "ludoTeamBannerSubject": "{{team}}팀 ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} (각각)"
     },
     "roomModals": {
       "actionFailed": "작업 실패",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "방 음악을 들으려면 탭하세요",
       "roomLevelShort": "Lv.{{level}}",
       "roomXpRemaining": "Lv.{{nextLevel}}까지 {{xp}} XP 남음",
-      "roomMaxLevel": "최고 레벨 달성"
+      "roomMaxLevel": "최고 레벨 달성",
+      "wonVerb": "획득:",
+      "inGamePreposition": "게임:"
     },
     "gamesLobby": {
       "title": "게임",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "회당 베팅",
       "payTable": "배당표",
       "payJackpotLabel": "잭팟",
-      "payJackpotReward": "10× 베팅 + 레전더리 트로피",
+      "payJackpotReward": "10× 베팅 + 티어별 가방 선물",
       "payGiftWinLabel": "선물 당첨",
       "payGiftWinReward": "전용 가방 선물",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

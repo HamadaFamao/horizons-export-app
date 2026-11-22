@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "فشل الرفع. يرجى المحاولة مرة أخرى.",
       "userMutedToast": "تم كتم المستخدم",
       "userNotFound": "المستخدم غير موجود",
-      "userUnmutedToast": "تم إلغاء كتم المستخدم"
+      "userUnmutedToast": "تم إلغاء كتم المستخدم",
+      "wonGameBanner": "فاز بـ {{reward}} في {{gameName}}",
+      "gameBannerSlots": "🎰 كرات الحظ",
+      "gameBannerSpin": "🎡 عجلة الحظ",
+      "gameBannerRace": "🎲 السلم والثعبان",
+      "gameBannerLudo": "🎯 لودو",
+      "gameBannerLudo2v2": "🎯 لودو 2 ضد 2",
+      "gameBannerTrivia": "🧠 مسابقة داش",
+      "ludoTeamBannerSubject": "الفريق {{team}} ({{names}})",
+      "eachWonAmount": "🪙 {{amount}} لكل لاعب"
     },
     "roomModals": {
       "actionFailed": "فشل الإجراء",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "اضغط لسماع موسيقى الغرفة",
       "roomLevelShort": "مستوى {{level}}",
       "roomXpRemaining": "الخبرة المتبقية للمستوى {{nextLevel}}: {{xp}} XP",
-      "roomMaxLevel": "تم الوصول للحد الأقصى للمستوى"
+      "roomMaxLevel": "تم الوصول للحد الأقصى للمستوى",
+      "wonVerb": "فاز بـ",
+      "inGamePreposition": "في"
     },
     "gamesLobby": {
       "title": "الألعاب",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "الرهان لكل دورة",
       "payTable": "جدول الجوائز",
       "payJackpotLabel": "الجائزة الكبرى",
-      "payJackpotReward": "10× الرهان + كأس الأسطورة",
+      "payJackpotReward": "10× الرهان + هدية حقيبة الفئة",
       "payGiftWinLabel": "ربح هدية",
       "payGiftWinReward": "هدية حصرية للحقيبة",
       "payThreeSameCombo": "🍒🍒🍒 / ×3",

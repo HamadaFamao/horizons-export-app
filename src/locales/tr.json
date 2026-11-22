@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "Yükleme başarısız oldu. Lütfen tekrar deneyin.",
       "userMutedToast": "Kullanıcı sessize alındı",
       "userNotFound": "Kullanıcı bulunamadı",
-      "userUnmutedToast": "Kullanıcının sesi açıldı"
+      "userUnmutedToast": "Kullanıcının sesi açıldı",
+      "wonGameBanner": "{{gameName}} oyununda {{reward}} kazandı",
+      "gameBannerSlots": "🎰 Şanslı Slotlar",
+      "gameBannerSpin": "🎡 Çarkıfelek",
+      "gameBannerRace": "🎲 Yılanlar ve Merdivenler",
+      "gameBannerLudo": "🎯 Ludo",
+      "gameBannerLudo2v2": "🎯 Ludo 2v2",
+      "gameBannerTrivia": "🧠 Dash Bilgi Yarışması",
+      "ludoTeamBannerSubject": "{{team}} Takımı ({{names}})",
+      "eachWonAmount": "kişi başı 🪙 {{amount}}"
     },
     "roomModals": {
       "actionFailed": "İşlem başarısız",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "Oda müziğini duymak için dokunun",
       "roomLevelShort": "Sv.{{level}}",
       "roomXpRemaining": "Sv.{{nextLevel}} için {{xp}} XP kaldı",
-      "roomMaxLevel": "Maksimum seviyeye ulaşıldı"
+      "roomMaxLevel": "Maksimum seviyeye ulaşıldı",
+      "wonVerb": "kazandı",
+      "inGamePreposition": "oyun:"
     },
     "gamesLobby": {
       "title": "Oyunlar",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "Çevirme başına bahis",
       "payTable": "Ödeme Tablosu",
       "payJackpotLabel": "BÜYÜK İKRAMİYE",
-      "payJackpotReward": "10× Bahis + Efsanevi Kupa",
+      "payJackpotReward": "10× Bahis + Seviye Çanta Hediyesi",
       "payGiftWinLabel": "HEDİYE KAZANCI",
       "payGiftWinReward": "Özel Çanta Hediyesi",
       "payThreeSameCombo": "🍒🍒🍒 / 3×",

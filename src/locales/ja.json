@@ -4184,7 +4184,16 @@
       "uploadFailedGeneric": "アップロードに失敗しました。もう一度お試しください。",
       "userMutedToast": "ユーザーをミュートしました",
       "userNotFound": "ユーザーが見つかりません",
-      "userUnmutedToast": "ユーザーのミュートを解除しました"
+      "userUnmutedToast": "ユーザーのミュートを解除しました",
+      "wonGameBanner": "{{gameName}} で {{reward}} を獲得",
+      "gameBannerSlots": "🎰 ラッキースロット",
+      "gameBannerSpin": "🎡 スピンホイール",
+      "gameBannerRace": "🎲 スネーク＆ラダー",
+      "gameBannerLudo": "🎯 ルード",
+      "gameBannerLudo2v2": "🎯 ルード 2v2",
+      "gameBannerTrivia": "🧠 Dash クイズ",
+      "ludoTeamBannerSubject": "チーム{{team}}（{{names}}）",
+      "eachWonAmount": "🪙 {{amount}}（各自）"
     },
     "roomModals": {
       "actionFailed": "操作に失敗しました",
@@ -4656,7 +4665,9 @@
       "tapToHearRoomMusic": "タップしてルームの音楽を聴く",
       "roomLevelShort": "Lv.{{level}}",
       "roomXpRemaining": "Lv.{{nextLevel}}まで残り{{xp}} XP",
-      "roomMaxLevel": "最大レベル到達"
+      "roomMaxLevel": "最大レベル到達",
+      "wonVerb": "が獲得：",
+      "inGamePreposition": "ゲーム："
     },
     "gamesLobby": {
       "title": "ゲーム",
@@ -4746,7 +4757,7 @@
       "betPerSpin": "1スピンあたりのベット額",
       "payTable": "配当表",
       "payJackpotLabel": "ジャックポット",
-      "payJackpotReward": "10× ベット + レジェンドトロフィー",
+      "payJackpotReward": "10× ベット + ティア別バッグギフト",
       "payGiftWinLabel": "ギフト当選",
       "payGiftWinReward": "限定バッグギフト",
       "payThreeSameCombo": "🍒🍒🍒 / 3つ揃い",
