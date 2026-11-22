@@ -19,12 +19,12 @@ import {
   Trash2,
   Flame,
   Shield,
-  Sparkles,
   Lock,
   Unlock,
 } from 'lucide-react';
 import LudoGameIcon from '@/components/games/LudoGameIcon';
-import LudoBoardSvg from '@/components/games/LudoBoardSvg';
+import LudoBoardSvg, { LudoPieceGlyph } from '@/components/games/LudoBoardSvg';
+import LudoDice3D from '@/components/games/LudoDice3D';
 import LudoEmojiStage, { LudoEmojiPickerButton } from '@/components/games/LudoEmojiStage';
 import { playLudoSound } from '@/components/games/ludoSoundEngine';
 import {
@@ -32,6 +32,7 @@ import {
   PLAYER_COLORS,
   LUDO_PERSONAL_TARGET,
   getPlayerColorIndex,
+  getRelativeVisualSeat,
   getEffectiveTeam,
   getControlledPlayer,
   getLudoMovablePieces,
@@ -60,15 +61,6 @@ const ENTRY_OPTIONS = [100, 200, 500, 1000, 5000, 10000];
 const PLAYER_OPTIONS = [2, 3, 4];
 const TURN_DURATION_SEC = 15;
 const EMPTY_ARRAY = [];
-
-const DICE_DOT_POSITIONS = {
-  1: [[50, 50]],
-  2: [[25, 25], [75, 75]],
-  3: [[25, 25], [50, 50], [75, 75]],
-  4: [[25, 25], [75, 25], [25, 75], [75, 75]],
-  5: [[25, 25], [75, 25], [50, 50], [25, 75], [75, 75]],
-  6: [[25, 20], [75, 20], [25, 50], [75, 50], [25, 80], [75, 80]],
-};
 
 function getFinishedCount(player) {
   if (!player) return 0;
@@ -181,6 +173,7 @@ export default function ArcadeLudoView({
   const [turnRemainingSec, setTurnRemainingSec] = useState(TURN_DURATION_SEC);
   const [localPendingRoll, setLocalPendingRoll] = useState(null);
   const [localRollTurnKey, setLocalRollTurnKey] = useState('');
+  const [lastRollByUserId, setLastRollByUserId] = useState({});
   const [selectedPiece, setSelectedPiece] = useState(null);
   const [diceRollingPreview, setDiceRollingPreview] = useState(null);
   const [animatingCoords, setAnimatingCoords] = useState({});
@@ -205,6 +198,7 @@ export default function ArcadeLudoView({
   const triggeredAutoStartRef = useRef(null);
   const lastTickSecRef = useRef(null);
   const lastAnimatedMoveKeyRef = useRef(null);
+  const lastTrackedRollKeyRef = useRef('');
   const seenSessionInitialMoveRef = useRef(new Set());
   const localTurnAnchorRef = useRef({ key: null, ts: Date.now() });
   const autoActionFiredTurnKeyRef = useRef(null);
@@ -589,13 +583,83 @@ export default function ArcadeLudoView({
     };
   }, [onActiveSessionChange]);
 
-  // Keep playing session focused
+  // Keep playing session focused and locked in its mode cockpit
   useEffect(() => {
     if (!activeLudoId || activeLudoStatus !== 'playing') return;
     if (!focusedSessionId || String(focusedSessionId) !== String(activeLudoId)) {
       setFocusedSessionId(activeLudoId);
     }
-  }, [activeLudoId, activeLudoStatus, focusedSessionId]);
+    if ((activeView === 'hub' || activeView === 'game-hub') && isJoinedActive && setActiveView) {
+      const targetMode = activeSession?.mode === 'friends' ? 'friends' : 'public';
+      setModeTab?.(targetMode);
+      setActiveView(targetMode);
+    }
+  }, [activeLudoId, activeLudoStatus, focusedSessionId, activeView, isJoinedActive, activeSession?.mode, setModeTab, setActiveView]);
+
+  // Reset per-player roll tracking on session change
+  useEffect(() => {
+    setLastRollByUserId({});
+    lastTrackedRollKeyRef.current = '';
+  }, [activeLudoId]);
+
+  // Track per-player roll values & sequence numbers for authentic 3D dice tumbles
+  useEffect(() => {
+    if (!activeLudoId || activeLudoStatus !== 'playing') return;
+    const lm = activeSession?.last_move;
+    const lmActor = lm ? String(lm.actor_user_id || lm.user_id || '') : '';
+    const lmRoll = Number(lm?.roll || 0);
+    const lmSeq = Number(lm?.seq || 0);
+    if (lmActor && lmRoll >= 1 && lmRoll <= 6) {
+      const trackKey = `${activeLudoId}:${lmActor}:${lmSeq}:${lmRoll}`;
+      if (lastTrackedRollKeyRef.current !== trackKey) {
+        lastTrackedRollKeyRef.current = trackKey;
+        setLastRollByUserId((prev) => {
+          const prevEntry = prev[lmActor];
+          return {
+            ...prev,
+            [lmActor]: {
+              value: lmRoll,
+              seq: lmSeq > 0 ? lmSeq : (prevEntry?.seq || 0) + 1,
+            },
+          };
+        });
+      }
+      return;
+    }
+
+    const dispUid = activeSession?.display_roll_user_id
+      ? String(activeSession.display_roll_user_id)
+      : activeSession?.current_turn_user_id
+        ? String(activeSession.current_turn_user_id)
+        : '';
+    const dispVal = Number(activeSession?.display_roll ?? activeSession?.last_roll ?? 0);
+    if (dispUid && dispVal >= 1 && dispVal <= 6) {
+      const trackKey = `${activeLudoId}:disp:${dispUid}:${activeSession?.turn_started_at || ''}:${dispVal}`;
+      if (lastTrackedRollKeyRef.current !== trackKey) {
+        lastTrackedRollKeyRef.current = trackKey;
+        setLastRollByUserId((prev) => {
+          const prevEntry = prev[dispUid];
+          if (prevEntry?.value === dispVal) return prev;
+          return {
+            ...prev,
+            [dispUid]: {
+              value: dispVal,
+              seq: (prevEntry?.seq || 0) + 1,
+            },
+          };
+        });
+      }
+    }
+  }, [
+    activeLudoId,
+    activeLudoStatus,
+    activeSession?.last_move,
+    activeSession?.display_roll,
+    activeSession?.display_roll_user_id,
+    activeSession?.last_roll,
+    activeSession?.current_turn_user_id,
+    activeSession?.turn_started_at,
+  ]);
 
   // Play victory sound once when activeSession transitions to finished
   useEffect(() => {
@@ -1062,6 +1126,18 @@ export default function ArcadeLudoView({
         const rolledVal = Number(res?.roll ?? updatedSess?.last_move?.roll ?? 0);
         const passed = Boolean(res?.turn_passed || updatedSess?.last_move?.turn_passed);
         const tripleSix = Boolean(res?.triple_six || updatedSess?.last_move?.triple_six);
+        const rollerUid = String(updatedSess?.last_move?.actor_user_id || activeSession?.current_turn_user_id || user.id);
+        const moveSeq = Number(updatedSess?.last_move?.seq || 0);
+
+        if (rollerUid && rolledVal >= 1 && rolledVal <= 6) {
+          setLastRollByUserId((prev) => ({
+            ...prev,
+            [rollerUid]: {
+              value: rolledVal,
+              seq: moveSeq > 0 ? moveSeq : (prev[rollerUid]?.seq || 0) + 1,
+            },
+          }));
+        }
 
         if (tripleSix) {
           setLocalPendingRoll(null);
@@ -1781,7 +1857,7 @@ export default function ArcadeLudoView({
       String(activeSession?.current_turn_user_id) === uid &&
       !isResigned;
     const colorIdx = getPlayerColorIndex(p, activeSession?.max_players || 4);
-    const colorHex = p.color || PLAYER_COLORS[colorIdx] || '#f43f5e';
+    const colorHex = PLAYER_COLORS[colorIdx] || p.color || '#f43f5e';
     const finishedCount = getFinishedCount(p);
     const progressPct = Math.min(100, Math.round((finishedCount / Math.max(1, personalTarget)) * 100));
     const sessionDisplayRoll =
@@ -1790,12 +1866,13 @@ export default function ArcadeLudoView({
       String(activeSession?.display_roll_user_id || '') === uid
         ? Number(activeSession.display_roll)
         : null;
+    const tracked = lastRollByUserId[uid];
     const displayRoll =
       isCurrentTurn && diceRollingPreview
         ? diceRollingPreview
         : isCurrentTurn && effectivePendingRoll
           ? effectivePendingRoll
-          : sessionDisplayRoll ?? p.last_roll;
+          : sessionDisplayRoll ?? tracked?.value ?? p.last_roll;
     const needsPiecePick = Boolean(isCurrentTurn && isMe && effectivePendingRoll != null && movablePieces.length > 0);
     const canRoll = Boolean(
       isCurrentTurn &&
@@ -1812,10 +1889,12 @@ export default function ArcadeLudoView({
       isMe,
       isResigned,
       isCurrentTurn,
+      colorIdx,
       colorHex,
       finishedCount,
       progressPct,
       displayRoll,
+      rollSeq: tracked?.seq || 0,
       needsPiecePick,
       canRoll,
       teamKey: isTeamMode ? getEffectiveTeam(p) : null,
@@ -1823,7 +1902,7 @@ export default function ArcadeLudoView({
     };
   };
 
-  const renderTurnRingSvg = (ringSize = 40, ringRadius = 17) => {
+  const renderTurnRingSvg = (ringSize = 36, ringRadius = 15) => {
     const ringCircumference = 2 * Math.PI * ringRadius;
     const ringProgress = Math.max(0, Math.min(1, turnRemainingSec / TURN_DURATION_SEC));
     const ringDashOffset = ringCircumference * (1 - ringProgress);
@@ -1840,7 +1919,7 @@ export default function ArcadeLudoView({
           r={ringRadius}
           fill="none"
           stroke="rgba(255,255,255,0.18)"
-          strokeWidth="3"
+          strokeWidth="2.8"
         />
         <circle
           cx={cx}
@@ -1848,33 +1927,13 @@ export default function ArcadeLudoView({
           r={ringRadius}
           fill="none"
           stroke={turnRemainingSec <= 4 ? '#f43f5e' : '#fbbf24'}
-          strokeWidth="3"
+          strokeWidth="2.8"
           strokeLinecap="round"
           strokeDasharray={ringCircumference}
           strokeDashoffset={ringDashOffset}
         />
       </svg>
     );
-  };
-
-  const renderDiceDots = (displayRoll, color, dotClassName = 'w-2 h-2') => {
-    if (!displayRoll) {
-      return <span className="text-xl leading-none select-none" aria-hidden="true">🎲</span>;
-    }
-    const dots =
-      DICE_DOT_POSITIONS[Math.min(Math.max(Number(displayRoll) || 1, 1), 6)] || DICE_DOT_POSITIONS[1];
-    return dots.map(([dx, dy], idx) => (
-      <span
-        key={idx}
-        className={`absolute ${dotClassName} rounded-full`}
-        style={{
-          left: `${dx}%`,
-          top: `${dy}%`,
-          transform: 'translate(-50%,-50%)',
-          backgroundColor: color || '#0f172a',
-        }}
-      />
-    ));
   };
 
   const renderProgressDots = (finishedCount, colorHex, sizeClass = 'w-1.5 h-1.5') => (
@@ -1895,29 +1954,60 @@ export default function ArcadeLudoView({
     </span>
   );
 
-  const renderOpponentTile = (p, isDense = false) => {
+  const cornerPlayers = useMemo(() => {
+    const slots = { topLeft: null, topRight: null, bottomLeft: null, bottomRight: null };
+    if (!activePlayers.length) return slots;
+    const maxP = Number(activeSession?.max_players || 4);
+    for (const p of activePlayers) {
+      const vIdx = getRelativeVisualSeat(p, activePlayers, user?.id, maxP);
+      if (vIdx === 0) slots.bottomLeft = p;
+      else if (vIdx === 1) slots.bottomRight = p;
+      else if (vIdx === 2) slots.topRight = p;
+      else if (vIdx === 3) slots.topLeft = p;
+    }
+    return slots;
+  }, [activePlayers, user?.id, activeSession?.max_players]);
+
+  const renderCornerPlayerSlot = (p, cornerKey, diceSide = 'right') => {
+    if (!p) {
+      return (
+        <div
+          key={cornerKey}
+          data-testid={`ludo-corner-${cornerKey}`}
+          className="min-h-[44px]"
+          aria-hidden="true"
+        />
+      );
+    }
+
     const {
       uid,
       isMe,
       isResigned,
       isCurrentTurn,
+      colorIdx,
       colorHex,
       finishedCount,
       progressPct,
       displayRoll,
+      rollSeq,
+      needsPiecePick,
+      canRoll,
       teamKey,
       laneLocked,
     } = getPlayerUiState(p);
-    const canQuickReact = Boolean(activeLudoStatus === 'playing' && isJoinedActive && !isMe);
 
-    return (
+    const isPlayingSession = activeSession?.status === 'playing';
+    const canQuickReact = Boolean(isPlayingSession && isJoinedActive && !isMe);
+    const safeFace = Math.min(6, Math.max(1, Number(displayRoll) || 5));
+
+    const playerCardEl = (
       <div
-        key={p.id || uid}
         ref={(el) => {
           if (el) playerCardRefs.current[uid] = el;
           else delete playerCardRefs.current[uid];
         }}
-        data-testid="arcade-ludo-opponent-card"
+        data-testid={isMe ? 'arcade-ludo-player-dock' : 'arcade-ludo-opponent-card'}
         onClick={
           canQuickReact
             ? () => {
@@ -1926,81 +2016,93 @@ export default function ArcadeLudoView({
               }
             : undefined
         }
-        className={`relative overflow-hidden rounded-xl border ${
-          isDense ? 'px-1 py-0.5 gap-1' : 'px-1.5 py-1 gap-1.5'
-        } flex items-center min-w-0 transition-colors ${
+        className={`relative flex-1 min-w-0 rounded-xl border px-1.5 py-1 flex items-center gap-1 transition-colors ${
           canQuickReact ? 'cursor-pointer hover:bg-white/10' : ''
         } ${
           isResigned
-            ? 'bg-rose-950/40 border-rose-500/45 opacity-60'
-            : isCurrentTurn
-              ? 'bg-amber-500/20 border-amber-400/80 shadow-[0_0_12px_rgba(251,191,36,0.28)]'
-              : 'bg-white/5 border-white/10'
+            ? 'bg-rose-950/45 border-rose-500/45 opacity-60'
+            : canRoll || needsPiecePick
+              ? 'bg-rose-500/20 border-amber-400/80 shadow-[0_0_16px_rgba(251,191,36,0.28)]'
+              : isCurrentTurn
+                ? 'bg-amber-500/20 border-amber-400/75 shadow-[0_0_12px_rgba(251,191,36,0.25)]'
+                : 'bg-slate-900/80 border-white/15'
         }`}
+        style={
+          isCurrentTurn && !isResigned
+            ? { borderColor: colorHex }
+            : undefined
+        }
       >
-        <div
-          className="absolute inset-y-0 start-0 opacity-20 pointer-events-none"
-          style={{ width: `${progressPct}%`, backgroundColor: colorHex }}
-        />
+        <div className="absolute inset-0 rounded-xl overflow-hidden pointer-events-none">
+          <div
+            className="absolute inset-y-0 left-0 opacity-20"
+            style={{ width: `${progressPct}%`, backgroundColor: colorHex }}
+          />
+        </div>
 
-        <div className={`relative ${isDense ? 'w-7 h-7' : 'w-8 h-8'} flex items-center justify-center shrink-0 z-10`}>
-          {isCurrentTurn ? renderTurnRingSvg(isDense ? 28 : 32, isDense ? 11.5 : 13) : null}
+        <div className="relative w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center shrink-0 z-10">
+          {isCurrentTurn ? renderTurnRingSvg(32, 13) : null}
           <img
             src={p.avatar_url || FALLBACK_AVATAR}
             alt={p.name || 'Player'}
-            className={`${isDense ? 'w-5 h-5' : 'w-6 h-6'} rounded-full object-cover border`}
+            className="w-[22px] h-[22px] sm:w-6 sm:h-6 rounded-full object-cover border"
             style={{ borderColor: colorHex }}
           />
           {isCurrentTurn ? (
             <span
-              className={`absolute -bottom-1 -end-1 min-w-[14px] h-[13px] rounded-full px-0.5 text-[7px] font-black flex items-center justify-center border border-slate-950 ${
+              className={`absolute -top-1 -left-1 min-w-[15px] h-[13px] rounded-full px-0.5 text-[7.5px] font-black flex items-center justify-center border border-slate-950 ${
                 turnRemainingSec <= 4 ? 'bg-rose-500 text-white' : 'bg-amber-400 text-slate-950'
               }`}
               dir="ltr"
             >
               {turnRemainingSec}s
             </span>
-          ) : (
+          ) : null}
+          {teamKey && !isResigned ? (
             <span
-              className="absolute bottom-0 end-0 w-2 h-2 rounded-full border border-slate-950"
-              style={{ backgroundColor: colorHex }}
-            />
-          )}
+              className={`absolute -top-1 -right-1 text-[7.5px] leading-tight font-black px-1 rounded-full border border-slate-950 ${
+                teamKey === 'A' ? 'bg-cyan-600 text-white' : 'bg-violet-600 text-white'
+              }`}
+            >
+              {teamKey}
+            </span>
+          ) : null}
+          <span
+            className="absolute bottom-0 right-0 w-2 h-2 rounded-full border border-slate-950"
+            style={{ backgroundColor: colorHex }}
+          />
         </div>
 
         <div className="min-w-0 flex-1 z-10">
           <div className="flex items-center gap-0.5 min-w-0">
-            <span className="text-[10px] sm:text-[11px] font-bold text-white truncate">
+            <span className="text-[10px] sm:text-[11px] font-black text-white truncate">
               {p.name || t('s2.ludoGame.fallbackUser')}
             </span>
-            {teamKey && !isResigned ? (
-              <span
-                className={`text-[8px] font-black px-1 rounded-full shrink-0 ${
-                  teamKey === 'A' ? 'bg-cyan-500/25 text-cyan-200' : 'bg-violet-500/25 text-violet-200'
-                }`}
-              >
-                {teamKey}
+            {isMe && !isResigned ? (
+              <span className="text-[8.5px] sm:text-[9.5px] text-amber-300 font-black shrink-0">
+                {t('s2.ludoGame.youParen', { defaultValue: '(أنت)' })}
               </span>
             ) : null}
           </div>
 
-          <div className="flex items-center justify-between gap-0.5 mt-0.5 min-w-0">
+          <div className="flex items-center gap-1 mt-0.5 min-w-0 flex-nowrap">
+            <LudoPieceGlyph colorIdx={colorIdx} size={11} />
             {isResigned ? (
-              <span className="text-[9px] font-bold text-rose-300 truncate">
+              <span className="text-[8.5px] font-bold text-rose-300 truncate">
                 {t('s2.ludoGame.resignedBadge', { defaultValue: 'انسحب' })}
               </span>
             ) : (
-              <div className="flex items-center gap-0.5 min-w-0">
+              <>
                 {renderProgressDots(finishedCount, colorHex, 'w-1.5 h-1.5')}
-                {activeVariant === 'flash' ? (
+                {activeVariant === 'flash' && isPlayingSession ? (
                   <span
-                    data-testid={`arcade-ludo-opp-lock-${uid}`}
+                    data-testid={isMe ? 'arcade-ludo-dock-lane-status' : `arcade-ludo-opp-lock-${uid}`}
                     title={
                       laneLocked
                         ? t('phase10.ludo.laneLocked', { defaultValue: 'مسار النهاية مقفل' })
                         : t('phase10.ludo.laneUnlocked', { defaultValue: 'انفتح مسار النهاية!' })
                     }
-                    className={`inline-flex items-center justify-center rounded px-0.5 py-0.5 shrink-0 ${
+                    className={`inline-flex items-center justify-center rounded px-0.5 py-[1px] shrink-0 ${
                       laneLocked
                         ? 'bg-amber-500/20 text-amber-300'
                         : 'bg-emerald-500/20 text-emerald-300'
@@ -2009,234 +2111,46 @@ export default function ArcadeLudoView({
                     {laneLocked ? <Lock className="w-2.5 h-2.5" /> : <Unlock className="w-2.5 h-2.5" />}
                   </span>
                 ) : null}
-              </div>
+              </>
             )}
-            <div className="flex items-center gap-0.5 shrink-0">
-              {displayRoll ? (
-                <span className="text-[9px] font-black text-amber-300" dir="ltr">
-                  🎲{displayRoll}
-                </span>
-              ) : null}
-              {canQuickReact ? (
-                <button
-                  type="button"
-                  data-testid="arcade-ludo-opponent-emoji-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEmojiPickerTarget(uid);
-                    setEmojiPickerOpen(true);
-                  }}
-                  aria-label={t('phase10.ludo.sendEmojiTo', {
-                    name: p.name || t('s2.ludoGame.fallbackUser'),
-                    defaultValue: `إرسال إيموجي إلى ${p.name || ''}`,
-                  })}
-                  className="w-4 h-4 rounded-full bg-white/10 hover:bg-amber-400/25 flex items-center justify-center shrink-0"
-                >
-                  <Sparkles className="w-2.5 h-2.5 text-amber-300" />
-                </button>
-              ) : null}
-            </div>
           </div>
         </div>
       </div>
     );
-  };
 
-  const renderDockPlayer = (p) => {
-    const {
-      uid,
-      isMe,
-      isResigned,
-      isCurrentTurn,
-      colorHex,
-      finishedCount,
-      progressPct,
-      displayRoll,
-      needsPiecePick,
-      canRoll,
-      teamKey,
-      laneLocked,
-    } = getPlayerUiState(p);
-
-    const activeTurnPlayerName =
-      turnPlayer?.name || t('s2.ludoGame.fallbackPlayer', { defaultValue: 'أحد اللاعبين' });
-    const showDiceControl = Boolean(
-      activeSession?.status === 'playing' && (displayRoll || isCurrentTurn || (isMe && isJoinedActive))
-    );
-
-    const turnStatusText = rolling
-      ? t('phase10.ludo.rollingNow', { defaultValue: 'جاري الرمي...' })
-      : moving
-        ? t('phase10.ludo.movingNow', { defaultValue: 'جاري التحريك...' })
-        : needsPiecePick
-          ? t('phase10.ludo.yourTurnMove', { defaultValue: 'اختر قطعة مضيئة للتحريك' })
-          : isMyTurn
-            ? t('phase10.ludo.yourTurnRoll', { defaultValue: 'دورك! اضغط على النرد' })
-            : t('phase10.ludo.waitingForPlayer', {
-                name: activeTurnPlayerName,
-                defaultValue: `بانتظار ${activeTurnPlayerName}...`,
-              });
+    const diceEl = isPlayingSession ? (
+      <LudoDice3D
+        value={safeFace}
+        rolling={isCurrentTurn && rolling}
+        rollKey={rollSeq}
+        color={colorHex}
+        canRoll={canRoll}
+        isActiveTurn={isCurrentTurn && !isResigned}
+        needsPiecePick={needsPiecePick}
+        size="sm"
+        testId={isCurrentTurn && isMe && isJoinedActive && !isResigned ? 'arcade-ludo-roll-btn' : undefined}
+        onClick={canRoll ? () => void executeRollDice(false) : undefined}
+        ariaLabel={canRoll ? t('s2.ludoGame.rollDiceAria') : `Dice ${safeFace}`}
+      />
+    ) : null;
 
     return (
       <div
-        key={p.id || uid}
-        ref={(el) => {
-          if (el) playerCardRefs.current[uid] = el;
-          else delete playerCardRefs.current[uid];
-        }}
-        data-testid="arcade-ludo-player-dock"
-        className={`relative rounded-2xl border px-2 sm:px-3 py-1.5 sm:py-2 flex items-center justify-between gap-1.5 sm:gap-2 transition-colors ${
-          isResigned
-            ? 'bg-rose-950/45 border-rose-500/45 opacity-75'
-            : canRoll || needsPiecePick
-              ? 'bg-rose-500/20 border-amber-400/80 shadow-[0_0_24px_rgba(251,191,36,0.22)]'
-              : isCurrentTurn
-                ? 'bg-amber-500/15 border-amber-400/60'
-                : 'bg-white/5 border-white/15'
-        }`}
+        key={p.id || `${cornerKey}-${uid}`}
+        data-testid={`ludo-corner-${cornerKey}`}
+        className={`flex items-center gap-1 min-w-0 ${diceSide === 'left' ? 'justify-end' : 'justify-start'}`}
       >
-        {/* Background progress bar clipped inside its own rounded layer so emoji popover never clips */}
-        <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
-          <div
-            className="absolute inset-y-0 start-0 opacity-15"
-            style={{ width: `${progressPct}%`, backgroundColor: colorHex }}
-          />
-        </div>
-
-        <div className="relative w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center shrink-0 z-10">
-          {isCurrentTurn ? renderTurnRingSvg(44, 19) : null}
-          <img
-            src={p.avatar_url || FALLBACK_AVATAR}
-            alt={p.name || 'Player'}
-            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border-2"
-            style={{ borderColor: colorHex }}
-          />
-          {isCurrentTurn ? (
-            <span
-              className={`absolute -bottom-1 -end-1 min-w-[20px] h-[16px] rounded-full px-1 text-[9px] font-black flex items-center justify-center border border-slate-950 ${
-                turnRemainingSec <= 4 ? 'bg-rose-500 text-white' : 'bg-amber-400 text-slate-950'
-              }`}
-              dir="ltr"
-            >
-              {turnRemainingSec}s
-            </span>
-          ) : (
-            <span
-              className="absolute bottom-0.5 end-0.5 w-2.5 h-2.5 rounded-full border border-slate-950"
-              style={{ backgroundColor: colorHex }}
-            />
-          )}
-        </div>
-
-        <div className="min-w-0 flex-1 z-10">
-          <div className="flex items-center gap-1 min-w-0 flex-nowrap">
-            <span className="text-xs sm:text-sm font-black text-white truncate min-w-0">
-              {p.name || t('s2.ludoGame.fallbackUser')}
-            </span>
-            {isMe && !isResigned ? (
-              <span className="hidden sm:inline text-[10px] text-amber-300 font-black shrink-0">
-                {t('s2.ludoGame.youParen', { defaultValue: '(أنت)' })}
-              </span>
-            ) : null}
-            {teamKey && !isResigned ? (
-              <span
-                className={`text-[8.5px] sm:text-[9px] font-black px-1 sm:px-1.5 py-0.5 rounded-full shrink-0 ${
-                  teamKey === 'A' ? 'bg-cyan-500/25 text-cyan-200' : 'bg-violet-500/25 text-violet-200'
-                }`}
-              >
-                {teamKey}
-              </span>
-            ) : null}
-            {renderProgressDots(finishedCount, colorHex, 'w-1.5 h-1.5 sm:w-2 sm:h-2')}
-            {activeVariant === 'flash' && !isResigned ? (
-              <span
-                data-testid="arcade-ludo-dock-lane-status"
-                className={`inline-flex items-center gap-0.5 rounded-full px-1 sm:px-1.5 py-0.5 text-[8.5px] sm:text-[9px] font-black shrink-0 ${
-                  laneLocked
-                    ? 'bg-amber-500/20 text-amber-200 border border-amber-400/35'
-                    : 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/35'
-                }`}
-              >
-                {laneLocked ? <Lock className="w-2.5 h-2.5" /> : <Unlock className="w-2.5 h-2.5" />}
-                <span>
-                  {laneLocked
-                    ? t('phase10.ludo.laneLockedShort', { defaultValue: 'مقفل' })
-                    : t('phase10.ludo.laneUnlockedShort', { defaultValue: 'مفتوح' })}
-                </span>
-              </span>
-            ) : null}
-          </div>
-
-          <div className="flex items-center gap-1 mt-0.5 min-w-0">
-            {isHelpingTeammate && isMyTurn && controlledPlayer ? (
-              <span
-                data-testid="arcade-ludo-teammate-help-badge"
-                className="rounded-full bg-cyan-500/25 border border-cyan-300/45 px-1.5 py-0.5 text-[8.5px] sm:text-[9px] font-black text-cyan-100 shrink-0"
-              >
-                {t('phase10.ludo.teammateHelpBadge', {
-                  name: controlledPlayer.name || '',
-                  defaultValue: `مساعدة ${controlledPlayer.name || ''}`,
-                })}
-              </span>
-            ) : null}
-            <span
-              className={`text-[10px] sm:text-[11px] font-bold leading-tight truncate ${
-                needsPiecePick
-                  ? 'text-amber-300'
-                  : isMyTurn
-                    ? 'text-emerald-200'
-                    : 'text-white/65'
-              }`}
-            >
-              {turnStatusText}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0 z-20">
-          {isJoinedActive && !isResigned ? (
-            <LudoEmojiPickerButton
-              players={activePlayers}
-              viewerUserId={user?.id}
-              maxPlayers={activeSession?.max_players || 4}
-              initialTargetUserId={emojiPickerTarget}
-              open={emojiPickerOpen}
-              onOpenChange={setEmojiPickerOpen}
-              onSendEmoji={handleSendEmoji}
-              compact
-              popoverPlacement="top"
-            />
-          ) : null}
-
-          {showDiceControl ? (
-            <button
-              type="button"
-              data-testid={
-                isCurrentTurn && isMe && isJoinedActive && !isResigned ? 'arcade-ludo-roll-btn' : undefined
-              }
-              disabled={!canRoll}
-              onClick={canRoll ? () => void executeRollDice(false) : undefined}
-              aria-label={canRoll ? t('s2.ludoGame.rollDiceAria') : `Dice ${displayRoll || ''}`}
-              title={canRoll ? t('s2.ludoGame.rollDiceAria') : undefined}
-              className={`relative shrink-0 w-14 h-14 rounded-2xl flex items-center justify-center border-b-4 border-e-2 transition ${
-                canRoll
-                  ? 'cursor-pointer ring-2 ring-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.5)] hover:scale-105 active:scale-95'
-                  : needsPiecePick
-                    ? 'cursor-default ring-2 ring-emerald-400/75 opacity-95'
-                    : 'cursor-default opacity-70'
-              } ${isCurrentTurn && rolling ? 'animate-spin' : ''}`}
-              style={{
-                background: 'linear-gradient(135deg, #ffffff, #e2e8f0)',
-                borderColor: colorHex,
-              }}
-            >
-              {renderDiceDots(displayRoll, colorHex, 'w-2 h-2')}
-              {canRoll ? (
-                <span className="absolute -top-1 -end-1 w-3.5 h-3.5 rounded-full bg-amber-400 border-2 border-slate-900 animate-pulse" />
-              ) : null}
-            </button>
-          ) : null}
-        </div>
+        {diceSide === 'left' ? (
+          <>
+            {diceEl}
+            {playerCardEl}
+          </>
+        ) : (
+          <>
+            {playerCardEl}
+            {diceEl}
+          </>
+        )}
       </div>
     );
   };
@@ -2274,22 +2188,80 @@ export default function ArcadeLudoView({
 
   const renderActiveStage = () => {
     const isPlaying = activeSession?.status === 'playing';
-    const dockFocusPlayer = isPlaying
-      ? myPlayer || turnPlayer || activePlayers[0] || null
-      : null;
-    const topBarPlayers = dockFocusPlayer
-      ? activePlayers.filter((p) => String(p.user_id) !== String(dockFocusPlayer.user_id))
-      : activePlayers;
-    const opponentsGridClass =
-      topBarPlayers.length <= 1
-        ? 'grid grid-cols-1 gap-1.5'
-        : topBarPlayers.length === 2
-          ? 'grid grid-cols-2 gap-1.5'
-          : 'grid grid-cols-3 gap-1.5';
     const showStageBackButton = Boolean(activeView !== 'hub' && activeView !== 'game-hub');
+
+    const activeTurnPlayerName =
+      turnPlayer?.name || t('s2.ludoGame.fallbackPlayer', { defaultValue: 'أحد اللاعبين' });
+    const myNeedsPick = Boolean(isPlaying && isMyTurn && effectivePendingRoll != null && movablePieces.length > 0);
+    const turnStatusText = rolling
+      ? t('phase10.ludo.rollingNow', { defaultValue: 'جاري الرمي...' })
+      : moving
+        ? t('phase10.ludo.movingNow', { defaultValue: 'جاري التحريك...' })
+        : myNeedsPick
+          ? t('phase10.ludo.yourTurnMove', { defaultValue: 'اختر قطعة مضيئة للتحريك' })
+          : isMyTurn
+            ? t('phase10.ludo.yourTurnRoll', { defaultValue: 'دورك! اضغط على النرد' })
+            : t('phase10.ludo.waitingForPlayer', {
+                name: activeTurnPlayerName,
+                defaultValue: `بانتظار ${activeTurnPlayerName}...`,
+              });
 
     const totalCaptures = activePlayers.reduce((sum, pl) => sum + Number(pl.captures_count || 0), 0);
     const totalFinished = activePlayers.reduce((sum, pl) => sum + getFinishedCount(pl), 0);
+
+    const boardSvgElement = (
+      <>
+        <LudoBoardSvg
+          players={activePlayers}
+          viewerUserId={user?.id}
+          maxPlayers={activeSession?.max_players || 4}
+          teamMode={isTeamMode}
+          gameVariant={activeVariant}
+          currentTurnUserId={activeSession?.current_turn_user_id}
+          controlledUserId={controlledPlayer?.user_id || null}
+          isPlaying={isPlaying}
+          movablePieces={movablePieces}
+          selectedPiece={selectedPiece}
+          lastRoll={effectivePendingRoll}
+          animatingCoords={animatingCoords}
+          bumpEffect={bumpEffect}
+          unlockEffect={unlockEffect}
+          sixFlash={sixFlash}
+          onPieceClick={(pieceNum) => void executeMovePiece(pieceNum, false)}
+        />
+        {renderSpecialEventBanner()}
+      </>
+    );
+
+    const tabletopGridElement = (
+      <div
+        dir="ltr"
+        data-testid="arcade-ludo-tabletop"
+        className={lockedViewport ? 'flex flex-col gap-1.5 shrink-0' : 'w-full max-w-[480px] mx-auto flex flex-col gap-1.5'}
+        style={
+          lockedViewport
+            ? { width: 'max(200px, min(100cqw, calc(100cqh - 118px), 500px))' }
+            : undefined
+        }
+      >
+        <div data-testid="arcade-ludo-top-corners" className="grid grid-cols-2 gap-1.5 items-center">
+          {renderCornerPlayerSlot(cornerPlayers.topLeft, 'top-left', 'right')}
+          {renderCornerPlayerSlot(cornerPlayers.topRight, 'top-right', 'left')}
+        </div>
+
+        <div
+          data-testid="arcade-ludo-board-frame"
+          className="relative w-full aspect-square rounded-2xl bg-slate-950/95 p-1 border border-rose-400/20"
+        >
+          {boardSvgElement}
+        </div>
+
+        <div data-testid="arcade-ludo-bottom-corners" className="grid grid-cols-2 gap-1.5 items-center">
+          {renderCornerPlayerSlot(cornerPlayers.bottomLeft, 'bottom-left', 'right')}
+          {renderCornerPlayerSlot(cornerPlayers.bottomRight, 'bottom-right', 'left')}
+        </div>
+      </div>
+    );
 
     return (
       <div
@@ -2391,83 +2363,63 @@ export default function ArcadeLudoView({
               </div>
             </div>
 
-            {/* Zone 2: Horizontal Opponents Strip (single compact row for 1-3 opponents) */}
-            {topBarPlayers.length > 0 ? (
-              <div data-testid="arcade-ludo-opponents-bar" className={`shrink-0 ${opponentsGridClass}`}>
-                {topBarPlayers.map((pl) => renderOpponentTile(pl, topBarPlayers.length >= 3))}
+            {/* Zone 2: Responsive Self-Sizing 4-Corner Anchored Tabletop Grid */}
+            {lockedViewport ? (
+              <div
+                className="flex-1 min-h-0 w-full flex flex-col items-center justify-center overflow-hidden"
+                style={{ containerType: 'size' }}
+              >
+                {tabletopGridElement}
               </div>
-            ) : null}
+            ) : (
+              tabletopGridElement
+            )}
 
-            {/* Zone 3: Responsive Fluid Square Pure-SVG Ludo Board */}
-            <div
-              data-testid="arcade-ludo-board-frame"
-              className={
-                lockedViewport
-                  ? 'flex-1 min-h-0 rounded-2xl bg-slate-950/95 p-1 sm:p-1.5 border border-rose-400/20 flex items-center justify-center overflow-hidden'
-                  : 'relative rounded-2xl bg-slate-950 p-1.5 sm:p-2 border border-white/10 flex justify-center'
-              }
-            >
-              {lockedViewport ? (
-                <div
-                  className="w-full h-full flex items-center justify-center min-h-0 min-w-0"
-                  style={{ containerType: 'size' }}
-                >
-                  <div
-                    className="relative shrink-0"
-                    style={{
-                      width: 'min(100cqw, 100cqh)',
-                      height: 'min(100cqw, 100cqh)',
-                    }}
+            {/* Zone 3: Slim Status + Teammate-Help + Emoji Footer Bar while Playing */}
+            {isPlaying ? (
+              <div
+                data-testid="arcade-ludo-status-footer"
+                className="shrink-0 rounded-xl bg-white/5 border border-white/15 px-2.5 py-1 flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0 flex-1 flex items-center gap-1.5">
+                  {isHelpingTeammate && isMyTurn && controlledPlayer ? (
+                    <span
+                      data-testid="arcade-ludo-teammate-help-badge"
+                      className="rounded-full bg-cyan-500/25 border border-cyan-300/45 px-1.5 py-0.5 text-[9px] font-black text-cyan-100 shrink-0"
+                    >
+                      {t('phase10.ludo.teammateHelpBadge', {
+                        name: controlledPlayer.name || '',
+                        defaultValue: `مساعدة ${controlledPlayer.name || ''}`,
+                      })}
+                    </span>
+                  ) : null}
+                  <span
+                    className={`text-[11px] font-black truncate ${
+                      myNeedsPick
+                        ? 'text-amber-300'
+                        : isMyTurn
+                          ? 'text-emerald-200'
+                          : 'text-white/75'
+                    }`}
                   >
-                    <LudoBoardSvg
-                      players={activePlayers}
-                      viewerUserId={user?.id}
-                      maxPlayers={activeSession.max_players || 4}
-                      teamMode={isTeamMode}
-                      gameVariant={activeVariant}
-                      currentTurnUserId={activeSession.current_turn_user_id}
-                      controlledUserId={controlledPlayer?.user_id || null}
-                      isPlaying={isPlaying}
-                      movablePieces={movablePieces}
-                      selectedPiece={selectedPiece}
-                      lastRoll={effectivePendingRoll}
-                      animatingCoords={animatingCoords}
-                      bumpEffect={bumpEffect}
-                      unlockEffect={unlockEffect}
-                      sixFlash={sixFlash}
-                      onPieceClick={(pieceNum) => void executeMovePiece(pieceNum, false)}
-                    />
-                    {renderSpecialEventBanner()}
-                  </div>
+                    {turnStatusText}
+                  </span>
                 </div>
-              ) : (
-                <div className="relative w-full max-w-[520px] aspect-square">
-                  <LudoBoardSvg
+
+                {isJoinedActive && !myPlayer?.left_at ? (
+                  <LudoEmojiPickerButton
                     players={activePlayers}
                     viewerUserId={user?.id}
-                    maxPlayers={activeSession.max_players || 4}
-                    teamMode={isTeamMode}
-                    gameVariant={activeVariant}
-                    currentTurnUserId={activeSession.current_turn_user_id}
-                    controlledUserId={controlledPlayer?.user_id || null}
-                    isPlaying={isPlaying}
-                    movablePieces={movablePieces}
-                    selectedPiece={selectedPiece}
-                    lastRoll={effectivePendingRoll}
-                    animatingCoords={animatingCoords}
-                    bumpEffect={bumpEffect}
-                    unlockEffect={unlockEffect}
-                    sixFlash={sixFlash}
-                    onPieceClick={(pieceNum) => void executeMovePiece(pieceNum, false)}
+                    maxPlayers={activeSession?.max_players || 4}
+                    initialTargetUserId={emojiPickerTarget}
+                    open={emojiPickerOpen}
+                    onOpenChange={setEmojiPickerOpen}
+                    onSendEmoji={handleSendEmoji}
+                    compact
+                    popoverPlacement="top"
                   />
-                  {renderSpecialEventBanner()}
-                </div>
-              )}
-            </div>
-
-            {/* Zone 4: Thumb-Friendly Bottom Player & Dice Dock / Waiting / Finished Controls */}
-            {isPlaying && dockFocusPlayer ? (
-              <div className="shrink-0">{renderDockPlayer(dockFocusPlayer)}</div>
+                ) : null}
+              </div>
             ) : null}
 
             {activeSession.status === 'waiting' ? (

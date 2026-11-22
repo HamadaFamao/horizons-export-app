@@ -453,7 +453,8 @@ before(async () => {
     export { supabase } from './src/lib/supabaseClient.js';
     export * as ludoUtils from './src/components/room/ludoUtils.js';
     export { default as LudoGameIcon } from './src/components/games/LudoGameIcon.jsx';
-    export { default as LudoBoardSvg } from './src/components/games/LudoBoardSvg.jsx';
+    export { default as LudoBoardSvg, LudoPieceGlyph, PIECE_SHAPE_NAMES } from './src/components/games/LudoBoardSvg.jsx';
+    export { default as LudoDice3D } from './src/components/games/LudoDice3D.jsx';
     export { default as LudoEmojiStage, LudoEmojiPickerButton, LUDO_EMOJIS } from './src/components/games/LudoEmojiStage.jsx';
     export { default as LudoGame } from './src/components/room/LudoGame.jsx';
     export { default as GamesLobby } from './src/components/room/GamesLobby.jsx';
@@ -499,6 +500,7 @@ describe('Phase 10.17 — Ludo Classic & Flash (Room + Standalone Arcade)', { co
     const filesToAudit = [
       'src/components/games/LudoBoardSvg.jsx',
       'src/components/games/LudoGameIcon.jsx',
+      'src/components/games/LudoDice3D.jsx',
       'src/components/room/LudoGame.jsx',
       'src/components/games/ArcadeLudoView.jsx',
       'src/components/games/LudoEmojiStage.jsx',
@@ -757,10 +759,18 @@ describe('Phase 10.17 — Ludo Classic & Flash (Room + Standalone Arcade)', { co
       assert.ok(host.querySelector('[data-testid="ludo-lane-lock-0"]'), 'Locked Flash player must show padlock ludo-lane-lock-0');
       assert.equal(host.querySelector('[data-testid="ludo-lane-lock-1"]'), null, 'Unlocked Flash player (has_captured=true) must hide padlock');
 
-      // Retired piece (-2) skipped
-      assert.ok(host.querySelector('[data-testid="ludo-piece-u1-1"]'), 'Active piece 1 must render');
+      // Retired piece (-2) skipped & distinct sculpted vector piece silhouettes rendered (no avatar photo)
+      const p1El = host.querySelector('[data-testid="ludo-piece-u1-1"]');
+      const p2El = host.querySelector('[data-testid="ludo-piece-u2-2"]');
+      assert.ok(p1El, 'Active piece 1 must render');
+      assert.ok(p2El, 'Opponent active piece 2 must render');
+      assert.equal(p1El.getAttribute('data-piece-shape'), 'crown', 'Player geometry 0 must use crown piece shape');
+      assert.equal(p2El.getAttribute('data-piece-shape'), 'shield', 'Player geometry 1 must use shield piece shape');
+      assert.equal(p1El.querySelector('image'), null, 'Piece token must NOT mask color behind avatar <image>');
+      assert.equal(p2El.querySelector('image'), null, 'Opponent piece token must NOT mask color behind avatar <image>');
       assert.ok(host.querySelector('[data-testid="ludo-piece-u1-2"]'), 'Active piece 2 must render');
       assert.equal(host.querySelector('[data-testid="ludo-piece-u1-3"]'), null, 'Retired piece (-2) must NOT render');
+      assert.deepEqual(bundle.PIECE_SHAPE_NAMES, ['crown', 'shield', 'sun', 'diamond']);
 
       // Effects rendered
       assert.ok(host.querySelector('[data-testid="ludo-bump-effect"]'), 'Bump explosion overlay must render');
@@ -776,6 +786,21 @@ describe('Phase 10.17 — Ludo Classic & Flash (Room + Standalone Arcade)', { co
       assert.ok(preview2El, 'Destination preview marker must render for movable piece 2');
       await act(async () => { preview2El.click(); });
       assert.deepEqual(clickedPieces, [1, 2]);
+
+      // LudoPieceGlyph card legend renders matching sculpted icon shapes
+      await act(async () => {
+        root.render(
+          React.createElement(
+            'div',
+            { 'data-testid': 'glyph-suite' },
+            React.createElement(bundle.LudoPieceGlyph, { colorIdx: 2 }),
+            React.createElement(bundle.LudoPieceGlyph, { colorIdx: 3 })
+          )
+        );
+      });
+      const glyphSuite = host.querySelector('[data-testid="glyph-suite"]');
+      assert.ok(glyphSuite.querySelector('[data-piece-shape="sun"]'), 'Color index 2 glyph must render sun silhouette');
+      assert.ok(glyphSuite.querySelector('[data-piece-shape="diamond"]'), 'Color index 3 glyph must render diamond silhouette');
     } finally {
       await act(async () => { root.unmount(); });
       host.parentNode?.removeChild(host);
@@ -963,7 +988,7 @@ describe('Phase 10.17 — Ludo Classic & Flash (Room + Standalone Arcade)', { co
     const root = createRoot(host);
     let minimizedVal = false;
 
-    const renderLudo = async ({ minimized = false, initialSession = null, key = 'ludo-setup' } = {}) => {
+    const renderLudo = async ({ minimized = false, initialSession = null, key = 'ludo-setup', user = { id: 'u1', name: 'Yousef' } } = {}) => {
       await act(async () => {
         root.render(
           React.createElement(
@@ -978,7 +1003,7 @@ describe('Phase 10.17 — Ludo Classic & Flash (Room + Standalone Arcade)', { co
               roomJoined: true,
               onClose: () => {},
               roomId: 'room-ludo-1',
-              user: { id: 'u1', name: 'Yousef' },
+              user,
               canModerate: true,
               staffPractice: true,
               initialSession,
@@ -1081,10 +1106,25 @@ describe('Phase 10.17 — Ludo Classic & Flash (Room + Standalone Arcade)', { co
       const helpBanner = host.querySelector('[data-testid="ludo-teammate-help-banner"]');
       assert.ok(helpBanner && helpBanner.textContent.includes('Omar'), '2v2 finished player must see teammate-help banner for Omar');
 
-      // Roll dice -> highlights teammate u3 movable pieces -> click piece 1 -> calls move_ludo_piece
+      // Verify dir="ltr" tabletop corner anchoring (2v2: u1 bottom-left, u2 bottom-right, u3 top-right, u4 top-left) & 3D cube dice
+      const tabletopGrid = host.querySelector('[data-testid="ludo-tabletop-grid"]');
+      assert.equal(tabletopGrid?.getAttribute('dir'), 'ltr', 'In-room tabletop grid must enforce dir="ltr"');
+      const cornerBL = host.querySelector('[data-testid="ludo-corner-bottom-left"]');
+      const cornerBR = host.querySelector('[data-testid="ludo-corner-bottom-right"]');
+      const cornerTR = host.querySelector('[data-testid="ludo-corner-top-right"]');
+      const cornerTL = host.querySelector('[data-testid="ludo-corner-top-left"]');
+      assert.ok(cornerBL?.querySelector('[data-testid="ludo-player-card-u1"]'), 'Viewer u1 must sit under bottom-left house');
+      assert.ok(cornerBR?.querySelector('[data-testid="ludo-player-card-u2"]') && cornerBR?.querySelector('[data-testid="ludo-dice-3d-cube"]'), '2v2 opponent u2 + 3D die must sit bottom-right');
+      assert.ok(cornerTR?.querySelector('[data-testid="ludo-player-card-u3"]') && cornerTR?.querySelector('[data-testid="ludo-dice-3d-cube"]'), '2v2 teammate u3 + 3D die must sit top-right');
+      assert.ok(cornerTL?.querySelector('[data-testid="ludo-player-card-u4"]') && cornerTL?.querySelector('[data-testid="ludo-dice-3d-cube"]'), '2v2 opponent u4 + 3D die must sit top-left');
+
+      // Roll dice -> verifies true 6-face 3D cube -> highlights teammate u3 movable pieces -> click piece 1 -> calls move_ludo_piece
       const rollBtn = host.querySelector('[data-testid="ludo-roll-btn"]');
-      assert.ok(rollBtn && !rollBtn.disabled, 'Active player must have enabled tactile 3D dot dice button');
-      assert.equal(rollBtn.textContent.trim(), '', 'Tactile 3D dot dice button must contain zero plain numeric text');
+      assert.ok(rollBtn && !rollBtn.disabled, 'Active player must have enabled tactile 3D cube dice button');
+      assert.ok(cornerBL?.contains(rollBtn), 'Viewer active roll button must sit in bottom-left corner next to viewer card');
+      assert.ok(rollBtn.querySelector('[data-testid="ludo-dice-3d-cube"]'), 'Roll button must contain 3D cube ludo-dice-3d-cube');
+      assert.equal(rollBtn.querySelectorAll('[data-dice-face]').length, 6, '3D dice cube must render all 6 cube faces');
+      assert.equal(rollBtn.textContent.trim(), '', 'Tactile 3D cube dice button must contain zero plain numeric text');
       await act(async () => { rollBtn.click(); });
       await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
       assert.ok(rpcCalls.some((c) => c.fn === 'get_ludo_roll' && c.params.p_session_id === 'ludo-play-2v2'));
@@ -1128,6 +1168,46 @@ describe('Phase 10.17 — Ludo Classic & Flash (Room + Standalone Arcade)', { co
       await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
       assert.ok(rpcCalls.some((c) => c.fn === 'request_room_ludo_rematch' && c.params.p_session_id === 'ludo-play-2v2'));
       assert.equal(host.querySelector('[data-testid="ludo-result-box"]'), null, 'Rematch transitions back to waiting board');
+
+      // 5. 1v1 perspective symmetry: BOTH Seat 1 (u1) AND Seat 2 (u2) see themselves bottom-left and opponent top-right
+      const sess1v1 = {
+        id: 'ludo-play-1v1',
+        room_id: 'room-ludo-1',
+        created_by: 'u1',
+        status: 'playing',
+        game_variant: 'classic',
+        max_players: 2,
+        entry_cost: 0,
+        team_mode: false,
+        current_turn_user_id: 'u2',
+        last_roll: 5,
+        turn_started_at: new Date(Date.now() - 2000).toISOString(),
+      };
+      const players1v1 = [
+        { id: 'lp-1v1-1', session_id: 'ludo-play-1v1', user_id: 'u1', seat_number: 1, team_key: null, name: 'Yousef', piece1: 4, piece2: -1, piece3: -1, piece4: -1, pieces_finished: 0, has_captured: false, captures_count: 0 },
+        { id: 'lp-1v1-2', session_id: 'ludo-play-1v1', user_id: 'u2', seat_number: 2, team_key: null, name: 'Nora', piece1: 12, piece2: -1, piece3: -1, piece4: -1, pieces_finished: 0, has_captured: false, captures_count: 0 },
+      ];
+      dbSession = sess1v1;
+      dbPlayers = players1v1;
+      snapshotResp = { session: sess1v1, players: players1v1, rematch_session: null, server_time: new Date().toISOString() };
+
+      await renderLudo({ initialSession: sess1v1, key: 'ludo-1v1-u1', user: { id: 'u1', name: 'Yousef' } });
+      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+      assert.ok(host.querySelector('[data-testid="ludo-corner-bottom-left"]')?.querySelector('[data-testid="ludo-player-card-u1"]'), '1v1 Seat 1 viewer sees self bottom-left');
+      assert.ok(host.querySelector('[data-testid="ludo-corner-top-right"]')?.querySelector('[data-testid="ludo-player-card-u2"]'), '1v1 Seat 1 viewer sees opponent top-right');
+      assert.ok(host.querySelector('[data-testid="ludo-corner-top-right"]')?.querySelector('[data-testid="ludo-dice-3d-cube"]'), '1v1 Seat 1 viewer sees opponent 3D die top-right');
+      assert.equal(host.querySelector('[data-testid="ludo-corner-top-left"]')?.querySelector('[data-testid="ludo-player-card-u1"]') || null, null, '1v1 top-left corner has no u1 card');
+      assert.equal(host.querySelector('[data-testid="ludo-corner-top-left"]')?.querySelector('[data-testid="ludo-player-card-u2"]') || null, null, '1v1 top-left corner has no u2 card');
+      assert.equal(host.querySelector('[data-testid="ludo-corner-top-left"]')?.querySelector('[data-testid="ludo-dice-3d-cube"]') || null, null, '1v1 top-left corner has no 3D die');
+      assert.equal(host.querySelector('[data-testid="ludo-corner-bottom-right"]')?.querySelector('[data-testid="ludo-player-card-u1"]') || null, null, '1v1 bottom-right corner has no u1 card');
+      assert.equal(host.querySelector('[data-testid="ludo-corner-bottom-right"]')?.querySelector('[data-testid="ludo-player-card-u2"]') || null, null, '1v1 bottom-right corner has no u2 card');
+      assert.equal(host.querySelector('[data-testid="ludo-corner-bottom-right"]')?.querySelector('[data-testid="ludo-dice-3d-cube"]') || null, null, '1v1 bottom-right corner has no 3D die');
+
+      await renderLudo({ initialSession: sess1v1, key: 'ludo-1v1-u2', user: { id: 'u2', name: 'Nora' } });
+      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+      assert.ok(host.querySelector('[data-testid="ludo-corner-bottom-left"]')?.querySelector('[data-testid="ludo-player-card-u2"]'), '1v1 Seat 2 viewer ALSO sees self bottom-left');
+      assert.ok(host.querySelector('[data-testid="ludo-corner-bottom-left"]')?.querySelector('[data-testid="ludo-roll-btn"]')?.querySelector('[data-testid="ludo-dice-3d-cube"]'), '1v1 Seat 2 viewer sees active 3D roll cube beside bottom-left card');
+      assert.ok(host.querySelector('[data-testid="ludo-corner-top-right"]')?.querySelector('[data-testid="ludo-player-card-u1"]'), '1v1 Seat 2 viewer sees Seat 1 opponent top-right');
     } finally {
       await act(async () => { root.unmount(); });
       supabase.rpc = origRpc;
@@ -1462,15 +1542,27 @@ describe('Phase 10.17 — Ludo Classic & Flash (Room + Standalone Arcade)', { co
       assert.ok(stageHeader && stageHeader.querySelector('[data-testid="arcade-ludo-back-to-modes"]'));
       assert.ok(stageHeader && stageHeader.querySelector('[data-testid="arcade-ludo-resign-btn"]'));
 
-      const oppsBar = host.querySelector('[data-testid="arcade-ludo-opponents-bar"]');
-      assert.ok(oppsBar && oppsBar.querySelectorAll('[data-testid="arcade-ludo-opponent-card"]').length === 3);
+      const tabletop = host.querySelector('[data-testid="arcade-ludo-tabletop"]');
+      assert.ok(tabletop && tabletop.getAttribute('dir') === 'ltr', 'Arcade tabletop must enforce dir="ltr"');
+
+      const oppCorners = ['ludo-corner-top-left', 'ludo-corner-top-right', 'ludo-corner-bottom-right'];
+      for (const cornerId of oppCorners) {
+        const cornerEl = tabletop.querySelector(`[data-testid="${cornerId}"]`);
+        assert.ok(cornerEl?.querySelector('[data-testid="arcade-ludo-opponent-card"]'), `Arcade ${cornerId} must render opponent corner card`);
+        assert.ok(cornerEl?.querySelector('[data-testid="ludo-dice-3d-cube"]'), `Arcade ${cornerId} must render opponent 3D die`);
+      }
 
       const boardFrame = host.querySelector('[data-testid="arcade-ludo-board-frame"]');
       assert.ok(boardFrame && boardFrame.querySelector('[data-testid="ludo-board-svg"]'));
 
-      const playerDock = host.querySelector('[data-testid="arcade-ludo-player-dock"]');
-      const rollBtn = playerDock?.querySelector('[data-testid="arcade-ludo-roll-btn"]');
-      assert.ok(playerDock && rollBtn && !rollBtn.disabled, 'Player dock must render enabled arcade-ludo-roll-btn');
+      const bottomLeft = tabletop.querySelector('[data-testid="ludo-corner-bottom-left"]');
+      const playerDock = bottomLeft?.querySelector('[data-testid="arcade-ludo-player-dock"]');
+      const rollBtn = bottomLeft?.querySelector('[data-testid="arcade-ludo-roll-btn"]');
+      assert.ok(playerDock && rollBtn && !rollBtn.disabled, 'Bottom-left corner must render player dock and enabled arcade-ludo-roll-btn');
+      assert.ok(rollBtn.querySelector('[data-testid="ludo-dice-3d-cube"]'), 'Arcade roll button must render 3D cube');
+      assert.equal(rollBtn.querySelectorAll('[data-dice-face]').length, 6, 'Arcade 3D cube must render 6 cube faces');
+      assert.equal(rollBtn.textContent.trim(), '', 'Arcade 3D cube button must contain zero plain numeric text');
+      assert.ok(host.querySelector('[data-testid="arcade-ludo-status-footer"]'), 'Arcade slim status footer must render');
       assert.equal(host.querySelector('[data-testid="arcade-games-grid"]'), null);
       assert.equal(host.querySelector('[data-testid="arcade-live-rooms-strip"]'), null);
 

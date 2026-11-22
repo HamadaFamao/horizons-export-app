@@ -88,11 +88,104 @@ function getStarburstPath(outerR = 34, innerR = 14, spikes = 8) {
   return `M ${pts.join(' L ')} Z`;
 }
 
-function getPlayerInitial(player, pieceNum, compact) {
-  if (compact) return String(pieceNum);
-  const name = String(player?.name || '').trim();
-  if (!name) return String(pieceNum);
-  return name.slice(0, 1).toUpperCase();
+export const PIECE_SHAPE_NAMES = ['crown', 'shield', 'sun', 'diamond'];
+
+const TOKEN_INK_STROKES = ['#450a0a', '#0f172a', '#451a03', '#052e16'];
+
+function getSculptedTokenPath(cIdx) {
+  if (cIdx === 0) {
+    // 0: Royal Crown Pawn
+    return 'M -13.2 11.2 C -13.2 14.2 13.2 14.2 13.2 11.2 L 11.2 6.2 L 14.2 -5.5 L 6.6 -0.8 L 0 -14.2 L -6.6 -0.8 L -14.2 -5.5 L -11.2 6.2 Z';
+  }
+  if (cIdx === 1) {
+    // 1: Hexagonal Royal Shield
+    return 'M 0 -15.2 L 13.8 -9.2 L 12.2 3.2 C 10.8 9.8 5.0 13.8 0 16.0 C -5.0 13.8 -10.8 9.8 -12.2 3.2 L -13.8 -9.2 Z';
+  }
+  if (cIdx === 2) {
+    // 2: 8-Point Scalloped Sunburst Medallion
+    return getStarburstPath(15.8, 10.8, 8);
+  }
+  // 3: Faceted Emerald Diamond Gem
+  return 'M 0 -16.4 L 13.2 0 L 0 16.4 L -13.2 0 Z';
+}
+
+function SculptedTokenGraphic({ cIdx = 0, bodyFill, compact = false }) {
+  const idx = normalizeColorIndex(cIdx);
+  const shapeD = getSculptedTokenPath(idx);
+  const inkStroke = TOKEN_INK_STROKES[idx] || '#0f172a';
+
+  return (
+    <>
+      <path d={shapeD} fill="none" stroke={inkStroke} strokeWidth="5.2" strokeLinejoin="round" />
+      <path d={shapeD} fill={bodyFill} stroke="#ffffff" strokeWidth="2.1" strokeLinejoin="round" />
+      {idx === 0 ? (
+        <>
+          <path
+            d="M -9.5 7.2 Q 0 9.4 9.5 7.2 L 8.6 10.4 Q 0 12.4 -8.6 10.4 Z"
+            fill="#fef08a"
+            stroke="#7f1d1d"
+            strokeWidth="0.7"
+          />
+          {!compact ? (
+            <path
+              d="M 0 -4.8 L 3.6 0.4 L 0 5.2 L -3.6 0.4 Z"
+              fill="#ffffff"
+              stroke="#991b1b"
+              strokeWidth="0.7"
+            />
+          ) : null}
+          <circle cx="-13.4" cy="-5.2" r="1.5" fill="#fef08a" />
+          <circle cx="0" cy="-13.6" r="1.7" fill="#fef08a" />
+          <circle cx="13.4" cy="-5.2" r="1.5" fill="#fef08a" />
+        </>
+      ) : idx === 1 ? (
+        <>
+          <path
+            d="M 0 -12.8 L 11.2 -7.8 L 10.2 -2.2 Q 0 -4.4 -10.2 -2.2 L -11.2 -7.8 Z"
+            fill="rgba(255,255,255,0.28)"
+          />
+          <path
+            d={getStarPath(0, 1.4, compact ? 5.8 : 6.6, compact ? 2.5 : 2.9)}
+            fill="#ffffff"
+            stroke="#1e3a8a"
+            strokeWidth="0.7"
+          />
+        </>
+      ) : idx === 2 ? (
+        <>
+          <circle cx="0" cy="0" r={compact ? 6.6 : 7.2} fill="#78350f" stroke="#fef3c7" strokeWidth="1.3" />
+          <path d={getStarPath(0, 0, compact ? 4.4 : 5.0, compact ? 2.0 : 2.2)} fill="#fefce8" />
+        </>
+      ) : (
+        <>
+          <path d="M 0 -13.6 L -10.2 0 L 0 -1 Z" fill="rgba(255,255,255,0.34)" />
+          <path d="M 0 -13.6 L 10.2 0 L 0 -1 Z" fill="rgba(255,255,255,0.16)" />
+          <path
+            d="M 0 -6.2 Q 1.5 -1.5 6.2 0 Q 1.5 1.5 0 6.2 Q -1.5 1.5 -6.2 0 Q -1.5 -1.5 0 -6.2 Z"
+            fill="#ffffff"
+            stroke="#065f46"
+            strokeWidth="0.7"
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+export function LudoPieceGlyph({ colorIdx = 0, size = 14, className = '' }) {
+  const idx = normalizeColorIndex(colorIdx);
+  return (
+    <svg
+      viewBox="-20 -20 40 40"
+      width={size}
+      height={size}
+      data-piece-shape={PIECE_SHAPE_NAMES[idx]}
+      className={`inline-block shrink-0 ${className}`.trim()}
+      aria-hidden="true"
+    >
+      <SculptedTokenGraphic cIdx={idx} bodyFill={PLAYER_COLORS[idx]} compact />
+    </svg>
+  );
 }
 
 function renderHintBadge(hints) {
@@ -543,11 +636,6 @@ export default function LudoBoardSvg({
           <stop offset="100%" stopColor="#b45309" />
         </linearGradient>
 
-        <linearGradient id={`${svgId}-gloss`} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.62)" />
-          <stop offset="100%" stopColor="rgba(255,255,255,0)" />
-        </linearGradient>
-
         {HOME_PALETTE.map((pal, idx) => (
           <React.Fragment key={idx}>
             <linearGradient id={`${svgId}-home-${idx}`} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -558,9 +646,9 @@ export default function LudoBoardSvg({
               <stop offset="0%" stopColor={pal.lane1} />
               <stop offset="100%" stopColor={pal.lane2} />
             </linearGradient>
-            <radialGradient id={`${svgId}-piece-${idx}`} cx="35%" cy="30%" r="70%">
+            <radialGradient id={`${svgId}-piece-${idx}`} cx="35%" cy="28%" r="72%">
               <stop offset="0%" stopColor={PLAYER_LIGHT_COLORS[idx]} />
-              <stop offset="55%" stopColor={PLAYER_COLORS[idx]} />
+              <stop offset="52%" stopColor={PLAYER_COLORS[idx]} />
               <stop offset="100%" stopColor={PLAYER_DARK_COLORS[idx]} />
             </radialGradient>
           </React.Fragment>
@@ -577,13 +665,6 @@ export default function LudoBoardSvg({
           <rect width="10" height="10" fill="rgba(15,23,42,0.34)" />
           <line x1="0" y1="0" x2="0" y2="10" stroke="rgba(251,191,36,0.34)" strokeWidth="4" />
         </pattern>
-
-        <clipPath id={`${svgId}-piece-clip`}>
-          <circle cx="0" cy="0" r="13.2" />
-        </clipPath>
-        <clipPath id={`${svgId}-piece-clip-fin`}>
-          <circle cx="0" cy="0" r="9.4" />
-        </clipPath>
       </defs>
 
       {/* Luxury royal slate background */}
@@ -633,25 +714,26 @@ export default function LudoBoardSvg({
               rx="10"
               fill="rgba(255,255,255,0.14)"
             />
-            {/* Inner dark-royal yard sanctuary */}
+            {/* Inner luminous pearl-ivory yard sanctuary for razor-sharp sculpted token contrast */}
             <rect
               x={x + 22}
               y={y + 22}
               width={w - 44}
               height={h - 44}
               rx="18"
-              fill="#0f172a"
-              fillOpacity="0.46"
-              stroke="rgba(255,255,255,0.72)"
-              strokeWidth="2.4"
+              fill="#f8fafc"
+              stroke={PLAYER_DARK_COLORS[cIdx]}
+              strokeWidth="2.6"
             />
             {/* Decorative inner emblem ring */}
             <circle
               cx={cx}
               cy={cy}
               r="76"
-              fill="rgba(255,255,255,0.06)"
-              stroke="rgba(255,255,255,0.22)"
+              fill={PLAYER_COLORS[cIdx]}
+              fillOpacity="0.08"
+              stroke={PLAYER_COLORS[cIdx]}
+              strokeOpacity="0.24"
               strokeWidth="1.5"
             />
 
@@ -665,19 +747,21 @@ export default function LudoBoardSvg({
                     cx={bx}
                     cy={by}
                     r="21"
-                    fill="rgba(15,23,42,0.55)"
-                    stroke="rgba(255,255,255,0.62)"
+                    fill={PLAYER_COLORS[cIdx]}
+                    fillOpacity="0.18"
+                    stroke={PLAYER_COLORS[cIdx]}
                     strokeWidth="2"
+                    strokeOpacity="0.65"
                   />
                   <circle
                     cx={bx}
                     cy={by}
-                    r="16.5"
-                    fill={PLAYER_COLORS[cIdx]}
-                    fillOpacity="0.28"
-                    stroke={PLAYER_LIGHT_COLORS[cIdx]}
-                    strokeWidth="1.2"
-                    strokeOpacity="0.65"
+                    r="14.5"
+                    fill="#ffffff"
+                    fillOpacity="0.72"
+                    stroke={PLAYER_DARK_COLORS[cIdx]}
+                    strokeWidth="1"
+                    strokeOpacity="0.35"
                   />
                 </g>
               );
@@ -1004,7 +1088,7 @@ export default function LudoBoardSvg({
         <circle cx="300" cy="291.2" r="1.8" fill="#fef9c3" />
       </g>
 
-      {/* 3D Layered Pieces Layer */}
+      {/* 3D Distinct Sculpted Pieces Layer */}
       {renderedPieces.map((item) => {
         const {
           key,
@@ -1028,11 +1112,11 @@ export default function LudoBoardSvg({
         const py = isAnimating ? Number(customAnim.y) : coords.y + offY;
         const hopY = isAnimating ? Math.max(0, Number(customAnim.hopY || 0)) : 0;
 
-        const radius = coords.isFinished ? 10.8 : 15.2;
-        const avatarHalf = coords.isFinished ? 9.4 : 13.2;
-        const clipRef = coords.isFinished ? `${svgId}-piece-clip-fin` : `${svgId}-piece-clip`;
+        const scaleFactor = coords.isFinished ? 0.66 : !isAnimating && stackSize > 1 ? 0.86 : 1;
+        const movableLiftY = isMovable && !isAnimating ? -3 : 0;
+        const tokenRadius = 15.2 * scaleFactor;
         const isResigned = Boolean(player.left_at);
-        const initial = getPlayerInitial(player, pieceNum, compact);
+        const shapeName = PIECE_SHAPE_NAMES[cIdx] || 'crown';
 
         const interactiveProps =
           isMovable && typeof onPieceClick === 'function'
@@ -1041,7 +1125,7 @@ export default function LudoBoardSvg({
                 tabIndex: 0,
                 'aria-label': `Move piece ${pieceNum}`,
                 style: {
-                  transform: `translate(${px.toFixed(1)}px, ${(py - hopY).toFixed(1)}px)`,
+                  transform: `translate(${px.toFixed(1)}px, ${(py - hopY + movableLiftY).toFixed(1)}px)`,
                   transition: isAnimating ? 'none' : 'transform 140ms ease-out',
                   cursor: 'pointer',
                 },
@@ -1068,29 +1152,30 @@ export default function LudoBoardSvg({
           <g
             key={key}
             data-testid={`ludo-piece-${player.user_id}-${pieceNum}`}
+            data-piece-shape={shapeName}
             data-movable={isMovable ? 'true' : 'false'}
             opacity={isResigned ? 0.55 : 1}
             {...interactiveProps}
           >
             {/* Generous touch target when movable */}
-            {isMovable ? <circle cx="0" cy="0" r="22" fill="transparent" /> : null}
+            {isMovable ? <circle cx="0" cy="-2" r="22" fill="transparent" /> : null}
 
             {/* Ground contact shadow ellipse */}
             <ellipse
               cx="0"
-              cy={(radius * 0.25 + hopY * 0.65).toFixed(1)}
-              rx={(radius * (hopY > 1 ? 0.85 : 1.04)).toFixed(1)}
-              ry={(radius * (hopY > 1 ? 0.34 : 0.48)).toFixed(1)}
-              fill="rgba(2,6,23,0.48)"
+              cy={(12.5 * scaleFactor + hopY * 0.65 - movableLiftY * 0.6).toFixed(1)}
+              rx={(13.2 * scaleFactor * (hopY > 1 ? 0.85 : 1.04)).toFixed(1)}
+              ry={(5.2 * scaleFactor * (hopY > 1 ? 0.34 : 0.48)).toFixed(1)}
+              fill="rgba(2,6,23,0.46)"
             />
 
-            {/* Pulsing outer ring for movable / selected pieces */}
+            {/* Pulsing outer pedestal ring for movable / selected pieces */}
             {isMovable || isSelected ? (
               <g style={{ animation: 'ludoBoardMarkerPulse 1s ease-in-out infinite' }}>
                 <circle
                   cx="0"
                   cy="0"
-                  r={radius + 6.5}
+                  r={(tokenRadius + 6.5).toFixed(1)}
                   fill={isSelected ? 'rgba(255,255,255,0.28)' : PLAYER_COLORS[cIdx]}
                   fillOpacity={isSelected ? 0.45 : 0.24}
                   stroke={isSelected ? '#ffffff' : '#fef08a'}
@@ -1101,69 +1186,26 @@ export default function LudoBoardSvg({
               <circle
                 cx="0"
                 cy="0"
-                r={radius + 4}
+                r={(tokenRadius + 4.2).toFixed(1)}
                 fill="none"
                 stroke={PLAYER_LIGHT_COLORS[cIdx]}
-                strokeOpacity="0.6"
+                strokeOpacity="0.65"
                 strokeWidth="1.6"
               />
             ) : null}
 
-            {/* Outer player-color ring */}
-            <circle
-              cx="0"
-              cy="0"
-              r={radius + 2.2}
-              fill={PLAYER_COLORS[cIdx]}
-              stroke={PLAYER_DARK_COLORS[cIdx]}
-              strokeWidth="1.2"
-            />
-            {/* Crisp white rim */}
-            <circle cx="0" cy="0" r={radius} fill="#ffffff" />
-            {/* Colored radial body */}
-            <circle cx="0" cy="0" r={avatarHalf} fill={`url(#${svgId}-piece-${cIdx})`} />
-
-            {/* Fallback initial / piece number */}
-            <text
-              x="0"
-              y="0.6"
-              textAnchor="middle"
-              dominantBaseline="central"
-              fill="#ffffff"
-              style={{
-                fontWeight: 900,
-                fontSize: coords.isFinished ? 9 : 11.5,
-              }}
-            >
-              {initial}
-            </text>
-
-            {/* Clipped player avatar */}
-            {player.avatar_url && !compact ? (
-              <image
-                href={player.avatar_url}
-                x={-avatarHalf}
-                y={-avatarHalf}
-                width={avatarHalf * 2}
-                height={avatarHalf * 2}
-                preserveAspectRatio="xMidYMid slice"
-                clipPath={`url(#${clipRef})`}
+            {/* Distinct Sculpted 3D Vector Token Shape */}
+            <g transform={scaleFactor !== 1 ? `scale(${scaleFactor})` : undefined}>
+              <SculptedTokenGraphic
+                cIdx={cIdx}
+                bodyFill={`url(#${svgId}-piece-${cIdx})`}
+                compact={compact || coords.isFinished}
               />
-            ) : null}
-
-            {/* Glossy 3D highlight crescent */}
-            <ellipse
-              cx="0"
-              cy={(-avatarHalf * 0.42).toFixed(1)}
-              rx={(avatarHalf * 0.68).toFixed(1)}
-              ry={(avatarHalf * 0.36).toFixed(1)}
-              fill={`url(#${svgId}-gloss)`}
-              className="pointer-events-none"
-            />
+            </g>
 
             {/* Stack count badge (×2 / ×3 / ×4) */}
             {showStackBadge ? (
-              <g transform={`translate(${(radius - 1).toFixed(1)}, ${(-radius + 1).toFixed(1)})`}>
+              <g transform={`translate(${(tokenRadius - 1).toFixed(1)}, ${(-tokenRadius + 1).toFixed(1)})`}>
                 <rect
                   x="-9.5"
                   y="-7"

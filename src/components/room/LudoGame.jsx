@@ -17,10 +17,10 @@ import {
   Zap,
   Crown,
   Shuffle,
-  Smile,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import LudoBoardSvg from '@/components/games/LudoBoardSvg';
+import LudoBoardSvg, { LudoPieceGlyph } from '@/components/games/LudoBoardSvg';
+import LudoDice3D from '@/components/games/LudoDice3D';
 import LudoGameIcon from '@/components/games/LudoGameIcon';
 import LudoEmojiStage, { LudoEmojiPickerButton } from '@/components/games/LudoEmojiStage';
 import { playLudoSound } from '@/components/games/ludoSoundEngine';
@@ -33,6 +33,7 @@ import {
   LUDO_PERSONAL_TARGET,
   LUDO_TEAM_TARGET,
   getPlayerColorIndex,
+  getRelativeVisualSeat,
   getEffectiveTeam,
   getControlledPlayer,
   getLudoMovablePieces,
@@ -47,15 +48,6 @@ const TIMER_RING_RADIUS = 15.5;
 const TIMER_RING_CIRCUMFERENCE = 2 * Math.PI * TIMER_RING_RADIUS;
 const EMPTY_ARRAY = [];
 const EMPTY_OBJECT = {};
-
-const DICE_DOT_POSITIONS = {
-  1: [[50, 50]],
-  2: [[26, 26], [74, 74]],
-  3: [[26, 26], [50, 50], [74, 74]],
-  4: [[26, 26], [74, 26], [26, 74], [74, 74]],
-  5: [[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]],
-  6: [[26, 20], [74, 20], [26, 50], [74, 50], [26, 80], [74, 80]],
-};
 
 async function cleanupExistingChannel(topic) {
   const channels = supabase.getChannels?.();
@@ -131,6 +123,7 @@ export default function LudoGame({
   const [diceAnimating, setDiceAnimating] = useState(false);
   const [diceDisplay, setDiceDisplay] = useState(null);
   const [lastRoll, setLastRoll] = useState(null);
+  const [lastRollByUserId, setLastRollByUserId] = useState({});
   const [movablePieces, setMovablePieces] = useState([]);
   const [selectedPiece, setSelectedPiece] = useState(null);
   const [animatingCoords, setAnimatingCoords] = useState({});
@@ -181,6 +174,7 @@ export default function LudoGame({
   const previousTurnRef = useRef(null);
   const previousStatusRef = useRef(null);
   const disconnectedResignRef = useRef(new Set());
+  const lastTrackedRollKeyRef = useRef('');
   const lastNotifiedSessionSigRef = useRef(undefined);
 
   const currentSessionRef = useRef(currentSession);
@@ -832,6 +826,8 @@ export default function LudoGame({
     setDiceAnimating(false);
     setDiceDisplay(null);
     setLastRoll(null);
+    setLastRollByUserId({});
+    lastTrackedRollKeyRef.current = '';
     setMovablePieces([]);
     setSelectedPiece(null);
     setAnimatingCoords({});
@@ -917,7 +913,69 @@ export default function LudoGame({
       ? String(currentSessionRef.current.current_turn_user_id)
       : null;
     previousStatusRef.current = currentSessionRef.current?.status || null;
+    setLastRollByUserId({});
+    lastTrackedRollKeyRef.current = '';
   }, [currentSession?.id]);
+
+  // Track per-player roll values & sequence numbers so every corner 3D die tumbles cleanly
+  useEffect(() => {
+    const sid = currentSession?.id;
+    if (!sid || currentSession?.status !== 'playing') return;
+    const lm = currentSession.last_move;
+    const lmActor = lm ? String(lm.actor_user_id || lm.user_id || '') : '';
+    const lmRoll = Number(lm?.roll || 0);
+    const lmSeq = Number(lm?.seq || 0);
+    if (lmActor && lmRoll >= 1 && lmRoll <= 6) {
+      const trackKey = `${sid}:${lmActor}:${lmSeq}:${lmRoll}`;
+      if (lastTrackedRollKeyRef.current !== trackKey) {
+        lastTrackedRollKeyRef.current = trackKey;
+        setLastRollByUserId((prev) => {
+          const prevEntry = prev[lmActor];
+          return {
+            ...prev,
+            [lmActor]: {
+              value: lmRoll,
+              seq: lmSeq > 0 ? lmSeq : (prevEntry?.seq || 0) + 1,
+            },
+          };
+        });
+      }
+      return;
+    }
+
+    const dispUid = currentSession.display_roll_user_id
+      ? String(currentSession.display_roll_user_id)
+      : currentSession.current_turn_user_id
+        ? String(currentSession.current_turn_user_id)
+        : '';
+    const dispVal = Number(currentSession.display_roll || currentSession.last_roll || 0);
+    if (dispUid && dispVal >= 1 && dispVal <= 6) {
+      const trackKey = `${sid}:disp:${dispUid}:${currentSession.turn_started_at || ''}:${dispVal}`;
+      if (lastTrackedRollKeyRef.current !== trackKey) {
+        lastTrackedRollKeyRef.current = trackKey;
+        setLastRollByUserId((prev) => {
+          const prevEntry = prev[dispUid];
+          if (prevEntry?.value === dispVal) return prev;
+          return {
+            ...prev,
+            [dispUid]: {
+              value: dispVal,
+              seq: (prevEntry?.seq || 0) + 1,
+            },
+          };
+        });
+      }
+    }
+  }, [
+    currentSession?.id,
+    currentSession?.status,
+    currentSession?.last_move,
+    currentSession?.display_roll,
+    currentSession?.display_roll_user_id,
+    currentSession?.last_roll,
+    currentSession?.current_turn_user_id,
+    currentSession?.turn_started_at,
+  ]);
 
   // Spawn flying emoji effects cleanly
   const spawnEmojiEffects = useCallback((senderId, targetUserIdOrAll, emojiId, ts = Date.now()) => {
@@ -1801,8 +1859,19 @@ export default function LudoGame({
       setDiceDisplay(rollVal || null);
       setLastRoll(rollVal || null);
 
-      if (data?.last_move?.seq) {
-        lastAnimatedSeqRef.current = Math.max(lastAnimatedSeqRef.current, Number(data.last_move.seq));
+      const moveSeq = Number(data?.last_move?.seq || 0);
+      if (moveSeq) {
+        lastAnimatedSeqRef.current = Math.max(lastAnimatedSeqRef.current, moveSeq);
+      }
+      if (rollVal >= 1 && rollVal <= 6 && user?.id) {
+        const myUid = String(user.id);
+        setLastRollByUserId((prev) => ({
+          ...prev,
+          [myUid]: {
+            value: rollVal,
+            seq: moveSeq > 0 ? moveSeq : (prev[myUid]?.seq || 0) + 1,
+          },
+        }));
       }
 
       if (rollVal === 6 && !data?.triple_six) {
@@ -2062,21 +2131,46 @@ export default function LudoGame({
     });
   };
 
-  // ─── Player Card Renderer ───────────────────────────────────────────
-  const renderPlayerCard = (p) => {
+  const cornerPlayers = useMemo(() => {
+    const slots = { topLeft: null, topRight: null, bottomLeft: null, bottomRight: null };
+    if (!visiblePlayers.length) return slots;
+    const maxP = Number(currentSession?.max_players || 4);
+    for (const p of visiblePlayers) {
+      const vIdx = getRelativeVisualSeat(p, visiblePlayers, user?.id, maxP);
+      if (vIdx === 0) slots.bottomLeft = p;
+      else if (vIdx === 1) slots.bottomRight = p;
+      else if (vIdx === 2) slots.topRight = p;
+      else if (vIdx === 3) slots.topLeft = p;
+    }
+    return slots;
+  }, [visiblePlayers, user?.id, currentSession?.max_players]);
+
+  // ─── Corner-Anchored Player Card + 3D Dice Renderer ─────────────────
+  const renderCornerSlot = (p, cornerKey, diceSide = 'right') => {
+    if (!p) {
+      return (
+        <div
+          key={cornerKey}
+          data-testid={`ludo-corner-${cornerKey}`}
+          className="min-h-[42px]"
+          aria-hidden="true"
+        />
+      );
+    }
+
     const uid = String(p.user_id);
     const colorIdx = getPlayerColorIndex(p, currentSession?.max_players || 4);
     const playerColor = PLAYER_COLORS[colorIdx] || '#f43f5e';
+    const isPlayingSession = currentSession?.status === 'playing';
     const isCurrentTurn =
-      currentSession?.status === 'playing' &&
-      String(currentSession?.current_turn_user_id) === uid;
+      isPlayingSession && String(currentSession?.current_turn_user_id) === uid;
     const isMe = String(user?.id) === uid;
     const isResigned = Boolean(p.left_at);
     const teamKey = isTeamSession ? getEffectiveTeam(p) : null;
     const finishedCount = Number(p.pieces_finished || 0);
     const hasCaptured = Boolean(p.has_captured);
     const isFlashLocked =
-      currentSession?.status === 'playing' &&
+      isPlayingSession &&
       activeVariant === 'flash' &&
       !hasCaptured &&
       finishedCount < personalTarget &&
@@ -2101,30 +2195,41 @@ export default function LudoGame({
       !diceAnimating &&
       activeMovablePieces.length === 0;
 
+    const trackedRoll = lastRollByUserId[uid];
     const displayFace =
       isCurrentTurn && isMe && diceDisplay
         ? diceDisplay
         : isCurrentTurn && effectiveRoll
           ? effectiveRoll
-          : Number(p.last_roll || 0) || 5;
+          : trackedRoll?.value || Number(p.last_roll || 0) || 5;
     const safeFace = Math.min(6, Math.max(1, Number(displayFace) || 5));
-    const dots = DICE_DOT_POSITIONS[safeFace] || DICE_DOT_POSITIONS[5];
-    const isDiceReadyPulse = canRollNow;
+    const rollSeq = trackedRoll?.seq || 0;
+    const canTapOpponentEmoji = !isMe && isPlayingSession && Boolean(user?.id);
 
-    return (
+    const playerCardEl = (
       <div
-        key={p.id || uid}
         ref={(el) => {
           if (el) playerCardRefs.current[uid] = el;
           else delete playerCardRefs.current[uid];
         }}
         data-testid={`ludo-player-card-${uid}`}
-        className={`relative flex items-center gap-1 rounded-xl px-1.5 py-1.5 transition-colors ${
+        onClick={
+          canTapOpponentEmoji
+            ? (e) => {
+                e.stopPropagation();
+                setEmojiTargetUserId(uid);
+                setEmojiPickerOpen(true);
+              }
+            : undefined
+        }
+        className={`relative flex-1 min-w-0 flex items-center gap-1 rounded-xl px-1.5 py-1 transition-colors ${
+          canTapOpponentEmoji ? 'cursor-pointer hover:bg-slate-800/90' : ''
+        } ${
           isResigned
             ? 'bg-rose-950/45 border border-rose-500/50 opacity-60'
             : isCurrentTurn
-              ? 'bg-slate-900/90 border shadow-md z-20'
-              : 'bg-slate-900/70 border border-white/15'
+              ? 'bg-slate-900/95 border shadow-md z-20'
+              : 'bg-slate-900/75 border border-white/15'
         }`}
         style={
           isCurrentTurn && !isResigned
@@ -2134,14 +2239,14 @@ export default function LudoGame({
       >
         {/* Avatar + 15s Timer Ring */}
         <div
-          className="relative w-8 h-8 flex items-center justify-center shrink-0"
+          className="relative w-7 h-7 flex items-center justify-center shrink-0"
           data-testid={showCountdownRing ? 'ludo-turn-timer-ring' : undefined}
         >
           {showCountdownRing ? (
             <>
               <svg
                 viewBox="0 0 36 36"
-                className="absolute inset-0 w-8 h-8 -rotate-90 pointer-events-none"
+                className="absolute inset-0 w-7 h-7 -rotate-90 pointer-events-none"
                 aria-hidden="true"
               >
                 <circle
@@ -2165,7 +2270,7 @@ export default function LudoGame({
                 />
               </svg>
               <span
-                className={`absolute -top-1 -start-1 z-20 rounded-full px-1 leading-tight text-[8px] font-black border ${
+                className={`absolute -top-1 -left-1 z-20 rounded-full px-1 leading-tight text-[7.5px] font-black border ${
                   Number(turnRemainingSec) <= 4
                     ? 'bg-rose-600 text-white border-rose-200'
                     : 'bg-slate-950 text-amber-200 border-amber-400/60'
@@ -2175,148 +2280,125 @@ export default function LudoGame({
                 {turnRemainingSec}s
               </span>
             </>
+          ) : teamKey ? (
+            <span
+              className={`absolute -top-1 -left-1 z-20 rounded-full px-1 leading-tight text-[7.5px] font-black border ${
+                teamKey === 'A'
+                  ? 'bg-cyan-600 text-white border-cyan-200'
+                  : 'bg-violet-600 text-white border-violet-200'
+              }`}
+            >
+              {teamKey}
+            </span>
           ) : null}
 
           <img
             src={p.avatar_url || FALLBACK_AVATAR}
             alt={p.name}
-            className="w-[26px] h-[26px] rounded-full object-cover border border-white/25"
+            className="w-[22px] h-[22px] rounded-full object-cover border border-white/25"
             onError={(e) => {
               e.currentTarget.src = FALLBACK_AVATAR;
             }}
           />
           <span
-            className="absolute bottom-0 end-0 w-2 h-2 rounded-full border border-slate-900"
+            className="absolute bottom-0 right-0 w-2 h-2 rounded-full border border-slate-900"
             style={{ backgroundColor: playerColor }}
           />
         </div>
 
-        {/* Name (row 1 full width), Team + Progress Dots + Flash Lock (row 2) */}
+        {/* Name + Piece Glyph / Dots / Flash Lock */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1 min-w-0">
-            <span className="text-white text-[10.5px] font-bold truncate leading-tight">
+          <div className="flex items-center gap-0.5 min-w-0">
+            <span className="text-white text-[10px] font-black truncate leading-tight">
               {p.name}
             </span>
+            {isMe && !isResigned ? (
+              <span className="text-amber-300 text-[8px] font-black shrink-0 leading-tight">
+                ({t('s2.ludoGame.youBadge', { defaultValue: 'You' })})
+              </span>
+            ) : null}
           </div>
 
-          <div className="mt-0.5 flex items-center gap-1 flex-wrap">
-            {teamKey ? (
-              <span
-                className={`text-[8px] font-black px-1 leading-tight rounded-full shrink-0 ${
-                  teamKey === 'A'
-                    ? 'bg-cyan-500/30 text-cyan-200 border border-cyan-400/40'
-                    : 'bg-violet-500/30 text-violet-200 border border-violet-400/40'
-                }`}
-              >
-                {teamKey}
-              </span>
-            ) : null}
-
-            {/* Finish progress dots */}
-            <div className="flex items-center gap-0.5" aria-hidden="true">
-              {Array.from({ length: personalTarget }).map((_, idx) => (
-                <span
-                  key={idx}
-                  className="w-[7px] h-[7px] rounded-full border"
-                  style={{
-                    backgroundColor: idx < finishedCount ? playerColor : 'rgba(255,255,255,0.12)',
-                    borderColor: idx < finishedCount ? '#ffffff' : 'rgba(255,255,255,0.28)',
-                  }}
-                />
-              ))}
-            </div>
-
-            {activeVariant === 'flash' && currentSession?.status === 'playing' && !isResigned ? (
-              isFlashLocked ? (
-                <span
-                  title={t('phase10.ludo.laneLockedHint', { defaultValue: 'Capture 1 opponent piece to unlock your home lane!' })}
-                  className="inline-flex items-center rounded px-0.5 py-[1px] bg-amber-500/20 text-amber-200 text-[8px] font-bold"
-                >
-                  <Lock className="w-2.5 h-2.5" />
-                </span>
-              ) : (
-                <span
-                  title={t('phase10.ludo.laneUnlocked', { defaultValue: 'Home lane unlocked!' })}
-                  className="inline-flex items-center rounded px-0.5 py-[1px] bg-emerald-500/20 text-emerald-200 text-[8px] font-bold"
-                >
-                  <Unlock className="w-2.5 h-2.5" />
-                </span>
-              )
-            ) : null}
-
-            {isMe && !isResigned && !isCurrentTurn ? (
-              <span className="text-amber-300 text-[8px] font-black shrink-0 leading-tight">
-                {t('s2.ludoGame.youBadge', { defaultValue: 'You' })}
-              </span>
-            ) : null}
-
+          <div className="mt-0.5 flex items-center gap-1 flex-nowrap min-w-0">
+            <LudoPieceGlyph colorIdx={colorIdx} size={11} />
             {isResigned ? (
-              <span className="text-[8px] font-black text-rose-300 leading-tight">
+              <span className="text-[8px] font-black text-rose-300 leading-tight truncate">
                 {t('s2.raceGame.resignedBadge', { defaultValue: 'Resigned' })}
               </span>
-            ) : null}
+            ) : (
+              <>
+                <div className="flex items-center gap-0.5 shrink-0" aria-hidden="true">
+                  {Array.from({ length: personalTarget }).map((_, idx) => (
+                    <span
+                      key={idx}
+                      className="w-1.5 h-1.5 rounded-full border"
+                      style={{
+                        backgroundColor: idx < finishedCount ? playerColor : 'rgba(255,255,255,0.12)',
+                        borderColor: idx < finishedCount ? '#ffffff' : 'rgba(255,255,255,0.28)',
+                      }}
+                    />
+                  ))}
+                </div>
+
+                {activeVariant === 'flash' && isPlayingSession ? (
+                  isFlashLocked ? (
+                    <span
+                      title={t('phase10.ludo.laneLockedHint', {
+                        defaultValue: 'Capture 1 opponent piece to unlock your home lane!',
+                      })}
+                      className="inline-flex items-center rounded px-0.5 bg-amber-500/20 text-amber-200 shrink-0"
+                    >
+                      <Lock className="w-2.5 h-2.5" />
+                    </span>
+                  ) : (
+                    <span
+                      title={t('phase10.ludo.laneUnlocked', { defaultValue: 'Home lane unlocked!' })}
+                      className="inline-flex items-center rounded px-0.5 bg-emerald-500/20 text-emerald-200 shrink-0"
+                    >
+                      <Unlock className="w-2.5 h-2.5" />
+                    </span>
+                  )
+                ) : null}
+              </>
+            )}
           </div>
         </div>
+      </div>
+    );
 
-        {/* Quick Emoji button on opponents (omitted while their dice is active to keep name spacious) */}
-        {!isMe && !isCurrentTurn && currentSession?.status === 'playing' && user?.id ? (
-          <button
-            type="button"
-            data-testid={`ludo-card-emoji-btn-${uid}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              setEmojiTargetUserId(uid);
-              setEmojiPickerOpen(true);
-            }}
-            aria-label={t('s2.ludoGame.sendEmoji', { defaultValue: 'Send emoji' })}
-            className="w-6 h-6 rounded-lg bg-white/10 hover:bg-amber-500/25 text-amber-200 flex items-center justify-center shrink-0 transition active:scale-90"
-          >
-            <Smile className="w-3.5 h-3.5" />
-          </button>
-        ) : null}
+    const diceEl = isPlayingSession ? (
+      <LudoDice3D
+        value={safeFace}
+        rolling={diceAnimating && isCurrentTurn && isMe}
+        rollKey={rollSeq}
+        color={playerColor}
+        canRoll={canRollNow}
+        isActiveTurn={isCurrentTurn && !isResigned}
+        needsPiecePick={isCurrentTurn && isMe && activeMovablePieces.length > 0}
+        size="sm"
+        testId={isCurrentTurn && !isResigned ? 'ludo-roll-btn' : undefined}
+        onClick={canRollNow ? () => void rollDice() : undefined}
+        ariaLabel={t('s2.ludoGame.rollDiceAria', { defaultValue: 'Roll dice' })}
+      />
+    ) : null;
 
-        {/* Tactile 3D Dot Dice (zero plain numeric text!) right beside active player */}
-        {isCurrentTurn && !isResigned ? (
-          <button
-            type="button"
-            data-testid="ludo-roll-btn"
-            disabled={!canRollNow}
-            onClick={canRollNow ? () => void rollDice() : undefined}
-            aria-label={t('s2.ludoGame.rollDiceAria', { defaultValue: 'Roll dice' })}
-            className={`relative shrink-0 w-9 h-9 rounded-xl border-b-4 border-e-2 transition-transform ${
-              isDiceReadyPulse
-                ? 'cursor-pointer ring-2 ring-emerald-400 active:scale-90 hover:scale-105'
-                : 'cursor-default opacity-85'
-            } ${diceAnimating && isMe ? 'animate-spin' : ''}`}
-            style={{
-              background: 'linear-gradient(145deg, #ffffff 0%, #f1f5f9 65%, #cbd5e1 100%)',
-              borderColor: playerColor,
-              boxShadow: isDiceReadyPulse
-                ? '0 4px 12px rgba(16,185,129,0.45), inset 0 1px 0 rgba(255,255,255,0.9)'
-                : '0 2px 6px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.8)',
-            }}
-          >
-            {dots.map(([dx, dy], dotIdx) => (
-              <span
-                key={dotIdx}
-                aria-hidden="true"
-                className="absolute w-[5.5px] h-[5.5px] rounded-full shadow-inner"
-                style={{
-                  left: `${dx}%`,
-                  top: `${dy}%`,
-                  transform: 'translate(-50%, -50%)',
-                  backgroundColor: safeFace === 6 ? '#dc2626' : playerColor,
-                }}
-              />
-            ))}
-            {isDiceReadyPulse ? (
-              <span
-                aria-hidden="true"
-                className="absolute -top-1 -end-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-slate-950"
-              />
-            ) : null}
-          </button>
-        ) : null}
+    return (
+      <div
+        key={p.id || `${cornerKey}-${uid}`}
+        data-testid={`ludo-corner-${cornerKey}`}
+        className={`flex items-center gap-1 min-w-0 ${diceSide === 'left' ? 'justify-end' : 'justify-start'}`}
+      >
+        {diceSide === 'left' ? (
+          <>
+            {diceEl}
+            {playerCardEl}
+          </>
+        ) : (
+          <>
+            {playerCardEl}
+            {diceEl}
+          </>
+        )}
       </div>
     );
   };
@@ -2731,43 +2813,59 @@ export default function LudoGame({
               stageRef={playStageRef}
             />
 
-            {/* Stats Strip */}
-            <div className="grid grid-cols-4 bg-slate-900/70 border border-white/15 rounded-xl px-2 py-1.5 text-center gap-1">
-              <div>
-                <div className="text-white/65 text-[9px] font-bold">
-                  {t('s2.ludoGame.entryLabel', { defaultValue: 'Entry' })}
-                </div>
-                <div className="text-amber-300 font-black text-xs" dir="ltr">
+            {/* Stats Strip (compact 1-line pill while playing; 4-column grid while waiting) */}
+            {currentSession.status === 'playing' ? (
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-900/75 border border-white/15 px-2.5 h-6 text-[10px] font-bold">
+                <span className="text-amber-300" dir="ltr">
                   {Number(currentSession.entry_cost || 0) === 0
                     ? t('s2.ludoGame.freeToPlay', { defaultValue: 'Free' })
                     : `🪙 ${Number(currentSession.entry_cost || 0).toLocaleString()}`}
+                </span>
+                <span className="text-emerald-300" dir="ltr">
+                  {Number(currentSession.entry_cost || 0) === 0 ? '🆓' : `🏆 ${netPrize.toLocaleString()}`}
+                </span>
+                <span className="text-rose-200" dir="ltr">
+                  {isTeamSession ? `${teamTarget} (2v2)` : `🏁 ${personalTarget}`}
+                </span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-4 bg-slate-900/70 border border-white/15 rounded-xl px-2 py-1.5 text-center gap-1">
+                <div>
+                  <div className="text-white/65 text-[9px] font-bold">
+                    {t('s2.ludoGame.entryLabel', { defaultValue: 'Entry' })}
+                  </div>
+                  <div className="text-amber-300 font-black text-xs" dir="ltr">
+                    {Number(currentSession.entry_cost || 0) === 0
+                      ? t('s2.ludoGame.freeToPlay', { defaultValue: 'Free' })
+                      : `🪙 ${Number(currentSession.entry_cost || 0).toLocaleString()}`}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-white/65 text-[9px] font-bold">
+                    {t('s2.ludoGame.playersLabel', { defaultValue: 'Players' })}
+                  </div>
+                  <div className="text-white font-black text-xs" dir="ltr">
+                    {players.length}/{currentSession.max_players}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-white/65 text-[9px] font-bold">
+                    {t('s2.ludoGame.prizeLabel', { defaultValue: 'Prize' })}
+                  </div>
+                  <div className="text-emerald-300 font-black text-xs" dir="ltr">
+                    {Number(currentSession.entry_cost || 0) === 0 ? '🆓' : `🪙 ${netPrize.toLocaleString()}`}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-white/65 text-[9px] font-bold">
+                    {t('phase10.ludo.finishedStat', { defaultValue: 'Finished' })}
+                  </div>
+                  <div className="text-rose-200 font-black text-xs" dir="ltr">
+                    {isTeamSession ? `${teamTarget} (2v2)` : `${personalTarget}`}
+                  </div>
                 </div>
               </div>
-              <div>
-                <div className="text-white/65 text-[9px] font-bold">
-                  {t('s2.ludoGame.playersLabel', { defaultValue: 'Players' })}
-                </div>
-                <div className="text-white font-black text-xs" dir="ltr">
-                  {players.length}/{currentSession.max_players}
-                </div>
-              </div>
-              <div>
-                <div className="text-white/65 text-[9px] font-bold">
-                  {t('s2.ludoGame.prizeLabel', { defaultValue: 'Prize' })}
-                </div>
-                <div className="text-emerald-300 font-black text-xs" dir="ltr">
-                  {Number(currentSession.entry_cost || 0) === 0 ? '🆓' : `🪙 ${netPrize.toLocaleString()}`}
-                </div>
-              </div>
-              <div>
-                <div className="text-white/65 text-[9px] font-bold">
-                  {t('phase10.ludo.finishedStat', { defaultValue: 'Finished' })}
-                </div>
-                <div className="text-rose-200 font-black text-xs" dir="ltr">
-                  {isTeamSession ? `${teamTarget} (2v2)` : `${personalTarget}`}
-                </div>
-              </div>
-            </div>
+            )}
 
             {/* Playing Status & Emoji Picker Bar */}
             {currentSession.status === 'playing' ? (
@@ -2832,140 +2930,181 @@ export default function LudoGame({
               </div>
             ) : null}
 
-            {/* Pure SVG Ludo Board */}
-            <div className="relative bg-slate-950/85 rounded-2xl p-1 border border-rose-400/25 flex justify-center">
-              <div
-                className={`relative w-full aspect-square ${
-                  inlineStage ? 'max-w-[300px]' : 'max-w-[390px]'
-                }`}
-              >
-                <LudoBoardSvg
-                  players={visiblePlayers}
-                  viewerUserId={user?.id}
-                  maxPlayers={currentSession.max_players || 4}
-                  teamMode={isTeamSession}
-                  gameVariant={activeVariant}
-                  currentTurnUserId={currentSession.current_turn_user_id}
-                  controlledUserId={controlledPlayer?.user_id || null}
-                  isPlaying={currentSession.status === 'playing'}
-                  movablePieces={activeMovablePieces}
-                  selectedPiece={selectedPiece}
-                  lastRoll={effectiveRoll}
-                  animatingCoords={animatingCoords}
-                  bumpEffect={bumpEffect}
-                  unlockEffect={unlockEffect}
-                  sixFlash={sixFlash}
-                  onPieceClick={handlePieceClick}
-                />
-
-                {turnIntro ? (
-                  <div className="pointer-events-none absolute top-2 inset-x-3 z-20 flex justify-center">
-                    <div
-                      className="rounded-xl border px-3 py-1 text-center bg-slate-950/90 shadow-lg"
-                      style={{ borderColor: turnIntro.color || '#f43f5e' }}
-                    >
-                      <div className="text-[10px] font-black text-white/75">{turnIntro.title}</div>
-                      <div className="text-xs font-black text-white">✨ {turnIntro.subtitle}</div>
-                    </div>
-                  </div>
-                ) : null}
-
-                {noticeMsg ? (
-                  <div
-                    data-testid="ludo-notice-toast"
-                    className="pointer-events-none absolute bottom-2 inset-x-3 z-20 flex justify-center"
-                  >
-                    <div className="rounded-xl px-3 py-1 font-black text-[11px] bg-slate-950/92 text-amber-200 border border-amber-400/45 shadow-lg text-center">
-                      {noticeMsg}
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-
-            {/* Interactive 2v2 Team Swap (waiting, 4 players, team mode) */}
+            {/* Corner-Anchored Player + 3D Dice Tabletop (strict physical LTR so Me always sits bottom-left!) */}
             {currentSession.status === 'waiting' &&
             isTeamSession &&
             players.length === 4 &&
             canModerate ? (
-              <div data-testid="ludo-team-swap-panel" className="flex flex-col gap-1.5 my-0.5">
-                <div className="flex items-center justify-between px-1">
-                  <span className="text-white/80 text-[11px] font-bold">
-                    {t('s2.ludoGame.assignTeams', { defaultValue: 'Assign Teams' })}
-                  </span>
-                  <button
-                    type="button"
-                    data-testid="ludo-random-teams-btn"
-                    disabled={assigningTeam}
-                    onClick={() => void assignRandomTeams()}
-                    className="inline-flex items-center gap-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 px-2 py-1 text-[10px] font-bold text-white transition active:scale-95 disabled:opacity-50"
+              <>
+                <div className="relative bg-slate-950/85 rounded-2xl p-1 border border-rose-400/25 flex justify-center">
+                  <div
+                    className={`relative w-full aspect-square ${
+                      inlineStage ? 'max-w-[300px]' : 'max-w-[390px]'
+                    }`}
                   >
-                    <Shuffle className="w-3 h-3" />
-                    <span>{t('s2.ludoGame.randomTeams', { defaultValue: 'Random Teams' })}</span>
-                  </button>
+                    <LudoBoardSvg
+                      players={visiblePlayers}
+                      viewerUserId={user?.id}
+                      maxPlayers={currentSession.max_players || 4}
+                      teamMode={isTeamSession}
+                      gameVariant={activeVariant}
+                      currentTurnUserId={currentSession.current_turn_user_id}
+                      controlledUserId={controlledPlayer?.user_id || null}
+                      isPlaying={false}
+                      movablePieces={EMPTY_ARRAY}
+                      selectedPiece={null}
+                      lastRoll={0}
+                      animatingCoords={animatingCoords}
+                      bumpEffect={bumpEffect}
+                      unlockEffect={unlockEffect}
+                      sixFlash={sixFlash}
+                      onPieceClick={handlePieceClick}
+                    />
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {['A', 'B'].map((team) => (
-                    <div
-                      key={team}
-                      className={`rounded-xl border p-1.5 ${
-                        team === 'A'
-                          ? 'bg-cyan-500/10 border-cyan-400/35'
-                          : 'bg-violet-500/10 border-violet-400/35'
-                      }`}
+
+                <div data-testid="ludo-team-swap-panel" className="flex flex-col gap-1.5 my-0.5">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-white/80 text-[11px] font-bold">
+                      {t('s2.ludoGame.assignTeams', { defaultValue: 'Assign Teams' })}
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="ludo-random-teams-btn"
+                      disabled={assigningTeam}
+                      onClick={() => void assignRandomTeams()}
+                      className="inline-flex items-center gap-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 px-2 py-1 text-[10px] font-bold text-white transition active:scale-95 disabled:opacity-50"
                     >
+                      <Shuffle className="w-3 h-3" />
+                      <span>{t('s2.ludoGame.randomTeams', { defaultValue: 'Random Teams' })}</span>
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {['A', 'B'].map((team) => (
                       <div
-                        className={`text-[10px] font-black text-center mb-1 ${
-                          team === 'A' ? 'text-cyan-300' : 'text-violet-300'
+                        key={team}
+                        className={`rounded-xl border p-1.5 ${
+                          team === 'A'
+                            ? 'bg-cyan-500/10 border-cyan-400/35'
+                            : 'bg-violet-500/10 border-violet-400/35'
                         }`}
                       >
-                        {t('s2.ludoGame.teamName', { team, defaultValue: `Team ${team}` })}
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        {players
-                          .filter((p) => getEffectiveTeam(p) === team)
-                          .map((p) => {
-                            const cIdx = getPlayerColorIndex(p, 4);
-                            return (
-                              <div
-                                key={p.id || p.user_id}
-                                className="flex items-center gap-1 rounded-lg bg-slate-900/75 px-1.5 py-1"
-                              >
-                                <span
-                                  className="w-2 h-2 rounded-full shrink-0"
-                                  style={{ backgroundColor: PLAYER_COLORS[cIdx] }}
-                                />
-                                <img
-                                  src={p.avatar_url || FALLBACK_AVATAR}
-                                  alt={p.name}
-                                  className="w-4 h-4 rounded-full object-cover shrink-0"
-                                  onError={(e) => {
-                                    e.currentTarget.src = FALLBACK_AVATAR;
-                                  }}
-                                />
-                                <span className="text-white text-[10px] font-bold truncate flex-1">
-                                  {p.name}
-                                </span>
-                                <button
-                                  type="button"
-                                  data-testid={`ludo-swap-team-${p.user_id}`}
-                                  disabled={assigningTeam}
-                                  onClick={() => void swapPlayerTeam(p)}
-                                  className="text-[9px] px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white font-black shrink-0"
+                        <div
+                          className={`text-[10px] font-black text-center mb-1 ${
+                            team === 'A' ? 'text-cyan-300' : 'text-violet-300'
+                          }`}
+                        >
+                          {t('s2.ludoGame.teamName', { team, defaultValue: `Team ${team}` })}
+                        </div>
+                        <div className="flex flex-col gap-1">
+                          {players
+                            .filter((p) => getEffectiveTeam(p) === team)
+                            .map((p) => {
+                              const cIdx = getPlayerColorIndex(p, 4);
+                              return (
+                                <div
+                                  key={p.id || p.user_id}
+                                  className="flex items-center gap-1 rounded-lg bg-slate-900/75 px-1.5 py-1"
                                 >
-                                  {team === 'A' ? (isRtl ? '←B' : '→B') : isRtl ? '←A' : '→A'}
-                                </button>
-                              </div>
-                            );
-                          })}
+                                  <span
+                                    className="w-2 h-2 rounded-full shrink-0"
+                                    style={{ backgroundColor: PLAYER_COLORS[cIdx] }}
+                                  />
+                                  <img
+                                    src={p.avatar_url || FALLBACK_AVATAR}
+                                    alt={p.name}
+                                    className="w-4 h-4 rounded-full object-cover shrink-0"
+                                    onError={(e) => {
+                                      e.currentTarget.src = FALLBACK_AVATAR;
+                                    }}
+                                  />
+                                  <span className="text-white text-[10px] font-bold truncate flex-1">
+                                    {p.name}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    data-testid={`ludo-swap-team-${p.user_id}`}
+                                    disabled={assigningTeam}
+                                    onClick={() => void swapPlayerTeam(p)}
+                                    className="text-[9px] px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white font-black shrink-0"
+                                  >
+                                    {team === 'A' ? (isRtl ? '←B' : '→B') : isRtl ? '←A' : '→A'}
+                                  </button>
+                                </div>
+                              );
+                            })}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              </>
             ) : (
-              <div className="grid grid-cols-2 gap-1.5 my-0.5">
-                {visiblePlayers.map(renderPlayerCard)}
+              <div
+                dir="ltr"
+                data-testid="ludo-tabletop-grid"
+                className={`w-full mx-auto flex flex-col gap-1.5 ${
+                  inlineStage ? 'max-w-[324px]' : 'max-w-[390px]'
+                }`}
+              >
+                {/* Top Houses Corner Row */}
+                <div className="grid grid-cols-2 gap-1.5 items-center">
+                  {renderCornerSlot(cornerPlayers.topLeft, 'top-left', 'right')}
+                  {renderCornerSlot(cornerPlayers.topRight, 'top-right', 'left')}
+                </div>
+
+                {/* Pure SVG Ludo Board */}
+                <div className="relative bg-slate-950/85 rounded-2xl p-1 border border-rose-400/25 flex justify-center">
+                  <div className="relative w-full aspect-square">
+                    <LudoBoardSvg
+                      players={visiblePlayers}
+                      viewerUserId={user?.id}
+                      maxPlayers={currentSession.max_players || 4}
+                      teamMode={isTeamSession}
+                      gameVariant={activeVariant}
+                      currentTurnUserId={currentSession.current_turn_user_id}
+                      controlledUserId={controlledPlayer?.user_id || null}
+                      isPlaying={currentSession.status === 'playing'}
+                      movablePieces={activeMovablePieces}
+                      selectedPiece={selectedPiece}
+                      lastRoll={effectiveRoll}
+                      animatingCoords={animatingCoords}
+                      bumpEffect={bumpEffect}
+                      unlockEffect={unlockEffect}
+                      sixFlash={sixFlash}
+                      onPieceClick={handlePieceClick}
+                    />
+
+                    {turnIntro ? (
+                      <div className="pointer-events-none absolute top-2 inset-x-3 z-20 flex justify-center">
+                        <div
+                          className="rounded-xl border px-3 py-1 text-center bg-slate-950/90 shadow-lg"
+                          style={{ borderColor: turnIntro.color || '#f43f5e' }}
+                        >
+                          <div className="text-[10px] font-black text-white/75">{turnIntro.title}</div>
+                          <div className="text-xs font-black text-white">✨ {turnIntro.subtitle}</div>
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {noticeMsg ? (
+                      <div
+                        data-testid="ludo-notice-toast"
+                        className="pointer-events-none absolute bottom-2 inset-x-3 z-20 flex justify-center"
+                      >
+                        <div className="rounded-xl px-3 py-1 font-black text-[11px] bg-slate-950/92 text-amber-200 border border-amber-400/45 shadow-lg text-center">
+                          {noticeMsg}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+
+                {/* Bottom Houses Corner Row (Viewer ALWAYS bottom-left!) */}
+                <div className="grid grid-cols-2 gap-1.5 items-center">
+                  {renderCornerSlot(cornerPlayers.bottomLeft, 'bottom-left', 'right')}
+                  {renderCornerSlot(cornerPlayers.bottomRight, 'bottom-right', 'left')}
+                </div>
               </div>
             )}
 
