@@ -15,6 +15,7 @@ import {
 import SpinWheelIcon from '@/components/games/SpinWheelIcon';
 import RaceGameIcon from '@/components/games/RaceGameIcon';
 import LudoGameIcon from '@/components/games/LudoGameIcon';
+import TriviaGameIcon from '@/components/games/TriviaGameIcon';
 import './home-games-shelf.css';
 
 const GAME_ENTRY_META = {
@@ -49,7 +50,7 @@ const GAME_ENTRY_META = {
     isArcade: true,
   },
   trivia: {
-    to: '/rooms',
+    to: '/games?game=trivia',
     themeClass: 'home-games-card--trivia',
     orbClass: 'home-games-icon-orb--trivia',
     emoji: '🕵️‍♀️',
@@ -57,7 +58,7 @@ const GAME_ENTRY_META = {
     defaultTitle: 'Dash Quiz',
     descKey: 'phase10.homeShelf.triviaCardDesc',
     defaultDesc: 'Fast live quiz battles in rooms',
-    isArcade: false,
+    isArcade: true,
   },
   slots: {
     to: '/rooms',
@@ -342,7 +343,12 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
     const pinned = [];
     const rest = [];
     for (const item of items || []) {
-      if (item?.kind === 'game_entry' || item?.kind === 'round' || item?.kind === 'quick_join') {
+      if (
+        item?.kind === 'game_entry' ||
+        item?.kind === 'trivia_host' ||
+        item?.kind === 'round' ||
+        item?.kind === 'quick_join'
+      ) {
         pinned.push(item);
       } else {
         rest.push(item);
@@ -482,6 +488,8 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
                       <RaceGameIcon size={64} live={openCount > 0} />
                     ) : item.game === 'ludo' ? (
                       <LudoGameIcon size={64} live={openCount > 0} />
+                    ) : item.game === 'trivia' ? (
+                      <TriviaGameIcon className="w-10 h-10" live={Boolean(item?.open_count)} />
                     ) : (
                       renderRoomGameHeroIcon(item.game)
                     )}
@@ -499,6 +507,76 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
                   {renderCoverCta(
                     t('phase10.homeShelf.playNow', { defaultValue: 'Play Now' }),
                     item.game
+                  )}
+                </Link>
+              );
+            }
+
+            if (item.kind === 'trivia_host') {
+              const isBroadcast =
+                item.surface === 'broadcast' ||
+                item.host_surface === 'broadcast' ||
+                Boolean(item.broadcast_id);
+              const targetHref = isBroadcast
+                ? item.channel_id
+                  ? `/live/channel/${encodeURIComponent(item.channel_id)}?game=trivia`
+                  : `/live/${encodeURIComponent(item.broadcast_id)}?game=trivia`
+                : `/rooms/${encodeURIComponent(item.room_id)}?game=trivia`;
+              const entryCost = Number(item.entry_cost || 0);
+              const playerCount = Number(item.player_count || 0);
+              const titleLabel =
+                item.title ||
+                item.room_title ||
+                item.broadcast_title ||
+                item.host_name ||
+                t('s2.gamesLobby.triviaName', { defaultValue: 'Dash Quiz' });
+
+              return (
+                <Link
+                  key={`trivia-host-${item.id || item.session_id || item.room_id || item.broadcast_id}`}
+                  to={targetHref}
+                  state={isBroadcast ? { autoOpenTrivia: true } : undefined}
+                  data-testid="home-games-card-trivia-host"
+                  className="home-person-slide home-games-card home-games-card--cover home-games-card--trivia"
+                >
+                  {renderCoverArtwork('trivia')}
+
+                  <div className="home-games-card__head">
+                    <span className="home-games-pill home-games-pill--live">
+                      ●{' '}
+                      {isBroadcast
+                        ? t('phase10.trivia.surfaceBroadcast', { defaultValue: 'Live Video' })
+                        : t('phase10.trivia.surfaceRoom', { defaultValue: 'Voice Room' })}
+                    </span>
+                  </div>
+
+                  <div className="home-games-cover-medallion home-games-cover-medallion--trivia home-games-cover-medallion--compact">
+                    <TriviaGameIcon className="w-10 h-10" live />
+                  </div>
+
+                  <div className="home-games-card__body home-games-card__body--stack">
+                    <div className="home-games-card__title home-games-card__title--compact">
+                      {titleLabel}
+                    </div>
+                    <div className="home-games-card__meta">
+                      <span className="home-games-meta-chip">
+                        <Users size={11} />
+                        {playerCount}
+                      </span>
+                      <span className="home-games-meta-chip">
+                        {entryCost > 0
+                          ? `🪙 ${entryCost.toLocaleString()}`
+                          : t('s2.triviaGame.free', { defaultValue: 'Free' })}
+                      </span>
+                    </div>
+                    {item.topic_label ? (
+                      <small className="home-games-card__foot">{item.topic_label}</small>
+                    ) : null}
+                  </div>
+
+                  {renderCoverCta(
+                    t('phase10.homeShelf.joinNow', { defaultValue: 'Join Table' }),
+                    'trivia'
                   )}
                 </Link>
               );

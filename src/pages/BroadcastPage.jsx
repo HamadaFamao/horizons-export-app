@@ -56,6 +56,10 @@ import '@/components/broadcast/classic-studio.css';
 import '@/components/broadcast/live-shell.css';
 import '@/components/broadcast/live-interactions.css';
 import ContentShareDialog from '@/components/ContentShareDialog';
+import {supabase} from '@/lib/supabaseClient';
+import {fetchUserWallet} from '@/lib/walletUtils';
+import TriviaGame from '@/components/room/TriviaGame';
+import TriviaGameIcon from '@/components/games/TriviaGameIcon';
 export default function BroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRelationship}){
  const {t}=useTranslation();
  const route=useParams(),{loading,classicEligible,retirementRequired,error,retry}=useClassicLiveEligibility();
@@ -82,6 +86,11 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  useEffect(()=>{startActive.current=true;return()=>{startActive.current=false;};},[]);
  const location=useLocation(),startIntent=useRef(location.state?.studioStart||null),startConsumed=useRef(false),pendingLayout=useRef(null);
  const [audienceView,setAudienceView]=useState(false),[podcastFailed,setPodcastFailed]=useState(false),[chromeHidden,setChromeHidden]=useState(false);
+ const [showTriviaGame,setShowTriviaGame]=useState(false),[triviaMinimized,setTriviaMinimized]=useState(false),[activeTriviaSession,setActiveTriviaSession]=useState(null),[triviaAutoOpenSetup,setTriviaAutoOpenSetup]=useState(false),[broadcastUserCoins,setBroadcastUserCoins]=useState(0),[dismissedTriviaSessionId,setDismissedTriviaSessionId]=useState(null);
+ const activeTriviaSessionRef=useRef(null);activeTriviaSessionRef.current=activeTriviaSession;
+ const dismissedTriviaSessionIdRef=useRef(null);dismissedTriviaSessionIdRef.current=dismissedTriviaSessionId;
+ const refreshTriviaWallet=useCallback(()=>{if(!user?.id)return;fetchUserWallet(user.id).then(({data})=>{if(data)setBroadcastUserCoins(Number(data.coins||0));}).catch(()=>{});},[user?.id]);
+ useEffect(()=>{refreshTriviaWallet();},[refreshTriviaWallet]);
  const failPodcast=useCallback(()=>setPodcastFailed(true),[]);
  const podcast=state?.broadcast?.stage_presentation?.mode==='podcast'&&!podcastFailed;
  useEffect(()=>setPodcastFailed(false),[broadcastId,state?.broadcast?.stage_presentation?.mode]);
@@ -114,7 +123,77 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  const feed=useLiveViewerFeed({userId:user.id,broadcastId,state,syncError,disabled:!!panel||filtersOpen||confirm||transition||busy||!!isHost||state?.self?.role==='guest',onRetire:()=>{wanted.current=false;autoPreview.current=true;credentialIdentity.current=null;}});
  useEffect(()=>{if(ended&&!endLock.current)onEnded?.();},[ended,onEnded]);
  useEffect(()=>{autoPreview.current=false;credentialIdentity.current=null;wanted.current=false;setDraft('');setPanel(null);},[broadcastId,user.id]);
- useEffect(()=>{if(ended){wanted.current=false;void leaveMedia();setPanel(null);}},[ended,leaveMedia]);
+ useEffect(()=>{if(ended){wanted.current=false;void leaveMedia();setPanel(null);setShowTriviaGame(false);setTriviaAutoOpenSetup(false);}},[ended,leaveMedia]);
+ useEffect(()=>{if(pkActive){setShowTriviaGame(false);setTriviaAutoOpenSetup(false);}},[pkActive]);
+ useEffect(()=>{setShowTriviaGame(false);setTriviaMinimized(false);setActiveTriviaSession(null);setTriviaAutoOpenSetup(false);setDismissedTriviaSessionId(null);},[broadcastId,user.id]);
+ useEffect(()=>{
+  if(!broadcastId||ended)return undefined;
+  let active=true;
+  supabase
+   .from('room_trivia_sessions')
+   .select('id,broadcast_id,status,entry_cost,mode,topic_label,time_per_question,points_per_question,current_question_index,host_user_id,created_by,winner_id,winner_coins')
+   .eq('broadcast_id',broadcastId)
+   .in('status',['waiting','active'])
+   .order('created_at',{ascending:false})
+   .limit(1)
+   .maybeSingle()
+   .then(({data})=>{
+    if(!active)return;
+    setActiveTriviaSession(data||null);
+    if(data?.id&&!pkActive&&String(dismissedTriviaSessionIdRef.current)!==String(data.id)){
+     setShowTriviaGame(true);
+    }
+   },()=>{});
+  const ch=supabase
+   .channel(`broadcast_trivia_sessions_${broadcastId}`)
+   .on(
+    'postgres_changes',
+    {event:'*',schema:'public',table:'room_trivia_sessions',filter:`broadcast_id=eq.${broadcastId}`},
+    payload=>{
+     const sess=payload?.new;
+     if(sess?.status==='waiting'||sess?.status==='active'){
+      setActiveTriviaSession(sess);
+      if(!pkActive&&String(dismissedTriviaSessionIdRef.current)!==String(sess.id)){
+       setShowTriviaGame(true);
+      }
+     }else if(sess?.status==='cancelled'||sess?.status==='finished'){
+      const curId=activeTriviaSessionRef.current?.id;
+      if(!curId||(sess?.id&&String(sess.id)===String(curId))){
+       setActiveTriviaSession(null);
+       setTriviaMinimized(false);
+       if(sess?.status==='cancelled')setDismissedTriviaSessionId(null);
+      }
+     }
+    }
+   )
+   .subscribe();
+  return()=>{active=false;supabase.removeChannel(ch);};
+ },[broadcastId,ended,pkActive]);
+ useEffect(()=>{
+  if(!b?.id||ended||pkActive)return;
+  const qs=new URLSearchParams(location.search||'');
+  const wantsTrivia=qs.get('game')==='trivia'||Boolean(location.state?.autoOpenTrivia);
+  if(!wantsTrivia)return;
+  const wantCreate=qs.get('create')==='1'||Boolean(location.state?.autoOpenTriviaSetup);
+  setDismissedTriviaSessionId(null);
+  setTriviaMinimized(false);
+  setTriviaAutoOpenSetup(Boolean(wantCreate));
+  setShowTriviaGame(true);
+  if(qs.has('game')||qs.has('create')||location.state?.autoOpenTrivia||location.state?.autoOpenTriviaSetup){
+   if(startIntent.current&&!startConsumed.current)return;
+   qs.delete('game');
+   qs.delete('create');
+   const nextSearch=qs.toString();
+   let nextState=location.state;
+   if(nextState&&typeof nextState==='object'&&(nextState.autoOpenTrivia||nextState.autoOpenTriviaSetup)){
+    const rest={...nextState};
+    delete rest.autoOpenTrivia;
+    delete rest.autoOpenTriviaSetup;
+    nextState=Object.keys(rest).length?rest:null;
+   }
+   navigate(nextSearch?`${location.pathname}?${nextSearch}`:location.pathname,{replace:true,state:nextState});
+  }
+ },[b?.id,ended,pkActive,location.search,location.pathname,location.state,navigate]);
  useEffect(()=>{if(ended)return;const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer);},[ended]);
  const join=useCallback(async()=>{if(joining.current||feed.blocked.current)return;joining.current=true;wanted.current=true;setTransition(true);try{await livePreviewLease.stop();const s=await act('enter');if(s?.token&&wanted.current){credentialIdentity.current=s.self.identity;await connectMedia(s);}else if(!s)feed.joinFailed();}finally{joining.current=false;setTransition(false);}},[act,connectMedia,feed]);
  // One foreground recovery attempt per interruption, using the normal enter path.
@@ -184,7 +263,7 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  {panel==='globalMessage'&&!podcast&&(isHost||joined)&&!state.self?.chat_muted&&<LiveGlobalMessage broadcastId={b.id} userId={user.id} onSent={()=>setPanel(null)}/>}
  {(panel==='audio'||panel==='music')&&!podcast&&publisher&&<LiveAudioTools key={panel} initialTab={panel==='music'?'music':'voice'} userId={user.id} media={media} canPlayMusic={canPlayMusic}/>}
  {panel==='layout'&&isHost&&<BroadcastLayoutControls state={state} busy={busy} act={act}/>}
- {['studio','more'].includes(panel)&&!podcast&&<ClassicStudioTools pkEntryRef={setPkEntryTarget} onLeave={(connected||media.status==='reconnecting')?leave:undefined} leaveDisabled={busy||transition} chromeHidden={chromeHidden} onToggleChrome={()=>{setChromeHidden(v=>!v);setPanel(null);}} pkDiagnostics={pk.diagnostics} state={state} userId={user.id} media={media} isHost={isHost} publisher={publisher} canPlayMusic={canPlayMusic} connected={connected} busy={busy} deviceBusy={deviceBusy} preLive={preLive} setPanel={setPanel} setAudienceView={setAudienceView} sessionCover={sessionCover} setSessionCover={setSessionCover} onCamera={()=>device('camera',()=>toggleDevice('camera',!media.camera))} onMic={()=>device('mic',()=>toggleDevice('mic',!media.mic))} onSwitch={()=>device('switch',media.switchCamera)} onAway={away} onEnd={()=>{setPanel(null);setConfirm(true);}} onAppearance={async value=>{const result=await act('presentation_save',{...value,scope:sessionCover?'session':'channel'});if(!result)throw Error(t('s3.broadcastPage.couldNotSaveAppearance'));await refresh();}}/>}
+ {['studio','more'].includes(panel)&&!podcast&&<ClassicStudioTools pkEntryRef={setPkEntryTarget} onLeave={(connected||media.status==='reconnecting')?leave:undefined} leaveDisabled={busy||transition} chromeHidden={chromeHidden} onToggleChrome={()=>{setChromeHidden(v=>!v);setPanel(null);}} pkDiagnostics={pk.diagnostics} state={state} userId={user.id} media={media} isHost={isHost} publisher={publisher} canPlayMusic={canPlayMusic} connected={connected} busy={busy} deviceBusy={deviceBusy} preLive={preLive} setPanel={setPanel} setAudienceView={setAudienceView} sessionCover={sessionCover} setSessionCover={setSessionCover} onCamera={()=>device('camera',()=>toggleDevice('camera',!media.camera))} onMic={()=>device('mic',()=>toggleDevice('mic',!media.mic))} onSwitch={()=>device('switch',media.switchCamera)} onAway={away} onEnd={()=>{setPanel(null);setConfirm(true);}} onOpenTrivia={(canModerate||Boolean(activeTriviaSession?.id))?()=>{setDismissedTriviaSessionId(null);setTriviaMinimized(false);setShowTriviaGame(true);}:undefined} triviaActive={Boolean(activeTriviaSession?.id)} pkActive={pkActive} onAppearance={async value=>{const result=await act('presentation_save',{...value,scope:sessionCover?'session':'channel'});if(!result)throw Error(t('s3.broadcastPage.couldNotSaveAppearance'));await refresh();}}/>}
  {panel==='studio'&&podcast&&<><h2>{t('s3.broadcastPage.studioTitle')}</h2>{!podcast&&publisher&&<details><summary>{t('s3.broadcastPage.cameraAndMicrophone')}</summary><div className="broadcast-controls"><button disabled={!connected||!!deviceBusy||!!b.host_away} aria-pressed={media.camera} onClick={()=>device('camera',()=>toggleDevice('camera',!media.camera))}>{media.camera?t('s3.broadcastPage.turnCameraOff'):t('s3.broadcastPage.turnCameraOn')}</button><button disabled={!connected||!!deviceBusy||!!b.host_away||!!state.self?.mic_blocked} aria-pressed={media.mic} onClick={()=>device('mic',()=>toggleDevice('mic',!media.mic))}>{media.mic?t('s3.broadcastPage.turnMicOff'):t('s3.broadcastPage.turnMicOn')}</button><button disabled={!connected||!!deviceBusy||!media.camera} onClick={()=>device('switch',media.switchCamera)}>{t('s3.broadcastPage.switchCamera')}</button></div></details>}<details><summary>{t('s3.broadcastPage.channelWelcome')}</summary><LiveWelcomeEditor id={b.id}/></details>{isHost&&!podcast&&<details><summary>{t('s3.broadcastPage.coverAndCameraSettings')}</summary><LiveAppearance userId={user.id} cover={(sessionCover?b.cover_url:state.channelCover)||state.host.avatar_url} background={state.background||'none'} busy={busy||!!deviceBusy} sessionScope={sessionCover} onScope={setSessionCover} onChange={async value=>{const result=await act('presentation_save',{...value,scope:value.background?'channel':sessionCover?'session':'channel'});if(!result)throw Error(t('s3.broadcastPage.couldNotSaveAppearance'));if(value.background)await device('background',()=>media.backgroundDevice(value.background));await refresh();}}/></details>}<button onClick={()=>{setPanel(null);setAudienceView(true);}}><Eye size={20}/>{t('s3.broadcastPage.audienceView')}</button><button onClick={()=>setPanel('audience')}><Users size={20}/>{t('s3.broadcastPage.audienceAndModeration')}</button>{(import.meta.env.DEV||new URLSearchParams(location.search).get('liveDiagnostics')==='1')&&<button onClick={()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,samples:readBroadcastDiagnostics()},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='famo-live-lifecycle.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}>{t('s3.broadcastPage.exportQaTrace')}</button>}<p>{t('s3.broadcastPage.connectionStatus',{status:media.status==='connected'&&media.quality&&media.quality!=='unknown'?t(`s3.studioTools.quality_${media.quality}`,{defaultValue:media.quality}):t(`s3.studioTools.status_${media.status}`,{defaultValue:media.status})})}</p>{isHost&&<><button onClick={()=>setPanel('layout')}>{t('s3.broadcastPage.stageComposer')}</button><button onClick={()=>setPanel('moderators')}>{t('s3.broadcastPage.channelModerators')}</button><button onClick={()=>{setPanel(null);navigate(`/ads?format=promoted_room_live&broadcast=${b.id}`);}}>{t('phase6.live.promote_live',{defaultValue:'Promote Live'})}</button>{!preLive&&!b.host_away&&<button disabled={busy} onClick={away}>{t('s3.broadcastPage.stepAwayCameraMicOff')}</button>}<button onClick={()=>{setPanel(null);setConfirm(true);}}>{t('s3.broadcastPage.endLive')}</button></>}</>}
  {panel==='moderators'&&<ChannelModerators channelId={b.channel_id} onChanged={refresh}/>}
  {panel==='participant'&&<BroadcastParticipantCard person={selectedPerson} state={{...state,guestManagementRestricted:guestRestricted}} isHost={isHost} canModerate={canModerate} busy={busy} act={participantAct} selfId={user.id} onMention={(isHost||joined)&&!state.self?.chat_muted?p=>{setMentionTarget(p);setPanel(null);}:undefined}/>}
@@ -200,5 +279,49 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  <AlertDialog open={confirm} onOpenChange={open=>{if(!endLock.current)setConfirm(open);}}><AlertDialogContent className="live-end-dialog"><AlertDialogHeader><AlertDialogTitle>{preLive?t('s3.broadcastPage.cancelThisLiveQuestion'):t('s3.broadcastPage.endYourLiveQuestion')}</AlertDialogTitle><AlertDialogDescription>{t('s3.broadcastPage.endBroadcastForEveryone')}</AlertDialogDescription></AlertDialogHeader>{error&&<p role="alert">{error}</p>}<AlertDialogFooter><AlertDialogCancel disabled={busy||ending}>{t('s3.broadcastPage.cancel')}</AlertDialogCancel><AlertDialogAction className="live-end-confirm" disabled={busy||ending} onClick={e=>{e.preventDefault();void end();}}>{ending?t('s3.broadcastPage.ending'):t('s3.broadcastPage.endLive')}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
  {(feed.destinationVisual||location.state?.feedPoster&&!connected)&&feed.status!=='neutral'&&<section className="live-feed-destination" aria-label={t('s3.broadcastPage.selectedLiveAria')}><img src={liveArtwork(feed.destinationVisual||location.state.feedPoster)} alt=""/><div><strong>{(feed.destinationVisual||location.state.feedPoster)?.name||t('s3.broadcastPage.liveFallbackName')}</strong><small role="status">{t('s3.broadcastPage.connecting')}</small></div></section>}
  {feed.status==='neutral'?<section className="live-feed-neutral" role="status"><strong>{t('s3.broadcastPage.liveUnavailable')}</strong><p>{feed.message}</p><div><button onClick={feed.previous}>{t('s3.broadcastPage.previousLive')}</button><button onClick={feed.retry}>{t('s3.broadcastPage.retryHandoff')}</button><button onClick={feed.next}>{t('s3.broadcastPage.nextLive')}</button><Link to="/live">{t('s3.broadcastPage.backToLive')}</Link></div></section>:feed.message&&<p className="live-feed-message" role="status">{feed.message}</p>}
- </main></GiftAudioProvider>;
+ </main>
+ {b&&!ended&&!pkActive&&Boolean(activeTriviaSession?.id)&&!showTriviaGame?(
+  <button
+   type="button"
+   data-testid="broadcast-trivia-live-pill"
+   onClick={()=>{
+    setDismissedTriviaSessionId(null);
+    setTriviaMinimized(false);
+    setShowTriviaGame(true);
+   }}
+   className="fixed top-[108px] end-3 z-[75] inline-flex items-center gap-1.5 rounded-full bg-slate-950/[0.92] border border-violet-400/55 px-2.5 py-1.5 text-xs font-black text-white shadow-lg hover:bg-slate-800 transition active:scale-95"
+  >
+   <TriviaGameIcon className="w-5 h-5" live />
+   <span>{t('s2.gamesLobby.triviaName',{defaultValue:'Dash Quiz'})}</span>
+   <span className="rounded-full bg-emerald-500/20 border border-emerald-400/40 px-1.5 py-0.5 text-[10px] font-black text-emerald-300">
+    {t('s2.gamesLobby.live',{defaultValue:'LIVE'})}
+   </span>
+  </button>
+ ):null}
+ {b&&!ended?(
+  <TriviaGame
+   key={`broadcast_trivia:${user?.id||'guest'}:${broadcastId}`}
+   surface="broadcast"
+   inlineStage
+   open={showTriviaGame&&!pkActive}
+   minimized={triviaMinimized}
+   onMinimizeChange={setTriviaMinimized}
+   onSessionChange={setActiveTriviaSession}
+   autoOpenSetup={triviaAutoOpenSetup}
+   onClose={(closedId)=>{
+    const sid=closedId||activeTriviaSessionRef.current?.id||null;
+    if(sid)setDismissedTriviaSessionId(String(sid));
+    setShowTriviaGame(false);
+    setTriviaMinimized(false);
+    setTriviaAutoOpenSetup(false);
+   }}
+   broadcastId={broadcastId}
+   user={user}
+   canModerate={canModerate}
+   userCoins={broadcastUserCoins}
+   onCoinsUpdated={refreshTriviaWallet}
+   isVIP={false}
+  />
+ ):null}
+ </GiftAudioProvider>;
 }

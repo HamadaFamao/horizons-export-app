@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import SpinWheelIcon from '@/components/games/SpinWheelIcon';
 import RaceGameIcon from '@/components/games/RaceGameIcon';
 import LudoGameIcon from '@/components/games/LudoGameIcon';
+import TriviaGameIcon from '@/components/games/TriviaGameIcon';
 
 const GAMES = [
   {
@@ -55,7 +56,6 @@ const GAMES = [
   },
   {
     id: 'trivia',
-    emoji: '🕵️‍♀️',
     nameKey: 's2.gamesLobby.triviaName',
     subtitleKey: 's2.gamesLobby.triviaSubtitle',
     descriptionKey: 's2.gamesLobby.triviaDesc',
@@ -74,6 +74,7 @@ export default function GamesLobby({
   activeSpinSession,
   activeRaceSession,
   activeLudoSession,
+  activeTriviaSession,
 }) {
   const { t, i18n } = useTranslation();
   const dir = i18n.dir();
@@ -162,6 +163,8 @@ export default function GamesLobby({
                     <RaceGameIcon className="w-11 h-11" live={Boolean(activeRaceSession)} />
                   ) : game.id === 'ludo' ? (
                     <LudoGameIcon className="w-11 h-11" live={Boolean(activeLudoSession)} />
+                  ) : game.id === 'trivia' ? (
+                    <TriviaGameIcon className="w-11 h-11" live={Boolean(activeTriviaSession)} />
                   ) : (
                     <span className="drop-shadow-md whitespace-nowrap">{game.emoji}</span>
                   )}
@@ -180,7 +183,8 @@ export default function GamesLobby({
                 {/* Badges */}
                 {((game.id === 'spin' && activeSpinSession) ||
                   (game.id === 'race' && activeRaceSession) ||
-                  (game.id === 'ludo' && activeLudoSession)) && (
+                  (game.id === 'ludo' && activeLudoSession) ||
+                  (game.id === 'trivia' && activeTriviaSession)) && (
                   <span className="absolute top-1.5 end-1.5 text-[8px] font-black px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 animate-pulse">
                     {t('s2.gamesLobby.live')}
                   </span>

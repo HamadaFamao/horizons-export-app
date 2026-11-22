@@ -89,6 +89,7 @@ import LudoGameIcon from "@/components/games/LudoGameIcon";
 import CrackGame from "@/components/room/CrackGame";
 import SlotGame from "@/components/room/SlotGame";
 import TriviaGame from "@/components/room/TriviaGame";
+import TriviaGameIcon from "@/components/games/TriviaGameIcon";
 import RoomCoverReminder from '@/components/RoomCoverReminder';
 
 import { FALLBACK_AVATAR } from "@/components/room/ludoUtils";
@@ -444,6 +445,21 @@ function getLudoSessionSignature(sess) {
     sess.current_turn_user_id ?? '',
     sess.last_roll ?? '',
     sess.last_move?.seq ?? '',
+    Boolean(sess.is_staff_practice),
+  ].join('|');
+}
+
+function getTriviaSessionSignature(sess) {
+  if (!sess?.id) return '';
+  return [
+    sess.id,
+    sess.status ?? '',
+    sess.entry_cost ?? '',
+    sess.current_question ?? sess.current_question_index ?? '',
+    sess.total_questions ?? '',
+    sess.question_started_at ?? '',
+    sess.winner_id ?? '',
+    sess.winner_team_id ?? '',
     Boolean(sess.is_staff_practice),
   ].join('|');
 }
@@ -1561,11 +1577,15 @@ useEffect(() => {
   const [dismissedRaceSessionId, setDismissedRaceSessionId] = useState(null);
   const [ludoMinimized, setLudoMinimized] = useState(false);
   const [dismissedLudoSessionId, setDismissedLudoSessionId] = useState(null);
+  const [triviaMinimized, setTriviaMinimized] = useState(false);
+  const [dismissedTriviaSessionId, setDismissedTriviaSessionId] = useState(null);
+  const [triviaAutoOpenSetup, setTriviaAutoOpenSetup] = useState(false);
   const [showCrackGame, setShowCrackGame] = useState(false);
   const [showSlotGame, setShowSlotGame] = useState(false);
   const [activeSpinSession, setActiveSpinSession] = useState(null);
   const [activeRaceSession, setActiveRaceSession] = useState(null);
   const [activeLudoSession, setActiveLudoSession] = useState(null);
+  const [activeTriviaSession, setActiveTriviaSession] = useState(null);
   const bgVideoRef = useRef(null);
   const activeSpinSessionRef = useRef(null);
   activeSpinSessionRef.current = activeSpinSession;
@@ -1592,6 +1612,14 @@ useEffect(() => {
   ludoMinimizedRef.current = ludoMinimized;
   const dismissedLudoSessionIdRef = useRef(null);
   dismissedLudoSessionIdRef.current = dismissedLudoSessionId;
+  const activeTriviaSessionRef = useRef(null);
+  activeTriviaSessionRef.current = activeTriviaSession;
+  const showTriviaGameRef = useRef(false);
+  showTriviaGameRef.current = showTriviaGame;
+  const triviaMinimizedRef = useRef(false);
+  triviaMinimizedRef.current = triviaMinimized;
+  const dismissedTriviaSessionIdRef = useRef(null);
+  dismissedTriviaSessionIdRef.current = dismissedTriviaSessionId;
   useEffect(() => {
     setRoomRole('guest');
     setMyRoomRole(null);
@@ -1602,15 +1630,20 @@ useEffect(() => {
     setActiveSpinSession(null);
     setActiveRaceSession(null);
     setActiveLudoSession(null);
+    setActiveTriviaSession(null);
     setShowSpinGame(false);
     setShowRaceGame(false);
     setShowLudoGame(false);
+    setShowTriviaGame(false);
     setSpinMinimized(false);
     setRaceMinimized(false);
     setLudoMinimized(false);
+    setTriviaMinimized(false);
     setDismissedSpinSessionId(null);
     setDismissedRaceSessionId(null);
     setDismissedLudoSessionId(null);
+    setDismissedTriviaSessionId(null);
+    setTriviaAutoOpenSetup(false);
     Promise.all([
       supabase
         .from('room_spin_sessions')
@@ -1639,11 +1672,21 @@ useEffect(() => {
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle(),
-    ]).then(([spinRes, raceRes, ludoRes]) => {
+      supabase
+        .from('room_trivia_sessions')
+        .select('*')
+        .eq('room_id', roomId)
+        .eq('is_staff_practice', false)
+        .in('status', ['waiting', 'active'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]).then(([spinRes, raceRes, ludoRes, triviaRes]) => {
       if (!active) return;
       setActiveSpinSession(spinRes?.data || null);
       setActiveRaceSession(raceRes?.data || null);
       setActiveLudoSession(ludoRes?.data || null);
+      setActiveTriviaSession(triviaRes?.data || null);
     });
     return () => { active = false; };
   }, [roomId]);
@@ -1676,6 +1719,18 @@ useEffect(() => {
       .then(({ data, error }) => {
         if (!active || error || !data || typeof data !== 'object') return;
         setActiveLudoSession(data.session || null);
+      })
+      .catch(() => {});
+    supabase
+      .rpc('get_trivia_snapshot', {
+        p_room_id: roomId,
+      })
+      .then(({ data, error }) => {
+        if (!active || error || !data || typeof data !== 'object') return;
+        const sess = data.session;
+        setActiveTriviaSession(
+          sess && (sess.status === 'waiting' || sess.status === 'active') ? sess : null
+        );
       })
       .catch(() => {});
     return () => { active = false; };
@@ -2034,6 +2089,12 @@ useEffect(() => {
       (Boolean(activeLudoSession?.id) && String(dismissedLudoSessionId) !== String(activeLudoSession.id))
     )
   );
+  const triviaStageOpen = Boolean(
+    isJoinedToRoom && (
+      showTriviaGame ||
+      (Boolean(activeTriviaSession?.id) && String(dismissedTriviaSessionId) !== String(activeTriviaSession.id))
+    )
+  );
   const spinStageExpanded = Boolean(
     (spinStageOpen && !spinMinimized) ||
     (raceStageOpen && !raceMinimized) ||
@@ -2077,6 +2138,10 @@ useEffect(() => {
     if (activeLudoSessionRef.current?.id) {
       setLudoMinimized(true);
     }
+    setShowTriviaGame(false);
+    if (activeTriviaSessionRef.current?.id) {
+      setTriviaMinimized(true);
+    }
     setDismissedSpinSessionId(null);
     setSpinMinimized(false);
     setShowSpinGame(true);
@@ -2090,6 +2155,10 @@ useEffect(() => {
     setShowLudoGame(false);
     if (activeLudoSessionRef.current?.id) {
       setLudoMinimized(true);
+    }
+    setShowTriviaGame(false);
+    if (activeTriviaSessionRef.current?.id) {
+      setTriviaMinimized(true);
     }
     setDismissedRaceSessionId(null);
     setRaceMinimized(false);
@@ -2105,10 +2174,47 @@ useEffect(() => {
     if (activeRaceSessionRef.current?.id) {
       setRaceMinimized(true);
     }
+    setShowTriviaGame(false);
+    if (activeTriviaSessionRef.current?.id) {
+      setTriviaMinimized(true);
+    }
     setDismissedLudoSessionId(null);
     setLudoMinimized(false);
     setShowLudoGame(true);
   }, []);
+
+  const openTriviaStage = useCallback((shouldAutoOpenSetup = false) => {
+    setShowSpinGame(false);
+    if (activeSpinSessionRef.current?.id) {
+      setSpinMinimized(true);
+    }
+    setShowRaceGame(false);
+    if (activeRaceSessionRef.current?.id) {
+      setRaceMinimized(true);
+    }
+    setShowLudoGame(false);
+    if (activeLudoSessionRef.current?.id) {
+      setLudoMinimized(true);
+    }
+    setDismissedTriviaSessionId(null);
+    setTriviaMinimized(false);
+    if (shouldAutoOpenSetup) {
+      setTriviaAutoOpenSetup(true);
+    }
+    setShowTriviaGame(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isRouteForThisRoom || !isJoinedToRoom) return;
+    if (searchParams.get('game') !== 'trivia') return;
+    const wantCreate = searchParams.get('create') === '1';
+    openTriviaStage(wantCreate);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('game');
+    nextParams.delete('create');
+    const qs = nextParams.toString();
+    navigate(qs ? `${location.pathname}?${qs}` : location.pathname, { replace: true });
+  }, [isRouteForThisRoom, isJoinedToRoom, searchParams, openTriviaStage, navigate, location.pathname]);
 
   const handleSpinMinimizeChange = useCallback((nextMin) => {
     const next = Boolean(nextMin);
@@ -2121,6 +2227,10 @@ useEffect(() => {
       setShowLudoGame(false);
       if (activeLudoSessionRef.current?.id) {
         setLudoMinimized(true);
+      }
+      setShowTriviaGame(false);
+      if (activeTriviaSessionRef.current?.id) {
+        setTriviaMinimized(true);
       }
     }
   }, []);
@@ -2137,6 +2247,10 @@ useEffect(() => {
       if (activeLudoSessionRef.current?.id) {
         setLudoMinimized(true);
       }
+      setShowTriviaGame(false);
+      if (activeTriviaSessionRef.current?.id) {
+        setTriviaMinimized(true);
+      }
     }
   }, []);
 
@@ -2151,6 +2265,29 @@ useEffect(() => {
       setShowRaceGame(false);
       if (activeRaceSessionRef.current?.id) {
         setRaceMinimized(true);
+      }
+      setShowTriviaGame(false);
+      if (activeTriviaSessionRef.current?.id) {
+        setTriviaMinimized(true);
+      }
+    }
+  }, []);
+
+  const handleTriviaMinimizeChange = useCallback((nextMin) => {
+    const next = Boolean(nextMin);
+    setTriviaMinimized(next);
+    if (!next) {
+      setShowSpinGame(false);
+      if (activeSpinSessionRef.current?.id) {
+        setSpinMinimized(true);
+      }
+      setShowRaceGame(false);
+      if (activeRaceSessionRef.current?.id) {
+        setRaceMinimized(true);
+      }
+      setShowLudoGame(false);
+      if (activeLudoSessionRef.current?.id) {
+        setLudoMinimized(true);
       }
     }
   }, []);
@@ -2174,6 +2311,14 @@ useEffect(() => {
     if (sid) setDismissedLudoSessionId(String(sid));
     setShowLudoGame(false);
     setLudoMinimized(false);
+  }, []);
+
+  const handleTriviaClose = useCallback((closedSessionId) => {
+    const sid = closedSessionId || activeTriviaSessionRef.current?.id || null;
+    if (sid) setDismissedTriviaSessionId(String(sid));
+    setShowTriviaGame(false);
+    setTriviaMinimized(false);
+    setTriviaAutoOpenSetup(false);
   }, []);
 
   const handleSpinSessionChange = useCallback((nextSess) => {
@@ -2269,6 +2414,22 @@ useEffect(() => {
     setActiveLudoSession((prev) =>
       getLudoSessionSignature(prev) === nextSig ? prev : normalizedNext
     );
+  }, []);
+
+  const handleTriviaSessionChange = useCallback((nextSess) => {
+    const normalizedNext = nextSess || null;
+    const prevSess = activeTriviaSessionRef.current || null;
+    const nextSig = getTriviaSessionSignature(normalizedNext);
+    if (getTriviaSessionSignature(prevSess) === nextSig) {
+      return;
+    }
+    activeTriviaSessionRef.current = normalizedNext;
+    setActiveTriviaSession((prev) =>
+      getTriviaSessionSignature(prev) === nextSig ? prev : normalizedNext
+    );
+    if (normalizedNext?.id) {
+      setTriviaAutoOpenSetup(false);
+    }
   }, []);
 
   const handleRefreshRoomWallet = useCallback(() => {
@@ -5234,7 +5395,7 @@ useEffect(() => {
       .eq('room_id', roomId)
       .eq('is_staff_practice', false)
       .in('status', ['waiting', 'spinning']);
-    const [{ data: spinData }, { data: raceData }, { data: ludoData }] = await Promise.all([
+    const [{ data: spinData }, { data: raceData }, { data: ludoData }, { data: triviaData }] = await Promise.all([
       spinQuery
         .order('created_at', { ascending: false })
         .limit(1)
@@ -5257,11 +5418,21 @@ useEffect(() => {
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle(),
+      supabase
+        .from('room_trivia_sessions')
+        .select('*')
+        .eq('room_id', roomId)
+        .eq('is_staff_practice', false)
+        .in('status', ['waiting', 'active'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
     if (mountedRef.current) {
       setActiveSpinSession(spinData || null);
       setActiveRaceSession(raceData || null);
       setActiveLudoSession(ludoData || null);
+      setActiveTriviaSession(triviaData || null);
     }
 
     try {
@@ -6558,15 +6729,20 @@ useEffect(() => {
       setShowSpinGame(false);
       setShowRaceGame(false);
       setShowLudoGame(false);
+      setShowTriviaGame(false);
       setSpinMinimized(false);
       setRaceMinimized(false);
       setLudoMinimized(false);
+      setTriviaMinimized(false);
       setActiveSpinSession(null);
       setActiveRaceSession(null);
       setActiveLudoSession(null);
+      setActiveTriviaSession(null);
       setDismissedSpinSessionId(null);
       setDismissedRaceSessionId(null);
       setDismissedLudoSessionId(null);
+      setDismissedTriviaSessionId(null);
+      setTriviaAutoOpenSetup(false);
       isMinimizedRef.current = false;
       miniRoomActiveRef.current = false;
       if (pkScoreSyncTimerRef.current) {
@@ -8406,13 +8582,21 @@ useEffect(() => {
 
       ch.on("broadcast", { event: "trivia_session_created" }, ({ payload }) => {
         if (String(payload.room_id) !== String(roomId)) return;
-        // Auto-open trivia for all users in room
-        setShowTriviaGame(true);
+        // Auto-open trivia for all users in room (unless another game stage is expanded)
+        if (spinStageExpandedRef.current) {
+          setTriviaMinimized(true);
+        } else {
+          setTriviaMinimized(false);
+          setShowTriviaGame(true);
+        }
       });
 
       ch.on("broadcast", { event: "trivia_question" }, ({ payload }) => {
         if (String(payload.room_id) !== String(roomId)) return;
-        setShowTriviaGame(true);
+        if (!spinStageExpandedRef.current && String(dismissedTriviaSessionIdRef.current) !== String(payload.session_id || '')) {
+          setTriviaMinimized(false);
+          setShowTriviaGame(true);
+        }
       });
 
       ch.on("broadcast", { event: "spin_result" }, ({ payload }) => {
@@ -8616,6 +8800,54 @@ useEffect(() => {
               setActiveLudoSession(null);
               setLudoMinimized(false);
               setDismissedLudoSessionId(null);
+            }
+          }
+        }
+      );
+
+      ch.on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'room_trivia_sessions',
+          filter: `room_id=eq.${roomId}`,
+        },
+        async (payload) => {
+          const session = payload?.new;
+          if (session?.id && Boolean(session.is_staff_practice) !== Boolean(staffPracticeRef.current)) return;
+          if (session?.status === 'waiting' || session?.status === 'active') {
+            if (spinStageExpandedRef.current) {
+              setTriviaMinimized(true);
+            }
+            setActiveTriviaSession(session);
+          } else if (session?.status === 'cancelled') {
+            const currentId = activeTriviaSessionRef.current?.id;
+            if (!currentId || (session?.id && String(session.id) === String(currentId))) {
+              setActiveTriviaSession(null);
+              setTriviaMinimized(false);
+              setDismissedTriviaSessionId(null);
+            }
+          } else {
+            const currentId = activeTriviaSessionRef.current?.id;
+            const eventSessionId = session?.id || payload?.old?.id;
+            const matchesCurrent =
+              Boolean(eventSessionId) &&
+              Boolean(currentId) &&
+              String(currentId) === String(eventSessionId);
+            if (
+              session?.status === 'finished' &&
+              !triviaMinimizedRef.current &&
+              !spinStageExpandedRef.current &&
+              String(dismissedTriviaSessionIdRef.current) !== String(session.id) &&
+              (matchesCurrent || Boolean(showTriviaGameRef.current))
+            ) {
+              setShowTriviaGame(true);
+            }
+            if (!currentId || !eventSessionId || matchesCurrent) {
+              setActiveTriviaSession(null);
+              setTriviaMinimized(false);
+              setDismissedTriviaSessionId(null);
             }
           }
         }
@@ -10250,6 +10482,10 @@ useEffect(() => {
                   openLudoStage();
                   return;
                 }
+                if (activeTriviaSession?.id) {
+                  openTriviaStage();
+                  return;
+                }
                 setShowGamesLobby(true);
               }}
               className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition active:scale-90 shadow-lg ${
@@ -10259,9 +10495,11 @@ useEffect(() => {
                     ? 'bg-emerald-500/90 text-white shadow-emerald-500/40 ring-2 ring-emerald-300/70'
                     : activeLudoSession
                       ? 'bg-rose-500/90 text-white shadow-rose-500/40 ring-2 ring-rose-300/70'
-                      : spinStageExpanded
-                        ? 'bg-slate-900/70 border border-white/20 text-white/85'
-                        : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
+                      : activeTriviaSession
+                        ? 'bg-violet-500/90 text-white shadow-violet-500/40 ring-2 ring-violet-300/70'
+                        : spinStageExpanded
+                          ? 'bg-slate-900/70 border border-white/20 text-white/85'
+                          : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
               }`}
               title={
                 activeSpinSession
@@ -10270,7 +10508,9 @@ useEffect(() => {
                     ? t('s2.raceGame.title')
                     : activeLudoSession
                       ? t('s2.ludoGame.title')
-                      : t('s2.liveRoom.games')
+                      : activeTriviaSession
+                        ? t('s2.gamesLobby.triviaName')
+                        : t('s2.liveRoom.games')
               }
             >
               {activeSpinSession ? (
@@ -10279,6 +10519,8 @@ useEffect(() => {
                 <RaceGameIcon className="w-7 h-7" live />
               ) : activeLudoSession ? (
                 <LudoGameIcon className="w-7 h-7" live />
+              ) : activeTriviaSession ? (
+                <TriviaGameIcon className="w-7 h-7" live />
               ) : (
                 '🎮'
               )}
@@ -10853,6 +11095,7 @@ useEffect(() => {
         activeSpinSession={activeSpinSession}
         activeRaceSession={activeRaceSession}
         activeLudoSession={activeLudoSession}
+        activeTriviaSession={activeTriviaSession}
         canModerate={canManageRoomGames}
         onOpenArcade={() => {
           setShowGamesLobby(false);
@@ -10866,7 +11109,7 @@ useEffect(() => {
           if (gameId === 'crack') setShowCrackGame(true);
           if (gameId === 'slot') setShowSlotGame(true);
           if (gameId === 'slots') setShowSlotGame(true);
-          if (gameId === 'trivia') setShowTriviaGame(true);
+          if (gameId === 'trivia') openTriviaStage();
           if (gameId === 'pk') setShowPkModal(true);
         }}
       />
@@ -11225,9 +11468,15 @@ useEffect(() => {
       <TriviaGame
         key={`trivia:${user?.id || 'guest'}:${staffPractice}`}
         staffPractice={staffPractice}
-        open={showTriviaGame}
-        onClose={() => setShowTriviaGame(false)}
+        open={triviaStageOpen}
+        onClose={handleTriviaClose}
         roomId={roomId}
+        surface="room"
+        inlineStage={true}
+        minimized={triviaMinimized}
+        onMinimizeChange={handleTriviaMinimizeChange}
+        onSessionChange={handleTriviaSessionChange}
+        autoOpenSetup={triviaAutoOpenSetup}
         user={user}
         canModerate={canManageRoomGames}
         userCoins={userWalletCoins}

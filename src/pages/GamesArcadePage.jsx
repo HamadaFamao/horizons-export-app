@@ -29,14 +29,17 @@ import DisplayLocation from '@/components/visual/DisplayLocation';
 import SpinWheelIcon from '@/components/games/SpinWheelIcon';
 import RaceGameIcon from '@/components/games/RaceGameIcon';
 import LudoGameIcon from '@/components/games/LudoGameIcon';
+import TriviaGameIcon from '@/components/games/TriviaGameIcon';
 import SpinWheelCanvas, { SEAT_COLORS, useSpinAudio } from '@/components/games/SpinWheelCanvas';
 import ArcadeLeaderboardPanel from '@/components/games/ArcadeLeaderboardPanel';
 import ArcadeRaceView from '@/components/games/ArcadeRaceView';
 import ArcadeLudoView from '@/components/games/ArcadeLudoView';
+import ArcadeTriviaDirectory from '@/components/games/ArcadeTriviaDirectory';
 import {
   fetchArcadeSpinLobby,
   fetchArcadeRaceLobby,
   fetchArcadeLudoLobby,
+  listLiveTriviaHosts,
   createArcadeSpinSession,
   joinArcadeSpinSession,
   joinArcadeRaceSession,
@@ -75,7 +78,7 @@ function resolveInitialView({
   if (urlInviteCode || urlMode === 'friends') return 'friends';
   if (hasQuickParams) return 'quick';
   if (urlMode === 'public' || urlSessionId || urlRaceId || urlLudoId) return 'public';
-  if (urlGame === 'spin' || urlGame === 'race' || urlGame === 'ludo') return 'game-hub';
+  if (urlGame === 'spin' || urlGame === 'race' || urlGame === 'ludo' || urlGame === 'trivia') return 'game-hub';
   return 'hub';
 }
 
@@ -101,7 +104,9 @@ export default function GamesArcadePage() {
       ? 'ludo'
       : urlGame === 'race' || Boolean(urlRaceId)
         ? 'race'
-        : 'spin'
+        : urlGame === 'trivia'
+          ? 'trivia'
+          : 'spin'
   );
   const [activeView, setActiveView] = useState(() =>
     resolveInitialView({
@@ -120,6 +125,7 @@ export default function GamesArcadePage() {
   );
   const [raceRefreshSignal, setRaceRefreshSignal] = useState(0);
   const [ludoRefreshSignal, setLudoRefreshSignal] = useState(0);
+  const [triviaRefreshSignal, setTriviaRefreshSignal] = useState(0);
   const prevNonLbViewRef = useRef('hub');
   if (activeView !== 'leaderboard') {
     prevNonLbViewRef.current = activeView;
@@ -141,10 +147,20 @@ export default function GamesArcadePage() {
     friends_sessions: [],
     my_invites: [],
   });
+  const [triviaDirectoryData, setTriviaDirectoryData] = useState({
+    sessions: [],
+    my_room: null,
+    my_broadcast: null,
+  });
   const [raceHasActiveSession, setRaceHasActiveSession] = useState(false);
   const [ludoHasActiveSession, setLudoHasActiveSession] = useState(false);
   const [loadingLobby, setLoadingLobby] = useState(
-    () => urlGame !== 'race' && !urlRaceId && urlGame !== 'ludo' && !urlLudoId
+    () =>
+      urlGame !== 'race' &&
+      !urlRaceId &&
+      urlGame !== 'ludo' &&
+      !urlLudoId &&
+      urlGame !== 'trivia'
   );
   const [focusedSessionId, setFocusedSessionId] = useState(urlSessionId);
 
@@ -288,6 +304,21 @@ export default function GamesArcadePage() {
     }
   }, []);
 
+  const refreshTriviaDirectory = useCallback(async () => {
+    try {
+      const data = await listLiveTriviaHosts();
+      if (data && typeof data === 'object') {
+        setTriviaDirectoryData({
+          sessions: Array.isArray(data.sessions) ? data.sessions : [],
+          my_room: data.my_room || null,
+          my_broadcast: data.my_broadcast || null,
+        });
+      }
+    } catch {
+      // Non-fatal so Spin/Race/Ludo environments stay unaffected
+    }
+  }, []);
+
   const handleRaceActiveSessionChange = useCallback((sess) => {
     setRaceHasActiveSession(Boolean(sess?.id));
   }, []);
@@ -310,14 +341,16 @@ export default function GamesArcadePage() {
     void refreshLiveRooms();
     void refreshRaceHubLobby();
     void refreshLudoHubLobby();
-  }, [refreshWallet, refreshLiveRooms, refreshRaceHubLobby, refreshLudoHubLobby]);
+    void refreshTriviaDirectory();
+  }, [refreshWallet, refreshLiveRooms, refreshRaceHubLobby, refreshLudoHubLobby, refreshTriviaDirectory]);
 
   useEffect(() => {
     if (activeView === 'hub' || activeView === 'game-hub') {
       void refreshRaceHubLobby();
       void refreshLudoHubLobby();
+      void refreshTriviaDirectory();
     }
-  }, [activeView, refreshRaceHubLobby, refreshLudoHubLobby]);
+  }, [activeView, refreshRaceHubLobby, refreshLudoHubLobby, refreshTriviaDirectory]);
 
   useEffect(() => {
     if (selectedGame === 'spin') {
@@ -334,6 +367,8 @@ export default function GamesArcadePage() {
       setSelectedGame('ludo');
     } else if (urlGame === 'race' || Boolean(urlRaceId)) {
       setSelectedGame('race');
+    } else if (urlGame === 'trivia') {
+      setSelectedGame('trivia');
     } else if (urlGame === 'spin' || Boolean(urlSessionId)) {
       setSelectedGame('spin');
     }
@@ -997,6 +1032,7 @@ export default function GamesArcadePage() {
     [ludoHubLobby.public_sessions]
   );
   const ludoIncomingInvites = ludoHubLobby.my_invites || EMPTY_ARRAY;
+  const triviaLiveCount = (triviaDirectoryData.sessions || []).length;
   const spinInActiveRound = Boolean(
     selectedGame === 'spin' &&
       (activeView === 'public' || activeView === 'friends') &&
@@ -1886,6 +1922,8 @@ export default function GamesArcadePage() {
                 <LudoGameIcon size={28} live />
               ) : room.primary_game === 'race' ? (
                 <RaceGameIcon size={28} live />
+              ) : room.primary_game === 'trivia' ? (
+                <TriviaGameIcon size={28} live />
               ) : (
                 <SpinWheelIcon size={28} live />
               )}
@@ -1897,7 +1935,9 @@ export default function GamesArcadePage() {
                       ? t('s2.gamesLobby.ludoName')
                       : room.primary_game === 'race'
                         ? t('s2.gamesLobby.raceName')
-                        : t('s2.gamesLobby.spinName'))}
+                        : room.primary_game === 'trivia'
+                          ? t('s2.gamesLobby.triviaName')
+                          : t('s2.gamesLobby.spinName'))}
                 </div>
               </div>
             </Link>
@@ -1984,6 +2024,18 @@ export default function GamesArcadePage() {
             <polygon points="200,154 246,200 200,246 154,200" fill="none" stroke="#fde68a" strokeWidth="2.2" />
           </svg>
         </div>
+      ) : activeGameTheme === 'trivia' ? (
+        <div
+          data-testid="arcade-theme-bg-trivia"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.26),rgba(49,46,129,0.24)_45%,rgba(2,6,23,1)_85%)]"
+        >
+          <svg viewBox="0 0 400 400" className="w-full h-full opacity-[0.12]" preserveAspectRatio="xMidYMid slice">
+            <circle cx="200" cy="180" r="155" fill="none" stroke="#c084fc" strokeWidth="1.5" strokeDasharray="6 8" />
+            <circle cx="200" cy="180" r="105" fill="none" stroke="#fbbf24" strokeWidth="1.2" strokeDasharray="4 6" />
+            <polygon points="200,52 214,96 260,96 223,124 237,168 200,140 163,168 177,124 140,96 186,96" fill="none" stroke="#fde68a" strokeWidth="1.6" />
+          </svg>
+        </div>
       ) : (
         <div
           aria-hidden="true"
@@ -2010,38 +2062,45 @@ export default function GamesArcadePage() {
               ? 'border-rose-400/25'
               : selectedGame === 'race' && activeView !== 'hub' && activeView !== 'leaderboard'
                 ? 'border-emerald-400/25'
-                : 'border-amber-400/25'
+                : selectedGame === 'trivia' && activeView !== 'hub' && activeView !== 'leaderboard'
+                  ? 'border-violet-400/30'
+                  : 'border-amber-400/25'
           } flex items-center justify-between gap-2 shadow-lg`}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             {activeView !== 'hub' && selectedGame === 'ludo' && activeView !== 'leaderboard' ? (
               <LudoGameIcon size={isLockedBoardMatch ? 24 : 28} live />
             ) : activeView !== 'hub' && selectedGame === 'race' && activeView !== 'leaderboard' ? (
               <RaceGameIcon size={isLockedBoardMatch ? 24 : 28} live />
+            ) : activeView !== 'hub' && selectedGame === 'trivia' && activeView !== 'leaderboard' ? (
+              <TriviaGameIcon size={28} live={triviaLiveCount > 0} />
             ) : activeView !== 'hub' && selectedGame === 'spin' && activeView !== 'leaderboard' ? (
               <SpinWheelIcon size={28} live />
             ) : (
-              <div className="flex items-center -space-x-1.5 rtl:space-x-reverse shrink-0">
-                <SpinWheelIcon size={24} live />
-                <RaceGameIcon size={24} live />
-                <LudoGameIcon size={24} live />
+              <div className="flex items-center -space-x-2 rtl:space-x-reverse shrink-0">
+                <SpinWheelIcon size={19} live />
+                <RaceGameIcon size={19} live />
+                <LudoGameIcon size={19} live />
+                <TriviaGameIcon size={19} live={triviaLiveCount > 0} />
               </div>
             )}
-            <h1 className="text-sm sm:text-base font-black tracking-tight text-white truncate">
+            <h1 className="text-[13px] sm:text-base font-black tracking-tight text-white truncate">
               {activeView !== 'hub' && selectedGame === 'ludo' && activeView !== 'leaderboard'
                 ? t('phase10.arcade.ludoGameTitle', { defaultValue: 'لعبة لودو' })
                 : activeView !== 'hub' && selectedGame === 'race' && activeView !== 'leaderboard'
                   ? t('phase10.arcade.raceGameTitle', { defaultValue: 'السلم والثعبان' })
-                  : activeView !== 'hub' && selectedGame === 'spin' && activeView !== 'leaderboard'
-                    ? t('phase10.arcade.spinGameTitle', { defaultValue: 'عجلة الحظ' })
-                    : t('phase10.arcade.title', { defaultValue: 'صالة ألعاب فامو' })}
+                  : activeView !== 'hub' && selectedGame === 'trivia' && activeView !== 'leaderboard'
+                    ? t('phase10.arcade.triviaGameTitle', { defaultValue: 'مسابقة داش' })
+                    : activeView !== 'hub' && selectedGame === 'spin' && activeView !== 'leaderboard'
+                      ? t('phase10.arcade.spinGameTitle', { defaultValue: 'عجلة الحظ' })
+                      : t('phase10.arcade.title', { defaultValue: 'صالة ألعاب فامو' })}
             </h1>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <div
               className={`${
-                isLockedBoardMatch ? 'h-7 px-2 text-[11px]' : 'h-8 px-2.5 text-xs'
+                isLockedBoardMatch ? 'h-7 px-2 text-[11px]' : 'h-8 px-2 sm:px-2.5 text-xs'
               } rounded-xl bg-black/45 border border-amber-400/30 flex items-center gap-1 font-black text-amber-300`}
               dir="ltr"
             >
@@ -2087,10 +2146,13 @@ export default function GamesArcadePage() {
                 void refreshLiveRooms();
                 void refreshRaceHubLobby();
                 void refreshLudoHubLobby();
+                void refreshTriviaDirectory();
                 if (selectedGame === 'ludo' && activeView !== 'hub' && activeView !== 'leaderboard') {
                   setLudoRefreshSignal((n) => n + 1);
                 } else if (selectedGame === 'race' && activeView !== 'hub' && activeView !== 'leaderboard') {
                   setRaceRefreshSignal((n) => n + 1);
+                } else if (selectedGame === 'trivia' && activeView !== 'hub' && activeView !== 'leaderboard') {
+                  setTriviaRefreshSignal((n) => n + 1);
                 } else {
                   void refreshLobby();
                 }
@@ -2133,7 +2195,7 @@ export default function GamesArcadePage() {
           <div className="space-y-4">
             <section
               data-testid="arcade-games-grid"
-              className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5"
+              className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5"
             >
               {/* Bespoke Game Cover 1: Spin Wheel */}
               <button
@@ -2343,6 +2405,64 @@ export default function GamesArcadePage() {
                   </div>
                 </div>
               </button>
+
+              {/* Bespoke Game Cover 4: Trivia Dash (Live Rooms & Broadcasts) */}
+              <button
+                type="button"
+                data-testid="arcade-game-card-trivia"
+                onClick={() => openGameHub('trivia')}
+                className="col-span-2 sm:col-span-1 group relative overflow-hidden rounded-3xl border border-violet-400/55 bg-gradient-to-b from-violet-500/25 via-indigo-950 to-slate-950 p-3.5 sm:p-5 min-h-[168px] sm:min-h-[270px] flex flex-col items-center justify-between text-center shadow-[0_14px_34px_rgba(139,92,246,0.22)] transition active:scale-[0.98] hover:border-amber-300/85"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 200 200"
+                  className="pointer-events-none absolute inset-0 w-full h-full opacity-15"
+                  preserveAspectRatio="xMidYMid slice"
+                >
+                  <circle cx="100" cy="100" r="82" fill="none" stroke="#c084fc" strokeWidth="1.6" strokeDasharray="5 7" />
+                  <circle cx="100" cy="100" r="52" fill="none" stroke="#fbbf24" strokeWidth="1.2" />
+                  <polygon points="100,26 112,56 144,58 119,78 127,108 100,90 73,108 81,78 56,58 88,56" fill="#c084fc" opacity="0.45" />
+                </svg>
+
+                <div className="relative z-10 w-full flex items-center justify-between gap-1 min-h-[22px]">
+                  {triviaLiveCount > 0 ? (
+                    <span
+                      className="rounded-full bg-emerald-400/20 border border-emerald-300/45 px-2 py-0.5 text-[10px] font-black text-emerald-200"
+                      dir="ltr"
+                    >
+                      ● {triviaLiveCount}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <span className="rounded-full bg-amber-400/20 border border-amber-300/40 px-2 py-0.5 text-[10px] font-black text-amber-200">
+                    {t('phase10.trivia.liveHostsBadgeShort', { defaultValue: 'Live' })}
+                  </span>
+                </div>
+
+                <div className="relative z-10 w-full flex-1 flex flex-row sm:flex-col items-center justify-between gap-3.5 sm:gap-0">
+                  <div className="my-1 sm:my-2 flex items-center justify-center shrink-0">
+                    <div className="rounded-full bg-violet-400/15 border border-amber-300/35 p-2.5 shadow-[0_0_28px_rgba(139,92,246,0.3)] group-hover:scale-105 transition">
+                      <TriviaGameIcon size={80} live={triviaLiveCount > 0} />
+                    </div>
+                  </div>
+
+                  <div className="flex-1 min-w-0 sm:w-full space-y-2 text-start sm:text-center">
+                    <div>
+                      <h2 className="text-base sm:text-lg font-black text-white truncate">
+                        {t('phase10.arcade.triviaGameTitle', { defaultValue: 'مسابقة داش' })}
+                      </h2>
+                      <p className="text-[11px] sm:text-xs font-semibold text-violet-100/80 line-clamp-2 mt-0.5">
+                        {t('phase10.homeShelf.triviaCardDesc', { defaultValue: 'مسابقات حية سريعة في الغرف الصوتية والبث المباشر' })}
+                      </p>
+                    </div>
+                    <div className="w-full rounded-2xl bg-violet-500/20 group-hover:bg-violet-500/30 border border-amber-300/45 px-2.5 py-1.5 flex items-center justify-center gap-1.5 text-xs font-black text-amber-100">
+                      <span>{t('phase10.homeShelf.playNow', { defaultValue: 'العب الآن' })}</span>
+                      {isRtl ? <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> : <ArrowRight className="w-3.5 h-3.5 shrink-0" />}
+                    </div>
+                  </div>
+                </div>
+              </button>
             </section>
 
             {/* Incoming Invites (Friends & Rematches) */}
@@ -2402,6 +2522,21 @@ export default function GamesArcadePage() {
               onActiveSessionChange={handleLudoActiveSessionChange}
               refreshSignal={ludoRefreshSignal}
             />
+          </div>
+        ) : selectedGame === 'trivia' && activeView !== 'leaderboard' ? (
+          <div className="space-y-4">
+            <section
+              data-testid="arcade-game-themed-stage"
+              data-game="trivia"
+              className="rounded-3xl bg-gradient-to-b from-violet-950/75 via-indigo-950/90 to-slate-950/95 border border-violet-400/35 p-3.5 sm:p-5 shadow-2xl"
+            >
+              <ArcadeTriviaDirectory
+                initialData={triviaDirectoryData}
+                refreshSignal={triviaRefreshSignal}
+                onBackToGames={() => setActiveView('hub')}
+                onDataLoaded={setTriviaDirectoryData}
+              />
+            </section>
           </div>
         ) : activeView === 'game-hub' ? (
           <div className="space-y-4">

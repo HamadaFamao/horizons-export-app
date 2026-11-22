@@ -27,6 +27,9 @@ function ClassicBroadcastDirectory(){
  const {t}=useTranslation();
  const {user}=useAuth(),navigate=useNavigate(),[params,setParams]=useSearchParams();
  const creating=params.get('create')==='1';
+ const nextGame=params.get('nextGame');
+ const triviaSuffix=nextGame==='trivia'?'?game=trivia&create=1':'';
+ const broadcastPathFor=(item)=>item?.channel_id?'/live/channel/'+item.channel_id:'/live/'+item?.id;
  const [mine,setMine]=useState([]),[publicLive,setPublic]=useState([]),[title,setTitle]=useState(''),[visibility,setVisibility]=useState('public');
  const [channelId,setChannelId]=useState(null),[cover,setCover]=useState(null),[background,setBackground]=useState('none');
  const [category,setCategory]=useState(''),[facing,setFacing]=useState('user'),[moderators,setModerators]=useState([]),[setupReady,setSetupReady]=useState(false),[setupAttempt,setSetupAttempt]=useState(0);
@@ -69,14 +72,22 @@ function ClassicBroadcastDirectory(){
    await broadcast('presentation_save',{channelId:saved.setup.id,coverUrl:cover,background});
    const s=await broadcast('create',{title:title.trim(),visibility,requestId:requestId.current});
    if(businessPageId&&s?.broadcast?.id){try{await setBroadcastBusinessPage(s.broadcast.id,businessPageId);}catch{}}
-   navigate(s.broadcast.channel_id?'/live/channel/'+s.broadcast.channel_id:'/live/'+s.broadcast.id,{state:{studioStart:{broadcastId:s.broadcast.id,...devices}}});
+   navigate(
+    broadcastPathFor(s.broadcast)+triviaSuffix,
+    {
+     state:{
+      studioStart:{broadcastId:s.broadcast.id,...devices},
+      ...(nextGame==='trivia'?{autoOpenTrivia:true,autoOpenTriviaSetup:true}:{}),
+     },
+    }
+   );
   }catch(e){setCreateError(broadcastMessage(e));}finally{lock.current=false;setBusy(false);}
  };
  return <main className="broadcast-page live-directory">
-  <header className="live-directory-top"><Link to="/" aria-label={t('s3.directory.backToHome')}><ArrowLeft size={20}/></Link><span>{t('s3.directory.brandEyebrow')}</span><Link className="live-create-link" to={current?'/live/'+current.id:'/live?create=1'}><Video size={18}/>{current?t('s3.directory.yourLive'):t('s3.directory.goLive')}</Link></header>
+  <header className="live-directory-top"><Link to="/" aria-label={t('s3.directory.backToHome')}><ArrowLeft size={20}/></Link><span>{t('s3.directory.brandEyebrow')}</span><Link className="live-create-link" to={current?broadcastPathFor(current)+triviaSuffix:'/live?create=1'+(nextGame==='trivia'?'&nextGame=trivia':'')}><Video size={18}/>{current?t('s3.directory.yourLive'):t('s3.directory.goLive')}</Link></header>
   {creating?<>
    <div className="live-directory-intro"><span className="live-eyebrow">{t('s3.directory.yourMoment')}</span><h1>{t('s3.directory.makeItALive')}</h1><p>{t('s3.directory.createSubtitle')}</p></div>
-   {current?<section className="live-resume"><h2>{t('s3.directory.yourLiveIsWaiting')}</h2><p>{current.title}</p><Link to={'/live/'+current.id}>{t('s3.directory.returnToYourLive')} <ArrowUpRight size={18}/></Link></section>:<LivePreparation userId={user.id} title={title} visibility={visibility} facing={facing} ready={setupReady&&!loading} busy={busy} error={createError} avatar={user.avatar_url} onStart={create} onClose={()=>setParams({})}><div className="live-prepare-form" aria-busy={busy}>
+   {current?<section className="live-resume"><h2>{t('s3.directory.yourLiveIsWaiting')}</h2><p>{current.title}</p><Link to={broadcastPathFor(current)+triviaSuffix}>{t('s3.directory.returnToYourLive')} <ArrowUpRight size={18}/></Link></section>:<LivePreparation userId={user.id} title={title} visibility={visibility} facing={facing} ready={setupReady&&!loading} busy={busy} error={createError} avatar={user.avatar_url} onStart={create} onClose={()=>setParams({})}><div className="live-prepare-form" aria-busy={busy}>
     <BusinessIdentitySelector value={businessPageId} onChange={(id)=>setBusinessPageId(id)} showCommercialNotice={false} compact className="mb-2"/>
     {!setupReady&&<p role="status">{t('s3.directory.loadingSetup')} {createError&&<button type="button" onClick={()=>setSetupAttempt(n=>n+1)}>{t('s3.directory.retrySetup')}</button>}</p>}<label>{t('s3.directory.titleLabel')}<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)} placeholder={t('s3.directory.titlePlaceholder')} disabled={busy||!setupReady}/></label>
     <label>{t('s3.directory.categoryLabel')}<input maxLength={60} value={category} onChange={e=>setCategory(e.target.value)} disabled={busy} placeholder={t('s3.directory.categoryPlaceholder')}/></label>

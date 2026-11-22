@@ -694,7 +694,7 @@ export async function loadHomeCrushShowcase(limit = 12) {
 }
 
 export async function loadHomeGamesShowcase() {
-  const [spinLobbyRes, raceLobbyRes, ludoLobbyRes, boardRes] = await Promise.allSettled([
+  const [spinLobbyRes, raceLobbyRes, ludoLobbyRes, triviaHostsRes, boardRes] = await Promise.allSettled([
     supabase.rpc('list_arcade_spin_lobby', {
       p_focus_session_id: null,
       p_invite_code: null,
@@ -707,6 +707,7 @@ export async function loadHomeGamesShowcase() {
       p_focus_session_id: null,
       p_invite_code: null,
     }),
+    supabase.rpc('list_live_trivia_hosts'),
     supabase.rpc('get_games_arcade_leaderboard', {
       p_period: '7d',
       p_limit: 3,
@@ -724,6 +725,10 @@ export async function loadHomeGamesShowcase() {
   const ludoLobbyData =
     ludoLobbyRes.status === 'fulfilled' && !ludoLobbyRes.value?.error
       ? ludoLobbyRes.value.data || {}
+      : {};
+  const triviaHostsData =
+    triviaHostsRes.status === 'fulfilled' && !triviaHostsRes.value?.error
+      ? triviaHostsRes.value.data || {}
       : {};
   const leaders =
     boardRes.status === 'fulfilled' && !boardRes.value?.error && Array.isArray(boardRes.value.data)
@@ -745,6 +750,11 @@ export async function loadHomeGamesShowcase() {
         (s) => s && (s.status === 'waiting' || s.status === 'playing')
       )
     : [];
+  const liveTriviaSessions = Array.isArray(triviaHostsData.sessions)
+    ? triviaHostsData.sessions.filter(
+        (s) => s && (s.status === 'waiting' || s.status === 'active')
+      )
+    : [];
 
   const openSpinRounds = waitingSpin
     .slice(0, 4)
@@ -755,12 +765,15 @@ export async function loadHomeGamesShowcase() {
   const openLudoRounds = waitingLudo
     .slice(0, 4)
     .map((s) => ({ kind: 'round', game: 'ludo', ...s }));
+  const openTriviaHosts = liveTriviaSessions
+    .slice(0, 4)
+    .map((s) => ({ kind: 'trivia_host', game: 'trivia', ...s }));
 
   const gameEntries = [
     { kind: 'game_entry', game: 'spin', open_count: waitingSpin.length },
     { kind: 'game_entry', game: 'race', open_count: waitingRace.length },
     { kind: 'game_entry', game: 'ludo', open_count: waitingLudo.length },
-    { kind: 'game_entry', game: 'trivia', open_count: 0 },
+    { kind: 'game_entry', game: 'trivia', open_count: liveTriviaSessions.length },
     { kind: 'game_entry', game: 'slots', open_count: 0 },
     { kind: 'game_entry', game: 'crack', open_count: 0 },
   ];
@@ -773,6 +786,7 @@ export async function loadHomeGamesShowcase() {
 
   return [
     ...gameEntries,
+    ...openTriviaHosts,
     ...openLudoRounds,
     ...openRaceRounds,
     ...openSpinRounds,

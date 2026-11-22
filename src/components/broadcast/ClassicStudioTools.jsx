@@ -2,11 +2,12 @@ import React from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import {Camera,Mic,Music,RefreshCw,Eye,Users,LayoutGrid,Shield,Image,MessageCircle,Download,Moon,Power,Radio,Sparkles,LogOut,Maximize2,Megaphone,Volume2,VolumeX} from 'lucide-react';
+import TriviaGameIcon from '@/components/games/TriviaGameIcon';
 import LiveAppearance from './LiveAppearance';
 import LiveWelcomeEditor from './LiveWelcomeEditor';
 import {readBroadcastDiagnostics} from '@/lib/broadcastDiagnostics';
 import {useGiftAudio} from '@/contexts/GiftAudioContext';
-export default function ClassicStudioTools({state,userId,media,isHost,publisher,canPlayMusic=false,connected,busy,deviceBusy,preLive,setPanel,setAudienceView,onCamera,onMic,onSwitch,onAway,onEnd,onAppearance,sessionCover,setSessionCover,pkDiagnostics,pkEntryRef,onLeave,leaveDisabled,onToggleChrome,chromeHidden}){
+export default function ClassicStudioTools({state,userId,media,isHost,publisher,canPlayMusic=false,connected,busy,deviceBusy,preLive,setPanel,setAudienceView,onCamera,onMic,onSwitch,onAway,onEnd,onAppearance,sessionCover,setSessionCover,pkDiagnostics,pkEntryRef,onLeave,leaveDisabled,onToggleChrome,chromeHidden,onOpenTrivia,triviaActive=false,pkActive=false}){
  const navigate=useNavigate();
  const {t}=useTranslation();
  const giftAudio=useGiftAudio();
@@ -40,6 +41,7 @@ export default function ClassicStudioTools({state,userId,media,isHost,publisher,
   {isHost&&<button onClick={()=>{setPanel(null);setAudienceView(true);}}><Eye/><span>{t('s3.studioTools.audienceView')}</span></button>}
  {publisher&&<button disabled={!connected||!!b.host_away} onClick={()=>setPanel('filters')}><Sparkles/><span>{t('s3.studioTools.filters')}</span></button>}
   {isHost&&<button onClick={()=>setPanel('layout')}><LayoutGrid/><span>{t('s3.studioTools.stageComposer')}</span></button>}
+  {typeof onOpenTrivia==='function'&&<button type="button" data-testid="broadcast-open-trivia-btn" disabled={Boolean(pkActive)||Boolean(b?.host_away)} aria-pressed={Boolean(triviaActive)} onClick={()=>{setPanel(null);onOpenTrivia();}}><TriviaGameIcon className="w-6 h-6 shrink-0" live={Boolean(triviaActive)}/><span>{t('phase10.trivia.studioToolLabel',{defaultValue:'Dash Quiz'})}{triviaActive&&<small>{t('s2.gamesLobby.live',{defaultValue:'LIVE'})}</small>}</span></button>}
  </div>
  {isHost&&<div className="live-more-pk" ref={pkEntryRef}/>}
  <h3>{t('s3.studioTools.peopleAndLive')}</h3><div className="classic-control-grid">

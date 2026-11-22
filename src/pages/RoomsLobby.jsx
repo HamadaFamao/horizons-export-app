@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
@@ -14,11 +14,13 @@ import { fetchActiveRoomGamesSummary, getRoomActiveGameMeta } from '@/lib/roomGa
 import SpinWheelIcon from '@/components/games/SpinWheelIcon';
 import RaceGameIcon from '@/components/games/RaceGameIcon';
 import LudoGameIcon from '@/components/games/LudoGameIcon';
+import TriviaGameIcon from '@/components/games/TriviaGameIcon';
 
 function renderActiveGameIcon(activeGameMeta) {
   if (activeGameMeta?.key === 'spin') return <SpinWheelIcon className="w-3 h-3" />;
   if (activeGameMeta?.key === 'race') return <RaceGameIcon className="w-3 h-3" />;
   if (activeGameMeta?.key === 'ludo') return <LudoGameIcon className="w-3 h-3" />;
+  if (activeGameMeta?.key === 'trivia') return <TriviaGameIcon className="w-3 h-3" />;
   return <span>{activeGameMeta?.emoji}</span>;
 }
 
@@ -59,6 +61,10 @@ export default function RoomsLobby() {
   const [err, setErr] = useState('');
   const [openCreate, setOpenCreate] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const createParam = searchParams.get('create') === '1';
+  const nextGameParam = searchParams.get('nextGame') || '';
+  const autoCreateHandledRef = useRef(false);
   const fetchVersionRef = useRef(0);
 
   const markCoverFailed = useCallback((roomId) => {
@@ -432,9 +438,9 @@ export default function RoomsLobby() {
     saveRecentRoomIds(next);
   };
 
-  const handleOpenRoom = (roomId) => {
+  const handleOpenRoom = (roomId, suffix = '') => {
     addRecentRoom(roomId);
-    navigate(`/rooms/${roomId}`);
+    navigate(`/rooms/${roomId}${suffix}`);
   };
 
   const renderRoomCard = (
@@ -678,6 +684,22 @@ export default function RoomsLobby() {
     [rooms, user?.id]
   );
 
+  useEffect(() => {
+    if (!createParam) {
+      autoCreateHandledRef.current = false;
+      return;
+    }
+    if (loading || autoCreateHandledRef.current) return;
+    autoCreateHandledRef.current = true;
+    if (myRoom?.id && nextGameParam === 'trivia') {
+      navigate(`/rooms/${myRoom.id}?game=trivia&create=1`, { replace: true });
+      return;
+    }
+    if (!hasOwnActiveRoom) {
+      setOpenCreate(true);
+    }
+  }, [createParam, nextGameParam, loading, myRoom?.id, hasOwnActiveRoom, navigate]);
+
   const errorText = err === DEFAULT_ROOMS_ERROR ? t('s2.roomsLobby.loadFailed') : err;
 
   return (
@@ -860,12 +882,25 @@ export default function RoomsLobby() {
       {/* Modal */}
       <CreateRoomModal
         open={openCreate}
-        onClose={() => setOpenCreate(false)}
+        onClose={() => {
+          setOpenCreate(false);
+          if (searchParams.has('create') || searchParams.has('nextGame')) {
+            const nextParams = new URLSearchParams(searchParams);
+            nextParams.delete('create');
+            nextParams.delete('nextGame');
+            setSearchParams(nextParams, { replace: true });
+          }
+        }}
         onCreated={(room) => {
           setOpenCreate(false);
           fetchRooms();
           const roomId = room?.id || room;
-          if (roomId) handleOpenRoom(roomId);
+          if (roomId) {
+            handleOpenRoom(
+              roomId,
+              nextGameParam === 'trivia' ? '?game=trivia&create=1' : ''
+            );
+          }
         }}
       />
     </div>

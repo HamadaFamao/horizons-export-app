@@ -405,3 +405,14 @@ export async function inviteFriendToArcadeLudo(sessionId, friendId) {
   if (error) throw error;
   return data;
 }
+
+export async function listLiveTriviaHosts() {
+  const { data, error } = await supabase.rpc('list_live_trivia_hosts');
+  if (error) throw error;
+  return data || {
+    server_time: null,
+    sessions: [],
+    my_room: null,
+    my_broadcast: null,
+  };
+}
