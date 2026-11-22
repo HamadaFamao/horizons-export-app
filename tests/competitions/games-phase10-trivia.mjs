@@ -1455,7 +1455,7 @@ describe('Phase 10.19 — Trivia Dash Studio, Broadcast, Paid AI & Live Director
       await act(async () => { await new Promise((r) => setTimeout(r, 35)); });
 
       const grid = host.querySelector('[data-testid="arcade-games-grid"]');
-      assert.ok(grid && grid.className.includes('lg:grid-cols-4'), 'Arcade hub grid must use 4-column desktop layout');
+      assert.ok(grid && grid.className.includes('lg:grid-cols-5'), 'Arcade hub grid must use 5-column desktop layout');
       for (const g of ['spin', 'race', 'ludo', 'trivia']) {
         assert.ok(grid.querySelector(`[data-testid="arcade-game-card-${g}"]`), `Arcade hub must render ${g} card`);
       }

@@ -5,6 +5,7 @@ import SpinWheelIcon from '@/components/games/SpinWheelIcon';
 import RaceGameIcon from '@/components/games/RaceGameIcon';
 import LudoGameIcon from '@/components/games/LudoGameIcon';
 import TriviaGameIcon from '@/components/games/TriviaGameIcon';
+import SlotGameIcon from '@/components/games/SlotGameIcon';
 
 const GAMES = [
   {
@@ -48,7 +49,6 @@ const GAMES = [
   },
   {
     id: 'slots',
-    emoji: '🎰✨',
     nameKey: 's2.gamesLobby.slotsName',
     descriptionKey: 's2.gamesLobby.slotsDesc',
     color: 'from-rose-500 to-orange-400',
@@ -165,6 +165,8 @@ export default function GamesLobby({
                     <LudoGameIcon className="w-11 h-11" live={Boolean(activeLudoSession)} />
                   ) : game.id === 'trivia' ? (
                     <TriviaGameIcon className="w-11 h-11" live={Boolean(activeTriviaSession)} />
+                  ) : game.id === 'slots' ? (
+                    <SlotGameIcon className="w-11 h-11" />
                   ) : (
                     <span className="drop-shadow-md whitespace-nowrap">{game.emoji}</span>
                   )}

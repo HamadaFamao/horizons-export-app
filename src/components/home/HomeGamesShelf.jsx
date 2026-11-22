@@ -16,6 +16,7 @@ import SpinWheelIcon from '@/components/games/SpinWheelIcon';
 import RaceGameIcon from '@/components/games/RaceGameIcon';
 import LudoGameIcon from '@/components/games/LudoGameIcon';
 import TriviaGameIcon from '@/components/games/TriviaGameIcon';
+import SlotGameIcon from '@/components/games/SlotGameIcon';
 import './home-games-shelf.css';
 
 const GAME_ENTRY_META = {
@@ -61,15 +62,14 @@ const GAME_ENTRY_META = {
     isArcade: true,
   },
   slots: {
-    to: '/rooms',
+    to: '/games?game=slots',
     themeClass: 'home-games-card--slots',
     orbClass: 'home-games-icon-orb--slots',
-    emoji: '🎰',
     titleKey: 's2.gamesLobby.slotsName',
     defaultTitle: 'Slot Machine',
     descKey: 'phase10.homeShelf.slotsCardDesc',
-    defaultDesc: 'Spin the lucky reels inside rooms',
-    isArcade: false,
+    defaultDesc: 'Spin the 4×4 luxury reels & win coins or Bag gifts',
+    isArcade: true,
   },
   crack: {
     to: '/rooms',
@@ -190,10 +190,24 @@ function renderCoverArtwork(kind) {
         className="home-games-card__art"
         preserveAspectRatio="xMidYMid slice"
       >
-        <rect x="26" y="24" width="42" height="152" rx="10" fill="#fb923c" opacity="0.5" />
-        <rect x="79" y="24" width="42" height="152" rx="10" fill="#fde047" opacity="0.45" />
-        <rect x="132" y="24" width="42" height="152" rx="10" fill="#fb923c" opacity="0.5" />
-        <line x1="16" y1="86" x2="184" y2="86" stroke="#fed7aa" strokeWidth="2" strokeDasharray="6 4" />
+        {Array.from({ length: 4 }, (_, col) =>
+          Array.from({ length: 4 }, (_, row) => (
+            <rect
+              key={`${row}-${col}`}
+              x={20 + col * 42}
+              y={24 + row * 39}
+              width="34"
+              height="33"
+              rx="6"
+              fill={col % 2 === 0 ? '#fb923c' : '#fde047'}
+              opacity="0.45"
+            />
+          ))
+        )}
+        <line x1="14" y1="40.5" x2="186" y2="40.5" stroke="#fed7aa" strokeWidth="1.2" strokeDasharray="5 4" />
+        <line x1="14" y1="79.5" x2="186" y2="79.5" stroke="#fde047" strokeWidth="1.6" strokeDasharray="6 4" />
+        <line x1="14" y1="118.5" x2="186" y2="118.5" stroke="#fde047" strokeWidth="1.6" strokeDasharray="6 4" />
+        <line x1="14" y1="157.5" x2="186" y2="157.5" stroke="#fed7aa" strokeWidth="1.2" strokeDasharray="5 4" />
       </svg>
     );
   }
@@ -490,6 +504,8 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
                       <LudoGameIcon size={64} live={openCount > 0} />
                     ) : item.game === 'trivia' ? (
                       <TriviaGameIcon className="w-10 h-10" live={Boolean(item?.open_count)} />
+                    ) : item.game === 'slots' ? (
+                      <SlotGameIcon size={64} />
                     ) : (
                       renderRoomGameHeroIcon(item.game)
                     )}

@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import Lottie from "lottie-react";
 import { Loader2, Send, Mic, MicOff, Gift, Trash2 } from "lucide-react";
 import { ROOM_EMOJIS } from "@/lib/roomEmojis";
+import SlotGameIcon from "@/components/games/SlotGameIcon";
+import { resolveSlotGiftName } from "@/lib/slotPolicy";
 
 export function RoomEmojiAsset({
   src,
@@ -565,11 +567,16 @@ export default function RoomChat({
                 return (
                   <div
                     key={m.id}
+                    data-testid={m.game_type === 'slot' ? 'room-chat-slot-result' : undefined}
                     className="flex items-center gap-2 px-3 py-2 bg-amber-500/15 border border-amber-500/20 rounded-xl mx-2 my-1"
                   >
-                    <span className="text-xl shrink-0">
-                      {m.game_type === 'race' ? '🎲' : '🎡'}
-                    </span>
+                    {m.game_type === 'slot' ? (
+                      <SlotGameIcon className="w-6 h-6 shrink-0" />
+                    ) : (
+                      <span className="text-xl shrink-0">
+                        {m.game_type === 'race' ? '🎲' : '🎡'}
+                      </span>
+                    )}
                     <img
                       src={m.winner_avatar || FALLBACK_AVATAR}
                       alt={m.winner_name}
@@ -581,21 +588,44 @@ export default function RoomChat({
                     <div className="flex-1 min-w-0">
                       <span className="text-amber-300 font-black text-xs">{m.winner_name}</span>
                       <span className="text-white/60 text-xs mx-1">
-                        {m.game_type === 'race'
-                          ? t("s2.roomChat.wonRaceGame")
-                          : m.game_type === 'trivia'
-                            ? t("s2.roomChat.wonTriviaQuiz")
-                            : m.game_type === 'ludo'
-                              ? t("s2.roomChat.wonLudoGame")
-                              : t("s2.roomChat.wonSpinGame")}
+                        {m.game_type === 'slot'
+                          ? m.slot_result_type === 'jackpot'
+                            ? t('s2.roomChat.wonSlotJackpot')
+                            : m.slot_result_type === 'gift_win'
+                              ? t('s2.roomChat.wonSlotGift')
+                              : t('s2.roomChat.wonSlotGame')
+                          : m.game_type === 'race'
+                            ? t("s2.roomChat.wonRaceGame")
+                            : m.game_type === 'trivia'
+                              ? t("s2.roomChat.wonTriviaQuiz")
+                              : m.game_type === 'ludo'
+                                ? t("s2.roomChat.wonLudoGame")
+                                : t("s2.roomChat.wonSpinGame")}
                       </span>
-                      <span className="text-emerald-300 font-black text-xs">
-                        🪙 {(m.winner_coins || 0).toLocaleString(locale)}
-                      </span>
+                      {m.game_type === 'slot' ? (
+                        <span className="inline-flex flex-wrap items-center gap-1.5 align-middle">
+                          {Number(m.winner_coins || 0) > 0 && (
+                            <span className="text-emerald-300 font-black text-xs">
+                              🪙 {Number(m.winner_coins || 0).toLocaleString(locale)}
+                            </span>
+                          )}
+                          {(m.gift_name || m.gift_code) && (
+                            <span className="text-pink-200 font-bold text-xs">
+                              🎁 {resolveSlotGiftName(t, m.gift_code, m.gift_name)}
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="text-emerald-300 font-black text-xs">
+                          🪙 {(m.winner_coins || 0).toLocaleString(locale)}
+                        </span>
+                      )}
                     </div>
-                    <div className="text-white/30 text-[10px] shrink-0">
-                      {t("s2.roomChat.playersCount", { count: m.total_players })}
-                    </div>
+                    {m.game_type !== 'slot' && (
+                      <div className="text-white/30 text-[10px] shrink-0">
+                        {t("s2.roomChat.playersCount", { count: m.total_players })}
+                      </div>
+                    )}
                   </div>
                 );
               }
