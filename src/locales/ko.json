@@ -4533,7 +4533,9 @@
       "moreTools": "추가 도구",
       "wonSlotGame": "님이 럭키 슬롯에서 승리했습니다",
       "wonSlotJackpot": "님이 럭키 슬롯 잭팟을 터뜨렸습니다",
-      "wonSlotGift": "님이 럭키 슬롯에서 선물을 획득했습니다"
+      "wonSlotGift": "님이 럭키 슬롯에서 선물을 획득했습니다",
+      "wonCrackEgg": "님이 크랙!에서 알 #{{order}}을(를) 깼습니다!",
+      "wonCrackRoyal": "님이 크랙!에서 로열 황금 알 #12를 격파했습니다!"
     },
     "roomCore": {
       "accept": "수락",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "{{count}}번의 기회 남음",
       "noLuckThisTime": "이번에는 아쉽네요",
       "errorStartFailed": "크랙 세션 시작 실패",
-      "errorCrackFailed": "알 깨기 실패"
+      "errorCrackFailed": "알 깨기 실패",
+      "soloBadge": "솔로 12",
+      "tabPlay": "플레이",
+      "tabPaytable": "보상표",
+      "tabBag": "선물 가방",
+      "checkpointBadge": "안전 #{{order}}",
+      "checkpointLabel": "안전 체크포인트",
+      "checkpointSaved": "안전 방패! 알 #{{order}}에 머물렀습니다",
+      "checkpointShieldHint": "알 #6과 #9는 안전 체크포인트입니다",
+      "checkpointRuleTitle": "체크포인트 및 시도 횟수",
+      "checkpointRuleDesc": "재질에 따라 시도 횟수가 늘어납니다 (1→5). 알 #6 또는 #9에 도달하면 안전 체크포인트가 잠겨 그 아래로 떨어지지 않으며, 언제든 티어를 변경할 수 있습니다.",
+      "switchTier": "티어 변경",
+      "switchTierConfirm": "변경 확인",
+      "switchTierDesc": "다른 티어에서 새로운 여정을 시작할까요?",
+      "fastStrike": "빠른 타격",
+      "muteSound": "음소거",
+      "unmuteSound": "소리 켜기",
+      "minimize": "최소화",
+      "restore": "크랙! 복원",
+      "prizeTarget": "목표: 🪙{{amount}}",
+      "royalGiftChance": "35% 가방 선물 확률",
+      "royalGiftBannerHint": "알 #12를 깨면 35% 확률로 {{gift}} 획득!",
+      "royalVictoryTitle": "로열 황금 알 격파!",
+      "royalVictoryDesc": "12개의 알 여정을 완료했습니다!",
+      "playAgainSameTier": "다시 플레이 ({{tier}})",
+      "bagShowcaseTitle": "알 #12 전용 가방 선물",
+      "bagShowcaseDesc": "알 #12를 깰 때마다 35% 확률로 드롭",
+      "myBagTitle": "내 선물 가방",
+      "myBagEmpty": "알 #12를 깨거나 슬롯을 돌려 전용 가방 선물을 받아보세요!",
+      "paytableTitle": "12개의 알 보상표",
+      "paytableColEgg": "알",
+      "paytableColCost": "타격",
+      "paytableColWin": "보상",
+      "paytableColAttempts": "시도",
+      "paytableColBonus": "특징",
+      "tierGiftBadge": "선물: {{name}}",
+      "strikeAction": "알 #{{order}} 깨기",
+      "profitNet": "순수익",
+      "totalSpentStat": "사용",
+      "royalEggBadge": "로열 피날레",
+      "tierGiftWin": "보너스 가방 선물: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "황금 알 유물",
+        "crack_royal_hammer": "로열 해머",
+        "crack_imperial_phoenix": "황실 불사조 알"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Time's up! Auto-playing...",
       "triviaGameTitle": "대시 퀴즈",
       "slotsGameTitle": "럭키 슬롯 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "크랙!",
+      "crackBadge": "12개 알"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "보이스룸에서 즐기는 클래식 4말 보드 레이스",
       "triviaCardDesc": "보이스 룸 및 라이브 방송 실시간 퀴즈 대결",
       "slotsCardDesc": "4×4 릴을 돌려 코인과 가방 선물을 받으세요",
-      "crackCardDesc": "황금 알을 깨고 코인 보상을 받으세요"
+      "crackCardDesc": "12개의 로열 알을 깨고 체크포인트를 열어 가방 선물을 받으세요"
     },
     "spin": {
       "minimize": "Minimize",

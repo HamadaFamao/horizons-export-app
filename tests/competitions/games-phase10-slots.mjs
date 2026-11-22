@@ -2262,8 +2262,8 @@ describe('Phase 10.22 — Lucky Slots Economy Rebalance, Velocity Reels & Cross-
       await act(async () => { await new Promise((r) => setTimeout(r, 35)); });
 
       const arcadeGrid = host.querySelector('[data-testid="arcade-games-grid"]');
-      assert.ok(arcadeGrid && arcadeGrid.className.includes('lg:grid-cols-5'));
-      for (const g of ['spin', 'race', 'ludo', 'trivia', 'slots']) {
+      assert.ok(arcadeGrid && arcadeGrid.className.includes('sm:grid-cols-3'));
+      for (const g of ['spin', 'race', 'ludo', 'trivia', 'slots', 'crack']) {
         assert.ok(arcadeGrid.querySelector(`[data-testid="arcade-game-card-${g}"]`), `Arcade hub must render ${g} card`);
       }
       assert.ok(arcadeGrid.querySelector('[data-testid="arcade-game-card-slots"] [data-testid="slot-game-icon"]'));

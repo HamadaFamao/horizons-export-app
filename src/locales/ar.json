@@ -4533,7 +4533,9 @@
       "moreTools": "أدوات إضافية",
       "wonSlotGame": "فاز في سلوت الحظ",
       "wonSlotJackpot": "حقق الجائزة الكبرى في سلوت الحظ",
-      "wonSlotGift": "ربح هدية في سلوت الحظ"
+      "wonSlotGift": "ربح هدية في سلوت الحظ",
+      "wonCrackEgg": "كسر البيضة #{{order}} في لعبة البيضة!",
+      "wonCrackRoyal": "حطّم البيضة الذهبية الملكية #12!"
     },
     "roomCore": {
       "accept": "قبول",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "بقيت {{count}} محاولات",
       "noLuckThisTime": "حظاً أوفر في المرة القادمة",
       "errorStartFailed": "تعذّر بدء جلسة الكسر",
-      "errorCrackFailed": "تعذّر كسر البيضة"
+      "errorCrackFailed": "تعذّر كسر البيضة",
+      "soloBadge": "فردي 12",
+      "tabPlay": "العب",
+      "tabPaytable": "جدول الجوائز",
+      "tabBag": "الحقيبة",
+      "checkpointBadge": "أمان #{{order}}",
+      "checkpointLabel": "نقطة أمان",
+      "checkpointSaved": "حفظك درع الأمان على البيضة #{{order}}!",
+      "checkpointShieldHint": "البيضتان #6 و#9 نقطتا أمان لا تسقط دونهما",
+      "checkpointRuleTitle": "قواعد الأمان والمحاولات",
+      "checkpointRuleDesc": "تزداد المحاولات مع رقي الخامة (1→5). الوصول للبيضة #6 أو #9 يثبّت نقطة أمان لا تتراجع دونها، مع إمكانية تغيير الفئة بأي وقت.",
+      "switchTier": "تغيير الفئة",
+      "switchTierConfirm": "تأكيد التغيير",
+      "switchTierDesc": "هل تريد بدء رحلة جديدة بفئة أخرى؟",
+      "fastStrike": "ضرب سريع",
+      "muteSound": "كتم الصوت",
+      "unmuteSound": "تشغيل الصوت",
+      "minimize": "تصغير",
+      "restore": "استعادة اللعبة",
+      "prizeTarget": "الجائزة: 🪙{{amount}}",
+      "royalGiftChance": "فرصة 35% لهدية حقيبة",
+      "royalGiftBannerHint": "اكسر البيضة #12 لفرصة 35% للفوز بهدية {{gift}}!",
+      "royalVictoryTitle": "تهنئة! كسرت البيضة الذهبية الملكية!",
+      "royalVictoryDesc": "أتممت رحلة الـ 12 بيضة بنجاح!",
+      "playAgainSameTier": "العب مجدداً ({{tier}})",
+      "bagShowcaseTitle": "هدايا الحقيبة الحصرية للبيضة #12",
+      "bagShowcaseDesc": "فرصة سقوط 35% عند كسر البيضة #12 الملكية",
+      "myBagTitle": "هدايا حقيبتك",
+      "myBagEmpty": "اكسر البيضة #12 أو جرّب البكرات لربح هدايا حصرية في حقيبتك!",
+      "paytableTitle": "جدول جوائز الـ 12 بيضة",
+      "paytableColEgg": "البيضة",
+      "paytableColCost": "الضربة",
+      "paytableColWin": "المكافأة",
+      "paytableColAttempts": "محاولات",
+      "paytableColBonus": "الميزة",
+      "tierGiftBadge": "هدية: {{name}}",
+      "strikeAction": "اكسر البيضة #{{order}}",
+      "profitNet": "الصافي",
+      "totalSpentStat": "المصروف",
+      "royalEggBadge": "البيضة الملكية",
+      "tierGiftWin": "هدية حقيبة إضافية: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "البيضة الذهبية الملكية",
+        "crack_royal_hammer": "المطرقة الملكية",
+        "crack_imperial_phoenix": "بيضة العنقاء الإمبراطورية"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "انتهى الوقت! لعب تلقائي...",
       "triviaGameTitle": "مسابقة داش",
       "slotsGameTitle": "سلوت الحظ 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "كسر البيضة!",
+      "crackBadge": "12 بيضة"
     },
     "homeShelf": {
       "createTable": "أنشئ جولة",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "لودو كلاسيك وفلاش مع فرق ٢ ضد ٢",
       "triviaCardDesc": "مسابقات حية سريعة في الغرف الصوتية والبث المباشر",
       "slotsCardDesc": "أدر بكرات 4×4 الفاخرة واربح عملات أو هدايا الحقيبة",
-      "crackCardDesc": "اكسر البيض الذهبي واربح عملات"
+      "crackCardDesc": "اكسر 12 بيضة ملكية مع نقطتي أمان وهدايا حقيبة حصرية"
     },
     "spin": {
       "minimize": "تصغير",

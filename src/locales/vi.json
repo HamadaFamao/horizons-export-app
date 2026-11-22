@@ -4533,7 +4533,9 @@
       "moreTools": "Thêm công cụ",
       "wonSlotGame": "đã thắng tại Máy quay may mắn",
       "wonSlotJackpot": "đã nổ hũ JACKPOT tại Máy quay may mắn",
-      "wonSlotGift": "đã trúng quà tại Máy quay may mắn"
+      "wonSlotGift": "đã trúng quà tại Máy quay may mắn",
+      "wonCrackEgg": "đã đập vỡ Trứng #{{order}} trong Đập Trứng!",
+      "wonCrackRoyal": "đã đập tan Trứng Vàng Hoàng Gia #12 trong Đập Trứng!"
     },
     "roomCore": {
       "accept": "Chấp nhận",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "Còn {{count}} lượt thử",
       "noLuckThisTime": "Chúc bạn may mắn lần sau",
       "errorStartFailed": "Bắt đầu phiên Đập Trứng thất bại",
-      "errorCrackFailed": "Đập trứng thất bại"
+      "errorCrackFailed": "Đập trứng thất bại",
+      "soloBadge": "Đơn 12",
+      "tabPlay": "Chơi",
+      "tabPaytable": "Bảng Thưởng",
+      "tabBag": "Túi Quà",
+      "checkpointBadge": "An toàn #{{order}}",
+      "checkpointLabel": "Mốc An Toàn",
+      "checkpointSaved": "Khiên An Toàn! Giữ nguyên ở Trứng #{{order}}",
+      "checkpointShieldHint": "Trứng #6 & #9 là các Mốc An Toàn",
+      "checkpointRuleTitle": "Mốc An Toàn & Lượt Thử",
+      "checkpointRuleDesc": "Lượt thử tăng theo chất liệu (1→5). Chạm Trứng #6 hoặc #9 sẽ khóa Mốc An Toàn để không bao giờ tụt xuống dưới, và bạn có thể đổi hạng bất cứ lúc nào.",
+      "switchTier": "Đổi Hạng",
+      "switchTierConfirm": "Xác Nhận Đổi",
+      "switchTierDesc": "Bắt đầu hành trình mới ở hạng khác?",
+      "fastStrike": "Đập Nhanh",
+      "muteSound": "Tắt âm thanh",
+      "unmuteSound": "Bật âm thanh",
+      "minimize": "Thu gọn",
+      "restore": "Mở lại Đập Trứng!",
+      "prizeTarget": "Mục tiêu: 🪙{{amount}}",
+      "royalGiftChance": "35% cơ hội nhận Quà Túi",
+      "royalGiftBannerHint": "Đập Trứng #12 để có 35% cơ hội trúng {{gift}}!",
+      "royalVictoryTitle": "Đã Đập Vỡ Trứng Vàng Hoàng Gia!",
+      "royalVictoryDesc": "Bạn đã hoàn thành hành trình 12 quả trứng!",
+      "playAgainSameTier": "Chơi Lại ({{tier}})",
+      "bagShowcaseTitle": "Quà Túi Độc Quyền Trứng #12",
+      "bagShowcaseDesc": "35% tỷ lệ rơi mỗi khi bạn đập vỡ Trứng #12",
+      "myBagTitle": "Túi Quà Của Bạn",
+      "myBagEmpty": "Đập Trứng #12 hoặc quay Slot để nhận quà Túi độc quyền!",
+      "paytableTitle": "Bảng Thưởng 12 Trứng",
+      "paytableColEgg": "Trứng",
+      "paytableColCost": "Đập",
+      "paytableColWin": "Thưởng",
+      "paytableColAttempts": "Lượt",
+      "paytableColBonus": "Tính năng",
+      "tierGiftBadge": "Quà: {{name}}",
+      "strikeAction": "Đập Trứng #{{order}}",
+      "profitNet": "Lời/Lỗ",
+      "totalSpentStat": "Đã chi",
+      "royalEggBadge": "Trứng Hoàng Gia",
+      "tierGiftWin": "Quà Túi Thưởng Thêm: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "Thánh Tích Trứng Vàng",
+        "crack_royal_hammer": "Búa Hoàng Gia",
+        "crack_imperial_phoenix": "Trứng Phượng Hoàng Đế Vương"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Time's up! Auto-playing...",
       "triviaGameTitle": "Đố Vui Nhanh",
       "slotsGameTitle": "Lucky Slots 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "Đập Trứng!",
+      "crackBadge": "12 Trứng"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "Đua cờ cá ngựa 4 quân cổ điển trong phòng",
       "triviaCardDesc": "Đấu đố vui trực tiếp trong Phòng Thoại & Video Trực Tiếp",
       "slotsCardDesc": "Quay guồng 4×4 & thắng xu hoặc quà Túi",
-      "crackCardDesc": "Đập trứng vàng để nhận thưởng xu"
+      "crackCardDesc": "Đập 12 trứng hoàng gia, mở khóa mốc an toàn & nhận quà Túi"
     },
     "spin": {
       "minimize": "Minimize",

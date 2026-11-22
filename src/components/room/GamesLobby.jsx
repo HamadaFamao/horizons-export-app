@@ -6,6 +6,7 @@ import RaceGameIcon from '@/components/games/RaceGameIcon';
 import LudoGameIcon from '@/components/games/LudoGameIcon';
 import TriviaGameIcon from '@/components/games/TriviaGameIcon';
 import SlotGameIcon from '@/components/games/SlotGameIcon';
+import CrackGameIcon from '@/components/games/CrackGameIcon';
 
 const GAMES = [
   {
@@ -41,7 +42,6 @@ const GAMES = [
   },
   {
     id: 'crack',
-    emoji: '🥚',
     nameKey: 's2.gamesLobby.crackName',
     descriptionKey: 's2.gamesLobby.crackDesc',
     color: 'from-amber-400 to-yellow-500',
@@ -167,6 +167,8 @@ export default function GamesLobby({
                     <TriviaGameIcon className="w-11 h-11" live={Boolean(activeTriviaSession)} />
                   ) : game.id === 'slots' ? (
                     <SlotGameIcon className="w-11 h-11" />
+                  ) : game.id === 'crack' ? (
+                    <CrackGameIcon className="w-11 h-11" />
                   ) : (
                     <span className="drop-shadow-md whitespace-nowrap">{game.emoji}</span>
                   )}

@@ -4533,7 +4533,9 @@
       "moreTools": "अधिक टूल",
       "wonSlotGame": "लकी स्लॉट्स में जीते",
       "wonSlotJackpot": "ने लकी स्लॉट्स JACKPOT जीता",
-      "wonSlotGift": "ने लकी स्लॉट्स में गिफ्ट जीता"
+      "wonSlotGift": "ने लकी स्लॉट्स में गिफ्ट जीता",
+      "wonCrackEgg": "ने क्रैक! में अंडा #{{order}} तोड़ा!",
+      "wonCrackRoyal": "ने क्रैक! में शाही सुनहरा अंडा #12 तोड़ डाला!"
     },
     "roomCore": {
       "accept": "स्वीकार करें",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "{{count}} प्रयास शेष",
       "noLuckThisTime": "इस बार किस्मत ने साथ नहीं दिया",
       "errorStartFailed": "क्रैक सत्र शुरू करने में विफल",
-      "errorCrackFailed": "अंडा तोड़ने में विफल"
+      "errorCrackFailed": "अंडा तोड़ने में विफल",
+      "soloBadge": "सोलो 12",
+      "tabPlay": "खेलें",
+      "tabPaytable": "इनाम तालिका",
+      "tabBag": "गिफ्ट बैग",
+      "checkpointBadge": "सुरक्षित #{{order}}",
+      "checkpointLabel": "सुरक्षा चेकपॉइंट",
+      "checkpointSaved": "सुरक्षा कवच! अंडे #{{order}} पर टिके रहे",
+      "checkpointShieldHint": "अंडे #6 और #9 सुरक्षा चेकपॉइंट हैं",
+      "checkpointRuleTitle": "चेकपॉइंट और प्रयास",
+      "checkpointRuleDesc": "सामग्री के अनुसार प्रयास बढ़ते हैं (1→5)। अंडे #6 या #9 पर पहुँचने से सुरक्षा चेकपॉइंट लॉक हो जाता है ताकि आप उससे नीचे न गिरें, और आप कभी भी टियर बदल सकते हैं।",
+      "switchTier": "टियर बदलें",
+      "switchTierConfirm": "बदलाव की पुष्टि करें",
+      "switchTierDesc": "किसी अन्य टियर में नई यात्रा शुरू करें?",
+      "fastStrike": "तेज़ प्रहार",
+      "muteSound": "आवाज़ बंद करें",
+      "unmuteSound": "आवाज़ चालू करें",
+      "minimize": "छोटा करें",
+      "restore": "क्रैक! वापस खोलें",
+      "prizeTarget": "लक्ष्य: 🪙{{amount}}",
+      "royalGiftChance": "35% बैग गिफ्ट का मौका",
+      "royalGiftBannerHint": "{{gift}} जीतने के 35% मौके के लिए अंडा #12 तोड़ें!",
+      "royalVictoryTitle": "शाही सुनहरा अंडा टूट गया!",
+      "royalVictoryDesc": "आपने 12-अंडों की यात्रा पूरी कर ली!",
+      "playAgainSameTier": "फिर से खेलें ({{tier}})",
+      "bagShowcaseTitle": "अंडा #12 विशेष बैग गिफ्ट्स",
+      "bagShowcaseDesc": "हर बार अंडा #12 तोड़ने पर 35% मिलने की संभावना",
+      "myBagTitle": "आपका गिफ्ट बैग",
+      "myBagEmpty": "विशेष बैग गिफ्ट पाने के लिए अंडा #12 तोड़ें या स्लॉट्स घुमाएं!",
+      "paytableTitle": "12-अंडों की इनाम तालिका",
+      "paytableColEgg": "अंडा",
+      "paytableColCost": "प्रहार",
+      "paytableColWin": "इनाम",
+      "paytableColAttempts": "प्रयास",
+      "paytableColBonus": "विशेषता",
+      "tierGiftBadge": "गिफ्ट: {{name}}",
+      "strikeAction": "अंडा #{{order}} तोड़ें",
+      "profitNet": "शुद्ध",
+      "totalSpentStat": "खर्च",
+      "royalEggBadge": "शाही फिनाले",
+      "tierGiftWin": "बोनस बैग गिफ्ट: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "गोल्डन एग रेलिक",
+        "crack_royal_hammer": "रॉयल हैमर",
+        "crack_imperial_phoenix": "इंपीरियल फीनिक्स एग"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Time's up! Auto-playing...",
       "triviaGameTitle": "डैश क्विज़",
       "slotsGameTitle": "लकी स्लॉट्स 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "क्रैक!",
+      "crackBadge": "12 अंडे"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "कमरे में क्लासिक 4-गोटी बोर्ड रेस",
       "triviaCardDesc": "वॉइस रूम और लाइव वीडियो में लाइव क्विज़ मुकाबले",
       "slotsCardDesc": "4×4 लक्ज़री रील्स घुमाएं और सिक्के या बैग गिफ्ट जीतें",
-      "crackCardDesc": "कॉइन इनाम के लिए सुनहरे अंडे तोड़ें"
+      "crackCardDesc": "12 शाही अंडे तोड़ें, चेकपॉइंट अनलॉक करें और बैग गिफ्ट जीतें"
     },
     "spin": {
       "minimize": "Minimize",

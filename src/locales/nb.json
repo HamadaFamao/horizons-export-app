@@ -4533,7 +4533,9 @@
       "moreTools": "Flere verktøy",
       "wonSlotGame": "vant i Lucky Slots",
       "wonSlotJackpot": "vant JACKPOT i Lucky Slots",
-      "wonSlotGift": "vant en gave i Lucky Slots"
+      "wonSlotGift": "vant en gave i Lucky Slots",
+      "wonCrackEgg": "knuste Egg #{{order}} i Knus!",
+      "wonCrackRoyal": "knuste det kongelige gullegget #12 i Knus!"
     },
     "roomCore": {
       "accept": "Godta",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "{{count}} forsøk igjen",
       "noLuckThisTime": "Ingen flaks denne gangen",
       "errorStartFailed": "Kunne ikke starte Knus-økt",
-      "errorCrackFailed": "Kunne ikke knuse egg"
+      "errorCrackFailed": "Kunne ikke knuse egg",
+      "soloBadge": "Solo 12",
+      "tabPlay": "Spill",
+      "tabPaytable": "Premietabell",
+      "tabBag": "Gavebag",
+      "checkpointBadge": "Trygg #{{order}}",
+      "checkpointLabel": "Sikkerhetspunkt",
+      "checkpointSaved": "Sikkerhetsskjold! Ble værende på Egg #{{order}}",
+      "checkpointShieldHint": "Egg #6 og #9 er sikkerhetspunkter",
+      "checkpointRuleTitle": "Sikkerhetspunkter og forsøk",
+      "checkpointRuleDesc": "Forsøk øker med materialet (1→5). Å nå Egg #6 eller #9 låser et sikkerhetspunkt så du aldri faller under det, og du kan bytte nivå når som helst.",
+      "switchTier": "Bytt nivå",
+      "switchTierConfirm": "Bekreft bytte",
+      "switchTierDesc": "Starte en ny reise på et annet nivå?",
+      "fastStrike": "Raskt slag",
+      "muteSound": "Demp lyd",
+      "unmuteSound": "Slå på lyd",
+      "minimize": "Minimer",
+      "restore": "Gjenopprett Knus!",
+      "prizeTarget": "Mål: 🪙{{amount}}",
+      "royalGiftChance": "35 % sjanse for baggave",
+      "royalGiftBannerHint": "Knus Egg #12 for 35 % sjanse til å vinne {{gift}}!",
+      "royalVictoryTitle": "Kongelig gullegg knust!",
+      "royalVictoryDesc": "Du fullførte 12-eggsreisen!",
+      "playAgainSameTier": "Spill igjen ({{tier}})",
+      "bagShowcaseTitle": "Eksklusive baggaver for Egg #12",
+      "bagShowcaseDesc": "35 % sjanse hver gang du knuser Egg #12",
+      "myBagTitle": "Din gavebag",
+      "myBagEmpty": "Knus Egg #12 eller spinn Slots for å vinne eksklusive baggaver!",
+      "paytableTitle": "12-eggs premietabell",
+      "paytableColEgg": "Egg",
+      "paytableColCost": "Slag",
+      "paytableColWin": "Premie",
+      "paytableColAttempts": "Forsøk",
+      "paytableColBonus": "Funksjon",
+      "tierGiftBadge": "Gave: {{name}}",
+      "strikeAction": "Slå på Egg #{{order}}",
+      "profitNet": "Netto",
+      "totalSpentStat": "Brukt",
+      "royalEggBadge": "Kongelig finale",
+      "tierGiftWin": "Bonus-baggave: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "Gullegg-relikvie",
+        "crack_royal_hammer": "Kongelig hammer",
+        "crack_imperial_phoenix": "Keiserlig føniks-egg"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Time's up! Auto-playing...",
       "triviaGameTitle": "Lynquiz",
       "slotsGameTitle": "Lucky Slots 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "Knus!",
+      "crackBadge": "12 Egg"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "Klassisk brettkappløp med 4 brikker i rom",
       "triviaCardDesc": "Direktesendte quizdueller i Lydrom og Direktesending",
       "slotsCardDesc": "Spinn 4×4-hjulene og vinn mynter eller baggaver",
-      "crackCardDesc": "Knus gullegg for myntpremier"
+      "crackCardDesc": "Knus 12 kongelige egg, lås opp sikkerhetspunkter og vinn baggaver"
     },
     "spin": {
       "minimize": "Minimize",

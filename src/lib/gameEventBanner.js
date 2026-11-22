@@ -1,4 +1,5 @@
 import { resolveSlotGiftName } from './slotPolicy.js';
+import { resolveCrackGiftName } from './crackPolicy.js';
 
 const VALID_IMAGE_URL_RE = /^(https?:\/\/|\/|data:image\/)/i;
 
@@ -27,6 +28,40 @@ function validateGiftIconUrl(icon) {
 
 function stripLegacyGiftEmoji(value) {
   return typeof value === 'string' ? value.replace(/🎁\s*/gu, '').trim() : '';
+}
+
+function resolveCoinAndGiftRewardText({
+  t,
+  banner,
+  coinsWon,
+  giftIconUrl,
+  explicitGameType,
+  legacyPrefixRe,
+  resolveGiftName,
+}) {
+  const giftCode = banner?.giftCode ?? banner?.gift_code ?? null;
+  const rawGiftName = banner?.giftName ?? banner?.gift_name ?? null;
+  const trimmedGiftName = typeof rawGiftName === 'string' ? rawGiftName.trim() : '';
+  const candidateGiftName =
+    explicitGameType && trimmedGiftName && !legacyPrefixRe.test(trimmedGiftName)
+      ? trimmedGiftName
+      : null;
+  const localizedGift = stripLegacyGiftEmoji(
+    giftCode || candidateGiftName ? resolveGiftName(t, giftCode, candidateGiftName) : ''
+  );
+
+  if (coinsWon > 0 && localizedGift) {
+    return `🪙 ${coinsWon.toLocaleString()} + ${localizedGift}`;
+  }
+  if (localizedGift) {
+    return giftIconUrl ? localizedGift : `💎 ${localizedGift}`;
+  }
+  if (coinsWon > 0) {
+    return `🪙 ${coinsWon.toLocaleString()}`;
+  }
+  return stripLegacyGiftEmoji(
+    banner?.winRewardText ?? banner?.win_reward_text ?? banner?.receiverName ?? banner?.receiver_name ?? ''
+  );
 }
 
 function formatTeamNamesList(names, language) {
@@ -170,26 +205,25 @@ export function resolveGameBannerParts(t, banner, language) {
       );
     }
   } else if (gameType === 'slot') {
-    const giftCode = banner?.giftCode ?? banner?.gift_code ?? null;
-    const rawGiftName = banner?.giftName ?? banner?.gift_name ?? null;
-    const candidateGiftName =
-      explicitGameType && typeof rawGiftName === 'string' && !/^🎰/u.test(rawGiftName.trim())
-        ? rawGiftName
-        : null;
-    const localizedGift =
-      giftCode || candidateGiftName ? resolveSlotGiftName(t, giftCode, candidateGiftName) : '';
-
-    if (coinsWon > 0 && localizedGift) {
-      rewardText = `🪙 ${coinsWon.toLocaleString()} + ${localizedGift}`;
-    } else if (localizedGift) {
-      rewardText = giftIconUrl ? localizedGift : `💎 ${localizedGift}`;
-    } else if (coinsWon > 0) {
-      rewardText = `🪙 ${coinsWon.toLocaleString()}`;
-    } else {
-      rewardText = stripLegacyGiftEmoji(
-        banner?.winRewardText ?? banner?.win_reward_text ?? banner?.receiverName ?? banner?.receiver_name ?? ''
-      );
-    }
+    rewardText = resolveCoinAndGiftRewardText({
+      t,
+      banner,
+      coinsWon,
+      giftIconUrl,
+      explicitGameType,
+      legacyPrefixRe: /^🎰/u,
+      resolveGiftName: resolveSlotGiftName,
+    });
+  } else if (gameType === 'crack') {
+    rewardText = resolveCoinAndGiftRewardText({
+      t,
+      banner,
+      coinsWon,
+      giftIconUrl,
+      explicitGameType,
+      legacyPrefixRe: /^(?:🥚|🥇|⚪|🟫)/u,
+      resolveGiftName: resolveCrackGiftName,
+    });
   } else if (coinsWon > 0) {
     rewardText = `🪙 ${coinsWon.toLocaleString()}`;
   } else {
@@ -229,11 +263,11 @@ export function resolveGameBannerParts(t, banner, language) {
           defaultValue: `${emoji} Crack! Egg #${eggOrder}`,
         });
       } else {
+        const hasBagGiftCode = Boolean(banner?.giftCode ?? banner?.gift_code);
         gameLabel =
           banner?.gameLabel ||
           banner?.game_label ||
-          banner?.giftName ||
-          banner?.gift_name ||
+          (!hasBagGiftCode ? banner?.giftName || banner?.gift_name : null) ||
           '🥚 Crack!';
       }
       break;

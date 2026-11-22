@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <title>Imperial Phoenix Egg</title>
+  <defs>
+    <radialGradient id="ipe-aura" cx="48" cy="48" r="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FB7185" stop-opacity="0.34"/>
+      <stop offset="0.48" stop-color="#F59E0B" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ipe-wing-gold" x1="10" y1="24" x2="42" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFBEB"/>
+      <stop offset="0.35" stop-color="#FBBF24"/>
+      <stop offset="0.75" stop-color="#EA580C"/>
+      <stop offset="1" stop-color="#9F1239"/>
+    </linearGradient>
+    <linearGradient id="ipe-wing-crimson" x1="12" y1="36" x2="40" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FDA4AF"/>
+      <stop offset="0.3" stop-color="#E11D48"/>
+      <stop offset="0.75" stop-color="#9F1239"/>
+      <stop offset="1" stop-color="#4C0519"/>
+    </linearGradient>
+    <linearGradient id="ipe-egg-body" x1="33" y1="24" x2="65" y2="75" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FEF3C7"/>
+      <stop offset="0.22" stop-color="#F59E0B"/>
+      <stop offset="0.58" stop-color="#DC2626"/>
+      <stop offset="1" stop-color="#4C0519"/>
+    </linearGradient>
+    <linearGradient id="ipe-molten" x1="34" y1="28" x2="62" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFBEB"/>
+      <stop offset="0.4" stop-color="#FDE047"/>
+      <stop offset="1" stop-color="#F97316"/>
+    </linearGradient>
+    <linearGradient id="ipe-crown" x1="35" y1="9" x2="61" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFBEB"/>
+      <stop offset="0.38" stop-color="#FDE047"/>
+      <stop offset="0.78" stop-color="#F59E0B"/>
+      <stop offset="1" stop-color="#92400E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Phoenix Aura -->
+  <circle cx="48" cy="48" r="45" fill="url(#ipe-aura)"/>
+
+  <!-- Left Stylized Feather Wing -->
+  <path d="M35 45 C23 41 13 31 8 20 C16 23 25 29 33 37 C23 33 14 29 9 33 C17 37 25 42 33 46 C22 46 13 46 10 51 C19 52 27 52 34 53 C24 56 17 59 15 65 C24 63 31 60 37 57 Z" fill="url(#ipe-wing-gold)" stroke="#FFFBEB" stroke-opacity="0.75" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M34 48 C25 46 16 42 12 45 C19 48 26 50 33 52 C25 53 19 55 16 60 C24 59 30 57 36 55 Z" fill="url(#ipe-wing-crimson)" stroke="#FDE68A" stroke-opacity="0.6" stroke-width="0.8"/>
+
+  <!-- Right Stylized Feather Wing -->
+  <path d="M61 45 C73 41 83 31 88 20 C80 23 71 29 63 37 C73 33 82 29 87 33 C79 37 71 42 63 46 C74 46 83 46 86 51 C77 52 69 52 62 53 C72 56 79 59 81 65 C72 63 65 60 59 57 Z" fill="url(#ipe-wing-gold)" stroke="#FFFBEB" stroke-opacity="0.75" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M62 48 C71 46 80 42 84 45 C77 48 70 50 63 52 C71 53 77 55 80 60 C72 59 66 57 60 55 Z" fill="url(#ipe-wing-crimson)" stroke="#FDE68A" stroke-opacity="0.6" stroke-width="0.8"/>
+
+  <!-- Tail Flame Plumes & Golden Cradle -->
+  <path d="M40 71 L35 83 L43 79 L48 88 L53 79 L61 83 L56 71 Z" fill="url(#ipe-wing-crimson)" stroke="#FBBF24" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M35 67 Q48 76 61 67 L58 74 Q48 80 38 74 Z" fill="url(#ipe-crown)" stroke="#78350F" stroke-width="0.9"/>
+
+  <!-- Molten Gold & Phoenix Crimson Egg -->
+  <path d="M48 23 C59 23 66 36.5 66 51.5 C66 64 58 73 48 73 C38 73 30 64 30 51.5 C30 36.5 37 23 48 23 Z" fill="url(#ipe-egg-body)" stroke="#FDE68A" stroke-width="1.5"/>
+
+  <!-- Faceted Flame Ribbons & Molten Gold Seams -->
+  <path d="M36 33 C42 40 42 48 33 56 C41 53 45 48 48 42 C51 48 55 53 63 56 C54 48 54 40 60 33 C54 36 51 39 48 33 C45 39 42 36 36 33 Z" fill="url(#ipe-molten)" fill-opacity="0.88" stroke="#FFFBEB" stroke-opacity="0.65" stroke-width="0.8"/>
+  <polygon points="48,24 41,32 48,36 55,32" fill="#FFFBEB" fill-opacity="0.55"/>
+  <path d="M34 60 Q48 68 62 60 Q55 71 48 72 Q41 71 34 60 Z" fill="#4C0519" fill-opacity="0.45"/>
+
+  <!-- Center Phoenix Core Jewel -->
+  <polygon points="48,41 55,49 48,60 41,49" fill="#78350F" stroke="#FFFBEB" stroke-width="1.1"/>
+  <polygon points="48,43 53.2,49 48,57.5 42.8,49" fill="#FDE047" stroke="#E11D48" stroke-width="0.9"/>
+  <polygon points="48,45 50.8,49 48,53 45.2,49" fill="#FFFFFF" fill-opacity="0.85"/>
+
+  <!-- Imperial Crown on Top -->
+  <path d="M35.5 25 L33 13 L41 18.5 L48 9 L55 18.5 L63 13 L60.5 25 Q48 27.5 35.5 25 Z" fill="url(#ipe-crown)" stroke="#FFFBEB" stroke-width="1.1" stroke-linejoin="round"/>
+  <circle cx="48" cy="19.5" r="2.6" fill="#E11D48" stroke="#FFFBEB" stroke-width="0.9"/>
+  <circle cx="40" cy="21" r="1.6" fill="#FDE047"/>
+  <circle cx="56" cy="21" r="1.6" fill="#FDE047"/>
+  <circle cx="48" cy="8.5" r="1.8" fill="#FFFBEB"/>
+
+  <!-- Sparkle Glints -->
+  <path d="M21 15 L22.2 18.2 L25.4 19.4 L22.2 20.6 L21 23.8 L19.8 20.6 L16.6 19.4 L19.8 18.2 Z" fill="#FFFBEB"/>
+  <path d="M75 15 L76.2 18.2 L79.4 19.4 L76.2 20.6 L75 23.8 L73.8 20.6 L70.6 19.4 L73.8 18.2 Z" fill="#FDE047"/>
+</svg>

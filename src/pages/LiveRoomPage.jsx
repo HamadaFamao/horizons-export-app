@@ -87,6 +87,7 @@ import RaceGameIcon from "@/components/games/RaceGameIcon";
 import LudoGame from "@/components/room/LudoGame";
 import LudoGameIcon from "@/components/games/LudoGameIcon";
 import CrackGame from "@/components/room/CrackGame";
+import { evaluateCrackWinAnnouncements, resolveCrackGiftName } from "@/lib/crackPolicy";
 import SlotGame from "@/components/room/SlotGame";
 import { evaluateSlotWinAnnouncements, resolveSlotGiftName } from "@/lib/slotPolicy";
 import {
@@ -1577,6 +1578,7 @@ useEffect(() => {
   const [dismissedTriviaSessionId, setDismissedTriviaSessionId] = useState(null);
   const [triviaAutoOpenSetup, setTriviaAutoOpenSetup] = useState(false);
   const [showCrackGame, setShowCrackGame] = useState(false);
+  const [crackMinimized, setCrackMinimized] = useState(false);
   const [showSlotGame, setShowSlotGame] = useState(false);
   const [slotMinimized, setSlotMinimized] = useState(false);
   const [activeSpinSession, setActiveSpinSession] = useState(null);
@@ -1584,6 +1586,10 @@ useEffect(() => {
   const [activeLudoSession, setActiveLudoSession] = useState(null);
   const [activeTriviaSession, setActiveTriviaSession] = useState(null);
   const bgVideoRef = useRef(null);
+  const showCrackGameRef = useRef(false);
+  showCrackGameRef.current = showCrackGame;
+  const crackMinimizedRef = useRef(false);
+  crackMinimizedRef.current = crackMinimized;
   const showSlotGameRef = useRef(false);
   showSlotGameRef.current = showSlotGame;
   const activeSpinSessionRef = useRef(null);
@@ -1634,11 +1640,13 @@ useEffect(() => {
     setShowRaceGame(false);
     setShowLudoGame(false);
     setShowTriviaGame(false);
+    setShowCrackGame(false);
     setShowSlotGame(false);
     setSpinMinimized(false);
     setRaceMinimized(false);
     setLudoMinimized(false);
     setTriviaMinimized(false);
+    setCrackMinimized(false);
     setSlotMinimized(false);
     setDismissedSpinSessionId(null);
     setDismissedRaceSessionId(null);
@@ -2100,7 +2108,8 @@ useEffect(() => {
     (spinStageOpen && !spinMinimized) ||
     (raceStageOpen && !raceMinimized) ||
     (ludoStageOpen && !ludoMinimized) ||
-    (showSlotGame && !slotMinimized)
+    (showSlotGame && !slotMinimized) ||
+    (showCrackGame && !crackMinimized)
   );
   const spinStageExpandedRef = useRef(false);
   spinStageExpandedRef.current = spinStageExpanded;
@@ -2147,6 +2156,9 @@ useEffect(() => {
     if (showSlotGameRef.current) {
       setSlotMinimized(true);
     }
+    if (showCrackGameRef.current) {
+      setCrackMinimized(true);
+    }
     setDismissedSpinSessionId(null);
     setSpinMinimized(false);
     setShowSpinGame(true);
@@ -2167,6 +2179,9 @@ useEffect(() => {
     }
     if (showSlotGameRef.current) {
       setSlotMinimized(true);
+    }
+    if (showCrackGameRef.current) {
+      setCrackMinimized(true);
     }
     setDismissedRaceSessionId(null);
     setRaceMinimized(false);
@@ -2189,6 +2204,9 @@ useEffect(() => {
     if (showSlotGameRef.current) {
       setSlotMinimized(true);
     }
+    if (showCrackGameRef.current) {
+      setCrackMinimized(true);
+    }
     setDismissedLudoSessionId(null);
     setLudoMinimized(false);
     setShowLudoGame(true);
@@ -2209,6 +2227,9 @@ useEffect(() => {
     }
     if (showSlotGameRef.current) {
       setSlotMinimized(true);
+    }
+    if (showCrackGameRef.current) {
+      setCrackMinimized(true);
     }
     setDismissedTriviaSessionId(null);
     setTriviaMinimized(false);
@@ -2235,8 +2256,35 @@ useEffect(() => {
     if (activeTriviaSessionRef.current?.id) {
       setTriviaMinimized(true);
     }
+    if (showCrackGameRef.current) {
+      setCrackMinimized(true);
+    }
     setSlotMinimized(false);
     setShowSlotGame(true);
+  }, []);
+
+  const openCrackStage = useCallback(() => {
+    setShowSpinGame(false);
+    if (activeSpinSessionRef.current?.id) {
+      setSpinMinimized(true);
+    }
+    setShowRaceGame(false);
+    if (activeRaceSessionRef.current?.id) {
+      setRaceMinimized(true);
+    }
+    setShowLudoGame(false);
+    if (activeLudoSessionRef.current?.id) {
+      setLudoMinimized(true);
+    }
+    setShowTriviaGame(false);
+    if (activeTriviaSessionRef.current?.id) {
+      setTriviaMinimized(true);
+    }
+    if (showSlotGameRef.current) {
+      setSlotMinimized(true);
+    }
+    setCrackMinimized(false);
+    setShowCrackGame(true);
   }, []);
 
   useEffect(() => {
@@ -2270,6 +2318,9 @@ useEffect(() => {
       if (showSlotGameRef.current) {
         setSlotMinimized(true);
       }
+      if (showCrackGameRef.current) {
+        setCrackMinimized(true);
+      }
     }
   }, []);
 
@@ -2291,6 +2342,9 @@ useEffect(() => {
       }
       if (showSlotGameRef.current) {
         setSlotMinimized(true);
+      }
+      if (showCrackGameRef.current) {
+        setCrackMinimized(true);
       }
     }
   }, []);
@@ -2314,6 +2368,9 @@ useEffect(() => {
       if (showSlotGameRef.current) {
         setSlotMinimized(true);
       }
+      if (showCrackGameRef.current) {
+        setCrackMinimized(true);
+      }
     }
   }, []);
 
@@ -2335,6 +2392,9 @@ useEffect(() => {
       }
       if (showSlotGameRef.current) {
         setSlotMinimized(true);
+      }
+      if (showCrackGameRef.current) {
+        setCrackMinimized(true);
       }
     }
   }, []);
@@ -2358,6 +2418,35 @@ useEffect(() => {
       setShowTriviaGame(false);
       if (activeTriviaSessionRef.current?.id) {
         setTriviaMinimized(true);
+      }
+      if (showCrackGameRef.current) {
+        setCrackMinimized(true);
+      }
+    }
+  }, []);
+
+  const handleCrackMinimizeChange = useCallback((nextMin) => {
+    const next = Boolean(nextMin);
+    setCrackMinimized(next);
+    if (!next) {
+      setShowSpinGame(false);
+      if (activeSpinSessionRef.current?.id) {
+        setSpinMinimized(true);
+      }
+      setShowRaceGame(false);
+      if (activeRaceSessionRef.current?.id) {
+        setRaceMinimized(true);
+      }
+      setShowLudoGame(false);
+      if (activeLudoSessionRef.current?.id) {
+        setLudoMinimized(true);
+      }
+      setShowTriviaGame(false);
+      if (activeTriviaSessionRef.current?.id) {
+        setTriviaMinimized(true);
+      }
+      if (showSlotGameRef.current) {
+        setSlotMinimized(true);
       }
     }
   }, []);
@@ -2394,6 +2483,11 @@ useEffect(() => {
   const handleSlotClose = useCallback(() => {
     setShowSlotGame(false);
     setSlotMinimized(false);
+  }, []);
+
+  const handleCrackClose = useCallback(() => {
+    setShowCrackGame(false);
+    setCrackMinimized(false);
   }, []);
 
   const handleSpinSessionChange = useCallback((nextSess) => {
@@ -2833,6 +2927,115 @@ useEffect(() => {
           senderName,
           senderAvatar,
           coinsWon: Number(coinsWon || 0),
+          giftCode: giftCode || null,
+          giftName: resolvedGiftName || null,
+          giftIcon: giftIcon || null,
+          roomId,
+          isGlobal: decision.isGlobalBanner,
+          eventId: resultMsg.id,
+          t,
+          language: i18n.language,
+        });
+
+        enqueueLargeGiftBanner(banner);
+
+        if (globalGiftChannelRef.current) {
+          globalGiftChannelRef.current.send({
+            type: 'broadcast',
+            event: 'large_gift_banner',
+            payload: toGlobalBannerBroadcastPayload(banner),
+          });
+        }
+      }
+    },
+    [roomId, user?.id, user?.name, user?.avatar_url, participantsMap, currentUserProfile, enqueueLargeGiftBanner, t]
+  );
+
+  const handleCrackResultBroadcast = useCallback(
+    ({
+      attemptId = null,
+      cracked = true,
+      winAmount = 0,
+      eggGroup = null,
+      eggOrder = null,
+      giftId = null,
+      giftCode = null,
+      giftName = null,
+      giftIcon = null,
+      giftGems = 0,
+    } = {}) => {
+      const decision = evaluateCrackWinAnnouncements({
+        cracked,
+        winAmount,
+        giftId,
+        giftName,
+        giftGems,
+      });
+      if (!decision.shouldPostChat) return;
+
+      const now = Date.now();
+      const myProfile = user?.id ? participantsMap?.[user.id] : null;
+      const senderName =
+        myProfile?.display_name ||
+        myProfile?.name ||
+        currentUserProfile?.display_name ||
+        currentUserProfile?.name ||
+        user?.name ||
+        t('s2.liveRoom.playerFallback');
+      const senderAvatar =
+        myProfile?.avatar_url ||
+        currentUserProfile?.avatar_url ||
+        user?.avatar_url ||
+        null;
+      const resolvedGiftName = giftName
+        ? resolveCrackGiftName(t, giftCode, giftName)
+        : giftCode
+          ? resolveCrackGiftName(t, giftCode, giftCode)
+          : null;
+
+      const resultMsg = {
+        id: `result_crack_${attemptId || now}_${user?.id || 'player'}`,
+        type: 'spin_result',
+        game_type: 'crack',
+        winner_id: user?.id || null,
+        winner_name: senderName,
+        winner_avatar: senderAvatar,
+        winner_coins: Number(winAmount || 0),
+        egg_order: eggOrder ?? null,
+        egg_group: eggGroup || null,
+        gift_name: resolvedGiftName,
+        gift_code: giftCode || null,
+        gift_icon: giftIcon || null,
+        gift_gems: Number(giftGems || 0),
+        total_players: 1,
+        created_at: new Date(now + 1000).toISOString(),
+      };
+
+      setRoomGiftMessages((prev) => {
+        if (prev.some((m) => m.id === resultMsg.id)) return prev;
+        return [...prev, resultMsg];
+      });
+
+      if (channelRef.current) {
+        channelRef.current.send({
+          type: 'broadcast',
+          event: 'spin_result',
+          payload: {
+            room_id: roomId,
+            ...resultMsg,
+            ts: now,
+          },
+        });
+      }
+
+      if (decision.shouldTriggerBanner) {
+        const banner = buildGameWinBanner({
+          gameType: 'crack',
+          senderName,
+          senderAvatar,
+          coinsWon: Number(winAmount || 0),
+          eggGroup: eggGroup || null,
+          eggOrder: eggOrder ?? null,
           giftCode: giftCode || null,
           giftName: resolvedGiftName || null,
           giftIcon: giftIcon || null,
@@ -6870,10 +7073,14 @@ useEffect(() => {
       setShowRaceGame(false);
       setShowLudoGame(false);
       setShowTriviaGame(false);
+      setShowCrackGame(false);
+      setShowSlotGame(false);
       setSpinMinimized(false);
       setRaceMinimized(false);
       setLudoMinimized(false);
       setTriviaMinimized(false);
+      setCrackMinimized(false);
+      setSlotMinimized(false);
       setActiveSpinSession(null);
       setActiveRaceSession(null);
       setActiveLudoSession(null);
@@ -8761,6 +8968,8 @@ useEffect(() => {
           announcement_text: payload.announcement_text || null,
           entry_cost: payload.entry_cost,
           slot_result_type: payload.slot_result_type || null,
+          egg_order: payload.egg_order ?? null,
+          egg_group: payload.egg_group || null,
           gift_name: payload.gift_name || null,
           gift_code: payload.gift_code || null,
           gift_icon: payload.gift_icon || null,
@@ -11255,7 +11464,7 @@ useEffect(() => {
           if (gameId === 'spin') openSpinStage();
           if (gameId === 'race') openRaceStage();
           if (gameId === 'ludo') openLudoStage();
-          if (gameId === 'crack') setShowCrackGame(true);
+          if (gameId === 'crack') openCrackStage();
           if (gameId === 'slot') openSlotStage();
           if (gameId === 'slots') openSlotStage();
           if (gameId === 'trivia') openTriviaStage();
@@ -11328,49 +11537,16 @@ useEffect(() => {
 
       <CrackGame
         open={showCrackGame}
-        onClose={() => setShowCrackGame(false)}
+        onClose={handleCrackClose}
+        roomId={roomId}
         user={user}
         userCoins={userWalletCoins}
-        onCoinsUpdated={() => {
-          if (user?.id) {
-            fetchUserWallet(user.id)
-              .then(({ data }) => {
-                if (data) setUserWalletCoins(data.coins || 0);
-              })
-              .catch(console.error);
-          }
-        }}
-        onCrackResult={({ winAmount, eggGroup, eggOrder, isGlobal }) => {
-          if (winAmount < 5000) return;
-
-          const myProfile = participantsMap?.[user?.id];
-          const myName = myProfile?.name || myProfile?.display_name || t('s2.liveRoom.playerFallback');
-          const myAvatar = myProfile?.avatar_url || null;
-
-          const banner = buildGameWinBanner({
-            gameType: 'crack',
-            senderName: myName,
-            senderAvatar: myAvatar,
-            coinsWon: winAmount,
-            eggGroup,
-            eggOrder,
-            roomId,
-            isGlobal,
-            eventId: `crack:${roomId}:${user?.id || 'player'}:${eggGroup || 'egg'}:${eggOrder || 0}:${Date.now()}`,
-            t,
-            language: i18n.language,
-          });
-
-          if (globalGiftChannelRef.current) {
-            globalGiftChannelRef.current.send({
-              type: 'broadcast',
-              event: 'large_gift_banner',
-              payload: toGlobalBannerBroadcastPayload(banner),
-            });
-          }
-
-          enqueueLargeGiftBanner(banner);
-        }}
+        inlineStage={true}
+        standalone={false}
+        minimized={crackMinimized}
+        onMinimizeChange={handleCrackMinimizeChange}
+        onCoinsUpdated={handleRefreshRoomWallet}
+        onCrackResult={handleCrackResultBroadcast}
       />
 
       <SlotGame

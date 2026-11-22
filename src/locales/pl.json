@@ -4533,7 +4533,9 @@
       "moreTools": "Więcej narzędzi",
       "wonSlotGame": "wygrał(a) w Szczęśliwych automatach",
       "wonSlotJackpot": "trafił(a) JACKPOT w Szczęśliwych automatach",
-      "wonSlotGift": "wygrał(a) prezent w Szczęśliwych automatach"
+      "wonSlotGift": "wygrał(a) prezent w Szczęśliwych automatach",
+      "wonCrackEgg": "rozbił(a) Jajko nr {{order}} w Rozbij!",
+      "wonCrackRoyal": "roztrzaskał(a) Królewskie Złote Jajko nr 12 w Rozbij!"
     },
     "roomCore": {
       "accept": "Akceptuj",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "Pozostało prób: {{count}}",
       "noLuckThisTime": "Tym razem bez szczęścia",
       "errorStartFailed": "Nie udało się uruchomić sesji gry Rozbij!",
-      "errorCrackFailed": "Nie udało się rozbić jajka"
+      "errorCrackFailed": "Nie udało się rozbić jajka",
+      "soloBadge": "Solo 12",
+      "tabPlay": "Graj",
+      "tabPaytable": "Tabela Nagród",
+      "tabBag": "Torba Prezentów",
+      "checkpointBadge": "Bezpieczne nr {{order}}",
+      "checkpointLabel": "Punkt Kontrolny",
+      "checkpointSaved": "Tarcza bezpieczeństwa! Zostajesz na Jajku nr {{order}}",
+      "checkpointShieldHint": "Jajka nr 6 i nr 9 to Punkty Kontrolne",
+      "checkpointRuleTitle": "Punkty kontrolne i próby",
+      "checkpointRuleDesc": "Liczba prób rośnie wraz z materiałem (1→5). Dotarcie do Jajka nr 6 lub nr 9 blokuje Punkt Kontrolny, poniżej którego nie spadniesz, a poziom możesz zmienić w każdej chwili.",
+      "switchTier": "Zmień poziom",
+      "switchTierConfirm": "Potwierdź zmianę",
+      "switchTierDesc": "Rozpocząć nową podróż na innym poziomie?",
+      "fastStrike": "Szybkie uderzenie",
+      "muteSound": "Wycisz dźwięk",
+      "unmuteSound": "Włącz dźwięk",
+      "minimize": "Minimalizuj",
+      "restore": "Przywróć Rozbij!",
+      "prizeTarget": "Cel: 🪙{{amount}}",
+      "royalGiftChance": "35% szans na prezent do Torby",
+      "royalGiftBannerHint": "Rozbij Jajko nr 12, aby mieć 35% szans na wygranie {{gift}}!",
+      "royalVictoryTitle": "Królewskie Złote Jajko rozbite!",
+      "royalVictoryDesc": "Ukończyłeś podróż 12 jajek!",
+      "playAgainSameTier": "Zagraj ponownie ({{tier}})",
+      "bagShowcaseTitle": "Ekskluzywne prezenty do Torby za Jajko nr 12",
+      "bagShowcaseDesc": "35% szansy na drop za każdym rozbiciem Jajka nr 12",
+      "myBagTitle": "Twoja Torba Prezentów",
+      "myBagEmpty": "Rozbij Jajko nr 12 lub zakręć automatami, aby zdobyć ekskluzywne prezenty do Torby!",
+      "paytableTitle": "Tabela Nagród — 12 Jajek",
+      "paytableColEgg": "Jajko",
+      "paytableColCost": "Uderzenie",
+      "paytableColWin": "Nagroda",
+      "paytableColAttempts": "Próby",
+      "paytableColBonus": "Cecha",
+      "tierGiftBadge": "Prezent: {{name}}",
+      "strikeAction": "Uderz Jajko nr {{order}}",
+      "profitNet": "Bilans",
+      "totalSpentStat": "Wydano",
+      "royalEggBadge": "Królewski Finał",
+      "tierGiftWin": "Bonusowy prezent do Torby: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "Relikt Złotego Jajka",
+        "crack_royal_hammer": "Królewski Młot",
+        "crack_imperial_phoenix": "Cesarskie Jajko Feniksa"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Time's up! Auto-playing...",
       "triviaGameTitle": "Błyskawiczny Quiz",
       "slotsGameTitle": "Lucky Slots 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "Rozbij!",
+      "crackBadge": "12 jajek"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "Klasyczny wyścig 4 pionków w pokojach",
       "triviaCardDesc": "Pojedynki quizowe na żywo w Pokojach Głosowych i Wideo na Żywo",
       "slotsCardDesc": "Zakręć bębnami 4×4 i wygraj monety lub prezenty",
-      "crackCardDesc": "Rozbijaj złote jajka po nagrody w monetach"
+      "crackCardDesc": "Rozbij 12 królewskich jajek, odblokuj punkty kontrolne i wygraj prezenty do Torby"
     },
     "spin": {
       "minimize": "Minimize",

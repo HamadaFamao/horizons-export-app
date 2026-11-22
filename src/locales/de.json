@@ -4533,7 +4533,9 @@
       "moreTools": "Weitere Werkzeuge",
       "wonSlotGame": "hat bei Glücksslots gewonnen",
       "wonSlotJackpot": "hat den Glücksslots-JACKPOT geknackt",
-      "wonSlotGift": "hat ein Geschenk bei Glücksslots gewonnen"
+      "wonSlotGift": "hat ein Geschenk bei Glücksslots gewonnen",
+      "wonCrackEgg": "hat Ei #{{order}} bei Knack! geknackt!",
+      "wonCrackRoyal": "hat das Königliche Goldei #12 bei Knack! zerschmettert!"
     },
     "roomCore": {
       "accept": "Annehmen",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "Noch {{count}} Versuche",
       "noLuckThisTime": "Diesmal kein Glück",
       "errorStartFailed": "Knack-Sitzung konnte nicht gestartet werden",
-      "errorCrackFailed": "Ei konnte nicht geknackt werden"
+      "errorCrackFailed": "Ei konnte nicht geknackt werden",
+      "soloBadge": "Solo 12",
+      "tabPlay": "Spielen",
+      "tabPaytable": "Preistabelle",
+      "tabBag": "Geschenktasche",
+      "checkpointBadge": "Sicher #{{order}}",
+      "checkpointLabel": "Sicherheitspunkt",
+      "checkpointSaved": "Schutzschild! Auf Ei #{{order}} geblieben",
+      "checkpointShieldHint": "Eier #6 & #9 sind Sicherheitspunkte",
+      "checkpointRuleTitle": "Kontrollpunkte & Versuche",
+      "checkpointRuleDesc": "Die Versuche steigen mit dem Material (1→5). Ei #6 oder #9 sichert einen Kontrollpunkt, unter den du nicht fällst; die Stufe kannst du jederzeit wechseln.",
+      "switchTier": "Stufe wechseln",
+      "switchTierConfirm": "Wechsel bestätigen",
+      "switchTierDesc": "Neue Reise in einer anderen Stufe starten?",
+      "fastStrike": "Schnellschlag",
+      "muteSound": "Ton stummschalten",
+      "unmuteSound": "Ton einschalten",
+      "minimize": "Minimieren",
+      "restore": "Knack! fortsetzen",
+      "prizeTarget": "Ziel: 🪙{{amount}}",
+      "royalGiftChance": "35 % Taschengeschenk-Chance",
+      "royalGiftBannerHint": "Knacke Ei #12 für eine 35-%-Chance auf {{gift}}!",
+      "royalVictoryTitle": "Königliches Goldei zerschmettert!",
+      "royalVictoryDesc": "Du hast die 12-Eier-Reise abgeschlossen!",
+      "playAgainSameTier": "Nochmal spielen ({{tier}})",
+      "bagShowcaseTitle": "Exklusive Taschengeschenke für Ei #12",
+      "bagShowcaseDesc": "35 % Drop-Chance bei jedem Zertrümmern von Ei #12",
+      "myBagTitle": "Deine Geschenktasche",
+      "myBagEmpty": "Knacke Ei #12 oder drehe Slots für exklusive Taschengeschenke!",
+      "paytableTitle": "12-Eier-Preistabelle",
+      "paytableColEgg": "Ei",
+      "paytableColCost": "Schlag",
+      "paytableColWin": "Gewinn",
+      "paytableColAttempts": "Versuche",
+      "paytableColBonus": "Bonus",
+      "tierGiftBadge": "Geschenk: {{name}}",
+      "strikeAction": "Ei #{{order}} schlagen",
+      "profitNet": "Netto",
+      "totalSpentStat": "Ausgegeben",
+      "royalEggBadge": "Königliches Finale",
+      "tierGiftWin": "Bonus-Taschengeschenk: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "Goldenes Ei-Relikt",
+        "crack_royal_hammer": "Königlicher Hammer",
+        "crack_imperial_phoenix": "Imperiales Phönix-Ei"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Zeit um! Automatischer Zug...",
       "triviaGameTitle": "Blitz-Quiz",
       "slotsGameTitle": "Glücksslots 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "Knack!",
+      "crackBadge": "12 Eier"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "Klassik- & Flash-Ludo mit 2v2-Teams",
       "triviaCardDesc": "Live-Quizduelle in Sprachräumen & Live-Video",
       "slotsCardDesc": "Drehe die 4×4-Luxuswalzen & gewinne Münzen oder Geschenke",
-      "crackCardDesc": "Knacke goldene Eier für Münzgewinne"
+      "crackCardDesc": "Knacke 12 königliche Eier, sichere Kontrollpunkte & gewinne Taschengeschenke"
     },
     "spin": {
       "minimize": "Minimize",

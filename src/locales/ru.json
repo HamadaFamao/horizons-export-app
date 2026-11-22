@@ -4533,7 +4533,9 @@
       "moreTools": "Ещё инструменты",
       "wonSlotGame": "выиграл(а) в Удачных слотах",
       "wonSlotJackpot": "сорвал(а) ДЖЕКПОТ в Удачных слотах",
-      "wonSlotGift": "выиграл(а) подарок в Удачных слотах"
+      "wonSlotGift": "выиграл(а) подарок в Удачных слотах",
+      "wonCrackEgg": "разбил(а) Яйцо №{{order}} в Кряк!",
+      "wonCrackRoyal": "сокрушил(а) Королевское Золотое Яйцо №12 в Кряк!"
     },
     "roomCore": {
       "accept": "Принять",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "Осталось попыток: {{count}}",
       "noLuckThisTime": "В этот раз не повезло",
       "errorStartFailed": "Не удалось начать игру «Кряк!»",
-      "errorCrackFailed": "Не удалось разбить яйцо"
+      "errorCrackFailed": "Не удалось разбить яйцо",
+      "soloBadge": "Соло 12",
+      "tabPlay": "Играть",
+      "tabPaytable": "Таблица Призов",
+      "tabBag": "Сумка Подарков",
+      "checkpointBadge": "Сейф №{{order}}",
+      "checkpointLabel": "Точка безопасности",
+      "checkpointSaved": "Щит безопасности! Вы остались на Яйце №{{order}}",
+      "checkpointShieldHint": "Яйца №6 и №9 — точки безопасности",
+      "checkpointRuleTitle": "Чекпоинты и попытки",
+      "checkpointRuleDesc": "Число попыток растёт с материалом (1→5). Достижение Яйца №6 или №9 фиксирует точку безопасности, ниже которой вы не упадёте, а уровень можно сменить в любой момент.",
+      "switchTier": "Сменить уровень",
+      "switchTierConfirm": "Подтвердить смену",
+      "switchTierDesc": "Начать новый путь на другом уровне?",
+      "fastStrike": "Быстрый удар",
+      "muteSound": "Выключить звук",
+      "unmuteSound": "Включить звук",
+      "minimize": "Свернуть",
+      "restore": "Вернуть Кряк!",
+      "prizeTarget": "Цель: 🪙{{amount}}",
+      "royalGiftChance": "Шанс 35% на подарок в Сумку",
+      "royalGiftBannerHint": "Разбейте Яйцо №12 — шанс 35% выиграть {{gift}}!",
+      "royalVictoryTitle": "Королевское золотое яйцо разбито!",
+      "royalVictoryDesc": "Вы прошли путь из 12 яиц!",
+      "playAgainSameTier": "Играть снова ({{tier}})",
+      "bagShowcaseTitle": "Эксклюзивные подарки в Сумку за Яйцо №12",
+      "bagShowcaseDesc": "Шанс 35% при каждом разбитии Яйца №12",
+      "myBagTitle": "Ваша Сумка Подарков",
+      "myBagEmpty": "Разбейте Яйцо №12 или крутите Слоты, чтобы получить эксклюзивные подарки в Сумку!",
+      "paytableTitle": "Таблица призов — 12 яиц",
+      "paytableColEgg": "Яйцо",
+      "paytableColCost": "Удар",
+      "paytableColWin": "Награда",
+      "paytableColAttempts": "Попытки",
+      "paytableColBonus": "Бонус",
+      "tierGiftBadge": "Подарок: {{name}}",
+      "strikeAction": "Ударить Яйцо №{{order}}",
+      "profitNet": "Итог",
+      "totalSpentStat": "Потрачено",
+      "royalEggBadge": "Королевский финал",
+      "tierGiftWin": "Бонусный подарок в Сумку: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "Реликвия Золотого Яйца",
+        "crack_royal_hammer": "Королевский Молот",
+        "crack_imperial_phoenix": "Имперское Яйцо Феникса"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Время вышло! Авто-ход...",
       "triviaGameTitle": "Блиц-викторина",
       "slotsGameTitle": "Удачные слоты 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "Кряк!",
+      "crackBadge": "12 яиц"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "Классическое и Флеш Лудо 2 на 2",
       "triviaCardDesc": "Живые викторины в голосовых комнатах и видеотрансляциях",
       "slotsCardDesc": "Крутите барабаны 4×4 и выигрывайте монеты или подарки",
-      "crackCardDesc": "Разбивайте золотые яйца ради монет"
+      "crackCardDesc": "Разбейте 12 королевских яиц, откройте точки безопасности и выиграйте подарки в Сумку"
     },
     "spin": {
       "minimize": "Minimize",

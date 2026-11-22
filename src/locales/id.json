@@ -4533,7 +4533,9 @@
       "moreTools": "Alat Lainnya",
       "wonSlotGame": "menang di Slot Keberuntungan",
       "wonSlotJackpot": "meraih JACKPOT Slot Keberuntungan",
-      "wonSlotGift": "memenangkan hadiah di Slot Keberuntungan"
+      "wonSlotGift": "memenangkan hadiah di Slot Keberuntungan",
+      "wonCrackEgg": "memecahkan Telur #{{order}} di Pecahkan!",
+      "wonCrackRoyal": "menghancurkan Telur Emas Kerajaan #12 di Pecahkan!"
     },
     "roomCore": {
       "accept": "Terima",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "{{count}} percobaan tersisa",
       "noLuckThisTime": "Belum beruntung kali ini",
       "errorStartFailed": "Gagal memulai sesi Pecahkan",
-      "errorCrackFailed": "Gagal memecahkan telur"
+      "errorCrackFailed": "Gagal memecahkan telur",
+      "soloBadge": "Solo 12",
+      "tabPlay": "Main",
+      "tabPaytable": "Tabel Hadiah",
+      "tabBag": "Tas Hadiah",
+      "checkpointBadge": "Aman #{{order}}",
+      "checkpointLabel": "Pos Pengaman",
+      "checkpointSaved": "Perisai Pengaman! Tetap di Telur #{{order}}",
+      "checkpointShieldHint": "Telur #6 & #9 adalah Pos Pengaman",
+      "checkpointRuleTitle": "Pos Pengaman & Percobaan",
+      "checkpointRuleDesc": "Percobaan bertambah sesuai bahan (1→5). Mencapai Telur #6 atau #9 mengunci Pos Pengaman agar tidak turun di bawahnya, dan Anda dapat mengganti tingkatan kapan saja.",
+      "switchTier": "Ganti Tingkatan",
+      "switchTierConfirm": "Konfirmasi Ganti",
+      "switchTierDesc": "Mulai perjalanan baru di tingkatan lain?",
+      "fastStrike": "Pukulan Cepat",
+      "muteSound": "Bisukan suara",
+      "unmuteSound": "Bunyikan suara",
+      "minimize": "Perkecil",
+      "restore": "Pulihkan Pecahkan!",
+      "prizeTarget": "Sasaran: 🪙{{amount}}",
+      "royalGiftChance": "Peluang 35% Hadiah Tas",
+      "royalGiftBannerHint": "Pecahkan Telur #12 untuk peluang 35% memenangkan {{gift}}!",
+      "royalVictoryTitle": "Telur Emas Kerajaan Pecah!",
+      "royalVictoryDesc": "Anda menyelesaikan perjalanan 12 telur!",
+      "playAgainSameTier": "Main Lagi ({{tier}})",
+      "bagShowcaseTitle": "Hadiah Tas Eksklusif Telur #12",
+      "bagShowcaseDesc": "Peluang 35% setiap kali Anda memecahkan Telur #12",
+      "myBagTitle": "Tas Hadiah Anda",
+      "myBagEmpty": "Pecahkan Telur #12 atau putar Slot untuk meraih hadiah Tas eksklusif!",
+      "paytableTitle": "Tabel Hadiah 12 Telur",
+      "paytableColEgg": "Telur",
+      "paytableColCost": "Pukulan",
+      "paytableColWin": "Hadiah",
+      "paytableColAttempts": "Coba",
+      "paytableColBonus": "Fitur",
+      "tierGiftBadge": "Hadiah: {{name}}",
+      "strikeAction": "Pukul Telur #{{order}}",
+      "profitNet": "Bersih",
+      "totalSpentStat": "Terpakai",
+      "royalEggBadge": "Final Kerajaan",
+      "tierGiftWin": "Bonus Hadiah Tas: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "Relik Telur Emas",
+        "crack_royal_hammer": "Palu Kerajaan",
+        "crack_imperial_phoenix": "Telur Phoenix Kekaisaran"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Waktu habis! Bermain otomatis...",
       "triviaGameTitle": "Kuis Cepat",
       "slotsGameTitle": "Lucky Slots 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "Pecahkan!",
+      "crackBadge": "12 Telur"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "Ludo Klasik & Flash dengan tim 2v2",
       "triviaCardDesc": "Duel kuis langsung di Ruang Suara & Video Langsung",
       "slotsCardDesc": "Putar gulungan 4×4 & menangkan koin atau hadiah Tas",
-      "crackCardDesc": "Pecahkan telur emas untuk hadiah koin"
+      "crackCardDesc": "Pecahkan 12 telur kerajaan, buka pos pengaman & menangkan hadiah Tas"
     },
     "spin": {
       "minimize": "Minimize",

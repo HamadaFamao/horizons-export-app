@@ -4533,7 +4533,9 @@
       "moreTools": "更多工具",
       "wonSlotGame": "在幸运老虎机获胜",
       "wonSlotJackpot": "在幸运老虎机命中头奖",
-      "wonSlotGift": "在幸运老虎机赢得礼物"
+      "wonSlotGift": "在幸运老虎机赢得礼物",
+      "wonCrackEgg": "在砸金蛋中敲碎了第 {{order}} 号蛋！",
+      "wonCrackRoyal": "在砸金蛋中击碎了皇家金蛋 #12！"
     },
     "roomCore": {
       "accept": "接受",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "还剩 {{count}} 次机会",
       "noLuckThisTime": "这次运气差了一点",
       "errorStartFailed": "开启砸蛋会话失败",
-      "errorCrackFailed": "砸蛋失败"
+      "errorCrackFailed": "砸蛋失败",
+      "soloBadge": "单人 12",
+      "tabPlay": "游玩",
+      "tabPaytable": "奖励表",
+      "tabBag": "礼物背包",
+      "checkpointBadge": "安全 #{{order}}",
+      "checkpointLabel": "安全检查点",
+      "checkpointSaved": "安全护盾生效！停留在第 {{order}} 号蛋",
+      "checkpointShieldHint": "第 6 号和第 9 号蛋为安全检查点",
+      "checkpointRuleTitle": "检查点与尝试次数",
+      "checkpointRuleDesc": "尝试次数随材质提升 (1→5)。到达第 6 号或第 9 号蛋即可锁定安全检查点，绝不会跌破该位置，且可随时切换等级。",
+      "switchTier": "切换等级",
+      "switchTierConfirm": "确认切换",
+      "switchTierDesc": "要在其他等级开启全新旅程吗？",
+      "fastStrike": "极速连敲",
+      "muteSound": "静音",
+      "unmuteSound": "取消静音",
+      "minimize": "最小化",
+      "restore": "恢复砸金蛋！",
+      "prizeTarget": "目标：🪙{{amount}}",
+      "royalGiftChance": "35% 背包礼物概率",
+      "royalGiftBannerHint": "砸碎第 12 号蛋有 35% 概率赢取 {{gift}}！",
+      "royalVictoryTitle": "皇家金蛋已击碎！",
+      "royalVictoryDesc": "你已完成 12 枚金蛋之旅！",
+      "playAgainSameTier": "再玩一次 ({{tier}})",
+      "bagShowcaseTitle": "第 12 号蛋专属背包礼物",
+      "bagShowcaseDesc": "每次击碎第 12 号蛋均有 35% 概率掉落",
+      "myBagTitle": "你的礼物背包",
+      "myBagEmpty": "砸碎第 12 号蛋或旋转老虎机即可赢取专属背包礼物！",
+      "paytableTitle": "12 枚金蛋奖励表",
+      "paytableColEgg": "金蛋",
+      "paytableColCost": "敲击",
+      "paytableColWin": "奖励",
+      "paytableColAttempts": "次数",
+      "paytableColBonus": "特性",
+      "tierGiftBadge": "礼物：{{name}}",
+      "strikeAction": "敲击第 {{order}} 号蛋",
+      "profitNet": "净收益",
+      "totalSpentStat": "消耗",
+      "royalEggBadge": "皇家终局",
+      "tierGiftWin": "额外背包礼物：{{name}}！",
+      "gifts": {
+        "crack_golden_egg": "黄金蛋圣物",
+        "crack_royal_hammer": "皇家战锤",
+        "crack_imperial_phoenix": "帝国凤凰蛋"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Time's up! Auto-playing...",
       "triviaGameTitle": "极速问答",
       "slotsGameTitle": "幸运老虎机 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "砸金蛋！",
+      "crackBadge": "12 枚蛋"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "语音房内经典四子飞行棋竞速",
       "triviaCardDesc": "语音房与视频直播中的实时竞答对战",
       "slotsCardDesc": "转动 4×4 豪华滚轮，赢取金币或背包礼物",
-      "crackCardDesc": "敲碎金蛋赢取丰厚金币奖励"
+      "crackCardDesc": "敲碎 12 枚皇家金蛋，解锁安全点并赢取背包礼物"
     },
     "spin": {
       "minimize": "Minimize",

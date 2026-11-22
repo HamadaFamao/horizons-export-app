@@ -547,7 +547,7 @@ describe('Phase 10.7 — Snakes & Ladders (RaceGame) SVG board, settings repair 
     assert.match(raceSrc, /filter: `session_id=eq\.\$\{sessionId\}`/);
     assert.match(raceSrc, /famo_room_race_muted/);
 
-    assert.match(liveSrc, /spinStageExpanded = Boolean\(\s*\(spinStageOpen && !spinMinimized\)\s*\|\|\s*\(raceStageOpen && !raceMinimized\)(?:\s*\|\|\s*\(ludoStageOpen && !ludoMinimized\))?(?:\s*\|\|\s*\(showSlotGame && !slotMinimized\))?\s*\)/);
+    assert.match(liveSrc, /spinStageExpanded = Boolean\(\s*\(spinStageOpen && !spinMinimized\)\s*\|\|\s*\(raceStageOpen && !raceMinimized\)(?:\s*\|\|\s*\(ludoStageOpen && !ludoMinimized\))?(?:\s*\|\|\s*\(showSlotGame && !slotMinimized\))?(?:\s*\|\|\s*\(showCrackGame && !crackMinimized\))?\s*\)/);
     assert.match(liveSrc, /resign_race_game/);
     assert.match(liveSrc, /<RaceGame[\s\S]*?staffPractice=\{false\}[\s\S]*?roomJoined=\{isJoinedToRoom\}/);
 

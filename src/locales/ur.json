@@ -4533,7 +4533,9 @@
       "moreTools": "مزید ٹولز",
       "wonSlotGame": "لکی سلاٹس میں جیت گئے",
       "wonSlotJackpot": "نے لکی سلاٹس JACKPOT جیت لیا",
-      "wonSlotGift": "نے لکی سلاٹس میں تحفہ جیتا"
+      "wonSlotGift": "نے لکی سلاٹس میں تحفہ جیتا",
+      "wonCrackEgg": "نے کریک! میں انڈا #{{order}} توڑ دیا!",
+      "wonCrackRoyal": "نے کریک! میں شاہی سنہرا انڈا #12 چکناچور کر دیا!"
     },
     "roomCore": {
       "accept": "قبول کریں",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "{{count}} کوششیں باقی",
       "noLuckThisTime": "اس بار قسمت نے ساتھ نہیں دیا",
       "errorStartFailed": "کریک سیشن شروع کرنے میں ناکامی",
-      "errorCrackFailed": "انڈا توڑنے میں ناکامی"
+      "errorCrackFailed": "انڈا توڑنے میں ناکامی",
+      "soloBadge": "سولو 12",
+      "tabPlay": "کھیلیں",
+      "tabPaytable": "انعامات کا جدول",
+      "tabBag": "تحفہ بیگ",
+      "checkpointBadge": "محفوظ #{{order}}",
+      "checkpointLabel": "حفاظتی چیک پوائنٹ",
+      "checkpointSaved": "حفاظتی ڈھال! انڈا #{{order}} پر برقرار رہے",
+      "checkpointShieldHint": "انڈے #6 اور #9 حفاظتی چیک پوائنٹس ہیں",
+      "checkpointRuleTitle": "چیک پوائنٹس اور کوششیں",
+      "checkpointRuleDesc": "مواد کے ساتھ کوششیں بڑھتی ہیں (1→5)۔ انڈا #6 یا #9 تک پہنچنے پر حفاظتی چیک پوائنٹ لاک ہو جاتا ہے تاکہ آپ اس سے نیچے نہ گریں، اور آپ کسی بھی وقت درجہ بدل سکتے ہیں۔",
+      "switchTier": "درجہ بدلیں",
+      "switchTierConfirm": "تبدیلی کی تصدیق",
+      "switchTierDesc": "دوسرے درجے میں نیا سفر شروع کریں؟",
+      "fastStrike": "تیز ضرب",
+      "muteSound": "آواز بند کریں",
+      "unmuteSound": "آواز آن کریں",
+      "minimize": "چھوٹا کریں",
+      "restore": "کریک! بحال کریں",
+      "prizeTarget": "ہدف: 🪙{{amount}}",
+      "royalGiftChance": "35% بیگ تحفہ کا موقع",
+      "royalGiftBannerHint": "{{gift}} جیتنے کے 35% موقع کے لیے انڈا #12 توڑیں!",
+      "royalVictoryTitle": "شاہی سنہرا انڈا چکناچور!",
+      "royalVictoryDesc": "آپ نے 12 انڈوں کا سفر مکمل کر لیا!",
+      "playAgainSameTier": "دوبارہ کھیلیں ({{tier}})",
+      "bagShowcaseTitle": "انڈا #12 کے خصوصی بیگ تحائف",
+      "bagShowcaseDesc": "جب بھی آپ انڈا #12 توڑیں تو 35% ملنے کا امکان",
+      "myBagTitle": "آپ کا تحائف کا بیگ",
+      "myBagEmpty": "خصوصی بیگ تحائف جیتنے کے لیے انڈا #12 توڑیں یا سلاٹس گھمائیں!",
+      "paytableTitle": "12 انڈوں کے انعامات کا جدول",
+      "paytableColEgg": "انڈا",
+      "paytableColCost": "ضرب",
+      "paytableColWin": "انعام",
+      "paytableColAttempts": "کوششیں",
+      "paytableColBonus": "خصوصیت",
+      "tierGiftBadge": "تحفہ: {{name}}",
+      "strikeAction": "انڈا #{{order}} توڑیں",
+      "profitNet": "خالص",
+      "totalSpentStat": "خرچ",
+      "royalEggBadge": "شاہی فائنل",
+      "tierGiftWin": "بونس بیگ تحفہ: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "سنہری انڈے کی یادگار",
+        "crack_royal_hammer": "شاہی ہتھوڑا",
+        "crack_imperial_phoenix": "شاہی عنقا انڈا"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "وقت ختم! خودکار کھیل...",
       "triviaGameTitle": "ڈیش کوئز",
       "slotsGameTitle": "لکی سلاٹس 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "کریک!",
+      "crackBadge": "12 انڈے"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "2v2 ٹیموں کے ساتھ کلاسک اور فلیش لوڈو",
       "triviaCardDesc": "وائس رومز اور لائیو ویڈیو میں براہِ راست کوئز مقابلے",
       "slotsCardDesc": "4×4 لگژری ریلز گھمائیں اور سکے یا بیگ تحائف جیتیں",
-      "crackCardDesc": "کوائن انعامات کے لیے سنہرے انڈے توڑیں"
+      "crackCardDesc": "12 شاہی انڈے توڑیں، چیک پوائنٹس کھولیں اور بیگ تحائف جیتیں"
     },
     "spin": {
       "minimize": "Minimize",

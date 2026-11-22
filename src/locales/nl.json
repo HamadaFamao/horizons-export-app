@@ -4533,7 +4533,9 @@
       "moreTools": "Meer tools",
       "wonSlotGame": "won bij Geluksslots",
       "wonSlotJackpot": "won de JACKPOT bij Geluksslots",
-      "wonSlotGift": "won een cadeau bij Geluksslots"
+      "wonSlotGift": "won een cadeau bij Geluksslots",
+      "wonCrackEgg": "heeft Ei #{{order}} gekraakt in Krak!",
+      "wonCrackRoyal": "heeft het Koninklijke Gouden Ei #12 verbrijzeld in Krak!"
     },
     "roomCore": {
       "accept": "Accepteren",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "Nog {{count}} pogingen over",
       "noLuckThisTime": "Deze keer geen geluk",
       "errorStartFailed": "Kan Krak-sessie niet starten",
-      "errorCrackFailed": "Ei kraken mislukt"
+      "errorCrackFailed": "Ei kraken mislukt",
+      "soloBadge": "Solo 12",
+      "tabPlay": "Spelen",
+      "tabPaytable": "Prijzentabel",
+      "tabBag": "Cadeautas",
+      "checkpointBadge": "Veilig #{{order}}",
+      "checkpointLabel": "Veiligheidspunt",
+      "checkpointSaved": "Veiligheidsschild! Gebleven op Ei #{{order}}",
+      "checkpointShieldHint": "Eieren #6 & #9 zijn veiligheidspunten",
+      "checkpointRuleTitle": "Checkpoints & pogingen",
+      "checkpointRuleDesc": "Pogingen schalen mee met het materiaal (1→5). Ei #6 of #9 bereiken vergrendelt een veiligheidspunt zodat je nooit daaronder daalt, en je kunt altijd van niveau wisselen.",
+      "switchTier": "Niveau wisselen",
+      "switchTierConfirm": "Wissel bevestigen",
+      "switchTierDesc": "Een nieuwe reis starten in een ander niveau?",
+      "fastStrike": "Snelle slag",
+      "muteSound": "Geluid dempen",
+      "unmuteSound": "Geluid aanzetten",
+      "minimize": "Minimaliseren",
+      "restore": "Krak! herstellen",
+      "prizeTarget": "Doel: 🪙{{amount}}",
+      "royalGiftChance": "35% kans op tascadeau",
+      "royalGiftBannerHint": "Breek Ei #12 voor 35% kans om {{gift}} te winnen!",
+      "royalVictoryTitle": "Koninklijk Gouden Ei verbrijzeld!",
+      "royalVictoryDesc": "Je hebt de reis van 12 eieren voltooid!",
+      "playAgainSameTier": "Opnieuw spelen ({{tier}})",
+      "bagShowcaseTitle": "Exclusieve tascadeaus voor Ei #12",
+      "bagShowcaseDesc": "35% kans telkens wanneer je Ei #12 verbrijzelt",
+      "myBagTitle": "Jouw cadeautas",
+      "myBagEmpty": "Breek Ei #12 of draai aan Slots om exclusieve tascadeaus te winnen!",
+      "paytableTitle": "12-Eieren Prijzentabel",
+      "paytableColEgg": "Ei",
+      "paytableColCost": "Slag",
+      "paytableColWin": "Beloning",
+      "paytableColAttempts": "Pogingen",
+      "paytableColBonus": "Extra",
+      "tierGiftBadge": "Cadeau: {{name}}",
+      "strikeAction": "Sla op Ei #{{order}}",
+      "profitNet": "Netto",
+      "totalSpentStat": "Besteed",
+      "royalEggBadge": "Koninklijke Finale",
+      "tierGiftWin": "Bonus tascadeau: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "Gouden Ei-relikwie",
+        "crack_royal_hammer": "Koninklijke Hamer",
+        "crack_imperial_phoenix": "Keizerlijk Feniks-ei"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Time's up! Auto-playing...",
       "triviaGameTitle": "Flitsquiz",
       "slotsGameTitle": "Lucky Slots 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "Krak!",
+      "crackBadge": "12 Eieren"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "Klassieke race met 4 pionnen in rooms",
       "triviaCardDesc": "Live quizduels in Spraakkamers & Live Video",
       "slotsCardDesc": "Draai de 4×4-rollen en win munten of Tascades",
-      "crackCardDesc": "Breek gouden eieren voor muntprijzen"
+      "crackCardDesc": "Kraak 12 koninklijke eieren, ontgrendel checkpoints en win tascadeaus"
     },
     "spin": {
       "minimize": "Minimize",

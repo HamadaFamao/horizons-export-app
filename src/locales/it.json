@@ -4533,7 +4533,9 @@
       "moreTools": "Altri strumenti",
       "wonSlotGame": "ha vinto a Lucky Slots",
       "wonSlotJackpot": "ha centrato il JACKPOT a Lucky Slots",
-      "wonSlotGift": "ha vinto un regalo a Lucky Slots"
+      "wonSlotGift": "ha vinto un regalo a Lucky Slots",
+      "wonCrackEgg": "ha rotto l’Uovo #{{order}} a Crack!",
+      "wonCrackRoyal": "ha frantumato l’Uovo d’Oro Reale #12 a Crack!"
     },
     "roomCore": {
       "accept": "Accetta",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "{{count}} tentativi rimasti",
       "noLuckThisTime": "Niente fortuna stavolta",
       "errorStartFailed": "Impossibile avviare la sessione di Crack",
-      "errorCrackFailed": "Impossibile rompere l'uovo"
+      "errorCrackFailed": "Impossibile rompere l'uovo",
+      "soloBadge": "Solo 12",
+      "tabPlay": "Gioca",
+      "tabPaytable": "Tabella Premi",
+      "tabBag": "Borsa Regali",
+      "checkpointBadge": "Sicuro #{{order}}",
+      "checkpointLabel": "Checkpoint Sicuro",
+      "checkpointSaved": "Scudo Attivo! Rimasto sull’Uovo #{{order}}",
+      "checkpointShieldHint": "Le Uova #6 e #9 sono Checkpoint Sicuri",
+      "checkpointRuleTitle": "Checkpoint e Tentativi",
+      "checkpointRuleDesc": "I tentativi crescono col materiale (1→5). Raggiungere l’Uovo #6 o #9 blocca un Checkpoint Sicuro per non scendere mai sotto, e puoi cambiare livello in qualsiasi momento.",
+      "switchTier": "Cambia Livello",
+      "switchTierConfirm": "Conferma Cambio",
+      "switchTierDesc": "Iniziare un nuovo percorso in un altro livello?",
+      "fastStrike": "Colpo Rapido",
+      "muteSound": "Disattiva audio",
+      "unmuteSound": "Attiva audio",
+      "minimize": "Riduci",
+      "restore": "Ripristina Crack!",
+      "prizeTarget": "Obiettivo: 🪙{{amount}}",
+      "royalGiftChance": "35% Prob. Regalo Borsa",
+      "royalGiftBannerHint": "Rompi l’Uovo #12 per avere il 35% di probabilità di vincere {{gift}}!",
+      "royalVictoryTitle": "Uovo d’Oro Reale Distrutto!",
+      "royalVictoryDesc": "Hai completato il percorso delle 12 uova!",
+      "playAgainSameTier": "Gioca ancora ({{tier}})",
+      "bagShowcaseTitle": "Regali Esclusivi della Borsa — Uovo #12",
+      "bagShowcaseDesc": "35% di probabilità ogni volta che distruggi l’Uovo #12",
+      "myBagTitle": "La Tua Borsa Regali",
+      "myBagEmpty": "Rompi l’Uovo #12 o gira le Slot per vincere regali esclusivi della Borsa!",
+      "paytableTitle": "Tabella Premi 12 Uova",
+      "paytableColEgg": "Uovo",
+      "paytableColCost": "Colpo",
+      "paytableColWin": "Premio",
+      "paytableColAttempts": "Tentativi",
+      "paytableColBonus": "Extra",
+      "tierGiftBadge": "Regalo: {{name}}",
+      "strikeAction": "Colpisci Uovo #{{order}}",
+      "profitNet": "Netto",
+      "totalSpentStat": "Speso",
+      "royalEggBadge": "Finale Reale",
+      "tierGiftWin": "Regalo Bonus Borsa: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "Reliquia Uovo d’Oro",
+        "crack_royal_hammer": "Martello Reale",
+        "crack_imperial_phoenix": "Uovo della Fenice Imperiale"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Tempo scaduto! Mossa automatica...",
       "triviaGameTitle": "Quiz Lampo",
       "slotsGameTitle": "Lucky Slots 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "Spacca!",
+      "crackBadge": "12 Uova"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "Ludo Classico e Flash con squadre 2v2",
       "triviaCardDesc": "Sfide a quiz dal vivo in Stanze Vocali e Video in Diretta",
       "slotsCardDesc": "Fai girare i rulli 4×4 e vinci monete o regali Borsa",
-      "crackCardDesc": "Rompi le uova d’oro per vincere monete"
+      "crackCardDesc": "Rompi 12 uova reali, sblocca i checkpoint e vinci regali della Borsa"
     },
     "spin": {
       "minimize": "Minimize",

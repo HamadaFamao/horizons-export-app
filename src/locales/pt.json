@@ -4533,7 +4533,9 @@
       "moreTools": "Mais ferramentas",
       "wonSlotGame": "ganhou no Caça-níqueis da Sorte",
       "wonSlotJackpot": "acertou o JACKPOT no Caça-níqueis da Sorte",
-      "wonSlotGift": "ganhou um presente no Caça-níqueis da Sorte"
+      "wonSlotGift": "ganhou um presente no Caça-níqueis da Sorte",
+      "wonCrackEgg": "quebrou o Ovo #{{order}} no Crack!",
+      "wonCrackRoyal": "estilhaçou o Ovo Dourado Real #12 no Crack!"
     },
     "roomCore": {
       "accept": "Aceitar",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "Restam {{count}} tentativas",
       "noLuckThisTime": "Sem sorte desta vez",
       "errorStartFailed": "Falha ao iniciar sessão do Crack",
-      "errorCrackFailed": "Falha ao quebrar o ovo"
+      "errorCrackFailed": "Falha ao quebrar o ovo",
+      "soloBadge": "Solo 12",
+      "tabPlay": "Jogar",
+      "tabPaytable": "Tabela de Prêmios",
+      "tabBag": "Mochila de Presentes",
+      "checkpointBadge": "Seguro #{{order}}",
+      "checkpointLabel": "Ponto de Segurança",
+      "checkpointSaved": "Escudo de Segurança! Permaneceu no Ovo #{{order}}",
+      "checkpointShieldHint": "Os Ovos #6 e #9 são Pontos de Segurança",
+      "checkpointRuleTitle": "Pontos de segurança e tentativas",
+      "checkpointRuleDesc": "As tentativas aumentam com o material (1→5). Alcançar o Ovo #6 ou #9 trava um Ponto de Segurança para você nunca cair abaixo dele, e você pode trocar de nível a qualquer momento.",
+      "switchTier": "Trocar Nível",
+      "switchTierConfirm": "Confirmar Troca",
+      "switchTierDesc": "Iniciar uma nova jornada em outro nível?",
+      "fastStrike": "Golpe Rápido",
+      "muteSound": "Silenciar som",
+      "unmuteSound": "Ativar som",
+      "minimize": "Minimizar",
+      "restore": "Restaurar Crack!",
+      "prizeTarget": "Meta: 🪙{{amount}}",
+      "royalGiftChance": "35% de chance de presente",
+      "royalGiftBannerHint": "Quebre o Ovo #12 para 35% de chance de ganhar {{gift}}!",
+      "royalVictoryTitle": "Ovo Dourado Real estilhaçado!",
+      "royalVictoryDesc": "Você completou a jornada dos 12 ovos!",
+      "playAgainSameTier": "Jogar novamente ({{tier}})",
+      "bagShowcaseTitle": "Presentes exclusivos da Mochila — Ovo #12",
+      "bagShowcaseDesc": "35% de chance sempre que estilhaçar o Ovo #12",
+      "myBagTitle": "Sua Mochila de Presentes",
+      "myBagEmpty": "Quebre o Ovo #12 ou gire os Caça-níqueis para ganhar presentes exclusivos da Mochila!",
+      "paytableTitle": "Tabela de Prêmios — 12 Ovos",
+      "paytableColEgg": "Ovo",
+      "paytableColCost": "Golpe",
+      "paytableColWin": "Prêmio",
+      "paytableColAttempts": "Tentativas",
+      "paytableColBonus": "Recurso",
+      "tierGiftBadge": "Presente: {{name}}",
+      "strikeAction": "Golpear Ovo #{{order}}",
+      "profitNet": "Líquido",
+      "totalSpentStat": "Gasto",
+      "royalEggBadge": "Final Real",
+      "tierGiftWin": "Presente Bônus da Mochila: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "Relíquia Ovo Dourado",
+        "crack_royal_hammer": "Martelo Real",
+        "crack_imperial_phoenix": "Ovo da Fênix Imperial"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Tempo esgotado! Jogada automática...",
       "triviaGameTitle": "Quiz Rápido",
       "slotsGameTitle": "Lucky Slots 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "Quebra!",
+      "crackBadge": "12 Ovos"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "Ludo Clássico e Flash com equipes 2v2",
       "triviaCardDesc": "Batalhas de quiz ao vivo em Salas de Voz e Vídeo ao Vivo",
       "slotsCardDesc": "Gire os rolos 4×4 e ganhe moedas ou presentes da Mochila",
-      "crackCardDesc": "Quebre ovos dourados para ganhar moedas"
+      "crackCardDesc": "Quebre 12 ovos reais, desbloqueie pontos seguros e ganhe presentes da Mochila"
     },
     "spin": {
       "minimize": "Minimize",

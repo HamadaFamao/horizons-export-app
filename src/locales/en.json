@@ -4533,7 +4533,9 @@
       "moreTools": "More Tools",
       "wonSlotGame": "won in Lucky Slots",
       "wonSlotJackpot": "hit the Lucky Slots JACKPOT",
-      "wonSlotGift": "won a gift in Lucky Slots"
+      "wonSlotGift": "won a gift in Lucky Slots",
+      "wonCrackEgg": "cracked Egg #{{order}} in Crack!",
+      "wonCrackRoyal": "shattered the Royal Golden Egg #12 in Crack!"
     },
     "roomCore": {
       "accept": "Accept",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "{{count}} attempts left",
       "noLuckThisTime": "No luck this time",
       "errorStartFailed": "Failed to start Crack session",
-      "errorCrackFailed": "Failed to crack egg"
+      "errorCrackFailed": "Failed to crack egg",
+      "soloBadge": "Solo 12",
+      "tabPlay": "Play",
+      "tabPaytable": "Prize Table",
+      "tabBag": "Gift Bag",
+      "checkpointBadge": "Safe #{{order}}",
+      "checkpointLabel": "Safety Checkpoint",
+      "checkpointSaved": "Safety Shield! Stayed on Egg #{{order}}",
+      "checkpointShieldHint": "Eggs #6 & #9 are Safety Checkpoints",
+      "checkpointRuleTitle": "Checkpoints & Attempts",
+      "checkpointRuleDesc": "Attempts scale with material (1→5). Reaching Egg #6 or #9 locks a Safety Checkpoint so you never drop below it, and you can switch tiers anytime.",
+      "switchTier": "Switch Tier",
+      "switchTierConfirm": "Confirm Switch",
+      "switchTierDesc": "Start a fresh journey in another tier?",
+      "fastStrike": "Fast Strike",
+      "muteSound": "Mute sound",
+      "unmuteSound": "Unmute sound",
+      "minimize": "Minimize",
+      "restore": "Restore Crack!",
+      "prizeTarget": "Target: 🪙{{amount}}",
+      "royalGiftChance": "35% Bag Gift Chance",
+      "royalGiftBannerHint": "Crack Egg #12 for 35% chance to win {{gift}}!",
+      "royalVictoryTitle": "Royal Golden Egg Shattered!",
+      "royalVictoryDesc": "You completed the 12-egg journey!",
+      "playAgainSameTier": "Play Again ({{tier}})",
+      "bagShowcaseTitle": "Exclusive Egg #12 Bag Gifts",
+      "bagShowcaseDesc": "35% drop chance whenever you shatter Egg #12",
+      "myBagTitle": "Your Gift Bag",
+      "myBagEmpty": "Crack Egg #12 or spin Slots to earn exclusive Bag gifts!",
+      "paytableTitle": "12-Egg Prize Table",
+      "paytableColEgg": "Egg",
+      "paytableColCost": "Strike",
+      "paytableColWin": "Reward",
+      "paytableColAttempts": "Tries",
+      "paytableColBonus": "Feature",
+      "tierGiftBadge": "Gift: {{name}}",
+      "strikeAction": "Strike Egg #{{order}}",
+      "profitNet": "Net",
+      "totalSpentStat": "Spent",
+      "royalEggBadge": "Royal Finale",
+      "tierGiftWin": "Bonus Bag Gift: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "Golden Egg Relic",
+        "crack_royal_hammer": "Royal Hammer",
+        "crack_imperial_phoenix": "Imperial Phoenix Egg"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Time's up! Auto-playing...",
       "triviaGameTitle": "Dash Quiz",
       "slotsGameTitle": "Lucky Slots 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "Crack!",
+      "crackBadge": "12 Eggs"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "Classic & Flash Ludo with 2v2 teams",
       "triviaCardDesc": "Live quiz battles in Voice Rooms & Live Video",
       "slotsCardDesc": "Spin the 4×4 luxury reels & win coins or Bag gifts",
-      "crackCardDesc": "Crack golden eggs for coin prizes"
+      "crackCardDesc": "Crack 12 royal eggs, unlock checkpoints & win Bag gifts"
     },
     "spin": {
       "minimize": "Minimize",

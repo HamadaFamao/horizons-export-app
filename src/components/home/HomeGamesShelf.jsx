@@ -17,6 +17,7 @@ import RaceGameIcon from '@/components/games/RaceGameIcon';
 import LudoGameIcon from '@/components/games/LudoGameIcon';
 import TriviaGameIcon from '@/components/games/TriviaGameIcon';
 import SlotGameIcon from '@/components/games/SlotGameIcon';
+import CrackGameIcon from '@/components/games/CrackGameIcon';
 import './home-games-shelf.css';
 
 const GAME_ENTRY_META = {
@@ -72,15 +73,14 @@ const GAME_ENTRY_META = {
     isArcade: true,
   },
   crack: {
-    to: '/rooms',
+    to: '/games?game=crack',
     themeClass: 'home-games-card--crack',
     orbClass: 'home-games-icon-orb--crack',
-    emoji: '🥚',
     titleKey: 's2.gamesLobby.crackName',
     defaultTitle: 'Crack!',
     descKey: 'phase10.homeShelf.crackCardDesc',
-    defaultDesc: 'Crack golden eggs for coin prizes',
-    isArcade: false,
+    defaultDesc: 'Crack 12 royal eggs, unlock checkpoints & win Bag gifts',
+    isArcade: true,
   },
 };
 
@@ -506,6 +506,8 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
                       <TriviaGameIcon className="w-10 h-10" live={Boolean(item?.open_count)} />
                     ) : item.game === 'slots' ? (
                       <SlotGameIcon size={64} />
+                    ) : item.game === 'crack' ? (
+                      <CrackGameIcon size={64} />
                     ) : (
                       renderRoomGameHeroIcon(item.game)
                     )}

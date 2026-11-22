@@ -4533,7 +4533,9 @@
       "moreTools": "Alat Lain",
       "wonSlotGame": "menang dalam Slot Bertuah",
       "wonSlotJackpot": "memenangi JACKPOT Slot Bertuah",
-      "wonSlotGift": "memenangi hadiah dalam Slot Bertuah"
+      "wonSlotGift": "memenangi hadiah dalam Slot Bertuah",
+      "wonCrackEgg": "memecahkan Telur #{{order}} dalam Crack!",
+      "wonCrackRoyal": "menghancurkan Telur Emas Diraja #12 dalam Crack!"
     },
     "roomCore": {
       "accept": "Terima",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "{{count}} percubaan lagi",
       "noLuckThisTime": "Tiada tuah kali ini",
       "errorStartFailed": "Gagal memulakan sesi Crack",
-      "errorCrackFailed": "Gagal memecahkan telur"
+      "errorCrackFailed": "Gagal memecahkan telur",
+      "soloBadge": "Solo 12",
+      "tabPlay": "Main",
+      "tabPaytable": "Jadual Hadiah",
+      "tabBag": "Beg Hadiah",
+      "checkpointBadge": "Selamat #{{order}}",
+      "checkpointLabel": "Titik Selamat",
+      "checkpointSaved": "Perisai Selamat! Kekal di Telur #{{order}}",
+      "checkpointShieldHint": "Telur #6 & #9 ialah Titik Selamat",
+      "checkpointRuleTitle": "Titik Selamat & Percubaan",
+      "checkpointRuleDesc": "Percubaan meningkat mengikut bahan (1→5). Mencapai Telur #6 atau #9 mengunci Titik Selamat supaya anda tidak jatuh di bawahnya, dan anda boleh menukar peringkat bila-bila masa.",
+      "switchTier": "Tukar Peringkat",
+      "switchTierConfirm": "Sahkan Pertukaran",
+      "switchTierDesc": "Mulakan perjalanan baharu di peringkat lain?",
+      "fastStrike": "Pukulan Pantas",
+      "muteSound": "Bisukan bunyi",
+      "unmuteSound": "Nyahbisukan bunyi",
+      "minimize": "Minimumkan",
+      "restore": "Pulihkan Crack!",
+      "prizeTarget": "Sasaran: 🪙{{amount}}",
+      "royalGiftChance": "Peluang 35% Hadiah Beg",
+      "royalGiftBannerHint": "Pecahkan Telur #12 untuk peluang 35% memenangi {{gift}}!",
+      "royalVictoryTitle": "Telur Emas Diraja Berkecai!",
+      "royalVictoryDesc": "Anda telah menamatkan perjalanan 12 telur!",
+      "playAgainSameTier": "Main Semula ({{tier}})",
+      "bagShowcaseTitle": "Hadiah Beg Eksklusif Telur #12",
+      "bagShowcaseDesc": "Peluang 35% setiap kali anda memecahkan Telur #12",
+      "myBagTitle": "Beg Hadiah Anda",
+      "myBagEmpty": "Pecahkan Telur #12 atau putar Slot untuk meraih hadiah Beg eksklusif!",
+      "paytableTitle": "Jadual Hadiah 12 Telur",
+      "paytableColEgg": "Telur",
+      "paytableColCost": "Pukulan",
+      "paytableColWin": "Ganjaran",
+      "paytableColAttempts": "Cuba",
+      "paytableColBonus": "Ciri",
+      "tierGiftBadge": "Hadiah: {{name}}",
+      "strikeAction": "Ketuk Telur #{{order}}",
+      "profitNet": "Bersih",
+      "totalSpentStat": "Dibelanjakan",
+      "royalEggBadge": "Kemuncak Diraja",
+      "tierGiftWin": "Hadiah Beg Bonus: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "Relik Telur Emas",
+        "crack_royal_hammer": "Tukul Diraja",
+        "crack_imperial_phoenix": "Telur Phoenix Empayar"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Time's up! Auto-playing...",
       "triviaGameTitle": "Kuiz Pantas",
       "slotsGameTitle": "Lucky Slots 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "Pecahkan!",
+      "crackBadge": "12 Telur"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "Perlumbaan papan 4 bidak klasik di bilik",
       "triviaCardDesc": "Pertarungan kuiz langsung di Bilik Suara & Video Langsung",
       "slotsCardDesc": "Putar gelendong 4×4 & menangi syiling atau hadiah Beg",
-      "crackCardDesc": "Pecahkan telur emas untuk hadiah syiling"
+      "crackCardDesc": "Pecahkan 12 telur diraja, buka titik selamat & menangi hadiah Beg"
     },
     "spin": {
       "minimize": "Minimize",

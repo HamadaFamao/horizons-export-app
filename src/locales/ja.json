@@ -4533,7 +4533,9 @@
       "moreTools": "その他のツール",
       "wonSlotGame": "がラッキースロットで勝利しました",
       "wonSlotJackpot": "がラッキースロットでジャックポットを獲得しました",
-      "wonSlotGift": "がラッキースロットでギフトを獲得しました"
+      "wonSlotGift": "がラッキースロットでギフトを獲得しました",
+      "wonCrackEgg": "がクラック！でたまご #{{order}} を割りました！",
+      "wonCrackRoyal": "がクラック！でロイヤルゴールデンエッグ #12 を砕きました！"
     },
     "roomCore": {
       "accept": "承認",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "残り {{count}} 回",
       "noLuckThisTime": "今回はハズレ",
       "errorStartFailed": "クラックセッションの開始に失敗しました",
-      "errorCrackFailed": "たまごを割れませんでした"
+      "errorCrackFailed": "たまごを割れませんでした",
+      "soloBadge": "ソロ 12",
+      "tabPlay": "プレイ",
+      "tabPaytable": "賞金表",
+      "tabBag": "ギフトバッグ",
+      "checkpointBadge": "安全 #{{order}}",
+      "checkpointLabel": "安全チェックポイント",
+      "checkpointSaved": "セーフティシールド！たまご #{{order}} に留まりました",
+      "checkpointShieldHint": "たまご #6 と #9 は安全チェックポイントです",
+      "checkpointRuleTitle": "チェックポイントと試行回数",
+      "checkpointRuleDesc": "素材に応じて試行回数が増えます (1→5)。たまご #6 または #9 に到達すると安全チェックポイントが固定され、それより下に落ちません。ティアはいつでも切り替え可能です。",
+      "switchTier": "ティア変更",
+      "switchTierConfirm": "変更を確定",
+      "switchTierDesc": "別のティアで新しい旅を始めますか？",
+      "fastStrike": "高速ストライク",
+      "muteSound": "消音",
+      "unmuteSound": "音声オン",
+      "minimize": "最小化",
+      "restore": "クラック！を復元",
+      "prizeTarget": "目標：🪙{{amount}}",
+      "royalGiftChance": "35% バッグギフト確率",
+      "royalGiftBannerHint": "たまご #12 を割ると 35% の確率で {{gift}} を獲得！",
+      "royalVictoryTitle": "ロイヤルゴールデンエッグ撃破！",
+      "royalVictoryDesc": "12たまごの旅を達成しました！",
+      "playAgainSameTier": "もう一度プレイ ({{tier}})",
+      "bagShowcaseTitle": "たまご #12 限定バッグギフト",
+      "bagShowcaseDesc": "たまご #12 を砕くたびに 35% の確率でドロップ",
+      "myBagTitle": "あなたのギフトバッグ",
+      "myBagEmpty": "たまご #12 を割るかスロットを回して限定バッグギフトを獲得しよう！",
+      "paytableTitle": "12たまご賞金表",
+      "paytableColEgg": "たまご",
+      "paytableColCost": "ストライク",
+      "paytableColWin": "報酬",
+      "paytableColAttempts": "回数",
+      "paytableColBonus": "特徴",
+      "tierGiftBadge": "ギフト：{{name}}",
+      "strikeAction": "たまご #{{order}} を叩く",
+      "profitNet": "収支",
+      "totalSpentStat": "消費",
+      "royalEggBadge": "ロイヤルフィナーレ",
+      "tierGiftWin": "ボーナスバッグギフト：{{name}}！",
+      "gifts": {
+        "crack_golden_egg": "黄金たまごの遺宝",
+        "crack_royal_hammer": "ロイヤルハンマー",
+        "crack_imperial_phoenix": "皇帝フェニックスの卵"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Time's up! Auto-playing...",
       "triviaGameTitle": "ダッシュクイズ",
       "slotsGameTitle": "ラッキースロット 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "クラック！",
+      "crackBadge": "12個"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "ルームで楽しむ定番4コマボードレース",
       "triviaCardDesc": "ボイスルーム＆ライブ配信でのリアルタイムクイズ対戦",
       "slotsCardDesc": "4×4リールを回してコインやバッグギフトを当てよう",
-      "crackCardDesc": "金の卵を割ってコイン賞品をゲット"
+      "crackCardDesc": "12個のロイヤルエッグを割り、チェックポイントを解放してバッグギフトを獲得"
     },
     "spin": {
       "minimize": "Minimize",

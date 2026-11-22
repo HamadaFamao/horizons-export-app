@@ -4533,7 +4533,9 @@
       "moreTools": "Diğer Araçlar",
       "wonSlotGame": "Şanslı Slotlarda kazandı",
       "wonSlotJackpot": "Şanslı Slotlarda JACKPOT vurdu",
-      "wonSlotGift": "Şanslı Slotlarda hediye kazandı"
+      "wonSlotGift": "Şanslı Slotlarda hediye kazandı",
+      "wonCrackEgg": "Kır! oyununda Yumurta #{{order}} kırdı!",
+      "wonCrackRoyal": "Kır! oyununda Kraliyet Altın Yumurtası #12’yi parçaladı!"
     },
     "roomCore": {
       "accept": "Kabul Et",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "{{count}} deneme hakkı kaldı",
       "noLuckThisTime": "Bu sefer şans yaver gitmedi",
       "errorStartFailed": "Kır! oturumu başlatılamadı",
-      "errorCrackFailed": "Yumurta kırılamadı"
+      "errorCrackFailed": "Yumurta kırılamadı",
+      "soloBadge": "Solo 12",
+      "tabPlay": "Oyna",
+      "tabPaytable": "Ödül Tablosu",
+      "tabBag": "Hediye Çantası",
+      "checkpointBadge": "Güvenli #{{order}}",
+      "checkpointLabel": "Güvenlik Noktası",
+      "checkpointSaved": "Güvenlik Kalkanı! #{{order}} numaralı yumurtada kaldın",
+      "checkpointShieldHint": "#6 ve #9 numaralı yumurtalar Güvenlik Noktasıdır",
+      "checkpointRuleTitle": "Güvenlik Noktaları ve Denemeler",
+      "checkpointRuleDesc": "Deneme sayısı malzemeye göre artar (1→5). #6 veya #9 numaralı yumurtaya ulaşmak altına düşmeyeceğin bir Güvenlik Noktası kilitler; seviyeyi istediğin zaman değiştirebilirsin.",
+      "switchTier": "Seviye Değiştir",
+      "switchTierConfirm": "Değişimi Onayla",
+      "switchTierDesc": "Başka bir seviyede yeni bir yolculuğa başlansın mı?",
+      "fastStrike": "Hızlı Vuruş",
+      "muteSound": "Sesi kapat",
+      "unmuteSound": "Sesi aç",
+      "minimize": "Küçült",
+      "restore": "Kır! Oyununu Geri Yükle",
+      "prizeTarget": "Hedef: 🪙{{amount}}",
+      "royalGiftChance": "%35 Çanta Hediyesi Şansı",
+      "royalGiftBannerHint": "{{gift}} kazanma %35 şansı için #12 Yumurtayı kır!",
+      "royalVictoryTitle": "Kraliyet Altın Yumurtası Parçalandı!",
+      "royalVictoryDesc": "12 yumurtalık yolculuğu tamamladın!",
+      "playAgainSameTier": "Tekrar Oyna ({{tier}})",
+      "bagShowcaseTitle": "#12 Yumurta Özel Çanta Hediyeleri",
+      "bagShowcaseDesc": "#12 Yumurtayı her parçaladığında %35 düşme şansı",
+      "myBagTitle": "Hediye Çantan",
+      "myBagEmpty": "Özel Çanta hediyeleri kazanmak için #12 Yumurtayı kır veya Slot çevir!",
+      "paytableTitle": "12 Yumurtalık Ödül Tablosu",
+      "paytableColEgg": "Yumurta",
+      "paytableColCost": "Vuruş",
+      "paytableColWin": "Ödül",
+      "paytableColAttempts": "Hak",
+      "paytableColBonus": "Özellik",
+      "tierGiftBadge": "Hediye: {{name}}",
+      "strikeAction": "Yumurta #{{order}} Kır",
+      "profitNet": "Net",
+      "totalSpentStat": "Harcanan",
+      "royalEggBadge": "Kraliyet Finali",
+      "tierGiftWin": "Bonus Çanta Hediyesi: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "Altın Yumurta Yadigârı",
+        "crack_royal_hammer": "Kraliyet Çekici",
+        "crack_imperial_phoenix": "İmparatorluk Anka Yumurtası"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Süre doldu! Otomatik oynanıyor...",
       "triviaGameTitle": "Hızlı Bilgi Yarışması",
       "slotsGameTitle": "Şanslı Slotlar 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "Kır!",
+      "crackBadge": "12 Yumurta"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "2v2 takımlı Klasik & Flash Ludo",
       "triviaCardDesc": "Sesli Odalarda ve Canlı Yayında anlık bilgi yarışmaları",
       "slotsCardDesc": "4×4 makaraları çevir, jeton veya Çanta hediyesi kazan",
-      "crackCardDesc": "Altın yumurtaları kır, jeton ödülleri kazan"
+      "crackCardDesc": "12 kraliyet yumurtasını kır, güvenlik noktalarını aç ve Çanta hediyeleri kazan"
     },
     "spin": {
       "minimize": "Minimize",

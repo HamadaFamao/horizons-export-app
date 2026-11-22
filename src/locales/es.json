@@ -4533,7 +4533,9 @@
       "moreTools": "Más herramientas",
       "wonSlotGame": "ganó en Tragamonedas de la Suerte",
       "wonSlotJackpot": "consiguió el JACKPOT en Tragamonedas de la Suerte",
-      "wonSlotGift": "ganó un regalo en Tragamonedas de la Suerte"
+      "wonSlotGift": "ganó un regalo en Tragamonedas de la Suerte",
+      "wonCrackEgg": "rompió el Huevo #{{order}} en ¡Crack!",
+      "wonCrackRoyal": "¡destrozó el Huevo Dorado Real #12 en ¡Crack!"
     },
     "roomCore": {
       "accept": "Aceptar",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "Quedan {{count}} intentos",
       "noLuckThisTime": "Sin suerte esta vez",
       "errorStartFailed": "No se pudo iniciar la sesión de Crack",
-      "errorCrackFailed": "No se pudo romper el huevo"
+      "errorCrackFailed": "No se pudo romper el huevo",
+      "soloBadge": "Solo 12",
+      "tabPlay": "Jugar",
+      "tabPaytable": "Tabla de Premios",
+      "tabBag": "Bolsa de Regalos",
+      "checkpointBadge": "Seguro #{{order}}",
+      "checkpointLabel": "Punto de Control",
+      "checkpointSaved": "¡Escudo seguro! Te mantienes en el Huevo #{{order}}",
+      "checkpointShieldHint": "Los Huevos #6 y #9 son Puntos de Control",
+      "checkpointRuleTitle": "Puntos de control e intentos",
+      "checkpointRuleDesc": "Los intentos suben con el material (1→5). Alcanzar el Huevo #6 o #9 fija un punto de control para no retroceder por debajo, y puedes cambiar de nivel en cualquier momento.",
+      "switchTier": "Cambiar nivel",
+      "switchTierConfirm": "Confirmar cambio",
+      "switchTierDesc": "¿Empezar un nuevo viaje en otro nivel?",
+      "fastStrike": "Golpe rápido",
+      "muteSound": "Silenciar sonido",
+      "unmuteSound": "Activar sonido",
+      "minimize": "Minimizar",
+      "restore": "Restaurar ¡Crack!",
+      "prizeTarget": "Meta: 🪙{{amount}}",
+      "royalGiftChance": "35% prob. de regalo en Bolsa",
+      "royalGiftBannerHint": "¡Rompe el Huevo #12 para un 35% de prob. de ganar {{gift}}!",
+      "royalVictoryTitle": "¡Huevo Dorado Real destrozado!",
+      "royalVictoryDesc": "¡Completaste el viaje de 12 huevos!",
+      "playAgainSameTier": "Jugar de nuevo ({{tier}})",
+      "bagShowcaseTitle": "Regalos exclusivos de Bolsa por el Huevo #12",
+      "bagShowcaseDesc": "35% de probabilidad cada vez que destrozas el Huevo #12",
+      "myBagTitle": "Tu Bolsa de Regalos",
+      "myBagEmpty": "¡Rompe el Huevo #12 o gira las tragamonedas para ganar regalos exclusivos de Bolsa!",
+      "paytableTitle": "Tabla de Premios de 12 Huevos",
+      "paytableColEgg": "Huevo",
+      "paytableColCost": "Golpe",
+      "paytableColWin": "Premio",
+      "paytableColAttempts": "Intentos",
+      "paytableColBonus": "Función",
+      "tierGiftBadge": "Regalo: {{name}}",
+      "strikeAction": "Golpear Huevo #{{order}}",
+      "profitNet": "Neto",
+      "totalSpentStat": "Gastado",
+      "royalEggBadge": "Final Real",
+      "tierGiftWin": "¡Regalo extra de Bolsa: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "Reliquia Huevo Dorado",
+        "crack_royal_hammer": "Martillo Real",
+        "crack_imperial_phoenix": "Huevo Fénix Imperial"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "¡Tiempo agotado! Jugada automática...",
       "triviaGameTitle": "Quiz Rápido",
       "slotsGameTitle": "Lucky Slots 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "¡Crack!",
+      "crackBadge": "12 Huevos"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "Ludo Clásico y Flash con equipos 2v2",
       "triviaCardDesc": "Duelos de preguntas en vivo en Salas de Voz y Video en Vivo",
       "slotsCardDesc": "Gira los rodillos 4×4 y gana monedas o regalos de Bolsa",
-      "crackCardDesc": "Rompe huevos dorados y gana monedas"
+      "crackCardDesc": "Rompe 12 huevos reales, desbloquea puntos de control y gana regalos de Bolsa"
     },
     "spin": {
       "minimize": "Minimize",

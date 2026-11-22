@@ -4533,7 +4533,9 @@
       "moreTools": "ابزارهای بیشتر",
       "wonSlotGame": "در اسلات شانس برنده شد",
       "wonSlotJackpot": "برنده جایزه بزرگ اسلات شانس شد",
-      "wonSlotGift": "در اسلات شانس هدیه برد"
+      "wonSlotGift": "در اسلات شانس هدیه برد",
+      "wonCrackEgg": "تخم‌مرغ #{{order}} را در بازی تق! شکست!",
+      "wonCrackRoyal": "تخم‌مرغ طلایی سلطنتی #12 را در تق! خرد کرد!"
     },
     "roomCore": {
       "accept": "پذیرفتن",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "{{count}} تلاش باقی مانده",
       "noLuckThisTime": "این بار شانس یار نبود",
       "errorStartFailed": "شروع نشست بازی تق! ناموفق بود",
-      "errorCrackFailed": "شکستن تخم‌مرغ ناموفق بود"
+      "errorCrackFailed": "شکستن تخم‌مرغ ناموفق بود",
+      "soloBadge": "تک‌نفره ۱۲",
+      "tabPlay": "بازی",
+      "tabPaytable": "جدول جوایز",
+      "tabBag": "کیف هدایا",
+      "checkpointBadge": "امن #{{order}}",
+      "checkpointLabel": "نقطه امن",
+      "checkpointSaved": "سپر امن! روی تخم‌مرغ #{{order}} ماندید",
+      "checkpointShieldHint": "تخم‌مرغ‌های #6 و #9 نقاط امن هستند",
+      "checkpointRuleTitle": "نقاط امن و تلاش‌ها",
+      "checkpointRuleDesc": "تعداد تلاش‌ها با جنس تخم‌مرغ افزایش می‌یابد (۱→۵). رسیدن به تخم‌مرغ #6 یا #9 یک نقطه امن قفل می‌کند تا پایین‌تر از آن نروید و هر زمان می‌توانید سطح را عوض کنید.",
+      "switchTier": "تغییر سطح",
+      "switchTierConfirm": "تأیید تغییر",
+      "switchTierDesc": "شروع یک مسیر تازه در سطحی دیگر؟",
+      "fastStrike": "ضربه سریع",
+      "muteSound": "بی‌صدا کردن",
+      "unmuteSound": "وصل صدا",
+      "minimize": "کوچک کردن",
+      "restore": "بازگردانی تق!",
+      "prizeTarget": "هدف: 🪙{{amount}}",
+      "royalGiftChance": "۳۵٪ شانس هدیه کیف",
+      "royalGiftBannerHint": "تخم‌مرغ #12 را بشکنید تا ۳۵٪ شانس بردن {{gift}} داشته باشید!",
+      "royalVictoryTitle": "تخم‌مرغ طلایی سلطنتی خرد شد!",
+      "royalVictoryDesc": "مسیر ۱۲ تخم‌مرغ را با موفقیت کامل کردید!",
+      "playAgainSameTier": "بازی دوباره ({{tier}})",
+      "bagShowcaseTitle": "هدایای انحصاری کیف برای تخم‌مرغ #12",
+      "bagShowcaseDesc": "۳۵٪ شانس دریافت در هر بار شکستن تخم‌مرغ #12",
+      "myBagTitle": "کیف هدایای شما",
+      "myBagEmpty": "تخم‌مرغ #12 را بشکنید یا اسلات بچرخانید تا هدایای انحصاری کیف بگیرید!",
+      "paytableTitle": "جدول جوایز ۱۲ تخم‌مرغ",
+      "paytableColEgg": "تخم‌مرغ",
+      "paytableColCost": "ضربه",
+      "paytableColWin": "پاداش",
+      "paytableColAttempts": "تلاش",
+      "paytableColBonus": "ویژگی",
+      "tierGiftBadge": "هدیه: {{name}}",
+      "strikeAction": "ضربه به تخم‌مرغ #{{order}}",
+      "profitNet": "خالص",
+      "totalSpentStat": "خرج‌شده",
+      "royalEggBadge": "فینال سلطنتی",
+      "tierGiftWin": "هدیه اضافی کیف: {{name}}!",
+      "gifts": {
+        "crack_golden_egg": "یادگار تخم‌مرغ طلایی",
+        "crack_royal_hammer": "چکش سلطنتی",
+        "crack_imperial_phoenix": "تخم‌مرغ ققنوس امپراتوری"
+      }
     },
     "slotGame": {
       "bet100": "۱۰۰",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "زمان تمام شد! بازی خودکار...",
       "triviaGameTitle": "مسابقه داش",
       "slotsGameTitle": "اسلات شانس 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "تق!",
+      "crackBadge": "۱۲ تخم‌مرغ"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "لودو کلاسیک و فلاش با تیم‌های ۲ به ۲",
       "triviaCardDesc": "نبردهای زنده پرسش‌وپاسخ در اتاق‌های صوتی و پخش زنده",
       "slotsCardDesc": "چرخونک‌های 4×4 را بچرخانید و سکه یا هدیه کیف ببرید",
-      "crackCardDesc": "تخم‌مرغ‌های طلایی را بشکن و سکه ببر"
+      "crackCardDesc": "۱۲ تخم‌مرغ سلطنتی را بشکنید، نقاط امن را باز کنید و هدایای کیف ببرید"
     },
     "spin": {
       "minimize": "Minimize",

@@ -32,6 +32,8 @@ import LudoGameIcon from '@/components/games/LudoGameIcon';
 import TriviaGameIcon from '@/components/games/TriviaGameIcon';
 import SlotGameIcon from '@/components/games/SlotGameIcon';
 import SlotGame from '@/components/room/SlotGame';
+import CrackGameIcon from '@/components/games/CrackGameIcon';
+import CrackGame from '@/components/room/CrackGame';
 import SpinWheelCanvas, { SEAT_COLORS, useSpinAudio } from '@/components/games/SpinWheelCanvas';
 import ArcadeLeaderboardPanel from '@/components/games/ArcadeLeaderboardPanel';
 import ArcadeRaceView from '@/components/games/ArcadeRaceView';
@@ -86,7 +88,8 @@ function resolveInitialView({
     urlGame === 'ludo' ||
     urlGame === 'trivia' ||
     urlGame === 'slots' ||
-    urlGame === 'slot'
+    urlGame === 'slot' ||
+    urlGame === 'crack'
   ) {
     return 'game-hub';
   }
@@ -119,7 +122,9 @@ export default function GamesArcadePage() {
           ? 'trivia'
           : urlGame === 'slots' || urlGame === 'slot'
             ? 'slots'
-            : 'spin'
+            : urlGame === 'crack'
+              ? 'crack'
+              : 'spin'
   );
   const [activeView, setActiveView] = useState(() =>
     resolveInitialView({
@@ -175,7 +180,8 @@ export default function GamesArcadePage() {
       !urlLudoId &&
       urlGame !== 'trivia' &&
       urlGame !== 'slots' &&
-      urlGame !== 'slot'
+      urlGame !== 'slot' &&
+      urlGame !== 'crack'
   );
   const [focusedSessionId, setFocusedSessionId] = useState(urlSessionId);
 
@@ -386,6 +392,8 @@ export default function GamesArcadePage() {
       setSelectedGame('trivia');
     } else if (urlGame === 'slots' || urlGame === 'slot') {
       setSelectedGame('slots');
+    } else if (urlGame === 'crack') {
+      setSelectedGame('crack');
     } else if (urlGame === 'spin' || Boolean(urlSessionId)) {
       setSelectedGame('spin');
     }
@@ -2087,6 +2095,26 @@ export default function GamesArcadePage() {
             ))}
           </svg>
         </div>
+      ) : activeGameTheme === 'crack' ? (
+        <div
+          data-testid="arcade-theme-bg-crack"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.26),rgba(120,53,15,0.22)_45%,rgba(2,6,23,1)_85%)]"
+        >
+          <svg viewBox="0 0 400 400" className="w-full h-full opacity-[0.12]" preserveAspectRatio="xMidYMid slice">
+            <polygon points="200,24 364,172 200,376 36,172" fill="none" stroke="#facc15" strokeWidth="2.2" />
+            <circle cx="200" cy="172" r="126" fill="none" stroke="#fde047" strokeWidth="1.4" strokeDasharray="8 7" />
+            <circle cx="200" cy="172" r="78" fill="none" stroke="#fbbf24" strokeWidth="1.2" />
+            <polyline
+              points="94,148 156,184 134,234 212,268 258,214 306,162"
+              fill="none"
+              stroke="#fde047"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
       ) : (
         <div
           aria-hidden="true"
@@ -2117,7 +2145,9 @@ export default function GamesArcadePage() {
                   ? 'border-violet-400/30'
                   : selectedGame === 'slots' && activeView !== 'hub' && activeView !== 'leaderboard'
                     ? 'border-orange-400/30'
-                    : 'border-amber-400/25'
+                    : selectedGame === 'crack' && activeView !== 'hub' && activeView !== 'leaderboard'
+                      ? 'border-amber-400/40'
+                      : 'border-amber-400/25'
           } flex items-center justify-between gap-2 shadow-lg`}
         >
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
@@ -2129,6 +2159,8 @@ export default function GamesArcadePage() {
               <TriviaGameIcon size={28} live={triviaLiveCount > 0} />
             ) : activeView !== 'hub' && selectedGame === 'slots' && activeView !== 'leaderboard' ? (
               <SlotGameIcon size={28} />
+            ) : activeView !== 'hub' && selectedGame === 'crack' && activeView !== 'leaderboard' ? (
+              <CrackGameIcon size={28} />
             ) : activeView !== 'hub' && selectedGame === 'spin' && activeView !== 'leaderboard' ? (
               <SpinWheelIcon size={28} live />
             ) : (
@@ -2138,6 +2170,7 @@ export default function GamesArcadePage() {
                 <LudoGameIcon size={19} live />
                 <TriviaGameIcon size={19} live={triviaLiveCount > 0} />
                 <SlotGameIcon size={19} />
+                <CrackGameIcon size={19} />
               </div>
             )}
             <h1 className="text-[13px] sm:text-base font-black tracking-tight text-white truncate">
@@ -2149,9 +2182,11 @@ export default function GamesArcadePage() {
                     ? t('phase10.arcade.triviaGameTitle', { defaultValue: 'مسابقة داش' })
                     : activeView !== 'hub' && selectedGame === 'slots' && activeView !== 'leaderboard'
                       ? t('phase10.arcade.slotsGameTitle', { defaultValue: 'Lucky Slots 4×4' })
-                      : activeView !== 'hub' && selectedGame === 'spin' && activeView !== 'leaderboard'
-                        ? t('phase10.arcade.spinGameTitle', { defaultValue: 'عجلة الحظ' })
-                        : t('phase10.arcade.title', { defaultValue: 'صالة ألعاب فامو' })}
+                      : activeView !== 'hub' && selectedGame === 'crack' && activeView !== 'leaderboard'
+                        ? t('phase10.arcade.crackGameTitle', { defaultValue: 'Crack!' })
+                        : activeView !== 'hub' && selectedGame === 'spin' && activeView !== 'leaderboard'
+                          ? t('phase10.arcade.spinGameTitle', { defaultValue: 'عجلة الحظ' })
+                          : t('phase10.arcade.title', { defaultValue: 'صالة ألعاب فامو' })}
             </h1>
           </div>
 
@@ -2253,7 +2288,7 @@ export default function GamesArcadePage() {
           <div className="space-y-4">
             <section
               data-testid="arcade-games-grid"
-              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"
+              className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4"
             >
               {/* Bespoke Game Cover 1: Spin Wheel */}
               <button
@@ -2523,7 +2558,7 @@ export default function GamesArcadePage() {
                 type="button"
                 data-testid="arcade-game-card-slots"
                 onClick={() => openGameHub('slots')}
-                className="col-span-2 sm:col-span-1 group relative overflow-hidden rounded-3xl border border-orange-400/55 bg-gradient-to-b from-rose-500/25 via-amber-950/80 to-slate-950 p-3.5 sm:p-5 min-h-[168px] sm:min-h-[270px] flex flex-col items-center justify-between text-center shadow-[0_14px_34px_rgba(249,115,22,0.22)] transition active:scale-[0.98] hover:border-amber-300/85"
+                className="col-span-1 group relative overflow-hidden rounded-3xl border border-orange-400/55 bg-gradient-to-b from-rose-500/25 via-amber-950/80 to-slate-950 p-3.5 sm:p-5 min-h-[220px] sm:min-h-[270px] flex flex-col items-center justify-between text-center shadow-[0_14px_34px_rgba(249,115,22,0.22)] transition active:scale-[0.98] hover:border-amber-300/85"
               >
                 <svg
                   aria-hidden="true"
@@ -2565,26 +2600,71 @@ export default function GamesArcadePage() {
                   </span>
                 </div>
 
-                <div className="relative z-10 w-full flex-1 flex flex-row sm:flex-col items-center justify-between gap-3.5 sm:gap-0">
-                  <div className="my-1 sm:my-2 flex items-center justify-center shrink-0">
-                    <div className="rounded-full bg-orange-400/15 border border-amber-300/35 p-2.5 shadow-[0_0_28px_rgba(249,115,22,0.3)] group-hover:scale-105 transition">
-                      <SlotGameIcon size={80} />
-                    </div>
+                <div className="relative z-10 my-2 flex items-center justify-center">
+                  <div className="rounded-full bg-orange-400/15 border border-amber-300/35 p-2.5 shadow-[0_0_28px_rgba(249,115,22,0.3)] group-hover:scale-105 transition">
+                    <SlotGameIcon size={80} />
                   </div>
+                </div>
 
-                  <div className="flex-1 min-w-0 sm:w-full space-y-2 text-start sm:text-center">
-                    <div>
-                      <h2 className="text-base font-black text-white leading-tight">
-                        {t('phase10.arcade.slotsGameTitle', { defaultValue: 'Lucky Slots 4×4' })}
-                      </h2>
-                      <p className="text-[11px] font-semibold text-amber-100/80 leading-snug mt-1">
-                        {t('phase10.homeShelf.slotsCardDesc', { defaultValue: 'Spin the 4×4 luxury reels & win coins or Bag gifts' })}
-                      </p>
-                    </div>
-                    <div className="w-full rounded-2xl bg-orange-500/20 group-hover:bg-orange-500/30 border border-amber-300/45 px-2.5 py-1.5 flex items-center justify-center gap-1.5 text-xs font-black text-amber-100">
-                      <span>{t('phase10.homeShelf.playNow', { defaultValue: 'Play Now' })}</span>
-                      {isRtl ? <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> : <ArrowRight className="w-3.5 h-3.5 shrink-0" />}
-                    </div>
+                <div className="relative z-10 w-full space-y-2">
+                  <div>
+                    <h2 className="text-sm sm:text-base font-black text-white leading-tight">
+                      {t('phase10.arcade.slotsGameTitle', { defaultValue: 'Lucky Slots 4×4' })}
+                    </h2>
+                    <p className="text-[11px] font-semibold text-amber-100/80 leading-snug mt-1">
+                      {t('phase10.homeShelf.slotsCardDesc', { defaultValue: 'Spin the 4×4 luxury reels & win coins or Bag gifts' })}
+                    </p>
+                  </div>
+                  <div className="w-full rounded-2xl bg-orange-500/20 group-hover:bg-orange-500/30 border border-amber-300/45 px-2.5 py-1.5 flex items-center justify-center gap-1.5 text-xs font-black text-amber-100">
+                    <span>{t('phase10.homeShelf.playNow', { defaultValue: 'Play Now' })}</span>
+                    {isRtl ? <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> : <ArrowRight className="w-3.5 h-3.5 shrink-0" />}
+                  </div>
+                </div>
+              </button>
+
+              {/* Bespoke Game Cover 6: Crack! */}
+              <button
+                type="button"
+                data-testid="arcade-game-card-crack"
+                onClick={() => openGameHub('crack')}
+                className="col-span-1 group relative overflow-hidden rounded-3xl border border-amber-400/55 bg-gradient-to-b from-amber-500/25 via-amber-950/75 to-slate-950 p-3.5 sm:p-5 min-h-[220px] sm:min-h-[270px] flex flex-col items-center justify-between text-center shadow-[0_14px_34px_rgba(245,158,11,0.22)] transition active:scale-[0.98] hover:border-yellow-300/85"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 200 200"
+                  className="pointer-events-none absolute inset-0 w-full h-full opacity-15"
+                  preserveAspectRatio="xMidYMid slice"
+                >
+                  <polygon points="100,12 182,86 100,188 18,86" fill="none" stroke="#facc15" strokeWidth="1.8" />
+                  <circle cx="100" cy="86" r="64" fill="none" stroke="#fde047" strokeWidth="1.2" strokeDasharray="7 6" />
+                  <polyline points="42,74 78,94 64,122 108,144" fill="none" stroke="#fde047" strokeWidth="2.5" strokeLinecap="round" />
+                </svg>
+
+                <div className="relative z-10 w-full flex items-center justify-between gap-1 min-h-[22px]">
+                  <span />
+                  <span className="rounded-full bg-amber-400/20 border border-amber-300/45 px-2 py-0.5 text-[10px] font-black text-amber-200">
+                    {t('phase10.arcade.crackBadge', { defaultValue: '12 Eggs' })}
+                  </span>
+                </div>
+
+                <div className="relative z-10 my-2 flex items-center justify-center">
+                  <div className="rounded-full bg-amber-400/15 border border-yellow-300/35 p-2.5 shadow-[0_0_28px_rgba(245,158,11,0.3)] group-hover:scale-105 transition">
+                    <CrackGameIcon size={80} />
+                  </div>
+                </div>
+
+                <div className="relative z-10 w-full space-y-2">
+                  <div>
+                    <h2 className="text-sm sm:text-base font-black text-white leading-tight">
+                      {t('phase10.arcade.crackGameTitle', { defaultValue: 'Crack!' })}
+                    </h2>
+                    <p className="text-[11px] font-semibold text-amber-100/80 leading-snug mt-1">
+                      {t('phase10.homeShelf.crackCardDesc', { defaultValue: 'Crack 12 royal eggs, unlock checkpoints & win Bag gifts' })}
+                    </p>
+                  </div>
+                  <div className="w-full rounded-2xl bg-amber-500/20 group-hover:bg-amber-500/30 border border-yellow-300/45 px-2.5 py-1.5 flex items-center justify-center gap-1.5 text-xs font-black text-amber-100">
+                    <span>{t('phase10.homeShelf.playNow', { defaultValue: 'Play Now' })}</span>
+                    {isRtl ? <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> : <ArrowRight className="w-3.5 h-3.5 shrink-0" />}
                   </div>
                 </div>
               </button>
@@ -2688,6 +2768,43 @@ export default function GamesArcadePage() {
                 </div>
               </div>
               <SlotGame
+                open={true}
+                standalone={true}
+                inlineStage={false}
+                roomId={null}
+                user={user}
+                userCoins={userCoins}
+                soundMutedExternal={soundMuted}
+                onCoinsUpdated={refreshWallet}
+                onClose={() => setActiveView('hub')}
+              />
+            </section>
+          </div>
+        ) : selectedGame === 'crack' && activeView !== 'leaderboard' ? (
+          <div className="space-y-4">
+            <section
+              data-testid="arcade-game-themed-stage"
+              data-game="crack"
+              className="rounded-3xl bg-gradient-to-b from-amber-950/75 via-stone-950/80 to-slate-950/95 border border-amber-400/40 p-3.5 sm:p-5 space-y-4 shadow-2xl"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  data-testid="arcade-back-to-games"
+                  onClick={() => setActiveView('hub')}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/15 px-2.5 py-1.5 text-xs font-black text-white transition shrink-0"
+                >
+                  {isRtl ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />}
+                  <span>{t('s2.gamesLobby.title', { defaultValue: 'Games' })}</span>
+                </button>
+                <div className="flex items-center gap-2 min-w-0">
+                  <CrackGameIcon size={28} />
+                  <h2 className="text-sm sm:text-base font-black text-white truncate">
+                    {t('phase10.arcade.crackGameTitle', { defaultValue: 'Crack!' })}
+                  </h2>
+                </div>
+              </div>
+              <CrackGame
                 open={true}
                 standalone={true}
                 inlineStage={false}

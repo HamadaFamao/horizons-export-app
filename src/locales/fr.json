@@ -4533,7 +4533,9 @@
       "moreTools": "Plus d'outils",
       "wonSlotGame": "a gagné à Lucky Slots",
       "wonSlotJackpot": "a décroché le JACKPOT à Lucky Slots",
-      "wonSlotGift": "a gagné un cadeau à Lucky Slots"
+      "wonSlotGift": "a gagné un cadeau à Lucky Slots",
+      "wonCrackEgg": "a cassé l’Œuf n°{{order}} à Crack !",
+      "wonCrackRoyal": "a brisé l’Œuf d’Or Royal n°12 à Crack !"
     },
     "roomCore": {
       "accept": "Accepter",
@@ -4723,7 +4725,52 @@
       "attemptsLeft": "{{count}} essais restants",
       "noLuckThisTime": "Pas de chance cette fois",
       "errorStartFailed": "Échec du démarrage de la session Crack",
-      "errorCrackFailed": "Échec lors de la casse de l'œuf"
+      "errorCrackFailed": "Échec lors de la casse de l'œuf",
+      "soloBadge": "Solo 12",
+      "tabPlay": "Jouer",
+      "tabPaytable": "Table des prix",
+      "tabBag": "Sac de cadeaux",
+      "checkpointBadge": "Sûr n°{{order}}",
+      "checkpointLabel": "Palier de sécurité",
+      "checkpointSaved": "Bouclier actif ! Resté sur l’Œuf n°{{order}}",
+      "checkpointShieldHint": "Les Œufs n°6 et n°9 sont des paliers de sécurité",
+      "checkpointRuleTitle": "Paliers et essais",
+      "checkpointRuleDesc": "Les essais augmentent selon le matériau (1→5). Atteindre l’Œuf n°6 ou n°9 verrouille un palier de sécurité pour ne jamais descendre en dessous, et vous pouvez changer de palier à tout moment.",
+      "switchTier": "Changer de palier",
+      "switchTierConfirm": "Confirmer le changement",
+      "switchTierDesc": "Commencer un nouveau parcours dans un autre palier ?",
+      "fastStrike": "Frappe rapide",
+      "muteSound": "Couper le son",
+      "unmuteSound": "Activer le son",
+      "minimize": "Réduire",
+      "restore": "Restaurer Crack !",
+      "prizeTarget": "Objectif : 🪙{{amount}}",
+      "royalGiftChance": "35 % de chance de cadeau",
+      "royalGiftBannerHint": "Cassez l’Œuf n°12 pour 35 % de chance de gagner {{gift}} !",
+      "royalVictoryTitle": "Œuf d’or royal brisé !",
+      "royalVictoryDesc": "Vous avez terminé le parcours des 12 œufs !",
+      "playAgainSameTier": "Rejouer ({{tier}})",
+      "bagShowcaseTitle": "Cadeaux exclusifs du Sac — Œuf n°12",
+      "bagShowcaseDesc": "35 % de chance d’obtention à chaque fois que vous brisez l’Œuf n°12",
+      "myBagTitle": "Votre sac de cadeaux",
+      "myBagEmpty": "Cassez l’Œuf n°12 ou jouez aux machines à sous pour gagner des cadeaux exclusifs !",
+      "paytableTitle": "Table des prix — 12 œufs",
+      "paytableColEgg": "Œuf",
+      "paytableColCost": "Frappe",
+      "paytableColWin": "Gain",
+      "paytableColAttempts": "Essais",
+      "paytableColBonus": "Atout",
+      "tierGiftBadge": "Cadeau : {{name}}",
+      "strikeAction": "Frapper l’Œuf n°{{order}}",
+      "profitNet": "Net",
+      "totalSpentStat": "Dépensé",
+      "royalEggBadge": "Finale royale",
+      "tierGiftWin": "Cadeau bonus du Sac : {{name}} !",
+      "gifts": {
+        "crack_golden_egg": "Relique d’Œuf d’Or",
+        "crack_royal_hammer": "Marteau Royal",
+        "crack_imperial_phoenix": "Œuf de Phénix Impérial"
+      }
     },
     "slotGame": {
       "bet100": "100",
@@ -9700,7 +9747,9 @@
       "ludoAutoRolling": "Temps écoulé ! Jeu automatique...",
       "triviaGameTitle": "Quiz Éclair",
       "slotsGameTitle": "Lucky Slots 4×4",
-      "slotsBadge": "4×4"
+      "slotsBadge": "4×4",
+      "crackGameTitle": "Casse-Œuf !",
+      "crackBadge": "12 œufs"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9724,7 +9773,7 @@
       "ludoCardDesc": "Ludo Classique & Flash en équipes 2v2",
       "triviaCardDesc": "Quiz en direct dans les salons vocaux et vidéos en direct",
       "slotsCardDesc": "Faites tourner les rouleaux 4×4 et gagnez des pièces ou des cadeaux",
-      "crackCardDesc": "Cassez les œufs d’or pour gagner des pièces"
+      "crackCardDesc": "Cassez 12 œufs royaux, débloquez des paliers sûrs et gagnez des cadeaux du Sac"
     },
     "spin": {
       "minimize": "Minimize",
