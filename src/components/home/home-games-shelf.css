@@ -301,6 +301,23 @@
   border: 1px solid rgba(245, 158, 11, 0.35);
 }
 
+.home-games-pill--game {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 112px;
+  min-width: 0;
+  overflow: hidden;
+  background: rgba(2, 6, 23, 0.58);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+}
+
+.home-games-pill--game > .truncate {
+  min-width: 0;
+}
+
 .home-games-icon-orb {
   display: inline-flex;
   align-items: center;
@@ -438,6 +455,8 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 11px;
   font-weight: 800;
   color: #fcd34d;

@@ -551,7 +551,7 @@ export default function SlotGame({
   }
 
   const stageShellClass = standalone
-    ? 'w-full max-w-[450px] mx-auto rounded-3xl bg-slate-950/85 border border-amber-400/40 shadow-2xl flex flex-col overflow-hidden'
+    ? 'w-full max-w-[450px] mx-auto rounded-3xl bg-slate-950/85 border border-amber-400/40 shadow-2xl flex flex-col overflow-x-hidden'
     : inlineStage
       ? 'pointer-events-auto fixed inset-x-0 bottom-[4.75rem] sm:bottom-auto sm:top-[84px] mx-auto z-[75] w-[calc(100%-1rem)] max-w-[400px] max-h-[calc(100dvh-10.75rem)] sm:max-h-[calc(100dvh-6.25rem)] rounded-3xl bg-slate-950/[0.72] border border-amber-400/45 shadow-2xl flex flex-col overflow-hidden'
       : 'relative w-full max-w-[450px] mx-auto max-h-[90dvh] rounded-3xl bg-slate-950/90 border border-amber-400/40 shadow-2xl flex flex-col overflow-hidden';
@@ -723,7 +723,13 @@ export default function SlotGame({
       ) : null}
 
       {/* Scrollable Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-3 space-y-2.5 hide-scrollbar">
+      <div
+        className={
+          standalone
+            ? 'p-3 space-y-2.5'
+            : 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-3 space-y-2.5 hide-scrollbar'
+        }
+      >
         {activeTab === 'bag' ? (
           <div data-testid="slot-bag-view" className="space-y-3">
             <div className="flex items-center justify-between gap-2">

@@ -559,6 +559,7 @@ before(async () => {
     export * as gameEventBanner from './src/lib/gameEventBanner.js';
     export { default as GiftActivityBanner } from './src/components/room/GiftActivityBanner.jsx';
     export { default as CrackGame } from './src/components/room/CrackGame.jsx';
+    export { default as SlotGame } from './src/components/room/SlotGame.jsx';
     export { default as GamesLobby } from './src/components/room/GamesLobby.jsx';
     export { default as RoomChat } from './src/components/room/RoomChat.jsx';
     export { default as HomeGamesShelf } from './src/components/home/HomeGamesShelf.jsx';
@@ -2228,6 +2229,345 @@ describe('Phase 10.23 — Crack! (Egg & Hammer) Economy, Checkpoints, Bag Gifts 
       supabase.from = origFrom;
       supabase.channel = origChannel;
       supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('6. Phase 10.24 — Standalone scroll & CTA elevation (CrackGame & SlotGame), get_games_top_champions SQL & #1-only HomeGamesShelf', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      renderToStaticMarkup,
+      MemoryRouter,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      CrackGame,
+      SlotGame,
+      HomeGamesShelf,
+      loadHomeGamesShowcase,
+      supabase,
+    } = bundle;
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const arJson = JSON.parse(readRepoFile('src/locales/ar.json'));
+    const enI18n = i18next.createInstance();
+    await enI18n.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson }, ar: { translation: arJson } },
+    });
+    const arI18n = i18next.createInstance();
+    await arI18n.use(initReactI18next).init({
+      lng: 'ar',
+      fallbackLng: 'en',
+      resources: { ar: { translation: arJson }, en: { translation: enJson } },
+    });
+
+    // 6a. SQL Migration contract for get_games_top_champions
+    const champSql = readRepoFile('supabase/migrations/20261123001000_phase10_24_game_champions_rpc.sql');
+    assert.match(champSql, /CREATE OR REPLACE FUNCTION public\.get_games_top_champions\(\s*p_period text DEFAULT '7d'::text\s*\)/);
+    assert.match(champSql, /SECURITY DEFINER/);
+    assert.match(champSql, /SET search_path TO ''/);
+    for (const g of ['spin', 'race', 'ludo', 'trivia', 'slots', 'crack']) {
+      assert.ok(champSql.includes(`'${g}'::text AS game_key`), `get_games_top_champions must include game_key ${g}`);
+    }
+    assert.match(champSql, /WHERE r\.rnk = 1/);
+    assert.match(champSql, /REVOKE ALL ON FUNCTION public\.get_games_top_champions\(text\) FROM PUBLIC;/);
+    assert.match(champSql, /GRANT EXECUTE ON FUNCTION public\.get_games_top_champions\(text\) TO anon, authenticated;/);
+    assert.match(champSql, /famo_competitions\.require_staff_policy\(\)/);
+    assert.match(champSql, /NOTIFY pgrst, 'reload schema';/);
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const collectEls = (node, out = []) => {
+      if (!node) return out;
+      if (node.nodeType === 1) out.push(node);
+      for (const ch of node.childNodes || []) collectEls(ch, out);
+      return out;
+    };
+
+    try {
+      // Mock RPCs & Home queries
+      let championsMode = 'primary';
+      const rpcCalls = [];
+      supabase.rpc = async (fn, params) => {
+        rpcCalls.push({ fn, params });
+        if (fn === 'get_crack_catalog') return { data: null, error: { message: 'use_fallback' } };
+        if (fn === 'get_active_crack_session') return { data: null, error: null };
+        if (fn === 'get_slot_catalog') return { data: null, error: { message: 'use_fallback' } };
+        if (fn === 'get_user_bag') return { data: [], error: null };
+        if (fn === 'get_games_top_champions') {
+          if (championsMode === 'fallback_error') {
+            return { data: null, error: { message: 'rpc_unavailable' } };
+          }
+          return {
+            data: [
+              { game_key: 'spin', rank: 1, user_id: 'u-s1', name: 'ChampSpin', coins_won: 12000, wins_count: 5 },
+              { game_key: 'race', rank: 1, user_id: 'u-r1', name: 'ChampRace', coins_won: 18500, wins_count: 7 },
+              { game_key: 'ludo', rank: 1, user_id: 'u-l1', name: 'ChampLudo', coins_won: 9400, wins_count: 4 },
+              { game_key: 'trivia', rank: 1, user_id: 'u-t1', name: 'ChampTrivia', coins_won: 22100, wins_count: 9 },
+              { game_key: 'slots', rank: 1, user_id: 'u-sl1', name: 'ChampSlots', coins_won: 44000, wins_count: 11 },
+              { game_key: 'crack', rank: 1, user_id: 'u-c1', name: 'ChampCrack', coins_won: 61500, wins_count: 14 },
+              { game_key: 'spin', rank: 2, user_id: 'u-s2', name: 'RunnerUpSpin', coins_won: 8000, wins_count: 3 },
+            ],
+            error: null,
+          };
+        }
+        if (fn === 'get_games_arcade_leaderboard') {
+          return {
+            data: [
+              { rank: 1, user_id: 'u-fb1', name: 'FallbackChamp', coins_won: 7700, wins_count: 2 },
+              { rank: 2, user_id: 'u-fb2', name: 'FallbackSecond', coins_won: 4400, wins_count: 1 },
+            ],
+            error: null,
+          };
+        }
+        return { data: null, error: null };
+      };
+      supabase.from = () => ({
+        select: () => ({
+          in: () => ({
+            eq: () => ({
+              order: () => ({
+                limit: async () => ({ data: [], error: null }),
+              }),
+            }),
+          }),
+          eq: () => ({
+            order: () => ({
+              limit: async () => ({ data: [], error: null }),
+            }),
+          }),
+        }),
+      });
+
+      // 6b-1. CrackGame standalone omits scroll trap & places Start Cracking! before 12-Egg Journey preview
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: enI18n },
+            React.createElement(CrackGame, {
+              key: 'crack-standalone-scroll',
+              open: true,
+              standalone: true,
+              inlineStage: false,
+              roomId: null,
+              user: { id: 'u-arcade', name: 'ArcadePlayer' },
+              userCoins: 5000,
+              instantReveal: true,
+            })
+          )
+        );
+      });
+      await act(async () => { await new Promise((r) => setTimeout(r, 25)); });
+
+      const crackStandaloneStage = host.querySelector('[data-testid="crack-game-stage"]');
+      assert.ok(crackStandaloneStage, 'Standalone CrackGame must render crack-game-stage');
+      assert.ok(crackStandaloneStage.className.includes('overflow-x-hidden'));
+      const crackStandaloneEls = collectEls(crackStandaloneStage);
+      assert.equal(
+        crackStandaloneEls.some((el) => String(el.className || '').includes('overflow-y-auto')),
+        false,
+        'Standalone CrackGame must NOT have overflow-y-auto scroll trap inside stage'
+      );
+      assert.equal(
+        crackStandaloneEls.some((el) => String(el.className || '').includes('overscroll-contain')),
+        false,
+        'Standalone CrackGame must NOT have overscroll-contain trap inside stage'
+      );
+
+      const tierSelectEl = host.querySelector('[data-testid="crack-tier-select"]');
+      const startBtnEl = host.querySelector('[data-testid="crack-start-btn"]');
+      const journeyLabel = crackStandaloneEls.find(
+        (el) => el.textContent && el.textContent.includes('12-Egg Journey') && !el.contains(startBtnEl)
+      );
+      assert.ok(tierSelectEl && startBtnEl && journeyLabel, 'Must render tier select, start btn, and 12-Egg Journey preview');
+      const idxTier = crackStandaloneEls.indexOf(tierSelectEl);
+      const idxStart = crackStandaloneEls.indexOf(startBtnEl);
+      const idxJourney = crackStandaloneEls.indexOf(journeyLabel);
+      assert.ok(idxTier >= 0 && idxStart > idxTier && idxJourney > idxStart, 'Start Cracking! button must appear directly below tier cards and before 12-Egg Journey preview');
+
+      // 6b-2. CrackGame Voice Room inlineStage preserves internal scrolling
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: enI18n },
+            React.createElement(CrackGame, {
+              key: 'crack-room-scroll',
+              open: true,
+              standalone: false,
+              inlineStage: true,
+              roomId: 'room-crack-scroll',
+              user: { id: 'u-room', name: 'RoomPlayer' },
+              userCoins: 5000,
+              instantReveal: true,
+            })
+          )
+        );
+      });
+      await act(async () => { await new Promise((r) => setTimeout(r, 25)); });
+
+      const crackRoomEls = collectEls(host.querySelector('[data-testid="crack-game-stage"]'));
+      assert.ok(
+        crackRoomEls.some((el) => String(el.className || '').includes('overflow-y-auto') && String(el.className || '').includes('overscroll-contain')),
+        'Voice Room inlineStage CrackGame must retain internal overflow-y-auto + overscroll-contain'
+      );
+
+      // 6b-3. SlotGame standalone omits scroll trap while Voice Room inlineStage retains internal scrolling
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: enI18n },
+            React.createElement(SlotGame, {
+              key: 'slots-standalone-scroll',
+              open: true,
+              standalone: true,
+              inlineStage: false,
+              roomId: null,
+              user: { id: 'u-arcade', name: 'ArcadePlayer' },
+              userCoins: 5000,
+              instantReveal: true,
+            })
+          )
+        );
+      });
+      await act(async () => { await new Promise((r) => setTimeout(r, 25)); });
+
+      const slotStandaloneStage = host.querySelector('[data-testid="slot-game-stage"]');
+      assert.ok(slotStandaloneStage, 'Standalone SlotGame must render slot-game-stage');
+      assert.ok(slotStandaloneStage.className.includes('overflow-x-hidden'));
+      const slotStandaloneEls = collectEls(slotStandaloneStage);
+      assert.equal(
+        slotStandaloneEls.some((el) => String(el.className || '').includes('overflow-y-auto')),
+        false,
+        'Standalone SlotGame must NOT have overflow-y-auto trap inside stage'
+      );
+      assert.equal(
+        slotStandaloneEls.some((el) => String(el.className || '').includes('overscroll-contain')),
+        false,
+        'Standalone SlotGame must NOT have overscroll-contain trap inside stage'
+      );
+
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: enI18n },
+            React.createElement(SlotGame, {
+              key: 'slots-room-scroll',
+              open: true,
+              standalone: false,
+              inlineStage: true,
+              roomId: 'room-slot-scroll',
+              user: { id: 'u-room', name: 'RoomPlayer' },
+              userCoins: 5000,
+              instantReveal: true,
+            })
+          )
+        );
+      });
+      await act(async () => { await new Promise((r) => setTimeout(r, 25)); });
+
+      const slotRoomEls = collectEls(host.querySelector('[data-testid="slot-game-stage"]'));
+      assert.ok(
+        slotRoomEls.some((el) => String(el.className || '').includes('overflow-y-auto') && String(el.className || '').includes('overscroll-contain')),
+        'Voice Room inlineStage SlotGame must retain internal overflow-y-auto + overscroll-contain'
+      );
+
+      // 6c. loadHomeGamesShowcase + HomeGamesShelf #1-only per-game champions & direct game links
+      rpcCalls.length = 0;
+      const primaryItems = await loadHomeGamesShowcase();
+      const topChampCall = rpcCalls.find((c) => c.fn === 'get_games_top_champions');
+      assert.deepEqual(topChampCall?.params, { p_period: '7d' });
+
+      const leaderItems = primaryItems.filter((x) => x.kind === 'leader');
+      assert.equal(leaderItems.length, 6, 'loadHomeGamesShowcase must emit strictly the 6 #1 champions and drop rank != 1');
+      assert.ok(leaderItems.every((x) => x.rank === 1));
+      assert.equal(leaderItems.some((x) => x.name === 'RunnerUpSpin'), false);
+
+      const renderShelf = (items, inst) =>
+        renderToStaticMarkup(
+          React.createElement(
+            MemoryRouter,
+            null,
+            React.createElement(
+              I18nextProvider,
+              { i18n: inst },
+              React.createElement(HomeGamesShelf, {
+                items: [
+                  ...items,
+                  { kind: 'leader', rank: 2, game: 'race', user_id: 'u-direct-r2', name: 'DirectRank2Intruder', coins_won: 99999 },
+                ],
+                seed: 0,
+              })
+            )
+          )
+        );
+
+      const enShelfHtml = renderShelf(primaryItems, enI18n);
+      assert.equal(enShelfHtml.includes('DirectRank2Intruder'), false, 'HomeGamesShelf must filter out non-#1 leader cards');
+      assert.equal(enShelfHtml.includes('/games?tab=leaderboard'), false, 'HomeGamesShelf must never link champion cards to /games?tab=leaderboard');
+
+      const expectedEnChamps = [
+        ['spin', 'ChampSpin', enJson.s2.gamesLobby.spinName],
+        ['race', 'ChampRace', enJson.s2.gamesLobby.raceName],
+        ['ludo', 'ChampLudo', enJson.s2.gamesLobby.ludoName],
+        ['trivia', 'ChampTrivia', enJson.s2.gamesLobby.triviaName],
+        ['slots', 'ChampSlots', enJson.s2.gamesLobby.slotsName],
+        ['crack', 'ChampCrack', enJson.s2.gamesLobby.crackName],
+      ];
+      for (const [gameKey, champName, gameTitle] of expectedEnChamps) {
+        const re = new RegExp(`<a[^>]*data-testid="home-games-card-leader-${gameKey}"[^>]*>[\\s\\S]*?<\\/a>`);
+        const m = enShelfHtml.match(re);
+        assert.ok(m, `Missing EN #1 champion card for ${gameKey}`);
+        assert.ok(m[0].includes(`href="/games?game=${gameKey}"`), `${gameKey} champion card must link directly to /games?game=${gameKey}`);
+        assert.ok(m[0].includes(`data-game="${gameKey}"`), `${gameKey} champion card must carry data-game="${gameKey}"`);
+        assert.ok(m[0].includes('#1'), `${gameKey} champion card must show #1 badge`);
+        assert.ok(m[0].includes('home-games-pill--game'), `${gameKey} champion card must show game pill`);
+        assert.ok(m[0].includes(gameTitle), `${gameKey} champion card must display localized game title`);
+        assert.ok(m[0].includes(champName), `${gameKey} champion card must display champion name ${champName}`);
+      }
+
+      // Arabic localized game titles on champion cards
+      const arShelfHtml = renderShelf(primaryItems, arI18n);
+      for (const [gameKey, , gameTitleAr] of [
+        ['spin', 'ChampSpin', arJson.s2.gamesLobby.spinName],
+        ['race', 'ChampRace', arJson.s2.gamesLobby.raceName],
+        ['ludo', 'ChampLudo', arJson.s2.gamesLobby.ludoName],
+        ['trivia', 'ChampTrivia', arJson.s2.gamesLobby.triviaName],
+        ['slots', 'ChampSlots', arJson.s2.gamesLobby.slotsName],
+        ['crack', 'ChampCrack', arJson.s2.gamesLobby.crackName],
+      ]) {
+        const re = new RegExp(`<a[^>]*data-testid="home-games-card-leader-${gameKey}"[^>]*>[\\s\\S]*?<\\/a>`);
+        const m = arShelfHtml.match(re);
+        assert.ok(m && m[0].includes(gameTitleAr), `Arabic champion card for ${gameKey} must show Arabic game title`);
+      }
+
+      // Fallback path when get_games_top_champions fails: calls get_games_arcade_leaderboard with p_limit: 1
+      championsMode = 'fallback_error';
+      rpcCalls.length = 0;
+      const fallbackItems = await loadHomeGamesShowcase();
+      const fbCall = rpcCalls.find((c) => c.fn === 'get_games_arcade_leaderboard');
+      assert.deepEqual(fbCall?.params, { p_period: '7d', p_limit: 1 });
+      const fbLeaders = fallbackItems.filter((x) => x.kind === 'leader');
+      assert.equal(fbLeaders.length, 1);
+      assert.equal(fbLeaders[0].name, 'FallbackChamp');
+      assert.equal(fbLeaders[0].rank, 1);
+    } finally {
+      await act(async () => { root.unmount(); });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
       host.parentNode?.removeChild(host);
       dom.restore();
     }

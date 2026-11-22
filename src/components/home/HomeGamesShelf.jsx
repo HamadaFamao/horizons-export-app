@@ -346,6 +346,20 @@ function renderRoomGameHeroIcon(game) {
   );
 }
 
+const MINI_GAME_ICONS = {
+  spin: SpinWheelIcon,
+  race: RaceGameIcon,
+  ludo: LudoGameIcon,
+  trivia: TriviaGameIcon,
+  slots: SlotGameIcon,
+  crack: CrackGameIcon,
+};
+
+function renderMiniGameIcon(gameKey) {
+  const Icon = MINI_GAME_ICONS[gameKey] || SpinWheelIcon;
+  return <Icon size={14} />;
+}
+
 export default function HomeGamesShelf({ items = [], seed = 0 }) {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
@@ -357,11 +371,14 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
     const pinned = [];
     const rest = [];
     for (const item of items || []) {
+      if (!item || (item.kind === 'leader' && Number(item?.rank || 1) !== 1)) {
+        continue;
+      }
       if (
-        item?.kind === 'game_entry' ||
-        item?.kind === 'trivia_host' ||
-        item?.kind === 'round' ||
-        item?.kind === 'quick_join'
+        item.kind === 'game_entry' ||
+        item.kind === 'trivia_host' ||
+        item.kind === 'round' ||
+        item.kind === 'quick_join'
       ) {
         pinned.push(item);
       } else {
@@ -752,23 +769,32 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
               );
             }
 
-            // Default: Honor Podium Top Player
+            // Per-Game #1 Champion Card
+            if (Number(item?.rank || 1) !== 1) return null;
+            const rawGame = item.game || item.game_key || 'spin';
+            const leaderGame = GAME_ENTRY_META[rawGame] ? rawGame : 'spin';
+            const gameMeta = GAME_ENTRY_META[leaderGame];
             const leaderName = item.name || item.display_name || 'Famo Player';
             const leaderCoins = Number(item.coins_won ?? item.net_winnings ?? 0);
             return (
               <Link
-                key={`leader-${item.user_id || item.rank}`}
-                to="/games?tab=leaderboard"
-                className="home-person-slide home-games-card home-games-card--cover home-games-card--leader"
+                key={`leader-${leaderGame}-${item.user_id || 1}`}
+                data-testid={`home-games-card-leader-${leaderGame}`}
+                data-game={leaderGame}
+                to={gameMeta.to}
+                className={`home-person-slide home-games-card home-games-card--cover home-games-card--leader home-games-card--${leaderGame}`}
               >
-                {renderCoverArtwork('leader')}
+                {renderCoverArtwork(leaderGame)}
 
                 <div className="home-games-card__head home-games-card__head--between">
                   <span className="home-games-rank-badge">
-                    <Crown size={12} />#{item.rank || 1}
+                    <Crown size={12} />#1
                   </span>
-                  <span className="home-games-pill home-games-pill--amber">
-                    {t('phase10.homeShelf.honorTag', { defaultValue: 'Honor Podium' })}
+                  <span className="home-games-pill home-games-pill--game">
+                    {renderMiniGameIcon(leaderGame)}
+                    <span className="truncate">
+                      {t(gameMeta.titleKey, { defaultValue: gameMeta.defaultTitle })}
+                    </span>
                   </span>
                 </div>
 
@@ -790,8 +816,8 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
                 </div>
 
                 {renderCoverCta(
-                  t('phase10.homeShelf.viewBoard', { defaultValue: 'Leaderboard' }),
-                  'leader'
+                  t('phase10.homeShelf.playNow', { defaultValue: 'Play Now' }),
+                  leaderGame
                 )}
               </Link>
             );

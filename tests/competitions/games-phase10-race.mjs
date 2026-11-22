@@ -2268,7 +2268,11 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
       assert.match(html, /\/games\?spin=spin-open-55/);
       assert.match(html, /\/games\?quickMin=100&amp;quickMax=500/);
       assert.match(html, /\/games\?mode=friends/);
-      assert.match(html, /\/games\?tab=leaderboard/);
+      assert.match(html, /data-testid="home-games-card-leader-spin"/);
+      assert.match(html, /href="\/games\?game=spin"/);
+      assert.match(html, /home-games-pill--game/);
+      assert.match(html, /#1/);
+      assert.ok(!html.includes('/games?tab=leaderboard'), 'Per-game #1 champion card must link directly to game instead of /games?tab=leaderboard');
       assert.match(html, /Sami/);
       assert.match(html, /4[,\s\u00a0.]?500/);
     } finally {

@@ -693,26 +693,32 @@ export async function loadHomeCrushShowcase(limit = 12) {
   return [];
 }
 
+const VALID_GAMES = new Set(['spin', 'race', 'ludo', 'trivia', 'slots', 'crack']);
+
 export async function loadHomeGamesShowcase() {
-  const [spinLobbyRes, raceLobbyRes, ludoLobbyRes, triviaHostsRes, boardRes] = await Promise.allSettled([
-    supabase.rpc('list_arcade_spin_lobby', {
-      p_focus_session_id: null,
-      p_invite_code: null,
-    }),
-    supabase.rpc('list_arcade_race_lobby', {
-      p_focus_session_id: null,
-      p_invite_code: null,
-    }),
-    supabase.rpc('list_arcade_ludo_lobby', {
-      p_focus_session_id: null,
-      p_invite_code: null,
-    }),
-    supabase.rpc('list_live_trivia_hosts'),
-    supabase.rpc('get_games_arcade_leaderboard', {
-      p_period: '7d',
-      p_limit: 3,
-    }),
-  ]);
+  const [spinLobbyRes, raceLobbyRes, ludoLobbyRes, triviaHostsRes, championsRes, boardRes] =
+    await Promise.allSettled([
+      supabase.rpc('list_arcade_spin_lobby', {
+        p_focus_session_id: null,
+        p_invite_code: null,
+      }),
+      supabase.rpc('list_arcade_race_lobby', {
+        p_focus_session_id: null,
+        p_invite_code: null,
+      }),
+      supabase.rpc('list_arcade_ludo_lobby', {
+        p_focus_session_id: null,
+        p_invite_code: null,
+      }),
+      supabase.rpc('list_live_trivia_hosts'),
+      supabase.rpc('get_games_top_champions', {
+        p_period: '7d',
+      }),
+      supabase.rpc('get_games_arcade_leaderboard', {
+        p_period: '7d',
+        p_limit: 1,
+      }),
+    ]);
 
   const spinLobbyData =
     spinLobbyRes.status === 'fulfilled' && !spinLobbyRes.value?.error
@@ -730,6 +736,12 @@ export async function loadHomeGamesShowcase() {
     triviaHostsRes.status === 'fulfilled' && !triviaHostsRes.value?.error
       ? triviaHostsRes.value.data || {}
       : {};
+  const champions =
+    championsRes.status === 'fulfilled' &&
+    !championsRes.value?.error &&
+    Array.isArray(championsRes.value?.data)
+      ? championsRes.value.data
+      : [];
   const leaders =
     boardRes.status === 'fulfilled' && !boardRes.value?.error && Array.isArray(boardRes.value.data)
       ? boardRes.value.data
@@ -778,11 +790,28 @@ export async function loadHomeGamesShowcase() {
     { kind: 'game_entry', game: 'crack', open_count: 0 },
   ];
 
-  const leaderCards = leaders.slice(0, 3).map((row, idx) => ({
-    kind: 'leader',
-    rank: row.rank || idx + 1,
-    ...row,
-  }));
+  const leaderCards =
+    champions.length > 0
+      ? champions
+          .filter((row) => row && Number(row?.rank || 1) === 1 && VALID_GAMES.has(row?.game_key))
+          .map((row) => ({
+            ...row,
+            kind: 'leader',
+            rank: 1,
+            game: row.game_key,
+          }))
+      : leaders
+          .filter((row) => row && Number(row?.rank || 1) === 1)
+          .slice(0, 1)
+          .map((row) => {
+            const rawGame = row?.game_key || row?.game;
+            return {
+              ...row,
+              kind: 'leader',
+              rank: 1,
+              game: VALID_GAMES.has(rawGame) ? rawGame : 'spin',
+            };
+          });
 
   return [
     ...gameEntries,

@@ -872,7 +872,7 @@ export default function CrackGame({
   }
 
   const stageShellClass = standalone
-    ? 'w-full max-w-[450px] mx-auto rounded-3xl bg-slate-950/85 border border-amber-400/40 shadow-2xl flex flex-col overflow-hidden'
+    ? 'w-full max-w-[450px] mx-auto rounded-3xl bg-slate-950/85 border border-amber-400/40 shadow-2xl flex flex-col overflow-x-hidden'
     : inlineStage
       ? 'pointer-events-auto fixed inset-x-0 bottom-[4.75rem] sm:bottom-auto sm:top-[84px] mx-auto z-[75] w-[calc(100%-1rem)] max-w-[400px] max-h-[calc(100dvh-10.75rem)] sm:max-h-[calc(100dvh-6.25rem)] rounded-3xl bg-slate-950/[0.72] border border-amber-400/40 shadow-2xl flex flex-col overflow-hidden'
       : 'relative w-full max-w-[450px] mx-auto max-h-[90dvh] rounded-t-3xl sm:rounded-3xl bg-slate-950/90 border border-amber-400/40 shadow-2xl flex flex-col overflow-hidden';
@@ -1113,7 +1113,13 @@ export default function CrackGame({
       ) : null}
 
       {/* Scrollable Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-3 space-y-2.5 hide-scrollbar">
+      <div
+        className={
+          standalone
+            ? 'p-3 space-y-2.5'
+            : 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-3 space-y-2.5 hide-scrollbar'
+        }
+      >
         {activeTab === 'paytable' ? (
           <div data-testid="crack-paytable-panel" className="space-y-3">
             {/* Tier Preview Switcher */}
@@ -1509,14 +1515,14 @@ export default function CrackGame({
           </div>
         ) : !session ? (
           /* Tier Selection Screen */
-          <div data-testid="crack-tier-select" className="space-y-3">
-            <div className="flex items-center gap-3 rounded-2xl bg-white/5 border border-white/10 p-3">
+          <div data-testid="crack-tier-select" className="space-y-2">
+            <div className="flex items-center gap-3 rounded-2xl bg-white/5 border border-white/10 p-2.5">
               <CrackEggSvg
                 group="gold"
                 crackStage={0}
                 state="idle"
                 eggOrder={12}
-                className="w-16 h-20"
+                className="w-14 h-16"
               />
               <div className="min-w-0 space-y-0.5">
                 <div className="text-sm font-black text-white">
@@ -1555,7 +1561,7 @@ export default function CrackGame({
                     data-testid={`crack-tier-${mult}`}
                     aria-pressed={selected}
                     onClick={() => setSelectedMultiplier(mult)}
-                    className={`w-full p-3 rounded-2xl border-2 text-start transition active:scale-[0.99] bg-gradient-to-r ${
+                    className={`w-full p-2.5 rounded-2xl border-2 text-start transition active:scale-[0.99] bg-gradient-to-r ${
                       selected
                         ? `${tier.accentBorder} ${tier.accentBg} shadow-lg`
                         : 'border-white/10 from-white/5 to-white/[0.02] hover:border-white/25'
@@ -1593,7 +1599,7 @@ export default function CrackGame({
                     </div>
 
                     {/* Exclusive Egg #12 Bag Gift Preview Badge */}
-                    <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+                    <div className="mt-1.5 pt-1.5 border-t border-white/10 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <GiftAssetThumb
                           src={tierGift.icon_url}
@@ -1619,6 +1625,19 @@ export default function CrackGame({
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              data-testid="crack-start-btn"
+              disabled={startingSession || !user?.id}
+              onClick={() => void startSession(selectedMultiplier)}
+              className="w-full h-12 rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 !text-slate-950 font-black text-sm shadow-[0_6px_24px_rgba(251,191,36,0.35)] hover:brightness-105 active:scale-[0.98] transition flex items-center justify-center gap-2 disabled:opacity-55"
+            >
+              {startingSession ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+              <span>
+                {t('s2.crackGame.startCracking', { defaultValue: '🔨 Start Cracking!' })}
+              </span>
+            </button>
 
             {/* Compact 12-Egg Journey Preview */}
             <div className="rounded-2xl bg-white/5 border border-white/10 p-2.5">
@@ -1650,19 +1669,6 @@ export default function CrackGame({
                 })}
               </div>
             </div>
-
-            <button
-              type="button"
-              data-testid="crack-start-btn"
-              disabled={startingSession || !user?.id}
-              onClick={() => void startSession(selectedMultiplier)}
-              className="w-full h-12 rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 !text-slate-950 font-black text-sm shadow-[0_6px_24px_rgba(251,191,36,0.35)] hover:brightness-105 active:scale-[0.98] transition flex items-center justify-center gap-2 disabled:opacity-55"
-            >
-              {startingSession ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-              <span>
-                {t('s2.crackGame.startCracking', { defaultValue: '🔨 Start Cracking!' })}
-              </span>
-            </button>
           </div>
         ) : (
           /* Active Game Stage */
