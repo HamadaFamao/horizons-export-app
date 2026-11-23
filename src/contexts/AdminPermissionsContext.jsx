@@ -60,6 +60,7 @@ export function AdminPermissionsProvider({ children }) {
             can_manage_business_pages: staffPerms.can_manage_business_pages ?? false,
             can_manage_ads_verification: staffPerms.can_manage_ads_verification ?? false,
             can_manage_store: staffPerms.can_manage_store ?? false,
+            can_manage_project_notes: staffPerms.can_manage_project_notes ?? true,
           });
           return;
         }
@@ -94,6 +95,7 @@ export function AdminPermissionsProvider({ children }) {
             can_manage_business_pages: true,
             can_manage_ads_verification: true,
             can_manage_store: true,
+            can_manage_project_notes: true,
           });
         } else {
           setPermissions(null);
@@ -125,6 +127,7 @@ export function AdminPermissionsProvider({ children }) {
         can_manage_business_pages: data.can_manage_business_pages ?? false,
         can_manage_ads_verification: data.can_manage_ads_verification ?? false,
         can_manage_store: data.can_manage_store ?? false,
+        can_manage_project_notes: data.can_manage_project_notes ?? true,
       });
     } catch (e) {
       console.error('[AdminPermissions] fetch failed', e);
@@ -144,6 +147,7 @@ export function AdminPermissionsProvider({ children }) {
   };
 
   const isAdmin = !!staffRole;
+  const isTopManager = user?.isadmin === true || staffRole === 'manager' || staffRole === 'super_admin';
   const hasNotificationPermission = permissions?.can_manage_notifications || false;
 
   return (
@@ -154,6 +158,7 @@ export function AdminPermissionsProvider({ children }) {
       loading,
       can,
       isAdmin,
+      isTopManager,
       refreshPermissions: fetchPermissions,
       can_manage_notifications: hasNotificationPermission,
     }}>

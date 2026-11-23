@@ -27,6 +27,7 @@ import {
   Home,
   Megaphone,
   Gamepad2,
+  ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
@@ -84,6 +85,14 @@ const AdminLayout = () => {
       icon: LayoutDashboard,
       iconEmoji: '📊',
       permission: null,
+    },
+    {
+      id: 'projectNotes',
+      label: t('s4.admin.layout.nav.projectNotes', { defaultValue: 'Project Notes & Tasks' }),
+      href: 'project-notes',
+      icon: ClipboardList,
+      iconEmoji: '📋',
+      permission: 'can_manage_project_notes',
     },
     {
       id: 'users',

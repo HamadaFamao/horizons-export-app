@@ -33,6 +33,7 @@ const PERMISSIONS = [
   { key: 'can_manage_settings',           label: '⚙️ Settings',              tKey: 'phase6.admin.perm_settings' },
   { key: 'can_manage_seed',               label: '🌱 Seed Data',             tKey: 'phase6.admin.perm_seed' },
   { key: 'can_manage_staff',              label: '👤 Staff',                 tKey: 'phase6.admin.perm_staff' },
+  { key: 'can_manage_project_notes',      label: '📋 Project Notes & Tasks', tKey: 'phase6.admin.perm_project_notes' },
 ];
 
 const ROLES = ['moderator', 'admin', 'finance', 'support', 'manager'];
@@ -111,6 +112,7 @@ export default function AdminStaff() {
           can_manage_ads_verification: Boolean(member.can_manage_ads_verification),
           can_manage_store: Boolean(member.can_manage_store),
           can_manage_staff: Boolean(member.can_manage_staff),
+          can_manage_project_notes: member.can_manage_project_notes ?? true,
         };
       });
       setEdits(initial);
@@ -169,6 +171,7 @@ export default function AdminStaff() {
         p_can_manage_business_pages: Boolean(perms.can_manage_business_pages),
         p_can_manage_ads_verification: Boolean(perms.can_manage_ads_verification),
         p_can_manage_store: Boolean(perms.can_manage_store),
+        p_can_manage_project_notes: Boolean(perms.can_manage_project_notes),
       });
       if (error) throw error;
       if (data?.success === false) throw new Error(data.error);
