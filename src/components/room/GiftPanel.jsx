@@ -76,7 +76,7 @@ export const GiftAsset = ({ url, fallbackUrl, alt, className }) => {
         loop
         muted
         playsInline
-        preload="metadata"
+        preload="none"
       />
     );
   }

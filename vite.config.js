@@ -465,8 +465,12 @@ export default defineConfig({
 						},
 					},
 					{
-						// Never cache Supabase API requests (auth, rest, storage, realtime)
-						urlPattern: /^https:\/\/[^/]+\.supabase\.co\/.*/i,
+						// Never intercept Supabase API requests, and let the browser's native media stack
+						// stream video/audio Range (206) requests directly without SW overhead.
+						urlPattern: ({ request, url }) =>
+							request.destination !== 'video' &&
+							request.destination !== 'audio' &&
+							/^https:\/\/[^/]+\.supabase\.co\/.*/i.test(url.href),
 						handler: 'NetworkOnly',
 					},
 					{

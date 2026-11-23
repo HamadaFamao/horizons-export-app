@@ -63,6 +63,8 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
   const media = useRef(null);
   const soundRef = useRef(null);
   const autoplayFallbackMutedRef = useRef(false);
+  const playPendingRef = useRef(false);
+  const [autoplayMuted, setAutoplayMuted] = useState(false);
   const isMutedRef = useRef(isMuted);
   isMutedRef.current = isMuted;
 
@@ -90,7 +92,9 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
   const finish = () => {
     if (completed.current) return;
     completed.current = true;
+    playPendingRef.current = false;
     autoplayFallbackMutedRef.current = false;
+    setAutoplayMuted(false);
     clearInterval(stall.current);
     entrance.current?.cancel();
     clearTimeout(timer.current);
@@ -101,13 +105,15 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
 
   const fail = () => {
     if (completed.current) return;
+    playPendingRef.current = false;
+    autoplayFallbackMutedRef.current = false;
+    setAutoplayMuted(false);
     clearInterval(stall.current);
     entrance.current?.cancel();
     stopSound();
     if (spec.fallback && source.url !== spec.fallback) {
       clearTimeout(timer.current);
       loaded.current = false;
-      autoplayFallbackMutedRef.current = false;
       setReady(false);
       setPlaybackUrl(null);
       setSource({ url: spec.fallback, kind: 'image' });
@@ -236,15 +242,17 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
     };
   }, [container, surface, spec.animated, isGrandTier, isMediumTier, aspect, gift, roomTier]);
 
+  const effectiveMuted = isMuted || autoplayMuted;
   useEffect(() => {
     if (media.current?.tagName === 'VIDEO') {
-      media.current.muted = isMuted;
+      media.current.muted = effectiveMuted;
     }
     if (isMuted) {
       autoplayFallbackMutedRef.current = false;
+      setAutoplayMuted(false);
     }
     soundRef.current?.setMuted?.(isMuted);
-  }, [isMuted]);
+  }, [isMuted, effectiveMuted]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
@@ -261,6 +269,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
       ) {
         video.muted = false;
         autoplayFallbackMutedRef.current = false;
+        setAutoplayMuted(false);
       }
     };
     window.addEventListener('famo-audio-unlocked', handleAudioUnlocked);
@@ -273,9 +282,13 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
     const video = media.current;
     if (!video || completed.current) return;
     if (!video.paused) {
-      start();
+      if (Number(video.readyState ?? 2) >= 2) {
+        start();
+      }
       return;
     }
+    if (playPendingRef.current) return;
+    playPendingRef.current = true;
     const wantMuted = Boolean(isMutedRef.current);
     video.muted = wantMuted;
     autoplayFallbackMutedRef.current = false;
@@ -284,19 +297,32 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
       if (playPromise && typeof playPromise.then === 'function') {
         await playPromise;
       }
+      playPendingRef.current = false;
+      if (!completed.current && media.current && !media.current.paused) {
+        start();
+      }
     } catch {
+      playPendingRef.current = false;
       if (completed.current || !media.current) return;
       if (!wantMuted) {
         try {
           media.current.muted = true;
           autoplayFallbackMutedRef.current = true;
+          setAutoplayMuted(true);
+          playPendingRef.current = true;
           const fallbackPromise = media.current.play();
           if (fallbackPromise && typeof fallbackPromise.then === 'function') {
             await fallbackPromise;
           }
+          playPendingRef.current = false;
+          if (!completed.current && media.current && !media.current.paused) {
+            start();
+          }
           return;
         } catch {
+          playPendingRef.current = false;
           autoplayFallbackMutedRef.current = false;
+          setAutoplayMuted(false);
           if (!completed.current) fail();
           return;
         }
@@ -318,7 +344,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
     const isGif =
       /\.gif([?#]|$)/i.test(source.url) ||
       (source.url === spec.url && /^(image\/)?gif$/i.test(gift.animation_asset_type || ''));
-    timer.current = setTimeout(fail, 5000);
+    timer.current = setTimeout(fail, source.kind === 'video' ? 12000 : 5000);
     if (isGif) {
       fetch(source.url, { signal: controller.signal, credentials: 'omit', cache: 'force-cache' })
         .then((response) => {
@@ -335,6 +361,9 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
         });
     } else {
       setPlaybackUrl(source.url);
+      if (source.kind === 'video' && element?.tagName === 'VIDEO' && Number(element.readyState || 0) >= 2 && element.paused) {
+        void playVideoSafely();
+      }
     }
     const hidden = () => {
       if (document.hidden) finish();
@@ -342,6 +371,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
     document.addEventListener('visibilitychange', hidden);
     return () => {
       disposed = true;
+      playPendingRef.current = false;
       autoplayFallbackMutedRef.current = false;
       clearInterval(stall.current);
       entrance.current?.cancel();
@@ -437,7 +467,6 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
             top: frame.top,
             transform: 'translate(-50%, -50%)',
             opacity: ready ? 1 : 0,
-            mixBlendMode: source.kind === 'video' ? blendMode : undefined,
             filter:
               source.kind === 'video'
                 ? undefined
@@ -474,12 +503,13 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
               aria-label={alt}
               style={videoStyle}
               autoPlay
-              muted={isMuted}
+              muted={effectiveMuted}
               playsInline
               preload="auto"
               onPlaying={start}
               onEnded={finish}
               onError={fail}
+              onLoadedData={playVideoSafely}
               onCanPlay={playVideoSafely}
             />
           ) : (

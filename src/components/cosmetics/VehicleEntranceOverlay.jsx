@@ -59,6 +59,7 @@ export function vehicleMediaKind(url) {
 
 export default function VehicleEntranceOverlay({
   entrance,
+  appearance = null,
   container = null,
   muted,
   paused = false,
@@ -76,7 +77,18 @@ export default function VehicleEntranceOverlay({
   const videoRef = useRef(null);
   const soundRef = useRef(null);
   const autoplayFallbackMutedRef = useRef(false);
+  const finishedRef = useRef(false);
+  const playPendingRef = useRef(false);
+  const loadWatchdogRef = useRef(null);
+  const stallIntervalRef = useRef(null);
+  const lastProgressRef = useRef(0);
+  const lastVideoTimeRef = useRef(-1);
+  const videoReadyRef = useRef(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const [autoplayMuted, setAutoplayMuted] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+
+  const effectiveAppearance = appearance || entrance?.appearance || null;
 
   const matched = entrance
     ? STORE_COLLECTION.find(
@@ -92,6 +104,16 @@ export default function VehicleEntranceOverlay({
       safeVehicleMediaUrl(entrance.image_url) ||
       safeVehicleMediaUrl(matched?.style_meta?.video_url) ||
       safeVehicleMediaUrl(matched?.image_url)
+    : '';
+  const entranceKey = entrance
+    ? String(
+        entrance.key ||
+          entrance.id ||
+          entrance.item_code ||
+          entrance.item_id ||
+          primaryMediaUrl ||
+          'active'
+      )
     : '';
   const fallbackImageUrl = entrance
     ? safeVehicleMediaUrl(entrance.image_url) || safeVehicleMediaUrl(matched?.image_url)
@@ -117,45 +139,197 @@ export default function VehicleEntranceOverlay({
       ? rawSoundCandidate
       : '';
 
-  useEffect(() => {
-    setVideoFailed(false);
-    autoplayFallbackMutedRef.current = false;
-  }, [entrance, primaryMediaUrl]);
-
-  const finishEntrance = () => {
-    autoplayFallbackMutedRef.current = false;
-    soundRef.current?.stop?.();
-    soundRef.current = null;
-    doneRef.current?.();
+  const clearVideoWatchdogs = () => {
+    clearTimeout(loadWatchdogRef.current);
+    loadWatchdogRef.current = null;
+    clearInterval(stallIntervalRef.current);
+    stallIntervalRef.current = null;
   };
 
   useEffect(() => {
-    if (!entrance || typeof window === 'undefined') return undefined;
+    finishedRef.current = false;
+    playPendingRef.current = false;
+    autoplayFallbackMutedRef.current = false;
+    videoReadyRef.current = false;
+    setAutoplayMuted(false);
+    setVideoFailed(false);
+    setVideoReady(false);
+  }, [entranceKey, primaryMediaUrl]);
+
+  const finishEntrance = () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    playPendingRef.current = false;
+    autoplayFallbackMutedRef.current = false;
+    setAutoplayMuted(false);
+    clearVideoWatchdogs();
+    soundRef.current?.stop?.();
+    soundRef.current = null;
+    const videoEl = videoRef.current;
+    if (videoEl) {
+      try {
+        videoEl.pause?.();
+        videoEl.removeAttribute?.('src');
+        videoEl.load?.();
+      } catch {
+        // Ignore teardown failures in headless DOM shims
+      }
+    }
+    doneRef.current?.();
+  };
+
+  const handleVideoError = () => {
+    clearVideoWatchdogs();
+    playPendingRef.current = false;
+    autoplayFallbackMutedRef.current = false;
+    setAutoplayMuted(false);
+    if (canFallbackFromVideo && !videoFailed) {
+      setVideoFailed(true);
+    } else {
+      finishEntrance();
+    }
+  };
+
+  const handleVideoPlaying = () => {
+    if (finishedRef.current || pausedRef.current) return;
+    clearTimeout(loadWatchdogRef.current);
+    loadWatchdogRef.current = null;
+    videoReadyRef.current = true;
+    setVideoReady(true);
+    clearInterval(stallIntervalRef.current);
+    lastProgressRef.current =
+      typeof performance !== 'undefined' ? performance.now() : Date.now();
+    lastVideoTimeRef.current = videoRef.current?.currentTime ?? 0;
+    stallIntervalRef.current = setInterval(() => {
+      if (finishedRef.current || pausedRef.current) return;
+      const video = videoRef.current;
+      if (!video) return;
+      if (video.ended) {
+        finishEntrance();
+        return;
+      }
+      const nowMs =
+        typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (video.currentTime > lastVideoTimeRef.current + 0.01) {
+        lastVideoTimeRef.current = video.currentTime;
+        lastProgressRef.current = nowMs;
+      } else if (nowMs - lastProgressRef.current >= 5000) {
+        handleVideoError();
+      }
+    }, 500);
+  };
+
+  const playVideoSafely = async () => {
+    const video = videoRef.current;
+    if (!video || finishedRef.current || pausedRef.current) return;
+    if (!video.paused) {
+      handleVideoPlaying();
+      return;
+    }
+    if (playPendingRef.current) return;
+    playPendingRef.current = true;
+    const wantMuted = Boolean(isMutedRef.current);
+    video.muted = wantMuted;
+    autoplayFallbackMutedRef.current = false;
+    try {
+      const p = video.play();
+      if (p && typeof p.then === 'function') await p;
+      playPendingRef.current = false;
+      if (!finishedRef.current && !pausedRef.current && videoRef.current && !videoRef.current.paused) {
+        handleVideoPlaying();
+      }
+    } catch {
+      playPendingRef.current = false;
+      if (finishedRef.current || pausedRef.current || !videoRef.current) return;
+      if (!wantMuted) {
+        try {
+          videoRef.current.muted = true;
+          autoplayFallbackMutedRef.current = true;
+          setAutoplayMuted(true);
+          playPendingRef.current = true;
+          const p2 = videoRef.current.play();
+          if (p2 && typeof p2.then === 'function') await p2;
+          playPendingRef.current = false;
+          if (!finishedRef.current && !pausedRef.current && videoRef.current && !videoRef.current.paused) {
+            handleVideoPlaying();
+          }
+          return;
+        } catch {
+          playPendingRef.current = false;
+          autoplayFallbackMutedRef.current = false;
+          setAutoplayMuted(false);
+          handleVideoError();
+          return;
+        }
+      }
+      handleVideoError();
+    }
+  };
+
+  useEffect(() => {
+    if (!entranceKey || paused || typeof window === 'undefined') return undefined;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const ms =
       mediaKind === 'video' ? (reduced ? 6000 : 12000) : reduced ? 2300 : 4200;
     const timer = setTimeout(() => {
-      autoplayFallbackMutedRef.current = false;
-      soundRef.current?.stop?.();
-      soundRef.current = null;
-      doneRef.current?.();
+      finishEntrance();
     }, ms);
     return () => clearTimeout(timer);
-  }, [entrance, mediaKind]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entranceKey, mediaKind, paused]);
 
   useEffect(() => {
-    if (!entrance || paused || typeof window === 'undefined' || !soundSource) return undefined;
+    if (!entranceKey || paused || typeof window === 'undefined' || !soundSource) return undefined;
     soundRef.current?.stop?.();
     soundRef.current = playGiftSound(soundSource, { muted: isMutedRef.current });
     return () => {
       soundRef.current?.stop?.();
       soundRef.current = null;
     };
-  }, [entrance, paused, soundSource]);
+  }, [entranceKey, paused, soundSource]);
 
   useEffect(() => {
+    if (!entranceKey || paused || mediaKind !== 'video' || !mediaUrl || typeof window === 'undefined') {
+      return undefined;
+    }
+    if (videoReadyRef.current) return undefined;
+    clearTimeout(loadWatchdogRef.current);
+    loadWatchdogRef.current = setTimeout(() => {
+      if (!finishedRef.current && !pausedRef.current && !videoReadyRef.current) {
+        handleVideoError();
+      }
+    }, 8000);
+    return () => {
+      clearTimeout(loadWatchdogRef.current);
+      loadWatchdogRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entranceKey, paused, mediaKind, mediaUrl]);
+
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    return () => {
+      clearVideoWatchdogs();
+      playPendingRef.current = false;
+      autoplayFallbackMutedRef.current = false;
+      if (videoEl) {
+        try {
+          videoEl.pause?.();
+          videoEl.removeAttribute?.('src');
+          videoEl.load?.();
+        } catch {
+          // Ignore teardown failures in headless DOM shims
+        }
+      }
+    };
+  }, [entranceKey, mediaUrl]);
+
+  useEffect(() => {
+    if (!entranceKey) return undefined;
     if (paused) {
       autoplayFallbackMutedRef.current = false;
+      setAutoplayMuted(false);
+      clearVideoWatchdogs();
       if (videoRef.current) {
         try {
           videoRef.current.pause?.();
@@ -167,27 +341,32 @@ export default function VehicleEntranceOverlay({
       soundRef.current = null;
       return undefined;
     }
-    const videoEl = videoRef.current;
-    return () => {
-      if (videoEl) {
-        try {
-          videoEl.pause?.();
-        } catch {
-          // Ignore pause failures in headless DOM shims
-        }
-      }
-    };
-  }, [paused, entrance, mediaUrl]);
+    const video = videoRef.current;
+    if (
+      mediaKind === 'video' &&
+      video &&
+      !finishedRef.current &&
+      Number(video.readyState || 0) >= 2 &&
+      video.paused &&
+      !video.ended
+    ) {
+      void playVideoSafely();
+    }
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused, entranceKey, mediaKind]);
 
+  const effectiveMuted = isMuted || autoplayMuted;
   useEffect(() => {
     if (videoRef.current) {
-      videoRef.current.muted = isMuted;
+      videoRef.current.muted = effectiveMuted;
     }
     if (isMuted) {
       autoplayFallbackMutedRef.current = false;
+      setAutoplayMuted(false);
     }
     soundRef.current?.setMuted?.(isMuted);
-  }, [isMuted]);
+  }, [isMuted, effectiveMuted]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
@@ -204,6 +383,7 @@ export default function VehicleEntranceOverlay({
       ) {
         video.muted = false;
         autoplayFallbackMutedRef.current = false;
+        setAutoplayMuted(false);
       }
     };
     window.addEventListener('famo-audio-unlocked', handleAudioUnlocked);
@@ -234,43 +414,9 @@ export default function VehicleEntranceOverlay({
   const target = container instanceof Element ? container : document.body;
   const scoped = target !== document.body;
 
-  const handleVideoCanPlay = async () => {
-    const video = videoRef.current;
-    if (!video || !video.paused || pausedRef.current) return;
-    const wantMuted = Boolean(isMutedRef.current);
-    video.muted = wantMuted;
-    autoplayFallbackMutedRef.current = false;
-    try {
-      const p = video.play();
-      if (p && typeof p.then === 'function') await p;
-    } catch {
-      if (!videoRef.current) return;
-      if (!wantMuted) {
-        try {
-          videoRef.current.muted = true;
-          autoplayFallbackMutedRef.current = true;
-          const p2 = videoRef.current.play();
-          if (p2 && typeof p2.then === 'function') await p2;
-          return;
-        } catch {
-          autoplayFallbackMutedRef.current = false;
-          handleVideoError();
-          return;
-        }
-      }
-      handleVideoError();
-    }
-  };
-
-  const handleVideoError = () => {
-    if (canFallbackFromVideo && !videoFailed) {
-      setVideoFailed(true);
-    } else {
-      finishEntrance();
-    }
-  };
-
   const videoBlendStyle = {
+    opacity: videoReady ? 1 : 0,
+    transition: 'opacity 150ms ease',
     mixBlendMode: blendMode === 'normal' ? 'normal' : 'screen',
     ...(blendMode === 'screen'
       ? {
@@ -300,17 +446,20 @@ export default function VehicleEntranceOverlay({
             aria-hidden="true"
           >
             <video
+              key={mediaUrl}
               ref={videoRef}
               src={mediaUrl}
               className="famo-vehicle-craft famo-vehicle-craft--video"
               autoPlay
               playsInline
-              muted={isMuted}
+              muted={effectiveMuted}
               preload="auto"
               style={videoBlendStyle}
+              onPlaying={handleVideoPlaying}
               onEnded={finishEntrance}
               onError={handleVideoError}
-              onCanPlay={handleVideoCanPlay}
+              onLoadedData={playVideoSafely}
+              onCanPlay={playVideoSafely}
             />
           </div>
         </>
@@ -353,8 +502,8 @@ export default function VehicleEntranceOverlay({
             className="famo-vehicle-banner"
           >
             {entrance.user_avatar ? (
-              entrance.appearance ? (
-                <CosmeticAvatar compact appearance={entrance.appearance}>
+              effectiveAppearance ? (
+                <CosmeticAvatar compact appearance={effectiveAppearance}>
                   <img src={entrance.user_avatar} alt={entrance.user_name || ''} />
                 </CosmeticAvatar>
               ) : (

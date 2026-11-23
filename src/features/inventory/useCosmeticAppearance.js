@@ -4,6 +4,36 @@ import { supabase } from '@/lib/supabaseClient';
 import { createAppearanceReader, createAppearanceRequest } from './appearance';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
+const COSMETIC_SLOTS = ['frame', 'badge', 'chat_bubble', 'vehicle'];
+
+function appearanceMapsEqual(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (const uid of keysA) {
+    const slotsA = a[uid];
+    const slotsB = b[uid];
+    if (!slotsB) return false;
+    for (const slot of COSMETIC_SLOTS) {
+      const itemA = slotsA?.[slot];
+      const itemB = slotsB?.[slot];
+      if (!itemA && !itemB) continue;
+      if (!itemA || !itemB) return false;
+      if (
+        itemA.item_id !== itemB.item_id ||
+        itemA.revision !== itemB.revision ||
+        itemA.image_url !== itemB.image_url ||
+        itemA.tone !== itemB.tone ||
+        itemA.style_meta?.video_url !== itemB.style_meta?.video_url
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
 
 export default function useCosmeticAppearance({
   surface,
@@ -61,7 +91,12 @@ export default function useCosmeticAppearance({
       }),
       onChange: (map) => {
         if (!active) return;
-        setSnapshot({ scopeKey, map: map && typeof map === 'object' ? map : {} });
+        const nextMap = map && typeof map === 'object' ? map : {};
+        setSnapshot((prev) =>
+          prev && prev.scopeKey === scopeKey && appearanceMapsEqual(prev.map, nextMap)
+            ? prev
+            : { scopeKey, map: nextMap }
+        );
       },
     });
 

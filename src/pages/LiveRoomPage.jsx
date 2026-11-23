@@ -801,6 +801,7 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
   const recentBatchMetaRef = useRef(new Map());
   const seenGiftBatchIdsRef = useRef(new Set());
   const vehicleCooldownRef = useRef(new Map());
+  const recentJoinAnnouncedRef = useRef(new Map());
   const selfEntranceTriggeredRef = useRef('');
   const admittedGiftVisualsRef = useRef(new Set());
   useEffect(() => {
@@ -817,6 +818,8 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
     recentBatchMetaRef.current.clear();
     seenGiftBatchIdsRef.current.clear();
     vehicleCooldownRef.current.clear();
+    recentJoinAnnouncedRef.current.clear();
+    selfEntranceTriggeredRef.current = '';
     admittedGiftVisualsRef.current.clear();
   }, [roomId]);
 
@@ -861,7 +864,6 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
-  const [joinNotifs, setJoinNotifs] = useState([]);
   const [isFollowingRoom, setIsFollowingRoom] = useState(false);
   const [followsCount, setFollowsCount] = useState(0);
   const [followersList, setFollowersList] = useState([]);
@@ -2034,10 +2036,10 @@ useEffect(() => {
 
   const triggerRoomVehicleEntrance = useCallback(
     async (targetUserId, displayName, avatarUrl) => {
-      if (!roomId || !targetUserId) return;
+      if (!roomId || !targetUserId) return false;
       const nowMs = Date.now();
       const last = vehicleCooldownRef.current.get(String(targetUserId)) || 0;
-      if (nowMs - last < 8000) return;
+      if (nowMs - last < 8000) return false;
       vehicleCooldownRef.current.set(String(targetUserId), nowMs);
 
       try {
@@ -2046,9 +2048,9 @@ useEffect(() => {
           p_context: roomId,
           p_targets: [targetUserId],
         });
-        if (error || !Array.isArray(data?.items)) return;
+        if (error || !Array.isArray(data?.items)) return false;
         const veh = data.items.find((x) => x.slot === "vehicle");
-        if (!veh || !mountedRef.current) return;
+        if (!veh || !mountedRef.current) return false;
         const vehKey = `${targetUserId}_${nowMs}`;
         const matchedVeh = STORE_COLLECTION.find(
           (x) =>
@@ -2098,34 +2100,57 @@ useEffect(() => {
           }
           return [...list, vehNotifMsg];
         });
+        return true;
       } catch {
         /* non-blocking entrance presentation */
+        return false;
       }
     },
     [roomId, t, enqueueStageItemSafe]
   );
 
-  const pushJoinNotif = useCallback(
-    (p) => {
-      if (!p?.user_id) return;
-      const name = p?.display_name || t("s2.liveRoom.defaultUser");
+  const announceParticipantJoin = useCallback(
+    async (p) => {
+      if (!p?.user_id || !mountedRef.current) return;
+      const uid = String(p.user_id);
+      if (user?.id && uid === String(user.id)) return;
+
+      const nowMs = Date.now();
+      const prevAnnouncedAt = recentJoinAnnouncedRef.current.get(uid) || 0;
+      if (nowMs - prevAnnouncedAt < 15000) return;
+      recentJoinAnnouncedRef.current.set(uid, nowMs);
+      while (recentJoinAnnouncedRef.current.size > 200) {
+        recentJoinAnnouncedRef.current.delete(recentJoinAnnouncedRef.current.keys().next().value);
+      }
+
+      const name = p?.display_name || p?.full_name || p?.name || t("s2.liveRoom.defaultUser");
       const avatar = p?.avatar_url || FALLBACK_AVATAR;
 
-      void triggerRoomVehicleEntrance(p.user_id, name, avatar);
+      const hadVehicle = await triggerRoomVehicleEntrance(p.user_id, name, avatar);
+      if (hadVehicle || !mountedRef.current) return;
 
-      if (user?.id && String(p.user_id) === String(user.id)) return;
-
-      const id = `${p.user_id}_${Date.now()}`;
-
-      setJoinNotifs((prev) => {
-        const next = [{ id, user_id: p.user_id, name, avatar_url: avatar, ts: Date.now() }, ...prev];
-        return next.slice(0, 5);
+      const joinMsg = {
+        id: `join_${uid}_${nowMs}`,
+        type: "join_notification",
+        user_id: p.user_id,
+        name,
+        avatar,
+        created_at: new Date(nowMs).toISOString(),
+      };
+      setRoomGiftMessages((prev) => {
+        const list = prev || [];
+        if (
+          list.some(
+            (m) =>
+              (m?.type === "join_notification" || m?.type === "vehicle_join_notification") &&
+              String(m.user_id) === uid &&
+              nowMs - Date.parse(m.created_at || "") < 15000
+          )
+        ) {
+          return list;
+        }
+        return [...list, joinMsg];
       });
-
-      setTimeout(() => {
-        if (!mountedRef.current) return;
-        setJoinNotifs((prev) => prev.filter((x) => x.id !== id));
-      }, 3500);
     },
     [user?.id, t, triggerRoomVehicleEntrance]
   );
@@ -7339,6 +7364,8 @@ useEffect(() => {
       setDismissedLudoSessionId(null);
       setDismissedTriviaSessionId(null);
       setTriviaAutoOpenSetup(false);
+      selfEntranceTriggeredRef.current = "";
+      recentJoinAnnouncedRef.current.clear();
       isMinimizedRef.current = false;
       miniRoomActiveRef.current = false;
       if (pkScoreSyncTimerRef.current) {
@@ -9030,14 +9057,16 @@ useEffect(() => {
           const currentIds = new Set((ppl || []).map((x) => String(x.user_id)));
           const prevIds = lastJoinIdsRef.current || new Set();
 
-          (ppl || []).forEach((p) => {
-            const id = String(p.user_id);
-            if (!prevIds.has(id)) {
-              if (user?.id && String(user.id) !== id) {
-                try { pushJoinNotif(p); } catch { }
+          if (prevIds.size > 0) {
+            (ppl || []).forEach((p) => {
+              const id = String(p.user_id);
+              if (!prevIds.has(id)) {
+                if (user?.id && String(user.id) !== id) {
+                  try { void announceParticipantJoin(p); } catch { }
+                }
               }
-            }
-          });
+            });
+          }
 
           lastJoinIdsRef.current = currentIds;
         } catch {
@@ -9207,89 +9236,95 @@ useEffect(() => {
           const batchQuantity = Math.max(1, Number(payload?.quantity || 1) || 1);
           const totalCoins = Number(payload?.coins_spent || 0) || 0;
 
-          triggerSeatGiftVisuals({
-            recipientIds: uniqueRecipientIds,
-            receiverId: payload?.receiver_id,
-            giftIcon: payload?.gift_icon,
-            tier: resolvedTier,
-            coinsSpent: totalCoins,
-          });
+          const allEventsAdmitted =
+            eventIds.length > 0 &&
+            eventIds.every((eid) => admittedGiftVisualsRef.current.has(String(eid)));
+          for (const eid of eventIds) {
+            admittedGiftVisualsRef.current.add(String(eid));
+          }
+          while (admittedGiftVisualsRef.current.size > 500) {
+            admittedGiftVisualsRef.current.delete(admittedGiftVisualsRef.current.values().next().value);
+          }
 
-          setActiveGiftCombos((prev) =>
-            upsertComboBanner(
-              prev,
-              {
+          if (!allEventsAdmitted) {
+            triggerSeatGiftVisuals({
+              recipientIds: uniqueRecipientIds,
+              receiverId: payload?.receiver_id,
+              giftIcon: payload?.gift_icon,
+              tier: resolvedTier,
+              coinsSpent: totalCoins,
+            });
+
+            setActiveGiftCombos((prev) =>
+              upsertComboBanner(
+                prev,
+                {
+                  comboKey,
+                  batchId,
+                  eventId: eventIds[0] || null,
+                  eventIds,
+                  senderId: payload?.sender_id,
+                  senderName: payload?.sender_name || t('s2.liveRoom.defaultUser'),
+                  senderAvatar: payload?.sender_avatar || null,
+                  receiverId: payload?.receiver_id,
+                  receiverName: payload?.receiver_name || t('s2.liveRoom.defaultUser'),
+                  recipientMode,
+                  recipientIds: uniqueRecipientIds,
+                  recipientCount,
+                  giftId: payload?.gift_id,
+                  giftName: payload?.gift_name,
+                  giftIcon: payload?.gift_icon,
+                  tier: resolvedTier,
+                  quantity: batchQuantity,
+                  coinsSpent: totalCoins,
+                },
+                Date.now()
+              )
+            );
+
+            const animMediaUrl =
+              payload?.animation_asset_url || payload?.gift_animation_url || payload?.gift_icon || '';
+            if (payload?.show_in_room_overlay !== false && animMediaUrl) {
+              const stageGiftPayload = {
+                id: `room-gift-batch-${batchId || eventIds[0] || payload?.ts || Date.now()}`,
+                event_id: eventIds[0] || null,
+                room_id: roomId,
+                gift_id: payload?.gift_id,
+                gift_code: payload?.gift_code || null,
+                gift_name: payload?.gift_name,
+                name_en: payload?.gift_name,
+                name_ar: payload?.gift_name,
+                icon_url: payload?.gift_icon || null,
+                animation_type: payload?.gift_animation_type || payload?.animation_type || 'floating',
+                animation_asset_url: payload?.animation_asset_url || payload?.gift_animation_url || null,
+                animation_asset_type: payload?.animation_asset_type || '',
+                animation_duration_ms: Number(payload?.animation_duration_ms || 4000),
+                display_size: payload?.display_size || null,
+                effect_level: payload?.effect_level || 'small',
+                cost: Number(payload?.cost ?? payload?.coins_spent ?? 0) || 0,
+                show_in_room_overlay: payload?.show_in_room_overlay !== false,
+                show_in_global_ticker: Boolean(payload?.show_in_global_ticker),
+                metadata: payload?.metadata || null,
+                quantity: batchQuantity,
+                coins_spent: totalCoins,
+              };
+              enqueueStageItemSafe({
+                id: stageGiftPayload.id,
+                kind: 'gift',
+                priority: resolveStagePriority('gift', stageGiftPayload),
                 comboKey,
                 batchId,
-                eventId: eventIds[0] || null,
-                eventIds,
                 senderId: payload?.sender_id,
-                senderName: payload?.sender_name || t('s2.liveRoom.defaultUser'),
-                senderAvatar: payload?.sender_avatar || null,
-                receiverId: payload?.receiver_id,
-                receiverName: payload?.receiver_name || t('s2.liveRoom.defaultUser'),
+                giftId: payload?.gift_id,
                 recipientMode,
+                receiverId: payload?.receiver_id,
                 recipientIds: uniqueRecipientIds,
                 recipientCount,
-                giftId: payload?.gift_id,
-                giftName: payload?.gift_name,
-                giftIcon: payload?.gift_icon,
-                tier: resolvedTier,
                 quantity: batchQuantity,
                 coinsSpent: totalCoins,
-              },
-              Date.now()
-            )
-          );
-
-          const animMediaUrl =
-            payload?.animation_asset_url || payload?.gift_animation_url || payload?.gift_icon || '';
-          if (payload?.show_in_room_overlay !== false && animMediaUrl) {
-            for (const eid of eventIds) {
-              admittedGiftVisualsRef.current.add(String(eid));
+                payload: stageGiftPayload,
+              });
             }
-            while (admittedGiftVisualsRef.current.size > 500) {
-              admittedGiftVisualsRef.current.delete(admittedGiftVisualsRef.current.values().next().value);
-            }
-            const stageGiftPayload = {
-              id: `room-gift-batch-${batchId || eventIds[0] || payload?.ts || Date.now()}`,
-              event_id: eventIds[0] || null,
-              room_id: roomId,
-              gift_id: payload?.gift_id,
-              gift_code: payload?.gift_code || null,
-              gift_name: payload?.gift_name,
-              name_en: payload?.gift_name,
-              name_ar: payload?.gift_name,
-              icon_url: payload?.gift_icon || null,
-              animation_type: payload?.gift_animation_type || payload?.animation_type || 'floating',
-              animation_asset_url: payload?.animation_asset_url || payload?.gift_animation_url || null,
-              animation_asset_type: payload?.animation_asset_type || '',
-              animation_duration_ms: Number(payload?.animation_duration_ms || 4000),
-              display_size: payload?.display_size || null,
-              effect_level: payload?.effect_level || 'small',
-              cost: Number(payload?.cost ?? payload?.coins_spent ?? 0) || 0,
-              show_in_room_overlay: payload?.show_in_room_overlay !== false,
-              show_in_global_ticker: Boolean(payload?.show_in_global_ticker),
-              metadata: payload?.metadata || null,
-              quantity: batchQuantity,
-              coins_spent: totalCoins,
-            };
-            enqueueStageItemSafe({
-              id: stageGiftPayload.id,
-              kind: 'gift',
-              priority: resolveStagePriority('gift', stageGiftPayload),
-              comboKey,
-              batchId,
-              senderId: payload?.sender_id,
-              giftId: payload?.gift_id,
-              recipientMode,
-              receiverId: payload?.receiver_id,
-              recipientIds: uniqueRecipientIds,
-              recipientCount,
-              quantity: batchQuantity,
-              coinsSpent: totalCoins,
-              payload: stageGiftPayload,
-            });
           }
 
           // Add ONE aggregated gift notification to room chat
@@ -9707,7 +9742,7 @@ useEffect(() => {
               const uid = payload?.new?.user_id;
               if (uid) {
                 const joined = ppl.find((x) => String(x.user_id) === String(uid));
-                if (joined) pushJoinNotif(joined);
+                if (joined) void announceParticipantJoin(joined);
               }
             }
           } catch { }
@@ -10108,16 +10143,7 @@ useEffect(() => {
 
             if (!isCurrent()) return;
             if (userId && (!user?.id || String(userId) !== String(user.id))) {
-                pushJoinNotif({ user_id: userId, display_name: displayName, avatar_url: avatarUrl });
-                
-                const joinMsg = {
-                  id: `join_${userId}_${Date.now()}`,
-                  type: 'join_notification',
-                  name: displayName,
-                  avatar: avatarUrl,
-                  created_at: new Date().toISOString(),
-                };
-                setMessages((prev) => [...prev, joinMsg]);
+                void announceParticipantJoin({ user_id: userId, display_name: displayName, avatar_url: avatarUrl });
               }
             }
           )
@@ -10172,14 +10198,7 @@ useEffect(() => {
 
               if (!isCurrent()) return;
             if (userId && (!user?.id || String(userId) !== String(user.id))) {
-                pushJoinNotif({ user_id: userId, display_name: displayName, avatar_url: avatarUrl });
-                setMessages((prev) => [...prev, {
-                  id: `join_${userId}_${Date.now()}`,
-                  type: 'join_notification',
-                  name: displayName,
-                  avatar: avatarUrl,
-                  created_at: new Date().toISOString(),
-                }]);
+                void announceParticipantJoin({ user_id: userId, display_name: displayName, avatar_url: avatarUrl });
               }
             } else if (payload.new?.left_at || payload.new?.is_banned) {
               await loadActiveParticipants();
@@ -10323,6 +10342,8 @@ useEffect(() => {
             .maybeSingle();
 
           console.log('[MINI_CHAT_NOTIF_LAST_MSG]', lastMsg);
+
+          if (String(lastMsg?.body || '').startsWith('SENT_GIFT_JSON:')) return;
 
           const notif = {
             senderId,
@@ -10670,8 +10691,6 @@ useEffect(() => {
         floatingRepeatTimerRef.current = setTimeout(() => {
           setFloatingRepeat(null);
         }, 8000);
-
-        toastSuccess(t('s2.liveRoom.giftSentToast', { name: getGiftDisplayName(gift) }), 1400);
       }
     } catch (err) {
       console.error('[REPEAT_GIFT_ERROR]', err);
@@ -11021,7 +11040,7 @@ useEffect(() => {
           </div>
         </div>
       )}
-      {room?.background_url && isVideoBackground(room.background_url) && !roomBackgroundMediaFailed ? (
+      {!isMinimized && room?.background_url && isVideoBackground(room.background_url) && !roomBackgroundMediaFailed ? (
         <video
           ref={bgVideoRef}
           src={room.background_url}
@@ -11049,7 +11068,7 @@ useEffect(() => {
           style={{ opacity: bgVisible ? 1 : 0, transition: 'opacity 0.3s ease' }}
         />
       ) : null}
-      {stageState.active?.kind === 'gift' && (
+      {!isMinimized && stageState.active?.kind === 'gift' && (
         <GiftPresentation
           key={stageState.active.id}
           gift={stageState.active.payload}
@@ -11060,12 +11079,9 @@ useEffect(() => {
       {stageState.active?.kind === 'vehicle' && (
         <VehicleEntranceOverlay
           key={stageState.active.id}
-          entrance={{
-            ...stageState.active.payload,
-            appearance:
-              roomAppearanceMap?.[String(stageState.active.payload.user_id)] || null,
-          }}
-          paused={spinStageExpanded}
+          entrance={stageState.active.payload}
+          appearance={roomAppearanceMap?.[String(stageState.active.payload.user_id)] || null}
+          paused={spinStageExpanded || isMinimized}
           onComplete={() => handleStageItemComplete(stageState.active?.id)}
         />
       )}
@@ -11074,50 +11090,6 @@ useEffect(() => {
       <div className="absolute top-2 sm:top-2.5 end-12 sm:end-14 z-30">
         <GiftAudioControlPill compact pauseBackdropBlur={spinStageExpanded} />
       </div>
-      {joinNotifs.length > 0 ? (
-        <div className="fixed top-3 left-0 right-0 z-[60] flex justify-center pointer-events-none">
-          <div className="w-full max-w-md px-3 space-y-2">
-            {joinNotifs.map((n) => {
-              const joinAppearance = roomAppearanceMap?.[String(n.user_id)] || null;
-              return (
-                <div
-                  key={n.id}
-                  className={`pointer-events-auto bg-white/95 ${
-                    spinStageExpanded ? '' : 'backdrop-blur '
-                  }border shadow-sm rounded-2xl px-3 py-2 flex items-center gap-2`}
-                >
-                  <CosmeticAvatar compact appearance={joinAppearance}>
-                    <img
-                      src={n.avatar_url || FALLBACK_AVATAR}
-                      onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
-                      alt={n.name}
-                      className="w-9 h-9 rounded-full object-cover border bg-white cursor-pointer"
-                      onClick={() => openUserCard(n.user_id)}
-                    />
-                  </CosmeticAvatar>
-                  <div className="min-w-0 flex-1">
-                    <div
-                      className="text-sm font-semibold text-slate-900 truncate cursor-pointer flex items-center gap-1"
-                      onClick={() => openUserCard(n.user_id)}
-                    >
-                      <span className="truncate">{n.name}</span>
-                      <CosmeticBadge appearance={joinAppearance} />
-                    </div>
-                    <div className="text-xs text-slate-500">{t("s2.liveRoom.joinedTheRoom")}</div>
-                  </div>
-                  <button
-                    onClick={() => setJoinNotifs((prev) => prev.filter((x) => x.id !== n.id))}
-                    className="p-1 rounded-lg hover:bg-slate-100"
-                    aria-label={t("s2.liveRoom.close")}
-                  >
-                    <X className="w-4 h-4 text-slate-500" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
 
       <RoomHeader
         room={room}
@@ -11814,8 +11786,6 @@ useEffect(() => {
                 if (showLeaderboard) {
                   scheduleLeaderboardRefresh(200);
                 }
-
-                toastSuccess(t('s2.liveRoom.giftSentToast', { name: getGiftDisplayName(gift) }), 1400);
 
                 setFloatingRepeat({ gift, quantity, recipientMode, recipientId });
                 if (floatingRepeatTimerRef.current) {

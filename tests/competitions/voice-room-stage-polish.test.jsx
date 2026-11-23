@@ -109,6 +109,7 @@ function installDomShim() {
     sessionStorage: globalThis.sessionStorage,
     addEventListener: globalThis.addEventListener,
     removeEventListener: globalThis.removeEventListener,
+    dispatchEvent: globalThis.dispatchEvent,
   };
 
   class FakeStyle {
@@ -187,6 +188,7 @@ function installDomShim() {
       this._muted = false;
       this.paused = true;
       this.ended = false;
+      this.readyState = 4;
       this.currentTime = 0;
       this.videoWidth = 1080;
       this.videoHeight = 1920;
@@ -328,8 +330,18 @@ function installDomShim() {
   };
   globalThis.localStorage = mkStorage();
   globalThis.sessionStorage = mkStorage();
-  globalThis.addEventListener = () => {};
-  globalThis.removeEventListener = () => {};
+  const winListeners = new Map();
+  globalThis.addEventListener = (type, fn) => {
+    if (!winListeners.has(type)) winListeners.set(type, new Set());
+    winListeners.get(type).add(fn);
+  };
+  globalThis.removeEventListener = (type, fn) => {
+    winListeners.get(type)?.delete(fn);
+  };
+  globalThis.dispatchEvent = (ev) => {
+    for (const fn of [...(winListeners.get(ev.type) || [])]) fn(ev);
+    return true;
+  };
 
   return {
     doc,
@@ -864,5 +876,258 @@ describe('Mounted DOM verification — pure real audio, 4-tier sizing, cosmetics
     assert.match(comboHtml, /data-testid="room-gift-combo-banners"/);
     assert.match(comboHtml, /data-combo-tier="imperial"/);
     assert.match(comboHtml, /×50/);
+  });
+
+  test('Phase 10.27: VehicleEntranceOverlay never pauses/resets timer across parent re-renders and cleans up cleanly on ended', async () => {
+    const container = shim.doc.createElement('div');
+    const mount = shim.doc.createElement('div');
+    shim.doc.body.appendChild(container);
+    shim.doc.body.appendChild(mount);
+    const root = createRoot(mount);
+
+    const stableEntrance = {
+      key: 'veh-stable-1',
+      user_id: 'u1',
+      user_name: 'Hamada',
+      name_en: 'Neon Cyberblade',
+      style_meta: {
+        video_url: 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/Gifts/store-cosmetics/famo-neon-cyberblade-v1-video-1794923432813.mp4',
+        blend_mode: 'screen',
+      },
+    };
+    let completes = 0;
+    let mounted = false;
+
+    try {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={testI18n}>
+            <VehicleEntranceOverlay
+              container={container}
+              entrance={stableEntrance}
+              appearance={{ frame: { item_id: 'f1' } }}
+              muted={false}
+              onComplete={() => { completes += 1; }}
+            />
+          </I18nextProvider>
+        );
+      });
+      mounted = true;
+
+      const vid = container.querySelector('video');
+      assert.ok(vid);
+      let pauseCalls = 0;
+      const origPause = vid.pause.bind(vid);
+      vid.pause = () => {
+        pauseCalls += 1;
+        origPause();
+      };
+
+      await act(async () => {
+        vid.dispatchEvent({ type: 'loadeddata', bubbles: false });
+        vid.dispatchEvent({ type: 'playing', bubbles: false });
+      });
+
+      assert.equal(vid.paused, false);
+      assert.equal(Number(vid.style.opacity), 1);
+
+      // Re-render 10 times with changing appearance objects: MUST NEVER pause video!
+      for (let i = 0; i < 10; i += 1) {
+        await act(async () => {
+          root.render(
+            <I18nextProvider i18n={testI18n}>
+              <VehicleEntranceOverlay
+                container={container}
+                entrance={stableEntrance}
+                appearance={{ frame: { item_id: `f-${i}` } }}
+                muted={false}
+                onComplete={() => { completes += 1; }}
+              />
+            </I18nextProvider>
+          );
+        });
+      }
+
+      assert.equal(container.querySelector('video'), vid, 'Same video node stays mounted without remounting');
+      assert.equal(pauseCalls, 0, 'Parent re-renders must NOT pause the active vehicle video');
+      assert.equal(vid.paused, false);
+      assert.equal(completes, 0);
+
+      // Ended transitions stage cleanly exactly once and detaches src
+      await act(async () => {
+        vid.ended = true;
+        vid.dispatchEvent({ type: 'ended', bubbles: false });
+        vid.dispatchEvent({ type: 'ended', bubbles: false });
+      });
+      assert.equal(completes, 1, 'onComplete must fire strictly once');
+      assert.equal(vid.getAttribute('src'), null, 'src detached after completion');
+    } finally {
+      if (mounted) {
+        await act(async () => { root.unmount(); });
+      }
+      container.parentNode?.removeChild(container);
+      mount.parentNode?.removeChild(mount);
+    }
+  });
+
+  test('Phase 10.27: autoplay-muted fallback keeps video muted across re-renders until famo-audio-unlocked, and GiftPresentation plays on loadeddata with single mixBlendMode', async () => {
+    const container = shim.doc.createElement('div');
+    const mount = shim.doc.createElement('div');
+    shim.doc.body.appendChild(container);
+    shim.doc.body.appendChild(mount);
+    const root = createRoot(mount);
+
+    let mounted = false;
+    const origPlay = globalThis.Element.prototype.play;
+    try {
+      globalThis.Element.prototype.play = function () {
+        if (!this.muted) return Promise.reject(new Error('NotAllowedError'));
+        this.paused = false;
+        return Promise.resolve();
+      };
+      const giftObj = {
+        id: 'g-vid-1',
+        name_en: 'Ring',
+        cost: 5999,
+        display_size: 'large',
+        effect_level: 'global',
+        animation_asset_url: 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/Gifts/animations/1795042617078_yx0n3niqqd.mp4',
+        animation_asset_type: 'video/mp4',
+        metadata: { presentation: { blend_mode: 'screen' } },
+      };
+
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={testI18n}>
+            <GiftPresentation gift={giftObj} surface="room" container={container} muted={false} onComplete={() => {}} />
+          </I18nextProvider>
+        );
+      });
+      mounted = true;
+
+      const giftVid = container.querySelector('video');
+      assert.ok(giftVid);
+
+      await act(async () => {
+        giftVid.dispatchEvent({ type: 'loadeddata', bubbles: false });
+        await Promise.resolve();
+      });
+
+      assert.equal(giftVid.muted, true, 'Gift video falls back to muted under autoplay block');
+      assert.equal(giftVid.paused, false, 'Gift video starts playing on loadeddata');
+
+      // Ensure React re-render (ready state / frame style) keeps muted === true
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={testI18n}>
+            <GiftPresentation gift={{ ...giftObj, quantity: 2 }} surface="room" container={container} muted={false} onComplete={() => {}} />
+          </I18nextProvider>
+        );
+      });
+      assert.equal(giftVid.muted, true, 'Re-render must preserve autoplay-muted state');
+
+      // Ensure mixBlendMode is NOT duplicated onto [data-gift-frame]
+      const outer = container.querySelector('[data-gift-presentation="room"]');
+      const frameEl = container.querySelector('[data-gift-frame]');
+      assert.equal(outer?.style?.mixBlendMode, 'screen');
+      assert.equal(frameEl?.style?.mixBlendMode, undefined);
+      assert.equal(giftVid.style?.mixBlendMode, 'screen');
+
+      // Unlock audio unmutes active video
+      await act(async () => {
+        globalThis.dispatchEvent({ type: 'famo-audio-unlocked' });
+      });
+      assert.equal(giftVid.muted, false, 'famo-audio-unlocked restores audio');
+    } finally {
+      globalThis.Element.prototype.play = origPlay;
+      if (mounted) {
+        await act(async () => { root.unmount(); });
+      }
+      container.parentNode?.removeChild(container);
+      mount.parentNode?.removeChild(mount);
+    }
+  });
+
+  test('Phase 10.27: mergeAggregatedGiftChatMessage prevents postgres_changes/gift_sent duplicate rows while preserving rapid distinct sends', () => {
+    // 1. gift_sent (empty event_ids) followed by postgres_changes (no batch_id) -> merges metadata with quantity=1
+    let list = [];
+    list = mergeAggregatedGiftChatMessage(list, {
+      id: 'gift_notif_batch_1',
+      type: 'gift_notification',
+      batch_id: 'batch-race-1',
+      sender_id: 'u1',
+      receiver_id: 'u2',
+      recipient_mode: 'specific',
+      gift_id: 3,
+      gift_name: 'Ring',
+      quantity: 1,
+      total_coins: 5999,
+      created_at: '2026-11-23T04:00:00.000Z',
+    }, 10000);
+    list = mergeAggregatedGiftChatMessage(list, {
+      id: 'gift_notif_999',
+      type: 'gift_notification',
+      event_id: 999,
+      sender_id: 'u1',
+      receiver_id: 'u2',
+      recipient_mode: 'specific',
+      gift_id: 3,
+      gift_name: 'Ring',
+      quantity: 1,
+      total_coins: 5999,
+      created_at: '2026-11-23T04:00:00.200Z',
+    }, 10200);
+    assert.equal(list.length, 1);
+    assert.equal(list[0].quantity, 1, 'Race echo must not double quantity');
+    assert.deepEqual(list[0].event_ids.map(String), ['999']);
+    assert.equal(list[0].batch_id, 'batch-race-1');
+
+    // 2. Genuine rapid double-tap with two distinct event_ids MUST sum to 2
+    list = mergeAggregatedGiftChatMessage(list, {
+      id: 'gift_notif_1000',
+      type: 'gift_notification',
+      event_id: 1000,
+      sender_id: 'u1',
+      receiver_id: 'u2',
+      recipient_mode: 'specific',
+      gift_id: 3,
+      gift_name: 'Ring',
+      quantity: 1,
+      total_coins: 5999,
+      created_at: '2026-11-23T04:00:00.600Z',
+    }, 10600);
+    assert.equal(list.length, 1);
+    assert.equal(list[0].quantity, 2, 'Distinct rapid double-tap must increment combo quantity');
+  });
+
+  test('Phase 10.27: static & SQL invariants hold across LiveRoomPage, GiftPresentation, useCosmeticAppearance, Vite PWA, Feed, and DB migration', () => {
+    const liveRoomSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/pages/LiveRoomPage.jsx'), 'utf8');
+    const giftPresSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/components/gifts/GiftPresentation.jsx'), 'utf8');
+    const appearanceHookSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/features/inventory/useCosmeticAppearance.js'), 'utf8');
+    const viteSrc = fs.readFileSync(path.join(REPO_ROOT, 'vite.config.js'), 'utf8');
+    const momentsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/components/home/HomeMomentsShelf.jsx'), 'utf8');
+    const postCardSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/components/PostCard.jsx'), 'utf8');
+    const giftPanelSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/components/room/GiftPanel.jsx'), 'utf8');
+    const migrationSrc = fs.readFileSync(path.join(REPO_ROOT, 'supabase/migrations/20261123041500_phase10_27_disable_gift_dm_messages.sql'), 'utf8');
+
+    assert.equal(liveRoomSrc.includes('entrance={{'), false, 'LiveRoomPage must not pass inline entrance object literal');
+    assert.equal(liveRoomSrc.includes('joinNotifs'), false, 'Legacy floating joinNotifs toast must be removed');
+    assert.equal(liveRoomSrc.includes('pushJoinNotif'), false, 'Legacy pushJoinNotif must be removed');
+    assert.equal(liveRoomSrc.includes('giftSentToast'), false, 'Legacy giftSentToast must be removed');
+    assert.match(liveRoomSrc, /SENT_GIFT_JSON:/, 'In-room private message listener must filter SENT_GIFT_JSON:');
+    assert.match(liveRoomSrc, /prevIds\.size > 0/, 'Initial poll must not announce existing participants');
+    assert.match(liveRoomSrc, /announceParticipantJoin/);
+
+    assert.match(giftPresSrc, /source\.kind === 'video' \? 12000 : 5000/);
+    assert.match(appearanceHookSrc, /appearanceMapsEqual/);
+    assert.match(viteSrc, /request\.destination !== 'video'/);
+    assert.match(viteSrc, /request\.destination !== 'audio'/);
+    assert.match(momentsSrc, /hovering \|\| !posterUrl/);
+    assert.match(postCardSrc, /post\.thumbnail_url \? 'none' : 'metadata'/);
+    assert.match(giftPanelSrc, /preload="none"/);
+
+    assert.match(migrationSrc, /CREATE OR REPLACE FUNCTION public\.create_gift_message_from_sent_gift\(\)/);
+    assert.equal(/INSERT\s+INTO\s+(?:public\.)?messages/i.test(migrationSrc), false, 'Gift DM migration must never insert into messages');
+    assert.equal(/INSERT\s+INTO\s+(?:public\.)?threads/i.test(migrationSrc), false, 'Gift DM migration must never create threads');
   });
 });

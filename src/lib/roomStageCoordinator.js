@@ -667,32 +667,98 @@ export function mergeAggregatedGiftChatMessage(messages = [], incoming, nowMs = 
   const incomingQty = Math.max(1, Number(incoming.quantity || 1) || 1);
   const incomingCoins =
     Number(incoming.total_coins ?? incoming.totalCoins ?? incoming.coins_spent ?? incoming.coinsSpent ?? 0) || 0;
+  const incomingSenderId = incoming.sender_id ?? incoming.senderId ?? null;
+  const incomingGiftId = incoming.gift_id ?? incoming.giftId ?? null;
+  const incomingReceiverId = incoming.receiver_id ?? incoming.receiverId ?? null;
+  const incomingMode =
+    normalizeRecipientMode(
+      incoming.recipient_mode ?? incoming.recipientMode,
+      Boolean(incoming.is_to_all ?? incoming.isToAll)
+    ) || 'specific';
   const incomingRecipientIds = uniqueIds([
     ...(Array.isArray(incoming.recipient_ids) ? incoming.recipient_ids : []),
     ...(Array.isArray(incoming.recipientIds) ? incoming.recipientIds : []),
-    incoming.receiver_id ?? incoming.receiverId,
+    incomingReceiverId,
   ]);
 
   let matchIdx = -1;
+  let matchIsEchoRace = false;
   for (let i = list.length - 1; i >= 0; i -= 1) {
     const existing = list[i];
     if (!isGiftChatMessage(existing)) continue;
 
     const existingBatchId = existing.batch_id ?? existing.batchId ?? null;
+    const existingEventIds = uniqueIds([
+      ...(Array.isArray(existing.event_ids) ? existing.event_ids : []),
+      ...(Array.isArray(existing.eventIds) ? existing.eventIds : []),
+      existing.event_id ?? existing.eventId,
+    ]);
+    const hasMissingEventIds = existingEventIds.length === 0 || incomingEventIds.length === 0;
+    const existingQty = Math.max(1, Number(existing.quantity || 1) || 1);
+    const existingTs = resolveChatMessageTimestamp(existing, nowMs);
+    const elapsedMs = Math.abs(nowMs - existingTs);
+
     if (incomingBatchId && existingBatchId && String(incomingBatchId) === String(existingBatchId)) {
       matchIdx = i;
+      matchIsEchoRace = hasMissingEventIds && existingQty === incomingQty;
       break;
     }
 
     const existingComboKey = resolveChatComboKey(existing);
-    const existingTs = resolveChatMessageTimestamp(existing, nowMs);
     if (
       existingComboKey &&
       incomingComboKey &&
       existingComboKey === incomingComboKey &&
-      Math.abs(nowMs - existingTs) <= CHAT_MERGE_WINDOW_MS
+      elapsedMs <= CHAT_MERGE_WINDOW_MS
     ) {
       matchIdx = i;
+      matchIsEchoRace =
+        hasMissingEventIds &&
+        existingQty === incomingQty &&
+        elapsedMs <= 1500 &&
+        (!existingBatchId || !incomingBatchId || String(existingBatchId) === String(incomingBatchId));
+      break;
+    }
+
+    const sameIdentity =
+      incomingSenderId != null &&
+      (existing.sender_id ?? existing.senderId) != null &&
+      String(incomingSenderId) === String(existing.sender_id ?? existing.senderId) &&
+      incomingGiftId != null &&
+      (existing.gift_id ?? existing.giftId) != null &&
+      String(incomingGiftId) === String(existing.gift_id ?? existing.giftId) &&
+      String(incomingReceiverId ?? '') === String(existing.receiver_id ?? existing.receiverId ?? '') &&
+      incomingMode ===
+        (normalizeRecipientMode(
+          existing.recipient_mode ?? existing.recipientMode,
+          Boolean(existing.is_to_all ?? existing.isToAll)
+        ) || 'specific');
+
+    const noConflictingBatches = !(
+      existingBatchId &&
+      incomingBatchId &&
+      String(existingBatchId) !== String(incomingBatchId)
+    );
+    if (
+      sameIdentity &&
+      hasMissingEventIds &&
+      noConflictingBatches &&
+      existingQty === incomingQty &&
+      elapsedMs <= 1500
+    ) {
+      matchIdx = i;
+      matchIsEchoRace = true;
+      break;
+    }
+
+    if (
+      sameIdentity &&
+      !hasMissingEventIds &&
+      elapsedMs <= CHAT_MERGE_WINDOW_MS &&
+      (incomingMode !== 'mic' && incomingMode !== 'all')
+    ) {
+      matchIdx = i;
+      matchIsEchoRace = false;
       break;
     }
   }
@@ -711,10 +777,13 @@ export function mergeAggregatedGiftChatMessage(messages = [], incoming, nowMs = 
       existing.event_id ?? existing.eventId,
       ...incomingEventIds,
     ]);
-    const nextQty = Math.max(1, Number(existing.quantity || 1) || 1) + incomingQty;
-    const nextCoins =
-      (Number(existing.total_coins ?? existing.totalCoins ?? existing.coins_spent ?? 0) || 0) +
-      incomingCoins;
+    const existingQty = Math.max(1, Number(existing.quantity || 1) || 1);
+    const existingCoins =
+      Number(existing.total_coins ?? existing.totalCoins ?? existing.coins_spent ?? 0) || 0;
+    const nextQty = matchIsEchoRace ? existingQty : existingQty + incomingQty;
+    const nextCoins = matchIsEchoRace
+      ? existingCoins || incomingCoins
+      : existingCoins + incomingCoins;
     const nextRecipientCount = Math.max(
       mergedRecipients.length,
       Number(existing.recipient_count ?? existing.recipientCount ?? 0) || 0,
@@ -729,6 +798,7 @@ export function mergeAggregatedGiftChatMessage(messages = [], incoming, nowMs = 
       coins_spent: nextCoins,
       recipient_ids: mergedRecipients,
       recipient_count: nextRecipientCount,
+      event_id: existing.event_id || existing.eventId || incomingEventId || undefined,
       event_ids: mergedEvents,
       batch_id: existing.batch_id || existing.batchId || incomingBatchId || undefined,
       comboKey: existing.comboKey || incomingComboKey,

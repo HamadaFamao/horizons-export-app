@@ -69,15 +69,16 @@ function MomentPreviewCard({ moment, language, onSelect }) {
       })}
       className="group relative aspect-[9/16] w-[136px] shrink-0 snap-start overflow-hidden rounded-2xl bg-slate-900 text-start shadow-md ring-1 ring-black/5 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 sm:w-[152px]"
     >
-      {mediaUrl ? (
+      {mediaUrl && (hovering || !posterUrl) ? (
         <video
           ref={videoRef}
           src={mediaUrl}
           poster={posterUrl || undefined}
+          autoPlay={hovering}
           muted
           loop
           playsInline
-          preload="metadata"
+          preload={hovering ? 'auto' : 'metadata'}
           style={filterCss !== 'none' ? { filter: filterCss } : undefined}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
         />
@@ -87,7 +88,9 @@ function MomentPreviewCard({ moment, language, onSelect }) {
             src={posterUrl}
             alt=""
             loading="lazy"
-            className="h-full w-full object-cover"
+            decoding="async"
+            style={filterCss !== 'none' ? { filter: filterCss } : undefined}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
           />
         )
       )}

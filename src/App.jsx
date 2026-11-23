@@ -35,6 +35,7 @@ import { fetchUserWallet } from '@/lib/walletUtils';
 
 // Lazy-loaded non-landing routes (isolated under RouteLoadingFallback Suspense inside AppContent)
 const StorePage = lazy(() => import('@/features/store/Storefront'));
+const InventoryPage = lazy(() => import('@/features/inventory/ProfileInventory'));
 const PremiumIdPage = lazy(() => import('@/pages/PremiumIdPage'));
 const ChampionshipsHub = lazy(() => import('@/features/competitions/ChampionshipsHub'));
 const WeeklyChampionship = lazy(() => import('@/features/competitions/WeeklyChampionship'));
@@ -495,6 +496,14 @@ function AppContent() {
                 element={
                   <ProtectedRoute>
                     <StorePage premiumIdAvailable />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/inventory"
+                element={
+                  <ProtectedRoute>
+                    <InventoryPage />
                   </ProtectedRoute>
                 }
               />

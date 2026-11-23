@@ -1099,12 +1099,13 @@ export default function PostCard({
               <video
                 ref={videoRef}
                 src={mediaUrl}
+                poster={post.thumbnail_url || undefined}
                 className="h-full w-full object-cover"
                 style={filterCss !== 'none' ? { filter: filterCss } : undefined}
                 loop={!hasTrim}
                 controls={!silentPreview && playing}
                 muted={silentPreview}
-                preload={cardInView ? 'auto' : 'metadata'}
+                preload={cardInView ? 'auto' : post.thumbnail_url ? 'none' : 'metadata'}
                 playsInline
                 onLoadedMetadata={(event) => {
                   const video = event.currentTarget;
