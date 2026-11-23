@@ -80,7 +80,13 @@ export function buildLiveRoomGiftEffect(eventRow, language) {
     receiver_avatar: eventRow.receiver_avatar || null,
 
     created_at: eventRow.created_at,
-    quantity: 1,
+    quantity: Math.max(1, Number(eventRow.quantity || 1) || 1),
+    cost: Number(eventRow.gift_cost ?? eventRow.cost ?? eventRow.coins_spent ?? 0) || 0,
+    category: eventRow.gift_category || eventRow.category || null,
+    bag_only: Boolean(eventRow.bag_only),
+    is_vip_only: Boolean(eventRow.is_vip_only),
+    is_lucky: Boolean(eventRow.is_lucky),
+    metadata: eventRow.metadata || null,
 
     icon_url: eventRow.icon_url || null,
     animation_type: eventRow.animation_type || 'floating',

@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 Ludo 2v2",
       "gameBannerTrivia": "🧠 Quiz Dash",
       "ludoTeamBannerSubject": "Équipe {{team}} ({{names}})",
-      "eachWonAmount": "🪙 {{amount}} chacun"
+      "eachWonAmount": "🪙 {{amount}} chacun",
+      "comboStreakLabel": "Combo"
     },
     "roomModals": {
       "actionFailed": "Échec de l'action",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "a décroché le JACKPOT à Lucky Slots",
       "wonSlotGift": "a gagné un cadeau à Lucky Slots",
       "wonCrackEgg": "a cassé l’Œuf n°{{order}} à Crack !",
-      "wonCrackRoyal": "a brisé l’Œuf d’Or Royal n°12 à Crack !"
+      "wonCrackRoyal": "a brisé l’Œuf d’Or Royal n°12 à Crack !",
+      "allOnMicCount": "tous au micro ({{count}})",
+      "everyoneCount": "tout le monde ({{count}})",
+      "vehicleJoinedRoom": "est arrivé en {{vehicle}}"
     },
     "roomCore": {
       "accept": "Accepter",

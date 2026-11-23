@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 لڈو 2v2",
       "gameBannerTrivia": "🧠 ڈیش کوئز",
       "ludoTeamBannerSubject": "ٹیم {{team}} ({{names}})",
-      "eachWonAmount": "🪙 {{amount}} فی کھلاڑی"
+      "eachWonAmount": "🪙 {{amount}} فی کھلاڑی",
+      "comboStreakLabel": "کومبو"
     },
     "roomModals": {
       "actionFailed": "کارروائی ناکام ہو گئی",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "نے لکی سلاٹس JACKPOT جیت لیا",
       "wonSlotGift": "نے لکی سلاٹس میں تحفہ جیتا",
       "wonCrackEgg": "نے کریک! میں انڈا #{{order}} توڑ دیا!",
-      "wonCrackRoyal": "نے کریک! میں شاہی سنہرا انڈا #12 چکناچور کر دیا!"
+      "wonCrackRoyal": "نے کریک! میں شاہی سنہرا انڈا #12 چکناچور کر دیا!",
+      "allOnMicCount": "مائیک پر سب ({{count}})",
+      "everyoneCount": "کمرے میں سب ({{count}})",
+      "vehicleJoinedRoom": "{{vehicle}} میں تشریف لائے"
     },
     "roomCore": {
       "accept": "قبول کریں",

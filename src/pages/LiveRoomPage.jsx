@@ -76,8 +76,22 @@ import LeaderboardModal from "@/components/LeaderboardModal";
 import RoomHeader from "@/components/room/RoomHeader";
 import RoomSeats from "@/components/room/RoomSeats";
 import RoomChat from "@/components/room/RoomChat";
+import RoomGiftInteractionLayer from "@/components/room/RoomGiftInteractionLayer";
 import VehicleEntranceOverlay from "@/components/cosmetics/VehicleEntranceOverlay";
 import { GiftAudioProvider, GiftAudioControlPill } from "@/contexts/GiftAudioContext";
+import useCosmeticAppearance from "@/features/inventory/useCosmeticAppearance";
+import { CosmeticAvatar, CosmeticBadge } from "@/features/inventory/CosmeticAppearance";
+import { STORE_COLLECTION, getCatalogItemName } from "@/features/accessories/catalog";
+import {
+  buildGiftComboKey,
+  createInitialStageState,
+  enqueueStageItem,
+  advanceStageQueue,
+  upsertComboBanner,
+  mergeAggregatedGiftChatMessage,
+  resolveStageGiftTier,
+  resolveStagePriority,
+} from "@/lib/roomStageCoordinator";
 import RoomModals from "@/components/room/RoomModals";
 import GamesLobby from "@/components/room/GamesLobby";
 import SpinGame from "@/components/room/SpinGame";
@@ -779,8 +793,13 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
   const [messages, setMessages] = useState([]);
   const [sessionChatSinceIso, setSessionChatSinceIso] = useState(null);
   const [roomGiftMessages, setRoomGiftMessages] = useState([]);
-  const [roomGiftEffects, setRoomGiftEffects] = useState([]);
-  const [vehicleEntrances, setVehicleEntrances] = useState([]);
+  const [stageState, setStageState] = useState(createInitialStageState);
+  const [activeGiftCombos, setActiveGiftCombos] = useState([]);
+  const [giftFlights, setGiftFlights] = useState([]);
+  const [activeGiftSeats, setActiveGiftSeats] = useState({});
+  const seatGlowTimersRef = useRef(new Map());
+  const recentBatchMetaRef = useRef(new Map());
+  const seenGiftBatchIdsRef = useRef(new Set());
   const vehicleCooldownRef = useRef(new Map());
   const selfEntranceTriggeredRef = useRef('');
   const admittedGiftVisualsRef = useRef(new Set());
@@ -789,10 +808,39 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
     setSessionChatSinceIso(null);
     setMessages([]);
     setRoomGiftMessages([]);
-    setRoomGiftEffects([]);
-    setVehicleEntrances([]);
+    setStageState(createInitialStageState());
+    setActiveGiftCombos([]);
+    setGiftFlights([]);
+    setActiveGiftSeats({});
+    seatGlowTimersRef.current.forEach((timerId) => clearTimeout(timerId));
+    seatGlowTimersRef.current.clear();
+    recentBatchMetaRef.current.clear();
+    seenGiftBatchIdsRef.current.clear();
     vehicleCooldownRef.current.clear();
+    admittedGiftVisualsRef.current.clear();
   }, [roomId]);
+
+  const enqueueStageItemSafe = useCallback((item) => {
+    setStageState((prev) => enqueueStageItem(prev, item, Date.now()).state);
+  }, []);
+
+  const handleStageItemComplete = useCallback((finishedId) => {
+    setStageState((prev) => advanceStageQueue(prev, finishedId));
+  }, []);
+
+  useEffect(() => {
+    if (!activeGiftCombos.length) return undefined;
+    const now = Date.now();
+    const earliestExpiry = activeGiftCombos.reduce((min, item) => {
+      const exp = Number(item?.expiresAt || 0);
+      return exp < min ? exp : min;
+    }, Infinity);
+    const delay = Number.isFinite(earliestExpiry) ? Math.max(40, earliestExpiry - now + 30) : 4500;
+    const timer = setTimeout(() => {
+      setActiveGiftCombos((prev) => upsertComboBanner(prev, null, Date.now()));
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [activeGiftCombos]);
   const [seatEmojiEffects, setSeatEmojiEffects] = useState([]);
   const [chatEmojiEffects, setChatEmojiEffects] = useState([]);
   const [showEmojiPanel, setShowEmojiPanel] = useState(false);
@@ -1031,10 +1079,32 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
           // is already admitted by its confirmed event; never play it twice.
           if (animUrl && String(payload.room_id) !== String(roomId)) {
             const id = 'global:' + (payload.event_id || payload.ts || Date.now());
-            setRoomGiftEffects(prev => [...prev, { id, animation_asset_url: animUrl,
-              icon_url: payload.gift_icon, gift_name: payload.gift_name, gift_id: payload.gift_id,
-              gift_code: payload.gift_code, metadata: payload.metadata,
-              animation_duration_ms: payload.animation_duration_ms }].slice(-20));
+            enqueueStageItemSafe({
+              id,
+              kind: 'gift',
+              priority: resolveStagePriority('gift', payload),
+              senderId: payload.sender_id,
+              giftId: payload.gift_id,
+              receiverId: payload.receiver_id,
+              quantity: Math.max(1, Number(payload.quantity || 1) || 1),
+              coinsSpent: Number(payload.coins_spent || 0),
+              payload: {
+                id,
+                animation_asset_url: animUrl,
+                animation_asset_type: payload.animation_asset_type,
+                animation_type: payload.gift_animation_type || payload.animation_type,
+                icon_url: payload.gift_icon,
+                gift_name: payload.gift_name,
+                gift_id: payload.gift_id,
+                gift_code: payload.gift_code,
+                display_size: payload.display_size,
+                effect_level: payload.effect_level,
+                cost: payload.cost ?? payload.coins_spent,
+                metadata: payload.metadata,
+                animation_duration_ms: payload.animation_duration_ms,
+                show_in_room_overlay: true,
+              },
+            });
           }
 
           enqueueLargeGiftBanner(fromGlobalBannerBroadcastPayload(payload));
@@ -1049,7 +1119,7 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
       globalGiftChannelRef.current = null;
       supabase.removeChannel(globalGiftChannel);
     };
-  }, [roomId, enqueueLargeGiftBanner]);
+  }, [roomId, enqueueLargeGiftBanner, enqueueStageItemSafe]);
 
   const fetchRoomFollowState = async () => {
     if (!roomId) return;
@@ -1519,8 +1589,6 @@ useEffect(() => {
   const [giftPanelOpen, setGiftPanelOpen] = useState(false);
   const [giftPanelTarget, setGiftPanelTarget] = useState(null);
   const [userWalletCoins, setUserWalletCoins] = useState(0);
-  const [giftOverlay, setGiftOverlay] = useState(null);
-  const giftOverlayTimerRef = useRef(null);
   const [floatingRepeat, setFloatingRepeat] = useState(null);
   const floatingRepeatTimerRef = useRef(null);
   const [giftTarget, setGiftTarget] = useState(null);
@@ -1981,23 +2049,60 @@ useEffect(() => {
         if (error || !Array.isArray(data?.items)) return;
         const veh = data.items.find((x) => x.slot === "vehicle");
         if (!veh || !mountedRef.current) return;
-        setVehicleEntrances((prev) =>
-          [
-            ...prev,
-            {
-              ...veh,
-              key: `${targetUserId}_${nowMs}`,
-              user_id: targetUserId,
-              user_name: displayName || t("s2.liveRoom.defaultUser"),
-              user_avatar: avatarUrl || FALLBACK_AVATAR,
-            },
-          ].slice(-5)
+        const vehKey = `${targetUserId}_${nowMs}`;
+        const matchedVeh = STORE_COLLECTION.find(
+          (x) =>
+            (veh.item_code && x.id === veh.item_code) ||
+            (veh.item_id && x.catalog_id === veh.item_id)
         );
+        const vehicleName =
+          getCatalogItemName({ ...(matchedVeh || {}), ...veh }) ||
+          veh.name_ar ||
+          veh.name ||
+          "";
+        enqueueStageItemSafe({
+          id: `veh-${vehKey}`,
+          kind: "vehicle",
+          priority: resolveStagePriority("vehicle", veh),
+          senderId: targetUserId,
+          payload: {
+            ...veh,
+            key: vehKey,
+            user_id: targetUserId,
+            user_name: displayName || t("s2.liveRoom.defaultUser"),
+            user_avatar: avatarUrl || FALLBACK_AVATAR,
+          },
+        });
+        const vehNotifMsg = {
+          id: `veh_notif_${vehKey}`,
+          type: "vehicle_join_notification",
+          user_id: targetUserId,
+          name: displayName || t("s2.liveRoom.defaultUser"),
+          avatar: avatarUrl || FALLBACK_AVATAR,
+          vehicle_name: vehicleName,
+          vehicle_icon: veh.image_url || matchedVeh?.image_url || null,
+          tone: veh.tone || matchedVeh?.tone || "gold",
+          created_at: new Date(nowMs).toISOString(),
+        };
+        setRoomGiftMessages((prev) => {
+          const list = prev || [];
+          if (
+            list.some(
+              (m) =>
+                m?.type === "vehicle_join_notification" &&
+                String(m.user_id) === String(targetUserId) &&
+                nowMs - Date.parse(m.created_at || "") < 30000
+            )
+          ) {
+            return list;
+          }
+          return [...list, vehNotifMsg];
+        });
       } catch {
         /* non-blocking entrance presentation */
       }
     },
-    [roomId, t]
+    [roomId, t, enqueueStageItemSafe]
   );
 
   const pushJoinNotif = useCallback(
@@ -3654,6 +3759,62 @@ useEffect(() => {
     };
   };
 
+  const triggerSeatGiftVisuals = useCallback(({
+    recipientIds = [],
+    receiverId = null,
+    giftIcon = null,
+    tier = 'small',
+    coinsSpent = 0,
+  } = {}) => {
+    const rawTargets = Array.isArray(recipientIds) && recipientIds.length > 0
+      ? recipientIds
+      : receiverId
+        ? [receiverId]
+        : [];
+    const uniqueTargets = [...new Set(rawTargets.map((id) => String(id)).filter(Boolean))];
+    if (!uniqueTargets.length) return;
+
+    const flightTargets = uniqueTargets
+      .map((uid) => getSeatScreenPosition(uid))
+      .filter((pt) => pt && Number.isFinite(pt.x) && Number.isFinite(pt.y));
+
+    if (flightTargets.length > 0) {
+      const flightId = `flight-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setGiftFlights((prev) =>
+        [...(prev || []), { id: flightId, giftIcon, targets: flightTargets, tier }].slice(-6)
+      );
+      setTimeout(() => {
+        if (!mountedRef.current) return;
+        setGiftFlights((prev) => (prev || []).filter((f) => f.id !== flightId));
+      }, 820);
+    }
+
+    const glowStamp = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setActiveGiftSeats((prev) => {
+      const next = { ...(prev || {}) };
+      for (const uid of uniqueTargets) {
+        next[uid] = { key: glowStamp, tier, giftIcon, coins: coinsSpent };
+      }
+      return next;
+    });
+
+    for (const uid of uniqueTargets) {
+      const prevTimer = seatGlowTimersRef.current.get(uid);
+      if (prevTimer) clearTimeout(prevTimer);
+      const timerId = setTimeout(() => {
+        seatGlowTimersRef.current.delete(uid);
+        if (!mountedRef.current) return;
+        setActiveGiftSeats((prev) => {
+          if (!prev?.[uid] || prev[uid].key !== glowStamp) return prev;
+          const next = { ...prev };
+          delete next[uid];
+          return next;
+        });
+      }, 2600);
+      seatGlowTimersRef.current.set(uid, timerId);
+    }
+  }, []);
+
   const openGiftPanelForUser = (targetUser) => {
     if (!targetUser?.id && !targetUser?.user_id) return;
     const uid = String(targetUser.user_id || targetUser.id);
@@ -3854,10 +4015,34 @@ useEffect(() => {
       }
 
       const seatTarget = getSeatScreenPosition(fullEvent?.receiver_id);
+      const batchMeta = recentBatchMetaRef.current.get(String(eventId)) || null;
+      const comboKey =
+        batchMeta?.comboKey ||
+        buildGiftComboKey({
+          senderId: fullEvent.sender_id,
+          giftId: fullEvent.gift_id,
+          recipientMode: batchMeta?.recipientMode || 'specific',
+          receiverId: fullEvent.receiver_id,
+          batchId: batchMeta?.batchId || null,
+        });
+
+      const resolvedGiftName =
+        effect?.gift_name ||
+        (i18n.language?.startsWith("ar")
+          ? fullEvent.gift_name_ar || fullEvent.gift_name_en
+          : fullEvent.gift_name_en || fullEvent.gift_name_ar) ||
+        t("s2.liveRoom.defaultGift");
+      const resolvedGiftIcon = effect?.icon_url || fullEvent.icon_url || null;
 
       if (effect && !skipEffects && effect.show_in_room_overlay !== false && !admittedGiftVisualsRef.current.has(String(eventId))) {
         admittedGiftVisualsRef.current.add(String(eventId));
         while (admittedGiftVisualsRef.current.size > 500) admittedGiftVisualsRef.current.delete(admittedGiftVisualsRef.current.values().next().value);
+        const resolvedTier = resolveStageGiftTier({
+          display_size: effect.display_size,
+          effect_level: effect.effect_level,
+          animation_type: effect.animation_type,
+          cost: effect.cost ?? fullEvent.gift_cost ?? addedCoins,
+        });
         const effectToAdd = {
           ...effect,
           metadata: fullEvent.metadata,
@@ -3866,12 +4051,55 @@ useEffect(() => {
           startMotion: false,
         };
 
-        setRoomGiftEffects((prev) => {
-          const filtered = prev.filter((item) =>
-            String(item.id) !== String(effectToAdd.id) &&
-            String(item.event_id) !== String(effectToAdd.event_id)
-          );
-          return [...filtered, effectToAdd].slice(-20);
+        triggerSeatGiftVisuals({
+          recipientIds: batchMeta?.recipientIds || [fullEvent.receiver_id].filter(Boolean),
+          receiverId: fullEvent.receiver_id,
+          giftIcon: resolvedGiftIcon,
+          tier: resolvedTier,
+          coinsSpent: addedCoins,
+        });
+
+        setActiveGiftCombos((prev) =>
+          upsertComboBanner(
+            prev,
+            {
+              comboKey,
+              batchId: batchMeta?.batchId || null,
+              eventId,
+              senderId: fullEvent.sender_id,
+              senderName: fullEvent.sender_name || t("s2.liveRoom.defaultUser"),
+              senderAvatar: fullEvent.sender_avatar || null,
+              receiverId: fullEvent.receiver_id,
+              receiverName: fullEvent.receiver_name || t("s2.liveRoom.defaultUser"),
+              recipientMode: batchMeta?.recipientMode || 'specific',
+              recipientIds: batchMeta?.recipientIds || [fullEvent.receiver_id].filter(Boolean),
+              recipientCount: batchMeta?.recipientCount || 1,
+              giftId: fullEvent.gift_id,
+              giftName: resolvedGiftName,
+              giftIcon: resolvedGiftIcon,
+              tier: resolvedTier,
+              quantity: finalQty,
+              coinsSpent: addedCoins,
+            },
+            Date.now()
+          )
+        );
+
+        enqueueStageItemSafe({
+          id: effectToAdd.id,
+          kind: 'gift',
+          priority: resolveStagePriority('gift', effectToAdd),
+          comboKey,
+          batchId: batchMeta?.batchId || null,
+          senderId: fullEvent.sender_id,
+          giftId: fullEvent.gift_id,
+          recipientMode: batchMeta?.recipientMode || 'specific',
+          receiverId: fullEvent.receiver_id,
+          recipientIds: batchMeta?.recipientIds || [fullEvent.receiver_id].filter(Boolean),
+          recipientCount: batchMeta?.recipientCount || 1,
+          quantity: finalQty,
+          coinsSpent: addedCoins,
+          payload: effectToAdd,
         });
       }
 
@@ -3887,16 +4115,8 @@ useEffect(() => {
         receiver_name: fullEvent.receiver_name || t("s2.liveRoom.defaultUser"),
         receiver_avatar: fullEvent.receiver_avatar,
         gift_id: fullEvent.gift_id,
-        gift_name:
-          effect?.gift_name ||
-          (i18n.language?.startsWith("ar")
-            ? fullEvent.gift_name_ar || fullEvent.gift_name_en
-            : fullEvent.gift_name_en || fullEvent.gift_name_ar) ||
-          t("s2.liveRoom.defaultGift"),
-        gift_icon:
-          effect?.icon_url ||
-          fullEvent.icon_url ||
-          null,
+        gift_name: resolvedGiftName,
+        gift_icon: resolvedGiftIcon,
         overlay_image_url: effect?.overlay_image_url,
         ticker_image_url: effect?.ticker_image_url,
         animation_asset_url: effect?.animation_asset_url,
@@ -3908,12 +4128,41 @@ useEffect(() => {
         total_coins: addedCoins,
       };
 
-      if (!skipChatMessage) {
-        setRoomGiftMessages((prev) => {
-          if (prev.some((m) => m.id === giftMsg.id)) return prev;
-          return [...prev, giftMsg];
-        });
-      }
+      setRoomGiftMessages((prev) => {
+        const list = prev || [];
+        let next = list.some((m) => m.id === giftMsg.id) ? list : [...list, giftMsg];
+        if (!skipChatMessage && effect?.show_in_room_chat !== false && !batchMeta?.chatRecorded) {
+          next = mergeAggregatedGiftChatMessage(
+            next,
+            {
+              id: `gift_notif_${batchMeta?.batchId || eventId}`,
+              type: 'gift_notification',
+              event_id: eventId,
+              event_ids: batchMeta?.eventIds || [eventId],
+              batch_id: batchMeta?.batchId || null,
+              comboKey,
+              sender_id: fullEvent.sender_id,
+              sender_name: fullEvent.sender_name || t("s2.liveRoom.defaultUser"),
+              sender_avatar: fullEvent.sender_avatar,
+              receiver_id: fullEvent.receiver_id,
+              receiver_name: fullEvent.receiver_name || t("s2.liveRoom.defaultUser"),
+              is_to_all: batchMeta?.recipientMode === 'all',
+              recipient_mode: batchMeta?.recipientMode || 'specific',
+              recipient_ids: batchMeta?.recipientIds || [fullEvent.receiver_id].filter(Boolean),
+              recipient_count: batchMeta?.recipientCount || 1,
+              gift_id: fullEvent.gift_id,
+              gift_name: resolvedGiftName,
+              gift_icon: resolvedGiftIcon,
+              quantity: finalQty,
+              total_coins: addedCoins,
+              coins_spent: addedCoins,
+              created_at: fullEvent.created_at || new Date().toISOString(),
+            },
+            Date.now()
+          );
+        }
+        return next;
+      });
       scheduleLeaderboardRefresh(400);
     } catch (err) {
       console.error("[ROOM_GIFT_EVENT_ERROR]", err);
@@ -7986,6 +8235,41 @@ useEffect(() => {
     });
   }, [combinedMessages]);
 
+  const roomCosmeticTargetKey = useMemo(() => {
+    const ids = [];
+    const seen = new Set();
+    const pushId = (val) => {
+      if (!val) return;
+      const s = String(val);
+      if (!seen.has(s)) {
+        seen.add(s);
+        ids.push(s);
+      }
+    };
+    (effectiveSeats || []).forEach((s) => pushId(s?.user_id));
+    pushId(room?.owner_user_id);
+    pushId(user?.id);
+    (activeParticipants || []).forEach((p) => {
+      if (!p?.is_demo_visitor) pushId(p?.user_id || p?.id);
+    });
+    (visibleMessages || []).forEach((m) => {
+      pushId(m?.sender_user_id || m?.user_id || m?.sender_id);
+    });
+    return ids.slice(0, 50).sort().join("|");
+  }, [effectiveSeats, room?.owner_user_id, user?.id, activeParticipants, visibleMessages]);
+
+  const roomCosmeticTargets = useMemo(
+    () => (roomCosmeticTargetKey ? roomCosmeticTargetKey.split("|") : []),
+    [roomCosmeticTargetKey]
+  );
+
+  const roomAppearanceMap = useCosmeticAppearance({
+    surface: "room",
+    contextId: roomId,
+    targets: roomCosmeticTargets,
+    enabled: Boolean(isJoinedToRoom && roomId),
+  });
+
   const lastVisibleMessageId = visibleMessages.length
     ? visibleMessages[visibleMessages.length - 1]?.id
     : null;
@@ -8861,61 +9145,211 @@ useEffect(() => {
         try {
           if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
 
-          // Show gift overlay
-          setGiftOverlay({
-            senderName: payload.sender_name,
-            senderAvatar: payload.sender_avatar,
-            receiverName: payload.receiver_name || t('s2.liveRoom.everyone'),
-            receiverAvatar: payload.receiver_avatar || null,
-            isToAll: !!payload.is_to_all,
-            giftName: payload.gift_name,
-            giftIcon: payload.gift_icon,
-            quantity: payload.quantity,
-            coinsSpent: payload.coins_spent,
-          });
-          if (giftOverlayTimerRef.current) clearTimeout(giftOverlayTimerRef.current);
-          giftOverlayTimerRef.current = setTimeout(() => setGiftOverlay(null), 4000);
+          const eventIds = [
+            ...(Array.isArray(payload?.event_ids) ? payload.event_ids : []),
+            ...(payload?.event_id ? [payload.event_id] : []),
+          ].filter(Boolean);
+          const batchId = payload?.batch_id || payload?.event_id || null;
+          if (batchId) {
+            if (seenGiftBatchIdsRef.current.has(String(batchId))) return;
+            seenGiftBatchIdsRef.current.add(String(batchId));
+            while (seenGiftBatchIdsRef.current.size > 300) {
+              seenGiftBatchIdsRef.current.delete(seenGiftBatchIdsRef.current.values().next().value);
+            }
+          }
 
-          // Add gift notification to room chat
-          const giftNotifMsg = {
-            id: `gift_notif_${payload.ts || Date.now()}_${payload.sender_id}`,
-            type: 'gift_notification',
-            sender_id: payload.sender_id,
-            sender_name: payload.sender_name,
-            sender_avatar: payload.sender_avatar,
-            receiver_id: payload.receiver_id,
-            receiver_name: payload.receiver_name || t('s2.liveRoom.defaultUser'),
-            is_to_all: payload.is_to_all || false,
-            gift_name: payload.gift_name,
-            gift_icon: payload.gift_icon,
-            quantity: payload.quantity,
-            created_at: new Date(payload.ts || Date.now()).toISOString(),
+          const recipientMode =
+            payload?.recipient_mode || (payload?.is_to_all ? 'all' : 'specific');
+          const recipientIds = [
+            ...(Array.isArray(payload?.recipient_ids) ? payload.recipient_ids : []),
+            ...(payload?.receiver_id ? [payload.receiver_id] : []),
+          ]
+            .map(String)
+            .filter(Boolean);
+          const uniqueRecipientIds = [...new Set(recipientIds)];
+          const recipientCount = Math.max(
+            uniqueRecipientIds.length,
+            Number(payload?.recipient_count || 0) || 0,
+            1
+          );
+          const comboKey =
+            payload?.combo_key ||
+            buildGiftComboKey({
+              senderId: payload?.sender_id,
+              giftId: payload?.gift_id,
+              recipientMode,
+              receiverId: payload?.receiver_id,
+              batchId,
+            });
+
+          const batchMeta = {
+            batchId,
+            recipientMode,
+            recipientIds: uniqueRecipientIds,
+            recipientCount,
+            comboKey,
+            eventIds,
+            chatRecorded: payload?.show_in_room_chat !== false,
           };
-          setRoomGiftMessages(prev => {
-            if ((prev || []).some(m => m.id === giftNotifMsg.id)) return prev;
-            return [...(prev || []), giftNotifMsg];
+          for (const eid of eventIds) {
+            recentBatchMetaRef.current.set(String(eid), batchMeta);
+          }
+          while (recentBatchMetaRef.current.size > 500) {
+            recentBatchMetaRef.current.delete(recentBatchMetaRef.current.keys().next().value);
+          }
+
+          const resolvedTier = resolveStageGiftTier({
+            display_size: payload?.display_size,
+            effect_level: payload?.effect_level,
+            animation_type: payload?.gift_animation_type || payload?.animation_type,
+            cost: payload?.cost ?? payload?.coins_spent,
+          });
+          const batchQuantity = Math.max(1, Number(payload?.quantity || 1) || 1);
+          const totalCoins = Number(payload?.coins_spent || 0) || 0;
+
+          triggerSeatGiftVisuals({
+            recipientIds: uniqueRecipientIds,
+            receiverId: payload?.receiver_id,
+            giftIcon: payload?.gift_icon,
+            tier: resolvedTier,
+            coinsSpent: totalCoins,
           });
 
-          // Animation is admitted only through the confirmed `gift` event or
-          // postgres listener below. gift_sent is a compatibility banner, not
-          // a second price-selected renderer. Old clients already send both.
-          const tier = getGiftTier(Number(payload?.coins_spent || 0));
-          if (payload?.show_in_global_ticker || ['large', 'global'].includes(tier)) {
-            const globalPayload = {
-              ...payload, event_id: payload.event_id ? 'room:' + roomId + ':' + payload.event_id : undefined,
-              animation_url: payload.gift_animation_url || payload.gift_icon,
-              is_global: tier === 'global' || Boolean(payload?.show_in_global_ticker),
+          setActiveGiftCombos((prev) =>
+            upsertComboBanner(
+              prev,
+              {
+                comboKey,
+                batchId,
+                eventId: eventIds[0] || null,
+                eventIds,
+                senderId: payload?.sender_id,
+                senderName: payload?.sender_name || t('s2.liveRoom.defaultUser'),
+                senderAvatar: payload?.sender_avatar || null,
+                receiverId: payload?.receiver_id,
+                receiverName: payload?.receiver_name || t('s2.liveRoom.defaultUser'),
+                recipientMode,
+                recipientIds: uniqueRecipientIds,
+                recipientCount,
+                giftId: payload?.gift_id,
+                giftName: payload?.gift_name,
+                giftIcon: payload?.gift_icon,
+                tier: resolvedTier,
+                quantity: batchQuantity,
+                coinsSpent: totalCoins,
+              },
+              Date.now()
+            )
+          );
+
+          const animMediaUrl =
+            payload?.animation_asset_url || payload?.gift_animation_url || payload?.gift_icon || '';
+          if (payload?.show_in_room_overlay !== false && animMediaUrl) {
+            for (const eid of eventIds) {
+              admittedGiftVisualsRef.current.add(String(eid));
+            }
+            while (admittedGiftVisualsRef.current.size > 500) {
+              admittedGiftVisualsRef.current.delete(admittedGiftVisualsRef.current.values().next().value);
+            }
+            const stageGiftPayload = {
+              id: `room-gift-batch-${batchId || eventIds[0] || payload?.ts || Date.now()}`,
+              event_id: eventIds[0] || null,
+              room_id: roomId,
+              gift_id: payload?.gift_id,
+              gift_code: payload?.gift_code || null,
+              gift_name: payload?.gift_name,
+              name_en: payload?.gift_name,
+              name_ar: payload?.gift_name,
+              icon_url: payload?.gift_icon || null,
+              animation_type: payload?.gift_animation_type || payload?.animation_type || 'floating',
+              animation_asset_url: payload?.animation_asset_url || payload?.gift_animation_url || null,
+              animation_asset_type: payload?.animation_asset_type || '',
+              animation_duration_ms: Number(payload?.animation_duration_ms || 4000),
+              display_size: payload?.display_size || null,
+              effect_level: payload?.effect_level || 'small',
+              cost: Number(payload?.cost ?? payload?.coins_spent ?? 0) || 0,
+              show_in_room_overlay: payload?.show_in_room_overlay !== false,
+              show_in_global_ticker: Boolean(payload?.show_in_global_ticker),
+              metadata: payload?.metadata || null,
+              quantity: batchQuantity,
+              coins_spent: totalCoins,
             };
-            // The Global transport does not echo to its sender by default.
-            // Every origin viewer admits its banner locally; media still enters
-            // only through the canonical confirmed event. Network echoes dedupe.
+            enqueueStageItemSafe({
+              id: stageGiftPayload.id,
+              kind: 'gift',
+              priority: resolveStagePriority('gift', stageGiftPayload),
+              comboKey,
+              batchId,
+              senderId: payload?.sender_id,
+              giftId: payload?.gift_id,
+              recipientMode,
+              receiverId: payload?.receiver_id,
+              recipientIds: uniqueRecipientIds,
+              recipientCount,
+              quantity: batchQuantity,
+              coinsSpent: totalCoins,
+              payload: stageGiftPayload,
+            });
+          }
+
+          // Add ONE aggregated gift notification to room chat
+          if (payload?.show_in_room_chat !== false) {
+            const giftNotifMsg = {
+              id: `gift_notif_${batchId || `${payload?.ts || Date.now()}_${payload?.sender_id}`}`,
+              type: 'gift_notification',
+              event_id: eventIds[0] || null,
+              event_ids: eventIds,
+              batch_id: batchId,
+              comboKey,
+              sender_id: payload?.sender_id,
+              sender_name: payload?.sender_name,
+              sender_avatar: payload?.sender_avatar,
+              receiver_id: payload?.receiver_id,
+              receiver_name: payload?.receiver_name || t('s2.liveRoom.defaultUser'),
+              is_to_all: recipientMode === 'all' || Boolean(payload?.is_to_all),
+              recipient_mode: recipientMode,
+              recipient_ids: uniqueRecipientIds,
+              recipient_count: recipientCount,
+              gift_id: payload?.gift_id,
+              gift_name: payload?.gift_name,
+              gift_icon: payload?.gift_icon,
+              quantity: batchQuantity,
+              total_coins: totalCoins,
+              coins_spent: totalCoins,
+              created_at: new Date(payload?.ts || Date.now()).toISOString(),
+            };
+            setRoomGiftMessages((prev) => mergeAggregatedGiftChatMessage(prev, giftNotifMsg, Date.now()));
+          }
+
+          const tier = getGiftTier(totalCoins);
+          if (
+            payload?.show_in_global_ticker ||
+            resolvedTier === 'royal' ||
+            ['large', 'global'].includes(tier)
+          ) {
+            const globalEventKey = batchId
+              ? 'room:' + roomId + ':batch:' + batchId
+              : payload?.event_id
+                ? 'room:' + roomId + ':' + payload.event_id
+                : undefined;
+            const globalPayload = {
+              ...payload,
+              event_id: globalEventKey,
+              animation_url: payload.gift_animation_url || payload.animation_asset_url || payload.gift_icon,
+              is_global: tier === 'global' || resolvedTier === 'royal' || Boolean(payload?.show_in_global_ticker),
+            };
             receiveGlobalGiftRef.current?.({ payload: globalPayload });
-            const publicationId = globalPayload.event_id || [roomId, payload.ts, payload.sender_id, payload.gift_id].join(':');
+            const publicationId =
+              globalPayload.event_id || [roomId, payload.ts, payload.sender_id, payload.gift_id].join(':');
             if (String(payload.sender_id) === String(user?.id) && !publishedGlobalGiftIdsRef.current.has(publicationId)) {
               publishedGlobalGiftIdsRef.current.add(publicationId);
-              while (publishedGlobalGiftIdsRef.current.size > 200) publishedGlobalGiftIdsRef.current.delete(publishedGlobalGiftIdsRef.current.values().next().value);
+              while (publishedGlobalGiftIdsRef.current.size > 200) {
+                publishedGlobalGiftIdsRef.current.delete(publishedGlobalGiftIdsRef.current.values().next().value);
+              }
               void supabase.channel('global_large_gifts').send({
-                type: 'broadcast', event: 'large_gift_banner', payload: globalPayload,
+                type: 'broadcast',
+                event: 'large_gift_banner',
+                payload: globalPayload,
               });
             }
           }
@@ -9822,6 +10256,8 @@ useEffect(() => {
       mountedRef.current = false;
       retireChannelsRef.current = null;
       stopPolling();
+      seatGlowTimersRef.current.forEach((timerId) => clearTimeout(timerId));
+      seatGlowTimersRef.current.clear();
       if (largeGiftBannerTimerRef.current) {
         clearTimeout(largeGiftBannerTimerRef.current);
       }
@@ -10111,6 +10547,10 @@ useEffect(() => {
       }
 
       let sentCount = 0;
+      const deliveredRecipients = [];
+      const deliveredEventIds = [];
+      let totalCoinsSpent = 0;
+
       for (const targetId of targets) {
         const { data, error } = await giftRequest(
           supabase,
@@ -10132,7 +10572,16 @@ useEffect(() => {
           continue;
         }
         sentCount += 1;
+        deliveredRecipients.push(targetId);
+        if (Array.isArray(data?.event_ids) && data.event_ids.length) {
+          deliveredEventIds.push(...data.event_ids);
+        } else if (data?.event_id) {
+          deliveredEventIds.push(data.event_id);
+        }
+        totalCoinsSpent += Number(data?.total_coins_spent ?? (gift.cost || 0) * quantity);
+      }
 
+      if (sentCount > 0) {
         const { data: walletData } = await supabase
           .from('wallets').select('coins')
           .eq('user_id', user.id).maybeSingle();
@@ -10140,41 +10589,66 @@ useEffect(() => {
 
         if (channelRef.current) {
           const myParticipant = participantsMap[user.id];
-          const receiverProfile = participantsMap[targetId];
-          const primaryEventId =
-            data?.event_id ||
-            (Array.isArray(data?.event_ids) ? data.event_ids[0] : null);
+          const primaryTargetId = deliveredRecipients[0] || recipientId || null;
+          const receiverProfile = primaryTargetId ? participantsMap[primaryTargetId] : null;
+          const batchId =
+            crypto.randomUUID?.() ||
+            `repeat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          const totalQuantity = quantity * sentCount;
 
           await channelRef.current.send({
             type: 'broadcast',
             event: 'gift_sent',
             payload: {
-              event_id: primaryEventId,
+              batch_id: batchId,
+              event_id: deliveredEventIds[0] || null,
+              event_ids: deliveredEventIds,
               room_id: roomId,
               sender_id: user.id,
               sender_name: myParticipant?.name || myParticipant?.display_name || t('s2.liveRoom.defaultUser'),
               sender_avatar: myParticipant?.avatar_url || null,
-              receiver_id: targetId,
-              receiver_name: receiverProfile?.name || receiverProfile?.display_name || t('s2.liveRoom.defaultUser'),
+              receiver_id: primaryTargetId,
+              receiver_name:
+                recipientMode === 'all'
+                  ? t('s2.liveRoom.everyone')
+                  : recipientMode === 'mic'
+                    ? t('s2.liveRoom.everyoneOnMic')
+                    : receiverProfile?.name || receiverProfile?.display_name || t('s2.liveRoom.defaultUser'),
               receiver_avatar: receiverProfile?.avatar_url || null,
               is_to_all: recipientMode === 'all',
+              recipient_mode: recipientMode || (targets.length > 1 ? 'all' : 'specific'),
+              recipient_ids: deliveredRecipients,
+              recipient_count: deliveredRecipients.length,
               gift_id: gift.id,
+              gift_code: gift.code || null,
               gift_name: getGiftDisplayName(gift),
               gift_icon: gift.icon_url,
               gift_animation_url: gift.animation_asset_url,
+              animation_asset_url: gift.animation_asset_url,
+              animation_asset_type: gift.animation_asset_type || null,
               animation_duration_ms: gift.animation_duration_ms,
-              quantity,
-              coins_spent: Number(data?.total_coins_spent ?? (gift.cost || 0) * quantity),
+              gift_animation_type: gift.animation_type || null,
+              display_size: gift.display_size || null,
+              effect_level: gift.effect_level || null,
+              cost: gift.cost || 0,
+              show_in_room_overlay: gift.show_in_room_overlay,
+              show_in_room_chat: gift.show_in_room_chat,
+              show_in_global_ticker: Boolean(gift.show_in_global_ticker),
+              metadata: gift.metadata || null,
+              quantity: totalQuantity,
+              unit_quantity: quantity,
+              coins_spent: totalCoinsSpent,
               ts: Date.now(),
             },
           });
 
-          if (primaryEventId) {
+          if (deliveredEventIds[0]) {
             await channelRef.current.send({
               type: 'broadcast',
               event: 'gift',
               payload: {
-                event_id: primaryEventId,
+                event_id: deliveredEventIds[0],
+                event_ids: deliveredEventIds,
                 room_id: roomId,
                 sender_id: user.id,
                 quantity,
@@ -10183,9 +10657,7 @@ useEffect(() => {
             });
           }
         }
-      }
 
-      if (sentCount > 0) {
         if (pkSessionRef.current?.status === 'live') {
           schedulePkScoreSync(pkSessionRef.current.id, 80);
         }
@@ -10577,13 +11049,26 @@ useEffect(() => {
           style={{ opacity: bgVisible ? 1 : 0, transition: 'opacity 0.3s ease' }}
         />
       ) : null}
-      {roomGiftEffects[0] && <GiftPresentation key={roomGiftEffects[0].id}
-        gift={roomGiftEffects[0]} surface="room"
-        onComplete={() => setRoomGiftEffects(prev => prev.slice(1))} />}
-      {vehicleEntrances[0] && <VehicleEntranceOverlay key={vehicleEntrances[0].key}
-        entrance={vehicleEntrances[0]}
-        paused={spinStageExpanded}
-        onComplete={() => setVehicleEntrances(prev => prev.slice(1))} />}
+      {stageState.active?.kind === 'gift' && (
+        <GiftPresentation
+          key={stageState.active.id}
+          gift={stageState.active.payload}
+          surface="room"
+          onComplete={() => handleStageItemComplete(stageState.active?.id)}
+        />
+      )}
+      {stageState.active?.kind === 'vehicle' && (
+        <VehicleEntranceOverlay
+          key={stageState.active.id}
+          entrance={{
+            ...stageState.active.payload,
+            appearance:
+              roomAppearanceMap?.[String(stageState.active.payload.user_id)] || null,
+          }}
+          paused={spinStageExpanded}
+          onComplete={() => handleStageItemComplete(stageState.active?.id)}
+        />
+      )}
 
       <div className="relative z-10 flex flex-col h-full overflow-hidden">
       <div className="absolute top-2 sm:top-2.5 end-12 sm:end-14 z-30">
@@ -10592,38 +11077,44 @@ useEffect(() => {
       {joinNotifs.length > 0 ? (
         <div className="fixed top-3 left-0 right-0 z-[60] flex justify-center pointer-events-none">
           <div className="w-full max-w-md px-3 space-y-2">
-            {joinNotifs.map((n) => (
-              <div
-                key={n.id}
-                className={`pointer-events-auto bg-white/95 ${
-                  spinStageExpanded ? '' : 'backdrop-blur '
-                }border shadow-sm rounded-2xl px-3 py-2 flex items-center gap-2`}
-              >
-                <img
-                  src={n.avatar_url || FALLBACK_AVATAR}
-                  onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
-                  alt={n.name}
-                  className="w-9 h-9 rounded-full object-cover border bg-white cursor-pointer"
-                  onClick={() => openUserCard(n.user_id)}
-                />
-                <div className="min-w-0 flex-1">
-                  <div
-                    className="text-sm font-semibold text-slate-900 truncate cursor-pointer"
-                    onClick={() => openUserCard(n.user_id)}
-                  >
-                    {n.name}
-                  </div>
-                  <div className="text-xs text-slate-500">{t("s2.liveRoom.joinedTheRoom")}</div>
-                </div>
-                <button
-                  onClick={() => setJoinNotifs((prev) => prev.filter((x) => x.id !== n.id))}
-                  className="p-1 rounded-lg hover:bg-slate-100"
-                  aria-label={t("s2.liveRoom.close")}
+            {joinNotifs.map((n) => {
+              const joinAppearance = roomAppearanceMap?.[String(n.user_id)] || null;
+              return (
+                <div
+                  key={n.id}
+                  className={`pointer-events-auto bg-white/95 ${
+                    spinStageExpanded ? '' : 'backdrop-blur '
+                  }border shadow-sm rounded-2xl px-3 py-2 flex items-center gap-2`}
                 >
-                  <X className="w-4 h-4 text-slate-500" />
-                </button>
-              </div>
-            ))}
+                  <CosmeticAvatar compact appearance={joinAppearance}>
+                    <img
+                      src={n.avatar_url || FALLBACK_AVATAR}
+                      onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
+                      alt={n.name}
+                      className="w-9 h-9 rounded-full object-cover border bg-white cursor-pointer"
+                      onClick={() => openUserCard(n.user_id)}
+                    />
+                  </CosmeticAvatar>
+                  <div className="min-w-0 flex-1">
+                    <div
+                      className="text-sm font-semibold text-slate-900 truncate cursor-pointer flex items-center gap-1"
+                      onClick={() => openUserCard(n.user_id)}
+                    >
+                      <span className="truncate">{n.name}</span>
+                      <CosmeticBadge appearance={joinAppearance} />
+                    </div>
+                    <div className="text-xs text-slate-500">{t("s2.liveRoom.joinedTheRoom")}</div>
+                  </div>
+                  <button
+                    onClick={() => setJoinNotifs((prev) => prev.filter((x) => x.id !== n.id))}
+                    className="p-1 rounded-lg hover:bg-slate-100"
+                    aria-label={t("s2.liveRoom.close")}
+                  >
+                    <X className="w-4 h-4 text-slate-500" />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : null}
@@ -10784,6 +11275,8 @@ useEffect(() => {
             micGiftTotals={micGiftTotals}
             micGiftTotalsReady={micGiftTotalsReady}
             seatEmojiEffects={seatEmojiEffects}
+            appearanceMap={roomAppearanceMap}
+            activeGiftSeats={activeGiftSeats}
           />
 
           {/* Side action column */}
@@ -10945,12 +11438,14 @@ useEffect(() => {
             activeSpinSession={activeSpinSession}
             pauseWelcomeAnim={spinStageExpanded}
             pauseBackdropBlur={spinStageExpanded}
+            externalAppearanceMap={roomAppearanceMap}
           />
         </div>
 
       </div>
       
       <RoomModals
+        appearanceMap={roomAppearanceMap}
         onBackgroundChanged={handleBackgroundChanged}
         onRoomUpdated={(patch) => {
           if (!patch) return;
@@ -11179,98 +11674,12 @@ useEffect(() => {
       )}
       </div>
 
-      {giftOverlay && (
-        <div className="absolute top-1/3 left-0 right-0
-          flex items-center justify-center z-[70]
-          pointer-events-none px-4">
-          <div className="flex flex-col items-center gap-3"
-            style={{ animation: 'giftPop 4s ease-in-out forwards' }}>
-
-            {/* Sender → Gift → Receiver */}
-            <div className="flex items-center gap-3">
-
-              {/* Sender */}
-              <div className="flex flex-col items-center gap-1">
-                <div className="relative">
-                  <img
-                    src={giftOverlay.senderAvatar || FALLBACK_AVATAR}
-                    onError={(e) => { e.currentTarget.src = FALLBACK_AVATAR; }}
-                    alt={giftOverlay.senderName}
-                    className="w-12 h-12 rounded-full object-cover
-                      border-2 border-amber-400 shadow-lg
-                      shadow-amber-500/30"
-                  />
-                </div>
-                <span className="text-white text-[11px] font-bold
-                  drop-shadow-lg max-w-[60px] truncate text-center">
-                  {giftOverlay.senderName}
-                </span>
-              </div>
-
-              {/* Arrow + Gift */}
-              <div className="flex flex-col items-center gap-1">
-                <div className="w-20 h-20 drop-shadow-2xl
-                  filter drop-shadow-[0_0_12px_rgba(245,158,11,0.6)]">
-                  {giftOverlay.giftIcon ? (
-                    <img
-                      src={giftOverlay.giftIcon}
-                      alt={giftOverlay.giftName}
-                      className="w-full h-full object-contain"
-                    />
-                  ) : null}
-                </div>
-                <div className="bg-black/70 backdrop-blur-sm
-                  rounded-full px-3 py-1 flex items-center gap-1.5">
-                  <span className="text-amber-300 text-xs font-black">
-                    {giftOverlay.giftName}
-                  </span>
-                  {giftOverlay.quantity > 1 && (
-                    <span className="text-yellow-400 text-xs font-black">
-                      ×{giftOverlay.quantity}
-                    </span>
-                  )}
-                </div>
-                <span className="text-yellow-400 text-[10px] font-bold">
-                  🪙 {giftOverlay.coinsSpent?.toLocaleString()}
-                </span>
-              </div>
-
-              {/* Arrow */}
-              <div className="text-amber-400 text-2xl font-black drop-shadow-lg">
-                <span className="inline-block rtl:rotate-180">→</span>
-              </div>
-
-              {/* Receiver */}
-              <div className="flex flex-col items-center gap-1">
-                <div className="relative">
-                  {giftOverlay.isToAll ? (
-                    <div className="w-12 h-12 rounded-full
-                      bg-gradient-to-br from-rose-500 to-pink-600
-                      border-2 border-rose-400 shadow-lg
-                      flex items-center justify-center text-xl">
-                      🌍
-                    </div>
-                  ) : (
-                    <img
-                      src={giftOverlay.receiverAvatar || FALLBACK_AVATAR}
-                      alt={giftOverlay.receiverName}
-                      className="w-12 h-12 rounded-full object-cover
-                        border-2 border-rose-400 shadow-lg
-                        shadow-rose-500/30"
-                      onError={(e) => { e.currentTarget.src = FALLBACK_AVATAR; }}
-                    />
-                  )}
-                </div>
-                <span className="text-white text-[11px] font-bold
-                  drop-shadow-lg max-w-[60px] truncate text-center">
-                  {giftOverlay.isToAll ? t('s2.liveRoom.everyone') : giftOverlay.receiverName}
-                </span>
-              </div>
-
-            </div>
-          </div>
-        </div>
-      )}
+      <RoomGiftInteractionLayer
+        combos={activeGiftCombos}
+        flights={giftFlights}
+        appearanceMap={roomAppearanceMap}
+        pauseBackdropBlur={spinStageExpanded}
+      />
 
       {giftPanelOpen && (
         <div
@@ -11286,7 +11695,19 @@ useEffect(() => {
               room={room}
               targetUserId={giftPanelTarget}
               onClose={() => setGiftPanelOpen(false)}
-              onGiftSent={async ({ gift, quantity, recipientMode, recipientId, result }) => {
+              onGiftSent={async ({
+                gift,
+                quantity,
+                recipientMode,
+                recipientId,
+                recipientIds,
+                recipientCount,
+                batchId,
+                eventIds,
+                totalCoins,
+                totalQuantity,
+                result,
+              }) => {
                 const { data: walletData } = await supabase
                   .from('wallets')
                   .select('coins')
@@ -11294,48 +11715,90 @@ useEffect(() => {
                   .maybeSingle();
                 if (walletData) setUserWalletCoins(walletData.coins || 0);
 
+                const normalizedRecipients = Array.isArray(recipientIds) && recipientIds.length > 0
+                  ? recipientIds
+                  : recipientId
+                    ? [recipientId]
+                    : [];
+                const resolvedCount = Math.max(normalizedRecipients.length, Number(recipientCount || 0) || 0, 1);
+                const normalizedEventIds = [
+                  ...new Set(
+                    [
+                      ...(Array.isArray(eventIds) ? eventIds : []),
+                      ...(Array.isArray(result?.event_ids) ? result.event_ids : []),
+                      ...(result?.event_id ? [result.event_id] : []),
+                    ].filter(Boolean)
+                  ),
+                ];
+                const resolvedTotalQty = Number(totalQuantity || quantity * resolvedCount || 1) || 1;
+                const resolvedTotalCoins =
+                  Number(totalCoins ?? result?.total_coins_spent ?? (gift.cost || 0) * resolvedTotalQty) || 0;
+
                 if (channelRef.current) {
                   const myParticipant = participantsMap[user.id] ||
                     activeParticipants.find(p => String(p.user_id) === String(user.id));
                   const isToAll = recipientMode === 'all';
-                  const receiverProfile = participantsMap?.[recipientId];
+                  const primaryReceiverId = recipientId || normalizedRecipients[0] || null;
+                  const receiverProfile = primaryReceiverId ? participantsMap?.[primaryReceiverId] : null;
                   const receiverName = isToAll
                     ? t('s2.liveRoom.everyone')
-                    : receiverProfile?.name ||
-                      receiverProfile?.display_name ||
-                      t('s2.liveRoom.defaultUser');
+                    : recipientMode === 'mic'
+                      ? t('s2.liveRoom.everyoneOnMic')
+                      : receiverProfile?.name ||
+                        receiverProfile?.display_name ||
+                        t('s2.liveRoom.defaultUser');
 
                   await channelRef.current.send({
                     type: 'broadcast',
                     event: 'gift_sent',
                     payload: {
-                      event_id: result?.event_id,
+                      batch_id:
+                        batchId ||
+                        crypto.randomUUID?.() ||
+                        `gift-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                      event_id: normalizedEventIds[0] || result?.event_id || null,
+                      event_ids: normalizedEventIds,
                       room_id: roomId,
                       sender_id: user.id,
                       sender_name: myParticipant?.name || myParticipant?.display_name || t('s2.liveRoom.defaultUser'),
                       sender_avatar: myParticipant?.avatar_url || null,
-                      receiver_id: recipientId,
+                      receiver_id: primaryReceiverId,
                       receiver_name: receiverName,
                       receiver_avatar: receiverProfile?.avatar_url || null,
                       is_to_all: isToAll,
+                      recipient_mode: recipientMode || 'specific',
+                      recipient_ids: normalizedRecipients,
+                      recipient_count: resolvedCount,
                       gift_id: gift.id,
+                      gift_code: gift.code || null,
                       gift_name: getGiftDisplayName(gift),
                       gift_icon: gift.icon_url,
                       gift_animation_url: gift.animation_asset_url,
+                      animation_asset_url: gift.animation_asset_url,
+                      animation_asset_type: gift.animation_asset_type || null,
                       animation_duration_ms: gift.animation_duration_ms,
                       gift_animation_type: gift.animation_type || null,
-                      quantity,
-                      coins_spent: (gift.cost || 0) * quantity,
+                      display_size: gift.display_size || null,
+                      effect_level: gift.effect_level || null,
+                      cost: gift.cost || 0,
+                      show_in_room_overlay: gift.show_in_room_overlay,
+                      show_in_room_chat: gift.show_in_room_chat,
+                      show_in_global_ticker: Boolean(gift.show_in_global_ticker),
+                      metadata: gift.metadata || null,
+                      quantity: resolvedTotalQty,
+                      unit_quantity: quantity,
+                      coins_spent: resolvedTotalCoins,
                       ts: Date.now(),
                     },
                   });
 
-                  if (result?.event_id) {
+                  if (normalizedEventIds[0]) {
                     await channelRef.current.send({
                       type: 'broadcast',
                       event: 'gift',
                       payload: {
-                        event_id: result.event_id,
+                        event_id: normalizedEventIds[0],
+                        event_ids: normalizedEventIds,
                         room_id: roomId,
                         sender_id: user.id,
                         quantity,

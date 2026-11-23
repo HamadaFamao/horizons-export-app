@@ -58,6 +58,18 @@
   will-change: transform, opacity;
 }
 
+.famo-vehicle-video-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 94;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 48%, rgba(2, 6, 23, 0.16), rgba(2, 6, 23, 0.38) 85%);
+}
+
+.famo-vehicle-video-scrim--scoped {
+  position: absolute;
+}
+
 .famo-vehicle-video-layer {
   position: fixed;
   inset: 0;
@@ -75,9 +87,9 @@
 }
 
 .famo-vehicle-craft--video {
-  width: min(540px, 92vw);
+  width: min(680px, 90vw);
   height: auto;
-  max-height: min(380px, 58vh);
+  max-height: min(440px, 60vh);
   object-fit: contain;
   border: none;
   outline: none;
@@ -134,7 +146,8 @@
 }
 
 .famo-vehicle-banner {
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
   margin-top: 8px;
   display: inline-flex;
   align-items: center;
@@ -150,7 +163,7 @@
   animation: veh-banner 4.2s ease forwards;
 }
 
-.famo-vehicle-banner img {
+.famo-vehicle-banner img:not(.cosmetic-frame-art) {
   width: 34px;
   height: 34px;
   border-radius: 999px;

@@ -4,8 +4,14 @@ import { useTranslation } from 'react-i18next';
 import LegacyGiftMedia from './LegacyGiftMedia';
 import LiveFaceGiftOverlay from '@/components/broadcast/LiveFaceGiftOverlay';
 import { useGiftAudio } from '@/contexts/GiftAudioContext';
-import { playGiftSound } from '@/lib/giftSoundEngine';
-import { giftPresentation, giftFrame, giftProfile, videoStallLimit } from '../../lib/giftPresentation.js';
+import { isTrustedSoundUrl, playGiftSound } from '@/lib/giftSoundEngine';
+import {
+  giftPresentation,
+  giftFrame,
+  giftProfile,
+  resolveRoomGiftTier,
+  videoStallLimit,
+} from '../../lib/giftPresentation.js';
 
 export default function GiftPresentation({ gift, surface = 'room', container, muted, onComplete }) {
   const { effectiveMuted: ctxMuted } = useGiftAudio();
@@ -56,14 +62,25 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
   const timer = useRef(null);
   const media = useRef(null);
   const soundRef = useRef(null);
+  const autoplayFallbackMutedRef = useRef(false);
   const isMutedRef = useRef(isMuted);
   isMutedRef.current = isMuted;
 
+  const roomTier = surface === 'room' ? resolveRoomGiftTier(gift) : null;
   const effectLevel = String(gift?.effect_level || 'small').toLowerCase();
   const animType = String(gift?.animation_type || 'floating').toLowerCase();
   const isGrandTier =
-    animType === 'fullscreen' || effectLevel === 'global' || effectLevel === 'large';
-  const isMediumTier = !isGrandTier && (animType === 'burst' || animType === 'sparkle' || effectLevel === 'medium');
+    roomTier === 'royal' ||
+    roomTier === 'large' ||
+    animType === 'fullscreen' ||
+    effectLevel === 'global' ||
+    effectLevel === 'large';
+  const isMediumTier =
+    !isGrandTier &&
+    (roomTier === 'medium' ||
+      animType === 'burst' ||
+      animType === 'sparkle' ||
+      effectLevel === 'medium');
 
   const stopSound = () => {
     soundRef.current?.stop?.();
@@ -73,6 +90,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
   const finish = () => {
     if (completed.current) return;
     completed.current = true;
+    autoplayFallbackMutedRef.current = false;
     clearInterval(stall.current);
     entrance.current?.cancel();
     clearTimeout(timer.current);
@@ -89,6 +107,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
     if (spec.fallback && source.url !== spec.fallback) {
       clearTimeout(timer.current);
       loaded.current = false;
+      autoplayFallbackMutedRef.current = false;
       setReady(false);
       setPlaybackUrl(null);
       setSource({ url: spec.fallback, kind: 'image' });
@@ -102,9 +121,10 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
     loaded.current = true;
     clearTimeout(timer.current);
     setReady(true);
-    if (gift?.sound_key) {
+    const soundUrl = gift?.metadata?.sound_url || gift?.sound_key || '';
+    if (source.kind !== 'video' && isTrustedSoundUrl(soundUrl)) {
       stopSound();
-      soundRef.current = playGiftSound(gift.sound_key, { muted: isMutedRef.current });
+      soundRef.current = playGiftSound(soundUrl, { muted: isMutedRef.current });
     }
     const width = media.current?.naturalWidth || media.current?.videoWidth;
     const height = media.current?.naturalHeight || media.current?.videoHeight;
@@ -158,6 +178,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
           fail();
         }
       }, 500);
+      timer.current = setTimeout(finish, 15000);
     } else {
       timer.current = setTimeout(finish, spec.durationMs);
     }
@@ -195,7 +216,8 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
           surface,
           aspect,
           giftProfile(gift, aspect),
-          bottomInset
+          bottomInset,
+          roomTier
         )
       );
     };
@@ -212,14 +234,40 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
       observer?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [container, surface, spec.animated, isGrandTier, isMediumTier, aspect, gift]);
+  }, [container, surface, spec.animated, isGrandTier, isMediumTier, aspect, gift, roomTier]);
 
   useEffect(() => {
     if (media.current?.tagName === 'VIDEO') {
       media.current.muted = isMuted;
     }
+    if (isMuted) {
+      autoplayFallbackMutedRef.current = false;
+    }
     soundRef.current?.setMuted?.(isMuted);
   }, [isMuted]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+      return undefined;
+    }
+    const handleAudioUnlocked = () => {
+      const video = media.current;
+      if (
+        autoplayFallbackMutedRef.current &&
+        !isMutedRef.current &&
+        video &&
+        video.tagName === 'VIDEO' &&
+        !video.ended
+      ) {
+        video.muted = false;
+        autoplayFallbackMutedRef.current = false;
+      }
+    };
+    window.addEventListener('famo-audio-unlocked', handleAudioUnlocked);
+    return () => {
+      window.removeEventListener('famo-audio-unlocked', handleAudioUnlocked);
+    };
+  }, []);
 
   const playVideoSafely = async () => {
     const video = media.current;
@@ -230,6 +278,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
     }
     const wantMuted = Boolean(isMutedRef.current);
     video.muted = wantMuted;
+    autoplayFallbackMutedRef.current = false;
     try {
       const playPromise = video.play();
       if (playPromise && typeof playPromise.then === 'function') {
@@ -240,12 +289,14 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
       if (!wantMuted) {
         try {
           media.current.muted = true;
+          autoplayFallbackMutedRef.current = true;
           const fallbackPromise = media.current.play();
           if (fallbackPromise && typeof fallbackPromise.then === 'function') {
             await fallbackPromise;
           }
           return;
         } catch {
+          autoplayFallbackMutedRef.current = false;
           if (!completed.current) fail();
           return;
         }
@@ -291,6 +342,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
     document.addEventListener('visibilitychange', hidden);
     return () => {
       disposed = true;
+      autoplayFallbackMutedRef.current = false;
       clearInterval(stall.current);
       entrance.current?.cancel();
       controller.abort();
@@ -318,8 +370,9 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
     objectPosition: 'center',
     borderRadius: 0,
   };
-  const blendMode =
-    gift?.metadata?.presentation?.blend_mode === 'normal' ? 'normal' : 'screen';
+  const rawBlendMode =
+    gift?.metadata?.presentation?.blend_mode || gift?.metadata?.blend_mode;
+  const blendMode = rawBlendMode === 'normal' ? 'normal' : 'screen';
   const isVideoScreen = source.kind === 'video' && blendMode === 'screen';
   const videoStyle = {
     ...style,
@@ -339,93 +392,111 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
       : gift.gift_name || gift.name_en) || t('s2.chatGifts.giftFallback');
 
   return createPortal(
-    <div
-      data-gift-presentation={surface}
-      data-gift-profile={giftProfile(gift, aspect)}
-      aria-label={alt}
-      style={{
-        position: container ? 'absolute' : 'fixed',
-        inset: 0,
-        zIndex: surface === 'room' ? 65 : 20,
-        pointerEvents: 'none',
-        overflow: 'hidden',
-        mixBlendMode: isVideoScreen ? 'screen' : undefined,
-        background:
-          isGrandTier && !isVideoScreen
-            ? 'radial-gradient(circle at 50% 48%, rgba(245,158,11,0.22), rgba(15,23,42,0.34) 55%, transparent 85%)'
-            : undefined,
-      }}
-    >
+    <>
+      {surface === 'room' && roomTier === 'royal' && isVideoScreen && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: container ? 'absolute' : 'fixed',
+            inset: 0,
+            zIndex: 64,
+            pointerEvents: 'none',
+            background:
+              'radial-gradient(circle at 50% 48%, rgba(2,6,23,0.18), rgba(2,6,23,0.44) 85%)',
+            opacity: ready ? 1 : 0,
+            transition: 'opacity 220ms ease',
+          }}
+        />
+      )}
       <div
-        ref={frameElement}
-        data-gift-frame
+        data-gift-presentation={surface}
+        data-gift-profile={giftProfile(gift, aspect)}
+        data-gift-tier={roomTier || undefined}
+        aria-label={alt}
         style={{
-          position: 'absolute',
-          width: frame.width ?? frame.size,
-          height: frame.height ?? frame.size,
-          left: frame.left,
-          top: frame.top,
-          transform: 'translate(-50%, -50%)',
-          opacity: ready ? 1 : 0,
-          mixBlendMode: source.kind === 'video' ? blendMode : undefined,
-          filter:
-            source.kind === 'video'
-              ? undefined
-              : isGrandTier
-                ? 'drop-shadow(0 0 26px rgba(251, 191, 36, 0.55))'
-                : isMediumTier
-                  ? 'drop-shadow(0 0 16px rgba(192, 132, 252, 0.42))'
-                  : 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28))',
+          position: container ? 'absolute' : 'fixed',
+          inset: 0,
+          zIndex: surface === 'room' ? 65 : 20,
+          pointerEvents: 'none',
+          overflow: 'hidden',
+          mixBlendMode: isVideoScreen ? 'screen' : undefined,
+          background:
+            isGrandTier && !isVideoScreen
+              ? 'radial-gradient(circle at 50% 48%, rgba(245,158,11,0.22), rgba(15,23,42,0.34) 55%, transparent 85%)'
+              : undefined,
         }}
       >
-        {(isGrandTier || isMediumTier) && source.kind === 'image' && (
-          <div
-            aria-hidden="true"
-            className={`absolute -inset-6 rounded-full pointer-events-none ${
-              isGrandTier
-                ? 'bg-gradient-to-tr from-amber-400/25 via-rose-400/15 to-cyan-300/25 blur-xl animate-pulse'
-                : 'bg-purple-400/20 blur-lg animate-pulse'
-            }`}
-          />
-        )}
-        {source.kind === 'legacy' ? (
-          <LegacyGiftMedia
-            src={source.url}
-            style={style}
-            onReady={start}
-            onComplete={finish}
-            onError={fail}
-          />
-        ) : source.kind === 'video' ? (
-          <video
-            key={source.url}
-            ref={media}
-            src={playbackUrl || source.url}
-            aria-label={alt}
-            style={videoStyle}
-            autoPlay
-            muted={isMuted}
-            playsInline
-            preload="auto"
-            onPlaying={start}
-            onEnded={finish}
-            onError={fail}
-            onCanPlay={playVideoSafely}
-          />
-        ) : (
-          <img
-            key={source.url}
-            ref={media}
-            src={playbackUrl || undefined}
-            alt={alt}
-            style={{ ...style, position: 'relative' }}
-            loading="eager"
-            onLoad={start}
-            onError={fail}
-          />
-        )}
+        <div
+          ref={frameElement}
+          data-gift-frame
+          style={{
+            position: 'absolute',
+            width: frame.width ?? frame.size,
+            height: frame.height ?? frame.size,
+            left: frame.left,
+            top: frame.top,
+            transform: 'translate(-50%, -50%)',
+            opacity: ready ? 1 : 0,
+            mixBlendMode: source.kind === 'video' ? blendMode : undefined,
+            filter:
+              source.kind === 'video'
+                ? undefined
+                : isGrandTier
+                  ? 'drop-shadow(0 0 26px rgba(251, 191, 36, 0.55))'
+                  : isMediumTier
+                    ? 'drop-shadow(0 0 16px rgba(192, 132, 252, 0.42))'
+                    : 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28))',
+          }}
+        >
+          {(isGrandTier || isMediumTier) && source.kind === 'image' && (
+            <div
+              aria-hidden="true"
+              className={`absolute -inset-6 rounded-full pointer-events-none ${
+                isGrandTier
+                  ? 'bg-gradient-to-tr from-amber-400/25 via-rose-400/15 to-cyan-300/25 blur-xl animate-pulse'
+                  : 'bg-purple-400/20 blur-lg animate-pulse'
+              }`}
+            />
+          )}
+          {source.kind === 'legacy' ? (
+            <LegacyGiftMedia
+              src={source.url}
+              style={style}
+              onReady={start}
+              onComplete={finish}
+              onError={fail}
+            />
+          ) : source.kind === 'video' ? (
+            <video
+              key={source.url}
+              ref={media}
+              src={playbackUrl || source.url}
+              aria-label={alt}
+              style={videoStyle}
+              autoPlay
+              muted={isMuted}
+              playsInline
+              preload="auto"
+              onPlaying={start}
+              onEnded={finish}
+              onError={fail}
+              onCanPlay={playVideoSafely}
+            />
+          ) : (
+            <img
+              key={source.url}
+              ref={media}
+              src={playbackUrl || undefined}
+              alt={alt}
+              style={{ ...style, position: 'relative' }}
+              loading="eager"
+              onLoad={start}
+              onError={fail}
+            />
+          )}
+        </div>
       </div>
-    </div>,
+    </>,
     container || document.body
   );
 }

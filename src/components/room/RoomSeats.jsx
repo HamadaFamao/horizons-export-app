@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { RoomEmojiAsset } from "./RoomChat.jsx";
 import { XCircle, Mic, MicOff, Loader2 } from "lucide-react";
 import { ROOM_EMOJIS } from "@/lib/roomEmojis";
+import { CosmeticAvatar, CosmeticBadge } from "@/features/inventory/CosmeticAppearance";
 
 const FALLBACK_AVATAR =
   "data:image/svg+xml;utf8," +
@@ -50,6 +51,8 @@ export default function RoomSeats({
   micGiftTotalsReady,
   seatEmojiEffects,
   pauseBackdropBlur = false,
+  appearanceMap = {},
+  activeGiftSeats = {},
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || undefined;
@@ -72,6 +75,19 @@ export default function RoomSeats({
         @keyframes emojiBounce {
           0%, 100% { transform: translateY(0) scale(1); }
           50% { transform: translateY(-6px) scale(1.08); }
+        }
+        @keyframes seatGiftGlow {
+          0%, 100% {
+            box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.55), 0 0 14px rgba(245, 158, 11, 0.45);
+          }
+          50% {
+            box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.9), 0 0 22px rgba(245, 158, 11, 0.75);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .seat-gift-active-ring {
+            animation: none !important;
+          }
         }
       `}</style>
       <div className="min-h-0 max-h-[40vh] lg:max-h-none overflow-y-auto overscroll-contain p-2 sm:p-3">
@@ -115,6 +131,58 @@ export default function RoomSeats({
                   ? ROOM_EMOJIS.find((emoji) => emoji.id === activeEffect.id) ||
                     ROOM_EMOJIS.find((emoji) => emoji.src === activeEffect.src)
                   : null;
+                const seatUserId = s.user_id ? String(s.user_id) : "";
+                const seatAppearance = seatUserId ? appearanceMap?.[seatUserId] || null : null;
+                const giftSeatEntry = seatUserId ? activeGiftSeats?.[seatUserId] || null : null;
+                const isGiftTargetActive = Boolean(giftSeatEntry);
+                const giftBadgeIcon =
+                  giftSeatEntry && typeof giftSeatEntry === "object"
+                    ? giftSeatEntry.giftIcon ||
+                      giftSeatEntry.gift_icon ||
+                      giftSeatEntry.iconUrl ||
+                      giftSeatEntry.icon_url ||
+                      giftSeatEntry.icon ||
+                      null
+                    : null;
+                const isGiftIconUrl =
+                  typeof giftBadgeIcon === "string" &&
+                  /^(https?:\/\/|\/|data:)/i.test(giftBadgeIcon);
+                const seatAvatarImg = (
+                  <img
+                    src={avatar}
+                    alt={name}
+                    onError={(e) => {
+                      e.currentTarget.src = FALLBACK_AVATAR;
+                    }}
+                    className={`object-cover bg-white/30 relative z-10 rounded-full transition-all duration-150 ${
+                      pauseBackdropBlur ? "" : "backdrop-blur-sm"
+                    } ring-2 ring-white/60 shadow-lg ${
+                      s.user_id
+                        ? compactGrid
+                          ? "w-10 h-10 sm:w-12 sm:h-12"
+                          : "w-12 h-12 sm:w-14 sm:h-14"
+                        : compactGrid
+                          ? "w-6 h-6 sm:w-7 sm:h-7"
+                          : "w-7 h-7 sm:w-8 sm:h-8"
+                    } ${
+                      isSpeakingNow
+                        ? "ring-2 ring-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
+                        : isSeatMuted
+                          ? "ring-2 ring-red-400/60"
+                          : ""
+                    }`}
+                    style={
+                      isSpeakingNow
+                        ? {
+                            boxShadow: `0 0 ${18 + speakerLevel * 28}px rgba(52,211,153,${
+                              0.35 + speakerLevel * 0.45
+                            })`,
+                            transform: `scale(${1 + Math.min(speakerLevel, 0.35) * 0.18})`,
+                          }
+                        : undefined
+                    }
+                  />
+                );
 
                 const handlePrimaryClick = () => {
                   if (isMySeat) {
@@ -156,14 +224,27 @@ export default function RoomSeats({
                     } transition-all duration-300 ${
                       pauseBackdropBlur ? "" : "backdrop-blur-sm"
                     } ${
-                      pkSide === "A"
-                        ? "bg-fuchsia-500/15 border-fuchsia-300/50 shadow-[0_0_12px_rgba(232,121,249,0.25)]"
-                        : pkSide === "B"
-                          ? "bg-cyan-500/15 border-cyan-300/50 shadow-[0_0_12px_rgba(34,211,238,0.25)]"
-                          : pauseBackdropBlur
-                            ? "bg-slate-900/45 border-white/20"
-                            : "bg-white/10 border-white/20"
+                      isGiftTargetActive
+                        ? `seat-gift-active-ring ring-2 ring-amber-300/90 border-amber-300/80 shadow-[0_0_16px_rgba(251,191,36,0.45)] ${
+                            pkSide === "A"
+                              ? "bg-fuchsia-500/15"
+                              : pkSide === "B"
+                                ? "bg-cyan-500/15"
+                                : "bg-amber-500/15"
+                          }`
+                        : pkSide === "A"
+                          ? "bg-fuchsia-500/15 border-fuchsia-300/50 shadow-[0_0_12px_rgba(232,121,249,0.25)]"
+                          : pkSide === "B"
+                            ? "bg-cyan-500/15 border-cyan-300/50 shadow-[0_0_12px_rgba(34,211,238,0.25)]"
+                            : pauseBackdropBlur
+                              ? "bg-slate-900/45 border-white/20"
+                              : "bg-white/10 border-white/20"
                     }`}
+                    style={
+                      isGiftTargetActive
+                        ? { animation: "seatGiftGlow 1.3s ease-in-out infinite" }
+                        : undefined
+                    }
                     ref={(el) => {
                       if (s?.user_id && micSeatRefs?.current) {
                         if (el) {
@@ -325,40 +406,13 @@ export default function RoomSeats({
                             )
                           ) : null}
 
-                          <img
-                            src={avatar}
-                            alt={name}
-                            onError={(e) => {
-                              e.currentTarget.src = FALLBACK_AVATAR;
-                            }}
-                            className={`object-cover bg-white/30 relative z-10 rounded-full transition-all duration-150 ${
-                              pauseBackdropBlur ? "" : "backdrop-blur-sm"
-                            } ring-2 ring-white/60 shadow-lg ${
-                              s.user_id
-                                ? compactGrid
-                                  ? "w-10 h-10 sm:w-12 sm:h-12"
-                                  : "w-12 h-12 sm:w-14 sm:h-14"
-                                : compactGrid
-                                  ? "w-6 h-6 sm:w-7 sm:h-7"
-                                  : "w-7 h-7 sm:w-8 sm:h-8"
-                            } ${
-                              isSpeakingNow
-                                ? "ring-2 ring-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
-                                : isSeatMuted
-                                  ? "ring-2 ring-red-400/60"
-                                  : ""
-                            }`}
-                            style={
-                              isSpeakingNow
-                                ? {
-                                    boxShadow: `0 0 ${18 + speakerLevel * 28}px rgba(52,211,153,${
-                                      0.35 + speakerLevel * 0.45
-                                    })`,
-                                    transform: `scale(${1 + Math.min(speakerLevel, 0.35) * 0.18})`,
-                                  }
-                                : undefined
-                            }
-                          />
+                          {s.user_id ? (
+                            <CosmeticAvatar size="seat" appearance={seatAppearance}>
+                              {seatAvatarImg}
+                            </CosmeticAvatar>
+                          ) : (
+                            seatAvatarImg
+                          )}
 
                           {isSpeakingNow ? (
                             <div
@@ -391,9 +445,9 @@ export default function RoomSeats({
                           ) : null}
                         </div>
 
-                        <div className="mt-1 w-full text-xs sm:text-sm truncate flex items-center justify-center">
+                        <div className="mt-1 w-full text-xs sm:text-sm truncate flex items-center justify-center gap-0.5">
                           <span
-                            className={`max-w-[64px] truncate text-[11px] ${
+                            className={`min-w-0 max-w-[64px] truncate text-[11px] ${
                               pauseBackdropBlur ? "" : "drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]"
                             } ${
                               !s.user_id
@@ -407,6 +461,12 @@ export default function RoomSeats({
                           >
                             {s.user_id ? name : t("s2.roomCore.emptySeat")}
                           </span>
+                          {s.user_id ? (
+                            <CosmeticBadge
+                              className="cosmetic-badge--seat"
+                              appearance={seatAppearance}
+                            />
+                          ) : null}
                         </div>
 
                         {s.user_id && micGiftTotalsReady ? (
@@ -425,6 +485,20 @@ export default function RoomSeats({
                         )}
                       </div>
                     </button>
+
+                    {isGiftTargetActive ? (
+                      <span
+                        data-testid="seat-active-gift-badge"
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-1 end-1 z-20 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full border border-amber-200/80 bg-gradient-to-br from-amber-400/95 to-yellow-600/95 px-1 text-[10px] font-bold text-white shadow-[0_2px_8px_rgba(245,158,11,0.55)]"
+                      >
+                        {isGiftIconUrl ? (
+                          <img src={giftBadgeIcon} alt="" className="w-3.5 h-3.5 object-contain" />
+                        ) : (
+                          <span>{giftBadgeIcon || "✨"}</span>
+                        )}
+                      </span>
+                    ) : null}
                   </div>
                 );
               })}

@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 루도 2v2",
       "gameBannerTrivia": "🧠 대시 퀴즈",
       "ludoTeamBannerSubject": "{{team}}팀 ({{names}})",
-      "eachWonAmount": "🪙 {{amount}} (각각)"
+      "eachWonAmount": "🪙 {{amount}} (각각)",
+      "comboStreakLabel": "콤보"
     },
     "roomModals": {
       "actionFailed": "작업 실패",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "님이 럭키 슬롯 잭팟을 터뜨렸습니다",
       "wonSlotGift": "님이 럭키 슬롯에서 선물을 획득했습니다",
       "wonCrackEgg": "님이 크랙!에서 알 #{{order}}을(를) 깼습니다!",
-      "wonCrackRoyal": "님이 크랙!에서 로열 황금 알 #12를 격파했습니다!"
+      "wonCrackRoyal": "님이 크랙!에서 로열 황금 알 #12를 격파했습니다!",
+      "allOnMicCount": "마이크 전체 ({{count}})",
+      "everyoneCount": "모두 ({{count}})",
+      "vehicleJoinedRoom": "님이 {{vehicle}}(으)로 입장했습니다"
     },
     "roomCore": {
       "accept": "수락",

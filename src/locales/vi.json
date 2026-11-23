@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 Cờ Cá Ngựa 2v2",
       "gameBannerTrivia": "🧠 Đố vui Dash",
       "ludoTeamBannerSubject": "Đội {{team}} ({{names}})",
-      "eachWonAmount": "🪙 {{amount}} mỗi người"
+      "eachWonAmount": "🪙 {{amount}} mỗi người",
+      "comboStreakLabel": "Combo"
     },
     "roomModals": {
       "actionFailed": "Thao tác thất bại",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "đã nổ hũ JACKPOT tại Máy quay may mắn",
       "wonSlotGift": "đã trúng quà tại Máy quay may mắn",
       "wonCrackEgg": "đã đập vỡ Trứng #{{order}} trong Đập Trứng!",
-      "wonCrackRoyal": "đã đập tan Trứng Vàng Hoàng Gia #12 trong Đập Trứng!"
+      "wonCrackRoyal": "đã đập tan Trứng Vàng Hoàng Gia #12 trong Đập Trứng!",
+      "allOnMicCount": "tất cả trên mic ({{count}})",
+      "everyoneCount": "mọi người ({{count}})",
+      "vehicleJoinedRoom": "đã đến bằng {{vehicle}}"
     },
     "roomCore": {
       "accept": "Chấp nhận",

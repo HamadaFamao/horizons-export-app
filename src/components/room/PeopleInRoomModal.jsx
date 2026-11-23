@@ -8,6 +8,7 @@ export default function PeopleInRoomModal({
   onClose,
   people = [],
   openUserCard,
+  appearanceMap = {},
 }) {
   const { t } = useTranslation();
   const identityFor = useSharedIdentities(
@@ -113,6 +114,7 @@ export default function PeopleInRoomModal({
                   index={index}
                   openUserCard={openUserCard}
                   identityFor={identityFor}
+                  appearance={p.user_id ? appearanceMap?.[String(p.user_id)] || null : null}
                 />
               ))
             )}

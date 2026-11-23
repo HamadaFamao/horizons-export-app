@@ -32,8 +32,74 @@ export function giftPresentation(gift = {}) {
     animated: !!(gift.animation_asset_url || gift.animation_url) || /\.(gif|webp|mp4|webm|json|lottie)([?#]|$)/i.test(url),
     durationMs: Number.isFinite(duration) && duration > 0 ? Math.min(10000, Math.max(1000, duration)) : 3000 };
 }
-export function giftFrame(width, height, animated, surface = 'room', aspect = 1, profile = aspect < .75 ? 'PORTRAIT' : 'STANDARD', bottomInset = 0) {
+const ROOM_TIER_BOUNDS = {
+  small: { maxWCap: 260, wRatio: 0.44, maxHCap: 260, hRatio: 0.38, yRatio: 0.56 },
+  medium: { maxWCap: 400, wRatio: 0.68, maxHCap: 400, hRatio: 0.56, yRatio: 0.52 },
+  large: { maxWCap: 560, wRatio: 0.86, maxHCap: 580, hRatio: 0.78, yRatio: 0.50 },
+  royal: { maxWCap: 720, wRatio: 0.98, maxHCap: 780, hRatio: 0.94, yRatio: 0.50 },
+};
+
+export function resolveRoomGiftTier(gift = {}) {
+  const g = gift || {};
+  const cost = Number(g.cost || g.gift_cost || 0);
+  if (
+    g.display_size === 'fullscreen' ||
+    g.effect_level === 'global' ||
+    g.animation_type === 'fullscreen' ||
+    cost >= 8000
+  ) {
+    return 'royal';
+  }
+  if (g.display_size === 'large' || g.effect_level === 'large' || cost >= 1000) {
+    return 'large';
+  }
+  if (g.display_size === 'medium' || g.effect_level === 'medium' || cost >= 150) {
+    return 'medium';
+  }
+  return 'small';
+}
+
+export function giftFrame(
+  width,
+  height,
+  animated,
+  surface = 'room',
+  aspect = 1,
+  profile = aspect < .75 ? 'PORTRAIT' : 'STANDARD',
+  bottomInset = 0,
+  roomTier = null
+) {
   const w = Math.max(0, width), h = Math.max(0, height);
+  if (surface === 'room' && roomTier && ROOM_TIER_BOUNDS[roomTier]) {
+    const tier = ROOM_TIER_BOUNDS[roomTier];
+    const safeTop = Math.min(84, h * 0.14);
+    const safeBottom = h - Math.min(110, h * 0.18);
+    const availH = Math.max(0, safeBottom - safeTop);
+    const availW = Math.max(0, w - 16);
+    const rawMaxW = Math.min(tier.maxWCap, availW * tier.wRatio);
+    const maxW = !animated ? Math.min(rawMaxW, 240) : rawMaxW;
+    const maxH = Math.min(tier.maxHCap, availH * tier.hRatio);
+    const centerY = safeTop + availH * tier.yRatio;
+    const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+    let frameWidth = maxW;
+    let frameHeight = frameWidth / ratio;
+    if (frameHeight > maxH) {
+      frameHeight = maxH;
+      frameWidth = frameHeight * ratio;
+    }
+    const minTop = safeTop + frameHeight / 2;
+    const maxTop = Math.max(minTop, safeBottom - frameHeight / 2);
+    const clampedTop = Math.min(maxTop, Math.max(minTop, centerY));
+    return {
+      size: Math.min(frameWidth, frameHeight),
+      width: frameWidth,
+      height: frameHeight,
+      left: w / 2,
+      top: clampedTop,
+      safeTop,
+      safeBottom,
+    };
+  }
   const top = Math.min(surface === 'broadcast' ? 112 : 88, h * .18);
   const bottom = surface === 'broadcast'
     ? Math.min(h, Math.max(Math.min(180, Math.max(104, h * .20)), bottomInset))

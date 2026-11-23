@@ -51,6 +51,36 @@ export function GiftAudioProvider({
   const busyRef = useRef(false);
   const channelRef = useRef(null);
   const hasLiveUpdateRef = useRef(false);
+  const audioUnlockedRef = useRef(false);
+
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      typeof window.addEventListener !== 'function' ||
+      audioUnlockedRef.current
+    ) {
+      return undefined;
+    }
+    const handleUnlock = () => {
+      if (audioUnlockedRef.current) return;
+      audioUnlockedRef.current = true;
+      if (typeof window.removeEventListener === 'function') {
+        window.removeEventListener('pointerdown', handleUnlock);
+        window.removeEventListener('keydown', handleUnlock);
+      }
+      if (typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
+        window.dispatchEvent(new Event('famo-audio-unlocked'));
+      }
+    };
+    window.addEventListener('pointerdown', handleUnlock, { once: true, passive: true });
+    window.addEventListener('keydown', handleUnlock, { once: true, passive: true });
+    return () => {
+      if (typeof window.removeEventListener === 'function') {
+        window.removeEventListener('pointerdown', handleUnlock);
+        window.removeEventListener('keydown', handleUnlock);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (

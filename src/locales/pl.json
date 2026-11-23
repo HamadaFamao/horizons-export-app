@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 Ludo 2 na 2",
       "gameBannerTrivia": "🧠 Dash Quiz",
       "ludoTeamBannerSubject": "Drużyna {{team}} ({{names}})",
-      "eachWonAmount": "po 🪙 {{amount}}"
+      "eachWonAmount": "po 🪙 {{amount}}",
+      "comboStreakLabel": "Combo"
     },
     "roomModals": {
       "actionFailed": "Działanie nie powiodło się",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "trafił(a) JACKPOT w Szczęśliwych automatach",
       "wonSlotGift": "wygrał(a) prezent w Szczęśliwych automatach",
       "wonCrackEgg": "rozbił(a) Jajko nr {{order}} w Rozbij!",
-      "wonCrackRoyal": "roztrzaskał(a) Królewskie Złote Jajko nr 12 w Rozbij!"
+      "wonCrackRoyal": "roztrzaskał(a) Królewskie Złote Jajko nr 12 w Rozbij!",
+      "allOnMicCount": "wszyscy na mikrofonie ({{count}})",
+      "everyoneCount": "wszyscy ({{count}})",
+      "vehicleJoinedRoom": "przybył(a) w {{vehicle}}"
     },
     "roomCore": {
       "accept": "Akceptuj",

@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 لودو ۲ در برابر ۲",
       "gameBannerTrivia": "🧠 مسابقه دش",
       "ludoTeamBannerSubject": "تیم {{team}} ({{names}})",
-      "eachWonAmount": "🪙 {{amount}} برای هر بازیکن"
+      "eachWonAmount": "🪙 {{amount}} برای هر بازیکن",
+      "comboStreakLabel": "کمبو"
     },
     "roomModals": {
       "actionFailed": "عملیات ناموفق بود",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "برنده جایزه بزرگ اسلات شانس شد",
       "wonSlotGift": "در اسلات شانس هدیه برد",
       "wonCrackEgg": "تخم‌مرغ #{{order}} را در بازی تق! شکست!",
-      "wonCrackRoyal": "تخم‌مرغ طلایی سلطنتی #12 را در تق! خرد کرد!"
+      "wonCrackRoyal": "تخم‌مرغ طلایی سلطنتی #12 را در تق! خرد کرد!",
+      "allOnMicCount": "همه روی میکروفون ({{count}})",
+      "everyoneCount": "همه در اتاق ({{count}})",
+      "vehicleJoinedRoom": "با {{vehicle}} وارد اتاق شد"
     },
     "roomCore": {
       "accept": "پذیرفتن",

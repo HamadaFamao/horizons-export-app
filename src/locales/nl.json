@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 Ludo 2v2",
       "gameBannerTrivia": "🧠 Dash Quiz",
       "ludoTeamBannerSubject": "Team {{team}} ({{names}})",
-      "eachWonAmount": "🪙 {{amount}} elk"
+      "eachWonAmount": "🪙 {{amount}} elk",
+      "comboStreakLabel": "Combo"
     },
     "roomModals": {
       "actionFailed": "Actie mislukt",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "won de JACKPOT bij Geluksslots",
       "wonSlotGift": "won een cadeau bij Geluksslots",
       "wonCrackEgg": "heeft Ei #{{order}} gekraakt in Krak!",
-      "wonCrackRoyal": "heeft het Koninklijke Gouden Ei #12 verbrijzeld in Krak!"
+      "wonCrackRoyal": "heeft het Koninklijke Gouden Ei #12 verbrijzeld in Krak!",
+      "allOnMicCount": "iedereen op microfoon ({{count}})",
+      "everyoneCount": "iedereen ({{count}})",
+      "vehicleJoinedRoom": "arriveerde in {{vehicle}}"
     },
     "roomCore": {
       "accept": "Accepteren",

@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 लूडो 2v2",
       "gameBannerTrivia": "🧠 डैश क्विज़",
       "ludoTeamBannerSubject": "टीम {{team}} ({{names}})",
-      "eachWonAmount": "🪙 {{amount}} प्रति खिलाड़ी"
+      "eachWonAmount": "🪙 {{amount}} प्रति खिलाड़ी",
+      "comboStreakLabel": "कॉम्बो"
     },
     "roomModals": {
       "actionFailed": "कार्रवाई विफल रही",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "ने लकी स्लॉट्स JACKPOT जीता",
       "wonSlotGift": "ने लकी स्लॉट्स में गिफ्ट जीता",
       "wonCrackEgg": "ने क्रैक! में अंडा #{{order}} तोड़ा!",
-      "wonCrackRoyal": "ने क्रैक! में शाही सुनहरा अंडा #12 तोड़ डाला!"
+      "wonCrackRoyal": "ने क्रैक! में शाही सुनहरा अंडा #12 तोड़ डाला!",
+      "allOnMicCount": "माइक पर सभी ({{count}})",
+      "everyoneCount": "सभी ({{count}})",
+      "vehicleJoinedRoom": "{{vehicle}} में आए"
     },
     "roomCore": {
       "accept": "स्वीकार करें",

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Sparkles } from 'lucide-react';
 import { renderLiveGiftArFrame } from '@/lib/faceArEngine';
 import { useGiftAudio } from '@/contexts/GiftAudioContext';
-import { playGiftSound } from '@/lib/giftSoundEngine';
+import { isTrustedSoundUrl, playGiftSound } from '@/lib/giftSoundEngine';
 
 export default function LiveFaceGiftOverlay({
   gift,
@@ -47,11 +47,12 @@ export default function LiveFaceGiftOverlay({
 
   useEffect(() => {
     if (!gift || typeof document === 'undefined' || !targetTile) return undefined;
-    const soundSource = gift?.sound_key || 'sparkle_magic';
+    const soundSource = gift?.sound_key;
+    if (!isTrustedSoundUrl(soundSource)) return undefined;
     soundRef.current?.stop?.();
     soundRef.current = playGiftSound(soundSource, {
       muted: isMutedRef.current,
-      volume: gift?.sound_key ? 0.5 : 0.3,
+      volume: 0.5,
     });
     return () => {
       soundRef.current?.stop?.();

@@ -88,6 +88,7 @@ export default function RoomModals({
   setShowPeople,
   currentPeopleRanked,
   openUserCard,
+  appearanceMap = {},
 
   // seatMenu modal
   seatMenuOpen,
@@ -684,6 +685,7 @@ export default function RoomModals({
         onClose={() => setShowPeople(false)}
         people={currentPeopleRanked}
         openUserCard={openUserCard}
+        appearanceMap={appearanceMap}
       />
 
       {/* Styled In-App Confirmation Dialog */}

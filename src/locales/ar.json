@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 لودو 2 ضد 2",
       "gameBannerTrivia": "🧠 مسابقة داش",
       "ludoTeamBannerSubject": "الفريق {{team}} ({{names}})",
-      "eachWonAmount": "🪙 {{amount}} لكل لاعب"
+      "eachWonAmount": "🪙 {{amount}} لكل لاعب",
+      "comboStreakLabel": "تتابع"
     },
     "roomModals": {
       "actionFailed": "فشل الإجراء",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "حقق الجائزة الكبرى في سلوت الحظ",
       "wonSlotGift": "ربح هدية في سلوت الحظ",
       "wonCrackEgg": "كسر البيضة #{{order}} في لعبة البيضة!",
-      "wonCrackRoyal": "حطّم البيضة الذهبية الملكية #12!"
+      "wonCrackRoyal": "حطّم البيضة الذهبية الملكية #12!",
+      "allOnMicCount": "جميع من على المايك ({{count}})",
+      "everyoneCount": "الجميع في الغرفة ({{count}})",
+      "vehicleJoinedRoom": "دخل الغرفة على متن {{vehicle}}"
     },
     "roomCore": {
       "accept": "قبول",

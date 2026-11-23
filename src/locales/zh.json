@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 飞行棋 2v2",
       "gameBannerTrivia": "🧠 Dash 竞答",
       "ludoTeamBannerSubject": "{{team}} 队（{{names}}）",
-      "eachWonAmount": "每人 🪙 {{amount}}"
+      "eachWonAmount": "每人 🪙 {{amount}}",
+      "comboStreakLabel": "连击"
     },
     "roomModals": {
       "actionFailed": "操作失败",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "在幸运老虎机命中头奖",
       "wonSlotGift": "在幸运老虎机赢得礼物",
       "wonCrackEgg": "在砸金蛋中敲碎了第 {{order}} 号蛋！",
-      "wonCrackRoyal": "在砸金蛋中击碎了皇家金蛋 #12！"
+      "wonCrackRoyal": "在砸金蛋中击碎了皇家金蛋 #12！",
+      "allOnMicCount": "麦上所有人 ({{count}})",
+      "everyoneCount": "所有人 ({{count}})",
+      "vehicleJoinedRoom": "乘 {{vehicle}} 进入了房间"
     },
     "roomCore": {
       "accept": "接受",

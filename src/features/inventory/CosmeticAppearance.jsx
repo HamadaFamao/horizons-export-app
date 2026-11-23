@@ -76,11 +76,25 @@ export function cosmeticDesign(item, subtype) {
   return null;
 }
 
-export function CosmeticAvatar({ appearance, children, compact = false }) {
+export function CosmeticAvatar({
+  appearance,
+  children,
+  compact = false,
+  size = 'default',
+  className = '',
+}) {
   const item = cosmeticDesign(appearance?.frame, 'avatar_frame');
+  const resolvedSize = size && size !== 'default' ? size : compact ? 'compact' : 'default';
+  const sizeClass =
+    resolvedSize === 'seat'
+      ? ' cosmetic-avatar--seat'
+      : resolvedSize === 'compact'
+        ? ' cosmetic-avatar--compact'
+        : '';
+  const extraClass = className ? ` ${className}` : '';
   return item ? (
     <span
-      className={'cosmetic-avatar' + (compact ? ' cosmetic-avatar--compact' : '')}
+      className={`cosmetic-avatar${sizeClass}${extraClass}`}
       data-cosmetic-frame={item.id}
     >
       {children}
@@ -96,13 +110,13 @@ export function CosmeticAvatar({ appearance, children, compact = false }) {
   );
 }
 
-export function CosmeticBadge({ appearance }) {
+export function CosmeticBadge({ appearance, className = '' }) {
   const item = cosmeticDesign(appearance?.badge, 'badge');
   if (!item) return null;
   const label = getCatalogItemName(item) || item.name;
   return (
     <img
-      className="cosmetic-badge"
+      className={`cosmetic-badge${className ? ` ${className}` : ''}`}
       src={item.image_url}
       alt={label}
       title={label}

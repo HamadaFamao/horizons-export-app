@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 Ludo 2v2",
       "gameBannerTrivia": "🧠 Dash-Quiz",
       "ludoTeamBannerSubject": "Team {{team}} ({{names}})",
-      "eachWonAmount": "🪙 {{amount}} pro Spieler"
+      "eachWonAmount": "🪙 {{amount}} pro Spieler",
+      "comboStreakLabel": "Kombo"
     },
     "roomModals": {
       "actionFailed": "Aktion fehlgeschlagen",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "hat den Glücksslots-JACKPOT geknackt",
       "wonSlotGift": "hat ein Geschenk bei Glücksslots gewonnen",
       "wonCrackEgg": "hat Ei #{{order}} bei Knack! geknackt!",
-      "wonCrackRoyal": "hat das Königliche Goldei #12 bei Knack! zerschmettert!"
+      "wonCrackRoyal": "hat das Königliche Goldei #12 bei Knack! zerschmettert!",
+      "allOnMicCount": "alle am Mikrofon ({{count}})",
+      "everyoneCount": "alle im Raum ({{count}})",
+      "vehicleJoinedRoom": "traf mit {{vehicle}} ein"
     },
     "roomCore": {
       "accept": "Annehmen",

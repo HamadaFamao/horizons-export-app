@@ -1,16 +1,111 @@
-import {useEffect,useState} from 'react';
-import {useAuth} from '@/contexts/AuthContext';import {supabase} from '@/lib/supabaseClient';
-import {createAppearanceReader,createAppearanceRequest} from './appearance';
-export default function useCosmeticAppearance({surface,contextId,targets=[],enabled=true}){
- const {user,session}=useAuth();const [snapshot,setSnapshot]=useState(null);
- const ids=[...new Set(targets.filter(x=>typeof x==='string'&&/^[0-9a-f-]{36}$/i.test(x)))].sort().slice(0,50);
- const key=JSON.stringify([user?.id,session?.access_token,surface,contextId,ids,enabled]);
- useEffect(()=>{
-  if(!enabled||!user?.id||!contextId||!ids.length)return;
-  const reader=createAppearanceReader({read:createAppearanceRequest(supabase,{viewerId:user.id,surface,contextId,targets:ids}),onChange:map=>setSnapshot({key,map})});
-  const refresh=()=>{if(document.visibilityState==='visible')reader.update();};
-  reader.update();window.addEventListener('focus',refresh);window.addEventListener('famo-cosmetics-changed',refresh);document.addEventListener('visibilitychange',refresh);
-  return()=>{reader.dispose();window.removeEventListener('focus',refresh);window.removeEventListener('famo-cosmetics-changed',refresh);document.removeEventListener('visibilitychange',refresh);};
- },[key]);
- return enabled&&snapshot?.key===key?snapshot.map:{};
+import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/supabaseClient';
+import { createAppearanceReader, createAppearanceRequest } from './appearance';
+
+const UUID_RE = /^[0-9a-f-]{36}$/i;
+
+export default function useCosmeticAppearance({
+  surface,
+  contextId,
+  targets = [],
+  enabled = true,
+}) {
+  const { user, session } = useAuth();
+  const [snapshot, setSnapshot] = useState(null);
+
+  const rawTargets = Array.isArray(targets) ? targets : [];
+  const idsKey = [...new Set(rawTargets.filter((x) => typeof x === 'string' && UUID_RE.test(x)))]
+    .sort()
+    .slice(0, 50)
+    .join('|');
+  const ids = useMemo(() => (idsKey ? idsKey.split('|') : []), [idsKey]);
+
+  const scopeKey = JSON.stringify([
+    user?.id ?? null,
+    session?.access_token ?? null,
+    surface ?? null,
+    contextId ?? null,
+    Boolean(enabled),
+  ]);
+
+  useEffect(() => {
+    if (!enabled || !user?.id || !contextId || !ids.length) {
+      setSnapshot((prev) => (prev === null ? prev : null));
+      return undefined;
+    }
+
+    const allowed = new Set(ids);
+    setSnapshot((prev) => {
+      if (!prev || prev.scopeKey !== scopeKey) return null;
+      const prevMap = prev.map || {};
+      const nextMap = {};
+      let changed = false;
+      for (const [uid, value] of Object.entries(prevMap)) {
+        if (allowed.has(uid)) {
+          nextMap[uid] = value;
+        } else {
+          changed = true;
+        }
+      }
+      return changed ? { scopeKey, map: nextMap } : prev;
+    });
+
+    let active = true;
+    const reader = createAppearanceReader({
+      read: createAppearanceRequest(supabase, {
+        viewerId: user.id,
+        surface,
+        contextId,
+        targets: ids,
+      }),
+      onChange: (map) => {
+        if (!active) return;
+        setSnapshot({ scopeKey, map: map && typeof map === 'object' ? map : {} });
+      },
+    });
+
+    const refresh = () => {
+      if (
+        typeof document === 'undefined' ||
+        !document.visibilityState ||
+        document.visibilityState === 'visible'
+      ) {
+        reader.update();
+      }
+    };
+
+    reader.update();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', refresh);
+      window.addEventListener('famo-cosmetics-changed', refresh);
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', refresh);
+    }
+
+    return () => {
+      active = false;
+      reader.dispose();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('focus', refresh);
+        window.removeEventListener('famo-cosmetics-changed', refresh);
+      }
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', refresh);
+      }
+    };
+  }, [scopeKey, ids, enabled, user?.id, surface, contextId]);
+
+  return useMemo(() => {
+    if (!enabled || !user?.id || !contextId || !ids.length) return {};
+    if (!snapshot || snapshot.scopeKey !== scopeKey) return {};
+    const out = {};
+    for (const id of ids) {
+      if (snapshot.map && snapshot.map[id]) {
+        out[id] = snapshot.map[id];
+      }
+    }
+    return out;
+  }, [enabled, user?.id, contextId, ids, scopeKey, snapshot]);
 }

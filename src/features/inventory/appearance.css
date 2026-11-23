@@ -1,9 +1,14 @@
 .cosmetic-avatar{position:relative;display:inline-flex;flex-shrink:0;isolation:isolate;margin:10px}
 .cosmetic-avatar--compact{margin:4px}
+.cosmetic-avatar--seat{margin:2px}
 .cosmetic-frame-art{position:absolute;inset:-28%;width:156%;height:156%;max-width:none;object-fit:contain;pointer-events:none;z-index:2}
+.cosmetic-avatar--seat > .cosmetic-frame-art{inset:-22%;width:144%;height:144%;z-index:12}
 .cosmetic-badge{display:inline-block;width:28px;height:28px;object-fit:contain;vertical-align:middle;flex-shrink:0;margin-inline:4px}
+.cosmetic-badge--seat{width:16px;height:16px;margin-inline:2px;flex-shrink:0}
 
 [data-cosmetic-bubble]{
+  display:inline-block;
+  margin-top:2px;
   border:1.5px solid var(--bubble-border,#d79cb8)!important;
   box-shadow:0 3px 12px #aa527a20!important;
   white-space:pre-wrap;

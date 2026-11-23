@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { getCatalogItemName, STORE_COLLECTION } from '@/features/accessories/catalog';
 import { useGiftAudio } from '@/contexts/GiftAudioContext';
-import { playGiftSound } from '@/lib/giftSoundEngine';
+import { isTrustedSoundUrl, playGiftSound } from '@/lib/giftSoundEngine';
+import { CosmeticAvatar } from '@/features/inventory/CosmeticAppearance';
 import LegacyGiftMedia from '@/components/gifts/LegacyGiftMedia';
 import './vehicle-entrance.css';
 
@@ -74,6 +75,7 @@ export default function VehicleEntranceOverlay({
   doneRef.current = onComplete;
   const videoRef = useRef(null);
   const soundRef = useRef(null);
+  const autoplayFallbackMutedRef = useRef(false);
   const [videoFailed, setVideoFailed] = useState(false);
 
   const matched = entrance
@@ -103,19 +105,25 @@ export default function VehicleEntranceOverlay({
     videoFailed && canFallbackFromVideo ? fallbackImageUrl : primaryMediaUrl;
   const mediaKind = vehicleMediaKind(mediaUrl);
 
-  const soundSource = entrance
+  const rawSoundCandidate = entrance
     ? entrance.style_meta?.sound_url ||
       entrance.style_meta?.sound_key ||
       matched?.style_meta?.sound_url ||
       matched?.style_meta?.sound_key ||
       ''
     : '';
+  const soundSource =
+    mediaKind !== 'video' && isTrustedSoundUrl(rawSoundCandidate)
+      ? rawSoundCandidate
+      : '';
 
   useEffect(() => {
     setVideoFailed(false);
+    autoplayFallbackMutedRef.current = false;
   }, [entrance, primaryMediaUrl]);
 
   const finishEntrance = () => {
+    autoplayFallbackMutedRef.current = false;
     soundRef.current?.stop?.();
     soundRef.current = null;
     doneRef.current?.();
@@ -125,8 +133,9 @@ export default function VehicleEntranceOverlay({
     if (!entrance || typeof window === 'undefined') return undefined;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const ms =
-      mediaKind === 'video' ? (reduced ? 5000 : 8500) : reduced ? 2300 : 4200;
+      mediaKind === 'video' ? (reduced ? 6000 : 12000) : reduced ? 2300 : 4200;
     const timer = setTimeout(() => {
+      autoplayFallbackMutedRef.current = false;
       soundRef.current?.stop?.();
       soundRef.current = null;
       doneRef.current?.();
@@ -146,6 +155,7 @@ export default function VehicleEntranceOverlay({
 
   useEffect(() => {
     if (paused) {
+      autoplayFallbackMutedRef.current = false;
       if (videoRef.current) {
         try {
           videoRef.current.pause?.();
@@ -173,8 +183,34 @@ export default function VehicleEntranceOverlay({
     if (videoRef.current) {
       videoRef.current.muted = isMuted;
     }
+    if (isMuted) {
+      autoplayFallbackMutedRef.current = false;
+    }
     soundRef.current?.setMuted?.(isMuted);
   }, [isMuted]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+      return undefined;
+    }
+    const handleAudioUnlocked = () => {
+      const video = videoRef.current;
+      if (
+        autoplayFallbackMutedRef.current &&
+        !isMutedRef.current &&
+        !pausedRef.current &&
+        video &&
+        !video.ended
+      ) {
+        video.muted = false;
+        autoplayFallbackMutedRef.current = false;
+      }
+    };
+    window.addEventListener('famo-audio-unlocked', handleAudioUnlocked);
+    return () => {
+      window.removeEventListener('famo-audio-unlocked', handleAudioUnlocked);
+    };
+  }, []);
 
   if (!entrance || paused || typeof document === 'undefined') return null;
 
@@ -203,6 +239,7 @@ export default function VehicleEntranceOverlay({
     if (!video || !video.paused || pausedRef.current) return;
     const wantMuted = Boolean(isMutedRef.current);
     video.muted = wantMuted;
+    autoplayFallbackMutedRef.current = false;
     try {
       const p = video.play();
       if (p && typeof p.then === 'function') await p;
@@ -211,10 +248,12 @@ export default function VehicleEntranceOverlay({
       if (!wantMuted) {
         try {
           videoRef.current.muted = true;
+          autoplayFallbackMutedRef.current = true;
           const p2 = videoRef.current.play();
           if (p2 && typeof p2.then === 'function') await p2;
           return;
         } catch {
+          autoplayFallbackMutedRef.current = false;
           handleVideoError();
           return;
         }
@@ -246,27 +285,35 @@ export default function VehicleEntranceOverlay({
   return createPortal(
     <>
       {mediaKind === 'video' && mediaUrl && (
-        <div
-          className={`famo-vehicle-video-layer${
-            scoped ? ' famo-vehicle-video-layer--scoped' : ''
-          }`}
-          style={{ mixBlendMode: blendMode === 'normal' ? 'normal' : 'screen' }}
-          aria-hidden="true"
-        >
-          <video
-            ref={videoRef}
-            src={mediaUrl}
-            className="famo-vehicle-craft famo-vehicle-craft--video"
-            autoPlay
-            playsInline
-            muted={isMuted}
-            preload="auto"
-            style={videoBlendStyle}
-            onEnded={finishEntrance}
-            onError={handleVideoError}
-            onCanPlay={handleVideoCanPlay}
+        <>
+          <div
+            className={`famo-vehicle-video-scrim${
+              scoped ? ' famo-vehicle-video-scrim--scoped' : ''
+            }`}
+            aria-hidden="true"
           />
-        </div>
+          <div
+            className={`famo-vehicle-video-layer${
+              scoped ? ' famo-vehicle-video-layer--scoped' : ''
+            }`}
+            style={{ mixBlendMode: blendMode === 'normal' ? 'normal' : 'screen' }}
+            aria-hidden="true"
+          >
+            <video
+              ref={videoRef}
+              src={mediaUrl}
+              className="famo-vehicle-craft famo-vehicle-craft--video"
+              autoPlay
+              playsInline
+              muted={isMuted}
+              preload="auto"
+              style={videoBlendStyle}
+              onEnded={finishEntrance}
+              onError={handleVideoError}
+              onCanPlay={handleVideoCanPlay}
+            />
+          </div>
+        </>
       )}
       <div
         className={`famo-vehicle-stage famo-vehicle-stage--${motion}${
@@ -306,7 +353,13 @@ export default function VehicleEntranceOverlay({
             className="famo-vehicle-banner"
           >
             {entrance.user_avatar ? (
-              <img src={entrance.user_avatar} alt={entrance.user_name || ''} />
+              entrance.appearance ? (
+                <CosmeticAvatar compact appearance={entrance.appearance}>
+                  <img src={entrance.user_avatar} alt={entrance.user_name || ''} />
+                </CosmeticAvatar>
+              ) : (
+                <img src={entrance.user_avatar} alt={entrance.user_name || ''} />
+              )
             ) : null}
             <span className="famo-vehicle-banner-text">
               <strong>{entrance.user_name || t('phase8.vehicle.arriving_guest')}</strong>

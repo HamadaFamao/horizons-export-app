@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 Ludo 2v2",
       "gameBannerTrivia": "🧠 Dash Quiz",
       "ludoTeamBannerSubject": "Lag {{team}} ({{names}})",
-      "eachWonAmount": "🪙 {{amount}} hver"
+      "eachWonAmount": "🪙 {{amount}} hver",
+      "comboStreakLabel": "Kombo"
     },
     "roomModals": {
       "actionFailed": "Handlingen mislyktes",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "vant JACKPOT i Lucky Slots",
       "wonSlotGift": "vant en gave i Lucky Slots",
       "wonCrackEgg": "knuste Egg #{{order}} i Knus!",
-      "wonCrackRoyal": "knuste det kongelige gullegget #12 i Knus!"
+      "wonCrackRoyal": "knuste det kongelige gullegget #12 i Knus!",
+      "allOnMicCount": "alle på mikrofon ({{count}})",
+      "everyoneCount": "alle ({{count}})",
+      "vehicleJoinedRoom": "ankom i {{vehicle}}"
     },
     "roomCore": {
       "accept": "Godta",

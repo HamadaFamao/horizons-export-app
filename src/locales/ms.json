@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 Ludo 2v2",
       "gameBannerTrivia": "🧠 Kuiz Dash",
       "ludoTeamBannerSubject": "Pasukan {{team}} ({{names}})",
-      "eachWonAmount": "🪙 {{amount}} setiap seorang"
+      "eachWonAmount": "🪙 {{amount}} setiap seorang",
+      "comboStreakLabel": "Kombo"
     },
     "roomModals": {
       "actionFailed": "Tindakan gagal",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "memenangi JACKPOT Slot Bertuah",
       "wonSlotGift": "memenangi hadiah dalam Slot Bertuah",
       "wonCrackEgg": "memecahkan Telur #{{order}} dalam Crack!",
-      "wonCrackRoyal": "menghancurkan Telur Emas Diraja #12 dalam Crack!"
+      "wonCrackRoyal": "menghancurkan Telur Emas Diraja #12 dalam Crack!",
+      "allOnMicCount": "semua di mik ({{count}})",
+      "everyoneCount": "semua orang ({{count}})",
+      "vehicleJoinedRoom": "tiba menaiki {{vehicle}}"
     },
     "roomCore": {
       "accept": "Terima",

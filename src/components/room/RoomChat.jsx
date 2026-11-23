@@ -200,29 +200,32 @@ export default function RoomChat({
   globalMsgCooldown,
   pauseWelcomeAnim = false,
   pauseBackdropBlur = false,
+  externalAppearanceMap = null,
 }) {
   const pauseGpuEffects = Boolean(pauseBackdropBlur || pauseWelcomeAnim);
   const { t, i18n } = useTranslation();
   const dir = i18n.dir();
   const locale = i18n.resolvedLanguage || i18n.language || undefined;
   const cosmeticTargetKey = React.useMemo(() => {
+    if (externalAppearanceMap) return '';
     const ids = new Set();
     (visibleMessages || []).forEach((m) => {
-      const id = m?.sender_user_id || m?.user_id;
+      const id = m?.sender_user_id || m?.user_id || m?.sender_id;
       if (id) ids.add(String(id));
     });
     return Array.from(ids).sort().join('|');
-  }, [visibleMessages]);
+  }, [visibleMessages, externalAppearanceMap]);
   const cosmeticTargets = React.useMemo(
     () => (cosmeticTargetKey ? cosmeticTargetKey.split('|') : []),
     [cosmeticTargetKey]
   );
-  const appearanceMap = useCosmeticAppearance({
+  const internalAppearanceMap = useCosmeticAppearance({
     surface: 'room',
     contextId: room?.id,
     targets: cosmeticTargets,
-    enabled: !!isJoinedToRoom,
+    enabled: Boolean(isJoinedToRoom && !externalAppearanceMap),
   });
+  const appearanceMap = externalAppearanceMap || internalAppearanceMap;
 
   const [footerHeight, setFooterHeight] = React.useState(0);
   const [keyboardOffset, setKeyboardOffset] = React.useState(0);
@@ -666,26 +669,56 @@ export default function RoomChat({
                   receiverProfile?.display_name ||
                   receiverProfile?.name ||
                   t("s2.roomChat.someone");
-                const displayReceiver = m.is_to_all
-                  ? t("s2.roomChat.everyone")
-                  : m.receiver_name && !/^user$/i.test(String(m.receiver_name))
-                    ? m.receiver_name
-                    : fallbackName;
+                const recipientCount = Math.max(
+                  1,
+                  Number(
+                    m.recipient_count ||
+                      (Array.isArray(m.recipient_ids) ? m.recipient_ids.length : 0) ||
+                      1
+                  )
+                );
+                const recipientMode = m.recipient_mode || (m.is_to_all ? "all" : "specific");
+                const displayReceiver =
+                  recipientMode === "mic"
+                    ? t("s2.roomChat.allOnMicCount", {
+                        count: recipientCount,
+                        defaultValue: `all on mic (${recipientCount})`,
+                      })
+                    : m.is_to_all || recipientMode === "all"
+                      ? recipientCount > 1
+                        ? t("s2.roomChat.everyoneCount", {
+                            count: recipientCount,
+                            defaultValue: `everyone (${recipientCount})`,
+                          })
+                        : t("s2.roomChat.everyone")
+                      : m.receiver_name && !/^user$/i.test(String(m.receiver_name))
+                        ? m.receiver_name
+                        : fallbackName;
+                const senderAppearance =
+                  appearanceMap?.[m.sender_id] ||
+                  appearanceMap?.[String(m.sender_id)] ||
+                  null;
+                const giftQty = Math.max(1, Number(m.quantity || 1) || 1);
                 return (
                   <div
                     key={m.id}
                     data-testid="room-gift-chat-pill"
                     className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/10 rounded-xl mx-2 my-1 flex-wrap"
                   >
-                    <img
-                      src={m.sender_avatar || FALLBACK_AVATAR}
-                      alt={m.sender_name}
-                      onError={(e) => {
-                        e.currentTarget.src = FALLBACK_AVATAR;
-                      }}
-                      className="w-6 h-6 rounded-full object-cover shrink-0"
-                    />
-                    <span className="text-xs text-amber-300 font-bold shrink-0">{m.sender_name}</span>
+                    <CosmeticAvatar compact appearance={senderAppearance}>
+                      <img
+                        src={m.sender_avatar || FALLBACK_AVATAR}
+                        alt={m.sender_name}
+                        onError={(e) => {
+                          e.currentTarget.src = FALLBACK_AVATAR;
+                        }}
+                        className="w-6 h-6 rounded-full object-cover shrink-0"
+                      />
+                    </CosmeticAvatar>
+                    <span className="inline-flex items-center gap-0.5 text-xs text-amber-300 font-bold shrink-0">
+                      <span>{m.sender_name}</span>
+                      <CosmeticBadge appearance={senderAppearance} />
+                    </span>
                     <span className="text-xs text-white/60">{t("s2.roomChat.sentVerb")}</span>
                     {m.gift_icon && (
                       <img
@@ -695,8 +728,8 @@ export default function RoomChat({
                       />
                     )}
                     <span className="text-xs text-amber-200 font-semibold">{m.gift_name}</span>
-                    {m.quantity > 1 && (
-                      <span className="text-xs text-yellow-400 font-black">×{m.quantity}</span>
+                    {giftQty > 1 && (
+                      <span className="text-xs text-yellow-400 font-black">×{giftQty}</span>
                     )}
                     <span className="text-xs text-white/60">{t("s2.roomChat.toPreposition")}</span>
                     <span className="text-xs text-white/80 font-semibold">{displayReceiver}</span>
@@ -704,20 +737,75 @@ export default function RoomChat({
                 );
               }
 
+              if (m.type === "vehicle_join_notification") {
+                const riderAppearance =
+                  appearanceMap?.[m.user_id] ||
+                  appearanceMap?.[String(m.user_id)] ||
+                  null;
+                const isStaticVehicleIcon =
+                  typeof m.vehicle_icon === "string" &&
+                  m.vehicle_icon.trim() &&
+                  !/\.(mp4|webm)(\?|#|$)/i.test(m.vehicle_icon);
+                return (
+                  <div
+                    key={m.id}
+                    data-testid="room-vehicle-chat-pill"
+                    className="flex items-center gap-2 px-3 py-1.5 mx-2 my-1 rounded-xl border border-amber-400/35 bg-gradient-to-r from-amber-500/15 via-slate-900/45 to-amber-500/10 flex-wrap"
+                  >
+                    <CosmeticAvatar compact appearance={riderAppearance}>
+                      <img
+                        src={m.avatar || FALLBACK_AVATAR}
+                        alt={m.name}
+                        onError={(e) => {
+                          e.currentTarget.src = FALLBACK_AVATAR;
+                        }}
+                        className="w-6 h-6 rounded-full object-cover shrink-0"
+                      />
+                    </CosmeticAvatar>
+                    <span className="inline-flex items-center gap-0.5 text-xs text-amber-300 font-extrabold shrink-0">
+                      <span>{m.name}</span>
+                      <CosmeticBadge appearance={riderAppearance} />
+                    </span>
+                    {isStaticVehicleIcon ? (
+                      <img
+                        src={m.vehicle_icon}
+                        alt={m.vehicle_name || ""}
+                        className="w-5 h-5 object-contain shrink-0"
+                      />
+                    ) : (
+                      <span className="text-sm shrink-0" aria-hidden="true">🚗</span>
+                    )}
+                    <span className="text-xs text-amber-100/90 font-semibold">
+                      {t("s2.roomChat.vehicleJoinedRoom", {
+                        vehicle: m.vehicle_name || "",
+                        defaultValue: `arrived in ${m.vehicle_name || ""}`,
+                      })}
+                    </span>
+                  </div>
+                );
+              }
+
               if (m.type === "join_notification") {
+                const joinerAppearance =
+                  appearanceMap?.[m.user_id] ||
+                  appearanceMap?.[String(m.user_id)] ||
+                  null;
                 return (
                   <div key={m.id} className="flex items-center gap-2 px-3 py-1 mx-2 my-0.5">
-                    <img
-                      src={m.avatar || FALLBACK_AVATAR}
-                      alt={m.name}
-                      onError={(e) => {
-                        e.currentTarget.src = FALLBACK_AVATAR;
-                      }}
-                      className="w-5 h-5 rounded-full object-cover shrink-0 opacity-70"
-                    />
-                    <span className="text-[11px] text-white/50 italic">
-                      <span className="text-white/70 font-semibold">{m.name}</span>{" "}
-                      {t("s2.roomChat.joinedRoom")}
+                    <CosmeticAvatar compact appearance={joinerAppearance}>
+                      <img
+                        src={m.avatar || FALLBACK_AVATAR}
+                        alt={m.name}
+                        onError={(e) => {
+                          e.currentTarget.src = FALLBACK_AVATAR;
+                        }}
+                        className="w-5 h-5 rounded-full object-cover shrink-0 opacity-80"
+                      />
+                    </CosmeticAvatar>
+                    <span className="text-[11px] text-white/50 italic inline-flex items-center gap-0.5 flex-wrap">
+                      <span className="text-white/75 font-semibold">{m.name}</span>
+                      <CosmeticBadge appearance={joinerAppearance} />
+                      <span>{t("s2.roomChat.joinedRoom")}</span>
                     </span>
                   </div>
                 );

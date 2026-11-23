@@ -22,6 +22,17 @@ function isDemoEntry(p) {
   return Boolean(p?.is_demo_visitor || p?.raw_participant?.is_demo_visitor);
 }
 
+export function extractGiftEventIds(data) {
+  return [
+    ...new Set(
+      [
+        ...(Array.isArray(data?.event_ids) ? data.event_ids : []),
+        ...(data?.event_id ? [data.event_id] : []),
+      ].filter(Boolean)
+    ),
+  ];
+}
+
 export const GiftAsset = ({ url, fallbackUrl, alt, className }) => {
   const [lottieFailed, setLottieFailed] = useState(false);
 
@@ -222,20 +233,53 @@ export default function GiftPanel({
         const { data } = await supabase.rpc('get_user_bag', { p_user_id: user.id });
         if (!active) return;
         if (data?.success) {
+          const items = data.items || [];
+          const giftIds = [...new Set(items.map((item) => item?.gift_id).filter(Boolean))];
+          const catalogById = new Map();
+          if (giftIds.length > 0 && typeof supabase.from === 'function') {
+            try {
+              const { data: catalogRows } = await supabase
+                .from('gift_catalog')
+                .select(
+                  'id, code, display_size, effect_level, animation_type, animation_asset_url, animation_asset_type, animation_duration_ms, show_in_room_overlay, show_in_room_chat, show_in_global_ticker, metadata'
+                )
+                .in('id', giftIds);
+              (catalogRows || []).forEach((row) => {
+                if (row?.id != null) catalogById.set(String(row.id), row);
+              });
+            } catch {
+              // Optional enrichment: keep working with RPC payload alone
+            }
+          }
+          if (!active) return;
           setBagGifts(
-            (data.items || []).map((item) => ({
-              id: item.gift_id,
-              bag_item_id: item.id,
-              name_en: item.gift_name,
-              name_ar: item.gift_name_ar || item.gift_name,
-              icon_url: item.gift_icon || '🎁',
-              animation_asset_url: item.animation_asset_url || null,
-              gems_awarded: item.gems_awarded,
-              cost: 0,
-              quantity: Number(item.quantity || 0),
-              bag_only: true,
-              is_bag_gift: true,
-            }))
+            items.map((item) => {
+              const meta = catalogById.get(String(item.gift_id)) || null;
+              return {
+                id: item.gift_id,
+                bag_item_id: item.id,
+                code: meta?.code || item.gift_code || null,
+                name_en: item.gift_name,
+                name_ar: item.gift_name_ar || item.gift_name,
+                icon_url: item.gift_icon || '🎁',
+                animation_asset_url:
+                  meta?.animation_asset_url || item.animation_asset_url || null,
+                animation_asset_type: meta?.animation_asset_type || null,
+                animation_type: meta?.animation_type || null,
+                animation_duration_ms: meta?.animation_duration_ms || null,
+                display_size: meta?.display_size || null,
+                effect_level: meta?.effect_level || null,
+                show_in_room_overlay: meta?.show_in_room_overlay ?? true,
+                show_in_room_chat: meta?.show_in_room_chat ?? true,
+                show_in_global_ticker: Boolean(meta?.show_in_global_ticker),
+                metadata: meta?.metadata || null,
+                gems_awarded: item.gems_awarded,
+                cost: 0,
+                quantity: Number(item.quantity || 0),
+                bag_only: true,
+                is_bag_gift: true,
+              };
+            })
           );
         }
       } catch (err) {
@@ -291,6 +335,14 @@ export default function GiftPanel({
       active = false;
     };
   }, [user?.id]);
+
+  const visibleCategories = useMemo(
+    () =>
+      deliveryAdapter
+        ? GIFT_CATEGORIES
+        : GIFT_CATEGORIES.filter((c) => c.id !== 'live_ar'),
+    [deliveryAdapter]
+  );
 
   const gifts = useMemo(
     () => ({
@@ -350,6 +402,10 @@ export default function GiftPanel({
       return;
     }
 
+    const batchId =
+      (typeof crypto !== 'undefined' && crypto.randomUUID?.()) ||
+      'batch-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+
     // Resolve targets based on recipientMode
     const resolveTargetIds = () => {
       if (recipientMode === 'all') {
@@ -406,9 +462,55 @@ export default function GiftPanel({
 
       setSendingBagGift(true);
       let consumed = 0;
+      const delivered = [];
+      const notifyBagSent = () => {
+        if (!delivered.length) return;
+        const totalQty = quantity * delivered.length;
+        const totalCoins = Number(selectedGift.cost || 0) * totalQty;
+        const eventIds = delivered.flatMap((d) => d.eventIds).filter(Boolean);
+        const isBatch =
+          recipientMode === 'all' || recipientMode === 'mic' || targetIds.length > 1;
+        if (isBatch) {
+          onGiftSent?.({
+            gift: selectedGift,
+            quantity,
+            recipientMode,
+            recipientId:
+              targetIds.length === 1
+                ? targetIds[0]
+                : delivered[0]?.recipientId || null,
+            recipientIds: delivered.map((d) => d.recipientId),
+            recipientCount: delivered.length,
+            batchId,
+            isBatchSummary: true,
+            eventIds,
+            totalCoins,
+            totalQuantity: totalQty,
+            isBagGift: true,
+            result: delivered[0]?.result,
+          });
+        } else {
+          const single = delivered[0];
+          onGiftSent?.({
+            gift: selectedGift,
+            quantity,
+            recipientId: single.recipientId,
+            recipientIds: [single.recipientId],
+            recipientCount: 1,
+            recipientMode,
+            batchId,
+            eventIds,
+            totalCoins,
+            totalQuantity: quantity,
+            isBagGift: true,
+            result: single.result,
+          });
+        }
+      };
       try {
         for (const tid of targetIds) {
           let lastData = null;
+          const recipientEventIds = [];
           for (let q = 0; q < quantity; q++) {
             const { data, error } = await giftRequest(supabase, user.id, 'use_bag_gift', {
               p_user_id: user.id,
@@ -420,16 +522,18 @@ export default function GiftPanel({
             if (!data?.success) throw new Error(data?.error || 'gift_send_failed');
             consumed += 1;
             lastData = data;
+            if (data?.event_id) recipientEventIds.push(data.event_id);
+            else if (Array.isArray(data?.event_ids)) recipientEventIds.push(...data.event_ids);
           }
-          onGiftSent?.({
-            gift: selectedGift,
-            quantity,
+          delivered.push({
             recipientId: tid,
-            recipientMode,
-            isBagGift: true,
+            eventId: lastData?.event_id || recipientEventIds[0] || null,
+            eventIds: recipientEventIds,
             result: lastData,
           });
         }
+
+        notifyBagSent();
 
         setBagGifts((prev) =>
           prev
@@ -446,6 +550,9 @@ export default function GiftPanel({
         setShowQuantityPicker(false);
         onClose();
       } catch (err) {
+        if (delivered.length > 0) {
+          notifyBagSent();
+        }
         if (consumed > 0) {
           setBagGifts((prev) =>
             prev
@@ -466,30 +573,30 @@ export default function GiftPanel({
 
     setSending(true);
     try {
-      // ── ALL mode ──
-      if (recipientMode === 'all') {
-        const targets = eligibleParticipants.filter(
-          (p) => (p.user_id || p.id) && String(p.user_id || p.id) !== String(user?.id)
-        );
+      const deliverCoinBatch = async (mode, rawTargets, emptyErrorKey) => {
+        const targetIds = rawTargets
+          .map((p) => p.user_id || p.id)
+          .filter((id) => id && String(id) !== String(user?.id));
 
-        if (!targets.length) {
-          setDeliveryError(t('s2.liveRoom.noRecipientsFound'));
-          return;
+        if (!targetIds.length) {
+          setDeliveryError(t(emptyErrorKey));
+          return false;
         }
 
-        const totalCost = selectedGift.cost * quantity * targets.length;
+        const totalCost = selectedGift.cost * quantity * targetIds.length;
         if (userCoins < totalCost) {
           setDeliveryError(t('s2.roomCore.notEnoughCoinsNeed', { coins: totalCost }));
-          return;
+          return false;
         }
 
+        const delivered = [];
         await giftRequestBatch(
           supabase,
           user.id,
           'frontend_send_live_room_gift',
-          targets.map((p) => ({
+          targetIds.map((rid) => ({
             p_room_id: room?.id,
-            p_receiver_id: p.user_id || p.id,
+            p_receiver_id: rid,
             p_gift_id: selectedGift.id,
             p_message: null,
             p_quantity: quantity,
@@ -497,68 +604,55 @@ export default function GiftPanel({
           {
             balance: userCoins,
             totalCost,
-            onDelivered: (payload, data) =>
-              onGiftSent?.({
-                gift: selectedGift,
-                quantity,
+            onDelivered: (payload, data) => {
+              const ids = extractGiftEventIds(data);
+              delivered.push({
                 recipientId: payload.p_receiver_id,
-                recipientMode: 'all',
+                eventId: ids[0] || null,
+                eventIds: ids,
                 result: data,
-              }),
+              });
+            },
           }
         );
+
+        if (delivered.length > 0) {
+          onGiftSent?.({
+            gift: selectedGift,
+            quantity,
+            recipientMode: mode,
+            recipientId:
+              targetIds.length === 1
+                ? targetIds[0]
+                : delivered[0]?.recipientId || null,
+            recipientIds: delivered.map((d) => d.recipientId),
+            recipientCount: delivered.length,
+            batchId,
+            isBatchSummary: true,
+            eventIds: delivered.flatMap((d) => d.eventIds).filter(Boolean),
+            totalCoins: Number(selectedGift.cost || 0) * quantity * delivered.length,
+            totalQuantity: quantity * delivered.length,
+            isBagGift: false,
+            result: delivered[0]?.result,
+          });
+        }
+
         setSelectedGift(null);
         setQuantity(1);
         setShowQuantityPicker(false);
         onClose();
+        return true;
+      };
+
+      // ── ALL mode ──
+      if (recipientMode === 'all') {
+        await deliverCoinBatch('all', eligibleParticipants, 's2.liveRoom.noRecipientsFound');
         return;
       }
 
       // ── MIC mode ──
       if (recipientMode === 'mic') {
-        const targets = eligibleSeated.filter(
-          (su) => (su.user_id || su.id) && String(su.user_id || su.id) !== String(user?.id)
-        );
-
-        if (!targets.length) {
-          setDeliveryError(t('s2.roomCore.noUsersOnMic'));
-          return;
-        }
-
-        const totalCost = selectedGift.cost * quantity * targets.length;
-        if (userCoins < totalCost) {
-          setDeliveryError(t('s2.roomCore.notEnoughCoinsNeed', { coins: totalCost }));
-          return;
-        }
-
-        await giftRequestBatch(
-          supabase,
-          user.id,
-          'frontend_send_live_room_gift',
-          targets.map((su) => ({
-            p_room_id: room?.id,
-            p_receiver_id: su.user_id || su.id,
-            p_gift_id: selectedGift.id,
-            p_message: null,
-            p_quantity: quantity,
-          })),
-          {
-            balance: userCoins,
-            totalCost,
-            onDelivered: (payload, data) =>
-              onGiftSent?.({
-                gift: selectedGift,
-                quantity,
-                recipientId: payload.p_receiver_id,
-                recipientMode: 'mic',
-                result: data,
-              }),
-          }
-        );
-        setSelectedGift(null);
-        setQuantity(1);
-        setShowQuantityPicker(false);
-        onClose();
+        await deliverCoinBatch('mic', eligibleSeated, 's2.roomCore.noUsersOnMic');
         return;
       }
 
@@ -615,7 +709,14 @@ export default function GiftPanel({
         gift: selectedGift,
         quantity,
         recipientId,
+        recipientIds: [recipientId],
+        recipientCount: 1,
         recipientMode: 'specific',
+        batchId,
+        eventIds: extractGiftEventIds(data),
+        totalCoins: Number(selectedGift.cost || 0) * quantity,
+        totalQuantity: quantity,
+        isBagGift: false,
         result: data,
       });
 
@@ -666,7 +767,7 @@ export default function GiftPanel({
 
       {/* Category Tabs */}
       <div className="flex gap-1 px-3 pb-2 overflow-x-auto scrollbar-none shrink-0">
-        {GIFT_CATEGORIES.map((cat) => (
+        {visibleCategories.map((cat) => (
           <button
             key={cat.id}
             type="button"

@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 Ludo 2v2",
       "gameBannerTrivia": "🧠 Dash Bilgi Yarışması",
       "ludoTeamBannerSubject": "{{team}} Takımı ({{names}})",
-      "eachWonAmount": "kişi başı 🪙 {{amount}}"
+      "eachWonAmount": "kişi başı 🪙 {{amount}}",
+      "comboStreakLabel": "Kombo"
     },
     "roomModals": {
       "actionFailed": "İşlem başarısız",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "Şanslı Slotlarda JACKPOT vurdu",
       "wonSlotGift": "Şanslı Slotlarda hediye kazandı",
       "wonCrackEgg": "Kır! oyununda Yumurta #{{order}} kırdı!",
-      "wonCrackRoyal": "Kır! oyununda Kraliyet Altın Yumurtası #12’yi parçaladı!"
+      "wonCrackRoyal": "Kır! oyununda Kraliyet Altın Yumurtası #12’yi parçaladı!",
+      "allOnMicCount": "mikrofondaki herkes ({{count}})",
+      "everyoneCount": "herkes ({{count}})",
+      "vehicleJoinedRoom": "{{vehicle}} ile giriş yaptı"
     },
     "roomCore": {
       "accept": "Kabul Et",

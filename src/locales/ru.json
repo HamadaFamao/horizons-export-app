@@ -4193,7 +4193,8 @@
       "gameBannerLudo2v2": "🎯 Лудо 2v2",
       "gameBannerTrivia": "🧠 Викторина Dash",
       "ludoTeamBannerSubject": "Команда {{team}} ({{names}})",
-      "eachWonAmount": "по 🪙 {{amount}}"
+      "eachWonAmount": "по 🪙 {{amount}}",
+      "comboStreakLabel": "Комбо"
     },
     "roomModals": {
       "actionFailed": "Действие не удалось",
@@ -4535,7 +4536,10 @@
       "wonSlotJackpot": "сорвал(а) ДЖЕКПОТ в Удачных слотах",
       "wonSlotGift": "выиграл(а) подарок в Удачных слотах",
       "wonCrackEgg": "разбил(а) Яйцо №{{order}} в Кряк!",
-      "wonCrackRoyal": "сокрушил(а) Королевское Золотое Яйцо №12 в Кряк!"
+      "wonCrackRoyal": "сокрушил(а) Королевское Золотое Яйцо №12 в Кряк!",
+      "allOnMicCount": "все у микрофона ({{count}})",
+      "everyoneCount": "все ({{count}})",
+      "vehicleJoinedRoom": "прибыл(а) на {{vehicle}}"
     },
     "roomCore": {
       "accept": "Принять",
