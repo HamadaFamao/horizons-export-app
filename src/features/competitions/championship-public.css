@@ -121,3 +121,10 @@
 .champ-showcase .champ-status{font-size:11px}
 @media(max-width:640px){.champ-public-page .champ-hero h1{font-size:25px}.champ-public-page .champ-hero .champ-showcase-copy>p{font-size:12px}}
 @media(max-width:350px){.champ-public-page .champ-hero h1{font-size:21px}}
+
+.dark .champ-how-button{background:#262936;border-color:#3a4052;color:#e5e7eb}
+.dark .champ-rewards-soon{background:linear-gradient(110deg,#201e29,#262119);border-color:#3b3746}
+.dark .champ-preparing-own{border-top-color:#2e333f;color:#a8b0be}
+.dark .champ-explainer-close{background:#282c38;color:#e5e7eb}
+.dark .champ-explainer-steps svg{color:#c084fc}
+.dark .champ-waiting-time{border-inline-start-color:#d9bd90}

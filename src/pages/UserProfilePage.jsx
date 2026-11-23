@@ -47,6 +47,7 @@ import ReportModal from '@/components/ReportModal';
 import UserWall from '@/components/UserWall';
 import PhotoGallery from '@/components/PhotoGallery';
 import ProfileLocation from '@/components/profile/ProfileLocation';
+import ProfileChampionshipAchievements from '@/features/competitions/ProfileChampionshipAchievements';
 import { cn } from '@/lib/utils';
 import '@/components/profile/visitor-profile.css';
 import InviteToRoomDialog from '@/components/profile/InviteToRoomDialog';
@@ -1166,19 +1167,13 @@ export default function UserProfilePage() {
             )}
 
             {activeTab === 'achievements' && (
-              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
-                <div className="py-12 text-center">
-                  <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-amber-50 shadow-inner">
-                    <p className="text-4xl">🏆</p>
-                  </div>
-                  <p className="mb-1 text-lg font-bold text-gray-800">
-                    {t('feed_moments.profile_visitor.achievements_heading')}
-                  </p>
-                  <p className="text-sm font-medium text-gray-400">
-                    {t('feed_moments.profile_visitor.coming_soon')}
-                  </p>
-                </div>
-              </div>
+              <ProfileChampionshipAchievements
+                userId={profile?.id}
+                isOwnProfile={Boolean(currentUser?.id && profile?.id === currentUser.id)}
+                hiddenByPrivacy={Boolean(
+                  socialApiEnabled && sectionDisplay(sectionAccess, 'achievements') === 'hidden'
+                )}
+              />
             )}
           </div>
         </div>

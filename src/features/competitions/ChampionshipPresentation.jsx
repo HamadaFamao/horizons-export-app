@@ -9,6 +9,7 @@ import './championship-public.css';
 import './championship-banner.css';
 
 export const WEEKLY_PATH = '/championships/weekly-gift';
+export const CHAMPIONSHIPS_HUB_PATH = '/championships';
 // Only approved read adapters supply cycles. This introduction is not a draft or a synthetic cycle.
 export {featuredWeekly} from './public-selection';
 export function ChampionshipInfo({ cycle = null, mode = 'sender' }) {

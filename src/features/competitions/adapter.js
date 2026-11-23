@@ -6,6 +6,7 @@ export const unavailableCompetitionAdapter = Object.freeze({
   kind: 'unavailable',
   listCompetitions: unavailable,
   getCompetition: unavailable,
+  getHallOfFame: unavailable,
   getLeaderboard: unavailable,
   getDraftWorkspace: unavailable,
   saveDraft: denied,

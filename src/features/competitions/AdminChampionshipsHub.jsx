@@ -1,10 +1,59 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Trophy, ArrowUpRight, Clock3 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Trophy, ArrowUpRight, Clock3, Lock } from 'lucide-react';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
-export function championshipAdminLink(search, selected) { const params=new URLSearchParams(search);if(selected)params.set('competition',selected);else params.delete('competition');return '/admin/competitions'+(params.size?'?'+params.toString():''); }
+
+export function championshipAdminLink(search, selected) {
+  const params = new URLSearchParams(search);
+  if (selected) params.set('competition', selected);
+  else params.delete('competition');
+  return '/admin/competitions' + (params.size ? '?' + params.toString() : '');
+}
+
 export default function AdminChampionshipsHub() {
- const {arabic:ar}=useCompetition(),{search}=useLocation();
- return <main className="champ-page champ-admin-hub" dir={ar?'rtl':'ltr'}><header className="champ-admin-heading"><div><small className="champ-eyebrow">FAMO / ADMIN</small><h1>{ar?'البطولات والجوائز':'Championships & Rewards'}</h1><p>{ar?'اختار البطولة لإدارة إعداداتها ودوراتها وجوائزها.':'Choose a championship to manage its settings, cycles and rewards.'}</p></div></header><p className="champ-muted">{ar?'حساب Staff لإدارة الإعدادات حسب الصلاحيات الممنوحة. لتجربة المنافسة استخدم حسابًا عاديًا منفصلًا.':'Use your Staff account to manage settings through its assigned permissions. Test competition participation with a separate ordinary account.'}</p><div className="champ-admin-hub-grid"><Link className="champ-admin-hub-card" to={championshipAdminLink(search,'weekly-gift')}><Trophy size={34}/><h2>{ar?'بطولة الهدايا الأسبوعية':'Weekly Gift Championship'}</h2><p>{ar?'هدية جديدة كل أسبوع. منافسة مستقلة للمُرسلين والمُستقبلين.':'A new Gift each week. Separate Sender and Receiver competitions.'}</p><span><Clock3 size={16}/>{ar?'إعدادات البطولة والدورات':'Settings & cycles'} <ArrowUpRight size={18}/></span></Link></div></main>;
+  const { arabic: ar } = useCompetition();
+  const { t, i18n } = useTranslation();
+  const langOpts = ar && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
+  const dir = ar ? 'rtl' : i18n.dir();
+  const { search } = useLocation();
+
+  return (
+    <main className="champ-page champ-admin-hub" dir={dir}>
+      <header className="champ-admin-heading">
+        <div>
+          <small className="champ-eyebrow">FAMO / {t('s3.competitions.admin.eyebrow', langOpts)}</small>
+          <h1>{t('s3.competitions.admin.hubTitle', langOpts)}</h1>
+          <p>{t('s3.competitions.admin.hubSubtitle', langOpts)}</p>
+        </div>
+      </header>
+      <p className="champ-muted">{t('s3.competitions.admin.hubStaffNote', langOpts)}</p>
+      <div className="champ-admin-hub-grid">
+        <Link className="champ-admin-hub-card" to={championshipAdminLink(search, 'weekly-gift')}>
+          <Trophy size={34} />
+          <h2>{t('s3.competitions.admin.weeklyTitle', langOpts)}</h2>
+          <p>{t('s3.competitions.admin.weeklyCardDesc', langOpts)}</p>
+          <span>
+            <Clock3 size={16} />
+            {t('s3.competitions.admin.weeklyCardAction', langOpts)} <ArrowUpRight size={18} />
+          </span>
+        </Link>
+
+        <article className="champ-admin-hub-card champ-admin-hub-card--soon" aria-disabled="true">
+          <Lock size={28} />
+          <h2>{t('s3.competitions.comingSoonSeries.grand_gifts.title', langOpts)}</h2>
+          <p>{t('s3.competitions.comingSoonSeries.grand_gifts.description', langOpts)}</p>
+          <span>{t('s3.competitions.comingSoonSeries.badge', langOpts)}</span>
+        </article>
+
+        <article className="champ-admin-hub-card champ-admin-hub-card--soon" aria-disabled="true">
+          <Lock size={28} />
+          <h2>{t('s3.competitions.comingSoonSeries.voice_rooms.title', langOpts)}</h2>
+          <p>{t('s3.competitions.comingSoonSeries.voice_rooms.description', langOpts)}</p>
+          <span>{t('s3.competitions.comingSoonSeries.badge', langOpts)}</span>
+        </article>
+      </div>
+    </main>
+  );
 }

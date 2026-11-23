@@ -36,6 +36,7 @@ import { getOnlineStatus } from '@/lib/lastSeenUtils';
 import { homePresence } from '@/lib/homeExperience';
 import OwnerProfileStats from '@/components/profile/OwnerProfileStats';
 import ProfileCollection from '@/components/profile/ProfileCollection';
+import ProfileChampionshipAchievements from '@/features/competitions/ProfileChampionshipAchievements';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import UserWall from '@/components/UserWall';
 import MediaViewer from '@/components/MediaViewer';
@@ -1058,16 +1059,11 @@ export default function ProfilePage() {
                   </TabsContent>
                 ))}
 
-                <TabsContent value="achievements" className="mt-0 py-10 text-center">
-                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-50">
-                    <Trophy className="h-8 w-8 text-amber-500" />
-                  </div>
-                  <h2 className="text-lg font-bold text-gray-800">
-                    {t('feed_moments.profile_owner.achievements_heading')}
-                  </h2>
-                  <p className="mt-1 text-sm text-gray-400">
-                    {t('feed_moments.profile_owner.coming_soon')}
-                  </p>
+                <TabsContent value="achievements" className="mt-0 py-4">
+                  <ProfileChampionshipAchievements
+                    userId={profile?.id || authUser?.id}
+                    isOwnProfile
+                  />
                 </TabsContent>
               </div>
             </Tabs>

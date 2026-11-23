@@ -13,21 +13,32 @@ export function createSettingsRPCAPI({accessToken,userId,onDenied=()=>{},identit
    const status=value.code==='28000'?401:value.code==='42501'?403:['40001','40P01','55P03'].includes(value.code)?409:response.status;
    if([401,403].includes(status))onDenied(status);
    const messages={401:'Your session is no longer valid. Sign in again.',403:'Championships & Rewards permission is no longer available.',409:'The configuration changed or is busy. Refresh before retrying.'};
-   const reason=(value.message==='competition_busy_retry'||['40P01','55P03'].includes(value.code))?'competition_busy_retry':value.message==='competition_oslo_week_required'?value.message:null;
-   throw Object.assign(new Error(messages[status]||'The request was rejected. Check the configuration and try again.'),{status,reason});
+    const reason=(value.message==='competition_busy_retry'||['40P01','55P03'].includes(value.code))?'competition_busy_retry':value.message==='competition_oslo_week_required'?value.message:(value.message||null);
+    throw Object.assign(new Error(messages[status]||'The request was rejected. Check the configuration and try again.'),{status,reason});
+   }
+   if(value.user_id&&value.user_id!==userId){onDenied(401);throw Error('Session identity changed.');}
+   return value;
   }
-  if(value.user_id&&value.user_id!==userId){onDenied(401);throw Error('Session identity changed.');}
-  return value;
- }
- return Object.freeze({...createPublicCompetitionRPC({accessToken,userId,onDenied,identitySource,url,key}),kind:'authenticated-settings',
-  async getPermissions({signal}={}){const value=await request('permissions',{},signal);const flags=value.permissions;
-   if(value.user_id!==userId||!/^[0-9a-f-]{36}$/i.test(value.session_id||'')||!flags||['can_view_competitions','can_manage_competitions','can_publish_competitions','can_review_competition_results'].some(k=>typeof flags[k]!=='boolean'))throw Error('Competition access unavailable.');
-   return value;},
-  getDraftWorkspace:({signal}={})=>request('workspace',{},signal),
-  startTrial:input=>request('start',input,undefined,'competition_trial_admin'),
-  stopTrial:input=>request('stop',input,undefined,'competition_trial_stop'),
-  saveWeeklyDefaults:input=>request('defaults',input),
-  createWeeklyDraft:input=>request('drafts',input),
-  saveDraft:(draft,{expectedRevision,expectedPool})=>request('save',{draft,expectedRevision,expectedPool})
- });
+  return Object.freeze({...createPublicCompetitionRPC({accessToken,userId,onDenied,identitySource,url,key}),kind:'authenticated-settings',
+   async getPermissions({signal}={}){const value=await request('permissions',{},signal);const flags=value.permissions;
+    if(value.user_id!==userId||!/^[0-9a-f-]{36}$/i.test(value.session_id||'')||!flags||['can_view_competitions','can_manage_competitions','can_publish_competitions','can_review_competition_results'].some(k=>typeof flags[k]!=='boolean'))throw Error('Competition access unavailable.');
+    return value;},
+   getDraftWorkspace:({signal}={})=>request('workspace',{},signal),
+   startTrial:input=>request('start',input,undefined,'competition_trial_admin'),
+   stopTrial:input=>request('stop',input,undefined,'competition_trial_stop'),
+   saveWeeklyDefaults:input=>request('defaults',input),
+   createWeeklyDraft:input=>request('drafts',input),
+   saveDraft:(draft,{expectedRevision,expectedPool})=>request('save',{draft,expectedRevision,expectedPool}),
+   toggleLaunch:(enabled)=>request('toggle_launch',{enabled:Boolean(enabled)}),
+   syncGeneralPool:(maxCost=999)=>request('sync_general_pool',{maxCost:Number(maxCost)||999}),
+   getOperations:(competitionId,{signal}={})=>request('status',{competitionId},signal,'competition_admin_operations'),
+   executeOperation:(opOrInput,input={})=>{
+    if(typeof opOrInput==='object'&&opOrInput!==null){
+     const {operation,...rest}=opOrInput;
+     return request(operation||'status',rest,undefined,'competition_admin_operations');
+    }
+    return request(opOrInput,input,undefined,'competition_admin_operations');
+   },
+   runAutomation:()=>request('run_automation',{},undefined,'competition_admin_operations')
+  });
 }

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Trophy, Gift, Crown, Coins, Car, Gem, Frame, BadgeCheck, ArrowUpRight, Info, Clock3, Pause, Play } from 'lucide-react';
-import { competitionPath, countdown, durationText, quantityText, rewardDetail, rewardName, safeArtwork, scoringContract, GIFT_ACCEPTANCE_V1, rankingPresentation, statusText, tierForRank, winnerCount } from './model';
+import { competitionPath, countdown, durationText, quantityText, rankGapInfo, rewardDetail, rewardName, safeArtwork, scoringContract, GIFT_ACCEPTANCE_V1, rankingPresentation, statusText, tierForRank, winnerCount } from './model';
+import { localizedCatalogPresentation } from './RewardCatalogPicker';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
 import CompetitorAvatar from './CompetitorAvatar';
@@ -63,7 +64,7 @@ export function Countdown({ cycle, now }) {
     archived: t('s3.competitions.countdown.savedInHistory', langOpts),
     cancelled: t('s3.competitions.countdown.cancelled', langOpts),
   };
-  return <div className="champ-countdown" data-countdown={value.kind}><Clock3 size={16} aria-hidden="true"/><span>{labels[value.kind]}</span>{value.seconds > 0 && <strong dir="ltr">{durationText(value.seconds, arabic)}</strong>}</div>;
+  return <div className="champ-countdown" data-countdown={value.kind}><Clock3 size={16} aria-hidden="true"/><span>{labels[value.kind]}</span>{value.seconds > 0 && <strong dir={arabic || i18n.language?.startsWith('ar') ? 'rtl' : 'ltr'}>{durationText(value.seconds, arabic)}</strong>}</div>;
 }
 export function CompetitionCard({ cycle, now }) {
   const { arabic } = useCompetition();
@@ -87,11 +88,10 @@ export function RewardPackage({ rewards, catalog = [] }) {
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   if (!rewards?.length) return <p className="champ-muted">{t('s3.competitions.rewards.notConfiguredYet', langOpts)}</p>;
   return <ul className="champ-reward-list">{rewards.map((r, i) => {
-    const Icon = rewardIcons[r.kind] || Gift, item = catalog.find(x => x.id === r.item_id && x.revision === r.revision);
+    const Icon = rewardIcons[r.kind] || Gift, rawItem = catalog.find(x => x.id === r.item_id && x.revision === r.revision);
+    const item = rawItem ? localizedCatalogPresentation(rawItem) : null;
     const src = safeArtwork(item?.image_url);
-    const itemName = item
-      ? ((arabic || i18n.language?.startsWith('ar')) ? (item.name_ar || item.name) : (item.name || item.name_ar))
-      : rewardName(r, arabic);
+    const itemName = item?.localizedName || rewardName(r, arabic);
     return <li key={i} data-reward-kind={r.kind}><span className="champ-reward-art">{src ? <img src={src} alt="" onError={e => { e.currentTarget.hidden = true; }}/> : <Icon size={23} aria-hidden="true"/>}</span><span><strong>{itemName}</strong><small>{rewardDetail(r, arabic)}</small>{!src && !['coins', 'vip'].includes(r.kind) && <small>{t('s3.competitions.rewards.artworkPlaceholder', langOpts)}</small>}</span></li>;
   })}</ul>;
 }
@@ -167,6 +167,18 @@ export function Leaderboard({ result, cycle, mode, tools = null, active = true }
     : rewards === 'pending'
       ? t('s3.competitions.board.finalPending', langOpts)
       : t('s3.competitions.board.finalUnconfirmed', langOpts);
+  const gap = !final ? rankGapInfo({ mode, rows: result.rows, myEntry: own }) : null;
+  const gapMessage = gap
+    ? gap.status === 'leader'
+      ? (gap.leadOverSecond > 0
+          ? t('s3.competitions.rankGap.leadingBy', { count: quantityText(gap.leadOverSecond, arabic), ...langOpts })
+          : t('s3.competitions.rankGap.leadingSolo', langOpts))
+      : gap.status === 'unranked_open_top10'
+        ? t('s3.competitions.rankGap.enterWithOne', langOpts)
+        : gap.status === 'unranked_top10_cut'
+          ? t('s3.competitions.rankGap.enterTopTen', { count: quantityText(gap.delta, arabic), rank: gap.targetRank, ...langOpts })
+          : t('s3.competitions.rankGap.overtakeRank', { count: quantityText(gap.delta, arabic), rank: gap.targetRank, ...langOpts })
+    : null;
   return <div className="champ-board" data-motion={motionPaused ? 'paused' : 'playing'}>
     <div className="champ-board-heading sr-only"><div><h2>{final ? t('s3.competitions.board.finalLeaderboardHeading', langOpts) : t('s3.competitions.board.leaderboardHeading', langOpts)}</h2><p>{t('s3.competitions.board.visibleSummary', { limit: cycle.leaderboard_display_limit, count, ...langOpts })}</p></div><span className="champ-board-caption"><Trophy size={15}/>{count ? t('s3.competitions.board.prizeZone', langOpts) : t('s3.competitions.board.rankingOnly', langOpts)}</span></div>
     {final && <p className="champ-final-note" data-reward-status={rewards}>{finalNote}</p>}
@@ -177,6 +189,7 @@ export function Leaderboard({ result, cycle, mode, tools = null, active = true }
       </section>
       <div className="champ-board-actions">{result.rows.some(r => r.rank <= 3) && <button type="button" className="champ-motion-button" aria-label={motionLabel} title={motionLabel} aria-pressed={motionPaused} onClick={() => setMotionPaused(v => !v)}>{motionPaused ? <Play size={15}/> : <Pause size={15}/>}</button>}{tools}</div>
     </div>
+    {gapMessage && <p className="champ-rank-gap" data-gap-status={gap.status}><Trophy size={15} aria-hidden="true"/><span>{gapMessage}</span></p>}
     <p className="sr-only">{t('s3.competitions.board.scoreSrNote', langOpts)}</p>
     <ol className="champ-rank-list" data-has-podium={result.rows.some(r => r.rank <= 3)} aria-label={t('s3.competitions.board.rankedCompetitorsAria', langOpts)}>{result.rows.map(r => <li key={r.user_id} value={r.rank} className={r.rank <= 3 ? 'champ-podium-entry champ-podium-entry--' + r.rank : 'champ-standing-entry'}>{row(r, own?.user_id === r.user_id, r.rank <= 3)}</li>)}</ol>
     {!result.rows.length && <div className="champ-empty"><Gift size={30}/><h3>{t('s3.competitions.board.emptyTitle', langOpts)}</h3><p>{t('s3.competitions.board.emptyBody', langOpts)}</p></div>}

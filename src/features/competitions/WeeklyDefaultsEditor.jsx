@@ -1,45 +1,295 @@
-import AdminGiftIdentity from './AdminGiftIdentity';
 import React, { useEffect, useRef, useState } from 'react';
-import { Save, LockKeyhole } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Save, LockKeyhole, CheckCircle2 } from 'lucide-react';
+import AdminGiftIdentity from './AdminGiftIdentity';
 import { useCompetition } from './CompetitionContext';
 import { TierEditor } from './AdminCompetitions';
 import { MODES, clone, newDraft, validateDraft } from './model';
 import { recurringConfiguration } from './weekly-calendar';
-const canonical=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
-const poolKey=p=>canonical([...p].sort((a,b)=>a.gift_id-b.gift_id));
-const withIds=c=>({...clone(c),reward_tiers:c.reward_tiers.map(t=>({...t,id:crypto.randomUUID()}))});
-export default function WeeklyDefaultsEditor({workspace,sourceDraft,sourceDirty,onSaved}) {
- const {adapter,arabic:ar}=useCompetition(), settings=workspace.weekly_settings;
- const blank=()=>recurringConfiguration(newDraft(workspace.server_time,[]));
- const init=()=>({configuration:withIds(settings.configuration||blank()),pool:clone(workspace.gift_pool),revision:settings.revision,expectedPool:clone(workspace.gift_pool)});
- const [state,setState]=useState(()=>adapter.draftContinuity?.read()?.weeklyDefaults||init());
- const [changed,setChanged]=useState(()=>Boolean(adapter.draftContinuity?.read()?.weeklyDefaults?.changed));
- const [mode,setMode]=useState('sender'),[kinds,setKinds]=useState({}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const active=useRef(true),inFlight=useRef(false);
- useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
- const enabled=workspace.can_edit_drafts&&!busy, c=state.configuration;
- useEffect(()=>{
-  if(!changed){setState(init());return;}
-  // A save may commit while token rotation detaches its old callback. Reconcile
-  // only the exact saved payload under the newly verified session's workspace.
-  if(settings.revision===state.revision+1&&canonical(settings.configuration)===canonical(recurringConfiguration(state.configuration))&&poolKey(workspace.gift_pool)===poolKey(state.pool)){
-   setState(init());setChanged(false);setNotice(ar?'اتحفظت الإعدادات للدورات الجديدة. لم تبدأ أي دورة.':'Defaults saved for new cycles. No cycle has started.');
-  }
- },[settings.revision,JSON.stringify(workspace.gift_pool)]);
- useEffect(()=>{if(workspace.can_edit_drafts)adapter.draftContinuity?.write({...adapter.draftContinuity?.read(),weeklyDefaults:{...state,changed}});},[adapter,state,changed,workspace.can_edit_drafts]);
- useEffect(()=>{const warn=e=>{if(changed){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[changed]);
- const patch=fields=>{setState(s=>({...s,configuration:{...s.configuration,...fields}}));setChanged(true);setError('');setNotice('');};
- const save=async()=>{
-  if(!enabled||!changed||inFlight.current)return;
-  const sample={...newDraft(workspace.server_time,[]),...c,gift_pool:state.pool,featured_gift_id:state.pool.find(p=>p.enabled&&workspace.gift_catalog.some(g=>g.id===p.gift_id&&g.is_active))?.gift_id};
-  const issues=validateDraft(sample,workspace.gift_catalog);if(issues.length){setError(issues.join(' '));return;}
-  inFlight.current=true;setBusy(true);setError('');setNotice('');
-  try{const value=await adapter.saveWeeklyDefaults({configuration:recurringConfiguration(c),gift_pool:clone(state.pool),expectedRevision:state.revision,expectedPool:clone(state.expectedPool)});if(!active.current)return;setState({configuration:withIds(value.configuration),pool:clone(value.gift_pool),expectedPool:clone(value.gift_pool),revision:value.revision});setChanged(false);setNotice(ar?'اتحفظت الإعدادات للدورات الجديدة. لم تبدأ أي دورة.':'Defaults saved for new cycles. No cycle has started.');onSaved();}
-  catch(e){if(active.current)setError(e.reason==='competition_busy_retry'?(ar?'السيرفر مشغول مؤقتًا. تعديلاتك محفوظة هنا؛ اضغط حفظ مرة أخرى.':'The server is temporarily busy. Your edits are still here; save again.'):e.message||'Could not save settings.');}finally{inFlight.current=false;if(active.current)setBusy(false);}
- };
- return <><p className="champ-launch-paused"><LockKeyhole size={20}/>{ar?'الإطلاق الأسبوعي متوقف. حفظ الإعدادات لا يبدأ دورة؛ استخدم تحكم التجربة لبدء تجربة منفصلة.':'Weekly launch is paused. Saving does not start a cycle; use trial controls to start a separate test.'}</p><details className="champ-recurring" open={!settings.configuration||undefined}><summary>{ar?'الإعدادات الثابتة لكل الدورات':'Defaults for every cycle'} · {ar?'إصدار':'Version'} {settings.revision}{changed?(ar?' · تعديلات غير محفوظة':' · Unsaved changes'):''}</summary><p className="champ-muted">{ar?'بداية كل أسبوع: الاثنين 00:00 أوسلو، حتى الاثنين التالي. تتنسخ الإعدادات تلقائيًا للدورات الجديدة، وتتغير الهدية بالدوران أو باختيار خاص. اعتماد ميزانية كل دورة مستقل.':'Every Monday 00:00 Oslo until the next Monday. New cycles inherit these settings automatically; the Gift rotates or uses a weekly override. Each cycle needs its own budget approval.'}</p><fieldset className="champ-form-body" disabled={!enabled}>
- <section className="champ-form-section"><div className="champ-form-grid"><label>{ar?'عنوان افتراضي':'Default title'}<input aria-label="Default title" maxLength={160} value={c.title} onChange={e=>patch({title:e.target.value})}/></label><label>{ar?'عدد المنافسين المعروضين':'Default display limit'}<input aria-label="Default display limit" type="number" min="50" max="200" value={c.leaderboard_display_limit} onChange={e=>patch({leaderboard_display_limit:Number(e.target.value)})}/></label><label className="champ-wide">{ar?'سياسة المشاركة والقواعد':'Default competition policy'}<textarea aria-label="Default competition policy" rows={3} value={c.eligibility_text} onChange={e=>patch({eligibility_text:e.target.value})}/></label><label>{ar?'رابط بانر افتراضي':'Default banner URL'}<input aria-label="Default banner URL" value={c.banner.image_url||''} onChange={e=>patch({banner:{...c.banner,image_url:e.target.value}})}/></label><label>{ar?'وصف البانر':'Default banner description'}<input value={c.banner.alt||''} onChange={e=>patch({banner:{...c.banner,alt:e.target.value}})}/></label></div></section>
- <section className="champ-form-section"><h2>{ar?'قائمة الهدايا المستوردة':'Imported Gift catalog'}</h2><p className="champ-muted">{ar?'حدد هدايا التدوير من الكتالوج الحالي. مع اختيار هديتين أو أكثر تتغير هدية كل دورة.':'Select the rotation pool from the existing catalog. Select two or more to change the Gift each cycle.'}</p><div className="champ-gift-pool">{workspace.gift_catalog.map(g=><label className="champ-pool-item" key={g.id}><input type="checkbox" aria-label={'Default Gift '+g.name_en} disabled={!g.is_active} checked={state.pool.some(p=>p.gift_id===g.id&&p.enabled)} onChange={e=>{const selected=e.target.checked;setState(s=>({...s,pool:s.pool.some(p=>p.gift_id===g.id)?s.pool.map(p=>p.gift_id===g.id?{...p,enabled:selected}:p):[...s.pool,{gift_id:g.id,enabled:selected,rotation_order:s.pool.length}]}));setChanged(true);}}/><AdminGiftIdentity gift={g}/></label>)}</div></section>
- <section className="champ-form-section"><h2>{ar?'قوائم الجوائز ومراكز الفوز':'Reward lists & winner positions'}</h2><div className="champ-mode-buttons">{MODES.map(m=><button key={m} type="button" className="champ-button champ-button--quiet" aria-pressed={mode===m} onClick={()=>setMode(m)}>{m==='sender'?(ar?'قائمة جوائز المُرسلين':'Default Sender rewards'):(ar?'قائمة جوائز المُستقبلين':'Default Receiver rewards')}</button>)}</div>{mode==='receiver'&&<p className="champ-muted">{ar?'جوائز المُستقبلين لا تتطلب Coins.':'Receiver rewards do not require Coins.'}</p>}{c.reward_tiers.filter(t=>t.mode===mode).map((t,i)=><TierEditor key={t.id} tier={t} index={i} kind={kinds[t.id]||'coins'} onKindChange={k=>setKinds(v=>({...v,[t.id]:k}))} catalog={workspace.reward_catalog} disabled={!enabled} onChange={next=>patch({reward_tiers:c.reward_tiers.map(x=>x.id===t.id?next:x)})} onRemove={()=>patch({reward_tiers:c.reward_tiers.filter(x=>x.id!==t.id)})}/>)}<button type="button" className="champ-button champ-button--quiet" onClick={()=>{const rank=1+Math.max(0,...c.reward_tiers.filter(t=>t.mode===mode).map(t=>t.rank_to));patch({reward_tiers:[...c.reward_tiers,{id:crypto.randomUUID(),mode,rank_from:rank,rank_to:rank,rewards:[]}]});}}>{ar?'إضافة فئة افتراضية':'Add default winner tier'}</button></section></fieldset>
- {error&&<p className="champ-error" role="alert">{error}</p>}<div className="champ-default-actions"><button type="button" className="champ-button" disabled={!enabled||!changed} onClick={save}><Save size={17}/>{busy?(ar?'جاري الحفظ…':'Saving…'):(ar?'حفظ الإعدادات لكل الدورات':'Save defaults for all cycles')}</button><button type="button" className="champ-button champ-button--quiet" disabled={!enabled||!sourceDraft||sourceDirty} onClick={()=>patch(withIds(recurringConfiguration(sourceDraft)))}>{ar?'نسخ إعدادات الدورة المحفوظة':'Copy saved cycle settings'}</button></div><p className="champ-muted">{ar?'النسخ يشمل العنوان والبانر والقواعد وقوائم الجوائز ومراكز الفوز وحد العرض. لا ينسخ الهدية أو الموافقة على الميزانية أو حالة التشغيل.':'Copies title, banner, policy, rewards, winner positions and display limit. The Gift, budget approval and launch state are not copied.'}</p></details>{notice&&<p className="champ-success" role="status">{notice}</p>}</>;
+
+const canonical = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x)
+  ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
+const poolKey = p => canonical([...p].sort((a, b) => a.gift_id - b.gift_id));
+const withIds = c => ({ ...clone(c), reward_tiers: c.reward_tiers.map(t => ({ ...t, id: crypto.randomUUID() })) });
+
+export default function WeeklyDefaultsEditor({ workspace, sourceDraft, sourceDirty, onSaved }) {
+  const { adapter, arabic: ar } = useCompetition();
+  const { t, i18n } = useTranslation();
+  const langOpts = ar && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
+  const settings = workspace.weekly_settings;
+
+  const blank = () => recurringConfiguration(newDraft(workspace.server_time, []));
+  const init = () => ({
+    configuration: withIds(settings.configuration || blank()),
+    pool: clone(workspace.gift_pool),
+    revision: settings.revision,
+    expectedPool: clone(workspace.gift_pool),
+  });
+
+  const [state, setState] = useState(() => adapter.draftContinuity?.read()?.weeklyDefaults || init());
+  const [changed, setChanged] = useState(() => Boolean(adapter.draftContinuity?.read()?.weeklyDefaults?.changed));
+  const [mode, setMode] = useState('sender');
+  const [kinds, setKinds] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const active = useRef(true);
+  const inFlight = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+
+  const enabled = workspace.can_edit_drafts && !busy;
+  const c = state.configuration;
+
+  useEffect(() => {
+    if (!changed) {
+      setState(init());
+      return;
+    }
+    if (
+      settings.revision === state.revision + 1 &&
+      canonical(settings.configuration) === canonical(recurringConfiguration(state.configuration)) &&
+      poolKey(workspace.gift_pool) === poolKey(state.pool)
+    ) {
+      setState(init());
+      setChanged(false);
+      setNotice(t('s3.competitions.admin.defaults.savedNotice', langOpts));
+    }
+  }, [settings.revision, JSON.stringify(workspace.gift_pool)]);
+
+  useEffect(() => {
+    if (workspace.can_edit_drafts) {
+      adapter.draftContinuity?.write({ ...adapter.draftContinuity?.read(), weeklyDefaults: { ...state, changed } });
+    }
+  }, [adapter, state, changed, workspace.can_edit_drafts]);
+
+  useEffect(() => {
+    const warn = e => { if (changed) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [changed]);
+
+  const patch = fields => {
+    setState(s => ({ ...s, configuration: { ...s.configuration, ...fields } }));
+    setChanged(true);
+    setError('');
+    setNotice('');
+  };
+
+  const save = async () => {
+    if (!enabled || !changed || inFlight.current) return;
+    const sample = {
+      ...newDraft(workspace.server_time, []),
+      ...c,
+      gift_pool: state.pool,
+      featured_gift_id: state.pool.find(p => p.enabled && workspace.gift_catalog.some(g => g.id === p.gift_id && g.is_active))?.gift_id,
+    };
+    const issues = validateDraft(sample, workspace.gift_catalog, ar);
+    if (issues.length) {
+      setError(issues.join(' '));
+      return;
+    }
+    inFlight.current = true;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const value = await adapter.saveWeeklyDefaults({
+        configuration: recurringConfiguration(c),
+        gift_pool: clone(state.pool),
+        expectedRevision: state.revision,
+        expectedPool: clone(state.expectedPool),
+      });
+      if (!active.current) return;
+      setState({
+        configuration: withIds(value.configuration),
+        pool: clone(value.gift_pool),
+        expectedPool: clone(value.gift_pool),
+        revision: value.revision,
+      });
+      setChanged(false);
+      setNotice(t('s3.competitions.admin.defaults.savedNotice', langOpts));
+      onSaved();
+    } catch (e) {
+      if (active.current) {
+        setError(
+          e.reason === 'competition_busy_retry'
+            ? t('s3.competitions.admin.defaults.busyRetry', langOpts)
+            : (e.message || t('s3.competitions.admin.defaults.saveError', langOpts))
+        );
+      }
+    } finally {
+      inFlight.current = false;
+      if (active.current) setBusy(false);
+    }
+  };
+
+  const launchEnabled = settings.launch_enabled === true;
+
+  return (
+    <>
+      <p className={launchEnabled ? 'champ-launch-active' : 'champ-launch-paused'}>
+        {launchEnabled ? <CheckCircle2 size={20} /> : <LockKeyhole size={20} />}
+        {launchEnabled
+          ? t('s3.competitions.admin.defaults.launchActiveBanner', langOpts)
+          : t('s3.competitions.admin.defaults.launchPausedBanner', langOpts)}
+      </p>
+
+      <details className="champ-recurring" open={!settings.configuration || undefined}>
+        <summary>
+          {t('s3.competitions.admin.defaults.summaryTitle', langOpts)} · {t('s3.competitions.admin.versionLabel', { version: settings.revision, ...langOpts })}
+          {changed ? ` · ${t('s3.competitions.admin.unsavedSuffix', langOpts)}` : ''}
+        </summary>
+        <p className="champ-muted">{t('s3.competitions.admin.defaults.scheduleNote', langOpts)}</p>
+        <fieldset className="champ-form-body" disabled={!enabled}>
+          <section className="champ-form-section">
+            <div className="champ-form-grid">
+              <label>
+                {t('s3.competitions.admin.defaults.defaultTitleLabel', langOpts)}
+                <input
+                  aria-label="Default title"
+                  maxLength={160}
+                  value={c.title}
+                  onChange={e => patch({ title: e.target.value })}
+                />
+              </label>
+              <label>
+                {t('s3.competitions.admin.defaults.displayLimitLabel', langOpts)}
+                <input
+                  aria-label="Default display limit"
+                  type="number"
+                  min="50"
+                  max="200"
+                  value={c.leaderboard_display_limit}
+                  onChange={e => patch({ leaderboard_display_limit: Number(e.target.value) })}
+                />
+              </label>
+              <label className="champ-wide">
+                {t('s3.competitions.admin.defaults.policyLabel', langOpts)}
+                <textarea
+                  aria-label="Default competition policy"
+                  rows={3}
+                  value={c.eligibility_text}
+                  onChange={e => patch({ eligibility_text: e.target.value })}
+                />
+              </label>
+              <label>
+                {t('s3.competitions.admin.defaults.bannerUrlLabel', langOpts)}
+                <input
+                  aria-label="Default banner URL"
+                  value={c.banner.image_url || ''}
+                  onChange={e => patch({ banner: { ...c.banner, image_url: e.target.value } })}
+                />
+              </label>
+              <label>
+                {t('s3.competitions.admin.defaults.bannerAltLabel', langOpts)}
+                <input
+                  value={c.banner.alt || ''}
+                  onChange={e => patch({ banner: { ...c.banner, alt: e.target.value } })}
+                />
+              </label>
+            </div>
+          </section>
+
+          <section className="champ-form-section">
+            <h2>{t('s3.competitions.admin.defaults.giftCatalogTitle', langOpts)}</h2>
+            <p className="champ-muted">{t('s3.competitions.admin.defaults.giftCatalogHint', langOpts)}</p>
+            <div className="champ-gift-pool">
+              {workspace.gift_catalog.map(g => (
+                <label className="champ-pool-item" key={g.id}>
+                  <input
+                    type="checkbox"
+                    aria-label={'Default Gift ' + g.name_en}
+                    disabled={!g.is_active}
+                    checked={state.pool.some(p => p.gift_id === g.id && p.enabled)}
+                    onChange={e => {
+                      const selected = e.target.checked;
+                      setState(s => ({
+                        ...s,
+                        pool: s.pool.some(p => p.gift_id === g.id)
+                          ? s.pool.map(p => (p.gift_id === g.id ? { ...p, enabled: selected } : p))
+                          : [...s.pool, { gift_id: g.id, enabled: selected, rotation_order: s.pool.length }],
+                      }));
+                      setChanged(true);
+                    }}
+                  />
+                  <AdminGiftIdentity gift={g} />
+                </label>
+              ))}
+            </div>
+          </section>
+
+          <section className="champ-form-section">
+            <h2>{t('s3.competitions.admin.defaults.rewardsPositionsTitle', langOpts)}</h2>
+            <div className="champ-mode-buttons">
+              {MODES.map(m => (
+                <button
+                  key={m}
+                  type="button"
+                  className="champ-button champ-button--quiet"
+                  aria-pressed={mode === m}
+                  onClick={() => setMode(m)}
+                >
+                  {m === 'sender'
+                    ? t('s3.competitions.admin.defaults.defaultSenderRewards', langOpts)
+                    : t('s3.competitions.admin.defaults.defaultReceiverRewards', langOpts)}
+                </button>
+              ))}
+            </div>
+            {mode === 'receiver' && (
+              <p className="champ-muted">{t('s3.competitions.admin.receiverCoinsNotRequired', langOpts)}</p>
+            )}
+            {c.reward_tiers
+              .filter(tItem => tItem.mode === mode)
+              .map((tItem, i) => (
+                <TierEditor
+                  key={tItem.id}
+                  tier={tItem}
+                  index={i}
+                  kind={kinds[tItem.id] || 'coins'}
+                  onKindChange={k => setKinds(v => ({ ...v, [tItem.id]: k }))}
+                  catalog={workspace.reward_catalog}
+                  disabled={!enabled}
+                  onChange={next => patch({ reward_tiers: c.reward_tiers.map(x => (x.id === tItem.id ? next : x)) })}
+                  onRemove={() => patch({ reward_tiers: c.reward_tiers.filter(x => x.id !== tItem.id) })}
+                />
+              ))}
+            <button
+              type="button"
+              className="champ-button champ-button--quiet"
+              onClick={() => {
+                const rank = 1 + Math.max(0, ...c.reward_tiers.filter(tItem => tItem.mode === mode).map(tItem => tItem.rank_to));
+                patch({
+                  reward_tiers: [...c.reward_tiers, { id: crypto.randomUUID(), mode, rank_from: rank, rank_to: rank, rewards: [] }],
+                });
+              }}
+            >
+              {t('s3.competitions.admin.defaults.addDefaultTier', langOpts)}
+            </button>
+          </section>
+        </fieldset>
+
+        {error && <p className="champ-error" role="alert">{error}</p>}
+        <div className="champ-default-actions">
+          <button type="button" className="champ-button" disabled={!enabled || !changed} onClick={save}>
+            <Save size={17} />
+            {busy ? t('s3.competitions.admin.saving', langOpts) : t('s3.competitions.admin.defaults.saveButton', langOpts)}
+          </button>
+          <button
+            type="button"
+            className="champ-button champ-button--quiet"
+            disabled={!enabled || !sourceDraft || sourceDirty}
+            onClick={() => patch(withIds(recurringConfiguration(sourceDraft)))}
+          >
+            {t('s3.competitions.admin.defaults.copyFromCycle', langOpts)}
+          </button>
+        </div>
+        <p className="champ-muted">{t('s3.competitions.admin.defaults.copyNote', langOpts)}</p>
+      </details>
+      {notice && <p className="champ-success" role="status">{notice}</p>}
+    </>
+  );
 }

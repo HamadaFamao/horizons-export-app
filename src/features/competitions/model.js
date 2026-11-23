@@ -194,3 +194,126 @@ export function rewardDetail(reward, ar = false) {
     ? i18n.t('s3.competitions.rewards.durationDays', { days: reward.duration_days, ...opts })
     : i18n.t('s3.competitions.rewards.configuredItem', opts);
 }
+
+export function rankGapInfo({ mode = 'sender', rows = [], myEntry = null } = {}) {
+  const sorted = [...(rows || [])]
+    .filter(r => Number.isFinite(Number(r?.rank)) && Number.isFinite(Number(r?.score)))
+    .sort((a, b) => Number(a.rank) - Number(b.rank));
+
+  const myRank = myEntry?.rank != null ? Number(myEntry.rank) : null;
+  const myScore = myEntry?.score != null ? Number(myEntry.score) : 0;
+
+  if (myRank === 1) {
+    const second = sorted.find(r => Number(r.rank) === 2);
+    const leadOverSecond = second ? Math.max(0, myScore - Number(second.score)) : myScore;
+    return {
+      mode,
+      status: 'leader',
+      myRank: 1,
+      myScore,
+      targetRank: 1,
+      targetScore: myScore,
+      delta: 0,
+      leadOverSecond,
+      rowsCount: sorted.length,
+    };
+  }
+
+  if (myRank && myRank > 1) {
+    const nextAbove = sorted.find(r => Number(r.rank) === myRank - 1)
+      || sorted.filter(r => Number(r.rank) < myRank).pop();
+    const targetRank = nextAbove ? Number(nextAbove.rank) : myRank - 1;
+    const targetScore = nextAbove ? Number(nextAbove.score) : myScore + 1;
+    const delta = Math.max(1, targetScore - myScore + 1);
+    return {
+      mode,
+      status: myRank <= 3 ? 'top3' : myRank <= 10 ? 'top10' : 'ranked',
+      myRank,
+      myScore,
+      targetRank,
+      targetScore,
+      delta,
+      leadOverSecond: 0,
+      rowsCount: sorted.length,
+    };
+  }
+
+  // User has not joined yet
+  if (sorted.length < 10) {
+    return {
+      mode,
+      status: 'unranked_open_top10',
+      myRank: null,
+      myScore: 0,
+      targetRank: sorted.length + 1,
+      targetScore: 1,
+      delta: 1,
+      leadOverSecond: 0,
+      rowsCount: sorted.length,
+    };
+  }
+
+  const tenth = sorted[9] || sorted[sorted.length - 1];
+  const targetScore = Number(tenth?.score || 0);
+  return {
+    mode,
+    status: 'unranked_top10_cut',
+    myRank: null,
+    myScore: 0,
+    targetRank: Number(tenth?.rank || 10),
+    targetScore,
+    delta: Math.max(1, targetScore + 1),
+    leadOverSecond: 0,
+    rowsCount: sorted.length,
+  };
+}
+
+export function topPrizeHighlights(competition) {
+  const tiers = Array.isArray(competition?.reward_tiers) ? competition.reward_tiers : [];
+  const primaryTier = tiers.find(t => t.mode === 'sender' && Number(t.rank_from) === 1)
+    || tiers.find(t => Number(t.rank_from) === 1)
+    || tiers[0];
+
+  let maxCoins = 0;
+  let maxVipTier = 0;
+  let maxVipDays = 0;
+  let cosmeticsCount = 0;
+  const seenItems = new Set();
+
+  for (const tier of tiers) {
+    for (const r of tier?.rewards || []) {
+      if (r.kind === 'coins') {
+        maxCoins = Math.max(maxCoins, Number(r.amount || 0));
+      } else if (r.kind === 'vip') {
+        if (Number(r.tier || 0) >= maxVipTier) {
+          maxVipTier = Number(r.tier || 0);
+          maxVipDays = Math.max(maxVipDays, Number(r.days || 0));
+        }
+      } else if (r.item_id) {
+        seenItems.add(r.item_id);
+      }
+    }
+  }
+  cosmeticsCount = seenItems.size;
+
+  const firstPlaceCoins = (primaryTier?.rewards || [])
+    .filter(r => r.kind === 'coins')
+    .reduce((acc, r) => acc + Number(r.amount || 0), 0);
+
+  return {
+    firstPlaceCoins: firstPlaceCoins || maxCoins,
+    maxCoins,
+    maxVipTier,
+    maxVipDays,
+    cosmeticsCount,
+    tiersCount: tiers.length,
+    firstPlaceRewards: primaryTier?.rewards || [],
+  };
+}
+
+export function competitionVolumeStats(competition) {
+  return {
+    giftsCount: Number(competition?.accepted_gift_quantity || 0),
+    participantsCount: Number(competition?.participants_count || 0),
+  };
+}

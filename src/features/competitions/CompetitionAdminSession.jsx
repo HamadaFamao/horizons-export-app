@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CompetitionProvider, useCompetition } from './CompetitionContext';
 import { unavailableCompetitionAdapter } from './adapter';
 import { createCompetitionAdminAPI } from './admin-api';
@@ -60,13 +61,27 @@ export function CompetitionAdminSessionProvider({ session, endpoint = null, loca
   </CompetitionProvider></Access.Provider>;
 }
 export function CompetitionAdminAccessStatus() {
-  const access = useCompetitionAdminAccess(), { arabic: ar } = useCompetition();
-  const text = { loading: ar ? 'جاري التحقق من الصلاحيات…' : 'Checking Competition access…',
-    signed_out: ar ? 'سجّل الدخول بجلسة صالحة.' : 'Sign in with a valid session.',
-    denied: ar ? 'صلاحية المسابقة غير متاحة.' : 'Competition access denied.',
-    unavailable: ar ? 'خدمة صلاحيات المسابقة غير متصلة.' : 'Competition access service unavailable.',
-    ready: canShowCompetitionAdmin(access) ? (access.permissions.can_manage_competitions ? (ar ? 'عرض وتعديل المسودات' : 'View and edit drafts') :
-      (ar ? 'عرض فقط' : 'Read-only access')) : (ar ? 'لا توجد صلاحية لعرض المسابقات.' : 'No permission to view competitions.') };
-  return <aside className="champ-preview champ-session-access" aria-label="Competition session access"><span role="status">{text[access.status]}</span>
-    <button type="button" className="champ-button champ-button--quiet" onClick={access.refresh}>{ar ? 'تحديث الصلاحيات' : 'Refresh access'}</button></aside>;
+  const access = useCompetitionAdminAccess();
+  const { arabic: ar } = useCompetition();
+  const { t, i18n } = useTranslation();
+  const langOpts = ar && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
+  const text = {
+    loading: t('s3.competitions.admin.session.loading', langOpts),
+    signed_out: t('s3.competitions.admin.session.signedOut', langOpts),
+    denied: t('s3.competitions.admin.session.denied', langOpts),
+    unavailable: t('s3.competitions.admin.session.unavailable', langOpts),
+    ready: canShowCompetitionAdmin(access)
+      ? (access.permissions.can_manage_competitions
+          ? t('s3.competitions.admin.session.readWrite', langOpts)
+          : t('s3.competitions.admin.session.readOnly', langOpts))
+      : t('s3.competitions.admin.session.noPermission', langOpts),
+  };
+  return (
+    <aside className="champ-preview champ-session-access" aria-label="Competition session access">
+      <span role="status">{text[access.status]}</span>
+      <button type="button" className="champ-button champ-button--quiet" onClick={access.refresh}>
+        {t('s3.competitions.admin.session.refreshAccess', langOpts)}
+      </button>
+    </aside>
+  );
 }

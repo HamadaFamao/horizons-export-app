@@ -30,6 +30,7 @@ import {
 import HomeBackToTop from '@/components/home/HomeBackToTop';
 import HomeEntrance from '@/components/home/HomeEntrance';
 import HomeMomentsShelf from '@/components/home/HomeMomentsShelf';
+import HomeChampionshipsStrip from '@/features/competitions/HomeChampionshipsStrip';
 import AppHeader from '@/components/AppHeader';
 import PostCard from '@/components/PostCard';
 import PostUploader from '@/components/PostUploader';
@@ -907,6 +908,11 @@ function HomeExperience() {
                       />
                     ))}
 
+                  {((posts.length >= 2 && index === 1) ||
+                    (posts.length === 1 && index === 0)) && (
+                    <HomeChampionshipsStrip />
+                  )}
+
                   {adsBundle?.carousel_shelves?.length > 0 &&
                     (index + 1 === 2 || (index + 1 > 2 && (index + 1 - 2) % 6 === 0)) && (
                       <HomeCampaignCarouselShelf
@@ -940,14 +946,17 @@ function HomeExperience() {
             })}
 
             {!loading && !error && posts.length === 0 && (
-              <HomeMomentsShelf
-                moments={rotateMomentsForShelf(moments, 0, numericSeed, 8)}
-                onCreateMoment={handleCreateMoment}
-                onSelectMoment={(momentId) => openMomentsViewer(momentId)}
-                onOpenAllMoments={
-                  moments.length > 0 ? () => openMomentsViewer(null) : undefined
-                }
-              />
+              <>
+                <HomeMomentsShelf
+                  moments={rotateMomentsForShelf(moments, 0, numericSeed, 8)}
+                  onCreateMoment={handleCreateMoment}
+                  onSelectMoment={(momentId) => openMomentsViewer(momentId)}
+                  onOpenAllMoments={
+                    moments.length > 0 ? () => openMomentsViewer(null) : undefined
+                  }
+                />
+                <HomeChampionshipsStrip />
+              </>
             )}
 
             {loading && !posts.length && !error && (

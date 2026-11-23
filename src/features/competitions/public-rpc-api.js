@@ -1,6 +1,6 @@
 import {unavailableCompetitionAdapter} from './adapter';
 import {progressiveLeaderboard} from './progressive-leaderboard';
-export function createPublicCompetitionRPC({accessToken=null,userId=null,onDenied=()=>{},identitySource=null,url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY}={}){
+export function createPublicCompetitionRPC({accessToken=null,userId=null,onDenied=()=>{},onIdentityDenied=null,identitySource=null,url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY}={}){
  const target=new URL(url),local=import.meta.env.DEV&&target.hostname==='127.0.0.1'&&target.protocol==='http:';
  if(!local&&(target.origin!=='https://wymywyrdahtahkfxxkkt.supabase.co'||target.pathname!=='/'))throw Error('Competition service configuration unavailable.');
  async function request(op,input={},signal){
@@ -39,14 +39,16 @@ export function createPublicCompetitionRPC({accessToken=null,userId=null,onDenie
  }
 
  const source=accessToken&&userId&&identitySource?.viewerId===userId?identitySource:null;
+ const denyIdentity=onIdentityDenied||onDenied;
  const readBoard=(id,mode,signal)=>request('leaderboard',{competitionId:id,mode},signal);
  return Object.freeze({...unavailableCompetitionAdapter,kind:'published-rpc',signedOut:!accessToken,liveIdentities:Boolean(source),
  listCompetitions:({signal}={})=>request('list',{},signal),
  getCompetition:(id,{signal}={})=>request('detail',{competitionId:id},signal),
+ getHallOfFame:({signal}={})=>request('hall_of_fame',{},signal),
  getLeaderboardScores:(id,mode,{signal}={})=>readBoard(id,mode,signal),
- getLeaderboard:(id,mode,{signal,onProgress}={})=>progressiveLeaderboard({readBoard:readSignal=>readBoard(id,mode,readSignal),source,viewerId:userId,signal,onDenied,competitionId:id,mode,onProgress}),
+ getLeaderboard:(id,mode,{signal,onProgress}={})=>progressiveLeaderboard({readBoard:readSignal=>readBoard(id,mode,readSignal),source,viewerId:userId,signal,onDenied:denyIdentity,competitionId:id,mode,onProgress}),
  getCompetitorAvatar:source?.getAvatar?async(src,options)=>{
-  try{return await source.getAvatar(src,options);}catch(e){if([401,403].includes(e.status))onDenied(e.status);throw e;}
+  try{return await source.getAvatar(src,options);}catch(e){if([401,403].includes(e.status))denyIdentity(e.status);throw e;}
  }:null,
  });
 }

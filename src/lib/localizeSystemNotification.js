@@ -65,6 +65,7 @@ export function localizeAdminSystemMessage(rawMsg, t) {
     'VIP Membership Update': 'phase7.system_notifs.vip_revoked_title',
     'Store Gift Received': 'phase7.system_notifs.store_gift_received_title',
     'Wholesale Agent Balance Credited': 'phase7.system_notifs.agent_credited_title',
+    'Championship Reward Awarded': 's3.competitions.winnerNotif.title',
   };
 
   if (titleMap[rawTitle]) {
@@ -418,6 +419,21 @@ export function localizeAdminSystemMessage(rawMsg, t) {
     if (m) {
       matchedBody = t('phase7.system_notifs.agent_credited_body', {
         coins: Number(m[1]).toLocaleString(),
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(
+      /^Congratulations!\s+You placed #(\d+)\s+\((sender|receiver)\)\s+in\s+"([^"]+)"\s+\((\d{4}-\d{2}-\d{2})\)\.\s+Rewards credited:\s*(.+?)\.?$/i
+    );
+    if (m) {
+      const modeKey = m[2].toLowerCase() === 'receiver' ? 'receiver' : 'sender';
+      matchedBody = t('s3.competitions.winnerNotif.body', {
+        rank: m[1],
+        mode: t(`s3.competitions.winnerNotif.mode.${modeKey}`),
+        title: m[3],
+        date: m[4],
+        summary: m[5],
       });
     }
   }
