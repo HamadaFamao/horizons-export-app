@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "FAMO MESTERSKAP",
         "hubCardTitle": "Utforsk Alle Mesterskap & Hall of Fame",
         "hubCardBody": "Se direktetabeller, ukentlige gaver, eksklusive premier og vinnere.",
-        "hubCardCta": "Åpne Mesterskap"
+        "hubCardCta": "Åpne Mesterskap",
+        "topSenderBadge": "Topp avsender",
+        "topReceiverBadge": "Topp mottaker",
+        "claimCrownTitle": "Ta #1-plassen!",
+        "claimCrownBody": "Bli den første på ukens trone",
+        "claimCrownCta": "Ta tronen",
+        "challengeLeaderCta": "Utfordre #1",
+        "giftsScoreCount": "{{count}} gaver"
       },
       "homeStrip": {
         "heading": "Ukentlige Gavemesterskap",
@@ -6915,6 +6922,9 @@
           "noPermission": "Ingen tillatelse.",
           "refreshAccess": "Oppdater"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "Turnering"
       }
     }
   },

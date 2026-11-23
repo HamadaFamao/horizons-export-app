@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Gift, Trophy, Mic, Sparkles } from 'lucide-react';
+import { ArrowLeft, Gift, Trophy } from 'lucide-react';
 import AppHeader from '@/components/AppHeader';
 import { useCompetition, useCompetitionQuery, useDeadlineRefresh, useServerNow } from './CompetitionContext';
 import { ModeTabs, PreviewNotice, QueryState, RewardsView, RulesView } from './CompetitionViews';
@@ -20,9 +20,17 @@ export function ChampionshipDetail({ competitionId }) {
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   const dir = arabic ? 'rtl' : i18n.dir();
-  const [mode, setMode] = useState('sender');
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const [mode, setMode] = useState(tabParam === 'receiver' ? 'receiver' : 'sender');
   const [senderPrefetch, setSenderPrefetch] = useState(null);
   const series = competitionId === 'weekly-gift';
+
+  useEffect(() => {
+    if (tabParam === 'sender' || tabParam === 'receiver') {
+      setMode(tabParam);
+    }
+  }, [tabParam]);
 
   const load = useCallback(
     signal => (series ? adapter.listCompetitions({ signal }) : adapter.getCompetition(competitionId, { signal })),
@@ -70,34 +78,17 @@ export function ChampionshipDetail({ competitionId }) {
   const now = useServerNow(query.data?.server_time, query.receivedAt);
   useDeadlineRefresh(cycle, now, query.refresh);
 
-  const giftCost = Number(cycle?.gift_snapshot?.cost || 0);
-  const giftName = (arabic || i18n.language?.startsWith('ar'))
-    ? (cycle?.gift_snapshot?.name_ar || cycle?.gift_snapshot?.name_en)
-    : (cycle?.gift_snapshot?.name_en || cycle?.gift_snapshot?.name_ar);
-
   const surface = (
     <>
       <header className="champ-hero">
-        <ChampionshipHero cycle={cycle} now={now} detail mode={mode} />
+        <ChampionshipHero
+          cycle={cycle}
+          now={now}
+          detail
+          mode={mode}
+          catalog={query.data?.reward_catalog || []}
+        />
       </header>
-
-      {!cancelled && cycle && ['active', 'scheduled'].includes(cycle.state) && (
-        <section className="champ-participate-bar" aria-label={t('s3.competitions.detail.participateCta', langOpts)}>
-          <div className="champ-participate-copy">
-            <strong>
-              <Sparkles size={16} aria-hidden="true" />
-              {cycle.state === 'active'
-                ? t('s3.competitions.detail.participateActiveTitle', { gift: giftName || '', cost: giftCost, ...langOpts })
-                : t('s3.competitions.detail.participateScheduledTitle', { gift: giftName || '', cost: giftCost, ...langOpts })}
-            </strong>
-            <p>{t('s3.competitions.detail.participateBody', langOpts)}</p>
-          </div>
-          <Link to="/rooms" className="champ-button">
-            <Mic size={16} aria-hidden="true" />
-            <span>{t('s3.competitions.detail.participateCta', langOpts)}</span>
-          </Link>
-        </section>
-      )}
 
       {!cancelled && ['settled', 'archived'].includes(cycle?.state) && (
         <p className="champ-final-note">{t('s3.competitions.detail.cycleEndedNote', langOpts)}</p>
@@ -132,7 +123,7 @@ export function ChampionshipDetail({ competitionId }) {
         <>
           <section className="champ-info champ-prizes-visible" aria-label={t('s3.competitions.rewards.senderRewards', langOpts)}>
             <div className="champ-info-body">
-              <RewardsView cycle={cycle} mode={mode} catalog={query.data?.reward_catalog} />
+              <RewardsView cycle={cycle} mode={mode} catalog={query.data?.reward_catalog || []} />
             </div>
           </section>
           <details className="champ-info" key={mode}>

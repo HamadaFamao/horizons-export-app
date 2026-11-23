@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "KEJOHANAN FAMO",
         "hubCardTitle": "Terokai Semua Kejohanan & Dewan Kemasyhuran",
         "hubCardBody": "Lihat papan pendahulu langsung, hadiah mingguan, ganjaran eksklusif dan pemenang.",
-        "hubCardCta": "Buka Kejohanan"
+        "hubCardCta": "Buka Kejohanan",
+        "topSenderBadge": "Penghantar Teratas",
+        "topReceiverBadge": "Penerima Teratas",
+        "claimCrownTitle": "Rebut #1!",
+        "claimCrownBody": "Jadilah yang pertama di takhta minggu ini",
+        "claimCrownCta": "Rebut Takhta",
+        "challengeLeaderCta": "Cabar #1",
+        "giftsScoreCount": "{{count}} hadiah"
       },
       "homeStrip": {
         "heading": "Kejohanan Hadiah Mingguan",
@@ -6915,6 +6922,9 @@
           "noPermission": "Tiada izin.",
           "refreshAccess": "Muat semula"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "Kejohanan"
       }
     }
   },

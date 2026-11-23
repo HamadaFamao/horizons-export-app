@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "FAMO TURNUVALARI",
         "hubCardTitle": "Tüm Turnuvaları ve Şöhretler Listesini Keşfet",
         "hubCardBody": "Canlı sıralamalar, haftalık hediyeler, özel ödüller ve kazananlar.",
-        "hubCardCta": "Turnuvaları Aç"
+        "hubCardCta": "Turnuvaları Aç",
+        "topSenderBadge": "En Çok Gönderen",
+        "topReceiverBadge": "En Çok Alan",
+        "claimCrownTitle": "1. Sırayı Kap!",
+        "claimCrownBody": "Bu haftanın tahtına ilk oturan sen ol",
+        "claimCrownCta": "Tahta Geç",
+        "challengeLeaderCta": "1. ile Yarış",
+        "giftsScoreCount": "{{count}} hediye"
       },
       "homeStrip": {
         "heading": "Haftalık Hediye Turnuvaları",
@@ -6915,6 +6922,9 @@
           "noPermission": "Yetki yok.",
           "refreshAccess": "Yenile"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "Turnuva"
       }
     }
   },

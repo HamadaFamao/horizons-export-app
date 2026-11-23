@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "TURNAMEN FAMO",
         "hubCardTitle": "Jelajahi Semua Turnamen & Hall of Fame",
         "hubCardBody": "Lihat peringkat langsung, hadiah mingguan, hadiah eksklusif, dan pemenang.",
-        "hubCardCta": "Buka Pusat Turnamen"
+        "hubCardCta": "Buka Pusat Turnamen",
+        "topSenderBadge": "Pengirim Teratas",
+        "topReceiverBadge": "Penerima Teratas",
+        "claimCrownTitle": "Raih Posisi #1!",
+        "claimCrownBody": "Jadi yang pertama di puncak minggu ini",
+        "claimCrownCta": "Rebut Takhta",
+        "challengeLeaderCta": "Tantang #1",
+        "giftsScoreCount": "{{count}} hadiah"
       },
       "homeStrip": {
         "heading": "Turnamen Hadiah Mingguan",
@@ -6915,6 +6922,9 @@
           "noPermission": "Tanpa izin.",
           "refreshAccess": "Muat ulang"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "Turnamen"
       }
     }
   },

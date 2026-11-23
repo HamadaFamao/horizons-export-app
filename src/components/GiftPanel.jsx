@@ -7,6 +7,11 @@ import { useToast } from '@/components/ui/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, Coins, Lock, ChevronUp, ChevronDown } from 'lucide-react';
+import {
+  useFeaturedCompetitionGift,
+  sortWithFeaturedGiftFirst,
+  isFeaturedCompetitionGift,
+} from '@/features/competitions/useFeaturedCompetitionGift';
 
 export default function GiftPanel({
   recipientId,
@@ -35,11 +40,15 @@ export default function GiftPanel({
   const [customQuantityValue, setCustomQuantityValue] = useState('');
   const [recipientMenuOpen, setRecipientMenuOpen] = useState(false);
 
+  const { featuredGiftId } = useFeaturedCompetitionGift();
   const showRecipientSelector = roomUsers && roomUsers.length > 0;
 
-  const filteredGifts = showRecipientSelector
-    ? gifts
-    : gifts.filter((g) => g.category === 'general' && !g.is_vip_only && !g.is_lucky);
+  const filteredGifts = sortWithFeaturedGiftFirst(
+    showRecipientSelector
+      ? gifts
+      : gifts.filter((g) => g.category === 'general' && !g.is_vip_only && !g.is_lucky),
+    featuredGiftId
+  );
 
   const [localQuantity, setLocalQuantity] = useState(1);
   const quantity = externalQuantity !== undefined ? externalQuantity : localQuantity;
@@ -382,25 +391,39 @@ export default function GiftPanel({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 pt-2">
               {filteredGifts.map((gift) => {
                 const canAfford = userWallet
                   ? userWallet.coins >= gift.cost * (quantity || 1)
                   : false;
                 const giftName = getGiftDisplayName(gift);
+                const isFeatured = isFeaturedCompetitionGift(gift, featuredGiftId);
+                const isSelected = selectedGift?.id === gift.id;
 
                 return (
                   <button
                     key={gift.id}
                     type="button"
+                    data-championship-gift={isFeatured ? 'true' : undefined}
                     onClick={() => setSelectedGift(gift)}
                     className={`relative flex flex-col items-center p-3 rounded-xl border-2 transition-all duration-200 group cursor-pointer ${
-                      selectedGift?.id === gift.id
-                        ? 'border-rose-500 bg-rose-50 shadow-sm transform scale-105'
-                        : 'border-gray-100 bg-white hover:border-rose-200 hover:shadow-sm'
+                      isFeatured
+                        ? isSelected
+                          ? 'border-amber-500 bg-gradient-to-b from-amber-100 via-yellow-50 to-amber-100 shadow-[0_0_20px_rgba(245,158,11,0.45)] ring-2 ring-amber-400 transform scale-105'
+                          : 'border-amber-400 bg-gradient-to-b from-amber-50 via-yellow-50/85 to-amber-100/70 shadow-[0_0_16px_rgba(245,158,11,0.34)] ring-1 ring-amber-300/80 hover:border-amber-500'
+                        : isSelected
+                          ? 'border-rose-500 bg-rose-50 shadow-sm transform scale-105'
+                          : 'border-gray-100 bg-white hover:border-rose-200 hover:shadow-sm'
                     } ${!canAfford ? 'opacity-60 grayscale' : ''}`}
                     disabled={sending}
                   >
+                    {isFeatured && (
+                      <span className="absolute -top-2.5 inset-x-1 flex items-center justify-center pointer-events-none z-10">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-amber-950 text-[9px] font-black shadow-sm whitespace-nowrap">
+                          🏆 {t('s3.competitions.giftPanel.championshipBadge')}
+                        </span>
+                      </span>
+                    )}
                     <div className="relative mb-2">
                       <img
                         src={gift.icon_url}

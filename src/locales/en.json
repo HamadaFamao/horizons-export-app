@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "FAMO CHAMPIONSHIPS",
         "hubCardTitle": "Explore All Championships & Hall of Fame",
         "hubCardBody": "View live leaderboards, weekly featured gifts, exclusive rewards, and top winners.",
-        "hubCardCta": "Open Championships Hub"
+        "hubCardCta": "Open Championships Hub",
+        "topSenderBadge": "Top Sender",
+        "topReceiverBadge": "Top Receiver",
+        "claimCrownTitle": "Claim #1 Spot!",
+        "claimCrownBody": "Be first on this week's throne",
+        "claimCrownCta": "Claim Throne",
+        "challengeLeaderCta": "Challenge #1",
+        "giftsScoreCount": "{{count}} gifts"
       },
       "homeStrip": {
         "heading": "Weekly Gift Championships",
@@ -6915,6 +6922,9 @@
           "noPermission": "No permission to view competitions.",
           "refreshAccess": "Refresh access"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "Contest"
       }
     }
   },

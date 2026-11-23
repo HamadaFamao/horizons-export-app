@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "GIẢI ĐẤU FAMO",
         "hubCardTitle": "Khám phá Giải đấu & Bảng Vàng",
         "hubCardBody": "Xem bảng xếp hạng trực tiếp, quà tuần, phần thưởng độc quyền và nhà vô địch.",
-        "hubCardCta": "Mở Trung tâm Giải đấu"
+        "hubCardCta": "Mở Trung tâm Giải đấu",
+        "topSenderBadge": "Top Gửi Quà",
+        "topReceiverBadge": "Top Nhận Quà",
+        "claimCrownTitle": "Giành Hạng #1!",
+        "claimCrownBody": "Hãy là người đầu tiên lên ngôi tuần này",
+        "claimCrownCta": "Chiếm Ngôi",
+        "challengeLeaderCta": "Thách Đấu #1",
+        "giftsScoreCount": "{{count}} quà"
       },
       "homeStrip": {
         "heading": "Giải đấu Quà tặng Hàng tuần",
@@ -6915,6 +6922,9 @@
           "noPermission": "Không có quyền.",
           "refreshAccess": "Làm mới"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "Giải đấu"
       }
     }
   },

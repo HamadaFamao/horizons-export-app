@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Trophy, Gift, Crown, Coins, Car, Gem, Frame, BadgeCheck, ArrowUpRight, Info, Clock3, Pause, Play } from 'lucide-react';
 import { competitionPath, countdown, durationText, quantityText, rankGapInfo, rewardDetail, rewardName, safeArtwork, scoringContract, GIFT_ACCEPTANCE_V1, rankingPresentation, statusText, tierForRank, winnerCount } from './model';
-import { localizedCatalogPresentation } from './RewardCatalogPicker';
+import { resolveRewardItem } from './RewardCatalogPicker';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
 import CompetitorAvatar from './CompetitorAvatar';
@@ -88,11 +88,48 @@ export function RewardPackage({ rewards, catalog = [] }) {
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   if (!rewards?.length) return <p className="champ-muted">{t('s3.competitions.rewards.notConfiguredYet', langOpts)}</p>;
   return <ul className="champ-reward-list">{rewards.map((r, i) => {
-    const Icon = rewardIcons[r.kind] || Gift, rawItem = catalog.find(x => x.id === r.item_id && x.revision === r.revision);
-    const item = rawItem ? localizedCatalogPresentation(rawItem) : null;
+    const Icon = rewardIcons[r.kind] || Gift;
+    const item = resolveRewardItem(r, catalog);
     const src = safeArtwork(item?.image_url);
     const itemName = item?.localizedName || rewardName(r, arabic);
-    return <li key={i} data-reward-kind={r.kind}><span className="champ-reward-art">{src ? <img src={src} alt="" onError={e => { e.currentTarget.hidden = true; }}/> : <Icon size={23} aria-hidden="true"/>}</span><span><strong>{itemName}</strong><small>{rewardDetail(r, arabic)}</small>{!src && !['coins', 'vip'].includes(r.kind) && <small>{t('s3.competitions.rewards.artworkPlaceholder', langOpts)}</small>}</span></li>;
+    const isFrame = r.kind === 'profile_frame' || item?.subtype === 'avatar_frame';
+    const isVehicle = r.kind === 'vehicle' || item?.subtype === 'vehicle';
+    const artVariant = r.kind === 'coins'
+      ? 'coins'
+      : r.kind === 'vip'
+        ? 'vip'
+        : isFrame
+          ? 'frame'
+          : isVehicle
+            ? 'vehicle'
+            : 'cosmetic';
+    return (
+      <li key={i} data-reward-kind={r.kind} data-reward-subtype={item?.subtype || r.kind}>
+        <span className={`champ-reward-art champ-reward-art--${artVariant}`}>
+          {isFrame && item && src ? (
+            <AvatarFrame item={item} animated compact>
+              <span className="champ-reward-avatar-core" aria-hidden="true">
+                <Crown size={15} />
+              </span>
+            </AvatarFrame>
+          ) : src ? (
+            <img src={src} alt={itemName || ''} loading="lazy" onError={e => { e.currentTarget.hidden = true; }}/>
+          ) : r.kind === 'vip' ? (
+            <span className="champ-reward-vip-emblem" aria-hidden="true">
+              <Crown size={20} />
+              <small>{`V${r.tier || ''}`}</small>
+            </span>
+          ) : (
+            <Icon size={24} aria-hidden="true"/>
+          )}
+        </span>
+        <span className="champ-reward-copy">
+          <strong>{itemName}</strong>
+          <small>{rewardDetail(r, arabic)}</small>
+          {!src && !['coins', 'vip'].includes(r.kind) && <small>{t('s3.competitions.rewards.artworkPlaceholder', langOpts)}</small>}
+        </span>
+      </li>
+    );
   })}</ul>;
 }
 export function RewardsView({ cycle, mode, catalog = [] }) {
@@ -100,9 +137,11 @@ export function RewardsView({ cycle, mode, catalog = [] }) {
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   const tiers = (cycle.reward_tiers || []).filter(tier => tier.mode === mode);
+  const rankBand = tier => (tier.rank_from === 1 ? 'gold' : tier.rank_from === 2 ? 'silver' : tier.rank_from === 3 ? 'bronze' : 'amethyst');
+  const rankMedal = tier => (tier.rank_from === 1 ? '🥇' : tier.rank_from === 2 ? '🥈' : tier.rank_from === 3 ? '🥉' : '🏅');
   return <div className="champ-rewards"><h3>{mode === 'sender' ? t('s3.competitions.rewards.senderRewards', langOpts) : t('s3.competitions.rewards.receiverRewards', langOpts)}</h3>
     {mode === 'receiver' && tiers.length > 0 && <p className="champ-muted">{t('s3.competitions.rewards.receiverSeparateNote', langOpts)}</p>}
-    <div className="champ-reward-tiers">{tiers.map(tier => <section className="champ-reward-tier" key={tier.id}><h4><Trophy size={16} aria-hidden="true"/>{t('s3.competitions.rewards.rankHeading', { rank: tier.rank_from === tier.rank_to ? tier.rank_from : tier.rank_from + '–' + tier.rank_to, ...langOpts })}</h4><RewardPackage rewards={tier.rewards} catalog={catalog}/></section>)}</div>
+    <div className="champ-reward-tiers">{tiers.map(tier => <section className="champ-reward-tier" data-rank-band={rankBand(tier)} key={tier.id}><h4><span className="champ-tier-medal" aria-hidden="true">{rankMedal(tier)}</span><span>{t('s3.competitions.rewards.rankHeading', { rank: tier.rank_from === tier.rank_to ? tier.rank_from : tier.rank_from + '–' + tier.rank_to, ...langOpts })}</span></h4><RewardPackage rewards={tier.rewards} catalog={catalog}/></section>)}</div>
     {!tiers.length && <p className="champ-muted">{cycle.is_trial ? t('s3.competitions.rewards.trialNoRewards', langOpts) : t('s3.competitions.rewards.positionsNotConfigured', langOpts)}</p>}
   </div>;
 }

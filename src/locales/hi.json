@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "FAMO टूर्नामेंट",
         "hubCardTitle": "सभी टूर्नामेंट और हॉल ऑफ़ फ़ेम देखें",
         "hubCardBody": "लाइव लीडरबोर्ड, साप्ताहिक उपहार, विशेष इनाम और विजेता।",
-        "hubCardCta": "टूर्नामेंट खोलें"
+        "hubCardCta": "टूर्नामेंट खोलें",
+        "topSenderBadge": "टॉप सेंडर",
+        "topReceiverBadge": "टॉप रिसीवर",
+        "claimCrownTitle": "#1 स्थान पाएं!",
+        "claimCrownBody": "इस सप्ताह सबसे पहले ताज जीतें",
+        "claimCrownCta": "ताज पाएं",
+        "challengeLeaderCta": "#1 को चुनौती दें",
+        "giftsScoreCount": "{{count}} उपहार"
       },
       "homeStrip": {
         "heading": "साप्ताहिक उपहार टूर्नामेंट",
@@ -6915,6 +6922,9 @@
           "noPermission": "अनुमति नहीं।",
           "refreshAccess": "रिफ्रेश"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "टूर्नामेंट"
       }
     }
   },

@@ -1,13 +1,13 @@
-/* Interactive Championship Cards & Animated Championships/Events Carousel */
+/* Interactive Championship Cards, #1 Leader Cards & Compact 3D Shimmer Carousel */
 .champ-carousel-section {
   position: relative;
   display: grid;
   gap: 12px;
-  padding: 16px;
+  padding: 14px;
   border-radius: 24px;
-  background: linear-gradient(145deg, rgba(255, 250, 241, 0.96), rgba(255, 255, 255, 0.98));
-  border: 1px solid rgba(196, 138, 28, 0.22);
-  box-shadow: 0 12px 30px rgba(24, 19, 14, 0.06);
+  background: linear-gradient(145deg, #fffaf3 0%, #f7f4fb 52%, #fef6ec 100%);
+  border: 1px solid rgba(196, 138, 28, 0.24);
+  box-shadow: 0 12px 28px rgba(24, 19, 14, 0.06);
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -16,8 +16,8 @@
 }
 
 .dark .champ-carousel-section {
-  background: linear-gradient(145deg, #1b1e24, #17191d);
-  border-color: rgba(245, 196, 81, 0.24);
+  background: linear-gradient(145deg, #251f29 0%, #1c2029 58%, #221d1a 100%);
+  border-color: rgba(245, 196, 81, 0.26);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
 }
 
@@ -35,32 +35,59 @@
 
 .champ-carousel-title-wrap {
   min-width: 0;
+  flex: 1 1 200px;
+}
+
+.champ-carousel-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.champ-carousel-heading-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #b45309 0%, #d97706 48%, #9333ea 100%);
+  color: #fffbeb;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 6px 14px rgba(180, 83, 9, 0.28);
+  flex-shrink: 0;
+}
+
+.champ-carousel-heading-copy {
+  min-width: 0;
   display: grid;
-  gap: 3px;
+  gap: 2px;
 }
 
 .champ-carousel-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   width: fit-content;
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: #9a6407;
-  background: rgba(217, 152, 26, 0.14);
-  padding: 4px 10px;
-  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 850;
+  color: #8c5605;
+  line-height: 1.2;
 }
 
 .dark .champ-carousel-badge {
-  color: #fbd370;
-  background: rgba(245, 196, 81, 0.15);
+  color: #fde087;
 }
 
 .champ-carousel-sub {
   margin: 0;
-  font-size: 0.84rem;
-  color: #5b554e;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #6b6359;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dark .champ-carousel-sub {
@@ -75,11 +102,11 @@
 }
 
 .champ-carousel-btn {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 999px;
   border: 1px solid rgba(25, 22, 18, 0.12);
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.92);
   color: #1f1b16;
   display: inline-flex;
   align-items: center;
@@ -90,7 +117,7 @@
 
 .champ-carousel-btn:hover {
   transform: translateY(-1px);
-  border-color: rgba(196, 138, 28, 0.5);
+  border-color: rgba(196, 138, 28, 0.55);
 }
 
 .dark .champ-carousel-btn {
@@ -102,49 +129,83 @@
 .champ-carousel-all-link {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 7px 12px;
+  gap: 4px;
+  padding: 6px 11px;
   border-radius: 999px;
-  background: #171513;
-  color: #ffffff;
-  font-size: 0.8rem;
+  background: rgba(180, 118, 12, 0.12);
+  border: 1px solid rgba(180, 118, 12, 0.28);
+  color: #8c5605;
+  font-size: 11px;
   font-weight: 800;
   text-decoration: none;
-  transition: transform 160ms ease, opacity 160ms ease;
+  white-space: nowrap;
+  transition: transform 160ms ease, background 160ms ease;
 }
 
 .champ-carousel-all-link:hover {
   transform: translateY(-1px);
-  opacity: 0.92;
+  background: rgba(180, 118, 12, 0.2);
 }
 
 .dark .champ-carousel-all-link {
-  background: #f5c451;
-  color: #171513;
+  background: rgba(245, 196, 81, 0.16);
+  border-color: rgba(245, 196, 81, 0.36);
+  color: #fde087;
 }
 
 .champ-carousel-track {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   scrollbar-width: none;
-  padding: 2px 1px 4px;
+  padding: 4px 2px 6px;
 }
 
 .champ-carousel-track::-webkit-scrollbar {
   display: none;
 }
 
+/* Exact HomeGamesShelf compact portrait card proportions: 180px desktop, 164px mobile, 256px tall */
 .champ-carousel-slide {
-  flex: 0 0 min(340px, 86%);
+  flex: 0 0 180px;
+  width: 180px;
+  min-width: 180px;
+  max-width: 180px;
+  height: 256px;
   scroll-snap-align: start;
   display: flex;
 }
 
+.champ-carousel-slide--event {
+  flex: 0 0 216px;
+  width: 216px;
+  min-width: 216px;
+  max-width: 216px;
+  height: 256px;
+}
+
+@media (max-width: 740px) {
+  .champ-carousel-slide {
+    flex: 0 0 164px;
+    width: 164px;
+    min-width: 164px;
+    max-width: 164px;
+    height: 256px;
+  }
+  .champ-carousel-slide--event {
+    flex: 0 0 198px;
+    width: 198px;
+    min-width: 198px;
+    max-width: 198px;
+    height: 256px;
+  }
+}
+
 .champ-carousel-event-wrap {
   width: 100%;
+  height: 100%;
   min-width: 0;
   display: flex;
   align-items: stretch;
@@ -152,25 +213,26 @@
 
 .champ-carousel-event-wrap > * {
   width: 100%;
+  height: 100%;
 }
 
 .champ-carousel-event-wrap .visual-card {
   flex: 1 1 auto;
   width: 100%;
-  min-height: 100%;
-  border-radius: 20px;
+  height: 100%;
+  border-radius: 22px;
 }
 
 .champ-carousel-dots {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .champ-carousel-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 999px;
   border: 0;
   padding: 0;
@@ -180,7 +242,7 @@
 }
 
 .champ-carousel-dot.is-active {
-  width: 22px;
+  width: 20px;
   background: #c78b18;
 }
 
@@ -192,7 +254,506 @@
   background: #f5c451;
 }
 
-/* Interactive Competition Card */
+/* =====================================================================
+   3D Metallic Shimmer & Popping Gift Artwork
+   ===================================================================== */
+.champ-3d-metallic-text {
+  display: inline-block;
+  max-width: 100%;
+  color: #ffffff;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 46%, #fde68a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 8px rgba(255, 255, 255, 0.2));
+}
+
+.champ-3d-gold-text,
+.champ-3d-gold-digits {
+  display: inline-block;
+  max-width: 100%;
+  color: #fde047;
+  background: linear-gradient(110deg, #fff7d6 0%, #fbbf24 30%, #ffffff 50%, #f59e0b 72%, #fff7d6 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 10px rgba(251, 191, 36, 0.55));
+  animation: champGoldShimmer 4.2s linear infinite;
+}
+
+@keyframes champGoldShimmer {
+  0% { background-position: 0% center; }
+  100% { background-position: 220% center; }
+}
+
+@keyframes champGiftPopFloat {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-4px) scale(1.04); }
+}
+
+@keyframes champHaloPulse {
+  0%, 100% { opacity: 0.72; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+/* =====================================================================
+   Compact Portrait Cover Cards (Carousel) - 180px x 256px
+   ===================================================================== */
+.champ-cover-card {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 256px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 11px;
+  border-radius: 22px;
+  overflow: hidden;
+  text-decoration: none;
+  text-align: center;
+  color: #f8fafc;
+  box-sizing: border-box;
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  background: radial-gradient(circle at 50% 34%, rgba(245, 158, 11, 0.24), transparent 58%),
+              linear-gradient(168deg, #2b182e 0%, #17182d 55%, #070a17 100%);
+  box-shadow: 0 12px 26px rgba(10, 8, 22, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.champ-cover-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(253, 224, 71, 0.75);
+  box-shadow: 0 16px 32px rgba(245, 158, 11, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.champ-cover-card--comp.champ-cover-card--state-scheduled {
+  border-color: rgba(129, 140, 248, 0.5);
+  background: radial-gradient(circle at 50% 34%, rgba(99, 102, 241, 0.26), transparent 60%),
+              linear-gradient(168deg, #1d1f44 0%, #12172f 56%, #050814 100%);
+}
+
+.champ-leader-card--sender {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: radial-gradient(circle at 50% 36%, rgba(245, 158, 11, 0.28), transparent 60%),
+              linear-gradient(168deg, #321b20 0%, #1f172b 56%, #090b16 100%);
+}
+
+.champ-leader-card--receiver {
+  border-color: rgba(244, 114, 182, 0.52);
+  background: radial-gradient(circle at 50% 36%, rgba(217, 70, 239, 0.26), transparent 60%),
+              linear-gradient(168deg, #2d183d 0%, #1b1735 56%, #080a16 100%);
+}
+
+.champ-hub-teaser-card {
+  border-color: rgba(245, 196, 81, 0.45);
+  background: radial-gradient(circle at 50% 36%, rgba(251, 191, 36, 0.22), transparent 60%),
+              linear-gradient(168deg, #28211b 0%, #1a1826 56%, #090910 100%);
+}
+
+.champ-cover-sheen {
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(120deg, transparent 38%, rgba(255, 244, 198, 0.1) 48%, rgba(255, 255, 255, 0.04) 54%, transparent 62%);
+  transform: rotate(12deg);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.champ-cover-glow {
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.26), transparent 68%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.champ-leader-card--receiver .champ-cover-glow {
+  background: radial-gradient(circle, rgba(232, 121, 249, 0.26), transparent 68%);
+}
+
+.champ-cover-head {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 20px;
+}
+
+.champ-cover-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.14);
+  color: #f1f5f9;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  white-space: nowrap;
+}
+
+.champ-cover-status--active {
+  background: rgba(16, 185, 129, 0.24);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.champ-cover-status--scheduled {
+  background: rgba(99, 102, 241, 0.24);
+  color: #c7d2fe;
+  border-color: rgba(165, 180, 252, 0.45);
+}
+
+.champ-cover-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 850;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.24);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  white-space: nowrap;
+}
+
+/* Popping Gift Artwork */
+.champ-icard-gift {
+  position: relative;
+  flex-shrink: 0;
+  width: 82px;
+  height: 82px;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  z-index: 1;
+}
+
+.champ-icard-gift.is-compact {
+  width: 76px;
+  height: 76px;
+  margin-block: 1px;
+}
+
+.champ-icard-gift--pop .champ-icard-gift-halo {
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.44) 0%, rgba(245, 158, 11, 0.14) 48%, transparent 72%);
+  animation: champHaloPulse 3.6s ease-in-out infinite;
+  z-index: -2;
+}
+
+.champ-icard-gift--pop .champ-icard-gift-ring {
+  position: absolute;
+  inset: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(253, 224, 71, 0.42);
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.22), rgba(251, 191, 36, 0.08) 70%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 18px rgba(0, 0, 0, 0.28);
+  z-index: -1;
+}
+
+.champ-icard-gift img {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 16px rgba(251, 191, 36, 0.52));
+  animation: champGiftPopFloat 4s ease-in-out infinite;
+  transition: transform 200ms ease;
+}
+
+.champ-cover-card:hover .champ-icard-gift img,
+.champ-icard:hover .champ-icard-gift img {
+  transform: scale(1.1) translateY(-2px);
+}
+
+.champ-icard-gift-emoji {
+  font-size: 2.3rem;
+  line-height: 1;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.45));
+}
+
+.champ-cover-body {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.champ-cover-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.25;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.champ-cover-title > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.champ-cover-gift-name {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 850;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.champ-cover-gift-name > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.champ-cover-timer {
+  margin-top: 2px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 7px;
+  border-radius: 12px;
+  background: rgba(5, 8, 22, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.champ-cover-timer-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(248, 250, 252, 0.78);
+  line-height: 1.1;
+}
+
+.champ-cover-timer strong {
+  font-size: 12.5px;
+  font-weight: 900;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.champ-cover-cta {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  font-size: 10.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.champ-cover-cta > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.champ-cover-cta--gold,
+.champ-cover-cta--sender {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.32), rgba(217, 119, 6, 0.2));
+  border-color: rgba(251, 191, 36, 0.52);
+  color: #fef3c7;
+}
+
+.champ-cover-cta--receiver {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.32), rgba(168, 85, 247, 0.24));
+  border-color: rgba(244, 114, 182, 0.55);
+  color: #fce7f3;
+}
+
+/* #1 Leader Cards inside Carousel */
+.champ-leader-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  color: #fbbf24;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.champ-leader-rank-badge svg {
+  color: #fbbf24;
+  flex-shrink: 0;
+}
+
+.champ-leader-rank-badge > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.champ-leader-mode-pill {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+}
+
+.champ-leader-mode-pill--sender {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.42);
+}
+
+.champ-leader-mode-pill--receiver {
+  background: rgba(236, 72, 153, 0.22);
+  color: #fbcfe8;
+  border: 1px solid rgba(244, 114, 182, 0.45);
+}
+
+.champ-leader-avatar-ring {
+  position: relative;
+  z-index: 1;
+  width: 68px;
+  height: 68px;
+  border-radius: 999px;
+  padding: 3px;
+  background: linear-gradient(135deg, #fffbeb 0%, #fbbf24 38%, #f59e0b 70%, #fef08a 100%);
+  box-shadow: 0 0 24px rgba(251, 191, 36, 0.48), 0 10px 18px rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+}
+
+.champ-leader-card--receiver .champ-leader-avatar-ring {
+  background: linear-gradient(135deg, #fdf2f8 0%, #f472b6 36%, #fbbf24 72%, #fce7f3 100%);
+  box-shadow: 0 0 24px rgba(244, 114, 182, 0.48), 0 10px 18px rgba(0, 0, 0, 0.45);
+}
+
+.champ-leader-avatar-ring img {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  object-fit: cover;
+  background: #1e1b2e;
+  border: 2px solid #161426;
+}
+
+.champ-leader-throne {
+  position: relative;
+  z-index: 1;
+  width: 66px;
+  height: 66px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 30% 25%, rgba(251, 191, 36, 0.34), rgba(245, 158, 11, 0.1));
+  border: 2px solid rgba(251, 191, 36, 0.55);
+  color: #fde047;
+  box-shadow: 0 0 22px rgba(245, 158, 11, 0.36);
+}
+
+.champ-leader-score {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(5, 8, 22, 0.72);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.champ-leader-score svg {
+  color: #fbbf24;
+  flex-shrink: 0;
+}
+
+.champ-leader-empty-sub {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.32;
+  color: rgba(241, 245, 249, 0.8);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.champ-hub-teaser-icon {
+  position: relative;
+  z-index: 1;
+  width: 60px;
+  height: 60px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 25%, rgba(251, 191, 36, 0.28), rgba(245, 158, 11, 0.08));
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  color: #fde047;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 22px rgba(245, 158, 11, 0.3);
+}
+
+/* =====================================================================
+   Hub Cards (/championships page) — Elevated Artwork & 3D Text
+   ===================================================================== */
 .champ-icard {
   position: relative;
   width: 100%;
@@ -200,42 +761,42 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px;
-  border-radius: 20px;
+  padding: 18px;
+  border-radius: 22px;
   background: #ffffff;
   border: 1px solid rgba(25, 22, 18, 0.09);
   color: #181410;
   text-decoration: none;
   overflow: hidden;
-  box-shadow: 0 8px 22px rgba(20, 16, 12, 0.05);
+  box-shadow: 0 10px 24px rgba(20, 16, 12, 0.06);
   transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
 }
 
 .champ-icard:hover {
   transform: translateY(-3px);
-  box-shadow: 0 16px 32px rgba(20, 16, 12, 0.11);
-  border-color: rgba(199, 139, 24, 0.45);
+  box-shadow: 0 16px 34px rgba(20, 16, 12, 0.12);
+  border-color: rgba(199, 139, 24, 0.55);
 }
 
 .dark .champ-icard {
   background: #20232b;
   border-color: rgba(255, 255, 255, 0.1);
   color: #f4f4f6;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
 }
 
 .dark .champ-icard:hover {
-  border-color: rgba(245, 196, 81, 0.46);
+  border-color: rgba(245, 196, 81, 0.55);
 }
 
 .champ-icard--state-active {
-  background: linear-gradient(155deg, #fffdf8 0%, #fff7e6 100%);
-  border-color: rgba(212, 148, 22, 0.36);
+  background: linear-gradient(145deg, #fffdf8 0%, #fff4dc 100%);
+  border-color: rgba(212, 148, 22, 0.45);
 }
 
 .dark .champ-icard--state-active {
-  background: linear-gradient(155deg, #24211a 0%, #1c1e26 100%);
-  border-color: rgba(245, 196, 81, 0.36);
+  background: linear-gradient(145deg, #27201a 0%, #1c1e28 100%);
+  border-color: rgba(245, 196, 81, 0.44);
 }
 
 .champ-icard--state-scheduled {
@@ -252,10 +813,10 @@
   position: absolute;
   inset-inline-end: -34px;
   top: -34px;
-  width: 130px;
-  height: 130px;
+  width: 150px;
+  height: 150px;
   border-radius: 999px;
-  background: radial-gradient(circle, rgba(245, 180, 50, 0.22), transparent 70%);
+  background: radial-gradient(circle, rgba(245, 180, 50, 0.26), transparent 70%);
   pointer-events: none;
 }
 
@@ -285,12 +846,12 @@
 }
 
 .champ-icard-status--active {
-  background: rgba(16, 185, 129, 0.14);
+  background: rgba(16, 185, 129, 0.15);
   color: #047857;
 }
 
 .dark .champ-icard-status--active {
-  background: rgba(16, 185, 129, 0.2);
+  background: rgba(16, 185, 129, 0.22);
   color: #6ee7b7;
 }
 
@@ -313,56 +874,20 @@
   font-size: 0.76rem;
   font-weight: 800;
   color: #8c5905;
-  background: rgba(245, 180, 50, 0.16);
+  background: rgba(245, 180, 50, 0.18);
 }
 
 .dark .champ-icard-cost {
   color: #fde68a;
-  background: rgba(245, 180, 50, 0.18);
+  background: rgba(245, 180, 50, 0.2);
 }
 
 .champ-icard-body {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 14px;
   min-width: 0;
-}
-
-.champ-icard-gift {
-  position: relative;
-  flex-shrink: 0;
-  width: 72px;
-  height: 72px;
-  border-radius: 18px;
-  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.96), rgba(253, 240, 209, 0.75));
-  border: 1px solid rgba(199, 139, 24, 0.22);
-  display: grid;
-  place-items: center;
-  padding: 8px;
-}
-
-.champ-icard-gift.is-compact {
-  width: 62px;
-  height: 62px;
-  border-radius: 16px;
-}
-
-.dark .champ-icard-gift {
-  background: radial-gradient(circle at 30% 25%, #2e323d, #1c1f26);
-  border-color: rgba(245, 196, 81, 0.26);
-}
-
-.champ-icard-gift img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  animation: champGiftFloat 4.2s ease-in-out infinite;
-}
-
-.champ-icard-gift-emoji {
-  font-size: 2rem;
-  line-height: 1;
 }
 
 .champ-icard-meta {
@@ -386,11 +911,19 @@
 
 .champ-icard-title {
   margin: 0;
-  font-size: 0.98rem;
-  font-weight: 800;
+  font-size: 1.04rem;
+  font-weight: 900;
   line-height: 1.3;
   color: inherit;
   overflow-wrap: anywhere;
+}
+
+.champ-icard-title--3d {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7), 0 3px 10px rgba(146, 64, 14, 0.16);
+}
+
+.dark .champ-icard-title--3d {
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.85), 0 0 14px rgba(251, 191, 36, 0.25);
 }
 
 .champ-icard-gift-name {
@@ -398,13 +931,18 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #5b544b;
+  font-size: 0.85rem;
+  font-weight: 800;
 }
 
-.dark .champ-icard-gift-name {
-  color: #c2c8d4;
+.champ-icard-gift-name--3d {
+  color: #92400e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.dark .champ-icard-gift-name--3d {
+  color: #fde047;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85), 0 0 12px rgba(251, 191, 36, 0.35);
 }
 
 .champ-icard-pills {
@@ -466,33 +1004,38 @@
   justify-content: space-between;
   gap: 8px;
   padding-top: 8px;
-  border-top: 1px dashed rgba(25, 22, 18, 0.1);
+  border-top: 1px dashed rgba(25, 22, 18, 0.12);
+  flex-wrap: wrap;
 }
 
 .dark .champ-icard-foot {
   border-top-color: rgba(255, 255, 255, 0.12);
 }
 
-.champ-icard-timer {
+.champ-icard-timer--3d {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-size: 0.76rem;
-  color: #5b554e;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #271b16, #181326);
+  color: #e2e8f0;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 12px rgba(24, 16, 12, 0.18);
   flex-wrap: wrap;
 }
 
-.dark .champ-icard-timer {
-  color: #b8c0cc;
-}
-
-.champ-icard-timer strong {
-  color: #171513;
-  font-weight: 800;
-}
-
-.dark .champ-icard-timer strong {
-  color: #ffffff;
+.champ-icard-timer--3d .champ-icard-timer-digits {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(110deg, #fff6cf 0%, #fbbf24 35%, #ffffff 55%, #f59e0b 80%, #fff6cf 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 8px rgba(251, 191, 36, 0.45));
+  animation: champGoldShimmer 4.2s linear infinite;
 }
 
 .champ-icard-cta {
@@ -500,7 +1043,7 @@
   align-items: center;
   gap: 4px;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 850;
   color: #9e6508;
   white-space: nowrap;
 }
@@ -511,59 +1054,6 @@
 
 [dir='rtl'] .champ-icard-arrow {
   transform: scaleX(-1);
-}
-
-/* Hub Teaser Slide inside Carousel */
-.champ-hub-teaser-card {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 18px;
-  border-radius: 20px;
-  background: linear-gradient(145deg, #1b1916, #2d261d);
-  color: #ffffff;
-  text-decoration: none;
-  border: 1px solid rgba(245, 196, 81, 0.32);
-  transition: transform 180ms ease;
-}
-
-.champ-hub-teaser-card:hover {
-  transform: translateY(-2px);
-}
-
-.champ-hub-teaser-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: rgba(245, 196, 81, 0.16);
-  color: #fbbf24;
-  display: grid;
-  place-items: center;
-}
-
-.champ-hub-teaser-copy small {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.74rem;
-  font-weight: 800;
-  color: #fcd34d;
-}
-
-.champ-hub-teaser-copy h3 {
-  margin: 4px 0;
-  font-size: 1.02rem;
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.champ-hub-teaser-copy p {
-  margin: 0;
-  font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.78);
-  line-height: 1.45;
 }
 
 /* Upcoming / Coming Soon Series Card */
@@ -631,13 +1121,12 @@
   color: #9ca3af;
 }
 
-@keyframes champGiftFloat {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .champ-icard-gift img {
+  .champ-icard-gift img,
+  .champ-icard-gift--pop .champ-icard-gift-halo,
+  .champ-3d-gold-text,
+  .champ-3d-gold-digits,
+  .champ-icard-timer--3d .champ-icard-timer-digits {
     animation: none;
   }
   .champ-carousel-track {
@@ -647,17 +1136,10 @@
 
 @media (max-width: 480px) {
   .champ-carousel-section {
-    padding: 13px;
+    padding: 12px;
     border-radius: 20px;
-  }
-  .champ-carousel-slide {
-    flex: 0 0 88%;
   }
   .champ-icard {
     padding: 14px;
-  }
-  .champ-icard-gift {
-    width: 60px;
-    height: 60px;
   }
 }

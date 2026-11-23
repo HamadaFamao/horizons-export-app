@@ -6,6 +6,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { X, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+  useFeaturedCompetitionGift,
+  sortWithFeaturedGiftFirst,
+  isFeaturedCompetitionGift,
+} from '@/features/competitions/useFeaturedCompetitionGift';
 
 export default function PostGiftPanel({
   postId,
@@ -21,6 +26,7 @@ export default function PostGiftPanel({
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(null);
   const [activeTab, setActiveTab] = useState('general');
+  const { featuredGiftId } = useFeaturedCompetitionGift();
 
   const getGiftDisplayName = (gift) =>
     (isRtl && gift?.name_ar ? gift.name_ar : gift?.name_en) ||
@@ -54,11 +60,14 @@ export default function PostGiftPanel({
     fetchGifts();
   }, []);
 
-  const filteredGifts = gifts.filter((g) => {
-    if (activeTab === 'vip') return g.is_vip_only;
-    if (activeTab === 'lucky') return g.is_lucky;
-    return g.category === 'general' && !g.is_vip_only && !g.is_lucky;
-  });
+  const filteredGifts = sortWithFeaturedGiftFirst(
+    gifts.filter((g) => {
+      if (activeTab === 'vip') return g.is_vip_only;
+      if (activeTab === 'lucky') return g.is_lucky;
+      return g.category === 'general' && !g.is_vip_only && !g.is_lucky;
+    }),
+    featuredGiftId
+  );
 
   const handleSendGift = async (gift) => {
     if (!user?.id) return;
@@ -167,22 +176,35 @@ export default function PostGiftPanel({
             {t('s2.chatGifts.noGiftsAvailable')}
           </p>
         ) : (
-          <div className="grid grid-cols-4 gap-3 max-h-60 overflow-y-auto">
+          <div className="grid grid-cols-4 gap-3 max-h-60 overflow-y-auto pt-2.5">
             {filteredGifts.map((gift) => {
               const giftName = getGiftDisplayName(gift);
+              const isFeatured = isFeaturedCompetitionGift(gift, featuredGiftId);
               return (
                 <button
                   key={gift.id}
                   type="button"
+                  data-championship-gift={isFeatured ? 'true' : undefined}
                   onClick={() => handleSendGift(gift)}
                   disabled={!!sending}
                   className={cn(
-                    'flex flex-col items-center gap-1 p-2 rounded-xl border-2 transition',
-                    sending === gift.id
-                      ? 'border-rose-300 bg-rose-50'
-                      : 'border-gray-100 hover:border-rose-300 hover:bg-rose-50'
+                    'relative flex flex-col items-center gap-1 p-2 rounded-xl border-2 transition',
+                    isFeatured
+                      ? sending === gift.id
+                        ? 'border-amber-500 bg-amber-100 shadow-[0_0_16px_rgba(245,158,11,0.45)] ring-2 ring-amber-400'
+                        : 'border-amber-400 bg-gradient-to-b from-amber-50 via-yellow-50/85 to-amber-100/70 shadow-[0_0_14px_rgba(245,158,11,0.34)] ring-1 ring-amber-300/80 hover:border-amber-500'
+                      : sending === gift.id
+                        ? 'border-rose-300 bg-rose-50'
+                        : 'border-gray-100 hover:border-rose-300 hover:bg-rose-50'
                   )}
                 >
+                  {isFeatured && (
+                    <span className="absolute -top-2.5 inset-x-0.5 flex items-center justify-center pointer-events-none z-10">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-amber-950 text-[8.5px] font-black shadow-sm whitespace-nowrap">
+                        🏆 {t('s3.competitions.giftPanel.championshipBadge')}
+                      </span>
+                    </span>
+                  )}
                   {sending === gift.id ? (
                     <Loader2 className="w-8 h-8 animate-spin text-rose-400" />
                   ) : gift.icon_url ? (

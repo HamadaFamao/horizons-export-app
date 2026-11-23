@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "ТУРНИРЫ FAMO",
         "hubCardTitle": "Все Турниры и Зал Славы",
         "hubCardBody": "Живые таблицы лидеров, подарки недели, эксклюзивные награды и победители.",
-        "hubCardCta": "Открыть Турниры"
+        "hubCardCta": "Открыть Турниры",
+        "topSenderBadge": "Топ отправитель",
+        "topReceiverBadge": "Топ получатель",
+        "claimCrownTitle": "Займите #1!",
+        "claimCrownBody": "Станьте первым на троне недели",
+        "claimCrownCta": "Занять трон",
+        "challengeLeaderCta": "Бросить вызов #1",
+        "giftsScoreCount": "{{count}} подарков"
       },
       "homeStrip": {
         "heading": "Еженедельные Турниры Подарков",
@@ -6915,6 +6922,9 @@
           "noPermission": "Нет прав.",
           "refreshAccess": "Обновить"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "Турнир"
       }
     }
   },

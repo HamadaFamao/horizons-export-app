@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "FAMO TURNIERE",
         "hubCardTitle": "Alle Turniere & Hall of Fame entdecken",
         "hubCardBody": "Live-Bestenlisten, wöchentliche Geschenke, exklusive Preise und Top-Gewinner ansehen.",
-        "hubCardCta": "Turnier-Hub öffnen"
+        "hubCardCta": "Turnier-Hub öffnen",
+        "topSenderBadge": "Top-Sender",
+        "topReceiverBadge": "Top-Empfänger",
+        "claimCrownTitle": "Platz #1 sichern!",
+        "claimCrownBody": "Sei Erster auf dem Thron",
+        "claimCrownCta": "Thron sichern",
+        "challengeLeaderCta": "#1 herausfordern",
+        "giftsScoreCount": "{{count}} Geschenke"
       },
       "homeStrip": {
         "heading": "Wöchentliche Geschenke-Turniere",
@@ -6915,6 +6922,9 @@
           "noPermission": "Keine Berechtigung.",
           "refreshAccess": "Aktualisieren"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "Turnier"
       }
     }
   },

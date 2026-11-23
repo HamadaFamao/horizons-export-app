@@ -17,7 +17,7 @@ import {
   useServerNow,
   useDeadlineRefresh,
 } from './CompetitionContext';
-import { InteractiveCompetitionCard } from './InteractiveCompetitionCard';
+import { InteractiveCompetitionCard, CompetitionLeaderCard } from './InteractiveCompetitionCard';
 import { CHAMPIONSHIPS_HUB_PATH } from './ChampionshipPresentation';
 import './championship-carousel.css';
 
@@ -52,18 +52,43 @@ export default function ChampionshipsEventsCarousel({
   const query = useCompetitionQuery(loadList, `carousel-${surface}`);
   const now = useServerNow(query.data?.server_time, query.receivedAt);
 
+  // Deduplicate by competition_type: show ONE card per championship series
+  // (Active cycle takes priority; never show future scheduled cycles while an active cycle exists).
   const competitions = useMemo(() => {
     if (query.error || !query.data?.available) return [];
-    const list = query.data.competitions || [];
-    const active = list.filter(c => c.state === 'active' && !c.cancellation_reason);
-    const scheduled = list
-      .filter(c => c.state === 'scheduled' && !c.cancellation_reason)
-      .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
-      .slice(0, 2);
-    const ended = list
-      .filter(c => ['settlement_pending', 'settled'].includes(c.state) && !c.cancellation_reason)
-      .slice(0, 1);
-    return [...active, ...scheduled, ...ended].slice(0, 4);
+    const list = (query.data.competitions || []).filter(c => !c.cancellation_reason);
+    const bySeries = new Map();
+
+    for (const cycle of list) {
+      const series = cycle.competition_type || 'weekly_gift';
+      if (!bySeries.has(series)) bySeries.set(series, []);
+      bySeries.get(series).push(cycle);
+    }
+
+    const chosen = [];
+    for (const group of bySeries.values()) {
+      const active = group.find(c => c.state === 'active');
+      if (active) {
+        chosen.push(active);
+        continue;
+      }
+      const nextScheduled = group
+        .filter(c => c.state === 'scheduled')
+        .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
+      if (nextScheduled) {
+        chosen.push(nextScheduled);
+        continue;
+      }
+      const recentEnded = group
+        .filter(c => ['settlement_pending', 'settled'].includes(c.state))
+        .sort((a, b) => Date.parse(b.ends_at) - Date.parse(a.ends_at))[0];
+      if (recentEnded) {
+        chosen.push(recentEnded);
+      }
+    }
+
+    const priority = { active: 0, scheduled: 1, settlement_pending: 2, settled: 3 };
+    return chosen.sort((a, b) => (priority[a.state] ?? 9) - (priority[b.state] ?? 9));
   }, [query.data, query.error]);
 
   useDeadlineRefresh(competitions[0] || null, now, query.refresh);
@@ -72,6 +97,22 @@ export default function ChampionshipsEventsCarousel({
     const out = [];
     for (const cycle of competitions) {
       out.push({ id: `comp:${cycle.id}`, kind: 'competition', cycle });
+      if (cycle.state === 'active' || cycle.top_leaders) {
+        out.push({
+          id: `leader-sender:${cycle.id}`,
+          kind: 'leader',
+          mode: 'sender',
+          cycle,
+          leader: cycle.top_leaders?.sender || null,
+        });
+        out.push({
+          id: `leader-receiver:${cycle.id}`,
+          kind: 'leader',
+          mode: 'receiver',
+          cycle,
+          leader: cycle.top_leaders?.receiver || null,
+        });
+      }
     }
     if (Array.isArray(items) && renderCard) {
       for (const item of items) {
@@ -140,11 +181,15 @@ export default function ChampionshipsEventsCarousel({
     >
       <div className="champ-carousel-head">
         <div className="champ-carousel-title-wrap">
-          <span className="champ-carousel-badge">
-            <Trophy size={14} aria-hidden="true" />
-            <span>{headingTitle}</span>
-          </span>
-          <p className="champ-carousel-sub">{headingSub}</p>
+          <div className="champ-carousel-heading-row">
+            <span className="champ-carousel-heading-icon" aria-hidden="true">
+              <Trophy size={16} />
+            </span>
+            <div className="champ-carousel-heading-copy">
+              <span className="champ-carousel-badge">{headingTitle}</span>
+              <p className="champ-carousel-sub">{headingSub}</p>
+            </div>
+          </div>
         </div>
 
         <div className="champ-carousel-controls">
@@ -156,7 +201,7 @@ export default function ChampionshipsEventsCarousel({
                 onClick={() => scrollToSlide(activeIndex - 1)}
                 aria-label={t('s3.competitions.carousel.prevSlide', langOpts)}
               >
-                <PrevIcon size={16} aria-hidden="true" />
+                <PrevIcon size={15} aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -164,7 +209,7 @@ export default function ChampionshipsEventsCarousel({
                 onClick={() => scrollToSlide(activeIndex + 1)}
                 aria-label={t('s3.competitions.carousel.nextSlide', langOpts)}
               >
-                <NextIcon size={16} aria-hidden="true" />
+                <NextIcon size={15} aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -177,13 +222,13 @@ export default function ChampionshipsEventsCarousel({
                     : t('s3.competitions.carousel.pauseCarousel', langOpts)
                 }
               >
-                {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+                {paused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
               </button>
             </>
           )}
           <Link to={CHAMPIONSHIPS_HUB_PATH} className="champ-carousel-all-link">
             <span>{t('s3.competitions.carousel.viewAll', langOpts)}</span>
-            <ArrowUpRight size={14} aria-hidden="true" />
+            <ArrowUpRight size={13} className="champ-icard-arrow" aria-hidden="true" />
           </Link>
         </div>
       </div>
@@ -195,7 +240,10 @@ export default function ChampionshipsEventsCarousel({
         aria-roledescription="carousel"
       >
         {slides.map(slide => (
-          <div key={slide.id} className="champ-carousel-slide">
+          <div
+            key={slide.id}
+            className={`champ-carousel-slide${slide.kind === 'event' ? ' champ-carousel-slide--event' : ''}`}
+          >
             {slide.kind === 'competition' && (
               <InteractiveCompetitionCard
                 cycle={slide.cycle}
@@ -204,27 +252,43 @@ export default function ChampionshipsEventsCarousel({
                 catalog={query.data?.reward_catalog || []}
               />
             )}
+            {slide.kind === 'leader' && (
+              <CompetitionLeaderCard
+                cycle={slide.cycle}
+                mode={slide.mode}
+                leader={slide.leader}
+              />
+            )}
             {slide.kind === 'event' && (
               <div className="champ-carousel-event-wrap">
                 {renderCard(slide.item)}
               </div>
             )}
             {slide.kind === 'hub' && (
-              <Link to={CHAMPIONSHIPS_HUB_PATH} className="champ-hub-teaser-card">
+              <Link to={CHAMPIONSHIPS_HUB_PATH} className="champ-cover-card champ-hub-teaser-card">
+                <span className="champ-cover-sheen" aria-hidden="true" />
+                <div className="champ-cover-head">
+                  <span className="champ-leader-rank-badge">
+                    <Sparkles size={11} aria-hidden="true" />
+                    <span className="champ-3d-gold-digits">{t('s3.competitions.carousel.hubCardEyebrow', langOpts)}</span>
+                  </span>
+                </div>
                 <div className="champ-hub-teaser-icon" aria-hidden="true">
-                  <Award size={26} />
+                  <Award size={28} />
                 </div>
-                <div className="champ-hub-teaser-copy">
-                  <small>
-                    <Sparkles size={12} aria-hidden="true" />
-                    {t('s3.competitions.carousel.hubCardEyebrow', langOpts)}
-                  </small>
-                  <h3>{t('s3.competitions.carousel.hubCardTitle', langOpts)}</h3>
-                  <p>{t('s3.competitions.carousel.hubCardBody', langOpts)}</p>
+                <div className="champ-cover-body">
+                  <h3 className="champ-cover-title">
+                    <span className="champ-3d-metallic-text">
+                      {t('s3.competitions.carousel.hubCardTitle', langOpts)}
+                    </span>
+                  </h3>
+                  <p className="champ-leader-empty-sub">
+                    {t('s3.competitions.carousel.hubCardBody', langOpts)}
+                  </p>
                 </div>
-                <span className="champ-icard-cta">
-                  {t('s3.competitions.carousel.hubCardCta', langOpts)}
-                  <ArrowUpRight size={15} className="champ-icard-arrow" aria-hidden="true" />
+                <span className="champ-cover-cta champ-cover-cta--gold">
+                  <span>{t('s3.competitions.carousel.hubCardCta', langOpts)}</span>
+                  <ArrowUpRight size={13} className="champ-icard-arrow" aria-hidden="true" />
                 </span>
               </Link>
             )}

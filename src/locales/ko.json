@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "FAMO 챔피언십",
         "hubCardTitle": "전체 챔피언십 및 명예의 전당 보기",
         "hubCardBody": "실시간 순위, 주간 선물, 한정 보상 및 우승자 확인.",
-        "hubCardCta": "챔피언십 허브 열기"
+        "hubCardCta": "챔피언십 허브 열기",
+        "topSenderBadge": "최고 후원자",
+        "topReceiverBadge": "최고 수신자",
+        "claimCrownTitle": "1위에 도전!",
+        "claimCrownBody": "이번 주 첫 왕좌의 주인공이 되세요",
+        "claimCrownCta": "왕좌 차지",
+        "challengeLeaderCta": "1위 도전",
+        "giftsScoreCount": "{{count}} 선물"
       },
       "homeStrip": {
         "heading": "주간 선물 챔피언십",
@@ -6915,6 +6922,9 @@
           "noPermission": "권한 없음.",
           "refreshAccess": "새로고침"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "대회"
       }
     }
   },

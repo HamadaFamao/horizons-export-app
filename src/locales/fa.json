@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "مسابقات FAMO",
         "hubCardTitle": "مشاهده همه مسابقات و تالار افتخارات",
         "hubCardBody": "جدول رده‌بندی زنده، هدایای هفتگی، جوایز انحصاری و برندگان.",
-        "hubCardCta": "ورود به مسابقات"
+        "hubCardCta": "ورود به مسابقات",
+        "topSenderBadge": "برترین فرستنده",
+        "topReceiverBadge": "برترین گیرنده",
+        "claimCrownTitle": "نفر اول شوید!",
+        "claimCrownBody": "اولین نفر روی تخت قهرمانی باشید",
+        "claimCrownCta": "کسب جایگاه اول",
+        "challengeLeaderCta": "رقابت با نفر اول",
+        "giftsScoreCount": "{{count}} هدیه"
       },
       "homeStrip": {
         "heading": "مسابقات هفتگی هدایا",
@@ -6915,6 +6922,9 @@
           "noPermission": "بدون مجوز.",
           "refreshAccess": "بروزرسانی"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "مسابقه"
       }
     }
   },

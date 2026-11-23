@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "بطولات FAMO",
         "hubCardTitle": "استكشف جميع البطولات وقاعة الأبطال",
         "hubCardBody": "تابع المتصدرين لحظة بلحظة، هدايا الأسابيع القادمة، والجوائز الحصرية.",
-        "hubCardCta": "فتح صفحة البطولات"
+        "hubCardCta": "فتح صفحة البطولات",
+        "topSenderBadge": "متصدر المُرسلين",
+        "topReceiverBadge": "متصدر المُستلمين",
+        "claimCrownTitle": "احجز المركز الأول!",
+        "claimCrownBody": "كن أول من يعتلي عرش هذا الأسبوع",
+        "claimCrownCta": "تصدّر الآن",
+        "challengeLeaderCta": "نافس على الصدارة",
+        "giftsScoreCount": "{{count}} هدية"
       },
       "homeStrip": {
         "heading": "بطولات الهدايا الأسبوعية",
@@ -6915,6 +6922,9 @@
           "noPermission": "لا توجد صلاحية لعرض البطولات.",
           "refreshAccess": "تحديث الصلاحيات"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "البطولة"
       }
     }
   },

@@ -12,7 +12,7 @@ export const WEEKLY_PATH = '/championships/weekly-gift';
 export const CHAMPIONSHIPS_HUB_PATH = '/championships';
 // Only approved read adapters supply cycles. This introduction is not a draft or a synthetic cycle.
 export {featuredWeekly} from './public-selection';
-export function ChampionshipInfo({ cycle = null, mode = 'sender' }) {
+export function ChampionshipInfo({ cycle = null, mode = 'sender', catalog = [] }) {
   const { arabic } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
@@ -29,13 +29,13 @@ export function ChampionshipInfo({ cycle = null, mode = 'sender' }) {
       <Dialog.Description className="champ-explainer-description">{t('s3.competitions.explainer.description', langOpts)}</Dialog.Description>
       <ol className="champ-explainer-steps">{steps.map(([Icon, title, text], idx) => <li key={idx}><Icon size={21}/><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
       <p className="champ-explainer-note">{t('s3.competitions.explainer.note', langOpts)}</p>
-      {cycle && <RewardsView cycle={cycle} mode={mode}/>}
+      {cycle && <RewardsView cycle={cycle} mode={mode} catalog={catalog}/>}
       <Dialog.Close asChild><button className="champ-explainer-done">{t('s3.competitions.explainer.gotIt', langOpts)}</button></Dialog.Close>
       <Dialog.Close asChild><button className="champ-explainer-close" aria-label={t('s3.competitions.explainer.closeAria', langOpts)}><X size={20}/></button></Dialog.Close>
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
 }
-export function ChampionshipHero({ cycle = null, now, compact = false, detail = false, mode = 'sender' }) {
+export function ChampionshipHero({ cycle = null, now, compact = false, detail = false, mode = 'sender', catalog = [] }) {
   const { arabic } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
@@ -58,7 +58,7 @@ export function ChampionshipHero({ cycle = null, now, compact = false, detail = 
       <div className="champ-featured-label"><small>{t('s3.competitions.hero.giftOfTheWeek', langOpts)}</small><strong>{giftName}</strong></div>
     </div>
     <div className="champ-showcase-footer">      <div className="champ-showcase-time">{cycle ? <Countdown cycle={cycle} now={now}/> : <div className="champ-waiting-time"><span>{t('s3.competitions.hero.theCountdown', langOpts)}</span><strong>{t('s3.competitions.hero.countdownWhenAnnounced', langOpts)}</strong></div>}</div>
-      {detail && <ChampionshipInfo cycle={cycle} mode={mode}/>}
+      {detail && <ChampionshipInfo cycle={cycle} mode={mode} catalog={catalog}/>}
       {compact && <span className="champ-showcase-cta">{t('s3.competitions.hero.exploreCta', langOpts)} <ArrowUpRight size={18}/></span>}</div>
   </div>;
 }

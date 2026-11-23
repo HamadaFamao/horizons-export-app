@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "TURNIEJE FAMO",
         "hubCardTitle": "Odkryj Turnieje i Galerię Sław",
         "hubCardBody": "Rankingi na żywo, prezenty tygodnia, ekskluzywne nagrody i zwycięzcy.",
-        "hubCardCta": "Otwórz Turnieje"
+        "hubCardCta": "Otwórz Turnieje",
+        "topSenderBadge": "Lider wysyłki",
+        "topReceiverBadge": "Lider odbioru",
+        "claimCrownTitle": "Zdobądź #1!",
+        "claimCrownBody": "Bądź pierwszy na tronie tygodnia",
+        "claimCrownCta": "Zdobądź tron",
+        "challengeLeaderCta": "Rzuć wyzwanie #1",
+        "giftsScoreCount": "{{count}} prezentów"
       },
       "homeStrip": {
         "heading": "Cotygodniowe Turnieje Prezentów",
@@ -6915,6 +6922,9 @@
           "noPermission": "Brak uprawnień.",
           "refreshAccess": "Odśwież"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "Turniej"
       }
     }
   },

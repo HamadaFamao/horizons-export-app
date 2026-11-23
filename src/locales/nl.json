@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "FAMO TOERNOOIEN",
         "hubCardTitle": "Bekijk Alle Toernooien & Hall of Fame",
         "hubCardBody": "Live ranglijsten, weekcadeaus, exclusieve prijzen en winnaars.",
-        "hubCardCta": "Toernooien openen"
+        "hubCardCta": "Toernooien openen",
+        "topSenderBadge": "Topverzender",
+        "topReceiverBadge": "Topontvanger",
+        "claimCrownTitle": "Claim #1 plek!",
+        "claimCrownBody": "Wees als eerste op de troon",
+        "claimCrownCta": "Claim troon",
+        "challengeLeaderCta": "Daag #1 uit",
+        "giftsScoreCount": "{{count}} cadeaus"
       },
       "homeStrip": {
         "heading": "Wekelijkse Cadeautoernooien",
@@ -6915,6 +6922,9 @@
           "noPermission": "Geen recht.",
           "refreshAccess": "Vernieuwen"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "Toernooi"
       }
     }
   },

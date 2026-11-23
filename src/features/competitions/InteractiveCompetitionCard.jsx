@@ -25,19 +25,22 @@ import {
   competitionVolumeStats,
 } from './model';
 import { useCompetition } from './CompetitionContext';
+import { DEFAULT_AVATAR } from '@/lib/constants';
 import './championship-carousel.css';
 
-function GiftArtThumb({ gift, compact = false }) {
+function GiftArtThumb({ gift, variant = 'hub' }) {
   const [failed, setFailed] = useState(false);
   const { arabic } = useCompetition();
   const { i18n } = useTranslation();
   const isAr = arabic || i18n.language?.startsWith('ar');
   const giftName = isAr ? (gift?.name_ar || gift?.name_en || '') : (gift?.name_en || gift?.name_ar || '');
   const src = safeArtwork(gift?.icon_url);
+  const compact = variant === 'carousel';
 
   return (
-    <div className={'champ-icard-gift' + (compact ? ' is-compact' : '')}>
+    <div className={`champ-icard-gift champ-icard-gift--pop${compact ? ' is-compact' : ''}`}>
       <span className="champ-icard-gift-halo" aria-hidden="true" />
+      <span className="champ-icard-gift-ring" aria-hidden="true" />
       {src && !failed ? (
         <img src={src} alt={giftName} loading="lazy" onError={() => setFailed(true)} />
       ) : gift?.preview_symbol ? (
@@ -45,7 +48,7 @@ function GiftArtThumb({ gift, compact = false }) {
           {gift.preview_symbol}
         </span>
       ) : (
-        <Gift size={compact ? 36 : 52} aria-hidden="true" />
+        <Gift size={compact ? 38 : 54} aria-hidden="true" />
       )}
     </div>
   );
@@ -62,6 +65,7 @@ export function InteractiveCompetitionCard({
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   const isAr = arabic || i18n.language?.startsWith('ar');
   const locale = i18n.resolvedLanguage || i18n.language || (isAr ? 'ar' : 'en');
+  void catalog;
 
   if (!cycle) return null;
 
@@ -99,6 +103,61 @@ export function InteractiveCompetitionCard({
       ? t('s3.competitions.carousel.competeNow', langOpts)
       : t('s3.competitions.card.exploreChampionship', langOpts);
 
+  if (variant === 'carousel') {
+    return (
+      <Link
+        to={competitionPath(cycle.id)}
+        className={`champ-cover-card champ-cover-card--comp champ-cover-card--state-${state}`}
+        data-cycle-state={state}
+      >
+        <span className="champ-cover-sheen" aria-hidden="true" />
+        <span className="champ-cover-glow" aria-hidden="true" />
+
+        <div className="champ-cover-head">
+          <span className={`champ-cover-status champ-cover-status--${state}`}>
+            {state === 'active' && <span className="champ-live-dot" />}
+            <span>{stateLabel}</span>
+          </span>
+          {giftCost > 0 && (
+            <span className="champ-cover-cost" dir="ltr">
+              <Coins size={11} aria-hidden="true" />
+              <span>{giftCost.toLocaleString(locale)}</span>
+            </span>
+          )}
+        </div>
+
+        <GiftArtThumb gift={gift} variant="carousel" />
+
+        <div className="champ-cover-body">
+          <h3 className="champ-cover-title">
+            <span className="champ-3d-metallic-text">{cycle.title}</span>
+          </h3>
+          {giftName && (
+            <p className="champ-cover-gift-name" title={giftName}>
+              <span className="champ-3d-gold-text">{giftName}</span>
+            </p>
+          )}
+          <div className="champ-cover-timer" data-countdown={cd.kind}>
+            <span className="champ-cover-timer-label">
+              <Clock3 size={10} aria-hidden="true" />
+              <span>{countdownLabelMap[cd.kind]}</span>
+            </span>
+            {cd.seconds > 0 && (
+              <strong dir={isAr ? 'rtl' : 'ltr'}>
+                <span className="champ-3d-gold-digits">{durationText(cd.seconds, isAr)}</span>
+              </strong>
+            )}
+          </div>
+        </div>
+
+        <span className="champ-cover-cta champ-cover-cta--gold">
+          <span>{ctaText}</span>
+          <ArrowUpRight size={13} className="champ-icard-arrow" aria-hidden="true" />
+        </span>
+      </Link>
+    );
+  }
+
   return (
     <Link
       to={competitionPath(cycle.id)}
@@ -120,15 +179,15 @@ export function InteractiveCompetitionCard({
       </div>
 
       <div className="champ-icard-body">
-        <GiftArtThumb gift={gift} compact={variant === 'carousel'} />
+        <GiftArtThumb gift={gift} variant="hub" />
         <div className="champ-icard-meta">
           <small className="champ-icard-eyebrow">
             <Trophy size={12} aria-hidden="true" />
             {t('s3.competitions.card.eyebrow', langOpts)}
           </small>
-          <h3 className="champ-icard-title">{cycle.title}</h3>
+          <h3 className="champ-icard-title champ-icard-title--3d">{cycle.title}</h3>
           {giftName && (
-            <p className="champ-icard-gift-name">
+            <p className="champ-icard-gift-name champ-icard-gift-name--3d">
               <Sparkles size={13} aria-hidden="true" />
               <span>{t('s3.competitions.card.featuredGiftPrefix', { name: giftName, ...langOpts })}</span>
             </p>
@@ -173,16 +232,110 @@ export function InteractiveCompetitionCard({
       </div>
 
       <div className="champ-icard-foot">
-        <div className="champ-icard-timer" data-countdown={cd.kind}>
+        <div className="champ-icard-timer champ-icard-timer--3d" data-countdown={cd.kind}>
           <Clock3 size={14} aria-hidden="true" />
           <span>{countdownLabelMap[cd.kind]}</span>
-          {cd.seconds > 0 && <strong dir={isAr ? 'rtl' : 'ltr'}>{durationText(cd.seconds, isAr)}</strong>}
+          {cd.seconds > 0 && (
+            <strong className="champ-icard-timer-digits" dir={isAr ? 'rtl' : 'ltr'}>
+              {durationText(cd.seconds, isAr)}
+            </strong>
+          )}
         </div>
         <span className="champ-icard-cta">
           {ctaText}
           <ArrowUpRight size={15} className="champ-icard-arrow" aria-hidden="true" />
         </span>
       </div>
+    </Link>
+  );
+}
+
+export function CompetitionLeaderCard({ cycle, mode = 'sender', leader = null }) {
+  const { arabic } = useCompetition();
+  const { t, i18n } = useTranslation();
+  const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
+  const isAr = arabic || i18n.language?.startsWith('ar');
+  const locale = i18n.resolvedLanguage || i18n.language || (isAr ? 'ar' : 'en');
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  if (!cycle) return null;
+
+  const isSender = mode === 'sender';
+  const modeLabel = isSender
+    ? t('s3.competitions.carousel.topSenderBadge', langOpts)
+    : t('s3.competitions.carousel.topReceiverBadge', langOpts);
+
+  const hasLeader = Boolean(leader && (leader.display_name || leader.score != null));
+  const displayName = hasLeader
+    ? (leader.visible && leader.display_name
+        ? leader.display_name
+        : t('s3.competitions.board.competitorFallback', langOpts))
+    : t('s3.competitions.carousel.claimCrownTitle', langOpts);
+  const avatarSrc = hasLeader && leader.visible && leader.avatar_url && !avatarFailed
+    ? leader.avatar_url
+    : DEFAULT_AVATAR;
+  const scoreValue = hasLeader ? Number(leader.score || 0).toLocaleString(locale) : null;
+
+  return (
+    <Link
+      to={`${competitionPath(cycle.id)}?tab=${mode}`}
+      className={`champ-cover-card champ-leader-card champ-leader-card--${mode}`}
+      data-leader-mode={mode}
+    >
+      <span className="champ-cover-sheen" aria-hidden="true" />
+      <span className="champ-cover-glow" aria-hidden="true" />
+
+      <div className="champ-cover-head">
+        <span className="champ-leader-rank-badge">
+          <Crown size={11} aria-hidden="true" />
+          <span className="champ-3d-gold-digits">#1</span>
+        </span>
+        <span className={`champ-leader-mode-pill champ-leader-mode-pill--${mode}`}>
+          {modeLabel}
+        </span>
+      </div>
+
+      {hasLeader ? (
+        <div className="champ-leader-avatar-ring">
+          <img
+            src={avatarSrc}
+            alt={displayName}
+            loading="lazy"
+            onError={() => setAvatarFailed(true)}
+          />
+        </div>
+      ) : (
+        <div className="champ-leader-throne" aria-hidden="true">
+          <Crown size={28} />
+        </div>
+      )}
+
+      <div className="champ-cover-body">
+        <h3 className="champ-cover-title" title={displayName}>
+          <bdi className="champ-3d-metallic-text" dir="auto">{displayName}</bdi>
+        </h3>
+        {hasLeader ? (
+          <p className="champ-leader-score" dir={isAr ? 'rtl' : 'ltr'}>
+            <Trophy size={11} aria-hidden="true" />
+            <span className="champ-3d-gold-digits">
+              {t('s3.competitions.carousel.giftsScoreCount', { count: scoreValue, ...langOpts })}
+            </span>
+          </p>
+        ) : (
+          <p className="champ-leader-empty-sub">
+            {t('s3.competitions.carousel.claimCrownBody', langOpts)}
+          </p>
+        )}
+      </div>
+
+      <span className={`champ-cover-cta champ-cover-cta--${mode}`}>
+        <span>
+          {hasLeader
+            ? t('s3.competitions.carousel.challengeLeaderCta', langOpts)
+            : t('s3.competitions.carousel.claimCrownCta', langOpts)}
+        </span>
+        <ArrowUpRight size={13} className="champ-icard-arrow" aria-hidden="true" />
+      </span>
     </Link>
   );
 }

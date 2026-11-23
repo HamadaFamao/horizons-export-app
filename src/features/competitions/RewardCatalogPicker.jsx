@@ -5,8 +5,32 @@ import { STORE_COLLECTION, getCatalogItemName } from '../accessories/catalog';
 
 // Only enrich a server-authorized catalog row with matching immutable design metadata.
 export function catalogPresentation(row) {
-  const design = STORE_COLLECTION.find(x => x.catalog_id === row.id && x.revision === row.revision && x.kind === row.kind);
-  return { ...design, ...row, image_url: row.image_url || design?.image_url };
+  if (!row) return null;
+  const design = STORE_COLLECTION.find(
+    x => (x.catalog_id === row.id || x.id === row.id) && (row.revision == null || x.revision === row.revision)
+  );
+  return {
+    ...design,
+    ...row,
+    name_en: row.name_en || row.name || design?.defaultNameEn || design?.name,
+    name_ar: row.name_ar || design?.defaultNameAr || design?.name_ar,
+    subtype: row.subtype || design?.subtype,
+    tone: row.tone || design?.tone,
+    style_meta: row.style_meta || design?.style_meta,
+    image_url: row.image_url || design?.image_url,
+  };
+}
+
+export function resolveRewardItem(reward, catalog = []) {
+  if (!reward?.item_id) return null;
+  const row = (catalog || []).find(
+    x => x.id === reward.item_id && (reward.revision == null || x.revision === reward.revision)
+  ) || (catalog || []).find(x => x.id === reward.item_id);
+  if (row) return localizedCatalogPresentation(row);
+  const design = STORE_COLLECTION.find(
+    x => x.catalog_id === reward.item_id && (reward.revision == null || x.revision === reward.revision)
+  ) || STORE_COLLECTION.find(x => x.catalog_id === reward.item_id);
+  return design ? localizedCatalogPresentation(design) : null;
 }
 
 export function localizedCatalogPresentation(row, t) {

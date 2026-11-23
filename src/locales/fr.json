@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "TOURNOIS FAMO",
         "hubCardTitle": "Explorer tous les Tournois & le Panthéon",
         "hubCardBody": "Classements en direct, cadeaux de la semaine, récompenses exclusives et gagnants.",
-        "hubCardCta": "Ouvrir les Tournois"
+        "hubCardCta": "Ouvrir les Tournois",
+        "topSenderBadge": "Top Donateur",
+        "topReceiverBadge": "Top Bénéficiaire",
+        "claimCrownTitle": "Prenez le #1 !",
+        "claimCrownBody": "Soyez premier sur le trône",
+        "claimCrownCta": "Prendre le #1",
+        "challengeLeaderCta": "Défier le #1",
+        "giftsScoreCount": "{{count}} cadeaux"
       },
       "homeStrip": {
         "heading": "Tournois Hebdomadaires de Cadeaux",
@@ -6915,6 +6922,9 @@
           "noPermission": "Aucune permission.",
           "refreshAccess": "Actualiser"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "Tournoi"
       }
     }
   },

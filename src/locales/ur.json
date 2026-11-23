@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "FAMO مقابلے",
         "hubCardTitle": "تمام مقابلے اور ہال آف فیم دیکھیں",
         "hubCardBody": "لائیو لیڈربورڈ، ہفتہ وار تحائف، خصوصی انعامات اور فاتحین۔",
-        "hubCardCta": "مقابلے کھولیں"
+        "hubCardCta": "مقابلے کھولیں",
+        "topSenderBadge": "ٹاپ بھیجنے والا",
+        "topReceiverBadge": "ٹاپ وصول کنندہ",
+        "claimCrownTitle": "نمبر 1 بنیں!",
+        "claimCrownBody": "اس ہفتے پہلے تخت سنبھالیں",
+        "claimCrownCta": "تخت حاصل کریں",
+        "challengeLeaderCta": "نمبر 1 کو چیلنج",
+        "giftsScoreCount": "{{count}} تحائف"
       },
       "homeStrip": {
         "heading": "ہفتہ وار تحفہ مقابلے",
@@ -6915,6 +6922,9 @@
           "noPermission": "اجازت نہیں۔",
           "refreshAccess": "تازہ کریں"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "ٹورنامنٹ"
       }
     }
   },

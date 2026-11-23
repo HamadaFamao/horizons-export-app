@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "FAMO 锦标赛",
         "hubCardTitle": "探索全部锦标赛与名人堂",
         "hubCardBody": "查看实时榜单、每周礼物、专属奖励与历届冠军。",
-        "hubCardCta": "进入锦标赛中心"
+        "hubCardCta": "进入锦标赛中心",
+        "topSenderBadge": "送礼榜首",
+        "topReceiverBadge": "收礼榜首",
+        "claimCrownTitle": "抢占第1名！",
+        "claimCrownBody": "成为本周首位登顶王者",
+        "claimCrownCta": "抢占王座",
+        "challengeLeaderCta": "挑战榜首",
+        "giftsScoreCount": "{{count}} 份礼物"
       },
       "homeStrip": {
         "heading": "每周礼物锦标赛",
@@ -6915,6 +6922,9 @@
           "noPermission": "无权访问。",
           "refreshAccess": "刷新权限"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "锦标赛"
       }
     }
   },

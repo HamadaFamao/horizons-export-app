@@ -8,6 +8,11 @@ import { Loader2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { roomGiftErrorMessage } from '@/lib/roomGiftErrors';
 import LegacyGiftMedia from '@/components/gifts/LegacyGiftMedia';
+import {
+  useFeaturedCompetitionGift,
+  sortWithFeaturedGiftFirst,
+  isFeaturedCompetitionGift,
+} from '@/features/competitions/useFeaturedCompetitionGift';
 
 const QUANTITY_PRESETS = [5, 10, 15, 20, 50, 100, 150, 250, 500, 1000];
 const FALLBACK_AVATAR = '/default-avatar.svg';
@@ -126,6 +131,7 @@ export default function GiftPanel({
   const deliveryLock = useRef(false);
   const [deliveryError, setDeliveryError] = useState('');
   const [lastDelivery, setLastDelivery] = useState(null);
+  const { featuredGiftId } = useFeaturedCompetitionGift();
 
   // Filter out ephemeral demo visitors cleanly from every recipient pool
   const eligibleParticipants = useMemo(
@@ -966,33 +972,49 @@ export default function GiftPanel({
                 ))}
               </div>
             )}
-            <div className="grid grid-cols-4 gap-2">
-              {(gifts[activeCategory] || [])
-                .filter((gift) => {
+            <div className="grid grid-cols-4 gap-2 pt-2">
+              {sortWithFeaturedGiftFirst(
+                (gifts[activeCategory] || []).filter((gift) => {
                   if (activeCategory !== 'general' || tierFilter === 'all') return true;
                   const c = Number(gift.cost || 0);
                   if (tierFilter === 'small') return c < 100;
                   if (tierFilter === 'medium') return c >= 100 && c < 1000;
                   return c >= 1000;
-                })
+                }),
+                featuredGiftId
+              )
                 .map((gift) => {
                   const giftName = getGiftDisplayName(gift);
+                  const isFeatured = isFeaturedCompetitionGift(gift, featuredGiftId);
+                  const isSelected = selectedGift?.id === gift.id;
                   return (
                     <button
                       key={gift.id}
                       type="button"
+                      data-championship-gift={isFeatured ? 'true' : undefined}
                       onClick={() => {
-                        setSelectedGift(selectedGift?.id === gift.id ? null : gift);
+                        setSelectedGift(isSelected ? null : gift);
                         setDeliveryError('');
                       }}
-                      className={`flex flex-col items-center gap-1 p-2 rounded-2xl transition active:scale-95 ${
-                        selectedGift?.id === gift.id
-                          ? 'bg-amber-500/30 border border-amber-500/60'
-                          : gift.is_exclusive
-                            ? 'bg-amber-900/20 hover:bg-amber-900/30 border border-amber-500/30'
-                            : 'bg-white/5 hover:bg-white/10 border border-transparent'
+                      className={`relative flex flex-col items-center gap-1 p-2 rounded-2xl transition active:scale-95 ${
+                        isFeatured
+                          ? isSelected
+                            ? 'bg-gradient-to-b from-amber-500/45 via-amber-400/25 to-amber-900/45 border-2 border-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.65)] ring-2 ring-amber-200/80'
+                            : 'bg-gradient-to-b from-amber-500/30 via-amber-400/15 to-amber-950/35 border-2 border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.45)] ring-1 ring-amber-300/60 hover:from-amber-500/40'
+                          : isSelected
+                            ? 'bg-amber-500/30 border border-amber-500/60'
+                            : gift.is_exclusive
+                              ? 'bg-amber-900/20 hover:bg-amber-900/30 border border-amber-500/30'
+                              : 'bg-white/5 hover:bg-white/10 border border-transparent'
                       }`}
                     >
+                      {isFeatured && (
+                        <span className="absolute -top-2 inset-x-1 flex items-center justify-center pointer-events-none z-10">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 text-amber-950 text-[8.5px] font-black shadow-md whitespace-nowrap">
+                            🏆 {t('s3.competitions.giftPanel.championshipBadge')}
+                          </span>
+                        </span>
+                      )}
                       <div className="w-14 h-14 flex items-center justify-center">
                         <GiftAsset
                           url={gift.icon_url || gift.animation_asset_url}

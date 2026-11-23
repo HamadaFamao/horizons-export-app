@@ -143,3 +143,56 @@
 .dark .champ-rank-row--prize{background:linear-gradient(90deg,rgba(245,180,50,.12),transparent)}
 .dark .champ-operations-metrics>div,.dark .champ-grant-status li{border-color:#323846;background:#161920}
 .dark .champ-motion-button{background:#252934;border-color:#3a4151;color:#e5e7eb}
+
+/* Luxury Rewards Showcase (Light & Dark + Animated Store Cosmetics & Vehicles) */
+.champ-rewards>h3{font-size:1.12rem;font-weight:850;margin-bottom:14px;display:flex;align-items:center;gap:8px;color:var(--champ-ink)}
+.champ-reward-tiers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:680px){.champ-reward-tiers{grid-template-columns:1fr}}
+.champ-reward-tier{position:relative;overflow:hidden;border-radius:18px;padding:16px;border:1px solid #e6d7d1;background:linear-gradient(145deg,#ffffff,#fdf9f5);box-shadow:0 8px 20px rgba(34,18,28,.05);min-width:0;transition:transform .18s ease,box-shadow .18s ease}
+.champ-reward-tier:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(34,18,28,.09)}
+.champ-reward-tier h4{display:flex;align-items:center;gap:8px;font-size:.94rem;font-weight:850;margin-bottom:14px;letter-spacing:-.01em}
+.champ-tier-medal{font-size:1.18rem;line-height:1}
+
+.champ-reward-tier[data-rank-band="gold"]{background:linear-gradient(145deg,#fffbf0 0%,#fef0c7 55%,#fff9e6 100%);border-color:#ebb843;box-shadow:0 10px 26px rgba(217,119,6,.12)}
+.champ-reward-tier[data-rank-band="gold"] h4{color:#92400e}
+.champ-reward-tier[data-rank-band="silver"]{background:linear-gradient(145deg,#ffffff 0%,#eef4ff 58%,#f8fafc 100%);border-color:#a8bfd9;box-shadow:0 10px 24px rgba(59,130,246,.08)}
+.champ-reward-tier[data-rank-band="silver"] h4{color:#334155}
+.champ-reward-tier[data-rank-band="bronze"]{background:linear-gradient(145deg,#fff9f4 0%,#fcede0 58%,#fff6ee 100%);border-color:#df9f6c;box-shadow:0 10px 24px rgba(180,83,9,.09)}
+.champ-reward-tier[data-rank-band="bronze"] h4{color:#7c2d12}
+.champ-reward-tier[data-rank-band="amethyst"]{background:linear-gradient(145deg,#faf7ff 0%,#efe8ff 58%,#f8f5ff 100%);border-color:#c4a7f5;box-shadow:0 10px 24px rgba(124,58,237,.08)}
+.champ-reward-tier[data-rank-band="amethyst"] h4{color:#5b21b6}
+
+.dark .champ-reward-tier[data-rank-band="gold"]{background:linear-gradient(145deg,#2e2313 0%,#211b15 62%,#1b1921 100%);border-color:rgba(251,191,36,.5)}
+.dark .champ-reward-tier[data-rank-band="gold"] h4{color:#fde047}
+.dark .champ-reward-tier[data-rank-band="silver"]{background:linear-gradient(145deg,#1d2433 0%,#191d28 62%,#161922 100%);border-color:rgba(148,163,184,.48)}
+.dark .champ-reward-tier[data-rank-band="silver"] h4{color:#e2e8f0}
+.dark .champ-reward-tier[data-rank-band="bronze"]{background:linear-gradient(145deg,#2c1e18 0%,#211917 62%,#1b171b 100%);border-color:rgba(249,115,22,.45)}
+.dark .champ-reward-tier[data-rank-band="bronze"] h4{color:#fdba74}
+.dark .champ-reward-tier[data-rank-band="amethyst"]{background:linear-gradient(145deg,#241c36 0%,#1d192b 62%,#181924 100%);border-color:rgba(167,139,250,.45)}
+.dark .champ-reward-tier[data-rank-band="amethyst"] h4{color:#ddd6fe}
+
+.champ-reward-list{display:grid;gap:10px}
+.champ-reward-list li{display:flex;align-items:center;gap:12px;padding:9px 11px;border-radius:14px;background:rgba(255,255,255,.72);border:1px solid rgba(25,22,18,.07);backdrop-filter:blur(6px)}
+.dark .champ-reward-list li{background:rgba(15,18,28,.58);border-color:rgba(255,255,255,.09)}
+.champ-reward-copy{min-width:0;flex:1}
+.champ-reward-copy strong{font-size:.86rem;font-weight:800;color:var(--champ-ink);overflow-wrap:anywhere}
+.champ-reward-copy small{font-size:.73rem;color:var(--champ-muted);margin-top:2px}
+
+.champ-reward-art{position:relative;display:grid;place-items:center;width:54px;height:54px;flex:0 0 54px;border-radius:14px;padding:4px;overflow:visible}
+.champ-reward-art--frame,.dark .champ-reward-art--frame{width:64px;height:64px;flex:0 0 64px;background:radial-gradient(circle,#fff6e0,#f1e5d8);border:1px solid rgba(217,119,6,.32)}
+.dark .champ-reward-art--frame{background:radial-gradient(circle,#2b2236,#1a1826);border-color:rgba(251,191,36,.38)}
+.champ-reward-art--frame .famo-avatar-frame--compact{width:56px;height:56px}
+.champ-reward-avatar-core{display:grid;place-items:center;width:100%;height:100%;background:radial-gradient(circle at 30% 25%,#4c2e59,#22162d);color:#fde047}
+
+.champ-reward-art--vehicle,.dark .champ-reward-art--vehicle{width:76px;height:56px;flex:0 0 76px;background:radial-gradient(circle at 50% 45%,#31254d,#161326);border:1px solid rgba(245,158,11,.42);box-shadow:0 6px 14px rgba(16,12,28,.26)}
+.champ-reward-art--vehicle img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,.45))}
+
+.champ-reward-art--cosmetic,.dark .champ-reward-art--cosmetic{width:56px;height:56px;flex:0 0 56px;background:radial-gradient(circle at 30% 25%,#fff3f8,#f3e8ff);border:1px solid rgba(168,85,247,.3)}
+.dark .champ-reward-art--cosmetic{background:radial-gradient(circle at 30% 25%,#2d2140,#1b1729);border-color:rgba(192,132,252,.38)}
+.champ-reward-art--cosmetic img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(45,18,68,.24))}
+
+.champ-reward-art--coins,.dark .champ-reward-art--coins{background:linear-gradient(145deg,#fef08a,#f59e0b);color:#78350f;border:1px solid #fbbf24;box-shadow:0 6px 14px rgba(245,158,11,.3),inset 0 1px 0 rgba(255,255,255,.65)}
+.champ-reward-art--vip,.dark .champ-reward-art--vip{background:linear-gradient(145deg,#9333ea,#4f46e5);color:#fde047;border:1px solid rgba(216,180,254,.58);box-shadow:0 6px 14px rgba(124,58,237,.32),inset 0 1px 0 rgba(255,255,255,.38)}
+.champ-reward-vip-emblem{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;gap:1px}
+.champ-reward-vip-emblem small{font-size:9px;font-weight:900;letter-spacing:.03em;color:#fff7d6}
+

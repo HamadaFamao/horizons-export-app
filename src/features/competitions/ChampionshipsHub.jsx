@@ -126,10 +126,26 @@ export default function ChampionshipsHub() {
   const groups = groupCompetitions(query.data?.competitions || []);
   const catalog = query.data?.reward_catalog || [];
 
+  const activeSeriesTypes = new Set(
+    groups.active.map(c => c.competition_type || 'weekly_gift')
+  );
+  const seenUpcomingSeries = new Set();
+  const visibleUpcoming = groups.upcoming
+    .slice()
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
+    .filter(c => {
+      const series = c.competition_type || 'weekly_gift';
+      if (activeSeriesTypes.has(series) || seenUpcomingSeries.has(series)) return false;
+      seenUpcomingSeries.add(series);
+      return true;
+    });
+
   const sections = [
-    ['active', t('s3.competitions.hub.activeTitle', langOpts), t('s3.competitions.hub.activeEyebrow', langOpts)],
-    ['upcoming', t('s3.competitions.hub.upcomingTitle', langOpts), t('s3.competitions.hub.upcomingEyebrow', langOpts)],
-    ['finished', t('s3.competitions.hub.finishedTitle', langOpts), t('s3.competitions.hub.finishedEyebrow', langOpts)],
+    ['active', t('s3.competitions.hub.activeTitle', langOpts), t('s3.competitions.hub.activeEyebrow', langOpts), groups.active],
+    ...(visibleUpcoming.length > 0
+      ? [['upcoming', t('s3.competitions.hub.upcomingTitle', langOpts), t('s3.competitions.hub.upcomingEyebrow', langOpts), visibleUpcoming]]
+      : []),
+    ['finished', t('s3.competitions.hub.finishedTitle', langOpts), t('s3.competitions.hub.finishedEyebrow', langOpts), groups.finished],
   ];
 
   return (
@@ -158,15 +174,15 @@ export default function ChampionshipsHub() {
         )}
 
         <QueryState query={query.data && !query.data.available ? { ...query, data: { ...query.data, available: true } } : query}>
-          {sections.map(([key, title, eyebrow]) => (
+          {sections.map(([key, title, eyebrow, list]) => (
             <section className="champ-hub-section" key={key} aria-label={eyebrow}>
               <header>
                 <small className="champ-eyebrow">{eyebrow}</small>
                 <h2>{title}</h2>
               </header>
-              {groups[key].length ? (
+              {list.length ? (
                 <div className="champ-cards">
-                  {groups[key].map(c => (
+                  {list.map(c => (
                     <InteractiveCompetitionCard
                       key={c.id}
                       cycle={c}

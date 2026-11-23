@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "TORNEIOS FAMO",
         "hubCardTitle": "Explorar Torneios e Hall da Fama",
         "hubCardBody": "Veja rankings ao vivo, presentes semanais, prémios exclusivos e vencedores.",
-        "hubCardCta": "Abrir Torneios"
+        "hubCardCta": "Abrir Torneios",
+        "topSenderBadge": "Top Enviador",
+        "topReceiverBadge": "Top Receptor",
+        "claimCrownTitle": "Garanta o #1!",
+        "claimCrownBody": "Seja o primeiro no trono da semana",
+        "claimCrownCta": "Pegar #1",
+        "challengeLeaderCta": "Desafiar #1",
+        "giftsScoreCount": "{{count}} presentes"
       },
       "homeStrip": {
         "heading": "Torneios Semanais de Presentes",
@@ -6915,6 +6922,9 @@
           "noPermission": "Sem permissão.",
           "refreshAccess": "Atualizar"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "Torneio"
       }
     }
   },

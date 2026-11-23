@@ -6616,7 +6616,14 @@
         "hubCardEyebrow": "FAMO 大会",
         "hubCardTitle": "すべての大会＆殿堂入りを見る",
         "hubCardBody": "ライブ順位、週間ギフト、限定報酬、歴代優勝者をチェック。",
-        "hubCardCta": "大会ハブを開く"
+        "hubCardCta": "大会ハブを開く",
+        "topSenderBadge": "送信1位",
+        "topReceiverBadge": "受信1位",
+        "claimCrownTitle": "1位を目指そう！",
+        "claimCrownBody": "今週最初の王座を手に入れよう",
+        "claimCrownCta": "1位を狙う",
+        "challengeLeaderCta": "1位に挑む",
+        "giftsScoreCount": "{{count}} ギフト"
       },
       "homeStrip": {
         "heading": "週間ギフト大会",
@@ -6915,6 +6922,9 @@
           "noPermission": "権限なし。",
           "refreshAccess": "更新"
         }
+      },
+      "giftPanel": {
+        "championshipBadge": "大会"
       }
     }
   },
