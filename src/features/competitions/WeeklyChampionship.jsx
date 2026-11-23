@@ -23,6 +23,7 @@ export function ChampionshipDetail({ competitionId }) {
   const [searchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
   const [mode, setMode] = useState(tabParam === 'receiver' ? 'receiver' : 'sender');
+  const [identityRefreshKey, setIdentityRefreshKey] = useState(0);
   const [senderPrefetch, setSenderPrefetch] = useState(null);
   const series = competitionId === 'weekly-gift';
 
@@ -102,10 +103,15 @@ export function ChampionshipDetail({ competitionId }) {
       ) : cancelled ? (
         <div className="champ-empty">{t('s3.competitions.leaderboard.cancelledHistory', langOpts)}</div>
       ) : (
-        <CompetitionLeaderboardPanels cycle={cycle} mode={mode} senderPrefetch={activePrefetch} />
+        <CompetitionLeaderboardPanels
+          cycle={cycle}
+          mode={mode}
+          senderPrefetch={activePrefetch}
+          identityRefreshKey={identityRefreshKey}
+        />
       )}
 
-      <CompetitionIdentitySettings />
+      <CompetitionIdentitySettings onUpdated={() => setIdentityRefreshKey(n => n + 1)} />
 
       {preparing ? (
         <section className="champ-rewards-soon">

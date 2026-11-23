@@ -297,6 +297,16 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
   const [saving, setSaving] = useState(false);
   const dirty = draft && JSON.stringify(draft) !== original;
   const editable = Boolean(workspace?.can_edit_drafts && draft?.state === 'draft');
+  const rewardsEditable = Boolean(
+    workspace?.can_edit_drafts &&
+    ['draft', 'scheduled', 'active'].includes(draft?.state) &&
+    !draft?.cancellation_reason &&
+    !draft?.settled_summary
+  );
+  const originalTiersJson = (() => {
+    try { return original ? JSON.stringify(JSON.parse(original)?.reward_tiers || []) : ''; } catch { return ''; }
+  })();
+  const rewardsDirty = Boolean(draft && originalTiersJson && JSON.stringify(draft.reward_tiers || []) !== originalTiersJson);
 
   const open = useCallback(cycle => {
     const next = { ...clone(cycle), gift_pool: clone(workspace?.gift_pool || []) };
@@ -477,6 +487,55 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
         adapter.kind === 'local-preview'
           ? t('s3.competitions.admin.savedLocalPreview', langOpts)
           : t('s3.competitions.admin.savedDraft', langOpts)
+      );
+      refreshWorkspace();
+    } catch (error) {
+      if (mounted.current) setErrors([error.message || t('s3.competitions.admin.saveFailed', langOpts)]);
+    } finally {
+      saveInFlight.current = false;
+      if (mounted.current) setSaving(false);
+    }
+  };
+
+  const saveRewards = async (applyToUpcomingAndDefaults = false) => {
+    if (!rewardsEditable || operationBusy || saveInFlight.current || !adapter.updateCycleRewards) return;
+    const rewardIssues = validateDraft({ ...newDraft(workspace.server_time, []), ...draft, reward_tiers: draft.reward_tiers }, workspace.gift_catalog, ar)
+      .filter(msg => ![
+        t('s3.competitions.validation.titleLength', langOpts),
+        t('s3.competitions.validation.draftOnly', langOpts),
+        t('s3.competitions.validation.weeklyGiftOnly', langOpts),
+        t('s3.competitions.validation.endAfterStart', langOpts),
+        t('s3.competitions.validation.validTimezone', langOpts),
+        t('s3.competitions.validation.displayLimitRange', langOpts),
+        t('s3.competitions.validation.selectActiveGift', langOpts),
+        t('s3.competitions.validation.featuredGiftInPool', langOpts),
+        t('s3.competitions.validation.overrideInPool', langOpts),
+        t('s3.competitions.validation.validBannerUrl', langOpts),
+      ].includes(msg));
+    if (rewardIssues.length) {
+      setErrors(rewardIssues);
+      return;
+    }
+    saveInFlight.current = true;
+    setSaving(true);
+    setErrors([]);
+    setNotice('');
+    try {
+      const result = await adapter.updateCycleRewards({
+        competitionId: draft.id,
+        expectedRevision: draft.revision,
+        reward_tiers: clone(draft.reward_tiers),
+        applyToUpcomingAndDefaults: Boolean(applyToUpcomingAndDefaults),
+      });
+      if (!mounted.current) return;
+      const updated = { ...clone(result.draft), gift_pool: clone(result.draft.gift_pool || draft.gift_pool) };
+      setDraft(updated);
+      setOriginal(JSON.stringify(updated));
+      setExpectedPool(clone(updated.gift_pool));
+      setNotice(
+        applyToUpcomingAndDefaults
+          ? t('s3.competitions.admin.rewardsSavedAndSyncedNotice', { count: result.synced_upcoming || 0, ...langOpts })
+          : t('s3.competitions.admin.rewardsSavedNotice', langOpts)
       );
       refreshWorkspace();
     } catch (error) {
@@ -787,10 +846,12 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
             )}
 
             {!editable && (
-              <p className="champ-warning">
+              <p className={rewardsEditable ? 'champ-explainer-note' : 'champ-warning'}>
                 {draft.state === 'draft'
                   ? t('s3.competitions.admin.draftReadOnlyPermission', langOpts)
-                  : t('s3.competitions.admin.cycleFrozenNotice', langOpts)}
+                  : rewardsEditable
+                    ? t('s3.competitions.admin.rewardsEditableNotice', langOpts)
+                    : t('s3.competitions.admin.cycleFrozenNotice', langOpts)}
               </p>
             )}
 
@@ -988,7 +1049,9 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
                       </select>
                     </label>
                   </section>
+                </fieldset>
 
+                <fieldset disabled={!rewardsEditable || saving || operationBusy} className="champ-form-body">
                   <section className="champ-form-section">
                     <h2>{t('s3.competitions.admin.winnerPositionsTitle', langOpts)}</h2>
                     <div className="champ-mode-buttons">
@@ -1023,7 +1086,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
                           index={i}
                           kind={rewardKinds[tItem.id] || 'coins'}
                           onKindChange={kind => setRewardKinds(old => ({ ...old, [tItem.id]: kind }))}
-                          disabled={!editable || saving}
+                          disabled={!rewardsEditable || saving || operationBusy}
                           catalog={workspace.reward_catalog}
                           onChange={next => patch({ reward_tiers: draft.reward_tiers.map(x => (x.id === tItem.id ? next : x)) })}
                           onRemove={() => patch({ reward_tiers: draft.reward_tiers.filter(x => x.id !== tItem.id) })}
@@ -1046,6 +1109,28 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
                       <Trophy size={17} />
                       {t('s3.competitions.admin.vipContractNote', langOpts)}
                     </p>
+                    {draft.state !== 'draft' && rewardsEditable && adapter.updateCycleRewards && (
+                      <div className="champ-default-actions">
+                        <button
+                          type="button"
+                          className="champ-button"
+                          disabled={saving || operationBusy || !rewardsDirty}
+                          onClick={() => saveRewards(false)}
+                        >
+                          <Save size={17} />
+                          {saving ? t('s3.competitions.admin.saving', langOpts) : t('s3.competitions.admin.saveCycleRewardsBtn', langOpts)}
+                        </button>
+                        <button
+                          type="button"
+                          className="champ-button champ-button--quiet"
+                          disabled={saving || operationBusy || !rewardsDirty}
+                          onClick={() => saveRewards(true)}
+                        >
+                          <Sparkles size={16} />
+                          {t('s3.competitions.admin.saveAndApplyAllRewardsBtn', langOpts)}
+                        </button>
+                      </div>
+                    )}
                   </section>
                 </fieldset>
                 <div className="champ-editor-actions">

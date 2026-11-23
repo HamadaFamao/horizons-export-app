@@ -2,7 +2,7 @@ function we(e){let o=new URL(e,"https://getfamo.com"),r=/^\/(?:api\/competitions
 `),d.flushHeaders?.();let w=[];await Promise.allSettled(N.map(async({result:y})=>{let b=await y;d.destroyed||(g&&b.preview?(d.write(JSON.stringify({src:b.src,data:b.preview})+`
 `),w.push({src:b.src,data:b.data,upgrade:!0})):d.write(JSON.stringify(b)+`
 `))}));for(let y of w)d.destroyed||d.write(JSON.stringify(y)+`
-`);d.destroyed||d.end();return}}else if(m.pathname===re+"/privacy"&&["GET","POST"].includes(c.method))R=await p(c.method==="GET"?"visibility":"set_visibility",c.method==="GET"?{}:await it(c,["audience","display"]));else if(m.pathname===re+"/avatar"&&["GET","POST","DELETE"].includes(c.method))if(c.method==="GET")R=await p("avatar");else{let g=c.headers["idempotency-key"],x=c.headers["if-match"];(!Ne.test(g||"")||typeof x!="string"||!/^"(?:none|[0-9a-f-]{36})"$/i.test(x))&&h(400);let J=x==='"none"'?null:x.slice(1,-1);if(J!==null&&!Ne.test(J)&&h(400),c.method==="DELETE")R=await p("delete_avatar",{key:g,expected:J});else{o||h(503),await p("avatar");let B=c.headers["content-type"]?.split(";")[0];["image/png","image/jpeg","image/webp"].includes(B)||h(415);let P=await Be(c,fe),k=await Se(P,B),N=U(k),w=await p("begin_upload",{key:g,expected:J,inputSha:U(P),sha:N});w.complete?R=w.receipt:(await o.put(w.object_key,k,N),R=await p("finish_upload",{key:g,asset:w.asset_id}))}}else h(404);v(200,R)}catch(m){let p=m.status||(m.code==="28000"?401:m.code==="42501"?403:["40001","40P01","55P03"].includes(m.code)?409:m.code==="P0002"?404:["P0001","22007","22023","22P02","22003","23514"].includes(m.code)?400:503);if(d.headersSent){d.destroyed||d.end();return}v(p,{error:p===401?"identity_session_invalid":p===403?"identity_not_authorized":p===409?"identity_conflict_reload":p===404?"identity_unavailable":p===503?"identity_service_unavailable":"identity_request_invalid"})}finally{if(_)try{let m=await _;await Promise.allSettled(m.map(p=>p.result))}catch{}S&&u()}}}var st=new TextEncoder,H=new TextDecoder,Lt=2**32;function Me(e){if(Uint8Array.fromBase64)return Uint8Array.fromBase64(e);let o=atob(e),r=new Uint8Array(o.length);for(let t=0;t<o.length;t++)r[t]=o.charCodeAt(t);return r}function oe(e){if(Uint8Array.fromBase64)return Uint8Array.fromBase64(typeof e=="string"?e:H.decode(e),{alphabet:"base64url"});let o=e;o instanceof Uint8Array&&(o=H.decode(o)),o=o.replace(/-/g,"+").replace(/_/g,"/");try{return Me(o)}catch{throw new TypeError("The input to be decoded is not correctly encoded.")}}var ae=class extends Error{static code="ERR_JOSE_GENERIC";code="ERR_JOSE_GENERIC";constructor(o,r){super(o,r),this.name=this.constructor.name,Error.captureStackTrace?.(this,this.constructor)}};var L=class extends ae{static code="ERR_JWT_INVALID";code="ERR_JWT_INVALID"};var De=class extends ae{[Symbol.asyncIterator];static code="ERR_JWKS_MULTIPLE_MATCHING_KEYS";code="ERR_JWKS_MULTIPLE_MATCHING_KEYS";constructor(o="multiple matching keys found in the JSON Web Key Set",r){super(o,r)}};var ct=e=>typeof e=="object"&&e!==null;function ie(e){if(!ct(e)||Object.prototype.toString.call(e)!=="[object Object]")return!1;if(Object.getPrototypeOf(e)===null)return!0;let o=e;for(;Object.getPrototypeOf(o)!==null;)o=Object.getPrototypeOf(o);return Object.getPrototypeOf(e)===o}function me(e){let o;if(typeof e=="string"){let r=e.split(".");(r.length===3||r.length===5)&&([o]=r)}else if(typeof e=="object"&&e)if("protected"in e)o=e.protected;else throw new TypeError("Token does not contain a Protected Header");try{if(typeof o!="string"||!o)throw new Error;let r=JSON.parse(H.decode(oe(o)));if(!ie(r))throw new Error;return r}catch{throw new TypeError("Invalid Token or Protected Header formatting")}}function ne(e){if(typeof e!="string")throw new L("JWTs must use Compact JWS serialization, JWT must be a string");let{1:o,length:r}=e.split(".");if(r===5)throw new L("Only JWTs using Compact JWS serialization can be decoded");if(r!==3)throw new L("Invalid JWT");if(!o)throw new L("JWTs must contain a payload");let t;try{t=oe(o)}catch{throw new L("Failed to base64url decode the payload")}let a;try{a=JSON.parse(H.decode(t))}catch{throw new L("Failed to parse the decoded payload as JSON")}if(!ie(a))throw new L("Invalid JWT Claims Set");return a}var ze=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,Z=()=>Object.assign(new Error("competition_session_invalid"),{status:401}),se=()=>Object.assign(new Error("competition_auth_unavailable"),{status:503});function We(e,o){try{let r=me(e),t=ne(e),a=Math.floor(Date.now()/1e3);if(r.typ!=="JWT"||!["HS256","ES256","RS256"].includes(r.alg)||r.jku||r.x5u||t.iss!==o||!(t.aud==="authenticated"||Array.isArray(t.aud)&&t.aud.includes("authenticated"))||t.role!=="authenticated"||t.is_anonymous===!0||!ze.test(t.sub)||!ze.test(t.session_id)||!Number.isSafeInteger(t.iat)||!Number.isSafeInteger(t.exp)||t.iat>a||t.exp<=a||t.exp<=t.iat||t.nbf!==void 0&&(!Number.isSafeInteger(t.nbf)||t.nbf>a))throw Z();return t}catch{throw Z()}}function Ue({projectRef:e,publishableKey:o},r=fetch){if(!/^[a-z]{20}$/.test(e||""))throw Error("competition_auth_configuration_invalid");let t=typeof o=="string"&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(o);try{t||=ne(o).role==="anon"}catch{}if(!t)throw Error("competition_public_api_key_required");let a="https://"+e+".supabase.co/auth/v1",i=a+"/user";return async f=>{if(typeof f!="string"||f.length>16e3||!/^Bearer [A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$/.test(f))throw Z();let n=f.slice(7),s=We(n,a),u;try{u=await r(i,{method:"GET",headers:{apikey:o,Authorization:f},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5e3)})}catch{throw se()}if([401,403].includes(u.status))throw await u.body?.cancel(),Z();if(u.status!==200||u.redirected)throw await u.body?.cancel(),se();let l;try{let d=await u.text();if(d.length>256e3)throw se();l=JSON.parse(d)}catch{throw se()}let c=We(n,a);if(l?.id!==s.sub||l.is_anonymous===!0)throw Z();return Object.freeze({userId:c.sub,sessionId:c.session_id,expiresAt:c.exp})}}import I from"node:assert/strict";var He=ee.replace("/auth/v1","/rest/v1"),D=()=>Object.assign(Error("identity_service_unavailable"),{status:503});async function Ge(e){let o=e.body?.getReader();if(!o)throw D();let r=0,t=[];try{for(;;){let{value:a,done:i}=await o.read();if(i)break;if(r+=a.byteLength,r>262144)throw D();t.push(Buffer.from(a))}return JSON.parse(Buffer.concat(t).toString("utf8"))}catch{throw await o.cancel().catch(()=>{}),D()}}function $e({workerId:e,getToken:o,publishableKey:r},t=fetch){return I.equal(typeof o,"function"),I.ok(W(r)),async(a,i)=>{if(!["request","cleanup"].includes(a))throw D();let f=JSON.stringify(i);if(!f||Buffer.byteLength(f)>16384)throw D();let n;try{let u=await o();X(u,e);let l={apikey:r,Authorization:"Bearer "+u},c=await t(He+"/http_request_queue?select=id&limit=0",{method:"GET",headers:{...l,"Accept-Profile":"net"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(1e4)}),d=await Ge(c);if(c.status!==406||c.redirected||d.code!=="PGRST106")throw D();n=await t(He+"/rpc/"+a,{method:"POST",headers:{...l,"Content-Type":"application/json","Accept-Profile":"famo_identity_api","Content-Profile":"famo_identity_api"},body:f,cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15e3)})}catch{throw D()}let s=await Ge(n);if(n.redirected)throw D();if(!n.ok)throw n.status===409&&s?.code==="PT409"?Object.assign(Error("identity_conflict_reload"),{code:"40001"}):["28000","42501","22023","P0002","23505","40001"].includes(s?.code)?Object.assign(Error("identity_request_denied"),{code:s.code}):D();return s}}var ft=new Set(["identities","avatar_object","owner_avatar_object","visibility","avatar"]);function Ve({rpc:e,verify:o,seriesId:r}){return I.equal(typeof e,"function"),I.equal(typeof o,"function"),I.match(r,/^[0-9a-f-]{36}$/i),async(t,a,i={},f={})=>{let n=await o(t),s={p_actor:n.userId,p_session:n.sessionId,p_exp:new Date(n.expiresAt*1e3).toISOString(),p_series:r,p_op:a,p_input:i};if(ft.has(a)){let l=async()=>{let d=await Promise.allSettled([o(t),e("request",s)]);for(let S of d)if(S.status==="rejected")throw S.reason;return I.deepEqual(d[0].value,n),d[1].value},c=await l();return a==="identities"&&f.onAuthorizedRead?.(c),l()}return I.deepEqual(await o(t),n),await e("request",s)}}function Fe({rpc:e,verify:o,seriesId:r}){return I.equal(typeof e,"function"),I.equal(typeof o,"function"),I.match(r,/^[0-9a-f-]{36}$/i),async(t,a,i,f)=>{I.ok(["avatar_object","owner_avatar_object"].includes(a)),I.equal(typeof f,"function");let n=await o(t),s={p_actor:n.userId,p_session:n.sessionId,p_exp:new Date(n.expiresAt*1e3).toISOString(),p_series:r,p_op:a,p_input:i},u=async()=>{let _=await Promise.allSettled([o(t),e("request",s)]);for(let v of _)if(v.status==="rejected")throw v.reason;return I.deepEqual(_[0].value,n),_[1].value},l=()=>Object.assign(Error("identity_unavailable"),{status:404}),c=await u();if(!c)throw l();let d=await f(c),S=await u();if(!S||["kind","asset_id","reference","object_key","sha256"].some(_=>S[_]!==c[_]))throw l();return d}}var dt="wymywyrdahtahkfxxkkt";function ut({worker:e,mediaWorker:o,publishableKey:r}){let t=pe({...e,publishableKey:r});try{let a=pe({...o,publishableKey:r}),i=O("rest_probe",fetch),f=O("rest_request",fetch),n=$e({workerId:e.workerId,getToken:O("worker_auth",t.getToken),publishableKey:r},(c,d)=>(c.includes("/http_request_queue?")?i:f)(c,d)),s=ke({getToken:O("media_auth",a.getToken),publishableKey:r,nativeWorkerId:o.workerId}),u=O("rpc",n),l=Object.freeze({read:O("storage_read",s.read),put:O("storage_put",s.put),remove:O("storage_remove",s.remove)});return{rpc:u,store:l,close:()=>{t.close(),a.close()}}}catch(a){throw t.close(),a}}
+`);d.destroyed||d.end();return}}else if(m.pathname===re+"/privacy"&&["GET","POST"].includes(c.method))R=await p(c.method==="GET"?"visibility":"set_visibility",c.method==="GET"?{}:await it(c,["audience","display","alias_enabled","alias_name"]));else if(m.pathname===re+"/avatar"&&["GET","POST","DELETE"].includes(c.method))if(c.method==="GET")R=await p("avatar");else{let g=c.headers["idempotency-key"],x=c.headers["if-match"];(!Ne.test(g||"")||typeof x!="string"||!/^"(?:none|[0-9a-f-]{36})"$/i.test(x))&&h(400);let J=x==='"none"'?null:x.slice(1,-1);if(J!==null&&!Ne.test(J)&&h(400),c.method==="DELETE")R=await p("delete_avatar",{key:g,expected:J});else{o||h(503),await p("avatar");let B=c.headers["content-type"]?.split(";")[0];["image/png","image/jpeg","image/webp"].includes(B)||h(415);let P=await Be(c,fe),k=await Se(P,B),N=U(k),w=await p("begin_upload",{key:g,expected:J,inputSha:U(P),sha:N});w.complete?R=w.receipt:(await o.put(w.object_key,k,N),R=await p("finish_upload",{key:g,asset:w.asset_id}))}}else h(404);v(200,R)}catch(m){let p=m.status||(m.code==="28000"?401:m.code==="42501"?403:["40001","40P01","55P03"].includes(m.code)?409:m.code==="P0002"?404:["P0001","22007","22023","22P02","22003","23514"].includes(m.code)?400:503);if(d.headersSent){d.destroyed||d.end();return}v(p,{error:p===401?"identity_session_invalid":p===403?"identity_not_authorized":p===409?"identity_conflict_reload":p===404?"identity_unavailable":p===503?"identity_service_unavailable":"identity_request_invalid"})}finally{if(_)try{let m=await _;await Promise.allSettled(m.map(p=>p.result))}catch{}S&&u()}}}var st=new TextEncoder,H=new TextDecoder,Lt=2**32;function Me(e){if(Uint8Array.fromBase64)return Uint8Array.fromBase64(e);let o=atob(e),r=new Uint8Array(o.length);for(let t=0;t<o.length;t++)r[t]=o.charCodeAt(t);return r}function oe(e){if(Uint8Array.fromBase64)return Uint8Array.fromBase64(typeof e=="string"?e:H.decode(e),{alphabet:"base64url"});let o=e;o instanceof Uint8Array&&(o=H.decode(o)),o=o.replace(/-/g,"+").replace(/_/g,"/");try{return Me(o)}catch{throw new TypeError("The input to be decoded is not correctly encoded.")}}var ae=class extends Error{static code="ERR_JOSE_GENERIC";code="ERR_JOSE_GENERIC";constructor(o,r){super(o,r),this.name=this.constructor.name,Error.captureStackTrace?.(this,this.constructor)}};var L=class extends ae{static code="ERR_JWT_INVALID";code="ERR_JWT_INVALID"};var De=class extends ae{[Symbol.asyncIterator];static code="ERR_JWKS_MULTIPLE_MATCHING_KEYS";code="ERR_JWKS_MULTIPLE_MATCHING_KEYS";constructor(o="multiple matching keys found in the JSON Web Key Set",r){super(o,r)}};var ct=e=>typeof e=="object"&&e!==null;function ie(e){if(!ct(e)||Object.prototype.toString.call(e)!=="[object Object]")return!1;if(Object.getPrototypeOf(e)===null)return!0;let o=e;for(;Object.getPrototypeOf(o)!==null;)o=Object.getPrototypeOf(o);return Object.getPrototypeOf(e)===o}function me(e){let o;if(typeof e=="string"){let r=e.split(".");(r.length===3||r.length===5)&&([o]=r)}else if(typeof e=="object"&&e)if("protected"in e)o=e.protected;else throw new TypeError("Token does not contain a Protected Header");try{if(typeof o!="string"||!o)throw new Error;let r=JSON.parse(H.decode(oe(o)));if(!ie(r))throw new Error;return r}catch{throw new TypeError("Invalid Token or Protected Header formatting")}}function ne(e){if(typeof e!="string")throw new L("JWTs must use Compact JWS serialization, JWT must be a string");let{1:o,length:r}=e.split(".");if(r===5)throw new L("Only JWTs using Compact JWS serialization can be decoded");if(r!==3)throw new L("Invalid JWT");if(!o)throw new L("JWTs must contain a payload");let t;try{t=oe(o)}catch{throw new L("Failed to base64url decode the payload")}let a;try{a=JSON.parse(H.decode(t))}catch{throw new L("Failed to parse the decoded payload as JSON")}if(!ie(a))throw new L("Invalid JWT Claims Set");return a}var ze=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,Z=()=>Object.assign(new Error("competition_session_invalid"),{status:401}),se=()=>Object.assign(new Error("competition_auth_unavailable"),{status:503});function We(e,o){try{let r=me(e),t=ne(e),a=Math.floor(Date.now()/1e3);if(r.typ!=="JWT"||!["HS256","ES256","RS256"].includes(r.alg)||r.jku||r.x5u||t.iss!==o||!(t.aud==="authenticated"||Array.isArray(t.aud)&&t.aud.includes("authenticated"))||t.role!=="authenticated"||t.is_anonymous===!0||!ze.test(t.sub)||!ze.test(t.session_id)||!Number.isSafeInteger(t.iat)||!Number.isSafeInteger(t.exp)||t.iat>a||t.exp<=a||t.exp<=t.iat||t.nbf!==void 0&&(!Number.isSafeInteger(t.nbf)||t.nbf>a))throw Z();return t}catch{throw Z()}}function Ue({projectRef:e,publishableKey:o},r=fetch){if(!/^[a-z]{20}$/.test(e||""))throw Error("competition_auth_configuration_invalid");let t=typeof o=="string"&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(o);try{t||=ne(o).role==="anon"}catch{}if(!t)throw Error("competition_public_api_key_required");let a="https://"+e+".supabase.co/auth/v1",i=a+"/user";return async f=>{if(typeof f!="string"||f.length>16e3||!/^Bearer [A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$/.test(f))throw Z();let n=f.slice(7),s=We(n,a),u;try{u=await r(i,{method:"GET",headers:{apikey:o,Authorization:f},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5e3)})}catch{throw se()}if([401,403].includes(u.status))throw await u.body?.cancel(),Z();if(u.status!==200||u.redirected)throw await u.body?.cancel(),se();let l;try{let d=await u.text();if(d.length>256e3)throw se();l=JSON.parse(d)}catch{throw se()}let c=We(n,a);if(l?.id!==s.sub||l.is_anonymous===!0)throw Z();return Object.freeze({userId:c.sub,sessionId:c.session_id,expiresAt:c.exp})}}import I from"node:assert/strict";var He=ee.replace("/auth/v1","/rest/v1"),D=()=>Object.assign(Error("identity_service_unavailable"),{status:503});async function Ge(e){let o=e.body?.getReader();if(!o)throw D();let r=0,t=[];try{for(;;){let{value:a,done:i}=await o.read();if(i)break;if(r+=a.byteLength,r>262144)throw D();t.push(Buffer.from(a))}return JSON.parse(Buffer.concat(t).toString("utf8"))}catch{throw await o.cancel().catch(()=>{}),D()}}function $e({workerId:e,getToken:o,publishableKey:r},t=fetch){return I.equal(typeof o,"function"),I.ok(W(r)),async(a,i)=>{if(!["request","cleanup","public_alias_avatar"].includes(a))throw D();let f=JSON.stringify(i);if(!f||Buffer.byteLength(f)>16384)throw D();let n;try{let u=await o();X(u,e);let l={apikey:r,Authorization:"Bearer "+u},c=await t(He+"/http_request_queue?select=id&limit=0",{method:"GET",headers:{...l,"Accept-Profile":"net"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(1e4)}),d=await Ge(c);if(c.status!==406||c.redirected||d.code!=="PGRST106")throw D();n=await t(He+"/rpc/"+a,{method:"POST",headers:{...l,"Content-Type":"application/json","Accept-Profile":"famo_identity_api","Content-Profile":"famo_identity_api"},body:f,cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15e3)})}catch{throw D()}let s=await Ge(n);if(n.redirected)throw D();if(!n.ok)throw n.status===409&&s?.code==="PT409"?Object.assign(Error("identity_conflict_reload"),{code:"40001"}):["28000","42501","22023","P0002","23505","40001"].includes(s?.code)?Object.assign(Error("identity_request_denied"),{code:s.code}):D();return s}}var ft=new Set(["identities","avatar_object","owner_avatar_object","visibility","avatar"]);function Ve({rpc:e,verify:o,seriesId:r}){return I.equal(typeof e,"function"),I.equal(typeof o,"function"),I.match(r,/^[0-9a-f-]{36}$/i),async(t,a,i={},f={})=>{let n=await o(t),s={p_actor:n.userId,p_session:n.sessionId,p_exp:new Date(n.expiresAt*1e3).toISOString(),p_series:r,p_op:a,p_input:i};if(ft.has(a)){let l=async()=>{let d=await Promise.allSettled([o(t),e("request",s)]);for(let S of d)if(S.status==="rejected")throw S.reason;return I.deepEqual(d[0].value,n),d[1].value},c=await l();return a==="identities"&&f.onAuthorizedRead?.(c),l()}return I.deepEqual(await o(t),n),await e("request",s)}}function Fe({rpc:e,verify:o,seriesId:r}){return I.equal(typeof e,"function"),I.equal(typeof o,"function"),I.match(r,/^[0-9a-f-]{36}$/i),async(t,a,i,f)=>{I.ok(["avatar_object","owner_avatar_object"].includes(a)),I.equal(typeof f,"function");let n=await o(t),s={p_actor:n.userId,p_session:n.sessionId,p_exp:new Date(n.expiresAt*1e3).toISOString(),p_series:r,p_op:a,p_input:i},u=async()=>{let _=await Promise.allSettled([o(t),e("request",s)]);for(let v of _)if(v.status==="rejected")throw v.reason;return I.deepEqual(_[0].value,n),_[1].value},l=()=>Object.assign(Error("identity_unavailable"),{status:404}),c=await u();if(!c)throw l();let d=await f(c),S=await u();if(!S||["kind","asset_id","reference","object_key","sha256"].some(_=>S[_]!==c[_]))throw l();return d}}var dt="wymywyrdahtahkfxxkkt";function ut({worker:e,mediaWorker:o,publishableKey:r}){let t=pe({...e,publishableKey:r});try{let a=pe({...o,publishableKey:r}),i=O("rest_probe",fetch),f=O("rest_request",fetch),n=$e({workerId:e.workerId,getToken:O("worker_auth",t.getToken),publishableKey:r},(c,d)=>(c.includes("/http_request_queue?")?i:f)(c,d)),s=ke({getToken:O("media_auth",a.getToken),publishableKey:r,nativeWorkerId:o.workerId}),u=O("rpc",n),l=Object.freeze({read:O("storage_read",s.read),put:O("storage_put",s.put),remove:O("storage_remove",s.remove)});return{rpc:u,store:l,close:()=>{t.close(),a.close()}}}catch(a){throw t.close(),a}}
 // Approved metadata-first identity service; original image helpers and queues are shared.
 var __FAMO_UNIFIED_SERVICE__ = ((__FAMO_DEPLOYED__) => {
 var __FAMO_APPROVED__ = (() => {
@@ -48,6 +48,7 @@ var __FAMO_APPROVED__ = (() => {
   var identities = new RegExp("^" + base + "/competitions/(" + U + ")/leaderboards/(sender|receiver)/identities$", "i");
   var media = new RegExp("^/competition-identity-media/(" + U + ")/(sender|receiver)/(" + U + ")/(" + U + ")\\.png$", "i");
   var ownMedia = new RegExp("^" + base + "/avatar/image/(" + U + ")\\.png$", "i");
+  var aliasMedia = new RegExp("^" + base + "/alias-avatar/(" + U + ")\\.png$", "i");
   var fail = (status) => {
     throw Object.assign(Error("identity_request_invalid"), { status });
   };
@@ -106,23 +107,24 @@ var __FAMO_APPROVED__ = (() => {
     return value;
   }
   var isPNG = (b) => Buffer.isBuffer(b) && b.length >= 8 && b.length <= 65536 && b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  function createMetadataFirstIdentityTransport({ call, store, profileStore, readMedia, readPodium, readMetadataFirst, renderDelivery = compactDeliveryWebP, origin, validateRequest, bundleImageBudgetMs = 2e3, bundleImageHardBudgetMs = 6e3 }) {
+  function createMetadataFirstIdentityTransport({ rpc, call, store, profileStore, readMedia, readPodium, readMetadataFirst, renderDelivery = compactDeliveryWebP, origin, validateRequest, bundleImageBudgetMs = 2e3, bundleImageHardBudgetMs = 6e3 }) {
     assert_default.equal(typeof call, "function");
     assert_default.equal(typeof validateRequest, "function");
     assert_default.equal(new URL(origin).origin, origin);
-    let active = 0;
+    let active = 0, imageJobsActive = 0;
+    const MAX_ACTIVE_REQUESTS = 16, MAX_IMAGE_JOBS = 4;
     const metadataQueue = [];
     const release = () => {
       active--;
-      while (active < 4 && metadataQueue.length)
+      while (active < MAX_ACTIVE_REQUESTS && metadataQueue.length)
         metadataQueue.shift().start();
     };
     const enter = async (queueable, res) => {
-      if (active < 4) {
+      if (active < MAX_ACTIVE_REQUESTS) {
         active++;
         return;
       }
-      if (!queueable || metadataQueue.length >= 4)
+      if (!queueable || metadataQueue.length >= MAX_ACTIVE_REQUESTS)
         fail(429);
       await new Promise((resolve, reject) => {
         const remove = () => {
@@ -172,10 +174,27 @@ var __FAMO_APPROVED__ = (() => {
         const path = new URL(req.url, origin);
         if (path.origin !== origin)
           fail(400);
-        await enter(req.method === "GET" && (identities.test(path.pathname) || typeof readMetadataFirst === "function" && media.test(path.pathname)), res);
+        await enter(req.method === "GET", res);
         entered = true;
         const invoke = (op, input = {}) => call(req.headers.authorization, op, input);
-        const projection = req.method === "GET" && path.pathname.match(identities), avatar = req.method === "GET" && path.pathname.match(media), own = req.method === "GET" && path.pathname.match(ownMedia);
+        const projection = req.method === "GET" && path.pathname.match(identities), avatar = req.method === "GET" && path.pathname.match(media), own = req.method === "GET" && path.pathname.match(ownMedia), aliasOwn = req.method === "GET" && path.pathname.match(aliasMedia);
+        if (aliasOwn) {
+          if (!store || typeof rpc !== "function")
+            fail(503);
+          const entry = await rpc("public_alias_avatar", { p_asset: aliasOwn[1] });
+          if (!entry || typeof entry.object_key !== "string" || !/^[0-9a-f]{64}$/.test(entry.sha256 || ""))
+            fail(404);
+          const png = await store.read(entry.object_key);
+          if (!isPNG(png) || sha256(png) !== entry.sha256)
+            fail(503);
+          const webp = req.headers.accept === "image/webp, image/png";
+          const body = webp ? await renderDelivery(png, { podium: true }) : png;
+          if (!res.destroyed) {
+            res.writeHead(200, { "Content-Type": webp ? "image/webp" : "image/png", "Content-Length": body.length, "Content-Security-Policy": "default-src 'none'; sandbox" });
+            res.end(body);
+          }
+          return;
+        }
         const readImage = async (op, args, webp, podium = false, progressive = false) => {
           if (!store)
             fail(503);
@@ -237,7 +256,7 @@ var __FAMO_APPROVED__ = (() => {
                     if (!m || m[1] !== projection[1] || m[2] !== projection[2] || m[3] !== row.user_id)
                       fail(503);
                   }
-                  return { user_id: row.user_id, visible: true, display_name: row.display_name, avatar_url: avatar2 };
+                  return { user_id: row.user_id, visible: true, display_name: row.display_name, avatar_url: avatar2, profile_hidden: row.profile_hidden === true };
                 });
                 if (new Set(rows.map((r) => r.user_id)).size !== rows.length)
                   fail(503);
@@ -272,8 +291,8 @@ var __FAMO_APPROVED__ = (() => {
                 abort.signal.addEventListener("abort", cancelled, { once: true });
                 if (abort.signal.aborted)
                   cancelled();
-                const jobs = descriptors.slice(0, Math.max(0, 4 - active)).map(async (item) => {
-                  active++;
+                const jobs = descriptors.slice(0, Math.max(0, MAX_IMAGE_JOBS - imageJobsActive)).map(async (item) => {
+                  imageJobsActive++;
                   try {
                     abort.signal.throwIfAborted();
                     const before = item.source, profile = before.kind === "profile";
@@ -289,7 +308,7 @@ var __FAMO_APPROVED__ = (() => {
                     }
                   } catch {
                   } finally {
-                    release();
+                    imageJobsActive--;
                   }
                 });
                 const allJobs = Promise.allSettled(jobs).then(() => {
@@ -354,13 +373,15 @@ var __FAMO_APPROVED__ = (() => {
               preparation = (async () => {
                 const board = await podium;
                 const ids = new Set(board?.user_id === draft.viewer_id && Array.isArray(board.rows) ? board.rows.filter((r) => /^[123]$/.test(String(r.rank))).slice(0, 3).map((r) => r.user_id) : []);
-                return draft.identities.filter((r) => r.visible === true && ids.has(r.user_id) && typeof r.avatar_url === "string").slice(0, Math.min(3, Math.max(0, 4 - active))).flatMap((row) => {
+                return draft.identities.filter((r) => r.visible === true && ids.has(r.user_id) && typeof r.avatar_url === "string").slice(0, Math.min(3, Math.max(0, MAX_IMAGE_JOBS - imageJobsActive))).flatMap((row) => {
                   const m = row.avatar_url.match(media);
                   if (!m || m[1] !== projection[1] || m[2] !== projection[2] || m[3] !== row.user_id)
                     return [];
                   const src = row.avatar_url, args = { cycle: m[1], mode: m[2], target: m[3], asset: m[4] };
-                  active++;
-                  const result = readImage("avatar_object", args, true, true, progressive).then((bytes2) => progressive ? { src, data: bytes2.full.toString("base64"), preview: bytes2.preview.toString("base64") } : { src, data: bytes2.toString("base64") }, () => ({ src, unavailable: true })).finally(release);
+                  imageJobsActive++;
+                  const result = readImage("avatar_object", args, true, true, progressive).then((bytes2) => progressive ? { src, data: bytes2.full.toString("base64"), preview: bytes2.preview.toString("base64") } : { src, data: bytes2.toString("base64") }, () => ({ src, unavailable: true })).finally(() => {
+                    imageJobsActive--;
+                  });
                   return [{ src, viewer: draft.viewer_id, result }];
                 });
               })();
@@ -398,7 +419,7 @@ var __FAMO_APPROVED__ = (() => {
             return;
           }
         } else if (path.pathname === base + "/privacy" && ["GET", "POST"].includes(req.method))
-          value = await invoke(req.method === "GET" ? "visibility" : "set_visibility", req.method === "GET" ? {} : await json(req, ["audience", "display"]));
+          value = await invoke(req.method === "GET" ? "visibility" : "set_visibility", req.method === "GET" ? {} : await json(req, ["audience", "display", "alias_enabled", "alias_name"]));
         else if (path.pathname === base + "/avatar" && ["GET", "POST", "DELETE"].includes(req.method)) {
           if (req.method === "GET")
             value = await invoke("avatar");
@@ -546,7 +567,7 @@ var __FAMO_APPROVED__ = (() => {
         const metadata = {
           available: true,
           viewer_id: after.viewer_id,
-          identities: after.identities.map((r) => ({ user_id: r.user_id, visible: true, display_name: r.display_name, avatar_url: r.avatar_url ?? null })),
+          identities: after.identities.map((r) => ({ user_id: r.user_id, visible: true, display_name: r.display_name, avatar_url: r.avatar_url ?? null, profile_hidden: r.profile_hidden === true })),
           avatar_previews: [...pending],
           preview_version: 2
         };
@@ -598,6 +619,7 @@ var __FAMO_APPROVED__ = (() => {
   function createMetadataFirstService({ rpc, verify, seriesId, ...existingDependencies }) {
     return createMetadataFirstIdentityTransport({
       ...existingDependencies,
+      rpc,
       readMetadataFirst: createMetadataFirstIdentityReader({ rpc, verify, seriesId })
     });
   }
@@ -606,4 +628,4 @@ var __FAMO_APPROVED__ = (() => {
 
 return __FAMO_APPROVED__;
 })(Object.freeze({assert:Xe,normalizeAvatar:Se,UPLOAD_MAX_BYTES:fe,compactDeliveryWebP:q,sha256:U}));
-function Ke({identityWorker:e,mediaWorker:o,publishableKey:r,seriesId:t}){let a=ut({worker:e,mediaWorker:o,publishableKey:r}),i=O("member_auth",Ue({projectRef:dt,publishableKey:r})),f=O("member_call",Ve({rpc:a.rpc,verify:i,seriesId:t})),n=O("member_call",Fe({rpc:a.rpc,verify:i,seriesId:t})),s=__FAMO_UNIFIED_SERVICE__.createMetadataFirstService({rpc:a.rpc,verify:i,seriesId:t,call:f,readMedia:n,readPodium:ge({publishableKey:r}),store:a.store,profileStore:{read:O("storage_read",Oe().read)},origin:"https://getfamo.com",validateRequest:u=>u.headers.host==="getfamo.com"&&!u.headers["x-original-url"]&&(u.headers.origin==="https://getfamo.com"||u.method==="GET"&&!u.headers.origin&&u.headers["sec-fetch-site"]==="same-origin")});return Object.freeze({handler:Ae(s),close:a.close})}var ye,xr={api:{bodyParser:!1}};async function lt(e,o){o.setHeader("Cache-Control","private, no-store"),o.setHeader("CDN-Cache-Control","no-store"),o.setHeader("Vercel-CDN-Cache-Control","no-store");try{ye||(ye=Ke(JSON.parse(process.env.FAMO_COMPETITION_IDENTITY_CONFIG||"null"))),e.url=we(e.url),await ye.handler(e,o)}catch{o.headersSent?o.end():(o.writeHead(503,{"Content-Type":"application/json"}),o.end('{"error":"identity_service_unavailable"}'))}}export{xr as config,lt as default};
+function Ke({identityWorker:e,mediaWorker:o,publishableKey:r,seriesId:t}){let a=ut({worker:e,mediaWorker:o,publishableKey:r}),i=O("member_auth",Ue({projectRef:dt,publishableKey:r})),f=O("member_call",Ve({rpc:a.rpc,verify:i,seriesId:t})),n=O("member_call",Fe({rpc:a.rpc,verify:i,seriesId:t})),s=__FAMO_UNIFIED_SERVICE__.createMetadataFirstService({rpc:a.rpc,verify:i,seriesId:t,call:f,readMedia:n,readPodium:ge({publishableKey:r}),store:a.store,profileStore:{read:O("storage_read",Oe().read)},origin:"https://getfamo.com",validateRequest:u=>u.headers.host==="getfamo.com"&&!u.headers["x-original-url"]&&(u.headers.origin==="https://getfamo.com"||u.method==="GET"&&!u.headers.origin&&(u.headers["sec-fetch-site"]==="same-origin"||typeof u.headers.referer==="string"&&u.headers.referer.startsWith("https://getfamo.com/")))});return Object.freeze({handler:Ae(s),close:a.close})}var ye,xr={api:{bodyParser:!1}};async function lt(e,o){o.setHeader("Cache-Control","private, no-store"),o.setHeader("CDN-Cache-Control","no-store"),o.setHeader("Vercel-CDN-Cache-Control","no-store");try{ye||(ye=Ke(JSON.parse(process.env.FAMO_COMPETITION_IDENTITY_CONFIG||"null"))),e.url=we(e.url),await ye.handler(e,o)}catch{o.headersSent?o.end():(o.writeHead(503,{"Content-Type":"application/json"}),o.end('{"error":"identity_service_unavailable"}'))}}export{xr as config,lt as default};

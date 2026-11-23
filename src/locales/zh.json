@@ -6703,7 +6703,18 @@
         "cancelSelection": "取消选择",
         "removePrivatePhoto": "删除私密头像",
         "saving": "保存中…",
-        "saveButton": "保存选择"
+        "saveButton": "保存选择",
+        "aliasToggleLabel": "启用比赛匿名昵称并禁止访问个人主页",
+        "aliasToggleHint": "启用后排行榜仅显示您的替代名称和替代头像，任何人都无法从榜单点击进入您的真实主页。",
+        "aliasStatusActive": "匿名模式已启用 — 主页已隐藏",
+        "aliasStatusOff": "匿名模式已关闭 — 显示常规个人资料",
+        "aliasNameLabel": "比赛替代名称",
+        "aliasNamePlaceholder": "输入替代昵称（2–40个字符）",
+        "aliasPhotoLabel": "比赛替代头像（非个人主页头像）",
+        "aliasRequirementsError": "未上传替代头像且未填写至少2个字的替代名称时，无法启用此功能。",
+        "aliasPhotoRequiredHint": "启用前必须同时设置替代头像和替代名称。",
+        "aliasRemovedNotice": "已删除替代头像并关闭匿名模式。",
+        "profileHiddenBadge": "主页已隐藏"
       },
       "admin": {
         "eyebrow": "管理后台",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "添加默认档位",
           "saveButton": "保存默认配置",
           "copyFromCycle": "从当前周期复制",
-          "copyNote": "仅复制标题、横幅、规则、奖励与显示数量。"
+          "copyNote": "仅复制标题、横幅、规则、奖励与显示数量。",
+          "syncLiveCyclesLabel": "同时将奖励修改应用到当前进行中及已排期轮次"
         },
         "trial": {
           "sectionSummary": "可选测试工具",
@@ -6921,7 +6933,12 @@
           "readOnly": "只读",
           "noPermission": "无权访问。",
           "refreshAccess": "刷新权限"
-        }
+        },
+        "rewardsEditableNotice": "开赛后时间与礼物已锁定，但在结算前您仍可随时添加或修改获奖奖励（含座驾与装扮）。",
+        "saveCycleRewardsBtn": "保存本轮奖励",
+        "saveAndApplyAllRewardsBtn": "保存并同步到后续轮次及默认设置",
+        "rewardsSavedNotice": "本轮奖励已保存。",
+        "rewardsSavedAndSyncedNotice": "奖励已保存并同步至默认配置与 {{count}} 个待开赛轮次。"
       },
       "giftPanel": {
         "championshipBadge": "锦标赛"

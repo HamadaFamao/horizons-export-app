@@ -185,12 +185,12 @@ export function Leaderboard({ result, cycle, mode, tools = null, active = true }
   const motionLabel = motionPaused ? t('s3.competitions.board.playAnimation', langOpts) : t('s3.competitions.board.pauseAnimation', langOpts);
   const row = (r, mine = false, podium = false) => {
     const tier = tierForRank(cycle.reward_tiers, mode, r.rank), name = r.display_name || t('s3.competitions.board.competitorFallback', langOpts);
-    const profile = result.identity_state === 'available' && r.display_name && r.profile_path === competitorProfilePath(r.user_id) ? r.profile_path : null;
+    const profile = result.identity_state === 'available' && r.display_name && !r.profile_hidden && r.profile_path === competitorProfilePath(r.user_id) ? r.profile_path : null;
     const Person = profile ? Link : 'div';
     const placementLabel = tier
       ? (final ? t('s3.competitions.board.winner', langOpts) : t('s3.competitions.board.prizeProvisional', langOpts))
       : t('s3.competitions.board.outsidePrize', langOpts);
-    return <div key={r.user_id} className={'champ-rank-row' + (tier ? ' champ-rank-row--prize' : '') + (mine ? ' champ-rank-row--mine' : '') + (podium ? ' champ-rank-row--stage' : '')} data-rank={r.rank} data-prize={Boolean(tier)}>
+    return <div key={r.user_id} className={'champ-rank-row' + (tier ? ' champ-rank-row--prize' : '') + (mine ? ' champ-rank-row--mine' : '') + (podium ? ' champ-rank-row--stage' : '')} data-rank={r.rank} data-prize={Boolean(tier)} data-profile-hidden={r.profile_hidden ? 'true' : 'false'}>
       {!podium && <span className={'champ-rank-number' + (r.rank <= 3 ? ' champ-rank-number--podium' : '')}>{r.rank <= 3 ? <><Trophy size={17} aria-hidden="true"/>{r.rank}</> : r.rank}</span>}
       <Person className="champ-competitor" {...(profile ? { to: profile, 'aria-label': t('s3.competitions.board.viewProfileAria', { name, ...langOpts }) } : {})}>
       {podium || (tier && r.rank <= 10) ? <AvatarFrame rank={r.rank} animated={podium} compact={!podium}><CompetitorAvatar preview={result.identity_state === 'available' ? r.avatar_preview : null} priority={podium?'podium':undefined} active={active} revision={result.identity_valid_until} name={name} src={result.identity_state === 'available' ? r.avatar_url : null}/></AvatarFrame> : <CompetitorAvatar preview={result.identity_state === 'available' ? r.avatar_preview : null} priority={podium?'podium':undefined} active={active} revision={result.identity_valid_until} name={name} src={result.identity_state === 'available' ? r.avatar_url : null}/>}

@@ -6703,7 +6703,18 @@
         "cancelSelection": "Cancel selection",
         "removePrivatePhoto": "Remove private photo",
         "saving": "Saving…",
-        "saveButton": "Save my choices"
+        "saveButton": "Save my choices",
+        "aliasToggleLabel": "Enable competition alias & block profile visits",
+        "aliasToggleHint": "When enabled, only your alternative name and photo appear on the leaderboard, and no user can open your real profile from the competition.",
+        "aliasStatusActive": "Alias Mode Active — Profile Hidden",
+        "aliasStatusOff": "Alias Mode Off — Regular profile identity shown",
+        "aliasNameLabel": "Alternative Competition Name",
+        "aliasNamePlaceholder": "Enter an alias (2–40 characters)",
+        "aliasPhotoLabel": "Alternative Competition Photo (replaces profile picture here)",
+        "aliasRequirementsError": "You cannot enable competition alias without adding an alternative photo and entering an alias name (at least 2 characters).",
+        "aliasPhotoRequiredHint": "Both an alternative photo and an alias name are required before enabling.",
+        "aliasRemovedNotice": "Alternative photo removed and competition alias disabled.",
+        "profileHiddenBadge": "Profile hidden"
       },
       "admin": {
         "eyebrow": "ADMIN",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "Add default winner tier",
           "saveButton": "Save defaults for upcoming cycles",
           "copyFromCycle": "Copy settings from selected cycle",
-          "copyNote": "Copies title, banner, policy, reward tiers, and display limit only."
+          "copyNote": "Copies title, banner, policy, reward tiers, and display limit only.",
+          "syncLiveCyclesLabel": "Also apply reward tiers to the active & scheduled cycles now"
         },
         "trial": {
           "sectionSummary": "Optional Trial Cycle Tools",
@@ -6921,7 +6933,12 @@
           "readOnly": "Read-only access",
           "noPermission": "No permission to view competitions.",
           "refreshAccess": "Refresh access"
-        }
+        },
+        "rewardsEditableNotice": "Schedule and featured gift are locked after launch, but you can add or edit winner rewards (including Vehicles & Accessories) anytime before settlement.",
+        "saveCycleRewardsBtn": "Save rewards for this cycle",
+        "saveAndApplyAllRewardsBtn": "Save & apply to upcoming cycles & defaults",
+        "rewardsSavedNotice": "Cycle rewards saved successfully.",
+        "rewardsSavedAndSyncedNotice": "Rewards saved and synced to weekly defaults and {{count}} upcoming scheduled cycle(s)."
       },
       "giftPanel": {
         "championshipBadge": "Contest"

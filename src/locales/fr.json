@@ -6703,7 +6703,18 @@
         "cancelSelection": "Annuler",
         "removePrivatePhoto": "Supprimer la photo",
         "saving": "Enregistrement…",
-        "saveButton": "Enregistrer mes choix"
+        "saveButton": "Enregistrer mes choix",
+        "aliasToggleLabel": "Activer l’alias de concours et bloquer les visites de profil",
+        "aliasToggleHint": "Une fois activé, seuls votre nom et votre photo alternatifs apparaissent dans le classement et personne ne peut visiter votre profil.",
+        "aliasStatusActive": "Mode Alias actif — Profil masqué",
+        "aliasStatusOff": "Mode Alias désactivé — Profil habituel affiché",
+        "aliasNameLabel": "Nom alternatif dans le concours",
+        "aliasNamePlaceholder": "Saisissez un alias (2–40 caractères)",
+        "aliasPhotoLabel": "Photo alternative du concours (différente de votre profil)",
+        "aliasRequirementsError": "Impossible d’activer sans ajouter une photo alternative et un nom alternatif (au moins 2 caractères).",
+        "aliasPhotoRequiredHint": "Une photo alternative et un alias sont requis pour activer cette option.",
+        "aliasRemovedNotice": "Photo alternative supprimée et alias désactivé.",
+        "profileHiddenBadge": "Profil masqué"
       },
       "admin": {
         "eyebrow": "ADMIN",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "Ajouter palier",
           "saveButton": "Enregistrer par défaut",
           "copyFromCycle": "Copier du cycle",
-          "copyNote": "Copie titre, bannière, règles, prix et limite."
+          "copyNote": "Copie titre, bannière, règles, prix et limite.",
+          "syncLiveCyclesLabel": "Appliquer aussi aux cycles actifs et planifiés en cours"
         },
         "trial": {
           "sectionSummary": "Outils d’essai (optionnel)",
@@ -6921,7 +6933,12 @@
           "readOnly": "Lecture seule",
           "noPermission": "Aucune permission.",
           "refreshAccess": "Actualiser"
-        }
+        },
+        "rewardsEditableNotice": "Le calendrier et le cadeau sont verrouillés après le lancement, mais vous pouvez ajouter ou modifier les récompenses (dont les Véhicules) avant la clôture.",
+        "saveCycleRewardsBtn": "Enregistrer les récompenses du cycle",
+        "saveAndApplyAllRewardsBtn": "Enregistrer et appliquer aux prochains cycles et défauts",
+        "rewardsSavedNotice": "Récompenses du cycle enregistrées avec succès.",
+        "rewardsSavedAndSyncedNotice": "Récompenses enregistrées et appliquées aux défauts et à {{count}} cycle(s) à venir."
       },
       "giftPanel": {
         "championshipBadge": "Tournoi"

@@ -4,7 +4,7 @@
 export const IDENTITY_MAX_AGE_MS = 30000;
 export const IDENTITY_READ_TIMEOUT_MS = 10000;
 export function redactCompetitorIdentities(board) {
- const clean = row => row ? {...row,display_name:null,avatar_url:null,avatar_preview:null,profile_path:null} : null;
+ const clean = row => row ? {...row,display_name:null,avatar_url:null,avatar_preview:null,profile_path:null,profile_hidden:false} : null;
  return {...board,rows:(board.rows||[]).map(clean),my_entry:clean(board.my_entry)};
 }
 export function safeCompetitorAvatar(value, allowedOrigins = []) {
@@ -31,7 +31,8 @@ export function normalizeCompetitorIdentities(value, ids, viewerId, allowedOrigi
   if(!name||name.length>160||/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(name))continue;
   const avatar=safeCompetitorAvatar(row.avatar_url,allowedOrigins);
   const preview=avatar&&row.avatar_preview instanceof Promise?row.avatar_preview:null;
-  visible.set(row.user_id,{display_name:name,avatar_url:avatar,avatar_preview:preview,profile_path:competitorProfilePath(row.user_id)});
+  const profileHidden=row.profile_hidden===true;
+  visible.set(row.user_id,{display_name:name,avatar_url:avatar,avatar_preview:preview,profile_hidden:profileHidden,profile_path:profileHidden?null:competitorProfilePath(row.user_id)});
  }
  return visible;
 }

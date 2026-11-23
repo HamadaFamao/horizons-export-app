@@ -6703,7 +6703,18 @@
         "cancelSelection": "Avbryt",
         "removePrivatePhoto": "Fjern privat bilde",
         "saving": "Lagrer…",
-        "saveButton": "Lagre valg"
+        "saveButton": "Lagre valg",
+        "aliasToggleLabel": "Aktiver konkurranse-alias og blokker profilbesøk",
+        "aliasToggleHint": "Når aktivert vises kun ditt alternative navn og bilde på ledertavlen, og ingen brukere kan åpne profilen din fra konkurransen.",
+        "aliasStatusActive": "Aliasmodus aktiv — Profil skjult",
+        "aliasStatusOff": "Aliasmodus av — Vanlig profil vises",
+        "aliasNameLabel": "Alternativt navn i konkurransen",
+        "aliasNamePlaceholder": "Skriv inn alias (2–40 tegn)",
+        "aliasPhotoLabel": "Alternativt bilde i konkurransen (ikke profilbildet)",
+        "aliasRequirementsError": "Du kan ikke aktivere alias uten å laste opp et alternativt bilde og skrive inn et alternativt navn (minst 2 tegn).",
+        "aliasPhotoRequiredHint": "Både alternativt bilde og aliasnavn kreves før aktivering.",
+        "aliasRemovedNotice": "Alternativt bilde slettet og aliasmodus slått av.",
+        "profileHiddenBadge": "Profil skjult"
       },
       "admin": {
         "eyebrow": "ADMIN",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "Legg til nivå",
           "saveButton": "Lagre standarder",
           "copyFromCycle": "Kopier fra runde",
-          "copyNote": "Kopierer kun tittel, banner, regler, premier og grense."
+          "copyNote": "Kopierer kun tittel, banner, regler, premier og grense.",
+          "syncLiveCyclesLabel": "Bruk også premieendringer på aktiv og planlagte runder nå"
         },
         "trial": {
           "sectionSummary": "Valgfrie Testverktøy",
@@ -6921,7 +6933,12 @@
           "readOnly": "Kun lesing",
           "noPermission": "Ingen tillatelse.",
           "refreshAccess": "Oppdater"
-        }
+        },
+        "rewardsEditableNotice": "Tidsplan og gave er låst etter lansering, men du kan legge til eller endre premier (inkludert kjøretøy og tilbehør) når som helst før oppgjør.",
+        "saveCycleRewardsBtn": "Lagre premier for denne runden",
+        "saveAndApplyAllRewardsBtn": "Lagre og bruk på kommende runder + standard",
+        "rewardsSavedNotice": "Rundepremier ble lagret.",
+        "rewardsSavedAndSyncedNotice": "Premier lagret og oppdatert for standard og {{count}} planlagt(e) runde(r)."
       },
       "giftPanel": {
         "championshipBadge": "Turnering"

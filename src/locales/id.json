@@ -6703,7 +6703,18 @@
         "cancelSelection": "Batal",
         "removePrivatePhoto": "Hapus foto",
         "saving": "Menyimpan…",
-        "saveButton": "Simpan pilihan"
+        "saveButton": "Simpan pilihan",
+        "aliasToggleLabel": "Aktifkan alias kompetisi & blokir kunjungan profil",
+        "aliasToggleHint": "Saat aktif, hanya nama dan foto alternatif Anda yang tampil di papan peringkat dan tidak ada pengguna yang bisa mengunjungi profil Anda.",
+        "aliasStatusActive": "Mode Alias Aktif — Profil Disembunyikan",
+        "aliasStatusOff": "Mode Alias Mati — Profil normal ditampilkan",
+        "aliasNameLabel": "Nama Alternatif Kompetisi",
+        "aliasNamePlaceholder": "Masukkan nama alias (2–40 karakter)",
+        "aliasPhotoLabel": "Foto Alternatif Kompetisi (berbeda dari foto profil)",
+        "aliasRequirementsError": "Tidak dapat mengaktifkan alias tanpa menambahkan foto alternatif dan nama alias (minimal 2 karakter).",
+        "aliasPhotoRequiredHint": "Foto alternatif dan nama alias wajib diisi sebelum mengaktifkan fitur ini.",
+        "aliasRemovedNotice": "Foto alternatif dihapus dan alias kompetisi dinonaktifkan.",
+        "profileHiddenBadge": "Profil tersembunyi"
       },
       "admin": {
         "eyebrow": "ADMIN",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "Tambah tingkat",
           "saveButton": "Simpan bawaan",
           "copyFromCycle": "Salin dari siklus",
-          "copyNote": "Menyalin pengaturan dasar."
+          "copyNote": "Menyalin pengaturan dasar.",
+          "syncLiveCyclesLabel": "Terapkan juga perubahan hadiah ke siklus aktif & terjadwal saat ini"
         },
         "trial": {
           "sectionSummary": "Alat Uji Coba",
@@ -6921,7 +6933,12 @@
           "readOnly": "Baca saja",
           "noPermission": "Tanpa izin.",
           "refreshAccess": "Muat ulang"
-        }
+        },
+        "rewardsEditableNotice": "Jadwal dan hadiah dikunci setelah rilis, tetapi Anda tetap dapat menambah atau mengedit hadiah pemenang (termasuk Kendaraan) sebelum penyelesaian.",
+        "saveCycleRewardsBtn": "Simpan hadiah siklus ini",
+        "saveAndApplyAllRewardsBtn": "Simpan & terapkan ke siklus mendatang + default",
+        "rewardsSavedNotice": "Hadiah siklus berhasil disimpan.",
+        "rewardsSavedAndSyncedNotice": "Hadiah disimpan dan diterapkan ke default serta {{count}} siklus terjadwal."
       },
       "giftPanel": {
         "championshipBadge": "Turnamen"

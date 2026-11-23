@@ -6703,7 +6703,18 @@
         "cancelSelection": "Cancelar selección",
         "removePrivatePhoto": "Eliminar foto privada",
         "saving": "Guardando…",
-        "saveButton": "Guardar opciones"
+        "saveButton": "Guardar opciones",
+        "aliasToggleLabel": "Activar alias del concurso y bloquear visitas al perfil",
+        "aliasToggleHint": "Al activarlo, solo se mostrarán tu nombre y foto alternativos en la tabla y nadie podrá visitar tu perfil real desde el concurso.",
+        "aliasStatusActive": "Modo Alias activo — Perfil oculto",
+        "aliasStatusOff": "Modo Alias desactivado — Se muestra tu perfil normal",
+        "aliasNameLabel": "Nombre alternativo en el concurso",
+        "aliasNamePlaceholder": "Escribe un alias (2–40 caracteres)",
+        "aliasPhotoLabel": "Foto alternativa del concurso (distinta a tu foto de perfil)",
+        "aliasRequirementsError": "No puedes activar el alias sin subir una foto alternativa y escribir un nombre alternativo (mínimo 2 caracteres).",
+        "aliasPhotoRequiredHint": "Se requieren tanto una foto alternativa como un nombre alternativo para activar.",
+        "aliasRemovedNotice": "Foto alternativa eliminada y alias desactivado.",
+        "profileHiddenBadge": "Perfil oculto"
       },
       "admin": {
         "eyebrow": "ADMIN",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "Añadir rango",
           "saveButton": "Guardar predeterminados",
           "copyFromCycle": "Copiar de ciclo",
-          "copyNote": "Copia título, banner, reglas, premios y límite."
+          "copyNote": "Copia título, banner, reglas, premios y límite.",
+          "syncLiveCyclesLabel": "Aplicar también los premios a los ciclos activos y programados"
         },
         "trial": {
           "sectionSummary": "Herramientas de Prueba (Opcional)",
@@ -6921,7 +6933,12 @@
           "readOnly": "Solo lectura",
           "noPermission": "Sin permisos.",
           "refreshAccess": "Actualizar"
-        }
+        },
+        "rewardsEditableNotice": "El horario y el regalo están bloqueados tras el inicio, pero puedes añadir o editar premios (incluidos Vehículos y Accesorios) antes de la liquidación.",
+        "saveCycleRewardsBtn": "Guardar premios de este ciclo",
+        "saveAndApplyAllRewardsBtn": "Guardar y aplicar a próximos ciclos y predeterminados",
+        "rewardsSavedNotice": "Premios del ciclo guardados correctamente.",
+        "rewardsSavedAndSyncedNotice": "Premios guardados y sincronizados con los predeterminados y {{count}} ciclo(s) programado(s)."
       },
       "giftPanel": {
         "championshipBadge": "Torneo"

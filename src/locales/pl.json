@@ -6703,7 +6703,18 @@
         "cancelSelection": "Anuluj",
         "removePrivatePhoto": "Usuń zdjęcie",
         "saving": "Zapisuję…",
-        "saveButton": "Zapisz wybory"
+        "saveButton": "Zapisz wybory",
+        "aliasToggleLabel": "Włącz alias konkursowy i zablokuj wizyty na profilu",
+        "aliasToggleHint": "Po włączeniu w tabeli wyników widać tylko Twój zastępczy nick i zdjęcie, a nikt nie może wejść na Twój profil z poziomu konkursu.",
+        "aliasStatusActive": "Tryb aliasu aktywny — Profil ukryty",
+        "aliasStatusOff": "Tryb aliasu wyłączony — Widoczny zwykły profil",
+        "aliasNameLabel": "Zastępcza nazwa w konkursie",
+        "aliasNamePlaceholder": "Wpisz alias (2–40 znaków)",
+        "aliasPhotoLabel": "Zastępcze zdjęcie konkursowe (inne niż profilowe)",
+        "aliasRequirementsError": "Nie można włączyć trybu aliasu bez dodania zdjęcia zastępczego i wpisania nazwy (co najmniej 2 znaki).",
+        "aliasPhotoRequiredHint": "Do włączenia wymagane są zarówno zdjęcie zastępcze, jak i nazwa.",
+        "aliasRemovedNotice": "Usunięto zdjęcie zastępcze i wyłączono tryb aliasu.",
+        "profileHiddenBadge": "Profil ukryty"
       },
       "admin": {
         "eyebrow": "ADMIN",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "Dodaj próg",
           "saveButton": "Zapisz domyślne",
           "copyFromCycle": "Kopiuj z cyklu",
-          "copyNote": "Kopiuje podstawowe ustawienia."
+          "copyNote": "Kopiuje podstawowe ustawienia.",
+          "syncLiveCyclesLabel": "Zastosuj zmiany nagród także do aktywnego i zaplanowanych cykli"
         },
         "trial": {
           "sectionSummary": "Narzędzia Testowe",
@@ -6921,7 +6933,12 @@
           "readOnly": "Odczyt",
           "noPermission": "Brak uprawnień.",
           "refreshAccess": "Odśwież"
-        }
+        },
+        "rewardsEditableNotice": "Harmonogram i prezent są zablokowane po starcie, ale nagrody (w tym Pojazdy i Akcesoria) można dodawać i edytować przed rozliczeniem.",
+        "saveCycleRewardsBtn": "Zapisz nagrody tego cyklu",
+        "saveAndApplyAllRewardsBtn": "Zapisz i zastosuj do przyszłych cykli oraz domyślnych",
+        "rewardsSavedNotice": "Nagrody cyklu zostały zapisane.",
+        "rewardsSavedAndSyncedNotice": "Nagrody zapisane i zastosowane do domyślnych oraz {{count}} zaplanowanych cykli."
       },
       "giftPanel": {
         "championshipBadge": "Turniej"

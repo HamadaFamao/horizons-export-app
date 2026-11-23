@@ -31,6 +31,7 @@ export default function WeeklyDefaultsEditor({ workspace, sourceDraft, sourceDir
   const [mode, setMode] = useState('sender');
   const [kinds, setKinds] = useState({});
   const [busy, setBusy] = useState(false);
+  const [syncLiveCycles, setSyncLiveCycles] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -102,6 +103,7 @@ export default function WeeklyDefaultsEditor({ workspace, sourceDraft, sourceDir
         gift_pool: clone(state.pool),
         expectedRevision: state.revision,
         expectedPool: clone(state.expectedPool),
+        syncLiveCycles,
       });
       if (!active.current) return;
       setState({
@@ -273,6 +275,15 @@ export default function WeeklyDefaultsEditor({ workspace, sourceDraft, sourceDir
         </fieldset>
 
         {error && <p className="champ-error" role="alert">{error}</p>}
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, marginTop: 14, fontSize: '0.84rem', fontWeight: 650, cursor: enabled ? 'pointer' : 'not-allowed' }}>
+          <input
+            type="checkbox"
+            disabled={!enabled}
+            checked={syncLiveCycles}
+            onChange={e => setSyncLiveCycles(e.target.checked)}
+          />
+          <span>{t('s3.competitions.admin.defaults.syncLiveCyclesLabel', langOpts)}</span>
+        </label>
         <div className="champ-default-actions">
           <button type="button" className="champ-button" disabled={!enabled || !changed} onClick={save}>
             <Save size={17} />

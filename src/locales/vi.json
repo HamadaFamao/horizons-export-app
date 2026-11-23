@@ -6703,7 +6703,18 @@
         "cancelSelection": "Hủy chọn",
         "removePrivatePhoto": "Xóa ảnh",
         "saving": "Đang lưu…",
-        "saveButton": "Lưu lựa chọn"
+        "saveButton": "Lưu lựa chọn",
+        "aliasToggleLabel": "Bật biệt danh giải đấu & chặn truy cập trang cá nhân",
+        "aliasToggleHint": "Khi bật, bảng xếp hạng chỉ hiện tên và ảnh thay thế của bạn và không ai có thể mở trang cá nhân thật từ giải đấu.",
+        "aliasStatusActive": "Đang bật Biệt danh — Đã ẩn hồ sơ",
+        "aliasStatusOff": "Đã tắt Biệt danh — Hiển thị hồ sơ thường",
+        "aliasNameLabel": "Tên thay thế trong giải đấu",
+        "aliasNamePlaceholder": "Nhập biệt danh (2–40 ký tự)",
+        "aliasPhotoLabel": "Ảnh thay thế cho giải đấu (khác ảnh đại diện)",
+        "aliasRequirementsError": "Không thể bật biệt danh nếu chưa chọn ảnh thay thế và nhập tên thay thế (ít nhất 2 ký tự).",
+        "aliasPhotoRequiredHint": "Cần có cả ảnh thay thế và tên thay thế trước khi bật.",
+        "aliasRemovedNotice": "Đã xóa ảnh thay thế và tắt chế độ biệt danh.",
+        "profileHiddenBadge": "Hồ sơ được bảo vệ"
       },
       "admin": {
         "eyebrow": "QUẢN TRỊ",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "Thêm mức",
           "saveButton": "Lưu mặc định",
           "copyFromCycle": "Chép từ chu kỳ",
-          "copyNote": "Chỉ sao chép cài đặt cơ bản."
+          "copyNote": "Chỉ sao chép cài đặt cơ bản.",
+          "syncLiveCyclesLabel": "Áp dụng thay đổi phần thưởng cho cả chu kỳ đang diễn ra & sắp tới"
         },
         "trial": {
           "sectionSummary": "Công cụ Thử nghiệm",
@@ -6921,7 +6933,12 @@
           "readOnly": "Chỉ đọc",
           "noPermission": "Không có quyền.",
           "refreshAccess": "Làm mới"
-        }
+        },
+        "rewardsEditableNotice": "Lịch trình và quà tặng bị khóa sau khi mở giải, nhưng bạn vẫn có thể thêm hoặc sửa phần thưởng (gồm Xe & Phụ kiện) trước khi tổng kết.",
+        "saveCycleRewardsBtn": "Lưu phần thưởng chu kỳ này",
+        "saveAndApplyAllRewardsBtn": "Lưu & áp dụng cho các chu kỳ tới + mặc định",
+        "rewardsSavedNotice": "Đã lưu phần thưởng chu kỳ thành công.",
+        "rewardsSavedAndSyncedNotice": "Đã lưu phần thưởng và đồng bộ với mặc định cùng {{count}} chu kỳ sắp tới."
       },
       "giftPanel": {
         "championshipBadge": "Giải đấu"

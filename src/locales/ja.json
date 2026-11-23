@@ -6703,7 +6703,18 @@
         "cancelSelection": "選択解除",
         "removePrivatePhoto": "写真を削除",
         "saving": "保存中…",
-        "saveButton": "設定を保存"
+        "saveButton": "設定を保存",
+        "aliasToggleLabel": "大会用の別名を有効にしてプロフィール訪問を禁止する",
+        "aliasToggleHint": "有効にするとランキングに別名と専用画像のみが表示され、大会画面からあなたのプロフィールへ移動できなくなります。",
+        "aliasStatusActive": "別名モード有効 — プロフィール非公開",
+        "aliasStatusOff": "別名モード無効 — 通常のプロフィールを表示",
+        "aliasNameLabel": "大会用の別名",
+        "aliasNamePlaceholder": "別名を入力 (2〜40文字)",
+        "aliasPhotoLabel": "大会用の別画像 (プロフィール写真とは別)",
+        "aliasRequirementsError": "別画像を追加し、別名（2文字以上）を入力しないと有効化できません。",
+        "aliasPhotoRequiredHint": "有効にするには別画像と別名の両方が必須です。",
+        "aliasRemovedNotice": "別画像を削除し、別名モードを無効にしました。",
+        "profileHiddenBadge": "プロフィール保護中"
       },
       "admin": {
         "eyebrow": "管理",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "枠を追加",
           "saveButton": "デフォルトを保存",
           "copyFromCycle": "選択サイクルからコピー",
-          "copyNote": "基本設定のみコピーされます。"
+          "copyNote": "基本設定のみコピーされます。",
+          "syncLiveCyclesLabel": "進行中・予定済みの周期にもこの報酬を反映する"
         },
         "trial": {
           "sectionSummary": "任意テストツール",
@@ -6921,7 +6933,12 @@
           "readOnly": "閲覧のみ",
           "noPermission": "権限なし。",
           "refreshAccess": "更新"
-        }
+        },
+        "rewardsEditableNotice": "公開後はスケジュールとギフトを変更できませんが、報酬（乗り物・アクセサリーを含む）は集計前まで追加・編集できます。",
+        "saveCycleRewardsBtn": "この週の報酬を保存",
+        "saveAndApplyAllRewardsBtn": "保存して今後の周期とデフォルトに適用",
+        "rewardsSavedNotice": "報酬を保存しました。",
+        "rewardsSavedAndSyncedNotice": "報酬を保存し、デフォルト設定と予定されている {{count}} 件の周期に適用しました。"
       },
       "giftPanel": {
         "championshipBadge": "大会"

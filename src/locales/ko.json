@@ -6703,7 +6703,18 @@
         "cancelSelection": "선택 취소",
         "removePrivatePhoto": "사진 삭제",
         "saving": "저장 중…",
-        "saveButton": "선택 저장"
+        "saveButton": "선택 저장",
+        "aliasToggleLabel": "대회 전용 별명 사용 및 프로필 방문 차단",
+        "aliasToggleHint": "활성화하면 순위표에 별명과 대체 사진만 표시되며, 아무도 대회에서 회원님의 실제 프로필을 열 수 없습니다.",
+        "aliasStatusActive": "별명 모드 활성 — 프로필 보호됨",
+        "aliasStatusOff": "별명 모드 꺼짐 — 일반 프로필 표시",
+        "aliasNameLabel": "대회 대체 이름",
+        "aliasNamePlaceholder": "별명을 입력하세요 (2~40자)",
+        "aliasPhotoLabel": "대회 대체 사진 (프로필 사진과 다른 이미지)",
+        "aliasRequirementsError": "대체 사진을 추가하고 별명(2자 이상)을 입력해야 활성화할 수 있습니다.",
+        "aliasPhotoRequiredHint": "활성화하려면 대체 사진과 별명이 모두 필요합니다.",
+        "aliasRemovedNotice": "대체 사진이 삭제되었으며 별명 모드가 해제되었습니다.",
+        "profileHiddenBadge": "프로필 비공개"
       },
       "admin": {
         "eyebrow": "관리자",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "구간 추가",
           "saveButton": "기본값 저장",
           "copyFromCycle": "선택 회차에서 복사",
-          "copyNote": "기본 설정만 복사됩니다."
+          "copyNote": "기본 설정만 복사됩니다.",
+          "syncLiveCyclesLabel": "현재 진행 중 및 예정된 회차에도 보상 변경 적용"
         },
         "trial": {
           "sectionSummary": "선택 테스트 도구",
@@ -6921,7 +6933,12 @@
           "readOnly": "읽기 전용",
           "noPermission": "권한 없음.",
           "refreshAccess": "새로고침"
-        }
+        },
+        "rewardsEditableNotice": "시작 후 일정과 선물은 잠기지만, 정산 전까지 언제든 우승 보상(탈것 및 액세서리 포함)을 추가/수정할 수 있습니다.",
+        "saveCycleRewardsBtn": "이번 회차 보상 저장",
+        "saveAndApplyAllRewardsBtn": "저장 및 다음 회차·기본 설정에 적용",
+        "rewardsSavedNotice": "이번 회차 보상이 저장되었습니다.",
+        "rewardsSavedAndSyncedNotice": "보상이 저장되었으며 기본 설정 및 예정된 {{count}}개 회차에 적용되었습니다."
       },
       "giftPanel": {
         "championshipBadge": "대회"

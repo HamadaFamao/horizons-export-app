@@ -19,7 +19,7 @@ function PodiumColumn({ title, rows = [], t, langOpts }) {
       <ul>
         {rows.slice(0, 3).map(row => {
           const name = row.display_name || t('s3.competitions.board.competitorFallback', langOpts);
-          const profileUrl = row.visible && row.profile_id ? `/user/${row.profile_id}` : null;
+          const profileUrl = row.visible && !row.profile_hidden && row.profile_id ? `/user/${row.profile_id}` : null;
           const medal = row.rank === 1 ? '🥇' : row.rank === 2 ? '🥈' : '🥉';
           const content = (
             <>

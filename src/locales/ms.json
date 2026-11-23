@@ -6703,7 +6703,18 @@
         "cancelSelection": "Batal",
         "removePrivatePhoto": "Buang foto",
         "saving": "Menyimpan…",
-        "saveButton": "Simpan pilihan"
+        "saveButton": "Simpan pilihan",
+        "aliasToggleLabel": "Aktifkan nama samaran pertandingan & sekat lawatan profil",
+        "aliasToggleHint": "Apabila diaktifkan, hanya nama dan foto alternatif dipaparkan pada papan pendahulu dan tiada pengguna boleh melawati profil sebenar anda.",
+        "aliasStatusActive": "Mod Samaran Aktif — Profil Disembunyikan",
+        "aliasStatusOff": "Mod Samaran Mati — Identiti profil biasa dipaparkan",
+        "aliasNameLabel": "Nama Alternatif Pertandingan",
+        "aliasNamePlaceholder": "Masukkan nama samaran (2–40 aksara)",
+        "aliasPhotoLabel": "Foto Alternatif Pertandingan (bukan foto profil)",
+        "aliasRequirementsError": "Tidak boleh mengaktifkan mod samaran tanpa menambah foto alternatif dan menulis nama samaran (sekurang-kurangnya 2 aksara).",
+        "aliasPhotoRequiredHint": "Foto alternatif dan nama samaran diperlukan sebelum boleh diaktifkan.",
+        "aliasRemovedNotice": "Foto alternatif dipadamkan dan mod samaran dimatikan.",
+        "profileHiddenBadge": "Profil tersembunyi"
       },
       "admin": {
         "eyebrow": "ADMIN",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "Tambah tahap",
           "saveButton": "Simpan lalai",
           "copyFromCycle": "Salin pusingan",
-          "copyNote": "Menyalin tetapan asas."
+          "copyNote": "Menyalin tetapan asas.",
+          "syncLiveCyclesLabel": "Terapkan juga perubahan ganjaran kepada pusingan aktif & berjadual"
         },
         "trial": {
           "sectionSummary": "Alat Ujian",
@@ -6921,7 +6933,12 @@
           "readOnly": "Baca sahaja",
           "noPermission": "Tiada izin.",
           "refreshAccess": "Muat semula"
-        }
+        },
+        "rewardsEditableNotice": "Jadual dan hadiah dikunci selepas pelancaran, tetapi anda boleh menambah atau mengedit ganjaran pemenang (termasuk Kenderaan) sebelum penyelesaian.",
+        "saveCycleRewardsBtn": "Simpan ganjaran pusingan ini",
+        "saveAndApplyAllRewardsBtn": "Simpan & guna untuk pusingan akan datang + lalai",
+        "rewardsSavedNotice": "Ganjaran pusingan berjaya disimpan.",
+        "rewardsSavedAndSyncedNotice": "Ganjaran disimpan dan diselaraskan ke tetapan lalai serta {{count}} pusingan berjadual."
       },
       "giftPanel": {
         "championshipBadge": "Kejohanan"

@@ -70,3 +70,10 @@ test('Top 50 plus own rank is the maximum batch and self duplicate is deduplicat
  const r=await readCompetitorIdentities({...board,rows:[...rows,{user_id:'extra1'},{user_id:'extra2'}]},{viewerId:'me',source:source(response([]))});
  assert.equal(r.identity_state,'unavailable');
 });
+test('visible identities with profile_hidden keep display name and avatar while blocking profile link',()=>{
+ const map=normalizeCompetitorIdentities(response([{...person,profile_hidden:true}]),['a'],'me');
+ assert.equal(map.get('a').display_name,'نور');
+ assert.equal(map.get('a').avatar_url,person.avatar_url);
+ assert.equal(map.get('a').profile_hidden,true);
+ assert.equal(map.get('a').profile_path,null);
+});

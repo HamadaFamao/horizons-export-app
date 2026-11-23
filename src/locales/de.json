@@ -6703,7 +6703,18 @@
         "cancelSelection": "Auswahl abbrechen",
         "removePrivatePhoto": "Privates Foto entfernen",
         "saving": "Speichert…",
-        "saveButton": "Auswahl speichern"
+        "saveButton": "Auswahl speichern",
+        "aliasToggleLabel": "Wettbewerbs-Alias aktivieren & Profilbesuche blockieren",
+        "aliasToggleHint": "Wenn aktiv, erscheinen in der Bestenliste nur dein alternativer Name und dein alternatives Foto; niemand kann dort dein Profil öffnen.",
+        "aliasStatusActive": "Alias-Modus aktiv — Profil geschützt",
+        "aliasStatusOff": "Alias-Modus aus — Normales Profil sichtbar",
+        "aliasNameLabel": "Alternativer Wettbewerbsname",
+        "aliasNamePlaceholder": "Alias eingeben (2–40 Zeichen)",
+        "aliasPhotoLabel": "Alternatives Wettbewerbsfoto (nicht dein Profilbild)",
+        "aliasRequirementsError": "Ohne alternatives Foto und einen Aliasnamen (mindestens 2 Zeichen) kann der Alias nicht aktiviert werden.",
+        "aliasPhotoRequiredHint": "Zum Aktivieren sind sowohl ein alternatives Foto als auch ein Aliasname erforderlich.",
+        "aliasRemovedNotice": "Alternatives Foto entfernt und Alias-Modus deaktiviert.",
+        "profileHiddenBadge": "Profil verborgen"
       },
       "admin": {
         "eyebrow": "ADMIN",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "Standardstufe hinzufügen",
           "saveButton": "Für alle Runden speichern",
           "copyFromCycle": "Aus gewählter Runde kopieren",
-          "copyNote": "Kopiert nur Titel, Banner, Regeln, Preise und Anzeigelimit."
+          "copyNote": "Kopiert nur Titel, Banner, Regeln, Preise und Anzeigelimit.",
+          "syncLiveCyclesLabel": "Prämienänderungen auch direkt auf aktive & geplante Runden anwenden"
         },
         "trial": {
           "sectionSummary": "Optionale Testrunden-Tools",
@@ -6921,7 +6933,12 @@
           "readOnly": "Nur lesen",
           "noPermission": "Keine Berechtigung.",
           "refreshAccess": "Aktualisieren"
-        }
+        },
+        "rewardsEditableNotice": "Zeitplan und Geschenk sind nach dem Start gesperrt, aber Gewinnerprämien (inkl. Fahrzeuge & Accessoires) können jederzeit vor der Abrechnung bearbeitet werden.",
+        "saveCycleRewardsBtn": "Prämien für diese Runde speichern",
+        "saveAndApplyAllRewardsBtn": "Speichern & auf kommende Runden + Standard anwenden",
+        "rewardsSavedNotice": "Rundenprämien erfolgreich gespeichert.",
+        "rewardsSavedAndSyncedNotice": "Prämien gespeichert und auf Standard + {{count}} geplante Runde(n) übertragen."
       },
       "giftPanel": {
         "championshipBadge": "Turnier"

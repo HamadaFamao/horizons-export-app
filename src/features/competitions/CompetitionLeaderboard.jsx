@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {redactCompetitorIdentities} from './identities';
 import {useIdentityFreshness} from './useIdentityFreshness';
@@ -8,7 +8,7 @@ import { Leaderboard, QueryState } from './CompetitionViews';
 import { CLOSED_STATES, leaderboardCycle, rankingPresentation, validateLeaderboardResponse, visibleLeaderboard } from './model';
 
 // Shared read-only surface. The adapter remains responsible for approved reads.
-export default function CompetitionLeaderboard({ cycle, mode, active = true, prefetch=null }) {
+export default function CompetitionLeaderboard({ cycle, mode, active = true, prefetch=null, identityRefreshKey=0 }) {
   const { adapter, arabic } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
@@ -37,6 +37,13 @@ export default function CompetitionLeaderboard({ cycle, mode, active = true, pre
     return validateLeaderboardResponse(leaderboardCycle({ id, state, revision, contract_version }, result), result, mode);
   }, [adapter, id, mode, state, revision, contract_version, prefetch]);
   const query = useCompetitionQuery(load, id + ':' + mode, { enabled, active, poll: adapter.liveIdentities || !CLOSED_STATES.includes(state) });
+  const prevIdentityKey = useRef(identityRefreshKey);
+  useEffect(() => {
+    if (identityRefreshKey !== prevIdentityKey.current) {
+      prevIdentityKey.current = identityRefreshKey;
+      if (enabled && active) query.refresh();
+    }
+  }, [identityRefreshKey, enabled, active, query]);
   const identityFresh = useIdentityFreshness(query);
   const displayedCycle = leaderboardCycle(cycle, query.data);
   const displayedBoard = query.data?.identity_state && !identityFresh ? redactCompetitorIdentities(query.data) : query.data;

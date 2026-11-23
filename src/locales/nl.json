@@ -6703,7 +6703,18 @@
         "cancelSelection": "Annuleren",
         "removePrivatePhoto": "Foto verwijderen",
         "saving": "Opslaan…",
-        "saveButton": "Keuzes opslaan"
+        "saveButton": "Keuzes opslaan",
+        "aliasToggleLabel": "Wedstrijd-alias inschakelen & profielbezoek blokkeren",
+        "aliasToggleHint": "Wanneer ingeschakeld verschijnen alleen je alternatieve naam en foto op het scorebord en kan niemand je profiel openen.",
+        "aliasStatusActive": "Aliasmodus actief — Profiel verborgen",
+        "aliasStatusOff": "Aliasmodus uit — Normaal profiel getoond",
+        "aliasNameLabel": "Alternatieve naam voor wedstrijd",
+        "aliasNamePlaceholder": "Voer een alias in (2–40 tekens)",
+        "aliasPhotoLabel": "Alternatieve wedstrijdfoto (niet je profielfoto)",
+        "aliasRequirementsError": "Je kunt alias niet inschakelen zonder een alternatieve foto en een alternatieve naam (minimaal 2 tekens).",
+        "aliasPhotoRequiredHint": "Zowel een alternatieve foto als een aliasnaam zijn vereist om in te schakelen.",
+        "aliasRemovedNotice": "Alternatieve foto verwijderd en aliasmodus uitgeschakeld.",
+        "profileHiddenBadge": "Profiel verborgen"
       },
       "admin": {
         "eyebrow": "ADMIN",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "Toevoegen",
           "saveButton": "Standaard opslaan",
           "copyFromCycle": "Kopieer van ronde",
-          "copyNote": "Kopieert basisinstellingen."
+          "copyNote": "Kopieert basisinstellingen.",
+          "syncLiveCyclesLabel": "Pas beloningswijzigingen ook direct toe op actieve & geplande rondes"
         },
         "trial": {
           "sectionSummary": "Testtools",
@@ -6921,7 +6933,12 @@
           "readOnly": "Alleen lezen",
           "noPermission": "Geen recht.",
           "refreshAccess": "Vernieuwen"
-        }
+        },
+        "rewardsEditableNotice": "Schema en cadeau zijn na start vergrendeld, maar je kunt winnaarsprijzen (inclusief Voertuigen & Accessoires) altijd vóór afrekening bewerken.",
+        "saveCycleRewardsBtn": "Beloningen voor deze ronde opslaan",
+        "saveAndApplyAllRewardsBtn": "Opslaan & toepassen op komende rondes + standaard",
+        "rewardsSavedNotice": "Beloningen voor deze ronde opgeslagen.",
+        "rewardsSavedAndSyncedNotice": "Beloningen opgeslagen en toegepast op standaard + {{count}} komende ronde(s)."
       },
       "giftPanel": {
         "championshipBadge": "Toernooi"

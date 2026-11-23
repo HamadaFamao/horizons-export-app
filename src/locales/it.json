@@ -6703,7 +6703,18 @@
         "cancelSelection": "Annulla",
         "removePrivatePhoto": "Rimuovi foto",
         "saving": "Salvataggio…",
-        "saveButton": "Salva scelte"
+        "saveButton": "Salva scelte",
+        "aliasToggleLabel": "Attiva alias competizione e blocca visite al profilo",
+        "aliasToggleHint": "Quando attivo, in classifica compaiono solo il nome e la foto alternativi e nessuno potrà aprire il tuo profilo dalla competizione.",
+        "aliasStatusActive": "Modalità Alias attiva — Profilo nascosto",
+        "aliasStatusOff": "Modalità Alias disattiva — Profilo normale visibile",
+        "aliasNameLabel": "Nome alternativo in competizione",
+        "aliasNamePlaceholder": "Inserisci un alias (2–40 caratteri)",
+        "aliasPhotoLabel": "Foto alternativa per la competizione (diversa dal profilo)",
+        "aliasRequirementsError": "Impossibile attivare l’alias senza caricare una foto alternativa e inserire un nome alternativo (minimo 2 caratteri).",
+        "aliasPhotoRequiredHint": "Per attivare servono sia una foto alternativa sia un nome alternativo.",
+        "aliasRemovedNotice": "Foto alternativa rimossa e alias disattivato.",
+        "profileHiddenBadge": "Profilo nascosto"
       },
       "admin": {
         "eyebrow": "ADMIN",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "Aggiungi fascia",
           "saveButton": "Salva predefiniti",
           "copyFromCycle": "Copia dal ciclo",
-          "copyNote": "Copia impostazioni base."
+          "copyNote": "Copia impostazioni base.",
+          "syncLiveCyclesLabel": "Applica anche ai cicli attivi e programmati correnti"
         },
         "trial": {
           "sectionSummary": "Strumenti Prova",
@@ -6921,7 +6933,12 @@
           "readOnly": "Sola lettura",
           "noPermission": "Nessun permesso.",
           "refreshAccess": "Aggiorna"
-        }
+        },
+        "rewardsEditableNotice": "Calendario e regalo sono bloccati dopo il lancio, ma puoi aggiungere o modificare i premi (inclusi Veicoli e Accessori) prima della chiusura.",
+        "saveCycleRewardsBtn": "Salva premi di questo ciclo",
+        "saveAndApplyAllRewardsBtn": "Salva e applica ai cicli futuri e predefiniti",
+        "rewardsSavedNotice": "Premi del ciclo salvati con successo.",
+        "rewardsSavedAndSyncedNotice": "Premi salvati e sincronizzati con predefiniti e {{count}} ciclo/i futuro/i."
       },
       "giftPanel": {
         "championshipBadge": "Torneo"

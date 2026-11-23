@@ -29,6 +29,7 @@ export function createSettingsRPCAPI({accessToken,userId,onDenied=()=>{},identit
    saveWeeklyDefaults:input=>request('defaults',input),
    createWeeklyDraft:input=>request('drafts',input),
    saveDraft:(draft,{expectedRevision,expectedPool})=>request('save',{draft,expectedRevision,expectedPool}),
+   updateCycleRewards:input=>request('update_rewards',input),
    toggleLaunch:(enabled)=>request('toggle_launch',{enabled:Boolean(enabled)}),
    syncGeneralPool:(maxCost=999)=>request('sync_general_pool',{maxCost:Number(maxCost)||999}),
    getOperations:(competitionId,{signal}={})=>request('status',{competitionId},signal,'competition_admin_operations'),

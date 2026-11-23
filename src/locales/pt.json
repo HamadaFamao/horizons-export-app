@@ -6703,7 +6703,18 @@
         "cancelSelection": "Cancelar",
         "removePrivatePhoto": "Remover foto",
         "saving": "Salvando…",
-        "saveButton": "Salvar escolhas"
+        "saveButton": "Salvar escolhas",
+        "aliasToggleLabel": "Ativar codinome do concurso e bloquear visitas ao perfil",
+        "aliasToggleHint": "Ao ativar, apenas seu nome e foto alternativos aparecem no ranking e ninguém poderá abrir seu perfil real pela competição.",
+        "aliasStatusActive": "Modo Codinome ativo — Perfil oculto",
+        "aliasStatusOff": "Modo Codinome desativado — Perfil normal visível",
+        "aliasNameLabel": "Nome alternativo na competição",
+        "aliasNamePlaceholder": "Digite um codinome (2–40 caracteres)",
+        "aliasPhotoLabel": "Foto alternativa na competição (diferente do perfil)",
+        "aliasRequirementsError": "Não é possível ativar sem adicionar uma foto alternativa e digitar um nome alternativo (mínimo 2 caracteres).",
+        "aliasPhotoRequiredHint": "Foto alternativa e nome alternativo são obrigatórios antes de ativar.",
+        "aliasRemovedNotice": "Foto alternativa removida e modo codinome desativado.",
+        "profileHiddenBadge": "Perfil oculto"
       },
       "admin": {
         "eyebrow": "ADMIN",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "Adicionar faixa",
           "saveButton": "Salvar padrões",
           "copyFromCycle": "Copiar do ciclo",
-          "copyNote": "Copia configurações básicas."
+          "copyNote": "Copia configurações básicas.",
+          "syncLiveCyclesLabel": "Aplicar também aos ciclos ativos e agendados atuais"
         },
         "trial": {
           "sectionSummary": "Ferramentas de Teste",
@@ -6921,7 +6933,12 @@
           "readOnly": "Leitura",
           "noPermission": "Sem permissão.",
           "refreshAccess": "Atualizar"
-        }
+        },
+        "rewardsEditableNotice": "Cronograma e presente ficam bloqueados após o lançamento, mas você pode adicionar ou editar prêmios (incluindo Veículos) antes do fechamento.",
+        "saveCycleRewardsBtn": "Salvar prêmios deste ciclo",
+        "saveAndApplyAllRewardsBtn": "Salvar e aplicar aos próximos ciclos e padrões",
+        "rewardsSavedNotice": "Prêmios do ciclo salvos com sucesso.",
+        "rewardsSavedAndSyncedNotice": "Prêmios salvos e aplicados aos padrões e a {{count}} ciclo(s) agendado(s)."
       },
       "giftPanel": {
         "championshipBadge": "Torneio"

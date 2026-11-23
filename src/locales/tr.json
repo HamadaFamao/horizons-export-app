@@ -6703,7 +6703,18 @@
         "cancelSelection": "İptal",
         "removePrivatePhoto": "Fotoğrafı kaldır",
         "saving": "Kaydediliyor…",
-        "saveButton": "Seçimleri kaydet"
+        "saveButton": "Seçimleri kaydet",
+        "aliasToggleLabel": "Yarışma takma adını etkinleştir ve profil ziyaretlerini engelle",
+        "aliasToggleHint": "Etkinleştirildiğinde liderlik tablosunda yalnızca alternatif adınız ve fotoğrafınız görünür ve kimse yarışmadan profilinizi ziyaret edemez.",
+        "aliasStatusActive": "Takma Ad Etkin — Profil Gizli",
+        "aliasStatusOff": "Takma Ad Kapalı — Normal profil görünür",
+        "aliasNameLabel": "Yarışma Alternatif Adı",
+        "aliasNamePlaceholder": "Bir takma ad yazın (2–40 karakter)",
+        "aliasPhotoLabel": "Alternatif Yarışma Fotoğrafı (profil fotoğrafından farklı)",
+        "aliasRequirementsError": "Alternatif fotoğraf yüklemeden ve en az 2 karakterlik takma ad yazmadan bu özellik etkinleştirilemez.",
+        "aliasPhotoRequiredHint": "Etkinleştirmek için hem alternatif fotoğraf hem de takma ad gereklidir.",
+        "aliasRemovedNotice": "Alternatif fotoğraf kaldırıldı ve takma ad devre dışı bırakıldı.",
+        "profileHiddenBadge": "Profil gizli"
       },
       "admin": {
         "eyebrow": "YÖNETİM",
@@ -6879,7 +6890,8 @@
           "addDefaultTier": "Kademe ekle",
           "saveButton": "Varsayılanları kaydet",
           "copyFromCycle": "Turdan kopyala",
-          "copyNote": "Temel ayarları kopyalar."
+          "copyNote": "Temel ayarları kopyalar.",
+          "syncLiveCyclesLabel": "Ödül değişikliklerini mevcut aktif ve planlı turlara da uygula"
         },
         "trial": {
           "sectionSummary": "İsteğe Bağlı Test Araçları",
@@ -6921,7 +6933,12 @@
           "readOnly": "Salt okunur",
           "noPermission": "Yetki yok.",
           "refreshAccess": "Yenile"
-        }
+        },
+        "rewardsEditableNotice": "Başlangıçtan sonra takvim ve hediye kilitlenir ancak sonuçlanmadan önce istediğiniz zaman ödül (Araç ve Aksesuarlar dahil) ekleyip düzenleyebilirsiniz.",
+        "saveCycleRewardsBtn": "Bu turun ödüllerini kaydet",
+        "saveAndApplyAllRewardsBtn": "Kaydet ve gelecek turlara + varsayılanlara uygula",
+        "rewardsSavedNotice": "Tur ödülleri başarıyla kaydedildi.",
+        "rewardsSavedAndSyncedNotice": "Ödüller kaydedildi ve varsayılanlar ile {{count}} planlı tura uygulandı."
       },
       "giftPanel": {
         "championshipBadge": "Turnuva"
