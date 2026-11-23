@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import ReportModal from "@/components/ReportModal";
 import PeopleInRoomButton from "@/components/room/PeopleInRoomButton";
 import MicRequestsButton from "@/components/room/MicRequestsButton";
+import { GiftAudioControlPill } from "@/contexts/GiftAudioContext";
 import { isRoomActivelyLocked } from "@/lib/roomLockRequest";
-import { getRoomLevelProgress } from "@/lib/roomLevelUtils";
+import { getRoomLevelProgress, getRoomLevelTier } from "@/lib/roomLevelUtils";
 import {
   Lock,
   Unlock,
@@ -79,6 +80,65 @@ const SHIMMER_STYLE = `
   }
 `;
 
+const DEFAULT_TIER_LABELS = {
+  bronze: "Bronze",
+  silver: "Silver",
+  gold: "Gold",
+  diamond: "Diamond",
+  royal: "Royal",
+};
+
+function resolveRoomLevelTier(level) {
+  if (typeof getRoomLevelTier === "function") {
+    const tier = getRoomLevelTier(level);
+    if (tier && typeof tier === "object") return tier;
+  }
+  const lvl = Math.max(1, Number(level) || 1);
+  if (lvl >= 80) {
+    return {
+      id: "royal",
+      labelKey: "s2.roomCore.levelTier_royal",
+      pillClass: "bg-gradient-to-r from-amber-500 via-yellow-500 to-rose-500 text-white border-amber-300",
+      cardClass: "bg-gradient-to-br from-amber-100 via-rose-50 to-purple-100 border-amber-400/70",
+      barClass: "bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600",
+    };
+  }
+  if (lvl >= 50) {
+    return {
+      id: "diamond",
+      labelKey: "s2.roomCore.levelTier_diamond",
+      pillClass: "bg-gradient-to-r from-cyan-500 to-indigo-500 text-white border-cyan-300",
+      cardClass: "bg-gradient-to-br from-cyan-50 via-sky-50 to-indigo-100 border-cyan-300/70",
+      barClass: "bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500",
+    };
+  }
+  if (lvl >= 30) {
+    return {
+      id: "gold",
+      labelKey: "s2.roomCore.levelTier_gold",
+      pillClass: "bg-amber-500 text-white border-amber-300",
+      cardClass: "bg-gradient-to-br from-amber-100 via-yellow-50 to-orange-100 border-amber-300/60",
+      barClass: "bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500",
+    };
+  }
+  if (lvl >= 11) {
+    return {
+      id: "silver",
+      labelKey: "s2.roomCore.levelTier_silver",
+      pillClass: "bg-slate-600 text-white border-slate-400",
+      cardClass: "bg-gradient-to-br from-slate-100 via-slate-50 to-indigo-50 border-slate-300/70",
+      barClass: "bg-gradient-to-r from-slate-500 via-indigo-500 to-sky-500",
+    };
+  }
+  return {
+    id: "bronze",
+    labelKey: "s2.roomCore.levelTier_bronze",
+    pillClass: "bg-amber-700 text-amber-50 border-amber-500/60",
+    cardClass: "bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50 border-amber-200/80",
+    barClass: "bg-gradient-to-r from-amber-600 via-orange-500 to-amber-500",
+  };
+}
+
 function RoomCardModal({
   room,
   hostUser,
@@ -128,6 +188,10 @@ function RoomCardModal({
   );
 
   const levelProgress = getRoomLevelProgress(room);
+  const levelTier = resolveRoomLevelTier(levelProgress.level);
+  const tierLabel = t(levelTier.labelKey || `s2.roomCore.levelTier_${levelTier.id}`, {
+    defaultValue: DEFAULT_TIER_LABELS[levelTier.id] || levelTier.id,
+  });
 
   return (
     <div dir={i18n.dir()} className="fixed inset-0 z-[65] flex items-end sm:items-center justify-center p-4 sm:p-0">
@@ -224,29 +288,46 @@ function RoomCardModal({
           <div className="space-y-3 mb-5">
             <div
               data-testid="room-card-level-progress"
-              className="bg-gradient-to-br from-amber-100 via-yellow-50 to-orange-100 border border-amber-300/60 rounded-2xl p-4 flex flex-col gap-2.5 shadow-[0_4px_15px_-5px_rgba(251,191,36,0.4)] hover:shadow-[0_8px_25px_-5px_rgba(251,191,36,0.55)] transition-all duration-300 relative overflow-hidden group"
+              data-level-tier={levelTier.id}
+              className={`${
+                levelTier.cardClass ||
+                "bg-gradient-to-br from-amber-100 via-yellow-50 to-orange-100 border-amber-300/60"
+              } border rounded-2xl p-4 flex flex-col gap-2.5 shadow-[0_4px_15px_-5px_rgba(251,191,36,0.4)] hover:shadow-[0_8px_25px_-5px_rgba(251,191,36,0.55)] transition-all duration-300 relative overflow-hidden group`}
             >
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover:animate-shimmer pointer-events-none" />
               <div className="flex items-center justify-between gap-2 relative z-10">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <Star className="w-6 h-6 text-amber-500 drop-shadow-sm shrink-0" fill="currentColor" />
-                  <span className="text-xs text-amber-900 font-extrabold uppercase tracking-wider">
+                  <span className="text-xs text-slate-900 font-extrabold uppercase tracking-wider truncate">
                     {t("s2.roomCore.roomLevel")}
                   </span>
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-black uppercase tracking-wide shrink-0 ${
+                      levelTier.pillClass || "bg-amber-500 text-white border-amber-300"
+                    }`}
+                  >
+                    {tierLabel}
+                  </span>
                 </div>
-                <span className="inline-flex items-center px-3 py-1 rounded-full bg-amber-500 text-white text-sm font-black shadow-sm">
+                <span
+                  className={`inline-flex items-center px-3 py-1 rounded-full border text-sm font-black shadow-sm shrink-0 ${
+                    levelTier.pillClass || "bg-amber-500 text-white border-amber-300"
+                  }`}
+                >
                   {t("s2.roomCore.roomLevelShort", { level: levelProgress.level })}
                 </span>
               </div>
 
-              <div className="relative z-10 w-full h-2.5 rounded-full bg-amber-200/80 overflow-hidden shadow-inner">
+              <div className="relative z-10 w-full h-2.5 rounded-full bg-slate-900/10 overflow-hidden shadow-inner">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 transition-all duration-500"
+                  className={`h-full rounded-full ${
+                    levelTier.barClass || "bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500"
+                  } transition-all duration-500`}
                   style={{ width: `${levelProgress.progressPercent}%` }}
                 />
               </div>
 
-              <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] font-bold text-amber-900/90">
+              <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] font-bold text-slate-800/90">
                 <span>
                   {levelProgress.isMaxLevel
                     ? t("s2.roomCore.roomMaxLevel")
@@ -383,11 +464,14 @@ export default function RoomHeader({
   activeGlobalMsg,
   onGlobalMsgClick,
   pauseBackdropBlur = false,
+  showGiftAudioPill = false,
 }) {
   const { t, i18n } = useTranslation();
   const [showRoomCard, setShowRoomCard] = useState(false);
 
   const isLocked = isRoomActivelyLocked(room);
+  const levelProgress = getRoomLevelProgress(room);
+  const levelTier = resolveRoomLevelTier(levelProgress.level);
 
   const handleLeaveClick = () => {
     if (typeof onLeave === "function") {
@@ -468,15 +552,21 @@ export default function RoomHeader({
           ) : null}
         </div>
 
-        <button
-          type="button"
-          onClick={handleLeaveClick}
-          className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all duration-300 hover:shadow-[0_0_15px_rgba(225,29,72,0.15)] group flex items-center justify-center shrink-0"
-          title={t("s2.roomCore.leaveRoom")}
-          aria-label={t("s2.roomCore.leaveRoom")}
-        >
-          <LogOut className="w-4 h-4 transition-transform" />
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {showGiftAudioPill ? (
+            <GiftAudioControlPill compact pauseBackdropBlur={pauseBackdropBlur} />
+          ) : null}
+
+          <button
+            type="button"
+            onClick={handleLeaveClick}
+            className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all duration-300 hover:shadow-[0_0_15px_rgba(225,29,72,0.15)] group flex items-center justify-center shrink-0"
+            title={t("s2.roomCore.leaveRoom")}
+            aria-label={t("s2.roomCore.leaveRoom")}
+          >
+            <LogOut className="w-4 h-4 transition-transform" />
+          </button>
+        </div>
       </div>
 
       {largeGiftBanner && (
@@ -509,14 +599,34 @@ export default function RoomHeader({
         </button>
 
         <div className="min-w-[44px] flex-1 overflow-hidden flex flex-col justify-center min-h-[36px]">
-          <button
-            type="button"
-            data-testid="room-header-title-button"
-            onClick={() => setShowRoomCard(true)}
-            className="font-bold text-slate-800 truncate text-[13px] sm:text-[14px] leading-tight text-start hover:text-indigo-600 transition-colors w-full"
-          >
-            {room?.title}
-          </button>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              type="button"
+              data-testid="room-header-title-button"
+              onClick={() => setShowRoomCard(true)}
+              className="font-bold text-slate-800 truncate text-[13px] sm:text-[14px] leading-tight text-start hover:text-indigo-600 transition-colors min-w-0"
+            >
+              {room?.title}
+            </button>
+            <button
+              type="button"
+              data-testid="room-header-level-badge"
+              data-level-tier={levelTier.id}
+              onClick={() => setShowRoomCard(true)}
+              title={t("s2.roomCore.roomLevel", { defaultValue: "Room Level" })}
+              className={`shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border text-[10px] font-black leading-none shadow-sm transition hover:brightness-105 active:scale-95 ${
+                levelTier.pillClass || "bg-amber-500 text-white border-amber-300"
+              }`}
+            >
+              <Star className="w-2.5 h-2.5 shrink-0" fill="currentColor" aria-hidden="true" />
+              <span>
+                {t("s2.roomCore.roomLevelShort", {
+                  level: levelProgress.level,
+                  defaultValue: `Lv.${levelProgress.level}`,
+                })}
+              </span>
+            </button>
+          </div>
           {room?.topic ? (
             <span className="text-[10px] sm:text-[11px] text-slate-500 truncate text-start leading-tight mt-0.5">
               {room.topic}

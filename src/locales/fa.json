@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 {{name}} ارسال شد!",
       "globalMsgErrAccessDenied": "اجازه ارسال پیام سراسری را ندارید.",
       "globalMsgErrConflict": "تداخل در پیام سراسری. لطفاً دوباره تلاش کنید.",
-      "globalMsgErrCooldown": "لطفاً پیش از ارسال پیام سراسری بعدی کمی صبر کنید.",
+      "globalMsgErrCooldown": "لطفاً پیش از ارسال پیام سراسری بعدی ۹۰ ثانیه صبر کنید.",
       "globalMsgErrInsufficientCoins": "سکه کافی برای ارسال پیام سراسری ندارید.",
       "globalMsgErrInvalid": "پیام سراسری نامعتبر است.",
       "globalMsgErrNotAuth": "لطفاً برای ارسال پیام سراسری وارد شوید.",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "تنظیمات اتاق ذخیره شد",
       "visibilityHidden": "مخفی (فقط با لینک / دعوت)",
       "visibilityPublic": "عمومی",
-      "visitorActionsUnavailable": "عملیات برای بازدیدکنندگان مهمان در دسترس نیست"
+      "visitorActionsUnavailable": "عملیات برای بازدیدکنندگان مهمان در دسترس نیست",
+      "seatLockedNotice": "این صندلی قفل شده است. پیش از نشستن یا جابه‌جایی به این میکروفون، قفل آن را باز کنید."
     },
     "roomChat": {
       "chatDisabledByHost": "گفتگو توسط میزبان غیرفعال شده است",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "تخم‌مرغ طلایی سلطنتی #12 را در تق! خرد کرد!",
       "allOnMicCount": "همه روی میکروفون ({{count}})",
       "everyoneCount": "همه در اتاق ({{count}})",
-      "vehicleJoinedRoom": "با {{vehicle}} وارد اتاق شد"
+      "vehicleJoinedRoom": "با {{vehicle}} وارد اتاق شد",
+      "globalMessageCooldownSeconds": "پیش از ارسال پیام سراسری بعدی {{seconds}} ثانیه صبر کنید"
     },
     "roomCore": {
       "accept": "پذیرفتن",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "{{xp}} XP باقی‌مانده تا سطح {{nextLevel}}",
       "roomMaxLevel": "حداکثر سطح حاصل شد",
       "wonVerb": "برنده شد",
-      "inGamePreposition": "در"
+      "inGamePreposition": "در",
+      "voiceFilterDesc_none": "میکروفون استودیویی شفاف",
+      "voiceFilterDesc_baby": "+۴.۵ پرده گرم و روشن",
+      "voiceFilterDesc_chipmunk": "+۸.۵ پرده تیز و زیر",
+      "voiceFilterDesc_deep": "-۵.۵ پرده بم و پرقدرت",
+      "voiceFilterDesc_echo": "ریورب سالن و تأخیر",
+      "voiceFilterDesc_radio": "اکولایزر فشرده رادیویی",
+      "voiceFilterMonitor": "شنود صدا",
+      "voiceFilterReset": "بازنشانی",
+      "levelTier_bronze": "برنزی",
+      "levelTier_silver": "نقره‌ای",
+      "levelTier_gold": "طلایی",
+      "levelTier_diamond": "الماسی",
+      "levelTier_royal": "سلطنتی"
     },
     "gamesLobby": {
       "title": "بازی‌ها",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "این لایو دیگر برای پیام شما در دسترس نیست.",
-      "cost_cooldown_hint": "۱۰۰ سکه · پنج دقیقه فاصله بین پیام‌های سراسری"
+      "cost_cooldown_hint": "۱۰۰ سکه · ۹۰ ثانیه فاصله بین پیام‌های سراسری"
     },
     "mediaControls": {
       "aria_label": "دوربین و میکروفون شما",

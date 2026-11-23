@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 {{name}} отправлен!",
       "globalMsgErrAccessDenied": "У вас нет прав на отправку глобального сообщения.",
       "globalMsgErrConflict": "Конфликт глобального сообщения. Попробуйте снова.",
-      "globalMsgErrCooldown": "Подождите перед отправкой следующего глобального сообщения.",
+      "globalMsgErrCooldown": "Подождите 90 секунд перед отправкой следующего глобального сообщения.",
       "globalMsgErrInsufficientCoins": "Недостаточно монет для отправки глобального сообщения.",
       "globalMsgErrInvalid": "Некорректное глобальное сообщение.",
       "globalMsgErrNotAuth": "Войдите, чтобы отправить глобальное сообщение.",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "Настройки комнаты сохранены",
       "visibilityHidden": "Скрытая (только по ссылке / приглашению)",
       "visibilityPublic": "Публичная",
-      "visitorActionsUnavailable": "Действия недоступны для гостевых посетителей"
+      "visitorActionsUnavailable": "Действия недоступны для гостевых посетителей",
+      "seatLockedNotice": "Это место закрыто. Разблокируйте его, прежде чем занять этот микрофон или пересесть на него."
     },
     "roomChat": {
       "chatDisabledByHost": "Чат отключён ведущим",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "сокрушил(а) Королевское Золотое Яйцо №12 в Кряк!",
       "allOnMicCount": "все у микрофона ({{count}})",
       "everyoneCount": "все ({{count}})",
-      "vehicleJoinedRoom": "прибыл(а) на {{vehicle}}"
+      "vehicleJoinedRoom": "прибыл(а) на {{vehicle}}",
+      "globalMessageCooldownSeconds": "Подождите {{seconds}} сек. перед отправкой следующего глобального сообщения"
     },
     "roomCore": {
       "accept": "Принять",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "Осталось {{xp}} XP до Ур.{{nextLevel}}",
       "roomMaxLevel": "Достигнут макс. уровень",
       "wonVerb": "выиграл(а)",
-      "inGamePreposition": "в"
+      "inGamePreposition": "в",
+      "voiceFilterDesc_none": "Чистый студийный микрофон",
+      "voiceFilterDesc_baby": "+4.5 пт тёплый яркий",
+      "voiceFilterDesc_chipmunk": "+8.5 пт звонкий высокий",
+      "voiceFilterDesc_deep": "-5.5 пт глубокий бархатный",
+      "voiceFilterDesc_echo": "Реверберация зала и дилей",
+      "voiceFilterDesc_radio": "Плотный эфирный EQ",
+      "voiceFilterMonitor": "Мониторинг",
+      "voiceFilterReset": "Сбросить",
+      "levelTier_bronze": "Бронза",
+      "levelTier_silver": "Серебро",
+      "levelTier_gold": "Золото",
+      "levelTier_diamond": "Алмаз",
+      "levelTier_royal": "Королевский"
     },
     "gamesLobby": {
       "title": "Игры",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "Этот эфир больше недоступен для вашего сообщения.",
-      "cost_cooldown_hint": "100 монет · 5 минут между глобальными сообщениями"
+      "cost_cooldown_hint": "100 монет · 90 секунд между глобальными сообщениями"
     },
     "mediaControls": {
       "aria_label": "Ваши камера и микрофон",

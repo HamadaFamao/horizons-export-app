@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 {{name}} sendt!",
       "globalMsgErrAccessDenied": "Du har ikke tillatelse til å sende en global melding.",
       "globalMsgErrConflict": "Konflikt med global melding. Prøv igjen.",
-      "globalMsgErrCooldown": "Vent før du sender en ny global melding.",
+      "globalMsgErrCooldown": "Vent 90 sekunder før du sender en ny global melding.",
       "globalMsgErrInsufficientCoins": "Ikke nok mynter til å sende en global melding.",
       "globalMsgErrInvalid": "Ugyldig global melding.",
       "globalMsgErrNotAuth": "Logg inn for å sende en global melding.",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "Rominnstillinger lagret",
       "visibilityHidden": "Skjult (kun lenke / invitasjon)",
       "visibilityPublic": "Offentlig",
-      "visitorActionsUnavailable": "Handlinger er utilgjengelige for gjestebesøkende"
+      "visitorActionsUnavailable": "Handlinger er utilgjengelige for gjestebesøkende",
+      "seatLockedNotice": "Dette setet er låst. Lås det opp før du tar eller flytter til denne mikrofonen."
     },
     "roomChat": {
       "chatDisabledByHost": "Chatten er deaktivert av verten",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "knuste det kongelige gullegget #12 i Knus!",
       "allOnMicCount": "alle på mikrofon ({{count}})",
       "everyoneCount": "alle ({{count}})",
-      "vehicleJoinedRoom": "ankom i {{vehicle}}"
+      "vehicleJoinedRoom": "ankom i {{vehicle}}",
+      "globalMessageCooldownSeconds": "Vent {{seconds}} s før du sender en ny global melding"
     },
     "roomCore": {
       "accept": "Godta",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "{{xp}} XP gjenstår til nivå {{nextLevel}}",
       "roomMaxLevel": "Maksnivå nådd",
       "wonVerb": "vant",
-      "inGamePreposition": "i"
+      "inGamePreposition": "i",
+      "voiceFilterDesc_none": "Ren studiomikrofon",
+      "voiceFilterDesc_baby": "+4,5 ht varm og lys",
+      "voiceFilterDesc_chipmunk": "+8,5 ht klar og høy",
+      "voiceFilterDesc_deep": "-5,5 ht dyp og fyldig",
+      "voiceFilterDesc_echo": "Salromklang og ekko",
+      "voiceFilterDesc_radio": "Stram kringkastings-EQ",
+      "voiceFilterMonitor": "Monitor",
+      "voiceFilterReset": "Tilbakestill",
+      "levelTier_bronze": "Bronse",
+      "levelTier_silver": "Sølv",
+      "levelTier_gold": "Gull",
+      "levelTier_diamond": "Diamant",
+      "levelTier_royal": "Kongelig"
     },
     "gamesLobby": {
       "title": "Spill",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "Denne direktesendingen er ikke lenger tilgjengelig for meldingen din.",
-      "cost_cooldown_hint": "100 mynter · Fem minutter mellom globale meldinger"
+      "cost_cooldown_hint": "100 mynter · 90 sekunder mellom globale meldinger"
     },
     "mediaControls": {
       "aria_label": "Kameraet og mikrofonen din",

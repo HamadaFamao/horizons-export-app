@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 {{name}} dihantar!",
       "globalMsgErrAccessDenied": "Anda tidak mempunyai kebenaran untuk menghantar mesej global.",
       "globalMsgErrConflict": "Konflik mesej global. Sila cuba lagi.",
-      "globalMsgErrCooldown": "Sila tunggu sebelum menghantar mesej global yang lain.",
+      "globalMsgErrCooldown": "Sila tunggu 90 saat sebelum menghantar mesej global yang lain.",
       "globalMsgErrInsufficientCoins": "Syiling tidak mencukupi untuk menghantar mesej global.",
       "globalMsgErrInvalid": "Mesej global tidak sah.",
       "globalMsgErrNotAuth": "Sila log masuk untuk menghantar mesej global.",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "Tetapan bilik disimpan",
       "visibilityHidden": "Tersembunyi (Pautan / Jemputan Sahaja)",
       "visibilityPublic": "Awam",
-      "visitorActionsUnavailable": "Tindakan tidak tersedia untuk pelawat tetamu"
+      "visitorActionsUnavailable": "Tindakan tidak tersedia untuk pelawat tetamu",
+      "seatLockedNotice": "Tempat duduk ini dikunci. Buka kuncinya sebelum mengambil atau berpindah ke mikrofon ini."
     },
     "roomChat": {
       "chatDisabledByHost": "Sembang dinyahdayakan oleh hos",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "menghancurkan Telur Emas Diraja #12 dalam Crack!",
       "allOnMicCount": "semua di mik ({{count}})",
       "everyoneCount": "semua orang ({{count}})",
-      "vehicleJoinedRoom": "tiba menaiki {{vehicle}}"
+      "vehicleJoinedRoom": "tiba menaiki {{vehicle}}",
+      "globalMessageCooldownSeconds": "Tunggu {{seconds}} saat sebelum menghantar mesej global yang lain"
     },
     "roomCore": {
       "accept": "Terima",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "Baki {{xp}} XP ke Tahap {{nextLevel}}",
       "roomMaxLevel": "Tahap maksimum dicapai",
       "wonVerb": "memenangi",
-      "inGamePreposition": "dalam"
+      "inGamePreposition": "dalam",
+      "voiceFilterDesc_none": "Mikrofon studio jelas",
+      "voiceFilterDesc_baby": "+4.5st hangat cerah",
+      "voiceFilterDesc_chipmunk": "+8.5st tinggi jelas",
+      "voiceFilterDesc_deep": "-5.5st dalam bertenaga",
+      "voiceFilterDesc_echo": "Gema dewan & tunda",
+      "voiceFilterDesc_radio": "EQ siaran kemas",
+      "voiceFilterMonitor": "Monitor",
+      "voiceFilterReset": "Tetapkan semula",
+      "levelTier_bronze": "Gangsa",
+      "levelTier_silver": "Perak",
+      "levelTier_gold": "Emas",
+      "levelTier_diamond": "Berlian",
+      "levelTier_royal": "Diraja"
     },
     "gamesLobby": {
       "title": "Permainan",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "Live ini tidak lagi tersedia untuk mesej anda.",
-      "cost_cooldown_hint": "100 Syiling · Lima minit antara Mesej Global"
+      "cost_cooldown_hint": "100 Syiling · 90 saat antara Mesej Global"
     },
     "mediaControls": {
       "aria_label": "Kamera dan mikrofon anda",

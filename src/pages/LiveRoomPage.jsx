@@ -78,7 +78,7 @@ import RoomSeats from "@/components/room/RoomSeats";
 import RoomChat from "@/components/room/RoomChat";
 import RoomGiftInteractionLayer from "@/components/room/RoomGiftInteractionLayer";
 import VehicleEntranceOverlay from "@/components/cosmetics/VehicleEntranceOverlay";
-import { GiftAudioProvider, GiftAudioControlPill } from "@/contexts/GiftAudioContext";
+import { GiftAudioProvider } from "@/contexts/GiftAudioContext";
 import useCosmeticAppearance from "@/features/inventory/useCosmeticAppearance";
 import { CosmeticAvatar, CosmeticBadge } from "@/features/inventory/CosmeticAppearance";
 import { STORE_COLLECTION, getCatalogItemName } from "@/features/accessories/catalog";
@@ -655,12 +655,22 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
       ).trim();
       const lower = code.toLowerCase();
       if (!code) return t(fallbackKey);
+      if (code.startsWith("🔒 ")) return code;
+      const localizedLocked = String(t("s2.liveRoom.seatLocked") || "");
+      const localizedCoreLocked = String(t("s2.roomCore.seatIsLocked") || "");
+      const lockedSeatWithIcon = `🔒 ${localizedLocked.replace(/^🔒\s*/, "")}`;
+      if (
+        lower.includes("seat_locked") ||
+        (localizedLocked && lower === localizedLocked.toLowerCase()) ||
+        (localizedCoreLocked && lower === localizedCoreLocked.toLowerCase())
+      ) {
+        return lockedSeatWithIcon;
+      }
       if (lower === "not_in_room") return t("s2.liveRoom.notInRoomError");
       if (lower === "not_authenticated") return t("s2.liveRoom.giftErrNotAuth");
       if (lower.includes("room_management_required") || lower.includes("not_authorized") || lower.includes("forbidden") || lower.includes("permission")) {
         return t("s2.liveRoom.notAllowed");
       }
-      if (lower.includes("seat_locked")) return t("s2.liveRoom.seatLocked");
       if (lower.includes("seat_occupied") || lower.includes("seat_not_available")) {
         return t("s2.liveRoom.seatNotAvailable");
       }
@@ -885,10 +895,53 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
   const [activeGlobalMsg, setActiveGlobalMsg] = useState(null);
   const [showRoomJoinConfirm, setShowRoomJoinConfirm] = useState(false);
   const [globalMsgCooldown, setGlobalMsgCooldown] = useState(false);
+  const [globalMsgCooldownUntilMs, setGlobalMsgCooldownUntilMs] = useState(0);
+  const [globalMsgCooldownSeconds, setGlobalMsgCooldownSeconds] = useState(0);
   const globalRequestRef = useRef(null);
   const globalSendingRef = useRef(false);
   const globalCooldownTimerRef = useRef(null);
   useEffect(() => () => clearTimeout(globalCooldownTimerRef.current), []);
+
+  const startGlobalMsgCooldown = useCallback((nextAllowedAt) => {
+    clearTimeout(globalCooldownTimerRef.current);
+    const untilMs = nextAllowedAt ? new Date(nextAllowedAt).getTime() : 0;
+    if (!Number.isFinite(untilMs) || untilMs <= Date.now()) {
+      setGlobalMsgCooldownUntilMs(0);
+      setGlobalMsgCooldownSeconds(0);
+      setGlobalMsgCooldown(false);
+      return;
+    }
+    setGlobalMsgCooldownUntilMs(untilMs);
+    setGlobalMsgCooldownSeconds(Math.max(1, Math.ceil((untilMs - Date.now()) / 1000)));
+    setGlobalMsgCooldown(true);
+  }, []);
+
+  useEffect(() => {
+    if (!globalMsgCooldownUntilMs) {
+      setGlobalMsgCooldownSeconds(0);
+      setGlobalMsgCooldown(false);
+      return undefined;
+    }
+    const syncCooldown = () => {
+      const remainingMs = globalMsgCooldownUntilMs - Date.now();
+      if (remainingMs <= 0) {
+        setGlobalMsgCooldownUntilMs(0);
+        setGlobalMsgCooldownSeconds(0);
+        setGlobalMsgCooldown(false);
+        return false;
+      }
+      setGlobalMsgCooldownSeconds(Math.ceil(remainingMs / 1000));
+      setGlobalMsgCooldown(true);
+      return true;
+    };
+    if (!syncCooldown()) return undefined;
+    const intervalId = setInterval(() => {
+      if (!syncCooldown()) {
+        clearInterval(intervalId);
+      }
+    }, 1000);
+    return () => clearInterval(intervalId);
+  }, [globalMsgCooldownUntilMs]);
 
   useEffect(() => {
     console.log('[MINI_CHAT_STATE_CHANGE]', {
@@ -925,7 +978,7 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
 
       globalMsgTimerRef.current = setTimeout(() => {
         processGlobalMsgQueue();
-      }, 8000);
+      }, 12000);
 
       return rest;
     });
@@ -954,13 +1007,13 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
 
   const fetchActiveGlobalMessage = useCallback(async () => {
     console.log('[GLOBAL_MSG_FETCH]', { roomId });
-    const sixtySecsAgo = new Date(Date.now() - 60000).toISOString();
+    const ninetySecsAgo = new Date(Date.now() - 90000).toISOString();
 
     const { data } = await supabase
       .from('global_messages')
       .select('*')
       .not('room_id', 'is', null)
-      .gte('created_at', sixtySecsAgo)
+      .gte('created_at', ninetySecsAgo)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -975,7 +1028,7 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
       .eq('id', data.user_id)
       .maybeSingle();
 
-    const timeLeft = 60000 - (Date.now() - new Date(data.created_at).getTime());
+    const timeLeft = 90000 - (Date.now() - new Date(data.created_at).getTime());
     if (timeLeft <= 0) return;
 
     const notif = {
@@ -988,7 +1041,7 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
       created_at: data.created_at,
     };
 
-    const repeatsLeft = Math.min(2, Math.max(1, Math.floor(timeLeft / 8000)));
+    const repeatsLeft = Math.min(2, Math.max(1, Math.floor(timeLeft / 12000)));
     for (let i = 0; i < repeatsLeft; i++) {
       addToGlobalMsgQueue(notif);
     }
@@ -3248,10 +3301,7 @@ useEffect(() => {
       });
       if (error) throw error;
       if (data?.next_allowed_at) {
-        const delay = Math.max(0, new Date(data.next_allowed_at).getTime() - Date.now());
-        clearTimeout(globalCooldownTimerRef.current);
-        setGlobalMsgCooldown(delay > 0);
-        globalCooldownTimerRef.current = setTimeout(() => setGlobalMsgCooldown(false), delay);
+        startGlobalMsgCooldown(data.next_allowed_at);
       }
       if (!data?.success) throw data || new Error('unconfirmed');
       globalRequestRef.current = null;
@@ -3270,6 +3320,9 @@ useEffect(() => {
       }
       toastSuccess(t('s2.liveRoom.globalMsgSent'), 1400);
     } catch (error) {
+      if (error?.next_allowed_at) {
+        startGlobalMsgCooldown(error.next_allowed_at);
+      }
       toast(getLocalizedGlobalMsgError(error), 2500);
     } finally {
       globalSendingRef.current = false;
@@ -6418,10 +6471,10 @@ useEffect(() => {
       return;
     }
 
-    if (seatNo && !canModerate) {
-      const seat = micSeats.find((s) => s.seat_no === seatNo);
+    if (seatNo) {
+      const seat = micSeats.find((s) => Number(s.seat_no) === Number(seatNo));
       if (seat?.locked) {
-        toast(t("s2.liveRoom.seatLocked"), 1200);
+        toast(getLocalizedRpcError({ message: "seat_locked" }, "s2.liveRoom.failedTakeSeat"), 1400);
         return;
       }
     }
@@ -6438,12 +6491,17 @@ useEffect(() => {
 
       const ok = data?.success ?? data?.success === true;
       if (data && ok === false) {
-        throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedTakeSeat"));
+        throw new Error(data?.error || "failed_take_seat");
       }
 
       await loadMicSeats();
     } catch (e) {
-      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedTakeSeat"));
+      const localized = getLocalizedRpcError(e, "s2.liveRoom.failedTakeSeat");
+      if (localized.startsWith("🔒 ")) {
+        toast(localized, 1400);
+      } else {
+        setErr(localized);
+      }
     }
   };
 
@@ -6455,9 +6513,9 @@ useEffect(() => {
       throw new Error(t("s2.liveRoom.notActiveInRoom"));
     }
 
-    if (!canModerate) {
-      const seat = micSeats.find(s => s.seat_no === seatNo);
-      if (seat?.locked) throw new Error(t("s2.liveRoom.seatLocked"));
+    const seat = micSeats.find((s) => Number(s.seat_no) === Number(seatNo));
+    if (seat?.locked) {
+      throw new Error(getLocalizedRpcError({ message: "seat_locked" }, "s2.liveRoom.failedTakeSeat"));
     }
 
     try {
@@ -6471,7 +6529,7 @@ useEffect(() => {
       if (error) throw error;
       const ok = data?.success ?? data?.success === true;
       if (data && ok === false) {
-        throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedTakeSeat"));
+        throw new Error(data?.error || "failed_take_seat");
       }
 
       await loadMicSeats();
@@ -6858,7 +6916,7 @@ useEffect(() => {
           });
           if (error) throw error;
           if (data && data?.success === false) {
-            throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedTakeSeat"));
+            throw new Error(data?.error || "failed_take_seat");
           }
 
           await loadMicSeats();
@@ -8253,9 +8311,18 @@ useEffect(() => {
   );
 
   const visibleMessages = useMemo(() => {
-    const floorMs = Math.max(lastChatClearedAtRef.current || 0, sessionChatSinceMsRef.current || 0);
+    const clearedFloorMs = lastChatClearedAtRef.current || 0;
+    const sessionFloorMs = sessionChatSinceMsRef.current || 0;
     return combinedMessages.filter((m) => {
       if (m?.type === "gift" || m?.content_type === "gift") return false;
+      const isSessionEvent =
+        m?.type === "join_notification" ||
+        m?.type === "vehicle_join_notification" ||
+        m?.type === "gift_notification" ||
+        m?.type === "spin_result";
+      const floorMs = isSessionEvent
+        ? clearedFloorMs
+        : Math.max(clearedFloorMs, sessionFloorMs);
       if (!floorMs) return true;
       const ts = m?.created_at ? new Date(m.created_at).getTime() : 0;
       return !Number.isFinite(ts) || ts === 0 || ts >= floorMs;
@@ -11087,12 +11154,9 @@ useEffect(() => {
       )}
 
       <div className="relative z-10 flex flex-col h-full overflow-hidden">
-      <div className="absolute top-2 sm:top-2.5 end-12 sm:end-14 z-30">
-        <GiftAudioControlPill compact pauseBackdropBlur={spinStageExpanded} />
-      </div>
-
       <RoomHeader
         room={room}
+        showGiftAudioPill
         hostUser={hostUser}
         setLeaveRoomOpen={setLeaveRoomOpen}
         onLeave={() => setLeaveRoomOpen(true)}
@@ -11406,6 +11470,7 @@ useEffect(() => {
             showTemplates={showTemplates}
             setShowTemplates={setShowTemplates}
             globalMsgCooldown={globalMsgCooldown}
+            globalMsgCooldownSeconds={globalMsgCooldownSeconds}
             onOpenSpinGame={() => setShowGamesLobby(true)}
             activeSpinSession={activeSpinSession}
             pauseWelcomeAnim={spinStageExpanded}
@@ -11418,6 +11483,8 @@ useEffect(() => {
       
       <RoomModals
         appearanceMap={roomAppearanceMap}
+        activeFilter={activeFilter}
+        changeVoiceFilter={changeVoiceFilter}
         onBackgroundChanged={handleBackgroundChanged}
         onRoomUpdated={(patch) => {
           if (!patch) return;

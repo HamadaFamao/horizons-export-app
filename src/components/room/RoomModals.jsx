@@ -5,6 +5,8 @@ import PeopleInRoomModal from "@/components/room/PeopleInRoomModal";
 import MicRequestsModal from "@/components/room/MicRequestsModal";
 import PkModal, { PkResultCardModal } from "@/components/room/PkModal";
 import UserCardModal from "@/components/room/UserCardModal";
+import VoiceEffectsPanel from "@/components/room/VoiceEffectsPanel";
+import { VOICE_FILTERS } from "@/lib/voiceFilters";
 import LeaderboardModal from "@/components/LeaderboardModal";
 import { Button } from "@/components/ui/button";
 import {
@@ -234,6 +236,8 @@ export default function RoomModals({
   assignModerator,
   removeModerator,
   setSeatMenuOpen,
+  activeFilter = "none",
+  changeVoiceFilter = null,
 }) {
   const { t, i18n } = useTranslation();
   const dir = i18n.dir();
@@ -255,6 +259,16 @@ export default function RoomModals({
   const [shareOpen, setShareOpen] = useState(false);
   const [lockPin, setLockPin] = useState("");
   const [lockActionBusy, setLockActionBusy] = useState(false);
+  const [voiceFiltersModalOpen, setVoiceFiltersModalOpen] = useState(false);
+
+  const isOnMySeat = Boolean(
+    (effectiveSeats || []).some((s) => user?.id && String(s.user_id) === String(user.id))
+  );
+  useEffect(() => {
+    if (!seatMenuOpen || !isOnMySeat) {
+      setVoiceFiltersModalOpen(false);
+    }
+  }, [seatMenuOpen, isOnMySeat]);
 
   // Direct Invite Link state
   const [directInviteLink, setDirectInviteLink] = useState("");
@@ -805,6 +819,16 @@ export default function RoomModals({
                     (s) => s.seat_no === seatMenuSeatNo
                   );
                   const isOccupied = Boolean(seatMenuSeat?.user_id);
+                  const normalizedActiveFilter = activeFilter || "none";
+                  const activeFilterMeta =
+                    VOICE_FILTERS.find((f) => f.id === normalizedActiveFilter) || VOICE_FILTERS[0];
+                  const activeFilterLabel = t(
+                    activeFilterMeta?.labelKey || `s2.roomCore.voiceFilter_${normalizedActiveFilter}`,
+                    {
+                      defaultValue:
+                        normalizedActiveFilter === "none" ? "Normal" : normalizedActiveFilter,
+                    }
+                  );
 
                   return (
                     <>
@@ -832,17 +856,56 @@ export default function RoomModals({
                         </Button>
                       ) : null}
 
+                      {isMyCurrentSeat && typeof changeVoiceFilter === "function" ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          data-testid="seat-menu-voice-filters-btn"
+                          className="w-full justify-between border-purple-200 bg-purple-50/70 text-purple-900 hover:bg-purple-100/80"
+                          onClick={() => setVoiceFiltersModalOpen(true)}
+                        >
+                          <span className="inline-flex items-center gap-2 font-semibold">
+                            <span aria-hidden="true">🎙️</span>
+                            <span>
+                              {t("s2.roomCore.voiceFiltersHeading", {
+                                defaultValue: "Voice Filters",
+                              })}
+                            </span>
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-purple-600/15 border border-purple-300/70 px-2.5 py-0.5 text-[11px] font-bold text-purple-800">
+                            <span aria-hidden="true">{activeFilterMeta?.emoji || "🎤"}</span>
+                            <span>{activeFilterLabel}</span>
+                          </span>
+                        </Button>
+                      ) : null}
+
                       {isMyCurrentSeat && typeof leaveMySeat === "function" ? (
                         <Button
                           className="w-full text-rose-600 border-rose-200 hover:bg-rose-50"
                           variant="outline"
                           onClick={async () => {
+                            setVoiceFiltersModalOpen(false);
                             await leaveMySeat(seatMenuSeatNo);
                             closeSeatMenu?.();
                           }}
                         >
                           {t("s2.roomCore.leaveSeat")}
                         </Button>
+                      ) : null}
+
+                      {seatMenuSeatLocked && !isOccupied ? (
+                        <div
+                          data-testid="seat-menu-locked-notice"
+                          className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-800"
+                        >
+                          <Lock className="w-4 h-4 shrink-0 text-amber-600" aria-hidden="true" />
+                          <span>
+                            {t("s2.roomModals.seatLockedNotice", {
+                              defaultValue:
+                                "This seat is locked. Unlock it before taking or moving to this mic.",
+                            })}
+                          </span>
+                        </div>
                       ) : null}
 
                       {canModerate && !isOccupied && (
@@ -862,7 +925,7 @@ export default function RoomModals({
                       {!inviteOnlyMode &&
                       !isOnMic &&
                       !isOccupied &&
-                      (!seatMenuSeatLocked || canModerate) &&
+                      !seatMenuSeatLocked &&
                       (micMode === "open" || canModerate) && (
                         <Button
                           className="w-full"
@@ -883,7 +946,7 @@ export default function RoomModals({
                       {!inviteOnlyMode &&
                       canMoveHere &&
                       !isOccupied &&
-                      (!seatMenuSeatLocked || canModerate) && (
+                      !seatMenuSeatLocked && (
                         <Button
                           className="w-full"
                           onClick={async () => {
@@ -914,9 +977,17 @@ export default function RoomModals({
                             }
                           }}
                         >
-                          {seatMenuSeatLocked
-                            ? t("s2.roomModals.unlockSeat")
-                            : t("s2.roomModals.lockSeat")}
+                          {seatMenuSeatLocked ? (
+                            <>
+                              <Unlock className="w-4 h-4 me-2 shrink-0" />
+                              {t("s2.roomModals.unlockSeat")}
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="w-4 h-4 me-2 shrink-0" />
+                              {t("s2.roomModals.lockSeat")}
+                            </>
+                          )}
                         </Button>
                       )}
                     </>
@@ -971,6 +1042,29 @@ export default function RoomModals({
                 ) : null}
               </div>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Dedicated Closed Voice Filters Modal */}
+      {voiceFiltersModalOpen ? (
+        <div
+          dir={dir}
+          data-testid="voice-filters-modal"
+          className="fixed inset-0 z-[95] flex items-end sm:items-center justify-center p-3"
+          onClick={() => setVoiceFiltersModalOpen(false)}
+        >
+          <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" aria-hidden="true" />
+          <div
+            className="relative z-10 w-full max-w-md [&>div]:!relative [&>div]:!bottom-auto [&>div]:!start-auto [&>div]:!end-auto [&>div]:!z-auto [&>div]:!max-h-[min(78dvh,520px)] [&>div]:!overflow-y-auto"
+            style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <VoiceEffectsPanel
+              activeFilter={activeFilter}
+              changeVoiceFilter={changeVoiceFilter}
+              onClose={() => setVoiceFiltersModalOpen(false)}
+            />
           </div>
         </div>
       ) : null}

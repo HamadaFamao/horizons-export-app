@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 {{name}} 전송 완료!",
       "globalMsgErrAccessDenied": "전체 메시지를 보낼 권한이 없습니다.",
       "globalMsgErrConflict": "전체 메시지 충돌이 발생했습니다. 다시 시도해 주세요.",
-      "globalMsgErrCooldown": "잠시 후 다시 전체 메시지를 보내주세요.",
+      "globalMsgErrCooldown": "90초 후에 다시 전체 메시지를 보내주세요.",
       "globalMsgErrInsufficientCoins": "전체 메시지를 보내기에 코인이 부족합니다.",
       "globalMsgErrInvalid": "올바르지 않은 전체 메시지입니다.",
       "globalMsgErrNotAuth": "전체 메시지를 보내려면 로그인해 주세요.",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "방 설정이 저장되었습니다",
       "visibilityHidden": "비공개 (링크 / 초대 전용)",
       "visibilityPublic": "공개",
-      "visitorActionsUnavailable": "게스트 방문자에게는 작업을 수행할 수 없습니다"
+      "visitorActionsUnavailable": "게스트 방문자에게는 작업을 수행할 수 없습니다",
+      "seatLockedNotice": "이 자리는 잠겨 있습니다. 마이크를 잡거나 이동하기 전에 잠금을 해제하세요."
     },
     "roomChat": {
       "chatDisabledByHost": "방장이 채팅을 비활성화했습니다",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "님이 크랙!에서 로열 황금 알 #12를 격파했습니다!",
       "allOnMicCount": "마이크 전체 ({{count}})",
       "everyoneCount": "모두 ({{count}})",
-      "vehicleJoinedRoom": "님이 {{vehicle}}(으)로 입장했습니다"
+      "vehicleJoinedRoom": "님이 {{vehicle}}(으)로 입장했습니다",
+      "globalMessageCooldownSeconds": "다음 전체 메시지를 보내기 전 {{seconds}}초 기다려 주세요"
     },
     "roomCore": {
       "accept": "수락",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "Lv.{{nextLevel}}까지 {{xp}} XP 남음",
       "roomMaxLevel": "최고 레벨 달성",
       "wonVerb": "획득:",
-      "inGamePreposition": "게임:"
+      "inGamePreposition": "게임:",
+      "voiceFilterDesc_none": "깨끗한 스튜디오 마이크",
+      "voiceFilterDesc_baby": "+4.5st 따뜻하고 밝은 톤",
+      "voiceFilterDesc_chipmunk": "+8.5st 또렷한 고음",
+      "voiceFilterDesc_deep": "-5.5st 풍부한 저음",
+      "voiceFilterDesc_echo": "홀 리버브 & 딜레이",
+      "voiceFilterDesc_radio": "타이트한 방송용 EQ",
+      "voiceFilterMonitor": "모니터",
+      "voiceFilterReset": "초기화",
+      "levelTier_bronze": "브론즈",
+      "levelTier_silver": "실버",
+      "levelTier_gold": "골드",
+      "levelTier_diamond": "다이아몬드",
+      "levelTier_royal": "로열"
     },
     "gamesLobby": {
       "title": "게임",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "이 라이브에서는 더 이상 메시지를 보낼 수 없어요.",
-      "cost_cooldown_hint": "100코인 · 글로벌 메시지 간 5분 대기"
+      "cost_cooldown_hint": "100코인 · 글로벌 메시지 간 90초 대기"
     },
     "mediaControls": {
       "aria_label": "내 카메라 및 마이크",

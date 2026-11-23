@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 {{name}} verzonden!",
       "globalMsgErrAccessDenied": "Je hebt geen toestemming om een globaal bericht te sturen.",
       "globalMsgErrConflict": "Conflict bij globaal bericht. Probeer het opnieuw.",
-      "globalMsgErrCooldown": "Wacht even voordat je nog een globaal bericht stuurt.",
+      "globalMsgErrCooldown": "Wacht 90 seconden voordat je nog een globaal bericht stuurt.",
       "globalMsgErrInsufficientCoins": "Niet genoeg munten om een globaal bericht te sturen.",
       "globalMsgErrInvalid": "Ongeldig globaal bericht.",
       "globalMsgErrNotAuth": "Log in om een globaal bericht te sturen.",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "Kamerinstellingen opgeslagen",
       "visibilityHidden": "Verborgen (alleen link / uitnodiging)",
       "visibilityPublic": "Openbaar",
-      "visitorActionsUnavailable": "Acties zijn niet beschikbaar voor gastbezoekers"
+      "visitorActionsUnavailable": "Acties zijn niet beschikbaar voor gastbezoekers",
+      "seatLockedNotice": "Deze plek is vergrendeld. Ontgrendel deze voordat je deze microfoon neemt of ernaar verhuist."
     },
     "roomChat": {
       "chatDisabledByHost": "Chat is uitgeschakeld door de host",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "heeft het Koninklijke Gouden Ei #12 verbrijzeld in Krak!",
       "allOnMicCount": "iedereen op microfoon ({{count}})",
       "everyoneCount": "iedereen ({{count}})",
-      "vehicleJoinedRoom": "arriveerde in {{vehicle}}"
+      "vehicleJoinedRoom": "arriveerde in {{vehicle}}",
+      "globalMessageCooldownSeconds": "Wacht {{seconds}} s voordat je nog een globaal bericht stuurt"
     },
     "roomCore": {
       "accept": "Accepteren",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "Nog {{xp}} XP tot Niv.{{nextLevel}}",
       "roomMaxLevel": "Hoogste niveau bereikt",
       "wonVerb": "won",
-      "inGamePreposition": "in"
+      "inGamePreposition": "in",
+      "voiceFilterDesc_none": "Heldere studiomicrofoon",
+      "voiceFilterDesc_baby": "+4,5 ht warm & helder",
+      "voiceFilterDesc_chipmunk": "+8,5 ht scherp & hoog",
+      "voiceFilterDesc_deep": "-5,5 ht diep & vol",
+      "voiceFilterDesc_echo": "Zaalgalm & delay",
+      "voiceFilterDesc_radio": "Strakke radio-EQ",
+      "voiceFilterMonitor": "Monitor",
+      "voiceFilterReset": "Resetten",
+      "levelTier_bronze": "Brons",
+      "levelTier_silver": "Zilver",
+      "levelTier_gold": "Goud",
+      "levelTier_diamond": "Diamant",
+      "levelTier_royal": "Koninklijk"
     },
     "gamesLobby": {
       "title": "Spellen",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "Deze Live is niet meer beschikbaar voor je bericht.",
-      "cost_cooldown_hint": "100 Coins · Vijf minuten tussen globale berichten"
+      "cost_cooldown_hint": "100 Coins · 90 seconden tussen globale berichten"
     },
     "mediaControls": {
       "aria_label": "Jouw camera en microfoon",

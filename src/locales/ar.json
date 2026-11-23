@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 تم إرسال {{name}}!",
       "globalMsgErrAccessDenied": "ليس لديك صلاحية إرسال رسالة عامة.",
       "globalMsgErrConflict": "حدث تعارض في الرسالة العامة. يرجى المحاولة مرة أخرى.",
-      "globalMsgErrCooldown": "يرجى الانتظار قبل إرسال رسالة عامة أخرى.",
+      "globalMsgErrCooldown": "يرجى الانتظار 90 ثانية قبل إرسال رسالة عامة أخرى.",
       "globalMsgErrInsufficientCoins": "لا توجد عملات كافية لإرسال رسالة عامة.",
       "globalMsgErrInvalid": "رسالة عامة غير صالحة.",
       "globalMsgErrNotAuth": "يرجى تسجيل الدخول لإرسال رسالة عامة.",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "تم حفظ إعدادات الغرفة",
       "visibilityHidden": "مخفية (بالرابط أو الدعوة فقط)",
       "visibilityPublic": "عامة",
-      "visitorActionsUnavailable": "الإجراءات غير متاحة للزوار الضيوف"
+      "visitorActionsUnavailable": "الإجراءات غير متاحة للزوار الضيوف",
+      "seatLockedNotice": "هذا المقعد مقفل حالياً. افتح القفل أولاً قبل الجلوس أو الانتقال إليه."
     },
     "roomChat": {
       "chatDisabledByHost": "تم تعطيل الدردشة بواسطة المضيف",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "حطّم البيضة الذهبية الملكية #12!",
       "allOnMicCount": "جميع من على المايك ({{count}})",
       "everyoneCount": "الجميع في الغرفة ({{count}})",
-      "vehicleJoinedRoom": "دخل الغرفة على متن {{vehicle}}"
+      "vehicleJoinedRoom": "دخل الغرفة على متن {{vehicle}}",
+      "globalMessageCooldownSeconds": "انتظر {{seconds}} ثانية قبل إرسال رسالة عامة أخرى"
     },
     "roomCore": {
       "accept": "قبول",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "الخبرة المتبقية للمستوى {{nextLevel}}: {{xp}} XP",
       "roomMaxLevel": "تم الوصول للحد الأقصى للمستوى",
       "wonVerb": "فاز بـ",
-      "inGamePreposition": "في"
+      "inGamePreposition": "في",
+      "voiceFilterDesc_none": "مايك استوديو نقي",
+      "voiceFilterDesc_baby": "+4.5 نغمة دافئة ومشرقة",
+      "voiceFilterDesc_chipmunk": "+8.5 نغمة حادة وسريعة",
+      "voiceFilterDesc_deep": "-5.5 نغمة عميقة وغنية",
+      "voiceFilterDesc_echo": "صدى قاعة وتأخير صوتي",
+      "voiceFilterDesc_radio": "معادل بث إذاعي محكم",
+      "voiceFilterMonitor": "استماع مباشر",
+      "voiceFilterReset": "إعادة ضبط",
+      "levelTier_bronze": "برونزي",
+      "levelTier_silver": "فضي",
+      "levelTier_gold": "ذهبي",
+      "levelTier_diamond": "ماسي",
+      "levelTier_royal": "ملكي"
     },
     "gamesLobby": {
       "title": "الألعاب",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "لم يعد هذا البث المباشر متاحاً لرسالتك.",
-      "cost_cooldown_hint": "100 عملة · خمس دقائق بين كل رسالة شاملة وأخرى"
+      "cost_cooldown_hint": "100 عملة · 90 ثانية بين كل رسالة عامة وأخرى"
     },
     "mediaControls": {
       "aria_label": "الكاميرا والميكروفون الخاصان بك",

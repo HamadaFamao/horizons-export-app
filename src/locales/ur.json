@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 {{name}} بھیج دیا گیا!",
       "globalMsgErrAccessDenied": "آپ کو عالمی پیغام بھیجنے کی اجازت نہیں ہے۔",
       "globalMsgErrConflict": "عالمی پیغام میں تصادم۔ براہ کرم دوبارہ کوشش کریں۔",
-      "globalMsgErrCooldown": "دوسرا عالمی پیغام بھیجنے سے پہلے براہ کرم انتظار کریں۔",
+      "globalMsgErrCooldown": "دوسرا عالمی پیغام بھیجنے سے پہلے براہ کرم 90 سیکنڈ انتظار کریں۔",
       "globalMsgErrInsufficientCoins": "عالمی پیغام بھیجنے کے لیے کافی سکے نہیں ہیں۔",
       "globalMsgErrInvalid": "غلط عالمی پیغام۔",
       "globalMsgErrNotAuth": "عالمی پیغام بھیجنے کے لیے براہ کرم سائن ان کریں۔",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "روم کی ترتیبات محفوظ ہو گئیں",
       "visibilityHidden": "پوشیدہ (صرف لنک / دعوت)",
       "visibilityPublic": "عوامی",
-      "visitorActionsUnavailable": "مہمان وزیٹرز کے لیے کارروائیاں دستیاب نہیں ہیں"
+      "visitorActionsUnavailable": "مہمان وزیٹرز کے لیے کارروائیاں دستیاب نہیں ہیں",
+      "seatLockedNotice": "یہ نشست لاک ہے۔ اس مائیک پر بیٹھنے یا منتقل ہونے سے پہلے اسے ان لاک کریں۔"
     },
     "roomChat": {
       "chatDisabledByHost": "میزبان کی طرف سے چیٹ غیر فعال ہے",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "نے کریک! میں شاہی سنہرا انڈا #12 چکناچور کر دیا!",
       "allOnMicCount": "مائیک پر سب ({{count}})",
       "everyoneCount": "کمرے میں سب ({{count}})",
-      "vehicleJoinedRoom": "{{vehicle}} میں تشریف لائے"
+      "vehicleJoinedRoom": "{{vehicle}} میں تشریف لائے",
+      "globalMessageCooldownSeconds": "دوسرا عالمی پیغام بھیجنے سے پہلے {{seconds}} سیکنڈ انتظار کریں"
     },
     "roomCore": {
       "accept": "قبول کریں",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "لیول {{nextLevel}} کے لیے {{xp}} XP باقی",
       "roomMaxLevel": "زیادہ سے زیادہ لیول مکمل",
       "wonVerb": "نے جیتا",
-      "inGamePreposition": "گیم:"
+      "inGamePreposition": "گیم:",
+      "voiceFilterDesc_none": "صاف اسٹوڈیو مائیک",
+      "voiceFilterDesc_baby": "+4.5st گرم اور روشن",
+      "voiceFilterDesc_chipmunk": "+8.5st تیز اور اونچی",
+      "voiceFilterDesc_deep": "-5.5st گہری اور بھرپور",
+      "voiceFilterDesc_echo": "ہال ریورب اور ڈیلے",
+      "voiceFilterDesc_radio": "مربوط براڈکاسٹ EQ",
+      "voiceFilterMonitor": "مانیٹر",
+      "voiceFilterReset": "ری سیٹ کریں",
+      "levelTier_bronze": "کانسی",
+      "levelTier_silver": "سلور",
+      "levelTier_gold": "گولڈ",
+      "levelTier_diamond": "ڈائمنڈ",
+      "levelTier_royal": "شاہی"
     },
     "gamesLobby": {
       "title": "گیمز",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "یہ لائیو اب آپ کے پیغام کے لیے دستیاب نہیں ہے۔",
-      "cost_cooldown_hint": "100 سکے · گلوبل پیغامات کے درمیان پانچ منٹ کا وقفہ"
+      "cost_cooldown_hint": "100 سکے · گلوبل پیغامات کے درمیان 90 سیکنڈ کا وقفہ"
     },
     "mediaControls": {
       "aria_label": "آپ کا کیمرا اور مائیکروفون",

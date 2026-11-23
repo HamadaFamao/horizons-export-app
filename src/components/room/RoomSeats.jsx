@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { RoomEmojiAsset } from "./RoomChat.jsx";
-import { XCircle, Mic, MicOff, Loader2 } from "lucide-react";
+import { XCircle, Mic, MicOff, Loader2, Lock } from "lucide-react";
 import { ROOM_EMOJIS } from "@/lib/roomEmojis";
 import { CosmeticAvatar, CosmeticBadge } from "@/features/inventory/CosmeticAppearance";
 
@@ -147,42 +147,57 @@ export default function RoomSeats({
                 const isGiftIconUrl =
                   typeof giftBadgeIcon === "string" &&
                   /^(https?:\/\/|\/|data:)/i.test(giftBadgeIcon);
-                const seatAvatarImg = (
-                  <img
-                    src={avatar}
-                    alt={name}
-                    onError={(e) => {
-                      e.currentTarget.src = FALLBACK_AVATAR;
-                    }}
-                    className={`object-cover bg-white/30 relative z-10 rounded-full transition-all duration-150 ${
-                      pauseBackdropBlur ? "" : "backdrop-blur-sm"
-                    } ring-2 ring-white/60 shadow-lg ${
-                      s.user_id
-                        ? compactGrid
-                          ? "w-10 h-10 sm:w-12 sm:h-12"
-                          : "w-12 h-12 sm:w-14 sm:h-14"
-                        : compactGrid
+                const seatAvatarImg =
+                  !s.user_id && isLocked ? (
+                    <div
+                      data-testid={`room-seat-locked-avatar-${s.seat_no}`}
+                      className={`relative z-10 rounded-full flex items-center justify-center bg-rose-500/20 border border-rose-300/60 text-rose-200 ring-2 ring-rose-300/40 shadow-lg ${
+                        pauseBackdropBlur ? "" : "backdrop-blur-sm"
+                      } ${
+                        compactGrid
                           ? "w-6 h-6 sm:w-7 sm:h-7"
                           : "w-7 h-7 sm:w-8 sm:h-8"
-                    } ${
-                      isSpeakingNow
-                        ? "ring-2 ring-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
-                        : isSeatMuted
-                          ? "ring-2 ring-red-400/60"
-                          : ""
-                    }`}
-                    style={
-                      isSpeakingNow
-                        ? {
-                            boxShadow: `0 0 ${18 + speakerLevel * 28}px rgba(52,211,153,${
-                              0.35 + speakerLevel * 0.45
-                            })`,
-                            transform: `scale(${1 + Math.min(speakerLevel, 0.35) * 0.18})`,
-                          }
-                        : undefined
-                    }
-                  />
-                );
+                      }`}
+                      aria-label={t("s2.roomCore.locked")}
+                    >
+                      <Lock className={compactGrid ? "w-3.5 h-3.5" : "w-4 h-4"} aria-hidden="true" />
+                    </div>
+                  ) : (
+                    <img
+                      src={avatar}
+                      alt={name}
+                      onError={(e) => {
+                        e.currentTarget.src = FALLBACK_AVATAR;
+                      }}
+                      className={`object-cover bg-white/30 relative z-10 rounded-full transition-all duration-150 ${
+                        pauseBackdropBlur ? "" : "backdrop-blur-sm"
+                      } ring-2 ring-white/60 shadow-lg ${
+                        s.user_id
+                          ? compactGrid
+                            ? "w-10 h-10 sm:w-12 sm:h-12"
+                            : "w-12 h-12 sm:w-14 sm:h-14"
+                          : compactGrid
+                            ? "w-6 h-6 sm:w-7 sm:h-7"
+                            : "w-7 h-7 sm:w-8 sm:h-8"
+                      } ${
+                        isSpeakingNow
+                          ? "ring-2 ring-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
+                          : isSeatMuted
+                            ? "ring-2 ring-red-400/60"
+                            : ""
+                      }`}
+                      style={
+                        isSpeakingNow
+                          ? {
+                              boxShadow: `0 0 ${18 + speakerLevel * 28}px rgba(52,211,153,${
+                                0.35 + speakerLevel * 0.45
+                              })`,
+                              transform: `scale(${1 + Math.min(speakerLevel, 0.35) * 0.18})`,
+                            }
+                          : undefined
+                      }
+                    />
+                  );
 
                 const handlePrimaryClick = () => {
                   if (isMySeat) {
@@ -198,7 +213,7 @@ export default function RoomSeats({
                     return;
                   }
                   if (isLocked) {
-                    toast?.(t("s2.roomCore.seatIsLocked"), 1200);
+                    toast?.(`🔒 ${t("s2.roomCore.seatIsLocked").replace(/^🔒\s*/, '')}`, 1400);
                     return;
                   }
                   if (micMode === "open") {
@@ -451,7 +466,9 @@ export default function RoomSeats({
                               pauseBackdropBlur ? "" : "drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]"
                             } ${
                               !s.user_id
-                                ? "text-white/80 font-semibold"
+                                ? isLocked
+                                  ? "text-rose-200 font-semibold"
+                                  : "text-white/80 font-semibold"
                                 : isHostUser
                                   ? "text-amber-300 font-black"
                                   : isModUser
@@ -459,7 +476,7 @@ export default function RoomSeats({
                                     : "text-white font-semibold"
                             }`}
                           >
-                            {s.user_id ? name : t("s2.roomCore.emptySeat")}
+                            {s.user_id ? name : isLocked ? t("s2.roomCore.locked") : t("s2.roomCore.emptySeat")}
                           </span>
                           {s.user_id ? (
                             <CosmeticBadge

@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 {{name}} envoyé !",
       "globalMsgErrAccessDenied": "Vous n'avez pas l'autorisation d'envoyer un message global.",
       "globalMsgErrConflict": "Conflit de message global. Veuillez réessayer.",
-      "globalMsgErrCooldown": "Veuillez patienter avant d'envoyer un autre message global.",
+      "globalMsgErrCooldown": "Veuillez patienter 90 secondes avant d'envoyer un autre message global.",
       "globalMsgErrInsufficientCoins": "Pas assez de pièces pour envoyer un message global.",
       "globalMsgErrInvalid": "Message global invalide.",
       "globalMsgErrNotAuth": "Veuillez vous connecter pour envoyer un message global.",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "Paramètres du salon enregistrés",
       "visibilityHidden": "Masqué (lien / invitation uniquement)",
       "visibilityPublic": "Public",
-      "visitorActionsUnavailable": "Les actions sont indisponibles pour les visiteurs invités"
+      "visitorActionsUnavailable": "Les actions sont indisponibles pour les visiteurs invités",
+      "seatLockedNotice": "Ce siège est verrouillé. Déverrouillez-le avant de prendre ou de vous déplacer vers ce micro."
     },
     "roomChat": {
       "chatDisabledByHost": "Le chat est désactivé par l'hôte",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "a brisé l’Œuf d’Or Royal n°12 à Crack !",
       "allOnMicCount": "tous au micro ({{count}})",
       "everyoneCount": "tout le monde ({{count}})",
-      "vehicleJoinedRoom": "est arrivé en {{vehicle}}"
+      "vehicleJoinedRoom": "est arrivé en {{vehicle}}",
+      "globalMessageCooldownSeconds": "Attendez {{seconds}} s avant d'envoyer un autre message global"
     },
     "roomCore": {
       "accept": "Accepter",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "{{xp}} XP restants avant Niv.{{nextLevel}}",
       "roomMaxLevel": "Niveau maximum atteint",
       "wonVerb": "a gagné",
-      "inGamePreposition": "dans"
+      "inGamePreposition": "dans",
+      "voiceFilterDesc_none": "Micro studio pur",
+      "voiceFilterDesc_baby": "+4,5 dt chaud et clair",
+      "voiceFilterDesc_chipmunk": "+8,5 dt aigu et net",
+      "voiceFilterDesc_deep": "-5,5 dt grave et riche",
+      "voiceFilterDesc_echo": "Réverbération et délai",
+      "voiceFilterDesc_radio": "EQ radio resserré",
+      "voiceFilterMonitor": "Écoute",
+      "voiceFilterReset": "Réinitialiser",
+      "levelTier_bronze": "Bronze",
+      "levelTier_silver": "Argent",
+      "levelTier_gold": "Or",
+      "levelTier_diamond": "Diamant",
+      "levelTier_royal": "Royal"
     },
     "gamesLobby": {
       "title": "Jeux",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "Ce Live n’est plus disponible pour votre message.",
-      "cost_cooldown_hint": "100 Coins · Cinq minutes entre chaque message global"
+      "cost_cooldown_hint": "100 Coins · 90 secondes entre chaque message global"
     },
     "mediaControls": {
       "aria_label": "Votre caméra et votre microphone",

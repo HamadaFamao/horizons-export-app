@@ -12,16 +12,18 @@ export default function GlobalMessageComposer({
   showTemplates,
   setShowTemplates,
   globalMsgCooldown,
+  globalMsgCooldownSeconds = 0,
   setIsGlobalMsgMode,
   templatesBelow = false,
 }) {
   const { t, i18n } = useTranslation();
   const dir = i18n.dir();
   const isRtl = dir === 'rtl';
+  const isCoolingDown = Boolean(globalMsgCooldown || globalMsgCooldownSeconds > 0);
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
-      if (!globalMsgText?.trim() || sendingGlobalMsg || globalMsgCooldown) return;
+      if (!globalMsgText?.trim() || sendingGlobalMsg || isCoolingDown) return;
       e.preventDefault();
       sendGlobalMessage?.();
     }
@@ -103,7 +105,7 @@ export default function GlobalMessageComposer({
           type="button"
           onClick={sendGlobalMessage}
           aria-label={t('s2.roomChat.sendGlobalMessageAria')}
-          disabled={!globalMsgText.trim() || sendingGlobalMsg || globalMsgCooldown}
+          disabled={!globalMsgText.trim() || sendingGlobalMsg || isCoolingDown}
           className="global-message-send"
         >
           {sendingGlobalMsg ? (
@@ -126,9 +128,14 @@ export default function GlobalMessageComposer({
         </button>
       </div>
 
-      {globalMsgCooldown && (
-        <p className="text-[10px] text-amber-400/60 text-center mt-1">
-          {t('s2.roomChat.globalMessageCooldown')}
+      {isCoolingDown && (
+        <p className="global-message-cooldown text-[11px] font-semibold text-amber-500 text-center mt-1">
+          {globalMsgCooldownSeconds > 0
+            ? t('s2.roomChat.globalMessageCooldownSeconds', {
+                seconds: globalMsgCooldownSeconds,
+                defaultValue: 'Wait {{seconds}}s before sending another global message',
+              })
+            : t('s2.roomChat.globalMessageCooldown')}
         </p>
       )}
     </div>

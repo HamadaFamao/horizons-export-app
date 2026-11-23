@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 {{name}} gönderildi!",
       "globalMsgErrAccessDenied": "Genel mesaj gönderme izniniz yok.",
       "globalMsgErrConflict": "Genel mesaj çakışması. Lütfen tekrar deneyin.",
-      "globalMsgErrCooldown": "Başka bir genel mesaj göndermeden önce lütfen bekleyin.",
+      "globalMsgErrCooldown": "Başka bir genel mesaj göndermeden önce lütfen 90 saniye bekleyin.",
       "globalMsgErrInsufficientCoins": "Genel mesaj göndermek için yeterli jeton yok.",
       "globalMsgErrInvalid": "Geçersiz genel mesaj.",
       "globalMsgErrNotAuth": "Genel mesaj göndermek için lütfen giriş yapın.",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "Oda ayarları kaydedildi",
       "visibilityHidden": "Gizli (Sadece Bağlantı / Davet)",
       "visibilityPublic": "Herkese Açık",
-      "visitorActionsUnavailable": "Konuk ziyaretçiler için işlemler kullanılamaz"
+      "visitorActionsUnavailable": "Konuk ziyaretçiler için işlemler kullanılamaz",
+      "seatLockedNotice": "Bu koltuk kilitli. Bu mikrofona geçmeden veya almadan önce kilidini açın."
     },
     "roomChat": {
       "chatDisabledByHost": "Sohbet oda sahibi tarafından devre dışı bırakıldı",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "Kır! oyununda Kraliyet Altın Yumurtası #12’yi parçaladı!",
       "allOnMicCount": "mikrofondaki herkes ({{count}})",
       "everyoneCount": "herkes ({{count}})",
-      "vehicleJoinedRoom": "{{vehicle}} ile giriş yaptı"
+      "vehicleJoinedRoom": "{{vehicle}} ile giriş yaptı",
+      "globalMessageCooldownSeconds": "Başka bir genel mesaj göndermeden önce {{seconds}} sn bekleyin"
     },
     "roomCore": {
       "accept": "Kabul Et",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "Sv.{{nextLevel}} için {{xp}} XP kaldı",
       "roomMaxLevel": "Maksimum seviyeye ulaşıldı",
       "wonVerb": "kazandı",
-      "inGamePreposition": "oyun:"
+      "inGamePreposition": "oyun:",
+      "voiceFilterDesc_none": "Temiz stüdyo mikrofonu",
+      "voiceFilterDesc_baby": "+4.5 yt sıcak ve parlak",
+      "voiceFilterDesc_chipmunk": "+8.5 yt net tiz",
+      "voiceFilterDesc_deep": "-5.5 yt tok ve derin",
+      "voiceFilterDesc_echo": "Salon yankısı ve gecikme",
+      "voiceFilterDesc_radio": "Sıkı yayın EQ",
+      "voiceFilterMonitor": "Dinle",
+      "voiceFilterReset": "Sıfırla",
+      "levelTier_bronze": "Bronz",
+      "levelTier_silver": "Gümüş",
+      "levelTier_gold": "Altın",
+      "levelTier_diamond": "Elmas",
+      "levelTier_royal": "Kraliyet"
     },
     "gamesLobby": {
       "title": "Oyunlar",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "Bu Canlı yayın artık mesajın için uygun değil.",
-      "cost_cooldown_hint": "100 Jeton · Genel Mesajlar arasında beş dakika"
+      "cost_cooldown_hint": "100 Jeton · Genel Mesajlar arasında 90 saniye"
     },
     "mediaControls": {
       "aria_label": "Kameran ve mikrofonun",

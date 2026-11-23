@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 {{name}} भेजा गया!",
       "globalMsgErrAccessDenied": "आपको वैश्विक संदेश भेजने की अनुमति नहीं है।",
       "globalMsgErrConflict": "वैश्विक संदेश टकराव। कृपया पुनः प्रयास करें।",
-      "globalMsgErrCooldown": "दूसरा वैश्विक संदेश भेजने से पहले कृपया प्रतीक्षा करें।",
+      "globalMsgErrCooldown": "दूसरा वैश्विक संदेश भेजने से पहले कृपया 90 सेकंड प्रतीक्षा करें।",
       "globalMsgErrInsufficientCoins": "वैश्विक संदेश भेजने के लिए पर्याप्त कॉइन्स नहीं हैं।",
       "globalMsgErrInvalid": "अमान्य वैश्विक संदेश।",
       "globalMsgErrNotAuth": "वैश्विक संदेश भेजने के लिए कृपया साइन इन करें।",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "रूम सेटिंग्स सहेजी गईं",
       "visibilityHidden": "छिपा हुआ (केवल लिंक / आमंत्रण)",
       "visibilityPublic": "सार्वजनिक",
-      "visitorActionsUnavailable": "अतिथि विज़िटर के लिए क्रियाएं उपलब्ध नहीं हैं"
+      "visitorActionsUnavailable": "अतिथि विज़िटर के लिए क्रियाएं उपलब्ध नहीं हैं",
+      "seatLockedNotice": "यह सीट लॉक है। इस माइक पर आने या जाने से पहले इसे अनलॉक करें।"
     },
     "roomChat": {
       "chatDisabledByHost": "होस्ट द्वारा चैट अक्षम की गई है",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "ने क्रैक! में शाही सुनहरा अंडा #12 तोड़ डाला!",
       "allOnMicCount": "माइक पर सभी ({{count}})",
       "everyoneCount": "सभी ({{count}})",
-      "vehicleJoinedRoom": "{{vehicle}} में आए"
+      "vehicleJoinedRoom": "{{vehicle}} में आए",
+      "globalMessageCooldownSeconds": "दूसरा वैश्विक संदेश भेजने से पहले {{seconds}} सेकंड प्रतीक्षा करें"
     },
     "roomCore": {
       "accept": "स्वीकार करें",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "स्तर {{nextLevel}} के लिए {{xp}} XP शेष",
       "roomMaxLevel": "अधिकतम स्तर प्राप्त",
       "wonVerb": "ने जीता",
-      "inGamePreposition": "गेम:"
+      "inGamePreposition": "गेम:",
+      "voiceFilterDesc_none": "साफ़ स्टूडियो माइक",
+      "voiceFilterDesc_baby": "+4.5st मधुर और उज्ज्वल",
+      "voiceFilterDesc_chipmunk": "+8.5st तेज़ और ऊँचा",
+      "voiceFilterDesc_deep": "-5.5st गहरा और भारी",
+      "voiceFilterDesc_echo": "हॉल रीवरब और डिले",
+      "voiceFilterDesc_radio": "सटीक ब्रॉडकास्ट EQ",
+      "voiceFilterMonitor": "मॉनिटर",
+      "voiceFilterReset": "रीसेट करें",
+      "levelTier_bronze": "ब्रॉन्ज़",
+      "levelTier_silver": "सिल्वर",
+      "levelTier_gold": "गोल्ड",
+      "levelTier_diamond": "डायमंड",
+      "levelTier_royal": "शाही"
     },
     "gamesLobby": {
       "title": "गेम्स",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "आपके संदेश के लिए यह लाइव अब उपलब्ध नहीं है।",
-      "cost_cooldown_hint": "100 कॉइन्स · ग्लोबल संदेशों के बीच पाँच मिनट का अंतर"
+      "cost_cooldown_hint": "100 कॉइन्स · ग्लोबल संदेशों के बीच 90 सेकंड का अंतर"
     },
     "mediaControls": {
       "aria_label": "आपका कैमरा और माइक्रोफ़ोन",

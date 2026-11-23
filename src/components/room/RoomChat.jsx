@@ -1,6 +1,5 @@
 import useCosmeticAppearance from '@/features/inventory/useCosmeticAppearance';
 import { CosmeticAvatar, CosmeticBadge, bubbleStyle } from '@/features/inventory/CosmeticAppearance';
-import VoiceEffectsPanel from './VoiceEffectsPanel';
 import GlobalMessageComposer from './GlobalMessageComposer';
 import useRoomEmojiInteraction from '@/hooks/useRoomEmojiInteraction';
 import VipBadge from '@/components/VipBadge';
@@ -8,7 +7,6 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import Lottie from "lottie-react";
 import { Loader2, Send, Mic, MicOff, Gift, Trash2 } from "lucide-react";
 import { ROOM_EMOJIS } from "@/lib/roomEmojis";
@@ -198,6 +196,7 @@ export default function RoomChat({
   showTemplates,
   setShowTemplates,
   globalMsgCooldown,
+  globalMsgCooldownSeconds = 0,
   pauseWelcomeAnim = false,
   pauseBackdropBlur = false,
   externalAppearanceMap = null,
@@ -231,6 +230,16 @@ export default function RoomChat({
   const [keyboardOffset, setKeyboardOffset] = React.useState(0);
   const [userScrolledUp, setUserScrolledUp] = React.useState(false);
   const footerRef = React.useRef(null);
+  const focusScrollTimerRef = React.useRef(null);
+
+  React.useEffect(
+    () => () => {
+      if (focusScrollTimerRef.current) {
+        clearTimeout(focusScrollTimerRef.current);
+      }
+    },
+    []
+  );
 
   const [recentEmojiIds, setRecentEmojiIds] = React.useState(() => {
     try {
@@ -257,30 +266,44 @@ export default function RoomChat({
 
   // Support both Chromium VirtualKeyboard API and iOS Safari / WKWebView visualViewport fallback
   React.useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const vk = window.navigator?.virtualKeyboard;
     try {
-      if (window.navigator?.virtualKeyboard) {
-        window.navigator.virtualKeyboard.overlaysContent = true;
+      if (vk) {
+        vk.overlaysContent = true;
       }
     } catch {
       // no-op on unsupported browsers
     }
 
-    if (typeof window === "undefined" || !window.visualViewport) return undefined;
     const vv = window.visualViewport;
-    let baselineHeight = Math.max(window.innerHeight, vv.height);
+    if (!vk && !vv) return undefined;
 
     const updateKeyboard = () => {
-      baselineHeight = Math.max(baselineHeight, window.innerHeight);
-      const diff = Math.max(0, Math.round(baselineHeight - vv.height - vv.offsetTop));
-      const next = diff > 80 ? diff : 0;
+      const vkRectHeight = Number(vk?.boundingRect?.height || 0);
+      const vkHeight =
+        Number.isFinite(vkRectHeight) && vkRectHeight > 0 ? Math.round(vkRectHeight) : 0;
+      const layoutHeight = Number(
+        window.innerHeight || document.documentElement?.clientHeight || 0
+      );
+      const vvDiff = vv
+        ? Math.max(0, Math.round(layoutHeight - vv.height - vv.offsetTop))
+        : 0;
+      const next = Math.max(vkHeight, vvDiff > 80 ? vvDiff : 0);
       setKeyboardOffset((prev) => (prev === next ? prev : next));
     };
 
-    vv.addEventListener("resize", updateKeyboard);
-    vv.addEventListener("scroll", updateKeyboard);
+    updateKeyboard();
+    vk?.addEventListener?.("geometrychange", updateKeyboard);
+    vv?.addEventListener?.("resize", updateKeyboard);
+    vv?.addEventListener?.("scroll", updateKeyboard);
+    window.addEventListener("resize", updateKeyboard);
+
     return () => {
-      vv.removeEventListener("resize", updateKeyboard);
-      vv.removeEventListener("scroll", updateKeyboard);
+      vk?.removeEventListener?.("geometrychange", updateKeyboard);
+      vv?.removeEventListener?.("resize", updateKeyboard);
+      vv?.removeEventListener?.("scroll", updateKeyboard);
+      window.removeEventListener("resize", updateKeyboard);
     };
   }, []);
 
@@ -414,6 +437,14 @@ export default function RoomChat({
   const canTypeText = Boolean(isJoinedToRoom && !myMutedActive && !isChatBlockedForUser);
   const bottomInsetExpr =
     keyboardOffset > 0 ? `${keyboardOffset}px` : "env(keyboard-inset-height, 0px)";
+  const rawWelcomeMessage = String(room?.welcome_message || "").trim();
+  const displayWelcomeMessage =
+    !rawWelcomeMessage ||
+    /^\s*welcome to the room!?\s*(?:🎤)?\s*(?:respect everyone and enjoy the conversation\.?)?\s*$/i.test(
+      rawWelcomeMessage
+    )
+      ? t("s2.roomChat.defaultWelcomeMessage")
+      : rawWelcomeMessage;
 
   const seatedCheck = (effectiveSeats || []).some(
     (s) => s.user_id && String(s.user_id) === String(user?.id)
@@ -437,7 +468,10 @@ export default function RoomChat({
         onScroll={handleScroll}
         className="relative flex-1 overflow-y-auto min-h-0"
         style={{
-          paddingBottom: `calc(${footerHeight + 8}px + env(safe-area-inset-bottom, 0px) + ${bottomInsetExpr})`,
+          paddingBottom:
+            keyboardOffset > 0
+              ? `${footerHeight + 8 + keyboardOffset}px`
+              : `calc(${footerHeight + 8}px + env(safe-area-inset-bottom, 0px) + ${bottomInsetExpr})`,
         }}
       >
         <RoomEmojiEffects effects={chatEmojiEffects} />
@@ -468,7 +502,7 @@ export default function RoomChat({
                   }
             }
           >
-            {room?.welcome_message || t("s2.roomChat.defaultWelcomeMessage")}
+            {displayWelcomeMessage}
           </div>
           <style>{`
             @keyframes dazzle-main {
@@ -935,8 +969,9 @@ export default function RoomChat({
         ref={footerRef}
         className={`fixed lg:absolute inset-x-0 bottom-0 w-full max-w-full box-border ${pauseGpuEffects ? 'bg-black/60' : 'bg-black/45 backdrop-blur-sm'} px-2 sm:px-3 pt-2 z-20`}
         style={{
-          bottom: bottomInsetExpr,
-          paddingBottom: "max(env(safe-area-inset-bottom, 0px), 8px)",
+          bottom: keyboardOffset > 0 ? `${keyboardOffset}px` : "0px",
+          paddingBottom:
+            keyboardOffset > 0 ? "8px" : "max(env(safe-area-inset-bottom, 0px), 8px)",
         }}
       >
 
@@ -1013,10 +1048,6 @@ export default function RoomChat({
           </div>
         ) : null}
 
-        {showFilterPanel && isOnSeat ? (
-          <VoiceEffectsPanel {...{ activeFilter, changeVoiceFilter }} />
-        ) : null}
-
         {isChatBlockedForUser ? (
           <div className="mb-1.5 text-xs bg-slate-900/75 border border-white/15 text-slate-200 rounded-lg px-2.5 py-1.5 text-center">
             {t("s2.roomChat.chatDisabledByHost")}
@@ -1039,18 +1070,19 @@ export default function RoomChat({
               showTemplates,
               setShowTemplates,
               globalMsgCooldown,
+              globalMsgCooldownSeconds,
               setIsGlobalMsgMode,
             }}
           />
         ) : (
-          <div className="flex items-center gap-1 sm:gap-2 w-full min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 w-full min-w-0">
             {seatedCheck ? (
               <button
                 type="button"
                 onClick={toggleMicMute}
                 disabled={micChangePending || voiceConnecting}
                 aria-busy={micChangePending || voiceConnecting}
-                className={`shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl border flex items-center justify-center transition-colors ${
+                className={`shrink-0 h-10 w-10 rounded-xl border flex items-center justify-center transition-colors ${
                   isMicMuted
                     ? "bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200"
                     : `bg-cyan-700 border-cyan-300 text-white hover:bg-cyan-600 ${pauseGpuEffects ? "" : "backdrop-blur-sm"}`
@@ -1089,7 +1121,7 @@ export default function RoomChat({
                 data-testid="room-footer-mic-btn"
                 onClick={handleMicOrRequestClick}
                 disabled={!user?.id || (!isDirectTakeMic && Boolean(myPendingRequest) && typeof onCancelMicRequest !== "function")}
-                className={`shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl border flex items-center justify-center transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
+                className={`shrink-0 h-10 w-10 rounded-xl border flex items-center justify-center transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
                   pauseGpuEffects ? "" : "backdrop-blur-sm "
                 }${
                   !isDirectTakeMic && myPendingRequest
@@ -1119,31 +1151,88 @@ export default function RoomChat({
               </button>
             )}
 
-            <Input
-              dir="auto"
-              maxLength={500}
-              className="!w-auto flex-1 min-w-0 h-9 sm:h-10 px-2.5 text-xs sm:text-sm bg-white/90 text-slate-900 placeholder:text-slate-400"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder={
-                !isJoinedToRoom
-                  ? t("s2.roomChat.joiningRoomPlaceholder")
-                  : isChatBlockedForUser
-                    ? t("s2.roomChat.chatDisabledByHost")
-                    : myMutedActive
-                      ? t("s2.roomChat.mutedPlaceholder")
-                      : t("s2.roomChat.writeMessagePlaceholder")
-              }
-              disabled={!canTypeText}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  if (canTypeText && !sending && text.trim()) {
-                    sendText();
+            <div className="flex-1 min-w-0 flex items-center rounded-2xl bg-white/95 border border-white/30 shadow-inner ps-2.5 pe-1 h-10">
+              <Input
+                dir="auto"
+                maxLength={500}
+                className="!w-auto flex-1 min-w-0 h-full border-0 bg-transparent shadow-none focus-visible:ring-0 px-1 text-base sm:text-sm text-slate-900 placeholder:text-slate-400"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onFocus={() => {
+                  if (showEmojiPanel) {
+                    setShowEmojiPanel?.(false);
                   }
+                  if (focusScrollTimerRef.current) {
+                    clearTimeout(focusScrollTimerRef.current);
+                  }
+                  focusScrollTimerRef.current = setTimeout(() => {
+                    if (chatScrollRef?.current) {
+                      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+                    }
+                  }, 120);
+                }}
+                placeholder={
+                  !isJoinedToRoom
+                    ? t("s2.roomChat.joiningRoomPlaceholder")
+                    : isChatBlockedForUser
+                      ? t("s2.roomChat.chatDisabledByHost")
+                      : myMutedActive
+                        ? t("s2.roomChat.mutedPlaceholder")
+                        : t("s2.roomChat.writeMessagePlaceholder")
                 }
+                disabled={!canTypeText}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    if (canTypeText && !sending && text.trim()) {
+                      sendText();
+                    }
+                  }
+                }}
+              />
+              <button
+                type="button"
+                data-testid="room-footer-send-btn"
+                onClick={sendText}
+                disabled={!canTypeText || sending || !text.trim()}
+                aria-label={t("s2.roomChat.send")}
+                title={t("s2.roomChat.send")}
+                className="shrink-0 h-8 w-8 rounded-xl bg-cyan-600 text-white hover:bg-cyan-500 disabled:opacity-35 disabled:bg-slate-200 disabled:text-slate-400 flex items-center justify-center transition active:scale-95"
+              >
+                {sending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              data-testid="room-footer-global-btn"
+              onClick={() => {
+                setIsGlobalMsgMode(true);
+                setShowTemplates(false);
+                setGlobalMsgText('');
               }}
-            />
+              className={`relative flex shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full items-center justify-center text-base sm:text-lg transition active:scale-95 ${
+                globalMsgCooldown || globalMsgCooldownSeconds > 0
+                  ? `${pauseGpuEffects ? "bg-slate-900/75" : "bg-white/10 backdrop-blur-sm"} border border-amber-400/50 opacity-75`
+                  : `${pauseGpuEffects ? "bg-slate-900/75" : "bg-white/10 backdrop-blur-sm"} border border-white/20 hover:bg-white/20`
+              }`}
+              title={t("s2.roomChat.globalMessageTitle")}
+              aria-label={t("s2.roomChat.globalMessageTitle")}
+            >
+              🌍
+              {globalMsgCooldownSeconds > 0 ? (
+                <span
+                  data-testid="room-footer-global-cooldown"
+                  className="absolute -top-1.5 -end-1.5 min-w-[20px] h-4 px-1 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black leading-none flex items-center justify-center shadow border border-amber-200 tabular-nums"
+                >
+                  {globalMsgCooldownSeconds}s
+                </span>
+              ) : null}
+            </button>
 
             <div className="relative shrink-0 flex items-center justify-center" data-testid="room-emoji-anchor">
               {!showEmojiPanel && !isGlobalMsgMode && lastUsedEmoji && showRepeatBtn ? (
@@ -1192,24 +1281,6 @@ export default function RoomChat({
                 😊
               </button>
             </div>
-
-            {isOnSeat && (
-              <button
-                type="button"
-                onClick={() => setShowFilterPanel((prev) => !prev)}
-                className={`flex shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full items-center justify-center text-base sm:text-lg transition active:scale-95 ${
-                  activeFilter !== 'none'
-                    ? 'bg-purple-500 text-white shadow-[0_0_10px_rgba(168,85,247,0.5)]'
-                    : pauseGpuEffects
-                      ? 'bg-slate-900/75 border border-white/20'
-                      : 'bg-white/10 backdrop-blur-sm border border-white/20'
-                }`}
-                title={t("s2.roomChat.voiceFiltersTitle")}
-                aria-label={t("s2.roomChat.voiceFiltersTitle")}
-              >
-                🎙️
-              </button>
-            )}
 
             <div className="relative shrink-0 flex items-center justify-center" data-testid="room-gift-anchor">
               {!giftPanelOpen && !showEmojiPanel && !isGlobalMsgMode && floatingRepeat ? (
@@ -1287,7 +1358,7 @@ export default function RoomChat({
                 type="button"
                 onClick={openGiftPanelForAll}
                 disabled={!isJoinedToRoom}
-                className={`shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl border ${
+                className={`shrink-0 h-10 w-10 rounded-xl border ${
                   pauseGpuEffects ? "bg-slate-900/75" : "bg-white/20 backdrop-blur-sm"
                 } hover:bg-rose-50/50 flex items-center justify-center text-rose-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
                 title={t("s2.roomChat.sendGiftTitle")}
@@ -1296,39 +1367,6 @@ export default function RoomChat({
                 <Gift className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setIsGlobalMsgMode(true);
-                setShowTemplates(false);
-                setGlobalMsgText('');
-              }}
-              className={`flex shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full items-center justify-center text-base sm:text-lg transition active:scale-95 ${
-                globalMsgCooldown
-                  ? `${pauseGpuEffects ? "bg-slate-900/75" : "bg-white/10 backdrop-blur-sm"} border border-white/20 opacity-50`
-                  : `${pauseGpuEffects ? "bg-slate-900/75" : "bg-white/10 backdrop-blur-sm"} border border-white/20 hover:bg-white/20`
-              }`}
-              title={t("s2.roomChat.globalMessageTitle")}
-              aria-label={t("s2.roomChat.globalMessageTitle")}
-            >
-              🌍
-            </button>
-
-            <Button
-              type="button"
-              onClick={sendText}
-              disabled={!canTypeText || sending || !text.trim()}
-              className="gap-2 shrink-0 h-9 sm:h-10 px-2.5 sm:px-3"
-              aria-label={t("s2.roomChat.send")}
-            >
-              {sending ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Send className="w-4 h-4" />
-              )}
-              <span className="hidden sm:inline">{t("s2.roomChat.send")}</span>
-            </Button>
           </div>
         )}
       </div>

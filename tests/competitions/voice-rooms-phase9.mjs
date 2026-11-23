@@ -2015,23 +2015,29 @@ describe('Phase 9.2 Hotfix — Mic Trigger Fix, Mobile Footer Mic, Rapid Emoji R
 
     // Verify threshold and level formulas match PostgreSQL calculate_room_level_from_xp
     assert.equal(getRoomXpThresholdForLevel(1), 0);
-    assert.equal(getRoomXpThresholdForLevel(2), 1000);
-    assert.equal(getRoomXpThresholdForLevel(3), 3000);
+    assert.equal(getRoomXpThresholdForLevel(2), 5000);
+    assert.equal(getRoomXpThresholdForLevel(3), 15000);
+    assert.equal(getRoomXpThresholdForLevel(5), 50000);
+    assert.equal(getRoomXpThresholdForLevel(10), 250000);
+    assert.equal(getRoomXpThresholdForLevel(20), 1500000);
+    assert.equal(getRoomXpThresholdForLevel(50), 20000000);
+    assert.equal(getRoomXpThresholdForLevel(100), 200000000);
     assert.equal(calculateRoomLevelFromXp(0), 1);
-    assert.equal(calculateRoomLevelFromXp(999), 1);
-    assert.equal(calculateRoomLevelFromXp(1000), 2);
-    assert.equal(calculateRoomLevelFromXp(2999), 2);
-    assert.equal(calculateRoomLevelFromXp(3000), 3);
+    assert.equal(calculateRoomLevelFromXp(4999), 1);
+    assert.equal(calculateRoomLevelFromXp(5000), 2);
+    assert.equal(calculateRoomLevelFromXp(14999), 2);
+    assert.equal(calculateRoomLevelFromXp(15000), 3);
+    assert.equal(calculateRoomLevelFromXp(200000000), 100);
 
-    const lv2Stats = getRoomLevelProgress({ room_level: 2, room_xp: 1500 });
+    const lv2Stats = getRoomLevelProgress({ room_level: 2, room_xp: 7500 });
     assert.equal(lv2Stats.level, 2);
     assert.equal(lv2Stats.nextLevel, 3);
-    assert.equal(lv2Stats.xpInLevel, 500);
-    assert.equal(lv2Stats.xpSpanForNext, 2000);
-    assert.equal(lv2Stats.remainingXp, 1500);
+    assert.equal(lv2Stats.xpInLevel, 2500);
+    assert.equal(lv2Stats.xpSpanForNext, 10000);
+    assert.equal(lv2Stats.remainingXp, 7500);
     assert.equal(lv2Stats.progressPercent, 25);
 
-    const maxStats = getRoomLevelProgress({ room_level: 100, room_xp: 5000000 });
+    const maxStats = getRoomLevelProgress({ room_level: 100, room_xp: 200000000 });
     assert.equal(maxStats.isMaxLevel, true);
     assert.equal(maxStats.remainingXp, 0);
     assert.equal(maxStats.progressPercent, 100);
@@ -2078,7 +2084,7 @@ describe('Phase 9.2 Hotfix — Mic Trigger Fix, Mobile Footer Mic, Rapid Emoji R
               I18nextProvider,
               { i18n: i18nInst },
               React.createElement(RoomHeader, {
-                room: { id: 'room-lvl-1', title: 'Joe Room', room_level: 2, room_xp: 1500, is_locked: false },
+                room: { id: 'room-lvl-1', title: 'Joe Room', room_level: 2, room_xp: 7500, is_locked: false },
                 hostUser: { id: 'host-1', name: 'Joe' },
               })
             )
@@ -2107,7 +2113,7 @@ describe('Phase 9.2 Hotfix — Mic Trigger Fix, Mobile Footer Mic, Rapid Emoji R
       assert.ok(cardProgress, 'Expected RoomCardModal to render room-card-level-progress');
       assert.match(cardProgress.textContent, /مستوى 2/);
       assert.match(cardProgress.textContent, /الخبرة المتبقية للمستوى 3/);
-      assert.match(cardProgress.textContent, /500 \/ 2,000 XP|500 \/ 2/);
+      assert.match(cardProgress.textContent, /2[.,\s\u00a0]?500\s*\/\s*10[.,\s\u00a0]?000\s*XP/);
     } finally {
       await act(async () => {
         root.unmount();

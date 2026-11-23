@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 {{name}} を送信しました！",
       "globalMsgErrAccessDenied": "グローバルメッセージを送信する権限がありません。",
       "globalMsgErrConflict": "グローバルメッセージの競合が発生しました。もう一度お試しください。",
-      "globalMsgErrCooldown": "次のグローバルメッセージを送信するまでお待ちください。",
+      "globalMsgErrCooldown": "次のグローバルメッセージを送信するまで90秒お待ちください。",
       "globalMsgErrInsufficientCoins": "グローバルメッセージを送信するコインが足りません。",
       "globalMsgErrInvalid": "無効なグローバルメッセージです。",
       "globalMsgErrNotAuth": "グローバルメッセージを送信するにはサインインしてください。",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "ルーム設定を保存しました",
       "visibilityHidden": "非公開（リンク・招待限定）",
       "visibilityPublic": "公開",
-      "visitorActionsUnavailable": "ゲストビジターに対する操作はできません"
+      "visitorActionsUnavailable": "ゲストビジターに対する操作はできません",
+      "seatLockedNotice": "この席はロックされています。マイクに座るか移動する前にロックを解除してください。"
     },
     "roomChat": {
       "chatDisabledByHost": "ホストによりチャットが無効になっています",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "がクラック！でロイヤルゴールデンエッグ #12 を砕きました！",
       "allOnMicCount": "マイク上の全員 ({{count}})",
       "everyoneCount": "全員 ({{count}})",
-      "vehicleJoinedRoom": "が{{vehicle}}で登場しました"
+      "vehicleJoinedRoom": "が{{vehicle}}で登場しました",
+      "globalMessageCooldownSeconds": "次のグローバルメッセージを送信するまであと {{seconds}} 秒お待ちください"
     },
     "roomCore": {
       "accept": "承認",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "Lv.{{nextLevel}}まで残り{{xp}} XP",
       "roomMaxLevel": "最大レベル到達",
       "wonVerb": "が獲得：",
-      "inGamePreposition": "ゲーム："
+      "inGamePreposition": "ゲーム：",
+      "voiceFilterDesc_none": "クリアなスタジオマイク",
+      "voiceFilterDesc_baby": "+4.5st 温かく明るい声",
+      "voiceFilterDesc_chipmunk": "+8.5st 鮮明な高音",
+      "voiceFilterDesc_deep": "-5.5st 重厚な低音",
+      "voiceFilterDesc_echo": "ホール残響＆ディレイ",
+      "voiceFilterDesc_radio": "引き締まった放送用EQ",
+      "voiceFilterMonitor": "モニター",
+      "voiceFilterReset": "リセット",
+      "levelTier_bronze": "ブロンズ",
+      "levelTier_silver": "シルバー",
+      "levelTier_gold": "ゴールド",
+      "levelTier_diamond": "ダイヤモンド",
+      "levelTier_royal": "ロイヤル"
     },
     "gamesLobby": {
       "title": "ゲーム",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "このライブはメッセージの送信先として利用できなくなりました。",
-      "cost_cooldown_hint": "100コイン · グローバルメッセージは5分間隔で送信できます"
+      "cost_cooldown_hint": "100コイン · グローバルメッセージは90秒間隔で送信できます"
     },
     "mediaControls": {
       "aria_label": "カメラとマイク",

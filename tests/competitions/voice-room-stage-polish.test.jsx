@@ -31,6 +31,22 @@ import GiftPanel, { extractGiftEventIds } from '../../src/components/room/GiftPa
 import RoomSeats from '../../src/components/room/RoomSeats.jsx';
 import RoomChat from '../../src/components/room/RoomChat.jsx';
 import RoomGiftInteractionLayer from '../../src/components/room/RoomGiftInteractionLayer.jsx';
+import GlobalMessageBanner from '../../src/components/room/GlobalMessageBanner.jsx';
+import GlobalMessageComposer from '../../src/components/room/GlobalMessageComposer.jsx';
+import RoomHeader from '../../src/components/room/RoomHeader.jsx';
+import VoiceEffectsPanel from '../../src/components/room/VoiceEffectsPanel.jsx';
+import {
+  ROOM_MAX_LEVEL,
+  ROOM_LEVEL_THRESHOLDS,
+  getRoomXpThresholdForLevel,
+  calculateRoomLevelFromXp,
+  getRoomLevelTier,
+  getRoomLevelProgress,
+} from '../../src/lib/roomLevelUtils.js';
+import {
+  VOICE_FILTERS,
+  createVoiceFilterEngine,
+} from '../../src/lib/voiceFilters.js';
 import { supabase } from '../../src/lib/supabaseClient.js';
 
 const REPO_ROOT = process.cwd();
@@ -1129,5 +1145,915 @@ describe('Mounted DOM verification — pure real audio, 4-tier sizing, cosmetics
     assert.match(migrationSrc, /CREATE OR REPLACE FUNCTION public\.create_gift_message_from_sent_gift\(\)/);
     assert.equal(/INSERT\s+INTO\s+(?:public\.)?messages/i.test(migrationSrc), false, 'Gift DM migration must never insert into messages');
     assert.equal(/INSERT\s+INTO\s+(?:public\.)?threads/i.test(migrationSrc), false, 'Gift DM migration must never create threads');
+  });
+});
+
+describe('Phase 10.28: Voice Rooms Final Touch — Footer, Global Marquee, Seat Lock, Voice DSP & Room Levels', () => {
+  let shim;
+  let enJson;
+  let arJson;
+  let i18nEn;
+  let i18nAr;
+  let RoomModals;
+
+  const findReactProps = (node) => {
+    if (!node) return null;
+    const key = Object.keys(node).find((k) => k.startsWith('__reactProps'));
+    return key ? node[key] : null;
+  };
+
+  before(async () => {
+    if (!import.meta.env) {
+      import.meta.env = {};
+    }
+    ({ default: RoomModals } = await import('../../src/components/room/RoomModals.jsx'));
+    shim = installDomShim();
+    enJson = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'src/locales/en.json'), 'utf8'));
+    arJson = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'src/locales/ar.json'), 'utf8'));
+
+    i18nEn = i18next.createInstance();
+    await i18nEn.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+      interpolation: { escapeValue: false },
+    });
+
+    i18nAr = i18next.createInstance();
+    await i18nAr.use(initReactI18next).init({
+      lng: 'ar',
+      fallbackLng: 'en',
+      resources: { ar: { translation: arJson }, en: { translation: enJson } },
+      interpolation: { escapeValue: false },
+    });
+  });
+
+  after(() => {
+    shim?.restore();
+  });
+
+  test('21-locale i18n parity for Phase 10.28 Global Message, Seat Lock, Voice Filter & Level Tier keys', () => {
+    const required = {
+      's3.globalMessage.cost_cooldown_hint': [],
+      's2.liveRoom.globalMsgErrCooldown': [],
+      's2.roomChat.globalMessageCooldownSeconds': ['{{seconds}}'],
+      's2.roomModals.seatLockedNotice': [],
+      's2.roomCore.voiceFilterDesc_none': [],
+      's2.roomCore.voiceFilterDesc_baby': [],
+      's2.roomCore.voiceFilterDesc_chipmunk': [],
+      's2.roomCore.voiceFilterDesc_deep': [],
+      's2.roomCore.voiceFilterDesc_echo': [],
+      's2.roomCore.voiceFilterDesc_radio': [],
+      's2.roomCore.voiceFilterMonitor': [],
+      's2.roomCore.voiceFilterReset': [],
+      's2.roomCore.levelTier_bronze': [],
+      's2.roomCore.levelTier_silver': [],
+      's2.roomCore.levelTier_gold': [],
+      's2.roomCore.levelTier_diamond': [],
+      's2.roomCore.levelTier_royal': [],
+    };
+
+    const flatten = (obj, prefix = '') => {
+      const out = new Set();
+      for (const [k, v] of Object.entries(obj || {})) {
+        const p = prefix ? `${prefix}.${k}` : k;
+        if (v && typeof v === 'object' && !Array.isArray(v)) {
+          for (const sub of flatten(v, p)) out.add(sub);
+        } else {
+          out.add(p);
+        }
+      }
+      return out;
+    };
+
+    const enKeys = flatten(enJson);
+    for (const lang of LOCALES) {
+      const json = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'src/locales', `${lang}.json`), 'utf8'));
+      const keys = flatten(json);
+      assert.equal(keys.size, enKeys.size, `${lang}.json leaf key count must match en.json`);
+      for (const [keyPath, placeholders] of Object.entries(required)) {
+        const val = keyPath.split('.').reduce((acc, part) => acc?.[part], json);
+        assert.equal(typeof val, 'string', `${lang}.json missing ${keyPath}`);
+        assert.ok(val.trim().length > 0, `${lang}.json empty ${keyPath}`);
+        for (const ph of placeholders) {
+          assert.ok(val.includes(ph), `${lang}.json ${keyPath} missing ${ph}`);
+        }
+      }
+      assert.match(json.s3.globalMessage.cost_cooldown_hint, /[9۹][0۰]/, `${lang}.json cost_cooldown_hint must mention 90`);
+      assert.match(json.s2.liveRoom.globalMsgErrCooldown, /[9۹][0۰]/, `${lang}.json globalMsgErrCooldown must mention 90`);
+    }
+  });
+
+  test('RoomChat enforces exact footer DOM order, text-base 16px mobile input font, zero footer voice-filter button, and localized legacy welcome message', async () => {
+    const mount = shim.doc.createElement('div');
+    shim.doc.body.appendChild(mount);
+    const root = createRoot(mount);
+
+    const baseChatProps = {
+      chatScrollRef: { current: null },
+      chatBottomRef: { current: null },
+      visibleMessages: [],
+      effectiveSeats: [{ seat_no: 1, user_id: null, locked: false }],
+      user: { id: 'viewer-1' },
+      isJoinedToRoom: true,
+      text: 'Hello',
+      setText: () => {},
+      sendText: () => {},
+      openGiftPanelForAll: () => {},
+      setShowEmojiPanel: () => {},
+      setIsGlobalMsgMode: () => {},
+      setShowTemplates: () => {},
+      setGlobalMsgText: () => {},
+      requestMic: () => {},
+      showFilterPanel: false,
+      setShowFilterPanel: () => {},
+      changeVoiceFilter: () => {},
+      activeFilter: 'baby',
+    };
+
+    let mounted = false;
+    try {
+      await act(async () => {
+        root.render(
+          <MemoryRouter>
+            <I18nextProvider i18n={i18nAr}>
+              <RoomChat
+                {...baseChatProps}
+                room={{
+                  id: 'room-welcome-legacy',
+                  chat_disabled: false,
+                  welcome_message: 'Welcome to the room! 🎤 Respect everyone and enjoy the conversation.',
+                }}
+              />
+            </I18nextProvider>
+          </MemoryRouter>
+        );
+      });
+      mounted = true;
+
+      const micBtn = mount.querySelector('[data-testid="room-footer-mic-btn"]');
+      assert.ok(micBtn, 'Expected room-footer-mic-btn');
+      const footerRow = micBtn.parentNode;
+      assert.ok(footerRow, 'Expected footer row container');
+      assert.equal(footerRow.childNodes.length, 5, 'Footer row must contain exactly 5 ordered items');
+
+      const [childMic, childCapsule, childGlobal, childEmoji, childGift] = footerRow.childNodes;
+      assert.equal(childMic.getAttribute('data-testid'), 'room-footer-mic-btn');
+      assert.ok(childCapsule.querySelector('[data-testid="room-footer-send-btn"]'), 'Input capsule must contain room-footer-send-btn');
+      const inputEl = childCapsule.querySelector('input');
+      assert.ok(inputEl, 'Input capsule must contain <input>');
+      assert.match(inputEl.getAttribute('class') || '', /\btext-base\b/, 'Mobile input font must be text-base (16px) to avoid iOS zoom');
+      assert.equal(childGlobal.getAttribute('data-testid'), 'room-footer-global-btn');
+      assert.equal(childEmoji.getAttribute('data-testid'), 'room-emoji-anchor');
+      assert.equal(childGift.getAttribute('data-testid'), 'room-gift-anchor');
+
+      assert.equal(
+        footerRow.textContent.includes(arJson.s2.roomCore.voiceFiltersHeading),
+        false,
+        'Footer must not contain any voice filters label/button'
+      );
+      const roomChatSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/components/room/RoomChat.jsx'), 'utf8');
+      assert.doesNotMatch(roomChatSrc, /VoiceEffectsPanel/, 'RoomChat must not render VoiceEffectsPanel inside footer');
+      assert.doesNotMatch(roomChatSrc, /SlidersHorizontal/, 'RoomChat footer must not include voice filter slider icon');
+
+      // Legacy English default welcome string translates to Arabic when lng === 'ar'
+      assert.equal(
+        mount.textContent.includes(arJson.s2.roomChat.defaultWelcomeMessage),
+        true,
+        'Legacy English default welcome message must localize to Arabic'
+      );
+      assert.equal(
+        mount.textContent.includes('Respect everyone and enjoy the conversation'),
+        false,
+        'Legacy English welcome text must not leak raw English in Arabic mode'
+      );
+
+      // Custom host welcome message renders verbatim
+      const customWelcome = 'أهلاً وسهلاً بالجميع في سهرتنا الليلة 🎶';
+      await act(async () => {
+        root.render(
+          <MemoryRouter>
+            <I18nextProvider i18n={i18nAr}>
+              <RoomChat
+                {...baseChatProps}
+                room={{
+                  id: 'room-welcome-custom',
+                  chat_disabled: false,
+                  welcome_message: customWelcome,
+                }}
+              />
+            </I18nextProvider>
+          </MemoryRouter>
+        );
+      });
+      assert.equal(mount.textContent.includes(customWelcome), true, 'Custom host welcome message must render verbatim');
+    } finally {
+      if (mounted) {
+        await act(async () => { root.unmount(); });
+      }
+      mount.parentNode?.removeChild(mount);
+    }
+  });
+
+  test('GlobalMessageBanner enforces 44px strip, 18s-28s duration scaling, LTR/RTL track classes, 2x ✦ repeat, jump action & GlobalMessageComposer cooldown countdown', async () => {
+    const cssSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/components/room/global-message-banner.css'), 'utf8');
+    assert.match(cssSrc, /height:\s*44px;/);
+    assert.match(cssSrc, /\.famo-global-message__track--ltr/);
+    assert.match(cssSrc, /\.famo-global-message__track--rtl/);
+
+    const mount = shim.doc.createElement('div');
+    shim.doc.body.appendChild(mount);
+    const root = createRoot(mount);
+
+    const findByClassToken = (rootEl, token) => {
+      const matches = [];
+      const walk = (n) => {
+        if (n.nodeType === 1) {
+          const cls = n.getAttribute('class') || '';
+          if (cls.split(/\s+/).includes(token)) matches.push(n);
+        }
+        for (const c of n.childNodes) walk(c);
+      };
+      walk(rootEl);
+      return matches;
+    };
+
+    let jumpedMsg = null;
+    let mounted = false;
+    try {
+      // Short message in LTR -> 18s clamp, --ltr, 2x ✦, clickable jump
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18nEn}>
+            <GlobalMessageBanner
+              activeGlobalMsg={{ id: 'gm-1', room_id: 'r-target', senderName: 'Ali', message: 'Hi!' }}
+              onGlobalMsgClick={(msg) => { jumpedMsg = msg; }}
+            />
+          </I18nextProvider>
+        );
+      });
+      mounted = true;
+
+      const btn = findByClassToken(mount, 'famo-global-message')[0];
+      assert.ok(btn, 'Expected .famo-global-message button');
+      assert.equal(btn.style.height, '44px');
+      assert.equal(btn.hasAttribute('disabled'), false);
+
+      const ltrTrack = findByClassToken(mount, 'famo-global-message__track--ltr')[0];
+      assert.ok(ltrTrack, 'Expected LTR track class in English');
+      assert.equal(ltrTrack.style.animationDuration, '18s', 'Short messages clamp to 18s');
+      assert.equal((ltrTrack.textContent.match(/✦/g) || []).length, 2, 'Expected 2x ✦ separators');
+      assert.equal((ltrTrack.textContent.match(/Hi!/g) || []).length, 2, 'Expected 2x repeated message text');
+      assert.equal(mount.textContent.includes(enJson.s2.roomCore.tapBanner), true);
+
+      await act(async () => {
+        findReactProps(btn).onClick({});
+      });
+      assert.equal(jumpedMsg?.room_id, 'r-target');
+
+      // Mid-length message (50 chars -> round(14 + 50*0.14) = 21s)
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18nEn}>
+            <GlobalMessageBanner
+              activeGlobalMsg={{ id: 'gm-2', room_id: 'r-2', senderName: 'Nour', message: 'A'.repeat(50) }}
+              onGlobalMsgClick={() => {}}
+            />
+          </I18nextProvider>
+        );
+      });
+      assert.equal(findByClassToken(mount, 'famo-global-message__track--ltr')[0].style.animationDuration, '21s');
+
+      // Very long message in RTL -> 28s clamp + --rtl class + non-clickable disables jump action
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18nAr}>
+            <GlobalMessageBanner
+              activeGlobalMsg={{ id: 'gm-3', room_id: 'r-3', senderName: 'سارة', message: 'م'.repeat(140) }}
+            />
+          </I18nextProvider>
+        );
+      });
+      const rtlBtn = findByClassToken(mount, 'famo-global-message')[0];
+      const rtlTrack = findByClassToken(mount, 'famo-global-message__track--rtl')[0];
+      assert.ok(rtlTrack, 'Expected RTL track class in Arabic');
+      assert.equal(rtlTrack.style.animationDuration, '28s', 'Long messages clamp to 28s');
+      assert.equal(rtlBtn.hasAttribute('disabled'), true);
+      assert.equal(findByClassToken(mount, 'famo-global-message__action').length, 0);
+
+      // GlobalMessageComposer renders globalMessageCooldownSeconds countdown cleanly in EN and AR
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18nEn}>
+            <GlobalMessageComposer
+              globalMsgText="Party in Room 5!"
+              setGlobalMsgText={() => {}}
+              sendingGlobalMsg={false}
+              sendGlobalMessage={() => {}}
+              showTemplates={false}
+              setShowTemplates={() => {}}
+              globalMsgCooldown
+              globalMsgCooldownSeconds={47}
+              setIsGlobalMsgMode={() => {}}
+            />
+          </I18nextProvider>
+        );
+      });
+      assert.equal(mount.textContent.includes('Wait 47s before sending another global message'), true);
+      const sendBtn = findByClassToken(mount, 'global-message-send')[0];
+      assert.equal(sendBtn.hasAttribute('disabled'), true, 'Send button must be disabled during cooldown');
+
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18nAr}>
+            <GlobalMessageComposer
+              globalMsgText="أهلاً بالجميع!"
+              setGlobalMsgText={() => {}}
+              sendingGlobalMsg={false}
+              sendGlobalMessage={() => {}}
+              showTemplates={false}
+              setShowTemplates={() => {}}
+              globalMsgCooldown
+              globalMsgCooldownSeconds={47}
+              setIsGlobalMsgMode={() => {}}
+            />
+          </I18nextProvider>
+        );
+      });
+      assert.equal(mount.textContent.includes('انتظر 47 ثانية قبل إرسال رسالة عامة أخرى'), true);
+    } finally {
+      if (mounted) {
+        await act(async () => { root.unmount(); });
+      }
+      mount.parentNode?.removeChild(mount);
+    }
+  });
+
+  test('RoomSeats & RoomModals render locked seat icon/label, hide Take Mic behind seat-menu-locked-notice, and open voice-filters-modal with 6 presets + Reset', async () => {
+    const prevLocation = globalThis.location;
+    globalThis.location = { origin: 'https://getfamo.com', pathname: '/', search: '' };
+    const seatsMount = shim.doc.createElement('div');
+    const modalsMount = shim.doc.createElement('div');
+    shim.doc.body.appendChild(seatsMount);
+    shim.doc.body.appendChild(modalsMount);
+    const seatsRoot = createRoot(seatsMount);
+    const modalsRoot = createRoot(modalsMount);
+
+    let seatsMounted = false;
+    let modalsMounted = false;
+    const filterSelections = [];
+
+    try {
+      // 1. RoomSeats locked empty seat vs unlocked empty seat
+      await act(async () => {
+        seatsRoot.render(
+          <I18nextProvider i18n={i18nEn}>
+            <RoomSeats
+              loading={false}
+              effectiveSeats={[
+                { seat_no: 1, user_id: null, locked: false },
+                { seat_no: 2, user_id: null, locked: true },
+              ]}
+              user={{ id: 'viewer-1' }}
+            />
+          </I18nextProvider>
+        );
+      });
+      seatsMounted = true;
+
+      assert.equal(seatsMount.querySelector('[data-testid="room-seat-locked-avatar-1"]'), null);
+      const lockedAvatar = seatsMount.querySelector('[data-testid="room-seat-locked-avatar-2"]');
+      assert.ok(lockedAvatar, 'Locked empty seat must render room-seat-locked-avatar-2');
+      assert.ok(lockedAvatar.querySelector('svg'), 'Locked seat avatar must contain Lucide Lock <svg>');
+      assert.equal(seatsMount.textContent.includes(enJson.s2.roomCore.locked), true);
+      assert.equal(seatsMount.textContent.includes(enJson.s2.roomCore.emptySeat), true);
+
+      // 2. RoomModals locked empty seat hides Take Mic & Move Here behind seat-menu-locked-notice + Unlock Seat <svg>
+      const baseModalsProps = {
+        user: { id: 'mod-1' },
+        canModerate: true,
+        micMode: 'open',
+        inviteOnlyMode: false,
+        seatMenuOpen: true,
+        seatMenuSeatNo: 2,
+        seatMenuSeatLocked: true,
+        effectiveSeats: [
+          { seat_no: 1, user_id: 'someone-else', locked: false },
+          { seat_no: 2, user_id: null, locked: true },
+        ],
+        closeSeatMenu: () => {},
+        takeMicSeat: async () => {},
+        moveMicSeat: async () => {},
+        setSeatLocked: async () => {},
+        room: { id: 'room-1', owner_user_id: 'owner-1' },
+        activeFilter: 'baby',
+        changeVoiceFilter: async (id) => { filterSelections.push(id); },
+      };
+
+      await act(async () => {
+        modalsRoot.render(
+          <MemoryRouter>
+            <I18nextProvider i18n={i18nEn}>
+              <RoomModals {...baseModalsProps} />
+            </I18nextProvider>
+          </MemoryRouter>
+        );
+      });
+      modalsMounted = true;
+
+      const lockedNotice = modalsMount.querySelector('[data-testid="seat-menu-locked-notice"]');
+      assert.ok(lockedNotice, 'Locked empty seat menu must render seat-menu-locked-notice');
+      assert.ok(lockedNotice.textContent.includes(enJson.s2.roomModals.seatLockedNotice));
+      assert.equal(modalsMount.textContent.includes(enJson.s2.roomModals.takeMic), false, 'Take Mic must be hidden while seat is locked');
+      assert.equal(modalsMount.textContent.includes(enJson.s2.roomModals.moveHere), false, 'Move Here must be hidden while seat is locked');
+
+      const unlockBtn = modalsMount
+        .querySelectorAll('button')
+        .find((b) => b.textContent.includes(enJson.s2.roomModals.unlockSeat));
+      assert.ok(unlockBtn, 'Expected Unlock Seat button');
+      assert.ok(unlockBtn.querySelector('svg'), 'Unlock Seat button must contain Lucide <svg> icon');
+
+      // Unlocked empty seat shows Take Mic & Lock Seat <svg>
+      await act(async () => {
+        modalsRoot.render(
+          <MemoryRouter>
+            <I18nextProvider i18n={i18nEn}>
+              <RoomModals
+                {...baseModalsProps}
+                seatMenuSeatLocked={false}
+                effectiveSeats={[
+                  { seat_no: 1, user_id: 'someone-else', locked: false },
+                  { seat_no: 2, user_id: null, locked: false },
+                ]}
+              />
+            </I18nextProvider>
+          </MemoryRouter>
+        );
+      });
+      assert.equal(modalsMount.querySelector('[data-testid="seat-menu-locked-notice"]'), null);
+      assert.equal(modalsMount.textContent.includes(enJson.s2.roomModals.takeMic), true);
+      const lockBtn = modalsMount
+        .querySelectorAll('button')
+        .find((b) => b.textContent.includes(enJson.s2.roomModals.lockSeat) && !b.textContent.includes(enJson.s2.roomModals.unlockSeat));
+      assert.ok(lockBtn, 'Expected Lock Seat button');
+      assert.ok(lockBtn.querySelector('svg'), 'Lock Seat button must contain Lucide <svg> icon');
+
+      // 3. Clicking seat-menu-voice-filters-btn on own seat opens voice-filters-modal with all 6 presets + Reset button
+      await act(async () => {
+        modalsRoot.render(
+          <MemoryRouter>
+            <I18nextProvider i18n={i18nEn}>
+              <RoomModals
+                {...baseModalsProps}
+                seatMenuSeatNo={1}
+                seatMenuSeatLocked={false}
+                effectiveSeats={[
+                  { seat_no: 1, user_id: 'mod-1', locked: false },
+                  { seat_no: 2, user_id: null, locked: false },
+                ]}
+              />
+            </I18nextProvider>
+          </MemoryRouter>
+        );
+      });
+
+      const voiceFiltersBtn = modalsMount.querySelector('[data-testid="seat-menu-voice-filters-btn"]');
+      assert.ok(voiceFiltersBtn, 'Own seat menu must render seat-menu-voice-filters-btn');
+      assert.equal(modalsMount.querySelector('[data-testid="voice-filters-modal"]'), null);
+
+      await act(async () => {
+        findReactProps(voiceFiltersBtn).onClick({ stopPropagation() {}, preventDefault() {} });
+      });
+
+      const vfModal = modalsMount.querySelector('[data-testid="voice-filters-modal"]');
+      assert.ok(vfModal, 'Clicking seat-menu-voice-filters-btn must open voice-filters-modal');
+      for (const f of VOICE_FILTERS) {
+        const label = enJson.s2.roomCore[`voiceFilter_${f.id}`];
+        const desc = enJson.s2.roomCore[`voiceFilterDesc_${f.id}`];
+        assert.equal(vfModal.textContent.includes(label), true, `voice-filters-modal missing preset ${label}`);
+        assert.equal(vfModal.textContent.includes(desc), true, `voice-filters-modal missing desc ${desc}`);
+      }
+
+      const resetBtn = vfModal
+        .querySelectorAll('button')
+        .find((b) => b.textContent.includes(enJson.s2.roomCore.voiceFilterReset));
+      assert.ok(resetBtn, 'voice-filters-modal must show Reset button when filter != none');
+
+      await act(async () => {
+        findReactProps(resetBtn).onClick({ stopPropagation() {}, preventDefault() {} });
+      });
+      assert.deepEqual(filterSelections, ['none']);
+
+      // VoiceEffectsPanel Monitor toggle check
+      let monitorToggledTo = null;
+      await act(async () => {
+        modalsRoot.render(
+          <I18nextProvider i18n={i18nEn}>
+            <VoiceEffectsPanel
+              activeFilter="echo"
+              changeVoiceFilter={() => {}}
+              monitorEnabled={false}
+              onToggleMonitor={(next) => { monitorToggledTo = next; }}
+            />
+          </I18nextProvider>
+        );
+      });
+      const monitorBtn = modalsMount
+        .querySelectorAll('button')
+        .find((b) => b.textContent.includes(enJson.s2.roomCore.voiceFilterMonitor));
+      assert.ok(monitorBtn, 'VoiceEffectsPanel must render Monitor toggle button');
+      await act(async () => {
+        findReactProps(monitorBtn).onClick({ stopPropagation() {}, preventDefault() {} });
+      });
+      assert.equal(monitorToggledTo, true);
+    } finally {
+      if (seatsMounted) {
+        await act(async () => { seatsRoot.unmount(); });
+      }
+      if (modalsMounted) {
+        await act(async () => { modalsRoot.unmount(); });
+      }
+      seatsMount.parentNode?.removeChild(seatsMount);
+      modalsMount.parentNode?.removeChild(modalsMount);
+      if (prevLocation === undefined) delete globalThis.location;
+      else globalThis.location = prevLocation;
+    }
+  });
+
+  test('RoomHeader renders inline GiftAudioControlPill (data-gift-audio-state) and level badge opens RoomCardModal with bronze..royal tier styling', async () => {
+    const origRpc = supabase.rpc;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+
+    supabase.rpc = async () => ({ data: { host_muted: false }, error: null });
+    supabase.channel = () => {
+      const ch = {
+        on() { return ch; },
+        subscribe() { return ch; },
+      };
+      return ch;
+    };
+    supabase.removeChannel = async () => {};
+
+    const mount = shim.doc.createElement('div');
+    shim.doc.body.appendChild(mount);
+    const root = createRoot(mount);
+
+    const tiers = [
+      { level: 1, xp: 0, tier: 'bronze', label: enJson.s2.roomCore.levelTier_bronze },
+      { level: 15, xp: getRoomXpThresholdForLevel(15), tier: 'silver', label: enJson.s2.roomCore.levelTier_silver },
+      { level: 35, xp: getRoomXpThresholdForLevel(35), tier: 'gold', label: enJson.s2.roomCore.levelTier_gold },
+      { level: 60, xp: getRoomXpThresholdForLevel(60), tier: 'diamond', label: enJson.s2.roomCore.levelTier_diamond },
+      { level: 95, xp: getRoomXpThresholdForLevel(95), tier: 'royal', label: enJson.s2.roomCore.levelTier_royal },
+    ];
+
+    let mounted = false;
+    try {
+      for (const tc of tiers) {
+        await act(async () => {
+          root.render(
+            <MemoryRouter>
+              <I18nextProvider i18n={i18nEn}>
+                <GiftAudioProvider surface="room" contextId={`room-hdr-${tc.level}`} isHost userId="host-1">
+                  <RoomHeader
+                    room={{ id: `room-hdr-${tc.level}`, title: 'Studio Lounge', room_level: tc.level, room_xp: tc.xp, is_locked: false }}
+                    hostUser={{ id: 'host-1', name: 'Host' }}
+                    showGiftAudioPill
+                    onLeave={() => {}}
+                  />
+                </GiftAudioProvider>
+              </I18nextProvider>
+            </MemoryRouter>
+          );
+        });
+        mounted = true;
+
+        const audioPill = mount.querySelector('[data-gift-audio-state]');
+        assert.ok(audioPill, 'RoomHeader top bar must render inline GiftAudioControlPill when showGiftAudioPill=true');
+        assert.equal(audioPill.getAttribute('data-gift-audio-state'), 'active');
+        const topBarRight = audioPill.parentNode;
+        assert.ok(
+          topBarRight.querySelectorAll('button').some((b) => b.getAttribute('aria-label') === enJson.s2.roomCore.leaveRoom),
+          'GiftAudioControlPill must live inline inside the RoomHeader top bar next to Leave button'
+        );
+
+        const badge = mount.querySelector('[data-testid="room-header-level-badge"]');
+        assert.ok(badge, 'Expected room-header-level-badge');
+        assert.equal(badge.getAttribute('data-level-tier'), tc.tier);
+        assert.ok(badge.textContent.includes(`Lv.${tc.level}`));
+
+        await act(async () => {
+          findReactProps(badge).onClick({ stopPropagation() {}, preventDefault() {} });
+        });
+
+        const cardProgress = mount.querySelector('[data-testid="room-card-level-progress"]');
+        assert.ok(cardProgress, 'Clicking room-header-level-badge must open room-card-level-progress modal');
+        assert.equal(cardProgress.getAttribute('data-level-tier'), tc.tier);
+        assert.equal(cardProgress.textContent.includes(tc.label), true, `Expected tier badge ${tc.label}`);
+
+        // Close modal before next tier render
+        const closeBtn = mount
+          .querySelectorAll('button')
+          .find((b) => b.getAttribute('aria-label') === enJson.s2.roomCore.close);
+        assert.ok(closeBtn, 'Expected RoomCardModal close button');
+        await act(async () => {
+          findReactProps(closeBtn).onClick({ stopPropagation() {}, preventDefault() {} });
+        });
+      }
+    } finally {
+      if (mounted) {
+        await act(async () => { root.unmount(); });
+      }
+      mount.parentNode?.removeChild(mount);
+      supabase.rpc = origRpc;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+    }
+  });
+
+  test('roomLevelUtils & SQL migration 20261123131500 match strict monotonic Lv.1..100 XP curve, 90s cooldown, seat_locked, 2 XP/msg, and safe backfill', () => {
+    const sql = fs.readFileSync(
+      path.join(REPO_ROOT, 'supabase/migrations/20261123131500_phase10_28_voice_rooms_final_touch.sql'),
+      'utf8'
+    );
+
+    const sqlFormula = (lvl) => {
+      const fixed = [0, 0, 5000, 15000, 30000, 50000, 75000, 105000, 145000, 195000, 250000];
+      if (lvl <= 10) return fixed[lvl];
+      if (lvl <= 20) { const n = lvl - 10; return 250000 + 80000 * n + 5000 * n * (n - 1); }
+      if (lvl <= 30) { const n = lvl - 20; return 1500000 + 210000 * n + 10000 * n * (n - 1); }
+      if (lvl <= 40) { const n = lvl - 30; return 4500000 + 415000 * n + 15000 * n * (n - 1); }
+      if (lvl <= 50) { const n = lvl - 40; return 10000000 + 775000 * n + 25000 * n * (n - 1); }
+      if (lvl <= 60) { const n = lvl - 50; return 20000000 + 1330000 * n + 30000 * n * (n - 1); }
+      if (lvl <= 75) { const n = lvl - 60; return 36000000 + 1900000 * n + 50000 * n * (n - 1); }
+      if (lvl <= 90) { const n = lvl - 75; return 75000000 + 3560000 * n + 60000 * n * (n - 1); }
+      const n = lvl - 90;
+      return 141000000 + 5360000 * n + 60000 * n * (n - 1);
+    };
+
+    assert.equal(ROOM_MAX_LEVEL, 100);
+    assert.equal(ROOM_LEVEL_THRESHOLDS.length, 101);
+    assert.equal(getRoomXpThresholdForLevel(1), 0);
+
+    for (let lvl = 2; lvl <= 100; lvl += 1) {
+      const cur = getRoomXpThresholdForLevel(lvl);
+      const prev = getRoomXpThresholdForLevel(lvl - 1);
+      assert.ok(cur > prev, `Lv.${lvl} (${cur}) must strictly exceed Lv.${lvl - 1} (${prev})`);
+      assert.equal(cur, sqlFormula(lvl), `Lv.${lvl} must match PostgreSQL room_xp_threshold_for_level`);
+      assert.equal(calculateRoomLevelFromXp(cur), lvl, `Threshold ${cur} must yield Lv.${lvl}`);
+      assert.equal(calculateRoomLevelFromXp(cur - 1), lvl - 1, `Threshold ${cur - 1} must yield Lv.${lvl - 1}`);
+    }
+
+    assert.equal(getRoomXpThresholdForLevel(50), 20000000);
+    assert.equal(getRoomXpThresholdForLevel(100), 200000000);
+    assert.equal(calculateRoomLevelFromXp(250000000), 100);
+
+    assert.equal(getRoomLevelTier(1).id, 'bronze');
+    assert.equal(getRoomLevelTier(10).id, 'bronze');
+    assert.equal(getRoomLevelTier(11).id, 'silver');
+    assert.equal(getRoomLevelTier(29).id, 'silver');
+    assert.equal(getRoomLevelTier(30).id, 'gold');
+    assert.equal(getRoomLevelTier(49).id, 'gold');
+    assert.equal(getRoomLevelTier(50).id, 'diamond');
+    assert.equal(getRoomLevelTier(79).id, 'diamond');
+    assert.equal(getRoomLevelTier(80).id, 'royal');
+    assert.equal(getRoomLevelTier(100).id, 'royal');
+
+    const progressClamp = getRoomLevelProgress({ room_level: 10, room_xp: 0 });
+    assert.equal(progressClamp.level, 10);
+    assert.equal(progressClamp.totalXp, 250000);
+
+    // SQL static verification
+    const sendFnIdx = sql.indexOf('CREATE OR REPLACE FUNCTION famo_private.send_context_global_message');
+    assert.ok(sendFnIdx !== -1);
+    const sendFnSlice = sql.slice(sendFnIdx, sql.indexOf('ALTER FUNCTION famo_private.send_context_global_message'));
+    assert.match(sendFnSlice, /interval\s+'90 seconds'/i);
+    assert.doesNotMatch(sendFnSlice, /interval\s+'5 minutes'/i);
+
+    const takeFnIdx = sql.indexOf('CREATE OR REPLACE FUNCTION public.take_mic_seat_mod_or_owner');
+    assert.ok(takeFnIdx !== -1);
+    const takeFnSlice = sql.slice(takeFnIdx, sql.indexOf('ALTER FUNCTION public.take_mic_seat_mod_or_owner'));
+    assert.match(takeFnSlice, /'error',\s*'seat_locked'/);
+    assert.match(takeFnSlice, /'error',\s*'seat_occupied'/);
+
+    assert.match(sql, /CREATE OR REPLACE FUNCTION famo_private\.trg_award_room_xp_from_message[\s\S]*award_live_room_xp\(NEW\.room_id,\s*2\)/);
+    const updateIdx = sql.indexOf('UPDATE public.live_rooms');
+    assert.ok(updateIdx !== -1);
+    const updateSlice = sql.slice(updateIdx, sql.indexOf(';', updateIdx) + 1);
+    assert.match(updateSlice, /SET\s+room_xp\s*=\s*public\.room_xp_threshold_for_level/i);
+    assert.equal(/\broom_level\s*=/i.test(updateSlice), false, 'Backfill must never overwrite/reduce room_level');
+    assert.match(sql, /famo_competitions\.require_staff_policy\(\)/);
+  });
+
+  test('voiceFilters Studio DSP uses famo-pitch-shifter AudioWorklet (no ScriptProcessor), pitch ratios 1.30/1.63/0.72, hall Convolver reverb, monitor toggle & safe fallbacks', async () => {
+    const rawFiltersSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/lib/voiceFilters.js'), 'utf8');
+    assert.match(rawFiltersSrc, /PITCH_WORKLET_NAME\s*=\s*'famo-pitch-shifter'/);
+    assert.match(rawFiltersSrc, /registerProcessor\(['"`]\$\{PITCH_WORKLET_NAME\}['"`],\s*FamoPitchShifterProcessor\)/);
+    assert.doesNotMatch(rawFiltersSrc, /createScriptProcessor|ScriptProcessorNode/);
+    assert.match(rawFiltersSrc, /createPitchWorkletNode\(ctx,\s*1\.30\)/);
+    assert.match(rawFiltersSrc, /createPitchWorkletNode\(ctx,\s*1\.63\)/);
+    assert.match(rawFiltersSrc, /createPitchWorkletNode\(ctx,\s*0\.72\)/);
+    assert.match(rawFiltersSrc, /createConvolver\(\)/);
+
+    const prevAudioCtx = globalThis.AudioContext;
+    const prevWebkitAudioCtx = globalThis.webkitAudioContext;
+    const prevWorkletNode = globalThis.AudioWorkletNode;
+    const prevMediaStream = globalThis.MediaStream;
+    const prevBlob = globalThis.Blob;
+    const prevCreateObjUrl = globalThis.URL?.createObjectURL;
+    const prevRevokeObjUrl = globalThis.URL?.revokeObjectURL;
+
+    const workletNodesCreated = [];
+    const convolversCreated = [];
+    const gainNodesCreated = [];
+    const addModuleCalls = [];
+    let closedCtxCount = 0;
+
+    class MockAudioNode {
+      constructor(kind) {
+        this.kind = kind;
+        this.gain = { value: 1 };
+        this.frequency = { value: 440 };
+        this.Q = { value: 1 };
+        this.delayTime = { value: 0 };
+        this.threshold = { value: 0 };
+        this.knee = { value: 0 };
+        this.ratio = { value: 1 };
+        this.attack = { value: 0 };
+        this.release = { value: 0 };
+        this.buffer = null;
+        this.disconnected = false;
+        this.connectedTargets = [];
+        if (kind === 'destination') {
+          this.stream = new globalThis.MediaStream([{ enabled: true, stop() {} }]);
+        }
+      }
+      connect(target) {
+        this.connectedTargets.push(target);
+        return target;
+      }
+      disconnect() {
+        this.disconnected = true;
+      }
+      start() {}
+      stop() {}
+    }
+
+    try {
+      globalThis.MediaStream = class MockMediaStream {
+        constructor(tracks = []) {
+          this._tracks = tracks.length ? tracks : [{ enabled: true, stop() {} }];
+        }
+        getTracks() { return this._tracks; }
+        getAudioTracks() { return this._tracks; }
+      };
+
+      globalThis.Blob = class MockBlob {
+        constructor(parts, opts) { this.parts = parts; this.opts = opts; }
+      };
+      if (globalThis.URL) {
+        globalThis.URL.createObjectURL = () => 'blob:famo-pitch-worklet';
+        globalThis.URL.revokeObjectURL = () => {};
+      }
+
+      globalThis.AudioWorkletNode = class MockAudioWorkletNode extends MockAudioNode {
+        constructor(ctx, name, options) {
+          super('worklet');
+          this.name = name;
+          this.options = options;
+          this.disposedMessages = [];
+          this.port = {
+            postMessage: (msg) => { this.disposedMessages.push(msg); },
+          };
+          workletNodesCreated.push(this);
+        }
+      };
+
+      globalThis.AudioContext = class StudioMockAudioContext {
+        constructor() {
+          this.state = 'running';
+          this.sampleRate = 48000;
+          this.destination = new MockAudioNode('ctx-destination');
+          this.audioWorklet = {
+            addModule: async (url) => {
+              addModuleCalls.push(url);
+            },
+          };
+        }
+        createDynamicsCompressor() { return new MockAudioNode('compressor'); }
+        createGain() {
+          const g = new MockAudioNode('gain');
+          gainNodesCreated.push(g);
+          return g;
+        }
+        createBiquadFilter() { return new MockAudioNode('biquad'); }
+        createDelay() { return new MockAudioNode('delay'); }
+        createOscillator() { return new MockAudioNode('osc'); }
+        createWaveShaper() { return new MockAudioNode('waveshaper'); }
+        createConvolver() {
+          const conv = new MockAudioNode('convolver');
+          convolversCreated.push(conv);
+          return conv;
+        }
+        createBuffer(channels, length, sampleRate) {
+          const channelArrays = Array.from({ length: channels }, () => new Float32Array(length));
+          return {
+            numberOfChannels: channels,
+            length,
+            sampleRate,
+            getChannelData: (ch) => channelArrays[ch],
+          };
+        }
+        createMediaStreamSource() { return new MockAudioNode('source'); }
+        createMediaStreamDestination() { return new MockAudioNode('destination'); }
+        async resume() {}
+        async close() {
+          this.state = 'closed';
+          closedCtxCount += 1;
+        }
+      };
+      globalThis.webkitAudioContext = globalThis.AudioContext;
+
+      const engine = createVoiceFilterEngine();
+      const inputStream = new globalThis.MediaStream([{ enabled: true, stop() {} }]);
+
+      // 1. Pitch ratios with AudioWorklet path
+      await engine.applyVoiceFilter('baby', inputStream);
+      await engine.applyVoiceFilter('chipmunk', inputStream);
+      await engine.applyVoiceFilter('deep', inputStream);
+
+      assert.equal(addModuleCalls.length, 1, 'Worklet module should register once per AudioContext');
+      assert.deepEqual(
+        workletNodesCreated.map((w) => [w.name, w.options.parameterData.pitchRatio]),
+        [
+          ['famo-pitch-shifter', 1.3],
+          ['famo-pitch-shifter', 1.63],
+          ['famo-pitch-shifter', 0.72],
+        ]
+      );
+
+      // 2. Echo hall convolver + monitor toggle + cleanup
+      await engine.applyVoiceFilter('echo', inputStream);
+      assert.equal(convolversCreated.length, 1, 'Echo must build a ConvolverNode hall reverb');
+      assert.ok(convolversCreated[0].buffer && convolversCreated[0].buffer.length > 48000, 'Hall impulse buffer must be populated');
+
+      assert.equal(engine.getMonitorEnabled(), false);
+      engine.setMonitorEnabled(true);
+      assert.equal(engine.getMonitorEnabled(), true);
+      const activeMonitorGain = gainNodesCreated.find((g) => Math.abs(g.gain.value - 0.85) < 0.001);
+      assert.ok(activeMonitorGain, 'Monitor enable must raise monitorGain to 0.85');
+
+      engine.setMonitorEnabled(false);
+      assert.equal(activeMonitorGain.gain.value, 0);
+
+      engine.setMonitorEnabled(true);
+      engine.cleanupFilters({ closeAudioContext: true, stopTrackedStreams: true });
+      await Promise.resolve();
+
+      assert.equal(engine.getMonitorEnabled(), false, 'cleanupFilters must reset monitorEnabled');
+      assert.equal(activeMonitorGain.gain.value, 0, 'cleanupFilters must mute monitorGain');
+      assert.equal(activeMonitorGain.disconnected, true, 'cleanupFilters must disconnect monitorGain');
+      assert.equal(convolversCreated[0].buffer, null, 'cleanupFilters must release convolver impulse buffer');
+      assert.ok(workletNodesCreated.some((w) => w.disposedMessages.some((m) => m.type === 'dispose')));
+      assert.ok(closedCtxCount >= 1);
+
+      // 3. Fallback safety when AudioWorkletNode and createConvolver are unavailable
+      globalThis.AudioWorkletNode = undefined;
+      globalThis.AudioContext = class FallbackMockAudioContext {
+        constructor() {
+          this.state = 'running';
+          this.sampleRate = 48000;
+          this.destination = new MockAudioNode('ctx-destination');
+        }
+        createDynamicsCompressor() { return new MockAudioNode('compressor'); }
+        createGain() { return new MockAudioNode('gain'); }
+        createBiquadFilter() { return new MockAudioNode('biquad'); }
+        createDelay() { return new MockAudioNode('delay'); }
+        createOscillator() { return new MockAudioNode('osc'); }
+        createWaveShaper() { return new MockAudioNode('waveshaper'); }
+        createMediaStreamSource() { return new MockAudioNode('source'); }
+        createMediaStreamDestination() { return new MockAudioNode('destination'); }
+        async resume() {}
+        async close() { this.state = 'closed'; }
+      };
+      globalThis.webkitAudioContext = globalThis.AudioContext;
+
+      const fallbackEngine = createVoiceFilterEngine();
+      for (const fid of ['baby', 'chipmunk', 'deep', 'echo', 'radio']) {
+        const out = await fallbackEngine.applyVoiceFilter(fid, inputStream);
+        assert.ok(out && typeof out.getTracks === 'function', `Fallback must safely return MediaStream for ${fid}`);
+      }
+      await fallbackEngine.dispose();
+    } finally {
+      globalThis.AudioContext = prevAudioCtx;
+      globalThis.webkitAudioContext = prevWebkitAudioCtx;
+      globalThis.AudioWorkletNode = prevWorkletNode;
+      globalThis.MediaStream = prevMediaStream;
+      globalThis.Blob = prevBlob;
+      if (globalThis.URL) {
+        globalThis.URL.createObjectURL = prevCreateObjUrl;
+        globalThis.URL.revokeObjectURL = prevRevokeObjUrl;
+      }
+    }
   });
 });

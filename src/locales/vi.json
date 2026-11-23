@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 Đã gửi {{name}}!",
       "globalMsgErrAccessDenied": "Bạn không có quyền gửi tin nhắn toàn server.",
       "globalMsgErrConflict": "Xung đột tin nhắn toàn server. Vui lòng thử lại.",
-      "globalMsgErrCooldown": "Vui lòng đợi trước khi gửi tin nhắn toàn server tiếp theo.",
+      "globalMsgErrCooldown": "Vui lòng đợi 90 giây trước khi gửi tin nhắn toàn server tiếp theo.",
       "globalMsgErrInsufficientCoins": "Không đủ xu để gửi tin nhắn toàn server.",
       "globalMsgErrInvalid": "Tin nhắn toàn server không hợp lệ.",
       "globalMsgErrNotAuth": "Vui lòng đăng nhập để gửi tin nhắn toàn server.",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "Đã lưu cài đặt phòng",
       "visibilityHidden": "Ẩn (Chỉ liên kết / Lời mời)",
       "visibilityPublic": "Công khai",
-      "visitorActionsUnavailable": "Thao tác không khả dụng đối với khách tham quan"
+      "visitorActionsUnavailable": "Thao tác không khả dụng đối với khách tham quan",
+      "seatLockedNotice": "Vị trí này đã bị khóa. Hãy mở khóa trước khi lên hoặc chuyển sang mic này."
     },
     "roomChat": {
       "chatDisabledByHost": "Chủ phòng đã tắt chat",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "đã đập tan Trứng Vàng Hoàng Gia #12 trong Đập Trứng!",
       "allOnMicCount": "tất cả trên mic ({{count}})",
       "everyoneCount": "mọi người ({{count}})",
-      "vehicleJoinedRoom": "đã đến bằng {{vehicle}}"
+      "vehicleJoinedRoom": "đã đến bằng {{vehicle}}",
+      "globalMessageCooldownSeconds": "Đợi {{seconds}} giây trước khi gửi tin nhắn toàn server tiếp theo"
     },
     "roomCore": {
       "accept": "Chấp nhận",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "Còn {{xp}} XP để lên Cấp {{nextLevel}}",
       "roomMaxLevel": "Đã đạt cấp tối đa",
       "wonVerb": "đã thắng",
-      "inGamePreposition": "trong"
+      "inGamePreposition": "trong",
+      "voiceFilterDesc_none": "Mic phòng thu trong trẻo",
+      "voiceFilterDesc_baby": "+4.5st ấm và sáng",
+      "voiceFilterDesc_chipmunk": "+8.5st cao rõ nét",
+      "voiceFilterDesc_deep": "-5.5st trầm đầy đặn",
+      "voiceFilterDesc_echo": "Vang phòng lớn & delay",
+      "voiceFilterDesc_radio": "EQ phát thanh gọn gàng",
+      "voiceFilterMonitor": "Nghe thử",
+      "voiceFilterReset": "Đặt lại",
+      "levelTier_bronze": "Đồng",
+      "levelTier_silver": "Bạc",
+      "levelTier_gold": "Vàng",
+      "levelTier_diamond": "Kim cương",
+      "levelTier_royal": "Hoàng gia"
     },
     "gamesLobby": {
       "title": "Trò chơi",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "Buổi Live này không còn khả dụng cho tin nhắn của bạn.",
-      "cost_cooldown_hint": "100 Xu · Cách nhau năm phút giữa các Thông báo toàn cầu"
+      "cost_cooldown_hint": "100 Xu · Cách nhau 90 giây giữa các Thông báo toàn cầu"
     },
     "mediaControls": {
       "aria_label": "Camera và micrô của bạn",

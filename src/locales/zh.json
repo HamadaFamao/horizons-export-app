@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 已送出 {{name}}！",
       "globalMsgErrAccessDenied": "您没有权限发送全服广播。",
       "globalMsgErrConflict": "全服广播发送冲突，请重试。",
-      "globalMsgErrCooldown": "请稍候再发送下一条全服广播。",
+      "globalMsgErrCooldown": "请等待 90 秒后再发送下一条全服广播。",
       "globalMsgErrInsufficientCoins": "金币不足，无法发送全服广播。",
       "globalMsgErrInvalid": "全服广播内容无效。",
       "globalMsgErrNotAuth": "请登录后再发送全服广播。",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "房间设置已保存",
       "visibilityHidden": "隐藏（仅限链接 / 邀请）",
       "visibilityPublic": "公开",
-      "visitorActionsUnavailable": "暂不支持对访客用户执行操作"
+      "visitorActionsUnavailable": "暂不支持对访客用户执行操作",
+      "seatLockedNotice": "该麦位已锁定。上麦或换位前请先解锁。"
     },
     "roomChat": {
       "chatDisabledByHost": "房主已关闭公屏聊天",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "在砸金蛋中击碎了皇家金蛋 #12！",
       "allOnMicCount": "麦上所有人 ({{count}})",
       "everyoneCount": "所有人 ({{count}})",
-      "vehicleJoinedRoom": "乘 {{vehicle}} 进入了房间"
+      "vehicleJoinedRoom": "乘 {{vehicle}} 进入了房间",
+      "globalMessageCooldownSeconds": "请等待 {{seconds}} 秒后再发送下一条全服广播"
     },
     "roomCore": {
       "accept": "接受",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "距离 Lv.{{nextLevel}} 还需 {{xp}} XP",
       "roomMaxLevel": "已达最高等级",
       "wonVerb": "赢得了",
-      "inGamePreposition": "于"
+      "inGamePreposition": "于",
+      "voiceFilterDesc_none": "纯净录音棚麦克风",
+      "voiceFilterDesc_baby": "+4.5 半音温暖明亮",
+      "voiceFilterDesc_chipmunk": "+8.5 半音清脆高音",
+      "voiceFilterDesc_deep": "-5.5 半音浑厚低音",
+      "voiceFilterDesc_echo": "大厅混响与延迟",
+      "voiceFilterDesc_radio": "紧凑广播均衡器",
+      "voiceFilterMonitor": "监听",
+      "voiceFilterReset": "重置",
+      "levelTier_bronze": "青铜",
+      "levelTier_silver": "白银",
+      "levelTier_gold": "黄金",
+      "levelTier_diamond": "钻石",
+      "levelTier_royal": "皇家"
     },
     "gamesLobby": {
       "title": "游戏",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "此直播已不可用，无法发送你的消息。",
-      "cost_cooldown_hint": "100 金币 · 每 5 分钟可发送一次全局消息"
+      "cost_cooldown_hint": "100 金币 · 每 90 秒可发送一次全局消息"
     },
     "mediaControls": {
       "aria_label": "你的摄像头和麦克风",

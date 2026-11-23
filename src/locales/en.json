@@ -4003,7 +4003,7 @@
       "giftSentToast": "🎁 {{name}} sent!",
       "globalMsgErrAccessDenied": "You do not have permission to send a global message.",
       "globalMsgErrConflict": "Global message conflict. Please try again.",
-      "globalMsgErrCooldown": "Please wait before sending another global message.",
+      "globalMsgErrCooldown": "Please wait 90 seconds before sending another global message.",
       "globalMsgErrInsufficientCoins": "Not enough coins to send a global message.",
       "globalMsgErrInvalid": "Invalid global message.",
       "globalMsgErrNotAuth": "Please sign in to send a global message.",
@@ -4453,7 +4453,8 @@
       "settingsSavedSuccess": "Room settings saved",
       "visibilityHidden": "Hidden (Link / Invite Only)",
       "visibilityPublic": "Public",
-      "visitorActionsUnavailable": "Actions are unavailable for guest visitors"
+      "visitorActionsUnavailable": "Actions are unavailable for guest visitors",
+      "seatLockedNotice": "This seat is locked. Unlock it before taking or moving to this mic."
     },
     "roomChat": {
       "chatDisabledByHost": "Chat is disabled by the host",
@@ -4539,7 +4540,8 @@
       "wonCrackRoyal": "shattered the Royal Golden Egg #12 in Crack!",
       "allOnMicCount": "all on mic ({{count}})",
       "everyoneCount": "everyone ({{count}})",
-      "vehicleJoinedRoom": "arrived in {{vehicle}}"
+      "vehicleJoinedRoom": "arrived in {{vehicle}}",
+      "globalMessageCooldownSeconds": "Wait {{seconds}}s before sending another global message"
     },
     "roomCore": {
       "accept": "Accept",
@@ -4673,7 +4675,20 @@
       "roomXpRemaining": "{{xp}} XP remaining to Lv.{{nextLevel}}",
       "roomMaxLevel": "Max level reached",
       "wonVerb": "won",
-      "inGamePreposition": "in"
+      "inGamePreposition": "in",
+      "voiceFilterDesc_none": "Clean studio mic",
+      "voiceFilterDesc_baby": "+4.5st warm bright",
+      "voiceFilterDesc_chipmunk": "+8.5st crisp high",
+      "voiceFilterDesc_deep": "-5.5st rich chest",
+      "voiceFilterDesc_echo": "Hall reverb & delay",
+      "voiceFilterDesc_radio": "Tight broadcast EQ",
+      "voiceFilterMonitor": "Monitor",
+      "voiceFilterReset": "Reset",
+      "levelTier_bronze": "Bronze",
+      "levelTier_silver": "Silver",
+      "levelTier_gold": "Gold",
+      "levelTier_diamond": "Diamond",
+      "levelTier_royal": "Royal"
     },
     "gamesLobby": {
       "title": "Games",
@@ -5781,7 +5796,7 @@
     },
     "globalMessage": {
       "live_unavailable": "This Live is no longer available for your message.",
-      "cost_cooldown_hint": "100 Coins · Five minutes between Global Messages"
+      "cost_cooldown_hint": "100 Coins · 90 seconds between Global Messages"
     },
     "mediaControls": {
       "aria_label": "Your camera and microphone",
