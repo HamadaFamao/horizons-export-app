@@ -92,7 +92,7 @@ function normalizeSeatNumber(player) {
   return seat;
 }
 
-function inferMaxPlayers(playersList, explicitMaxPlayers = null) {
+export function inferMaxPlayers(playersList, explicitMaxPlayers = null) {
   if (explicitMaxPlayers !== null && explicitMaxPlayers !== undefined) {
     const n = Array.isArray(explicitMaxPlayers)
       ? explicitMaxPlayers.length
@@ -109,6 +109,28 @@ function inferMaxPlayers(playersList, explicitMaxPlayers = null) {
   if (maxSeat <= 2) return 2;
   if (maxSeat === 3) return 3;
   return 4;
+}
+
+/**
+ * Resolves the board geometry player count for both waiting lobbies and live matches.
+ * When 2 non-team players are waiting in seats 1..2 of a 3- or 4-seat room, renders them
+ * diagonally opposite (Red bottom-left vs Yellow top-right) matching what happens on Start.
+ */
+export function getEffectiveBoardMaxPlayers(session, playersList = []) {
+  const sessionMax = Number(session?.max_players || 4);
+  const safeMax = Number.isFinite(sessionMax) && sessionMax >= 2 && sessionMax <= 4 ? sessionMax : 4;
+  if (Boolean(session?.team_mode) && safeMax === 4) return 4;
+  const list = Array.isArray(playersList) ? playersList : [];
+  const active = list.filter((p) => p && !p.refunded_at && !p.left_at);
+  if (
+    session?.status === 'waiting' &&
+    active.length === 2 &&
+    safeMax > 2 &&
+    active.every((p) => normalizeSeatNumber(p) <= 2)
+  ) {
+    return 2;
+  }
+  return safeMax;
 }
 
 function getFinishedPieceCount(player) {

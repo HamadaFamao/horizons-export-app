@@ -453,7 +453,7 @@ before(async () => {
     export { supabase } from './src/lib/supabaseClient.js';
     export * as ludoUtils from './src/components/room/ludoUtils.js';
     export { default as LudoGameIcon } from './src/components/games/LudoGameIcon.jsx';
-    export { default as LudoBoardSvg, LudoPieceGlyph, PIECE_SHAPE_NAMES } from './src/components/games/LudoBoardSvg.jsx';
+    export { default as LudoBoardSvg, LudoPieceGlyph, PIECE_SHAPE_NAMES, TOKEN_RICH_PALETTE } from './src/components/games/LudoBoardSvg.jsx';
     export { default as LudoDice3D } from './src/components/games/LudoDice3D.jsx';
     export { default as LudoEmojiStage, LudoEmojiPickerButton, LUDO_EMOJIS } from './src/components/games/LudoEmojiStage.jsx';
     export { default as LudoGame } from './src/components/room/LudoGame.jsx';
@@ -1798,6 +1798,249 @@ describe('Phase 10.17 — Ludo Classic & Flash (Room + Standalone Arcade)', { co
       supabase.rpc = origRpc;
       supabase.from = origFrom;
       supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('g. Phase 10.25 — 2/4 & early-start seat compaction (SQL + waiting diagonal opposite layout) & high-contrast dark tokens + target-reticle previews', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      ludoUtils,
+      LudoBoardSvg,
+      LudoGame,
+      ArcadeLudoView,
+      TOKEN_RICH_PALETTE,
+      supabase,
+    } = bundle;
+
+    // 1. SQL Migration contract check
+    const migSql = readRepoFile('supabase/migrations/20261123010000_phase10_25_ludo_seat_compaction_and_start_layout.sql');
+    assert.match(migSql, /CREATE OR REPLACE FUNCTION public\.start_board_game_session\(p_game text, p_session_id uuid\)/);
+    assert.match(migSql, /CREATE OR REPLACE FUNCTION famo_private\.start_arcade_ludo_internal\(p_session_id uuid\)/);
+    assert.match(migSql, /CREATE OR REPLACE FUNCTION famo_private\.leave_ludo_session\(p_session_id uuid, p_user_id uuid\)/);
+    assert.match(migSql, /CREATE OR REPLACE FUNCTION public\.leave_arcade_ludo_session\(p_session_id uuid\)/);
+    assert.match(migSql, /v_effective_max := CASE WHEN/);
+    assert.match(migSql, /max_players = v_effective_max/);
+    assert.match(migSql, /row_number\(\) OVER \(ORDER BY/);
+    assert.match(migSql, /REVOKE ALL ON FUNCTION public\.start_board_game_session\(text, uuid\) FROM PUBLIC, anon;/);
+    assert.match(migSql, /GRANT EXECUTE ON FUNCTION public\.start_board_game_session\(text, uuid\) TO authenticated;/);
+    assert.match(migSql, /REVOKE ALL ON FUNCTION public\.leave_arcade_ludo_session\(uuid\) FROM PUBLIC, anon;/);
+    assert.match(migSql, /GRANT EXECUTE ON FUNCTION public\.leave_arcade_ludo_session\(uuid\) TO authenticated;/);
+    assert.match(migSql, /famo_competitions\.require_staff_policy\(\)/);
+    assert.match(migSql, /NOTIFY pgrst, 'reload schema';/);
+
+    // 2. getEffectiveBoardMaxPlayers geometry helper checks
+    const p1 = { user_id: 'u1', seat_number: 1 };
+    const p2 = { user_id: 'u2', seat_number: 2 };
+    const p3 = { user_id: 'u3', seat_number: 3 };
+    assert.equal(ludoUtils.getEffectiveBoardMaxPlayers({ status: 'waiting', max_players: 4, team_mode: false }, [p1, p2]), 2);
+    assert.equal(ludoUtils.getEffectiveBoardMaxPlayers({ status: 'waiting', max_players: 3, team_mode: false }, [p1, p2]), 2);
+    assert.equal(ludoUtils.getEffectiveBoardMaxPlayers({ status: 'waiting', max_players: 4, team_mode: true }, [p1, p2]), 4);
+    assert.equal(ludoUtils.getEffectiveBoardMaxPlayers({ status: 'waiting', max_players: 4, team_mode: false }, [p1, p2, p3]), 4);
+    assert.equal(ludoUtils.getEffectiveBoardMaxPlayers({ status: 'waiting', max_players: 4, team_mode: false }, [p1]), 4);
+    assert.equal(ludoUtils.getEffectiveBoardMaxPlayers({ status: 'playing', max_players: 4, team_mode: false }, [p1, p2]), 4);
+    assert.equal(ludoUtils.getEffectiveBoardMaxPlayers({ status: 'playing', max_players: 2, team_mode: false }, [p1, p2]), 2);
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+    });
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origGetChannels = supabase.getChannels;
+    const origRemoveChannel = supabase.removeChannel;
+
+    const waitSess = {
+      id: 'ludo-wait-2of4',
+      room_id: 'room-2of4',
+      created_by: 'u1',
+      status: 'waiting',
+      game_variant: 'classic',
+      max_players: 4,
+      entry_cost: 100,
+      team_mode: false,
+      mode: 'public',
+      player_count: 2,
+    };
+    const waitPlayers = [
+      { id: 'wp1', session_id: 'ludo-wait-2of4', user_id: 'u1', seat_number: 1, name: 'Doaa M', piece1: -1, piece2: -1, piece3: -1, piece4: -1, pieces_finished: 0 },
+      { id: 'wp2', session_id: 'ludo-wait-2of4', user_id: 'u2', seat_number: 2, name: 'Hamada !!!', piece1: -1, piece2: -1, piece3: -1, piece4: -1, pieces_finished: 0 },
+    ];
+
+    supabase.channel = () => ({ on() { return this; }, subscribe() { return this; }, send() { return Promise.resolve(); } });
+    supabase.getChannels = () => [];
+    supabase.removeChannel = async () => {};
+
+    try {
+      supabase.rpc = async (fn) => {
+        if (fn === 'get_room_ludo_snapshot') {
+          return { data: { session: waitSess, players: waitPlayers, rematch_session: null, server_time: new Date().toISOString() }, error: null };
+        }
+        if (fn === 'list_arcade_ludo_lobby') {
+          return {
+            data: {
+              public_sessions: [{ ...waitSess, players: waitPlayers }],
+              friends_sessions: [],
+              my_invites: [],
+              focused_session: { ...waitSess, players: waitPlayers },
+              server_time: new Date().toISOString(),
+            },
+            error: null,
+          };
+        }
+        return { data: null, error: null };
+      };
+      supabase.from = () => ({
+        select() { return this; },
+        eq() { return this; },
+        in() { return this; },
+        is() { return this; },
+        limit() { return this; },
+        order() { return this; },
+        maybeSingle: async () => ({ data: waitSess, error: null }),
+        then: (cb) => cb({ data: waitPlayers, error: null }),
+      });
+
+      // 3a. In-room LudoGame 2/4 waiting layout viewed by Seat 2 (u2) -> opponent u1 sits top-right (diagonally opposite!)
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(LudoGame, {
+              key: 'room-wait-2of4-u2',
+              open: true,
+              inlineStage: true,
+              roomJoined: true,
+              roomId: 'room-2of4',
+              user: { id: 'u2', name: 'Hamada !!!' },
+              userCoins: 5000,
+              canModerate: false,
+              initialSession: waitSess,
+            })
+          )
+        );
+      });
+      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+
+      assert.ok(host.querySelector('[data-testid="ludo-corner-bottom-left"]')?.querySelector('[data-testid="ludo-player-card-u2"]'), '2/4 Seat 2 viewer sits bottom-left');
+      assert.ok(host.querySelector('[data-testid="ludo-corner-top-right"]')?.querySelector('[data-testid="ludo-player-card-u1"]'), '2/4 waiting Seat 1 opponent sits diagonally opposite at top-right');
+      assert.equal(host.querySelector('[data-testid="ludo-corner-top-left"]')?.querySelector('[data-testid="ludo-player-card-u1"]') || null, null, '2/4 waiting opponent must NOT sit at top-left');
+      assert.equal(host.querySelector('[data-testid="ludo-corner-bottom-right"]')?.querySelector('[data-testid="ludo-player-card-u1"]') || null, null, '2/4 waiting opponent must NOT sit at bottom-right');
+
+      const parseTranslate = (el) => {
+        const tf = String(el?.style?.transform || '');
+        const m = tf.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/);
+        return m ? { x: Number(m[1]), y: Number(m[2]) } : null;
+      };
+      const oppPos = parseTranslate(host.querySelector('[data-testid="ludo-piece-u1-1"]'));
+      const myPos = parseTranslate(host.querySelector('[data-testid="ludo-piece-u2-1"]'));
+      assert.ok(oppPos && oppPos.x > 300 && oppPos.y < 300, `2/4 opponent piece 1 must render in top-right home (got ${JSON.stringify(oppPos)})`);
+      assert.ok(myPos && myPos.x < 300 && myPos.y > 300, `2/4 viewer piece 1 must render in bottom-left home (got ${JSON.stringify(myPos)})`);
+
+      // 3b. ArcadeLudoView 2/4 waiting layout viewed by Seat 2 (u2) -> opponent u1 sits top-right
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(ArcadeLudoView, {
+              key: 'arcade-wait-2of4-u2',
+              user: { id: 'u2', name: 'Hamada !!!' },
+              userCoins: 5000,
+              activeView: 'public',
+              modeTab: 'public',
+              urlLudoId: 'ludo-wait-2of4',
+            })
+          )
+        );
+      });
+      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+
+      assert.ok(host.querySelector('[data-testid="ludo-corner-bottom-left"]')?.querySelector('[data-testid="arcade-ludo-player-dock"]'), 'Arcade 2/4 viewer dock sits bottom-left');
+      assert.ok(host.querySelector('[data-testid="ludo-corner-top-right"]')?.querySelector('[data-testid="arcade-ludo-opponent-card"]'), 'Arcade 2/4 waiting opponent card sits diagonally opposite at top-right');
+      assert.equal(host.querySelector('[data-testid="ludo-corner-top-left"]')?.querySelector('[data-testid="arcade-ludo-opponent-card"]') || null, null, 'Arcade 2/4 top-left must remain empty');
+
+      // 4. LudoBoardSvg high-contrast dark jewel palette & distinct hollow target-reticle previews
+      assert.equal(TOKEN_RICH_PALETTE.length, 4);
+      const pastelForbidden = new Set(['#fca5a5', '#93c5fd', '#fcd34d', '#86efac']);
+      for (const pal of TOKEN_RICH_PALETTE) {
+        assert.equal(pastelForbidden.has(pal.highlight), false, 'TOKEN_RICH_PALETTE highlight must never use pastel tint');
+      }
+
+      const activeBoardPlayers = [
+        { user_id: 'u1', seat_number: 1, piece1: 4, piece2: 7, piece3: -1, piece4: -1, has_captured: false },
+        // seat 2 starts at abs 13 -> u1 piece2=7 is abs (7+39)%52 = 46; roll=3 => target abs 49.
+        // For u2 (corner 1, START 26): abs 49 is local (49-26+52)%52 = 23.
+        { user_id: 'u2', seat_number: 2, piece1: 23, piece2: -1, piece3: -1, piece4: -1, has_captured: false },
+        { user_id: 'u3', seat_number: 3, piece1: 12, piece2: -1, piece3: -1, piece4: -1, has_captured: false },
+        { user_id: 'u4', seat_number: 4, piece1: 18, piece2: -1, piece3: -1, piece4: -1, has_captured: false },
+      ];
+      await act(async () => {
+        root.render(
+          React.createElement(LudoBoardSvg, {
+            players: activeBoardPlayers,
+            viewerUserId: 'u1',
+            maxPlayers: 4,
+            isPlaying: true,
+            currentTurnUserId: 'u1',
+            controlledUserId: 'u1',
+            movablePieces: [1, 2],
+            lastRoll: 3,
+            onPieceClick: () => {},
+          })
+        );
+      });
+
+      const svg = host.querySelector('[data-testid="ludo-board-svg"]');
+      assert.ok(svg);
+      assert.equal(host.querySelector('canvas'), null);
+      assert.equal(host.querySelector('filter'), null);
+
+      const pieceGrads = host.querySelectorAll('radialGradient').filter((g) => String(g.id || '').includes('-piece-'));
+      assert.equal(pieceGrads.length, 4);
+      pieceGrads.forEach((grad, idx) => {
+        const stops = grad.querySelectorAll('stop').map((s) => (s.getAttribute('stopColor') || s.getAttribute('stop-color') || '').toLowerCase());
+        assert.equal(stops.length, 3);
+        assert.equal(stops[0], TOKEN_RICH_PALETTE[idx].highlight.toLowerCase());
+        assert.equal(stops[1], TOKEN_RICH_PALETTE[idx].mid.toLowerCase());
+        assert.equal(stops[2], TOKEN_RICH_PALETTE[idx].deep.toLowerCase());
+        for (const c of stops) {
+          assert.equal(pastelForbidden.has(c), false, `Piece gradient stop ${c} must not be pastel`);
+        }
+      });
+
+      const prev1 = host.querySelector('[data-testid="ludo-move-preview-1"]');
+      const prev2 = host.querySelector('[data-testid="ludo-move-preview-2"]');
+      assert.ok(prev1 && prev2, 'Both normal & bump move previews must render');
+      assert.equal(prev1.getAttribute('data-preview-kind'), 'target-reticle');
+      assert.equal(prev2.getAttribute('data-preview-kind'), 'target-reticle');
+      assert.ok(prev1.querySelectorAll('path').some((p) => p.getAttribute('stroke') === '#38bdf8'), 'Normal target reticle must render sky-cyan corner brackets');
+      assert.ok(prev2.querySelectorAll('path').some((p) => p.getAttribute('stroke') === '#e11d48'), 'Bump target reticle must render crimson capture corner brackets');
+      assert.equal(prev1.querySelectorAll('circle').some((c) => c.getAttribute('r') === '6.2'), false, 'Old white-dot marker circle must be removed');
+    } finally {
+      await act(async () => { root.unmount(); });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.getChannels = origGetChannels;
       supabase.removeChannel = origRemoveChannel;
       host.parentNode?.removeChild(host);
       dom.restore();

@@ -5,7 +5,6 @@ import {
   LUDO_PERSONAL_TARGET,
   LUDO_RETIRED_POS,
   PLAYER_COLORS,
-  PLAYER_LIGHT_COLORS,
   PLAYER_DARK_COLORS,
   TRACK_CELLS,
   SAFE_SQUARES,
@@ -90,7 +89,47 @@ function getStarburstPath(outerR = 34, innerR = 14, spikes = 8) {
 
 export const PIECE_SHAPE_NAMES = ['crown', 'shield', 'sun', 'diamond'];
 
-const TOKEN_INK_STROKES = ['#450a0a', '#0f172a', '#451a03', '#052e16'];
+export const TOKEN_RICH_PALETTE = [
+  {
+    highlight: '#dc2626',
+    mid: '#b91c1c',
+    deep: '#7f1d1d',
+    ink: '#2b0505',
+    rim: '#fecaca',
+    accent: '#fde047',
+    accentStroke: '#450a0a',
+  },
+  {
+    highlight: '#2563eb',
+    mid: '#1d4ed8',
+    deep: '#172554',
+    ink: '#06102b',
+    rim: '#bfdbfe',
+    accent: '#ffffff',
+    accentStroke: '#172554',
+  },
+  {
+    highlight: '#d97706',
+    mid: '#b45309',
+    deep: '#78350f',
+    ink: '#290f02',
+    rim: '#fde68a',
+    accent: '#fef08a',
+    accentStroke: '#451a03',
+  },
+  {
+    highlight: '#16a34a',
+    mid: '#15803d',
+    deep: '#14532d',
+    ink: '#02200e',
+    rim: '#bbf7d0',
+    accent: '#ecfdf5',
+    accentStroke: '#052e16',
+  },
+];
+
+const TARGET_BRACKET_PATH =
+  'M -15 -7.5 L -15 -15 L -7.5 -15 M 7.5 -15 L 15 -15 L 15 -7.5 M 15 7.5 L 15 15 L 7.5 15 M -7.5 15 L -15 15 L -15 7.5';
 
 function getSculptedTokenPath(cIdx) {
   if (cIdx === 0) {
@@ -111,60 +150,60 @@ function getSculptedTokenPath(cIdx) {
 
 function SculptedTokenGraphic({ cIdx = 0, bodyFill, compact = false }) {
   const idx = normalizeColorIndex(cIdx);
+  const pal = TOKEN_RICH_PALETTE[idx] || TOKEN_RICH_PALETTE[0];
   const shapeD = getSculptedTokenPath(idx);
-  const inkStroke = TOKEN_INK_STROKES[idx] || '#0f172a';
 
   return (
     <>
-      <path d={shapeD} fill="none" stroke={inkStroke} strokeWidth="5.2" strokeLinejoin="round" />
-      <path d={shapeD} fill={bodyFill} stroke="#ffffff" strokeWidth="2.1" strokeLinejoin="round" />
+      <path d={shapeD} fill="none" stroke={pal.ink} strokeWidth="6.0" strokeLinejoin="round" />
+      <path d={shapeD} fill={bodyFill} stroke={pal.rim} strokeWidth="1.35" strokeLinejoin="round" />
       {idx === 0 ? (
         <>
           <path
-            d="M -9.5 7.2 Q 0 9.4 9.5 7.2 L 8.6 10.4 Q 0 12.4 -8.6 10.4 Z"
-            fill="#fef08a"
-            stroke="#7f1d1d"
-            strokeWidth="0.7"
+            d="M -9.2 7.2 Q 0 9.4 9.2 7.2 L 8.2 10.3 Q 0 12.2 -8.2 10.3 Z"
+            fill={pal.accent}
+            stroke={pal.accentStroke}
+            strokeWidth="0.8"
           />
           {!compact ? (
             <path
-              d="M 0 -4.8 L 3.6 0.4 L 0 5.2 L -3.6 0.4 Z"
-              fill="#ffffff"
-              stroke="#991b1b"
+              d="M 0 -4.2 L 3.1 0.2 L 0 4.5 L -3.1 0.2 Z"
+              fill={pal.accent}
+              stroke={pal.accentStroke}
               strokeWidth="0.7"
             />
           ) : null}
-          <circle cx="-13.4" cy="-5.2" r="1.5" fill="#fef08a" />
-          <circle cx="0" cy="-13.6" r="1.7" fill="#fef08a" />
-          <circle cx="13.4" cy="-5.2" r="1.5" fill="#fef08a" />
+          <circle cx="-13.2" cy="-5.2" r="1.4" fill={pal.accent} />
+          <circle cx="0" cy="-13.4" r="1.6" fill={pal.accent} />
+          <circle cx="13.2" cy="-5.2" r="1.4" fill={pal.accent} />
         </>
       ) : idx === 1 ? (
         <>
           <path
-            d="M 0 -12.8 L 11.2 -7.8 L 10.2 -2.2 Q 0 -4.4 -10.2 -2.2 L -11.2 -7.8 Z"
-            fill="rgba(255,255,255,0.28)"
+            d="M 0 -13.0 L 11.4 -8.0 L 10.4 -2.2 L -10.4 -2.2 L -11.4 -8.0 Z"
+            fill="rgba(15,23,42,0.18)"
           />
           <path
-            d={getStarPath(0, 1.4, compact ? 5.8 : 6.6, compact ? 2.5 : 2.9)}
-            fill="#ffffff"
-            stroke="#1e3a8a"
-            strokeWidth="0.7"
+            d={getStarPath(0, 1.2, compact ? 4.8 : 5.2, compact ? 2.1 : 2.3)}
+            fill={pal.accent}
+            stroke={pal.accentStroke}
+            strokeWidth="0.8"
           />
         </>
       ) : idx === 2 ? (
         <>
-          <circle cx="0" cy="0" r={compact ? 6.6 : 7.2} fill="#78350f" stroke="#fef3c7" strokeWidth="1.3" />
-          <path d={getStarPath(0, 0, compact ? 4.4 : 5.0, compact ? 2.0 : 2.2)} fill="#fefce8" />
+          <circle cx="0" cy="0" r={compact ? 5.2 : 5.6} fill={pal.accentStroke} stroke={pal.rim} strokeWidth="1.2" />
+          <path d={getStarPath(0, 0, compact ? 3.5 : 3.9, compact ? 1.6 : 1.8)} fill={pal.accent} />
         </>
       ) : (
         <>
-          <path d="M 0 -13.6 L -10.2 0 L 0 -1 Z" fill="rgba(255,255,255,0.34)" />
-          <path d="M 0 -13.6 L 10.2 0 L 0 -1 Z" fill="rgba(255,255,255,0.16)" />
+          <path d="M 0 -13.6 L -10.2 0 L 0 -1 Z" fill="rgba(255,255,255,0.12)" />
+          <path d="M 0 -13.6 L 10.2 0 L 0 -1 Z" fill="rgba(2,6,23,0.18)" />
           <path
-            d="M 0 -6.2 Q 1.5 -1.5 6.2 0 Q 1.5 1.5 0 6.2 Q -1.5 1.5 -6.2 0 Q -1.5 -1.5 0 -6.2 Z"
-            fill="#ffffff"
-            stroke="#065f46"
-            strokeWidth="0.7"
+            d={getStarPath(0, 0, compact ? 4.2 : 4.6, compact ? 1.8 : 2.0)}
+            fill={pal.accent}
+            stroke={pal.accentStroke}
+            strokeWidth="0.75"
           />
         </>
       )}
@@ -174,6 +213,7 @@ function SculptedTokenGraphic({ cIdx = 0, bodyFill, compact = false }) {
 
 export function LudoPieceGlyph({ colorIdx = 0, size = 14, className = '' }) {
   const idx = normalizeColorIndex(colorIdx);
+  const pal = TOKEN_RICH_PALETTE[idx] || TOKEN_RICH_PALETTE[0];
   return (
     <svg
       viewBox="-20 -20 40 40"
@@ -183,7 +223,7 @@ export function LudoPieceGlyph({ colorIdx = 0, size = 14, className = '' }) {
       className={`inline-block shrink-0 ${className}`.trim()}
       aria-hidden="true"
     >
-      <SculptedTokenGraphic cIdx={idx} bodyFill={PLAYER_COLORS[idx]} compact />
+      <SculptedTokenGraphic cIdx={idx} bodyFill={pal.mid} compact />
     </svg>
   );
 }
@@ -646,10 +686,10 @@ export default function LudoBoardSvg({
               <stop offset="0%" stopColor={pal.lane1} />
               <stop offset="100%" stopColor={pal.lane2} />
             </linearGradient>
-            <radialGradient id={`${svgId}-piece-${idx}`} cx="35%" cy="28%" r="72%">
-              <stop offset="0%" stopColor={PLAYER_LIGHT_COLORS[idx]} />
-              <stop offset="52%" stopColor={PLAYER_COLORS[idx]} />
-              <stop offset="100%" stopColor={PLAYER_DARK_COLORS[idx]} />
+            <radialGradient id={`${svgId}-piece-${idx}`} cx="34%" cy="26%" r="74%">
+              <stop offset="0%" stopColor={TOKEN_RICH_PALETTE[idx].highlight} />
+              <stop offset="52%" stopColor={TOKEN_RICH_PALETTE[idx].mid} />
+              <stop offset="100%" stopColor={TOKEN_RICH_PALETTE[idx].deep} />
             </radialGradient>
           </React.Fragment>
         ))}
@@ -1166,19 +1206,26 @@ export default function LudoBoardSvg({
               cy={(12.5 * scaleFactor + hopY * 0.65 - movableLiftY * 0.6).toFixed(1)}
               rx={(13.2 * scaleFactor * (hopY > 1 ? 0.85 : 1.04)).toFixed(1)}
               ry={(5.2 * scaleFactor * (hopY > 1 ? 0.34 : 0.48)).toFixed(1)}
-              fill="rgba(2,6,23,0.46)"
+              fill="rgba(2,6,23,0.62)"
             />
 
-            {/* Pulsing outer pedestal ring for movable / selected pieces */}
+            {/* Crisp hollow pedestal ring for movable / selected pieces (zero pastel tint) */}
             {isMovable || isSelected ? (
               <g style={{ animation: 'ludoBoardMarkerPulse 1s ease-in-out infinite' }}>
                 <circle
                   cx="0"
                   cy="0"
-                  r={(tokenRadius + 6.5).toFixed(1)}
-                  fill={isSelected ? 'rgba(255,255,255,0.28)' : PLAYER_COLORS[cIdx]}
-                  fillOpacity={isSelected ? 0.45 : 0.24}
-                  stroke={isSelected ? '#ffffff' : '#fef08a'}
+                  r={(tokenRadius + 6.4).toFixed(1)}
+                  fill="none"
+                  stroke="#0f172a"
+                  strokeWidth="5.0"
+                />
+                <circle
+                  cx="0"
+                  cy="0"
+                  r={(tokenRadius + 6.4).toFixed(1)}
+                  fill="none"
+                  stroke={isSelected ? '#ffffff' : '#facc15'}
                   strokeWidth="2.6"
                 />
               </g>
@@ -1188,8 +1235,8 @@ export default function LudoBoardSvg({
                 cy="0"
                 r={(tokenRadius + 4.2).toFixed(1)}
                 fill="none"
-                stroke={PLAYER_LIGHT_COLORS[cIdx]}
-                strokeOpacity="0.65"
+                stroke={TOKEN_RICH_PALETTE[cIdx]?.rim || '#fef08a'}
+                strokeOpacity="0.72"
                 strokeWidth="1.6"
               />
             ) : null}
@@ -1232,14 +1279,15 @@ export default function LudoBoardSvg({
         );
       })}
 
-      {/* Smart Move Preview & Tactical Hints Layer (rendered above pieces for clear visibility & taps) */}
+      {/* Smart Move Preview & Tactical Hints Layer (hollow 4-corner reticle + downward chevron, distinct from sculpted pieces) */}
       {movePreviews.map((preview) => {
         const isBumpTarget = Boolean(preview.hints?.canBump);
-        const ringColor = isBumpTarget ? '#f43f5e' : PLAYER_COLORS[preview.colorIdx] || '#fbbf24';
+        const bracketColor = isBumpTarget ? '#e11d48' : '#38bdf8';
         return (
           <g
             key={`preview-${preview.pieceNum}`}
             data-testid={`ludo-move-preview-${preview.pieceNum}`}
+            data-preview-kind="target-reticle"
             transform={`translate(${preview.x.toFixed(1)}, ${preview.y.toFixed(1)})`}
             role="button"
             tabIndex={0}
@@ -1260,26 +1308,52 @@ export default function LudoBoardSvg({
             {/* Generous invisible hit circle for easy mobile taps */}
             <circle cx="0" cy="0" r="22" fill="transparent" />
             <g style={{ animation: 'ludoBoardMarkerPulse 1.1s ease-in-out infinite' }}>
-              <circle
-                cx="0"
-                cy="0"
-                r={isBumpTarget ? '19' : '16.5'}
-                fill={ringColor}
-                fillOpacity={isBumpTarget ? '0.14' : '0.22'}
-                stroke={ringColor}
-                strokeWidth={isBumpTarget ? '3.2' : '2.8'}
-                strokeDasharray="5 3.5"
+              <path
+                d={TARGET_BRACKET_PATH}
+                fill="none"
+                stroke="#0f172a"
+                strokeWidth="4.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-              {!isBumpTarget ? (
+              <path
+                d={TARGET_BRACKET_PATH}
+                fill="none"
+                stroke={bracketColor}
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {isBumpTarget ? (
                 <circle
                   cx="0"
                   cy="0"
-                  r="6.2"
-                  fill="#ffffff"
-                  stroke={ringColor}
-                  strokeWidth="2.2"
+                  r="18.5"
+                  fill="none"
+                  stroke="#e11d48"
+                  strokeWidth="2.4"
+                  strokeDasharray="4.5 3"
                 />
-              ) : null}
+              ) : (
+                <>
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r="7.4"
+                    fill="#0f172a"
+                    stroke="#fde047"
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M -3.8 -1.8 L 0 2.6 L 3.8 -1.8"
+                    fill="none"
+                    stroke="#fde047"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </>
+              )}
             </g>
             {renderHintBadge(preview.hints)}
           </g>

@@ -31,6 +31,7 @@ import {
   FALLBACK_AVATAR,
   PLAYER_COLORS,
   LUDO_PERSONAL_TARGET,
+  getEffectiveBoardMaxPlayers,
   getPlayerColorIndex,
   getRelativeVisualSeat,
   getEffectiveTeam,
@@ -500,6 +501,10 @@ export default function ArcadeLudoView({
   const personalTarget = LUDO_PERSONAL_TARGET[activeVariant] ?? 4;
   const isTeamMode = Boolean(
     activeSession?.team_mode && Number(activeSession?.max_players || 4) === 4
+  );
+  const effectiveBoardMax = useMemo(
+    () => getEffectiveBoardMaxPlayers(activeSession, activePlayers),
+    [activeSession, activePlayers]
   );
   const isJoinedActive = activePlayers.some((p) => String(p.user_id) === String(user?.id));
   const myPlayer = activePlayers.find((p) => String(p.user_id) === String(user?.id)) || null;
@@ -1856,7 +1861,7 @@ export default function ArcadeLudoView({
       activeSession?.status === 'playing' &&
       String(activeSession?.current_turn_user_id) === uid &&
       !isResigned;
-    const colorIdx = getPlayerColorIndex(p, activeSession?.max_players || 4);
+    const colorIdx = getPlayerColorIndex(p, effectiveBoardMax);
     const colorHex = PLAYER_COLORS[colorIdx] || p.color || '#f43f5e';
     const finishedCount = getFinishedCount(p);
     const progressPct = Math.min(100, Math.round((finishedCount / Math.max(1, personalTarget)) * 100));
@@ -1957,16 +1962,15 @@ export default function ArcadeLudoView({
   const cornerPlayers = useMemo(() => {
     const slots = { topLeft: null, topRight: null, bottomLeft: null, bottomRight: null };
     if (!activePlayers.length) return slots;
-    const maxP = Number(activeSession?.max_players || 4);
     for (const p of activePlayers) {
-      const vIdx = getRelativeVisualSeat(p, activePlayers, user?.id, maxP);
+      const vIdx = getRelativeVisualSeat(p, activePlayers, user?.id, effectiveBoardMax);
       if (vIdx === 0) slots.bottomLeft = p;
       else if (vIdx === 1) slots.bottomRight = p;
       else if (vIdx === 2) slots.topRight = p;
       else if (vIdx === 3) slots.topLeft = p;
     }
     return slots;
-  }, [activePlayers, user?.id, activeSession?.max_players]);
+  }, [activePlayers, user?.id, effectiveBoardMax]);
 
   const renderCornerPlayerSlot = (p, cornerKey, diceSide = 'right') => {
     if (!p) {
@@ -2214,7 +2218,7 @@ export default function ArcadeLudoView({
         <LudoBoardSvg
           players={activePlayers}
           viewerUserId={user?.id}
-          maxPlayers={activeSession?.max_players || 4}
+          maxPlayers={effectiveBoardMax}
           teamMode={isTeamMode}
           gameVariant={activeVariant}
           currentTurnUserId={activeSession?.current_turn_user_id}
@@ -2410,7 +2414,7 @@ export default function ArcadeLudoView({
                   <LudoEmojiPickerButton
                     players={activePlayers}
                     viewerUserId={user?.id}
-                    maxPlayers={activeSession?.max_players || 4}
+                    maxPlayers={effectiveBoardMax}
                     initialTargetUserId={emojiPickerTarget}
                     open={emojiPickerOpen}
                     onOpenChange={setEmojiPickerOpen}

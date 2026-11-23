@@ -32,6 +32,7 @@ import {
   PLAYER_COLORS,
   LUDO_PERSONAL_TARGET,
   LUDO_TEAM_TARGET,
+  getEffectiveBoardMaxPlayers,
   getPlayerColorIndex,
   getRelativeVisualSeat,
   getEffectiveTeam,
@@ -317,11 +318,11 @@ export default function LudoGame({
       }
 
       const variant = sessionObj?.game_variant === 'flash' ? 'flash' : 'classic';
-      const maxP = Number(sessionObj?.max_players || 4);
-      const isTeam = Boolean(sessionObj?.team_mode && maxP === 4);
+      const isTeam = Boolean(sessionObj?.team_mode && Number(sessionObj?.max_players || 4) === 4);
       const visibleBoardPlayers = (playersList || []).filter(
         (p) => p && !p.refunded_at && (isTeam || !p.left_at)
       );
+      const maxP = getEffectiveBoardMaxPlayers(sessionObj, visibleBoardPlayers);
 
       if (lastMove.action === 'triple_six' || lastMove.triple_six) {
         playLudoSound('bump', soundMutedRef.current);
@@ -880,7 +881,8 @@ export default function LudoGame({
     }
 
     const activePlayer = players.find((p) => String(p.user_id) === currentTurn);
-    const activeColorIdx = activePlayer ? getPlayerColorIndex(activePlayer, currentSession.max_players || 4) : 0;
+    const turnMax = getEffectiveBoardMaxPlayers(currentSession, visiblePlayers);
+    const activeColorIdx = activePlayer ? getPlayerColorIndex(activePlayer, turnMax) : 0;
     setTurnIntro({
       key: `${currentTurn || 'ludo'}_${Date.now()}`,
       title: gameJustStarted
@@ -1168,6 +1170,10 @@ export default function LudoGame({
   const visiblePlayers = useMemo(
     () => players.filter((p) => !p.refunded_at && (isTeamSession || !p.left_at)),
     [players, isTeamSession]
+  );
+  const effectiveBoardMax = useMemo(
+    () => getEffectiveBoardMaxPlayers(currentSession, visiblePlayers),
+    [currentSession, visiblePlayers]
   );
 
   const myPlayer = useMemo(
@@ -2134,16 +2140,15 @@ export default function LudoGame({
   const cornerPlayers = useMemo(() => {
     const slots = { topLeft: null, topRight: null, bottomLeft: null, bottomRight: null };
     if (!visiblePlayers.length) return slots;
-    const maxP = Number(currentSession?.max_players || 4);
     for (const p of visiblePlayers) {
-      const vIdx = getRelativeVisualSeat(p, visiblePlayers, user?.id, maxP);
+      const vIdx = getRelativeVisualSeat(p, visiblePlayers, user?.id, effectiveBoardMax);
       if (vIdx === 0) slots.bottomLeft = p;
       else if (vIdx === 1) slots.bottomRight = p;
       else if (vIdx === 2) slots.topRight = p;
       else if (vIdx === 3) slots.topLeft = p;
     }
     return slots;
-  }, [visiblePlayers, user?.id, currentSession?.max_players]);
+  }, [visiblePlayers, user?.id, effectiveBoardMax]);
 
   // ─── Corner-Anchored Player Card + 3D Dice Renderer ─────────────────
   const renderCornerSlot = (p, cornerKey, diceSide = 'right') => {
@@ -2159,7 +2164,7 @@ export default function LudoGame({
     }
 
     const uid = String(p.user_id);
-    const colorIdx = getPlayerColorIndex(p, currentSession?.max_players || 4);
+    const colorIdx = getPlayerColorIndex(p, effectiveBoardMax);
     const playerColor = PLAYER_COLORS[colorIdx] || '#f43f5e';
     const isPlayingSession = currentSession?.status === 'playing';
     const isCurrentTurn =
@@ -2902,7 +2907,7 @@ export default function LudoGame({
                 <LudoEmojiPickerButton
                   players={players}
                   viewerUserId={user?.id}
-                  maxPlayers={currentSession.max_players || 4}
+                  maxPlayers={effectiveBoardMax}
                   initialTargetUserId={emojiTargetUserId}
                   open={emojiPickerOpen}
                   onOpenChange={setEmojiPickerOpen}
@@ -2945,7 +2950,7 @@ export default function LudoGame({
                     <LudoBoardSvg
                       players={visiblePlayers}
                       viewerUserId={user?.id}
-                      maxPlayers={currentSession.max_players || 4}
+                      maxPlayers={effectiveBoardMax}
                       teamMode={isTeamSession}
                       gameVariant={activeVariant}
                       currentTurnUserId={currentSession.current_turn_user_id}
@@ -3059,7 +3064,7 @@ export default function LudoGame({
                     <LudoBoardSvg
                       players={visiblePlayers}
                       viewerUserId={user?.id}
-                      maxPlayers={currentSession.max_players || 4}
+                      maxPlayers={effectiveBoardMax}
                       teamMode={isTeamSession}
                       gameVariant={activeVariant}
                       currentTurnUserId={currentSession.current_turn_user_id}
