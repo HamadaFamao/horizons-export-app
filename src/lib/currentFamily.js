@@ -41,7 +41,14 @@ export function profileWithFamily(profile, family) {
 // fallback also recover missed events, expired connections and older deployments.
 export function watchCurrentFamily({ client, userId, familyId, refresh, view = window, page = document }) {
   let active = true;
-  const visibleRefresh = () => { if (active && page.visibilityState !== 'hidden') refresh(); };
+  let lastRefreshAt = 0;
+  const visibleRefresh = () => {
+    if (!active || page.visibilityState === 'hidden') return;
+    const now = Date.now();
+    if (now - lastRefreshAt < 2500) return;
+    lastRefreshAt = now;
+    refresh();
+  };
   const channel = client.channel(`family-access:${userId}:${familyId || 'none'}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'agency_memberships', filter: `user_id=eq.${userId}` }, visibleRefresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'agencies', filter: `owner_user_id=eq.${userId}` }, visibleRefresh);
@@ -50,7 +57,7 @@ export function watchCurrentFamily({ client, userId, familyId, refresh, view = w
   view.addEventListener('focus', visibleRefresh);
   view.addEventListener('online', visibleRefresh);
   page.addEventListener('visibilitychange', visibleRefresh);
-  const interval = view.setInterval(visibleRefresh, 15000);
+  const interval = view.setInterval(visibleRefresh, 60000);
   return () => {
     active = false;
     client.removeChannel(channel);

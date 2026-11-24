@@ -29,8 +29,16 @@ export default function ServiceRecovery({ failed = false, step, onRetry }) {
 
   if (!unavailable) {
     return (
-      <main dir={i18n.dir()} className="min-h-screen bg-background" aria-busy="true">
-        <span className="sr-only" role="status">
+      <main
+        dir={i18n.dir()}
+        className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center gap-3 p-6"
+        aria-busy="true"
+      >
+        <div
+          className="h-8 w-8 animate-spin rounded-full border-2 border-cyan-500 border-t-transparent"
+          aria-hidden="true"
+        />
+        <span className="text-sm font-medium text-muted-foreground" role="status">
           {t('s4.system.serviceRecovery.loading')}
         </span>
       </main>
@@ -38,8 +46,8 @@ export default function ServiceRecovery({ failed = false, step, onRetry }) {
   }
 
   return (
-    <main dir={i18n.dir()} className="min-h-screen bg-rose-50 text-slate-800 flex flex-col">
-      <header className="p-6 border-b border-rose-100 text-2xl font-bold text-rose-600">
+    <main dir={i18n.dir()} className="min-h-screen bg-rose-50 dark:bg-zinc-950 text-slate-800 dark:text-zinc-100 flex flex-col">
+      <header className="p-6 border-b border-rose-100 dark:border-zinc-800 text-2xl font-bold text-rose-600 dark:text-rose-400">
         {t('s4.system.serviceRecovery.brand')}
       </header>
       <section className="flex-1 flex items-center justify-center p-6">

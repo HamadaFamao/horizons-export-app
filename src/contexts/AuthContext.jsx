@@ -18,9 +18,37 @@ export const AuthProvider = ({ children }) => {
   const [bootstrapStep, setBootstrapStep] = useState('session');
   const retryBootstrap = useRef(null);
   const authEpoch = useRef(0);
-  const familyAccess = useCurrentFamily(user?.id);
 
-  const initialFetchDone = useRef(false);
+  const hydratedUserIdRef = useRef(null);
+  const hasBootstrappedOnce = useRef(false);
+
+  const [familyEligibleUserId, setFamilyEligibleUserId] = useState(null);
+  const familyAccess = useCurrentFamily(familyEligibleUserId);
+
+  useEffect(() => {
+    setFamilyEligibleUserId(!loading && !isHydrating && user?.id ? user.id : null);
+  }, [loading, isHydrating, user?.id]);
+
+  const withTransientRetry = useCallback(async (operation, milliseconds = 15000) => {
+    try {
+      return await backendDeadline(operation, milliseconds);
+    } catch (err) {
+      const retryable = err?.message === 'backend_unavailable' || isTransientBackendError(err);
+      if (!retryable) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      return await backendDeadline(operation, milliseconds);
+    }
+  }, []);
+
+  const retryableQuery = useCallback(
+    (queryFn, milliseconds = 15000) =>
+      withTransientRetry(async (signal) => {
+        const res = await queryFn(signal);
+        if (res?.error && isTransientBackendError(res.error)) throw res.error;
+        return res;
+      }, milliseconds),
+    [withTransientRetry]
+  );
 
   const isInIframe = () => {
     try {
@@ -74,34 +102,54 @@ export const AuthProvider = ({ children }) => {
 
     setSession(null);
     setUser(null);
-    initialFetchDone.current = false;
+    hydratedUserIdRef.current = null;
+    hasBootstrappedOnce.current = true;
     setLoading(false);
     setIsHydrating(false);
   }, []);
 
   const refreshUserProfile = useCallback(async (userId) => {
-    if (!userId) return;
+    if (!userId) return true;
     const epoch = authEpoch.current;
 
     try {
       setBootstrapStep('profile');
-      // Check ban first
-      const { data: banData, error: banError } = await backendDeadline(signal => supabase
-        .from('user_bans')
-        .select('banned_until, is_active')
-        .eq('user_id', userId)
-        .eq('is_active', true)
-        .maybeSingle().abortSignal(signal));
-      if (epoch !== authEpoch.current) return;
-      if (banError) throw banError;
+      const [banRes, profileResInitial] = await Promise.all([
+        retryableQuery((signal) =>
+          supabase
+            .from('user_bans')
+            .select('banned_until, is_active')
+            .eq('user_id', userId)
+            .eq('is_active', true)
+            .maybeSingle()
+            .abortSignal(signal)
+        ),
+        retryableQuery((signal) =>
+          supabase
+            .from('v_user_profile_with_wallet')
+            .select('*')
+            .eq('id', userId)
+            .maybeSingle()
+            .abortSignal(signal)
+        ),
+      ]);
+      if (epoch !== authEpoch.current) return false;
+      if (banRes?.error) {
+        if (isAuthTokenError(banRes.error)) {
+          await hardLogout('[refreshUserProfile] ban query auth token error');
+          return false;
+        }
+        throw banRes.error;
+      }
 
+      const banData = banRes?.data || null;
       if (banData) {
         const isPermanent = !banData.banned_until;
         const isStillBanned = isPermanent || new Date(banData.banned_until) > new Date();
 
         if (isStillBanned) {
           console.warn('[AuthContext] User is banned - forcing logout');
-          
+
           // حفظ معلومات الحظر عشان نعرضها
           const banInfo = {
             banned_until: banData.banned_until,
@@ -109,31 +157,51 @@ export const AuthProvider = ({ children }) => {
             isPermanent,
           };
           localStorage.setItem('ban_info', JSON.stringify(banInfo));
-          
+
           await hardLogout('[refreshUserProfile] user is banned');
-          return;
+          return false;
         } else {
-          await backendDeadline(signal => supabase.from('user_bans').update({ is_active: false }).eq('user_id', userId).abortSignal(signal));
-          if (epoch !== authEpoch.current) return;
+          await backendDeadline((signal) =>
+            supabase.from('user_bans').update({ is_active: false }).eq('user_id', userId).abortSignal(signal)
+          );
+          if (epoch !== authEpoch.current) return false;
           localStorage.removeItem('ban_info');
         }
       } else {
         localStorage.removeItem('ban_info');
       }
 
-      const { data: profileData, error } = await backendDeadline(signal => supabase
-        .from('v_user_profile_with_wallet')
-        .select('*')
-        .eq('id', userId)
-        .maybeSingle().abortSignal(signal));
-      if (epoch !== authEpoch.current) return;
-
-      if (error) {
-        if (isAuthTokenError(error)) {
+      let profileRes = profileResInitial;
+      if (profileRes?.error) {
+        if (isAuthTokenError(profileRes.error)) {
           await hardLogout('[refreshUserProfile] auth token error');
-          return;
+          return false;
         }
-        throw error;
+        throw profileRes.error;
+      }
+
+      let profileData = profileRes?.data || null;
+      // Brand-new signups may still be finishing on_auth_user_created profile/wallet insertion.
+      if (!profileData) {
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        if (epoch !== authEpoch.current) return false;
+        const retryProfileRes = await retryableQuery((signal) =>
+          supabase
+            .from('v_user_profile_with_wallet')
+            .select('*')
+            .eq('id', userId)
+            .maybeSingle()
+            .abortSignal(signal)
+        );
+        if (epoch !== authEpoch.current) return false;
+        if (retryProfileRes?.error) {
+          if (isAuthTokenError(retryProfileRes.error)) {
+            await hardLogout('[refreshUserProfile] retry auth token error');
+            return false;
+          }
+          throw retryProfileRes.error;
+        }
+        profileData = retryProfileRes?.data || null;
       }
 
       if (profileData) {
@@ -163,7 +231,7 @@ export const AuthProvider = ({ children }) => {
       if (epoch === authEpoch.current) setBootstrapError(true);
       return false;
     }
-  }, [hardLogout]);
+  }, [hardLogout, retryableQuery]);
 
   const signOut = useCallback(async () => {
     await hardLogout('[signOut]');
@@ -173,6 +241,7 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     let mounted = true;
     let validationPending = false;
+    let rerunRequested = false;
     const callbackTimers = new Set();
 
     const validateAndSetSession = async (candidateSession, sourceTag = '') => {
@@ -185,6 +254,8 @@ export const AuthProvider = ({ children }) => {
         setBootstrapError(false);
         setSession(null);
         setUser(null);
+        hydratedUserIdRef.current = null;
+        hasBootstrappedOnce.current = true;
         setLoading(false);
         setTimeout(() => mounted && setIsHydrating(false), 50);
         return;
@@ -194,6 +265,8 @@ export const AuthProvider = ({ children }) => {
         setBootstrapError(false);
         setSession(null);
         setUser(null);
+        hydratedUserIdRef.current = null;
+        hasBootstrappedOnce.current = true;
         setLoading(false);
         setTimeout(() => mounted && setIsHydrating(false), 50);
         return;
@@ -201,8 +274,14 @@ export const AuthProvider = ({ children }) => {
 
       // ✅ Validate against server
       setBootstrapStep('verify');
-      const { data: userRes, error: userError } = await backendDeadline(() =>
-        validateSessionUser(supabase.auth, candidateSession).then(user => ({ data: { user } }), error => ({ error })));
+      const { data: userRes, error: userError } = await withTransientRetry(async () => {
+        const res = await validateSessionUser(supabase.auth, candidateSession).then(
+          (validatedUser) => ({ data: { user: validatedUser }, error: null }),
+          (err) => ({ data: null, error: err })
+        );
+        if (res.error && isTransientBackendError(res.error)) throw res.error;
+        return res;
+      });
       if (!mounted || epoch !== authEpoch.current) return;
       if (userError) {
         if (isAuthTokenError(userError)) {
@@ -217,27 +296,31 @@ export const AuthProvider = ({ children }) => {
       setSession(candidateSession);
       setUser(previous => refreshedIdentity(previous, safeUser));
 
-      if (!initialFetchDone.current) {
+      if (hydratedUserIdRef.current !== safeUser?.id) {
         const ready = await refreshUserProfile(safeUser?.id);
         if (!mounted || epoch !== authEpoch.current || !ready) return;
-        initialFetchDone.current = true;
+        hydratedUserIdRef.current = safeUser.id;
       }
 
+      hasBootstrappedOnce.current = true;
       setBootstrapError(false);
       setLoading(false);
       setTimeout(() => mounted && setIsHydrating(false), 50);
     };
 
     const initAuth = async () => {
-      if (validationPending) return;
+      if (validationPending) {
+        rerunRequested = true;
+        return;
+      }
       validationPending = true;
       const epoch = authEpoch.current;
       try {
         setBootstrapStep('session');
         setBootstrapError(false);
-        if (!initialFetchDone.current) setIsHydrating(true);
+        if (!hasBootstrappedOnce.current) setIsHydrating(true);
 
-        const { data: sessionRes, error: sessionError } = await backendDeadline(() => supabase.auth.getSession());
+        const { data: sessionRes, error: sessionError } = await withTransientRetry(() => supabase.auth.getSession());
         if (!mounted || epoch !== authEpoch.current) return;
 
         if (sessionError) {
@@ -254,6 +337,10 @@ export const AuthProvider = ({ children }) => {
         if (mounted && epoch === authEpoch.current) setBootstrapError(true);
       } finally {
         validationPending = false;
+        if (rerunRequested && mounted) {
+          rerunRequested = false;
+          void initAuth();
+        }
       }
     };
 
@@ -301,7 +388,8 @@ export const AuthProvider = ({ children }) => {
         setBootstrapError(false);
         setSession(null);
         setUser(null);
-        initialFetchDone.current = false;
+        hydratedUserIdRef.current = null;
+        hasBootstrappedOnce.current = true;
         clearSupabaseStorage();
         setLoading(false);
         setTimeout(() => mounted && setIsHydrating(false), 50);
@@ -328,7 +416,7 @@ export const AuthProvider = ({ children }) => {
       clearInterval(banCheckInterval);
       if (subscription) subscription.unsubscribe();
     };
-  }, [hardLogout, refreshUserProfile]);
+  }, [hardLogout, refreshUserProfile, withTransientRetry]);
 
   const value = {
     ...familyAccess,

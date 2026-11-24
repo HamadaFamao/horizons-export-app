@@ -87,7 +87,7 @@ const AuthCallback = () => {
     }
     processedRef.current = true;
 
-    const waitForDetectedSession = (timeoutMs = 1200) =>
+    const waitForDetectedSession = (timeoutMs = 2500) =>
       new Promise((resolve) => {
         let settled = false;
         let authSub = null;
@@ -157,7 +157,7 @@ const AuthCallback = () => {
         const refreshToken = hashParams.get('refresh_token');
 
         if (!activeSession && (code || accessToken)) {
-          activeSession = await waitForDetectedSession(1200);
+          activeSession = await waitForDetectedSession(2500);
         }
 
         if (!activeSession) {
@@ -174,7 +174,7 @@ const AuthCallback = () => {
               if (recheckData?.session?.access_token) {
                 activeSession = recheckData.session;
               } else {
-                const delayedSession = await waitForDetectedSession(600);
+                const delayedSession = await waitForDetectedSession(1200);
                 if (delayedSession?.access_token) {
                   activeSession = delayedSession;
                 } else {
