@@ -39,6 +39,8 @@ const InventoryPage = lazy(() => import('@/features/inventory/ProfileInventory')
 const PremiumIdPage = lazy(() => import('@/pages/PremiumIdPage'));
 const ChampionshipsHub = lazy(() => import('@/features/competitions/ChampionshipsHub'));
 const WeeklyChampionship = lazy(() => import('@/features/competitions/WeeklyChampionship'));
+const SeasonalCalendarsHub = lazy(() => import('@/features/seasonal/SeasonalCalendarsHub'));
+const SeasonalCalendarPage = lazy(() => import('@/features/seasonal/SeasonalCalendarPage'));
 const HashtagPage = lazy(() => import('@/pages/HashtagPage'));
 
 const UserProfilePage = lazy(() => import('@/pages/UserProfilePage'));
@@ -106,6 +108,7 @@ const AdminCoins = lazy(() => import('@/pages/admin/AdminCoins'));
 const AdminPlans = lazy(() => import('@/pages/admin/AdminPlans'));
 const AdminPremiumIds = lazy(() => import('@/pages/admin/AdminPremiumIds'));
 const AdminCompetitions = lazy(() => import('@/features/competitions/AdminCompetitions'));
+const AdminSeasonalEvents = lazy(() => import('@/features/seasonal/AdminSeasonalEvents'));
 const AdminMessages = lazy(() => import('@/pages/admin/AdminMessages'));
 const BusinessPagesHub = lazy(() => import('@/pages/BusinessPagesHub'));
 const AdsCenterPage = lazy(() => import('@/pages/AdsCenterPage'));
@@ -408,6 +411,8 @@ function AppContent() {
               <Route path="/" element={<HomePage />} />
               <Route path="/championships" element={<ChampionshipsHub />} />
               <Route path="/championships/:competitionId" element={<WeeklyChampionship />} />
+              <Route path="/seasonal" element={<SeasonalCalendarsHub />} />
+              <Route path="/seasonal/:slug" element={<SeasonalCalendarPage />} />
               <Route path="/create" element={<CreativeWorldsPage />} />
               <Route path="/creator" element={<CreatorStudioPage />} />
               <Route path="/business" element={<BusinessPagesHub />} />
@@ -776,6 +781,14 @@ function AppContent() {
               <Route path="withdrawals" element={<AdminSectionGuard permission="can_manage_withdrawals"><AdminWithdrawals /></AdminSectionGuard>} />
               <Route path="staff" element={<AdminSectionGuard permission="can_manage_staff"><AdminStaff /></AdminSectionGuard>} />
               <Route path="competitions" element={<AdminCompetitionsGuarded />} />
+              <Route
+                path="seasonal-events"
+                element={
+                  <AdminSectionGuard permission="can_manage_rewards">
+                    <AdminSeasonalEvents />
+                  </AdminSectionGuard>
+                }
+              />
               <Route path="rewards" element={<Navigate to="/admin/competitions" replace />} />
               <Route path="coins" element={<AdminSectionGuard permission="can_manage_coins"><AdminCoins /></AdminSectionGuard>} />
               <Route path="plans" element={<AdminSectionGuard permission="can_manage_plans"><AdminPlans /></AdminSectionGuard>} />

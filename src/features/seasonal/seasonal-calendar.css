@@ -1,0 +1,1248 @@
+/* FAMO Seasonal Scratch Calendars — Public UI Styles (Light/Dark + RTL/LTR + 390px/1280px) */
+
+.seasonal-page {
+  --sea-bg: #faf8f5;
+  --sea-surface: #ffffff;
+  --sea-surface-soft: #f6f2eb;
+  --sea-ink: #1f1b2e;
+  --sea-muted: #5c5670;
+  --sea-line: #e4ddd2;
+  --sea-accent: #0f6e8c;
+  --sea-accent-strong: #0a546d;
+  --sea-gold: #b47b16;
+  --sea-gold-soft: #fff6dc;
+  --sea-gold-line: #ebd194;
+  --sea-emerald: #0f766e;
+  --sea-emerald-soft: #e7f7f4;
+  --sea-hero-bg: linear-gradient(130deg, #132a46 0%, #1c3f63 52%, #2c1e42 100%);
+  --sea-hero-ink: #fdf9f0;
+  --sea-shadow: 0 10px 28px rgba(23, 21, 41, 0.08);
+
+  position: relative;
+  box-sizing: border-box;
+  max-width: 1240px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 20px 84px;
+  color: var(--sea-ink);
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+.seasonal-page *,
+.seasonal-page *::before,
+.seasonal-page *::after {
+  box-sizing: border-box;
+}
+
+.seasonal-page[data-theme='ramadan_lanterns'] {
+  --sea-accent: #0c7a5f;
+  --sea-accent-strong: #095c48;
+  --sea-hero-bg: linear-gradient(135deg, #0d2b2a 0%, #143f3c 55%, #2b2113 100%);
+}
+
+.seasonal-page[data-theme='winter_advent'] {
+  --sea-accent: #1d5d8c;
+  --sea-accent-strong: #134267;
+  --sea-hero-bg: linear-gradient(135deg, #13284a 0%, #1f3c68 52%, #551d33 100%);
+}
+
+html.dark .seasonal-page {
+  --sea-bg: #11141c;
+  --sea-surface: #1a1e29;
+  --sea-surface-soft: #222736;
+  --sea-ink: #f3f4f8;
+  --sea-muted: #a6aec4;
+  --sea-line: #2e3446;
+  --sea-accent: #38bdf8;
+  --sea-accent-strong: #0284c7;
+  --sea-gold: #fbbf24;
+  --sea-gold-soft: rgba(245, 158, 11, 0.14);
+  --sea-gold-line: rgba(251, 191, 36, 0.42);
+  --sea-emerald: #2dd4bf;
+  --sea-emerald-soft: rgba(20, 184, 166, 0.15);
+  --sea-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+}
+
+html.dark .seasonal-page[data-theme='ramadan_lanterns'] {
+  --sea-accent: #34d399;
+  --sea-accent-strong: #059669;
+}
+
+/* Ambient Snowfall & Ramadan Golden Lantern Motes */
+.seasonal-ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.seasonal-page > *:not(.seasonal-ambient) {
+  position: relative;
+  z-index: 1;
+}
+
+.seasonal-mote {
+  position: absolute;
+  top: -12%;
+  border-radius: 999px;
+  opacity: 0;
+  animation: seasonal-drift var(--mote-dur, 12s) linear infinite;
+  animation-delay: var(--mote-delay, 0s);
+}
+
+.seasonal-ambient--winter .seasonal-mote {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(191, 227, 255, 0.35) 70%, transparent 100%);
+  box-shadow: 0 0 8px rgba(186, 230, 253, 0.55);
+}
+
+html:not(.dark) .seasonal-ambient--winter .seasonal-mote {
+  background: radial-gradient(circle, rgba(147, 197, 253, 0.85) 0%, rgba(186, 230, 253, 0.28) 70%, transparent 100%);
+}
+
+.seasonal-ambient--ramadan .seasonal-mote {
+  background: radial-gradient(circle, rgba(253, 224, 71, 0.95) 0%, rgba(245, 158, 11, 0.3) 70%, transparent 100%);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
+  animation-name: seasonal-float-lantern;
+}
+
+@keyframes seasonal-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.65;
+  }
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(var(--mote-sway, 18px), 112vh, 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes seasonal-float-lantern {
+  0% {
+    transform: translate3d(0, 105vh, 0) scale(0.8);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.6;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(var(--mote-sway, -16px), -12vh, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+/* Breadcrumb / Top Controls */
+.seasonal-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.seasonal-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--sea-muted);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sea-line);
+  background: var(--sea-surface);
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.seasonal-back-link:hover {
+  color: var(--sea-ink);
+  border-color: var(--sea-accent);
+}
+
+.seasonal-page[dir='rtl'] .seasonal-back-arrow {
+  transform: rotate(180deg);
+}
+
+.seasonal-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Hero Banner */
+.seasonal-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: 32px 30px;
+  background: var(--sea-hero-bg);
+  color: var(--sea-hero-ink);
+  box-shadow: var(--sea-shadow);
+  margin-bottom: 22px;
+}
+
+.seasonal-hero::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: -70px;
+  top: -80px;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.24), transparent 68%);
+  pointer-events: none;
+}
+
+.seasonal-hero-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr);
+  gap: 24px;
+  align-items: center;
+}
+
+.seasonal-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fde68a;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.seasonal-hero h1 {
+  margin: 14px 0 10px;
+  font-size: clamp(1.7rem, 3.6vw, 2.75rem);
+  line-height: 1.18;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.seasonal-hero-sub {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: rgba(248, 250, 252, 0.88);
+  max-width: 64ch;
+}
+
+.seasonal-hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.seasonal-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.seasonal-hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* Early-bird / Countdown Card inside Hero */
+.seasonal-countdown-panel {
+  background: rgba(15, 23, 42, 0.42);
+  border: 1px solid rgba(253, 224, 71, 0.34);
+  border-radius: 20px;
+  padding: 18px;
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.seasonal-countdown-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.seasonal-countdown-boxes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.seasonal-countdown-box {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 10px 6px;
+  text-align: center;
+}
+
+.seasonal-countdown-box strong {
+  display: block;
+  font-size: 1.35rem;
+  line-height: 1.1;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.seasonal-countdown-box span {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.7rem;
+  color: rgba(241, 245, 249, 0.82);
+}
+
+.seasonal-countdown-note {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: rgba(248, 250, 252, 0.86);
+}
+
+/* Safe Hybrid Comparison Cards */
+.seasonal-section {
+  margin-bottom: 24px;
+}
+
+.seasonal-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.seasonal-section-head h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.seasonal-section-head p {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: var(--sea-muted);
+}
+
+.seasonal-tracks-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.seasonal-track-card {
+  background: var(--sea-surface);
+  border: 1px solid var(--sea-line);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: var(--sea-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.seasonal-track-card--loyalty {
+  border-color: rgba(15, 118, 110, 0.35);
+  background: linear-gradient(155deg, var(--sea-emerald-soft), var(--sea-surface) 48%);
+}
+
+.seasonal-track-card--premium {
+  border-color: var(--sea-gold-line);
+  background: linear-gradient(155deg, var(--sea-gold-soft), var(--sea-surface) 48%);
+}
+
+.seasonal-track-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.seasonal-track-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.seasonal-track-badge--loyalty {
+  background: rgba(15, 118, 110, 0.14);
+  color: var(--sea-emerald);
+}
+
+.seasonal-track-badge--premium {
+  background: rgba(180, 123, 22, 0.16);
+  color: var(--sea-gold);
+}
+
+.seasonal-track-card h3 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+}
+
+.seasonal-track-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: var(--sea-muted);
+}
+
+.seasonal-track-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.seasonal-track-list svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.seasonal-kyc-note {
+  margin-top: auto;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sea-surface-soft);
+  border: 1px solid var(--sea-line);
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: var(--sea-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.seasonal-wallet-link {
+  color: var(--sea-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+/* Redeem Gift Code Bar */
+.seasonal-redeem-bar {
+  background: var(--sea-surface);
+  border: 1px solid var(--sea-line);
+  border-radius: 20px;
+  padding: 18px 20px;
+  box-shadow: var(--sea-shadow);
+  display: grid;
+  gap: 14px;
+}
+
+.seasonal-redeem-form {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.seasonal-redeem-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.seasonal-code-preview {
+  border: 1px solid var(--sea-gold-line);
+  background: var(--sea-gold-soft);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.seasonal-code-preview-meta {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Hub Seasons Grid */
+.seasonal-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.seasonal-season-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid var(--sea-line);
+  background: var(--sea-surface);
+  padding: 22px;
+  box-shadow: var(--sea-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+  min-width: 0;
+}
+
+.seasonal-season-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--sea-accent);
+}
+
+.seasonal-season-card--winter {
+  background: linear-gradient(155deg, rgba(29, 93, 140, 0.08), var(--sea-surface) 42%);
+}
+
+.seasonal-season-card--ramadan {
+  background: linear-gradient(155deg, rgba(12, 122, 95, 0.09), var(--sea-surface) 42%);
+}
+
+.seasonal-season-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.seasonal-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--sea-surface-soft);
+  color: var(--sea-muted);
+}
+
+.seasonal-status-pill--active {
+  background: rgba(16, 185, 129, 0.15);
+  color: #047857;
+}
+
+html.dark .seasonal-status-pill--active {
+  color: #6ee7b7;
+}
+
+.seasonal-status-pill--scheduled {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+html.dark .seasonal-status-pill--scheduled {
+  color: #fcd34d;
+}
+
+.seasonal-season-card h3 {
+  margin: 0;
+  font-size: 1.24rem;
+  font-weight: 800;
+}
+
+.seasonal-season-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--sea-muted);
+}
+
+.seasonal-season-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.seasonal-season-stat {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--sea-surface-soft);
+  border: 1px solid var(--sea-line);
+  font-size: 0.78rem;
+  min-width: 0;
+}
+
+.seasonal-season-stat span {
+  display: block;
+  color: var(--sea-muted);
+}
+
+.seasonal-season-stat strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--sea-ink);
+}
+
+/* Action Strip & Fair-Play Banner */
+.seasonal-staff-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: var(--sea-ink);
+  margin-bottom: 18px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.seasonal-action-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.seasonal-action-tile {
+  background: var(--sea-surface);
+  border: 1px solid var(--sea-line);
+  border-radius: 18px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--sea-shadow);
+  min-width: 0;
+}
+
+.seasonal-action-tile--loyalty {
+  border-color: rgba(15, 118, 110, 0.35);
+}
+
+.seasonal-action-tile--premium {
+  border-color: var(--sea-gold-line);
+}
+
+.seasonal-action-tile-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.seasonal-action-tile p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--sea-muted);
+  line-height: 1.45;
+  flex: 1;
+}
+
+/* Card Switcher + Active Card Header */
+.seasonal-card-switcher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.seasonal-card-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--sea-line);
+  background: var(--sea-surface);
+  color: var(--sea-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  max-width: 100%;
+}
+
+.seasonal-card-tab[aria-selected='true'] {
+  background: var(--sea-accent);
+  border-color: var(--sea-accent);
+  color: #ffffff;
+}
+
+html.dark .seasonal-card-tab[aria-selected='true'] {
+  color: #08121e;
+}
+
+.seasonal-active-card-banner {
+  background: var(--sea-surface);
+  border: 1px solid var(--sea-line);
+  border-radius: 20px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  box-shadow: var(--sea-shadow);
+  display: grid;
+  gap: 12px;
+}
+
+.seasonal-active-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.seasonal-dedication {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--sea-ink);
+  margin: 4px 0 0;
+}
+
+.seasonal-gift-quote {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--sea-gold);
+  background: var(--sea-gold-soft);
+  border-radius: 8px;
+  font-size: 0.84rem;
+  color: var(--sea-ink);
+}
+
+.seasonal-card-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.seasonal-serial-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--sea-line);
+  background: var(--sea-surface-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.76rem;
+  color: var(--sea-muted);
+}
+
+/* Celebration Banner */
+.seasonal-win-banner {
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  background: linear-gradient(125deg, #fef3c7, #fffbeb 60%, #fde68a);
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  box-shadow: 0 10px 26px rgba(245, 158, 11, 0.18);
+  animation: seasonal-pop 0.32s ease-out;
+}
+
+html.dark .seasonal-win-banner {
+  background: linear-gradient(125deg, rgba(180, 83, 9, 0.35), rgba(120, 53, 15, 0.28));
+  border-color: rgba(251, 191, 36, 0.6);
+  color: #fef3c7;
+}
+
+@keyframes seasonal-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Main Board Layout: Grid + Sticky 10-Symbol Ladder */
+.seasonal-board-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 20px;
+  align-items: start;
+}
+
+.seasonal-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Scratch Window Card */
+.seasonal-window {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid var(--sea-line);
+  background: var(--sea-surface);
+  box-shadow: var(--sea-shadow);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.seasonal-window--ready:hover {
+  border-color: var(--sea-gold);
+}
+
+.seasonal-window--last-ten {
+  border-color: var(--sea-gold-line);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.28), 0 8px 20px rgba(245, 158, 11, 0.14);
+  background: linear-gradient(165deg, var(--sea-gold-soft), var(--sea-surface) 46%);
+}
+
+.seasonal-window--scratched.seasonal-window--winner {
+  border-color: #eab308;
+  box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.25), var(--sea-shadow);
+}
+
+.seasonal-window-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.04;
+  min-height: 152px;
+  border-radius: 13px;
+  overflow: hidden;
+  border: 1px solid var(--sea-line);
+  background: linear-gradient(150deg, var(--sea-surface-soft), var(--sea-surface));
+  user-select: none;
+}
+
+.seasonal-window-stage--ramadan-last-ten {
+  border-color: var(--sea-gold-line);
+  background: radial-gradient(circle at 50% 25%, rgba(251, 191, 36, 0.2), var(--sea-surface) 75%);
+}
+
+.seasonal-window-underlay {
+  position: absolute;
+  inset: 0;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 4 Corner Amounts */
+.seasonal-corner {
+  position: absolute;
+  padding: 2px 6px;
+  border-radius: 7px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  background: var(--sea-surface);
+  border: 1px solid var(--sea-line);
+  color: var(--sea-muted);
+  z-index: 1;
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seasonal-corner--tl {
+  top: 6px;
+  left: 6px;
+}
+
+.seasonal-corner--tr {
+  top: 6px;
+  right: 6px;
+}
+
+.seasonal-corner--bl {
+  bottom: 6px;
+  left: 6px;
+}
+
+.seasonal-corner--br {
+  bottom: 6px;
+  right: 6px;
+}
+
+.seasonal-corner--match {
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  border-color: #b45309;
+  color: #451a03;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+}
+
+.seasonal-center-symbol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  padding: 18px 8px 14px;
+  z-index: 1;
+}
+
+.seasonal-symbol-label {
+  font-size: 0.72rem;
+  font-weight: 750;
+  line-height: 1.25;
+  color: var(--sea-ink);
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.seasonal-mystery-underlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--sea-muted);
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Foil Canvas */
+.seasonal-foil-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  cursor: grab;
+  touch-action: none;
+}
+
+.seasonal-foil-canvas:active {
+  cursor: grabbing;
+}
+
+.seasonal-locked-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  text-align: center;
+  background: linear-gradient(160deg, rgba(15, 23, 42, 0.06), rgba(15, 23, 42, 0.14));
+  color: var(--sea-muted);
+}
+
+html.dark .seasonal-locked-overlay {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.32));
+}
+
+.seasonal-day-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: var(--sea-surface);
+  border: 1px solid var(--sea-line);
+  color: var(--sea-ink);
+}
+
+.seasonal-window-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.seasonal-quick-reveal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--sea-line);
+  background: var(--sea-surface-soft);
+  color: var(--sea-ink);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.seasonal-quick-reveal-btn:hover:not(:disabled) {
+  border-color: var(--sea-accent);
+  background: var(--sea-surface);
+}
+
+.seasonal-quick-reveal-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.seasonal-last-ten-tag {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--sea-gold);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* 10-Symbol Cumulative Ladder */
+.seasonal-ladder {
+  position: sticky;
+  top: 84px;
+  background: var(--sea-surface);
+  border: 1px solid var(--sea-line);
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: var(--sea-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.seasonal-ladder-list {
+  display: grid;
+  gap: 9px;
+}
+
+.seasonal-ladder-row {
+  border: 1px solid var(--sea-line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: var(--sea-surface-soft);
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.seasonal-ladder-row--claimed {
+  border-color: #10b981;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), var(--sea-surface));
+}
+
+.seasonal-ladder-row--grand {
+  border-color: var(--sea-gold-line);
+}
+
+.seasonal-ladder-meta {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.seasonal-ladder-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+
+.seasonal-ladder-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.28);
+  overflow: hidden;
+}
+
+.seasonal-ladder-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--sea-accent), var(--sea-gold));
+  transition: width 0.25s ease;
+}
+
+.seasonal-ladder-reward {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.74rem;
+  color: var(--sea-muted);
+}
+
+/* Modals (Odds, Demo, Gift) */
+.seasonal-dialog-content {
+  max-height: 88dvh;
+  overflow-y: auto;
+}
+
+.seasonal-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.seasonal-odds-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--sea-line);
+  border-radius: 14px;
+}
+
+.seasonal-odds-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.seasonal-odds-table th,
+.seasonal-odds-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--sea-line);
+  text-align: start;
+}
+
+.seasonal-odds-table th {
+  background: var(--sea-surface-soft);
+  font-weight: 700;
+  color: var(--sea-muted);
+  font-size: 0.75rem;
+}
+
+.seasonal-odds-table tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Responsive Breakpoints (1280px -> Tablet -> 390px Mobile) */
+@media (max-width: 1040px) {
+  .seasonal-board-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seasonal-ladder {
+    position: static;
+  }
+  .seasonal-action-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .seasonal-hero-grid,
+  .seasonal-tracks-grid,
+  .seasonal-cards-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seasonal-calendar-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .seasonal-demo-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .seasonal-page {
+    padding: 14px 12px 84px;
+  }
+  .seasonal-hero {
+    padding: 20px 16px;
+    border-radius: 20px;
+  }
+  .seasonal-action-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seasonal-calendar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .seasonal-window-stage {
+    min-height: 144px;
+  }
+  .seasonal-countdown-boxes {
+    gap: 6px;
+  }
+  .seasonal-countdown-box strong {
+    font-size: 1.12rem;
+  }
+  .seasonal-corner {
+    font-size: 0.64rem;
+    padding: 2px 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-mote,
+  .seasonal-win-banner {
+    animation: none !important;
+    display: none;
+  }
+  .seasonal-win-banner {
+    display: flex;
+  }
+  .seasonal-season-card,
+  .seasonal-window,
+  .seasonal-ladder-progress-fill,
+  .seasonal-quick-reveal-btn {
+    transition: none !important;
+  }
+}

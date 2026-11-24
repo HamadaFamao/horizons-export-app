@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Trophy, Sparkles, Crown, Award, Mic, Radio, Coins, Film, ArrowUpRight } from 'lucide-react';
+import { Trophy, Sparkles, Crown, Award, Mic, Radio, Coins, Film, ArrowUpRight, CalendarDays, Gift } from 'lucide-react';
 import AppHeader from '@/components/AppHeader';
 import { ChampionshipIntroCard, CREATORS_PATH } from './ChampionshipPresentation';
 import { useCompetition, useCompetitionQuery, useServerNow } from './CompetitionContext';
@@ -359,6 +359,47 @@ export default function ChampionshipsHub() {
           </div>
           <Sparkles className="champ-header-spark" size={42} aria-hidden="true" />
         </header>
+
+        <section
+          aria-label={t('s3.seasonal.hubBanner.title', langOpts)}
+          className="mb-6 rounded-2xl border border-amber-300/70 dark:border-amber-500/35 bg-gradient-to-br from-emerald-50 via-amber-50/80 to-sky-50 dark:from-[#132524] dark:via-[#1e1b29] dark:to-[#131d2f] p-4 sm:p-5 shadow-sm overflow-hidden min-w-0 max-w-full"
+        >
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 min-w-0">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="shrink-0 w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 text-white flex items-center justify-center shadow-sm">
+                <CalendarDays size={22} aria-hidden="true" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                  <Sparkles size={12} aria-hidden="true" />
+                  {t('s3.seasonal.hubBanner.eyebrow', langOpts)}
+                </span>
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-amber-50 leading-snug">
+                  {t('s3.seasonal.hubBanner.title', langOpts)}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                  {t('s3.seasonal.hubBanner.subtitle', langOpts)}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link
+                to="/seasonal/winter-advent-2026"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 !text-white text-xs sm:text-sm font-bold shadow-sm transition-colors whitespace-nowrap"
+              >
+                <Gift size={15} aria-hidden="true" />
+                <span>{t('s3.seasonal.hubBanner.winterCta', langOpts)}</span>
+                <ArrowUpRight size={15} className="rtl:-scale-x-100" aria-hidden="true" />
+              </Link>
+              <Link
+                to="/seasonal"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-500/40 bg-white/90 dark:bg-slate-900/70 hover:bg-amber-50 dark:hover:bg-slate-800 !text-slate-800 dark:!text-amber-100 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap"
+              >
+                <span>{t('s3.seasonal.hubBanner.exploreAllCta', langOpts)}</span>
+              </Link>
+            </div>
+          </div>
+        </section>
 
         {!query.loading && !query.error && !hasPublishedCompetitions && (
           <ChampionshipIntroCard />

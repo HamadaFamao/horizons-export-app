@@ -28,6 +28,7 @@ import {
   Megaphone,
   Gamepad2,
   ClipboardList,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
@@ -204,6 +205,14 @@ const AdminLayout = () => {
       href: 'competitions',
       icon: Trophy,
       iconEmoji: '🏆',
+      permission: 'can_manage_rewards',
+    },
+    {
+      id: 'seasonalEvents',
+      label: t('s4.admin.layout.nav.seasonalEvents', { defaultValue: 'Seasonal Calendars' }),
+      href: 'seasonal-events',
+      icon: Sparkles,
+      iconEmoji: '🗓️',
       permission: 'can_manage_rewards',
     },
     {
