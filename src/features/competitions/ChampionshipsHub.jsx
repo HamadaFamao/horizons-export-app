@@ -1,24 +1,27 @@
 import React, { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Trophy, Sparkles, Crown, Award, Mic, Radio, Coins } from 'lucide-react';
+import { Trophy, Sparkles, Crown, Award, Mic, Radio, Coins, Film, ArrowUpRight } from 'lucide-react';
 import AppHeader from '@/components/AppHeader';
-import { ChampionshipIntroCard } from './ChampionshipPresentation';
+import { ChampionshipIntroCard, CREATORS_PATH } from './ChampionshipPresentation';
 import { useCompetition, useCompetitionQuery, useServerNow } from './CompetitionContext';
 import { PreviewNotice, QueryState } from './CompetitionViews';
 import { InteractiveCompetitionCard, ComingSoonSeriesCard } from './InteractiveCompetitionCard';
 import {
   broadcasterHorizon,
   competitionPath,
+  creatorHorizon,
+  creatorHonorTierMeta,
   groupCompetitions,
   honorTierMeta,
   isBroadcaster,
   isCoinScored,
   isPointScored,
+  isVideoCreator,
   isVoiceRooms,
   safeArtwork,
 } from './model';
-import { featuredBroadcasters, featuredGrandGifts, featuredVoiceRooms, featuredWeekly } from './public-selection';
+import { featuredBroadcasters, featuredCreators, featuredGrandGifts, featuredVoiceRooms, featuredWeekly } from './public-selection';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import './championship-carousel.css';
 
@@ -29,6 +32,13 @@ const HOF_HORIZON_KEYS = {
   yearly: 's3.competitions.broadcasters.horizonYearly',
 };
 
+const HOF_CREATOR_HORIZON_KEYS = {
+  daily: 's3.competitions.creators.horizonDaily',
+  weekly: 's3.competitions.creators.horizonWeekly',
+  monthly: 's3.competitions.creators.horizonMonthly',
+  yearly: 's3.competitions.creators.horizonYearly',
+};
+
 function PodiumColumn({
   title,
   rows = [],
@@ -36,6 +46,7 @@ function PodiumColumn({
   pointScored = false,
   isRoomPodium = false,
   isBroadcasterPodium = false,
+  isCreatorPodium = false,
   locale = 'en',
   t,
   langOpts,
@@ -52,9 +63,11 @@ function PodiumColumn({
             : (row.visible && !row.profile_hidden && (row.profile_id || row.user_id)
               ? `/user/${row.profile_id || row.user_id}`
               : null);
-          const tierMeta = isBroadcasterPodium && row.visible && !row.profile_hidden
-            ? honorTierMeta(row.equipped_tier || row.honor_tier)
-            : null;
+          const tierMeta = isCreatorPodium && row.visible && !row.profile_hidden
+            ? creatorHonorTierMeta(row.equipped_tier || row.honor_tier)
+            : isBroadcasterPodium && row.visible && !row.profile_hidden
+              ? honorTierMeta(row.equipped_tier || row.honor_tier)
+              : null;
           const medal = row.rank === 1 ? '🥇' : row.rank === 2 ? '🥈' : '🥉';
           const scoreFormatted = Number(row.score || 0).toLocaleString(locale);
           const content = (
@@ -78,14 +91,27 @@ function PodiumColumn({
                   <small className="champ-hof-room-id" dir="ltr"> #{row.public_room_id}</small>
                 ) : null}
                 {tierMeta && (
-                  <small className={`champ-hof-honor-pill champ-hof-honor-pill--${tierMeta.tone}`}>
+                  <small className={`champ-hof-honor-pill${isCreatorPodium ? ' champ-hof-honor-pill--creator' : ''} champ-hof-honor-pill--${tierMeta.tone}`}>
                     {t(tierMeta.titleKey, langOpts)}
                   </small>
                 )}
               </span>
-              <strong dir="ltr" className={coinScored ? 'champ-score-coins' : pointScored ? (isBroadcasterPodium ? 'champ-score-points champ-score-points--broadcaster' : 'champ-score-points') : undefined}>
+              <strong
+                dir="ltr"
+                className={
+                  coinScored
+                    ? 'champ-score-coins'
+                    : pointScored
+                      ? (isCreatorPodium
+                          ? 'champ-score-points champ-score-points--creator'
+                          : isBroadcasterPodium
+                            ? 'champ-score-points champ-score-points--broadcaster'
+                            : 'champ-score-points')
+                      : undefined
+                }
+              >
                 {coinScored && <Coins size={13} aria-hidden="true" />}
-                {pointScored && (isBroadcasterPodium ? <Radio size={13} aria-hidden="true" /> : <Mic size={13} aria-hidden="true" />)}
+                {pointScored && (isCreatorPodium ? <Film size={13} aria-hidden="true" /> : isBroadcasterPodium ? <Radio size={13} aria-hidden="true" /> : <Mic size={13} aria-hidden="true" />)}
                 {pointScored
                   ? t('s3.competitions.carousel.pointsScoreCount', { count: scoreFormatted, ...langOpts })
                   : scoreFormatted}
@@ -117,11 +143,12 @@ function HallOfFameSection({ hofQuery, isAr, locale, t, langOpts }) {
       {cycles.length > 0 ? (
         <div className="champ-hof-grid">
           {cycles.map(c => {
-            const broadcaster = isBroadcaster(c);
-            const voiceRooms = !broadcaster && isVoiceRooms(c);
+            const creator = isVideoCreator(c);
+            const broadcaster = !creator && isBroadcaster(c);
+            const voiceRooms = !creator && !broadcaster && isVoiceRooms(c);
             const pointScored = isPointScored(c);
-            const coinScored = !voiceRooms && !broadcaster && isCoinScored(c);
-            const horizon = broadcaster ? broadcasterHorizon(c) : null;
+            const coinScored = !voiceRooms && !broadcaster && !creator && isCoinScored(c);
+            const horizon = creator ? creatorHorizon(c) : broadcaster ? broadcasterHorizon(c) : null;
             const giftName = isAr
               ? (c.gift_snapshot?.name_ar || c.gift_snapshot?.name_en)
               : (c.gift_snapshot?.name_en || c.gift_snapshot?.name_ar);
@@ -129,9 +156,11 @@ function HallOfFameSection({ hofQuery, isAr, locale, t, langOpts }) {
             return (
               <article key={c.id} className="champ-hof-card">
                 <div className="champ-hof-card-head">
-                  <div className={`champ-hof-gift${voiceRooms ? ' champ-hof-gift--voice' : broadcaster ? ' champ-hof-gift--broadcaster' : ''}`}>
+                  <div className={`champ-hof-gift${voiceRooms ? ' champ-hof-gift--voice' : creator ? ' champ-hof-gift--creator' : broadcaster ? ' champ-hof-gift--broadcaster' : ''}`}>
                     {giftSrc ? (
                       <img src={giftSrc} alt="" />
+                    ) : creator ? (
+                      <Film size={20} />
                     ) : broadcaster ? (
                       <Radio size={20} />
                     ) : voiceRooms ? (
@@ -146,7 +175,12 @@ function HallOfFameSection({ hofQuery, isAr, locale, t, langOpts }) {
                     <Link to={competitionPath(c.id)} className="champ-hof-link">
                       <h3>{c.title}</h3>
                     </Link>
-                    {broadcaster ? (
+                    {creator ? (
+                      <small>
+                        {horizon && HOF_CREATOR_HORIZON_KEYS[horizon] ? `${t(HOF_CREATOR_HORIZON_KEYS[horizon], langOpts)} · ` : ''}
+                        {t('s3.competitions.creators.engagementBadge', langOpts)}
+                      </small>
+                    ) : broadcaster ? (
                       <small>
                         {horizon && HOF_HORIZON_KEYS[horizon] ? `${t(HOF_HORIZON_KEYS[horizon], langOpts)} · ` : ''}
                         {t('s3.competitions.broadcasters.engagementBadge', langOpts)}
@@ -160,7 +194,19 @@ function HallOfFameSection({ hofQuery, isAr, locale, t, langOpts }) {
                     )}
                   </div>
                 </div>
-                {broadcaster || (c.broadcaster_podium && c.broadcaster_podium.length > 0) ? (
+                {creator || (c.creator_podium && c.creator_podium.length > 0) ? (
+                  <div className="champ-hof-columns champ-hof-columns--single">
+                    <PodiumColumn
+                      title={t('s3.competitions.creators.hallOfFameCreators', langOpts)}
+                      rows={c.creator_podium}
+                      pointScored={pointScored}
+                      isCreatorPodium
+                      locale={locale}
+                      t={t}
+                      langOpts={langOpts}
+                    />
+                  </div>
+                ) : broadcaster || (c.broadcaster_podium && c.broadcaster_podium.length > 0) ? (
                   <div className="champ-hof-columns champ-hof-columns--single">
                     <PodiumColumn
                       title={t('s3.competitions.broadcasters.hallOfFameBroadcasters', langOpts)}
@@ -242,18 +288,31 @@ export default function ChampionshipsHub() {
   const catalog = query.data?.reward_catalog || [];
 
   const featuredBroadcaster = featuredBroadcasters(groups.active);
+  const featuredCreator = featuredCreators(groups.active);
   const featuredActive = [
     featuredWeekly(groups.active),
     featuredGrandGifts(groups.active),
     featuredVoiceRooms(groups.active),
     featuredBroadcaster,
+    featuredCreator,
   ].filter(Boolean);
   const activeItems = [
     ...featuredActive,
-    ...groups.active.filter(c => !featuredActive.some(f => f.id === c.id) && !(featuredBroadcaster && isBroadcaster(c))),
+    ...groups.active.filter(
+      c =>
+        !featuredActive.some(f => f.id === c.id) &&
+        !(featuredBroadcaster && isBroadcaster(c)) &&
+        !(featuredCreator && isVideoCreator(c))
+    ),
   ];
 
-  const seriesFamily = c => (isBroadcaster(c) ? 'broadcasters' : (c.competition_type || 'weekly_gift'));
+  const seriesFamily = c => (
+    isBroadcaster(c)
+      ? 'broadcasters'
+      : isVideoCreator(c)
+        ? 'creators'
+        : (c.competition_type || 'weekly_gift')
+  );
   const activeSeriesFamilies = new Set(activeItems.map(seriesFamily));
   const seenUpcomingFamilies = new Set();
   const visibleUpcoming = groups.upcoming
@@ -265,6 +324,11 @@ export default function ChampionshipsHub() {
       seenUpcomingFamilies.add(family);
       return true;
     });
+  const hasPublishedCompetitions = (query.data?.competitions || []).some(c => c.state !== 'draft');
+  const showCreatorsFallback =
+    hasPublishedCompetitions &&
+    !featuredCreator &&
+    !visibleUpcoming.some(c => isVideoCreator(c));
 
   const sections = [
     ['active', t('s3.competitions.hub.activeTitle', langOpts), t('s3.competitions.hub.activeEyebrow', langOpts), activeItems],
@@ -296,34 +360,93 @@ export default function ChampionshipsHub() {
           <Sparkles className="champ-header-spark" size={42} aria-hidden="true" />
         </header>
 
-        {!query.loading && !query.error && !(query.data?.competitions || []).some(c => c.state !== 'draft') && (
+        {!query.loading && !query.error && !hasPublishedCompetitions && (
           <ChampionshipIntroCard />
         )}
 
         <QueryState query={query.data && !query.data.available ? { ...query, data: { ...query.data, available: true } } : query}>
-          {sections.map(([key, title, eyebrow, list]) => (
-            <section className="champ-hub-section" key={key} aria-label={eyebrow}>
-              <header>
-                <small className="champ-eyebrow">{eyebrow}</small>
-                <h2>{title}</h2>
-              </header>
-              {list.length ? (
-                <div className="champ-cards">
-                  {list.map(c => (
-                    <InteractiveCompetitionCard
-                      key={c.id}
-                      cycle={c}
-                      now={now}
-                      variant="hub"
-                      catalog={catalog}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <p className="champ-section-empty">{t('s3.competitions.hub.sectionEmpty', langOpts)}</p>
-              )}
-            </section>
-          ))}
+          {sections.map(([key, title, eyebrow, list]) => {
+            const includeCreatorsFallback = key === 'active' && showCreatorsFallback;
+            return (
+              <section className="champ-hub-section" key={key} aria-label={eyebrow}>
+                <header>
+                  <small className="champ-eyebrow">{eyebrow}</small>
+                  <h2>{title}</h2>
+                </header>
+                {(list.length || includeCreatorsFallback) ? (
+                  <div className="champ-cards">
+                    {list.map(c => (
+                      <InteractiveCompetitionCard
+                        key={c.id}
+                        cycle={c}
+                        now={now}
+                        variant="hub"
+                        catalog={catalog}
+                      />
+                    ))}
+                    {includeCreatorsFallback && (
+                      <Link
+                        to={CREATORS_PATH}
+                        className="champ-icard champ-icard--hub champ-icard--creator champ-card--creator champ-showcase--creator"
+                      >
+                        <div className="champ-icard-bg-glow" aria-hidden="true" />
+                        <div className="champ-icard-head">
+                          <span className="champ-icard-status">
+                            {t('s3.competitions.carousel.creatorsShortTag', langOpts)}
+                          </span>
+                          <span className="champ-icard-cost champ-icard-cost--creator">
+                            <Film size={13} aria-hidden="true" />
+                            {t('s3.competitions.carousel.fourHorizonsTag', langOpts)}
+                          </span>
+                        </div>
+                        <div className="champ-icard-body">
+                          <div className="champ-icard-gift champ-icard-gift--pop champ-creator-emblem">
+                            <span className="champ-icard-gift-halo champ-creator-halo" aria-hidden="true" />
+                            <span className="champ-icard-gift-ring champ-creator-ring" aria-hidden="true" />
+                            <span className="champ-creator-core" aria-hidden="true">
+                              <Film size={32} strokeWidth={2.2} />
+                              <Crown size={16} className="champ-creator-crown-accent" />
+                            </span>
+                          </div>
+                          <div className="champ-icard-meta">
+                            <small className="champ-icard-eyebrow">
+                              <Film size={12} aria-hidden="true" />
+                              {t('s3.competitions.creators.eyebrow', langOpts)}
+                            </small>
+                            <h3 className="champ-icard-title champ-icard-title--3d">
+                              {t('s3.competitions.common.videoCreatorsChampionship', langOpts)}
+                            </h3>
+                            <p className="champ-icard-gift-name champ-icard-gift-name--3d">
+                              <Sparkles size={13} aria-hidden="true" />
+                              <span>{t('s3.competitions.creators.engagementBadge', langOpts)}</span>
+                            </p>
+                          </div>
+                        </div>
+                        <div className="champ-icard-pills">
+                          <span className="champ-icard-pill champ-icard-pill--creator">
+                            <Film size={12} aria-hidden="true" />
+                            {t('s3.competitions.carousel.fourHorizonsTag', langOpts)}
+                          </span>
+                          <span className="champ-icard-pill champ-icard-pill--honor">
+                            <Award size={12} aria-hidden="true" />
+                            {t('s3.competitions.creators.cumulativeBadge', langOpts)}
+                          </span>
+                        </div>
+                        <div className="champ-icard-foot">
+                          <span className="champ-icard-cta">
+                            {t('s3.competitions.card.exploreChampionship', langOpts)}
+                            <ArrowUpRight size={15} className="champ-icard-arrow" aria-hidden="true" />
+                          </span>
+                        </div>
+                      </Link>
+                    )}
+                  </div>
+                ) : (
+                  <p className="champ-section-empty">{t('s3.competitions.hub.sectionEmpty', langOpts)}</p>
+                )}
+              </section>
+            );
+          })}
           {query.data?.history_truncated && (
             <p className="champ-muted">{t('s3.competitions.hub.historyTruncated', langOpts)}</p>
           )}

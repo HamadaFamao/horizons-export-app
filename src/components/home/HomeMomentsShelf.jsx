@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   ArrowRight,
   Clapperboard,
   Eye,
+  Film,
   Heart,
   Music2,
   Play,
@@ -13,8 +14,10 @@ import {
 } from 'lucide-react';
 import { formatCount, safeMediaUrl } from '@/lib/postsService';
 import { ensureStudioSvgFilters, getFilterCss } from '@/lib/postFilters';
+import { creatorHonorTierMeta } from '@/features/competitions/model';
+import { activeCreatorHonorTier, useCreatorHonors } from '@/features/competitions/useCreatorHonors';
 
-function MomentPreviewCard({ moment, language, onSelect }) {
+function MomentPreviewCard({ moment, language, creatorHonor = null, onSelect }) {
   const { t } = useTranslation();
   const videoRef = useRef(null);
   const [hovering, setHovering] = useState(false);
@@ -33,6 +36,7 @@ function MomentPreviewCard({ moment, language, onSelect }) {
   const likeCount = Number(moment.like_count ?? moment.counts?.likes ?? 0);
   const hasAudio = Boolean(moment.audio?.title || moment.audio_track_id);
   const filterCss = getFilterCss(moment.filter_preset ?? moment.filterPreset);
+  const creatorTierMeta = creatorHonorTierMeta(activeCreatorHonorTier(creatorHonor));
 
   const startHoverPreview = () => {
     setHovering(true);
@@ -126,6 +130,14 @@ function MomentPreviewCard({ moment, language, onSelect }) {
 
       {/* Bottom creator + caption + likes */}
       <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 space-y-1">
+        {creatorTierMeta && (
+          <div className="flex items-center">
+            <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-violet-400/65 bg-gradient-to-r from-violet-950/90 via-fuchsia-900/85 to-amber-500/35 px-2 py-0.5 text-[9.5px] font-extrabold leading-tight text-amber-200 shadow-[0_2px_10px_rgba(124,58,237,0.45)] backdrop-blur-sm">
+              <Film className="h-2.5 w-2.5 shrink-0 text-amber-300" aria-hidden="true" />
+              <span className="truncate">{t(creatorTierMeta.titleKey)}</span>
+            </span>
+          </div>
+        )}
         {moment.caption && (
           <p
             dir="auto"
@@ -176,6 +188,11 @@ export default function HomeMomentsShelf({
   const isRtl = i18n.dir() === 'rtl';
   const railRef = useRef(null);
   const [edges, setEdges] = useState({ start: true, end: false });
+  const authorIds = useMemo(
+    () => moments.map((m) => m?.author?.id || m?.user_id).filter(Boolean),
+    [moments]
+  );
+  const creatorHonors = useCreatorHonors(authorIds);
 
   useEffect(() => {
     ensureStudioSvgFilters();
@@ -297,14 +314,19 @@ export default function HomeMomentsShelf({
           </button>
         )}
 
-        {moments.map((moment) => (
-          <MomentPreviewCard
-            key={moment.id}
-            moment={moment}
-            language={i18n.resolvedLanguage || i18n.language || 'en'}
-            onSelect={(m) => onSelectMoment?.(m.id)}
-          />
-        ))}
+        {moments.map((moment) => {
+          const authorId = moment?.author?.id || moment?.user_id;
+          const creatorHonor = authorId ? creatorHonors[String(authorId)] || null : null;
+          return (
+            <MomentPreviewCard
+              key={moment.id}
+              moment={moment}
+              creatorHonor={creatorHonor}
+              language={i18n.resolvedLanguage || i18n.language || 'en'}
+              onSelect={(m) => onSelectMoment?.(m.id)}
+            />
+          );
+        })}
       </div>
     </section>
   );

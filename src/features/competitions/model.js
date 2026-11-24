@@ -1,10 +1,12 @@
 import i18n from '@/i18n';
 import { nextCycleDateForType, windowForCompetitionType } from './weekly-calendar.js';
 export const MODES = ['sender', 'receiver'];
-export const ALL_MODES = ['sender', 'receiver', 'room', 'broadcaster'];
+export const ALL_MODES = ['sender', 'receiver', 'room', 'broadcaster', 'creator'];
 export const BROADCASTER_TYPES = ['broadcaster_daily', 'broadcaster_weekly', 'broadcaster_monthly', 'broadcaster_yearly'];
 export const BROADCASTER_HORIZONS = ['daily', 'weekly', 'monthly', 'yearly'];
-export const COMPETITION_TYPES = ['weekly_gift', 'weekly_all_gifts', 'daily_voice_rooms', ...BROADCASTER_TYPES];
+export const CREATOR_TYPES = ['video_creator_daily', 'video_creator_weekly', 'video_creator_monthly', 'video_creator_yearly'];
+export const CREATOR_HORIZONS = ['daily', 'weekly', 'monthly', 'yearly'];
+export const COMPETITION_TYPES = ['weekly_gift', 'weekly_all_gifts', 'daily_voice_rooms', ...BROADCASTER_TYPES, ...CREATOR_TYPES];
 export const REWARD_KINDS = ['coins', 'vip', 'vehicle', 'accessory', 'profile_frame', 'title_badge', 'honor_stars'];
 export const CLOSED_STATES = ['settled', 'archived', 'cancelled'];
 export const CAREER_HONOR_TIERS = [
@@ -15,8 +17,20 @@ export const CAREER_HONOR_TIERS = [
   { tier: 5, minStars: 100, titleKey: 's3.competitions.broadcasters.tier5Title', perkKey: 's3.competitions.broadcasters.tier5Perk', tone: 'gold' },
   { tier: 6, minStars: 250, titleKey: 's3.competitions.broadcasters.tier6Title', perkKey: 's3.competitions.broadcasters.tier6Perk', tone: 'legend' },
 ];
-export function honorTierMeta(tier) {
-  return CAREER_HONOR_TIERS.find(t => t.tier === Number(tier)) || null;
+export const CREATOR_HONOR_TIERS = [
+  { tier: 1, minStars: 1, titleKey: 's3.competitions.creators.tier1Title', perkKey: 's3.competitions.creators.tier1Perk', tone: 'bronze' },
+  { tier: 2, minStars: 5, titleKey: 's3.competitions.creators.tier2Title', perkKey: 's3.competitions.creators.tier2Perk', tone: 'silver' },
+  { tier: 3, minStars: 15, titleKey: 's3.competitions.creators.tier3Title', perkKey: 's3.competitions.creators.tier3Perk', tone: 'emerald' },
+  { tier: 4, minStars: 40, titleKey: 's3.competitions.creators.tier4Title', perkKey: 's3.competitions.creators.tier4Perk', tone: 'sapphire' },
+  { tier: 5, minStars: 100, titleKey: 's3.competitions.creators.tier5Title', perkKey: 's3.competitions.creators.tier5Perk', tone: 'gold' },
+  { tier: 6, minStars: 250, titleKey: 's3.competitions.creators.tier6Title', perkKey: 's3.competitions.creators.tier6Perk', tone: 'legend' },
+];
+export function honorTierMeta(tier, track = 'broadcaster') {
+  const table = track === 'video_creator' ? CREATOR_HONOR_TIERS : CAREER_HONOR_TIERS;
+  return table.find(t => t.tier === Number(tier)) || null;
+}
+export function creatorHonorTierMeta(tier) {
+  return CREATOR_HONOR_TIERS.find(t => t.tier === Number(tier)) || null;
 }
 export function isCoinScored(cycle) {
   return cycle?.scoring_unit === 'coins' || cycle?.competition_type === 'weekly_all_gifts';
@@ -27,6 +41,9 @@ export function isVoiceRooms(cycle) {
 export function isBroadcaster(cycle) {
   return BROADCASTER_TYPES.includes(cycle?.competition_type);
 }
+export function isVideoCreator(cycle) {
+  return CREATOR_TYPES.includes(cycle?.competition_type);
+}
 export function broadcasterHorizon(cycle) {
   if (BROADCASTER_HORIZONS.includes(cycle?.horizon)) return cycle.horizon;
   const type = cycle?.competition_type;
@@ -36,8 +53,17 @@ export function broadcasterHorizon(cycle) {
   if (type === 'broadcaster_yearly') return 'yearly';
   return null;
 }
+export function creatorHorizon(cycle) {
+  if (CREATOR_HORIZONS.includes(cycle?.horizon)) return cycle.horizon;
+  const type = cycle?.competition_type;
+  if (type === 'video_creator_daily') return 'daily';
+  if (type === 'video_creator_weekly') return 'weekly';
+  if (type === 'video_creator_monthly') return 'monthly';
+  if (type === 'video_creator_yearly') return 'yearly';
+  return null;
+}
 export function isPointScored(cycle) {
-  return cycle?.scoring_unit === 'points' || isVoiceRooms(cycle) || isBroadcaster(cycle);
+  return cycle?.scoring_unit === 'points' || isVoiceRooms(cycle) || isBroadcaster(cycle) || isVideoCreator(cycle);
 }
 
 export const GIFT_ACCEPTANCE_V1 = 'gift_acceptance_v1';
@@ -255,32 +281,118 @@ const BROADCASTER_DEFAULTS = {
   },
 };
 
+const CREATOR_DEFAULTS = {
+  video_creator_daily: {
+    horizon: 'daily',
+    stars: [3, 2, 1],
+    titleKey: 's3.competitions.creators.dailyTitle',
+    rules: {
+      min_videos_count: 1,
+      min_unique_engagers: 5,
+      completed_view_points: 4,
+      view_points: 1,
+      like_points: 3,
+      comment_points: 8,
+      save_points: 12,
+      share_points: 15,
+      gift_coin_weight_pct: 20,
+      gift_points_cap_per_cycle: 500,
+    },
+  },
+  video_creator_weekly: {
+    horizon: 'weekly',
+    stars: [15, 10, 8],
+    titleKey: 's3.competitions.creators.weeklyTitle',
+    rules: {
+      min_videos_count: 2,
+      min_unique_engagers: 15,
+      completed_view_points: 4,
+      view_points: 1,
+      like_points: 3,
+      comment_points: 8,
+      save_points: 12,
+      share_points: 15,
+      gift_coin_weight_pct: 20,
+      gift_points_cap_per_cycle: 2000,
+    },
+  },
+  video_creator_monthly: {
+    horizon: 'monthly',
+    stars: [45, 35, 25],
+    titleKey: 's3.competitions.creators.monthlyTitle',
+    rules: {
+      min_videos_count: 4,
+      min_unique_engagers: 40,
+      completed_view_points: 4,
+      view_points: 1,
+      like_points: 3,
+      comment_points: 8,
+      save_points: 12,
+      share_points: 15,
+      gift_coin_weight_pct: 20,
+      gift_points_cap_per_cycle: 6000,
+    },
+  },
+  video_creator_yearly: {
+    horizon: 'yearly',
+    stars: [250, 175, 150],
+    titleKey: 's3.competitions.creators.yearlyTitle',
+    rules: {
+      min_videos_count: 12,
+      min_unique_engagers: 120,
+      completed_view_points: 4,
+      view_points: 1,
+      like_points: 3,
+      comment_points: 8,
+      save_points: 12,
+      share_points: 15,
+      gift_coin_weight_pct: 20,
+      gift_points_cap_per_cycle: 20000,
+    },
+  },
+};
+
 export function newDraft(serverTime, catalog = [], ar = false, competitionType = 'weekly_gift') {
   const isVoiceRoomSeries = competitionType === 'daily_voice_rooms';
   const isAllGifts = competitionType === 'weekly_all_gifts';
   const bSpec = BROADCASTER_DEFAULTS[competitionType] || null;
+  const cSpec = CREATOR_DEFAULTS[competitionType] || null;
   const effectiveType = COMPETITION_TYPES.includes(competitionType) ? competitionType : 'weekly_gift';
   const calendar = windowForCompetitionType(effectiveType, nextCycleDateForType(effectiveType, serverTime));
   const opts = ar === true ? { lng: 'ar' } : undefined;
-  const defaultTitle = bSpec
+  const defaultTitle = cSpec
+    ? i18n.t(cSpec.titleKey, opts)
+    : bSpec
     ? i18n.t(bSpec.titleKey, opts)
     : isVoiceRoomSeries
       ? i18n.t('s3.competitions.common.dailyVoiceRoomsChampionship', opts)
       : isAllGifts
         ? i18n.t('s3.competitions.common.grandAllGiftsChampionship', opts)
         : i18n.t('s3.competitions.common.weeklyGiftChampionship', opts);
-  const noFeaturedGift = isAllGifts || isVoiceRoomSeries || Boolean(bSpec);
+  const noFeaturedGift = isAllGifts || isVoiceRoomSeries || Boolean(bSpec) || Boolean(cSpec);
   return {
     id: null, revision: 0, state: 'draft',
     title: defaultTitle,
     competition_type: effectiveType,
-    scoring_unit: (isVoiceRoomSeries || bSpec) ? 'points' : isAllGifts ? 'coins' : 'gifts',
+    scoring_unit: (isVoiceRoomSeries || bSpec || cSpec) ? 'points' : isAllGifts ? 'coins' : 'gifts',
     ...calendar,
     featured_gift_id: noFeaturedGift ? null : (catalog.find(g => g.is_active)?.id ?? null),
     gift_override_id: null,
     gift_pool: noFeaturedGift ? [] : catalog.filter(g => g.is_active).map((g, i) => ({ gift_id: g.id, enabled: true, rotation_order: i })),
     banner: { image_url: '', alt: '' }, eligibility_text: '', leaderboard_display_limit: 50,
-    ...(bSpec
+    ...(cSpec
+      ? {
+          horizon: cSpec.horizon,
+          creator_rules: { ...cSpec.rules },
+          reward_tiers: cSpec.stars.map((stars, idx) => ({
+            id: `new-creator-${idx}`,
+            mode: 'creator',
+            rank_from: idx + 1,
+            rank_to: idx + 1,
+            rewards: [{ kind: 'honor_stars', stars, horizon: cSpec.horizon, track: 'video_creator' }],
+          })),
+        }
+      : bSpec
       ? {
           horizon: bSpec.horizon,
           broadcast_rules: { ...bSpec.rules },
@@ -350,12 +462,24 @@ export function validateDraft(draft, catalog, ar = false) {
     if (giftWeight != null && (!Number.isInteger(Number(giftWeight)) || Number(giftWeight) < 0 || Number(giftWeight) > 200)) errors.push(tr('s3.competitions.broadcasters.invalidGiftWeight'));
     if (giftCap != null && (!Number.isInteger(Number(giftCap)) || Number(giftCap) < 0 || Number(giftCap) > 1000000)) errors.push(tr('s3.competitions.broadcasters.invalidGiftCap'));
   }
+  if (CREATOR_TYPES.includes(draft.competition_type) && draft.creator_rules) {
+    const vids = Number(draft.creator_rules.min_videos_count);
+    const engagers = Number(draft.creator_rules.min_unique_engagers);
+    const giftWeight = draft.creator_rules.gift_coin_weight_pct;
+    const giftCap = draft.creator_rules.gift_points_cap_per_cycle;
+    if (!Number.isInteger(vids) || vids < 1 || vids > 5000) errors.push(tr('s3.competitions.creators.invalidMinVideos'));
+    if (!Number.isInteger(engagers) || engagers < 1 || engagers > 100000) errors.push(tr('s3.competitions.creators.invalidMinEngagers'));
+    if (giftWeight != null && (!Number.isInteger(Number(giftWeight)) || Number(giftWeight) < 0 || Number(giftWeight) > 200)) errors.push(tr('s3.competitions.broadcasters.invalidGiftWeight'));
+    if (giftCap != null && (!Number.isInteger(Number(giftCap)) || Number(giftCap) < 0 || Number(giftCap) > 1000000)) errors.push(tr('s3.competitions.broadcasters.invalidGiftCap'));
+  }
   if (draft.banner?.image_url && !safeArtwork(draft.banner.image_url)) errors.push(tr('s3.competitions.validation.validBannerUrl'));
   const allowedModes = draft.competition_type === 'daily_voice_rooms'
     ? ['room']
     : BROADCASTER_TYPES.includes(draft.competition_type)
       ? ['broadcaster']
-      : MODES;
+      : CREATOR_TYPES.includes(draft.competition_type)
+        ? ['creator']
+        : MODES;
   for (const mode of allowedModes) {
     const tiers = (draft.reward_tiers || []).filter(t => t.mode === mode).sort((a, b) => a.rank_from - b.rank_from);
     tiers.forEach((tier, i) => {

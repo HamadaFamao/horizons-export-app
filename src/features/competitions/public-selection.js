@@ -47,3 +47,17 @@ export function featuredBroadcasters(cycles = []) {
     ordered[0] ||
     null;
 }
+
+export function featuredCreatorByHorizon(cycles = []) {
+  return {
+    daily: pickCycleBySeriesType(cycles, 'video_creator_daily'),
+    weekly: pickCycleBySeriesType(cycles, 'video_creator_weekly'),
+    monthly: pickCycleBySeriesType(cycles, 'video_creator_monthly'),
+    yearly: pickCycleBySeriesType(cycles, 'video_creator_yearly'),
+  };
+}
+
+export function featuredCreators(cycles = []) {
+  const byHorizon = featuredCreatorByHorizon(cycles);
+  return byHorizon.weekly || byHorizon.daily || byHorizon.monthly || byHorizon.yearly || null;
+}

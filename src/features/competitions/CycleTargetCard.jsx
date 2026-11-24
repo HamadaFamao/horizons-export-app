@@ -6,6 +6,7 @@ import {
   Gift,
   Mic,
   Radio,
+  Film,
   CheckCircle2,
   AlertTriangle,
   Sparkles,
@@ -14,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useCompetition } from './CompetitionContext';
 import { parseEconomics } from './cycle-target';
-import { isBroadcaster, isCoinScored, isVoiceRooms, safeArtwork } from './model';
+import { isBroadcaster, isCoinScored, isVideoCreator, isVoiceRooms, safeArtwork } from './model';
 import './competition-admin-details.css';
 
 export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] }) {
@@ -40,11 +41,17 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
   const grandMode = isCoinScored(cycle);
   const voiceRoomsMode = isVoiceRooms(cycle);
   const broadcasterMode = isBroadcaster(cycle);
-  const broadcasterCoinsOn = broadcasterMode && (eco.livePrizeCoins > 0n || (eco.unchanged && eco.coinsEnabled));
-  const broadcasterHonorsOnly = broadcasterMode && !broadcasterCoinsOn;
+  const creatorMode = isVideoCreator(cycle);
+  const honorsTrackMode = broadcasterMode || creatorMode;
+  const trackCoinsOn = honorsTrackMode && (eco.livePrizeCoins > 0n || (eco.unchanged && eco.coinsEnabled));
+  const trackHonorsOnly = honorsTrackMode && !trackCoinsOn;
   const qualifiedCount = eco.qualifiedRoomsCount ?? 0;
-  const qualifiedBroadcasters = eco.qualifiedBroadcastersCount ?? 0;
-  const activeBroadcasters = eco.activeBroadcastersCount ?? 0;
+  const qualifiedTrackParticipants = creatorMode
+    ? (eco.qualifiedCreatorsCount ?? 0)
+    : (eco.qualifiedBroadcastersCount ?? 0);
+  const activeTrackParticipants = creatorMode
+    ? (eco.activeCreatorsCount ?? 0)
+    : (eco.activeBroadcastersCount ?? 0);
   const gift = cycle.gift_snapshot || giftCatalog.find(g => String(g.id) === String(cycle.featured_gift_id)) || {};
   const giftName = isAr ? (gift.name_ar || gift.name_en) : (gift.name_en || gift.name_ar);
   const art = safeArtwork(gift.icon_url);
@@ -89,7 +96,7 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
     <section className="champ-cycle-target" aria-label={title} data-testid="cycle-target">
       <header>
         <span className="champ-cycle-target-icon">
-          {grandMode ? <Crown size={22} /> : voiceRoomsMode ? <Mic size={22} /> : broadcasterMode ? <Radio size={22} /> : <Target size={23} />}
+          {grandMode ? <Crown size={22} /> : voiceRoomsMode ? <Mic size={22} /> : creatorMode ? <Film size={22} /> : broadcasterMode ? <Radio size={22} /> : <Target size={23} />}
         </span>
         <div>
           <h3>{title}</h3>
@@ -98,29 +105,32 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
               ? t('s3.competitions.target.grandSubtitle', langOpts)
               : voiceRoomsMode
                 ? t('s3.competitions.target.voiceRoomsSubtitle', langOpts)
-                : broadcasterMode
-                  ? t('s3.competitions.target.broadcastersSubtitle', langOpts)
-                  : t('s3.competitions.target.subtitle', langOpts)}
+                : creatorMode
+                  ? t('s3.competitions.target.creatorsSubtitle', langOpts)
+                  : broadcasterMode
+                    ? t('s3.competitions.target.broadcastersSubtitle', langOpts)
+                    : t('s3.competitions.target.subtitle', langOpts)}
           </p>
         </div>
       </header>
 
       <p className="champ-cycle-target-title">{cycle.title}</p>
 
-      {broadcasterMode ? (
+      {honorsTrackMode ? (
         <>
           <div
-            className={`champ-target-status-pill ${broadcasterHonorsOnly ? 'is-honors' : 'is-coins-on'}`}
-            data-broadcaster-economy={broadcasterHonorsOnly ? 'honors_only' : 'coins_enabled'}
+            className={`champ-target-status-pill ${trackHonorsOnly ? 'is-honors' : 'is-coins-on'}`}
+            data-broadcaster-economy={broadcasterMode ? (trackHonorsOnly ? 'honors_only' : 'coins_enabled') : undefined}
+            data-creator-economy={creatorMode ? (trackHonorsOnly ? 'honors_only' : 'coins_enabled') : undefined}
           >
-            {broadcasterHonorsOnly ? <Sparkles size={15} aria-hidden="true" /> : <Coins size={15} aria-hidden="true" />}
+            {trackHonorsOnly ? <Sparkles size={15} aria-hidden="true" /> : <Coins size={15} aria-hidden="true" />}
             <span>
-              {broadcasterHonorsOnly
+              {trackHonorsOnly
                 ? t('s3.competitions.target.honorsOnlyBadge', langOpts)
                 : t('s3.competitions.target.coinsEnabledBadge', langOpts)}
             </span>
           </div>
-          {broadcasterCoinsOn && eco.unchanged && profitBadge && eco.profitStatus !== 'zero_coin_prizes' && (
+          {trackCoinsOn && eco.unchanged && profitBadge && eco.profitStatus !== 'zero_coin_prizes' && (
             <div className={`champ-target-status-pill ${profitBadge.cls}`} data-profit-status={eco.profitStatus}>
               <profitBadge.Icon size={15} aria-hidden="true" />
               <span>{profitBadge.text}</span>
@@ -253,7 +263,7 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
             </p>
           )}
         </>
-      ) : broadcasterMode ? (
+      ) : honorsTrackMode ? (
         <>
           <div className="champ-target-stats">
             <div>
@@ -262,7 +272,7 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
               <strong data-testid="target-prizes">
                 <bdi>{fmt(eco.livePrizeCoins)}</bdi> <small>{coinsUnit}</small>
               </strong>
-              {broadcasterHonorsOnly ? (
+              {trackHonorsOnly ? (
                 <small>{t('s3.competitions.target.statusZeroCoinPrizes', langOpts)}</small>
               ) : (
                 eco.unchanged && q?.prize_value_usd != null && (
@@ -271,17 +281,29 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
               )}
             </div>
             <div>
-              <Radio size={20} />
-              <span>{t('s3.competitions.target.qualifiedBroadcastersLabel', langOpts)}</span>
-              <strong data-testid="target-qualified-broadcasters">
-                <bdi>{qualifiedBroadcasters.toLocaleString(locale)}</bdi>
+              {creatorMode ? <Film size={20} /> : <Radio size={20} />}
+              <span>
+                {t(
+                  creatorMode
+                    ? 's3.competitions.target.qualifiedCreatorsLabel'
+                    : 's3.competitions.target.qualifiedBroadcastersLabel',
+                  langOpts
+                )}
+              </span>
+              <strong data-testid={creatorMode ? 'target-qualified-creators' : 'target-qualified-broadcasters'}>
+                <bdi>{qualifiedTrackParticipants.toLocaleString(locale)}</bdi>
               </strong>
               <small>
-                {t('s3.competitions.target.qualifiedBroadcastersHint', {
-                  qualified: qualifiedBroadcasters.toLocaleString(locale),
-                  active: activeBroadcasters.toLocaleString(locale),
-                  ...langOpts,
-                })}
+                {t(
+                  creatorMode
+                    ? 's3.competitions.target.qualifiedCreatorsHint'
+                    : 's3.competitions.target.qualifiedBroadcastersHint',
+                  {
+                    qualified: qualifiedTrackParticipants.toLocaleString(locale),
+                    active: activeTrackParticipants.toLocaleString(locale),
+                    ...langOpts,
+                  }
+                )}
               </small>
             </div>
           </div>
@@ -313,7 +335,7 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
             </div>
           )}
 
-          {broadcasterCoinsOn && eco.sentNetProfitUsd != null && eco.prizeValueUsd != null && eco.livePrizeCoins > 0n && (
+          {trackCoinsOn && eco.sentNetProfitUsd != null && eco.prizeValueUsd != null && eco.livePrizeCoins > 0n && (
             <div className={`champ-target-balance ${eco.netBalanceUsd >= 0 ? 'is-profit' : 'is-expense'}`}>
               <div>
                 <span>{t('s3.competitions.target.currentNetRevenueLabel', langOpts)}</span>
@@ -326,9 +348,14 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
             </div>
           )}
 
-          {broadcasterHonorsOnly && (
+          {trackHonorsOnly && (
             <p className="champ-cycle-target-note" role="status">
-              {t('s3.competitions.broadcasters.optionalCoinsDisabledHint', langOpts)}
+              {t(
+                creatorMode
+                  ? 's3.competitions.creators.optionalCoinsDisabledHint'
+                  : 's3.competitions.broadcasters.optionalCoinsDisabledHint',
+                langOpts
+              )}
             </p>
           )}
 

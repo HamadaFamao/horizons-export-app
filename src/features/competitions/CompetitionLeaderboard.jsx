@@ -44,7 +44,7 @@ export default function CompetitionLeaderboard({ cycle, mode, active = true, pre
       if (enabled && active) query.refresh();
     }
   }, [identityRefreshKey, enabled, active, query]);
-  const isDirectIdentityMode = mode === 'room' || mode === 'broadcaster';
+  const isDirectIdentityMode = mode === 'room' || mode === 'broadcaster' || mode === 'creator';
   const identityFresh = useIdentityFreshness(query);
   const displayedCycle = leaderboardCycle(cycle, query.data);
   const displayedBoard = !isDirectIdentityMode && query.data?.identity_state && !identityFresh ? redactCompetitorIdentities(query.data) : query.data;

@@ -194,3 +194,27 @@
  .champ-horizon-pill{min-height:34px;padding:5px 10px;font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.champ-hero-broadcast-waves i{animation:none}.champ-horizon-pill{transition:none}}
+
+/* Video Creators Hero, 4-Horizon Switcher & Cinema Neon-Violet-Amber Explainer */
+.champ-showcase.champ-showcase--creator{background:radial-gradient(ellipse at 82% 28%,rgba(168,85,247,.42),transparent 54%),radial-gradient(ellipse at 18% 85%,rgba(245,158,11,.24),transparent 48%),linear-gradient(118deg,#140928 0%,#2d1254 55%,#181436 100%);border-color:rgba(192,132,252,.38)}
+.champ-hero-badge--creator-engagement{background:rgba(139,92,246,.28);border:1px solid rgba(216,180,254,.5);color:#f3e8ff}
+.champ-hero-badge--creator-cumulative{background:rgba(245,158,11,.24);border:1px solid rgba(251,191,36,.5);color:#fef3c7}
+.champ-horizon-switcher--creator .champ-horizon-pill{border-color:rgba(216,180,254,.28);background:rgba(139,92,246,.16);color:#f3e8ff}
+.champ-horizon-switcher--creator .champ-horizon-pill:hover{background:rgba(168,85,247,.28);border-color:rgba(253,224,71,.65)}
+.champ-horizon-switcher--creator .champ-horizon-pill.is-active{background:linear-gradient(135deg,#a78bfa 0%,#f472b6 48%,#fbbf24 100%);border-color:#fde68a;color:#18082b;font-weight:850;box-shadow:0 6px 18px rgba(168,85,247,.42)}
+.champ-hero-creator-emblem{position:relative;display:grid;place-items:center;width:118px;height:118px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#faf5ff 0%,#a855f7 48%,#6d28d9 95%);color:#19082e;box-shadow:0 16px 34px rgba(16,8,34,.62),0 0 30px rgba(168,85,247,.52)}
+.champ-hero-creator-crown{position:absolute;top:4px;inset-inline-end:4px;padding:4px;border-radius:50%;background:#1b0933;color:#fde047;border:1px solid #fbbf24;width:28px;height:28px}
+.champ-hero-creator-flare{position:absolute;inset:-8px;pointer-events:none;display:grid;place-items:center}
+.champ-hero-creator-flare i{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(216,180,254,.55);animation:champBroadcastPulse 2.4s ease-out infinite}
+.champ-hero-creator-flare i:nth-child(2){border-color:rgba(251,191,36,.45);animation-delay:1.2s}
+.champ-detail-page .champ-hero-creator-emblem{width:78px;height:78px}
+.champ-detail-page .champ-hero-creator-emblem svg:first-child{width:32px;height:32px}
+.champ-detail-page .champ-hero-creator-crown{width:22px;height:22px;padding:3px;top:0;inset-inline-end:0}
+.champ-explainer-icon--creator{background:#f3e8ff;color:#6d28d9}
+.dark .champ-explainer-icon--creator{background:#2d154a;color:#d8b4fe}
+@media(max-width:640px){
+ .champ-detail-page .champ-hero-creator-emblem{width:58px;height:58px}
+ .champ-detail-page .champ-hero-creator-emblem svg:first-child{width:24px;height:24px}
+ .champ-detail-page .champ-hero-creator-crown{width:18px;height:18px;padding:2px}
+}
+@media(prefers-reduced-motion:reduce){.champ-hero-creator-flare i{animation:none}}

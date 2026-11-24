@@ -1,6 +1,6 @@
 import { createPublicCompetitionRPC } from './public-rpc-api';
 
-const SERIES_CODE_MAP = {
+export const SERIES_CODE_MAP = {
   'weekly-gift': 'weekly_gift',
   weekly_gift: 'weekly_gift',
   'grand-gifts': 'weekly_all_gifts',
@@ -16,6 +16,20 @@ const SERIES_CODE_MAP = {
   broadcaster_monthly: 'broadcaster_monthly',
   'broadcaster-yearly': 'broadcaster_yearly',
   broadcaster_yearly: 'broadcaster_yearly',
+  creators: 'video_creator_daily',
+  'video-creators': 'video_creator_daily',
+  'creator-daily': 'video_creator_daily',
+  'creator-weekly': 'video_creator_weekly',
+  'creator-monthly': 'video_creator_monthly',
+  'creator-yearly': 'video_creator_yearly',
+  'video-creator-daily': 'video_creator_daily',
+  video_creator_daily: 'video_creator_daily',
+  'video-creator-weekly': 'video_creator_weekly',
+  video_creator_weekly: 'video_creator_weekly',
+  'video-creator-monthly': 'video_creator_monthly',
+  video_creator_monthly: 'video_creator_monthly',
+  'video-creator-yearly': 'video_creator_yearly',
+  video_creator_yearly: 'video_creator_yearly',
 };
 
 const BROADCASTER_HORIZON_BY_SERIES = {
@@ -26,6 +40,15 @@ const BROADCASTER_HORIZON_BY_SERIES = {
 };
 
 const BROADCASTER_SERIES_CODES = Object.keys(BROADCASTER_HORIZON_BY_SERIES);
+
+export const CREATOR_HORIZON_BY_SERIES = {
+  video_creator_daily: 'daily',
+  video_creator_weekly: 'weekly',
+  video_creator_monthly: 'monthly',
+  video_creator_yearly: 'yearly',
+};
+
+export const CREATOR_SERIES_CODES = Object.keys(CREATOR_HORIZON_BY_SERIES);
 
 const ROOM_RULE_NUMERIC_KEYS = [
   'min_qualified_speakers',
@@ -56,6 +79,19 @@ const BROADCAST_RULE_NUMERIC_KEYS = [
   'gift_points_cap_per_cycle',
 ];
 
+export const CREATOR_RULE_NUMERIC_KEYS = [
+  'min_videos_count',
+  'min_unique_engagers',
+  'completed_view_points',
+  'view_points',
+  'like_points',
+  'comment_points',
+  'save_points',
+  'share_points',
+  'gift_coin_weight_pct',
+  'gift_points_cap_per_cycle',
+];
+
 export function normalizeSeriesCode(seriesCode) {
   if (!seriesCode) return undefined;
   const raw = String(seriesCode).trim();
@@ -66,10 +102,11 @@ export function allowedModesForSeries(seriesCode) {
   const normalized = normalizeSeriesCode(seriesCode);
   if (normalized === 'daily_voice_rooms') return ['room'];
   if (BROADCASTER_SERIES_CODES.includes(normalized)) return ['broadcaster'];
+  if (CREATOR_SERIES_CODES.includes(normalized)) return ['creator'];
   if (normalized === 'weekly_gift' || normalized === 'weekly_all_gifts') {
     return ['sender', 'receiver'];
   }
-  return ['sender', 'receiver', 'room', 'broadcaster'];
+  return ['sender', 'receiver', 'room', 'broadcaster', 'creator'];
 }
 
 function normalizeNumericRuleMap(rules, numericKeys) {
@@ -97,6 +134,10 @@ export function normalizeBroadcastRules(broadcastRules) {
   return normalizeNumericRuleMap(broadcastRules, BROADCAST_RULE_NUMERIC_KEYS);
 }
 
+export function normalizeCreatorRules(creatorRules) {
+  return normalizeNumericRuleMap(creatorRules, CREATOR_RULE_NUMERIC_KEYS);
+}
+
 function normalizeRewardItem(reward, normalizedSeries) {
   if (!reward || typeof reward !== 'object') return reward;
   if (reward.kind === 'honor_stars') {
@@ -105,11 +146,16 @@ function normalizeRewardItem(reward, normalizedSeries) {
       reward.stars !== null && reward.stars !== '' && Number.isFinite(parsedStars)
         ? Math.trunc(parsedStars)
         : reward.stars;
+    const isCreator = CREATOR_SERIES_CODES.includes(normalizedSeries);
     return {
       kind: 'honor_stars',
       stars,
-      horizon: reward.horizon || BROADCASTER_HORIZON_BY_SERIES[normalizedSeries] || 'daily',
-      track: reward.track || 'broadcaster',
+      horizon:
+        reward.horizon ||
+        BROADCASTER_HORIZON_BY_SERIES[normalizedSeries] ||
+        CREATOR_HORIZON_BY_SERIES[normalizedSeries] ||
+        'daily',
+      track: reward.track || (isCreator ? 'video_creator' : 'broadcaster'),
     };
   }
   if (reward.kind === 'coins') {
@@ -121,6 +167,50 @@ function normalizeRewardItem(reward, normalizedSeries) {
     return { kind: 'coins', amount };
   }
   return structuredClone(reward);
+}
+
+function normalizeDraftPayload(draft, normalizedSeries) {
+  if (!draft || typeof draft !== 'object' || Array.isArray(draft)) {
+    return draft;
+  }
+  const effectiveSeries = normalizedSeries || normalizeSeriesCode(draft.competition_type);
+  const modes = allowedModesForSeries(effectiveSeries);
+  const next = { ...draft };
+  if (Array.isArray(draft.reward_tiers)) {
+    next.reward_tiers = draft.reward_tiers
+      .filter(tier => tier && modes.includes(tier.mode))
+      .map(tier => ({
+        ...tier,
+        rewards: Array.isArray(tier.rewards)
+          ? tier.rewards.map(reward => normalizeRewardItem(reward, effectiveSeries))
+          : [],
+      }));
+  }
+  if (
+    draft.room_rules &&
+    typeof draft.room_rules === 'object' &&
+    !Array.isArray(draft.room_rules) &&
+    (!effectiveSeries || effectiveSeries === 'daily_voice_rooms')
+  ) {
+    next.room_rules = normalizeRoomRules(draft.room_rules);
+  }
+  if (
+    draft.broadcast_rules &&
+    typeof draft.broadcast_rules === 'object' &&
+    !Array.isArray(draft.broadcast_rules) &&
+    (!effectiveSeries || BROADCASTER_SERIES_CODES.includes(effectiveSeries))
+  ) {
+    next.broadcast_rules = normalizeBroadcastRules(draft.broadcast_rules);
+  }
+  if (
+    draft.creator_rules &&
+    typeof draft.creator_rules === 'object' &&
+    !Array.isArray(draft.creator_rules) &&
+    (!effectiveSeries || CREATOR_SERIES_CODES.includes(effectiveSeries))
+  ) {
+    next.creator_rules = normalizeCreatorRules(draft.creator_rules);
+  }
+  return next;
 }
 
 export function normalizeConfiguration(configuration, seriesCode) {
@@ -169,6 +259,14 @@ export function normalizeConfiguration(configuration, seriesCode) {
     (!normalizedSeries || BROADCASTER_SERIES_CODES.includes(normalizedSeries))
   ) {
     next.broadcast_rules = normalizeBroadcastRules(configuration.broadcast_rules);
+  }
+  if (
+    configuration.creator_rules &&
+    typeof configuration.creator_rules === 'object' &&
+    !Array.isArray(configuration.creator_rules) &&
+    (!normalizedSeries || CREATOR_SERIES_CODES.includes(normalizedSeries))
+  ) {
+    next.creator_rules = normalizeCreatorRules(configuration.creator_rules);
   }
 
   return next;
@@ -272,7 +370,7 @@ export function createSettingsRPCAPI({
     saveDraft: (draft, { expectedRevision, expectedPool, seriesCode } = {}) => {
       const mappedSeries = normalizeSeriesCode(seriesCode || draft?.competition_type);
       return request('save', {
-        draft,
+        draft: normalizeDraftPayload(draft, mappedSeries),
         expectedRevision,
         expectedPool,
         ...(mappedSeries ? { seriesCode: mappedSeries } : {}),
@@ -280,7 +378,25 @@ export function createSettingsRPCAPI({
     },
     updateCycleRewards: (input = {}) => {
       const mappedSeries = normalizeSeriesCode(input?.seriesCode);
-      return request('update_rewards', mappedSeries ? { ...input, seriesCode: mappedSeries } : input);
+      const effectiveSeries = mappedSeries || input?.seriesCode;
+      const modes = allowedModesForSeries(effectiveSeries);
+      const payload = {
+        ...input,
+        ...(mappedSeries ? { seriesCode: mappedSeries } : {}),
+        ...(Array.isArray(input?.reward_tiers)
+          ? {
+              reward_tiers: input.reward_tiers
+                .filter(tier => tier && modes.includes(tier.mode))
+                .map(tier => ({
+                  ...tier,
+                  rewards: Array.isArray(tier.rewards)
+                    ? tier.rewards.map(reward => normalizeRewardItem(reward, effectiveSeries))
+                    : [],
+                })),
+            }
+          : {}),
+      };
+      return request('update_rewards', payload);
     },
     toggleLaunch: (enabled, seriesCode) => {
       const mappedSeries = normalizeSeriesCode(seriesCode);

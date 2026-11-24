@@ -25,6 +25,7 @@ import {
   STORE_COLLECTION,
   accessoryOffer,
   getCatalogItemName,
+  getRewardSource,
   mergeStoreCatalogWithDb,
 } from '../accessories/catalog';
 import VehicleEntranceOverlay from '@/components/cosmetics/VehicleEntranceOverlay';
@@ -199,6 +200,8 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
   const renderAccessoryCard = (item) => {
     const itemName = getCatalogItemName(item);
     const unlocked = isOwnedOrUnlocked(item);
+    const isRewardOnly = item.acquisition === 'reward';
+    const rewardSource = isRewardOnly ? getRewardSource(item) : null;
     return (
       <button
         type="button"
@@ -211,7 +214,7 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
           <span className="store-edition">
             {unlocked
               ? t('phase7.store.owned_badge')
-              : item.acquisition === 'reward'
+              : isRewardOnly
                 ? t('s4.store.edition.reward')
                 : item.acquisition === 'vip'
                   ? t('s4.store.edition.vip')
@@ -234,10 +237,20 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
                   : t('s4.store.subtypes.avatar_frame')}
           </small>
           <AccessoryPrice item={item} />
+          {rewardSource && (
+            <span className="mt-1.5 block rounded-lg border border-[#e6d5e3] bg-[#f7eff6] px-2 py-1 dark:border-[#694469] dark:bg-[#311f32]">
+              <span className="line-clamp-2 text-[11px] font-semibold leading-[1.35] text-[#4a3249] dark:text-[#f8e9f6]">
+                {t(rewardSource.labelKey)}
+              </span>
+            </span>
+          )}
         </span>
       </button>
     );
   };
+
+  const previewIsRewardOnly = selected?.acquisition === 'reward';
+  const previewRewardSource = previewIsRewardOnly ? getRewardSource(selected) : null;
 
   return (
     <main className="famo-store" dir={dir}>
@@ -425,7 +438,11 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
                 <span className="store-kicker">{t('s4.store.dialog.kicker')}</span>
                 <ItemArtwork item={selected} animated />
                 <Dialog.Title>{getCatalogItemName(selected)}</Dialog.Title>
-                <Dialog.Description>{t('s4.store.dialog.description')}</Dialog.Description>
+                <Dialog.Description>
+                  {previewRewardSource
+                    ? t('s4.store.rewardSources.dialogSubtitle')
+                    : t('s4.store.dialog.description')}
+                </Dialog.Description>
                 <AccessoryPrice item={selected} />
 
                 {selected.subtype === 'vehicle' && (
@@ -532,10 +549,30 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
                         })}
                       </Button>
                     )
+                  ) : previewRewardSource ? (
+                    <div className="space-y-2.5">
+                      <div className="rounded-xl border border-amber-300/80 bg-amber-50/90 px-3.5 py-2.5 text-center text-xs font-bold leading-relaxed text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/75 dark:text-amber-100">
+                        {t(previewRewardSource.labelKey)}
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          setSelected(null);
+                          navigate(previewRewardSource.route);
+                        }}
+                        className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold"
+                      >
+                        <Trophy className="w-4 h-4 me-2" />
+                        {t('s4.store.rewardSources.viewChampionshipCta')}
+                      </Button>
+                    </div>
                   ) : (
                     <Button
                       type="button"
-                      onClick={() => navigate('/championships')}
+                      onClick={() => {
+                        setSelected(null);
+                        navigate('/championships');
+                      }}
                       className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold"
                     >
                       <Trophy className="w-4 h-4 me-2" />

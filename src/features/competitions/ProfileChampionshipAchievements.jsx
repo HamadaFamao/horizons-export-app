@@ -15,20 +15,23 @@ import {
   Flame,
   Star,
   Check,
+  Film,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import {
   CAREER_HONOR_TIERS,
+  CREATOR_HONOR_TIERS,
   competitionPath,
   honorTierMeta,
   isBroadcaster,
   isCoinScored,
+  isVideoCreator,
   isVoiceRooms,
   rewardDetail,
   rewardName,
   safeArtwork,
 } from './model';
-import { BROADCASTERS_PATH, CHAMPIONSHIPS_HUB_PATH } from './ChampionshipPresentation';
+import { BROADCASTERS_PATH, CHAMPIONSHIPS_HUB_PATH, CREATORS_PATH } from './ChampionshipPresentation';
 
 function formatCount(n, locale) {
   return Number(n || 0).toLocaleString(locale);
@@ -43,12 +46,237 @@ const HONOR_TONE_CLASSES = {
   legend: 'bg-gradient-to-r from-amber-200 via-rose-200 to-purple-200 text-rose-950 border-rose-400 dark:from-amber-900/70 dark:via-rose-900/70 dark:to-purple-900/70 dark:text-amber-100 dark:border-rose-500/60',
 };
 
-const HORIZON_LABEL_KEYS = {
-  daily: 's3.competitions.broadcasters.horizonDaily',
-  weekly: 's3.competitions.broadcasters.horizonWeekly',
-  monthly: 's3.competitions.broadcasters.horizonMonthly',
-  yearly: 's3.competitions.broadcasters.horizonYearly',
+const TRACK_CONFIG = {
+  broadcaster: {
+    tiers: CAREER_HONOR_TIERS,
+    prefix: 's3.competitions.broadcasters',
+    cabinetTitleKey: 's3.competitions.broadcasters.careerCabinetTitle',
+    shortTagKey: 's3.competitions.carousel.broadcastersShortTag',
+    path: BROADCASTERS_PATH,
+    Icon: Radio,
+    horizonKeys: {
+      daily: 's3.competitions.broadcasters.horizonDaily',
+      weekly: 's3.competitions.broadcasters.horizonWeekly',
+      monthly: 's3.competitions.broadcasters.horizonMonthly',
+      yearly: 's3.competitions.broadcasters.horizonYearly',
+    },
+    sectionClass: 'border-rose-200/80 dark:border-rose-500/30 bg-gradient-to-br from-rose-50/75 via-white to-amber-50/60 dark:from-zinc-900 dark:via-zinc-900 dark:to-rose-950/30',
+    emblemClass: 'bg-gradient-to-br from-rose-600 via-orange-500 to-amber-400',
+    linkClass: 'border-rose-300/70 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-zinc-800',
+    trackBgClass: 'bg-rose-100 dark:bg-zinc-800',
+    barClass: 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-400',
+    dividerClass: 'border-rose-200/60 dark:border-zinc-800',
+    activeBtnClass: 'border-rose-500 bg-rose-600 text-white shadow-sm',
+    idleBtnHoverClass: 'hover:border-rose-300',
+  },
+  video_creator: {
+    tiers: CREATOR_HONOR_TIERS,
+    prefix: 's3.competitions.creators',
+    cabinetTitleKey: 's3.competitions.creators.creatorCabinetTitle',
+    shortTagKey: 's3.competitions.carousel.creatorsShortTag',
+    path: CREATORS_PATH,
+    Icon: Film,
+    horizonKeys: {
+      daily: 's3.competitions.creators.horizonDaily',
+      weekly: 's3.competitions.creators.horizonWeekly',
+      monthly: 's3.competitions.creators.horizonMonthly',
+      yearly: 's3.competitions.creators.horizonYearly',
+    },
+    sectionClass: 'border-violet-200/80 dark:border-violet-500/35 bg-gradient-to-br from-violet-50/80 via-white to-amber-50/60 dark:from-zinc-900 dark:via-violet-950/25 dark:to-amber-950/20',
+    emblemClass: 'bg-gradient-to-br from-violet-600 via-fuchsia-500 to-amber-400',
+    linkClass: 'border-violet-300/70 dark:border-violet-500/40 text-violet-700 dark:text-violet-300 hover:bg-violet-50 dark:hover:bg-zinc-800',
+    trackBgClass: 'bg-violet-100 dark:bg-zinc-800',
+    barClass: 'bg-gradient-to-r from-violet-600 via-fuchsia-500 to-amber-400',
+    dividerClass: 'border-violet-200/60 dark:border-zinc-800',
+    activeBtnClass: 'border-violet-500 bg-violet-600 text-white shadow-sm',
+    idleBtnHoverClass: 'hover:border-violet-300',
+  },
 };
+
+function CareerHonorCabinetCard({
+  track,
+  honor,
+  isOwnProfile,
+  savingTitle,
+  titleSaved,
+  onEquipTitle,
+  locale,
+  t,
+}) {
+  const cfg = TRACK_CONFIG[track] || TRACK_CONFIG.broadcaster;
+  const TrackIcon = cfg.Icon;
+  const honorStars = Number(honor?.honor_stars || 0);
+  const currentTier = Number(honor?.current_tier || 0);
+  const selectedTitleTier = honor?.selected_title_tier != null ? Number(honor.selected_title_tier) : null;
+  const equippedTier = Number(honor?.equipped_tier || selectedTitleTier || currentTier || 0);
+  const equippedMeta = honorTierMeta(equippedTier, track);
+  const currentMeta = honorTierMeta(currentTier, track);
+  const nextMeta = currentTier < 6 ? honorTierMeta(currentTier + 1, track) : null;
+  const nextTierStars = Number(honor?.next_tier_stars || nextMeta?.minStars || 250);
+  const prevTierStars = currentMeta?.minStars || 0;
+  const remainingStars = Math.max(0, nextTierStars - honorStars);
+  const progressPct = currentTier >= 6
+    ? 100
+    : honorStars <= 0
+      ? 0
+      : Math.min(100, Math.max(6, Math.round(((honorStars - prevTierStars) / Math.max(1, nextTierStars - prevTierStars)) * 100)));
+  const activeBadgeHorizon = honor?.active_badge_horizon;
+  const activeBadgeRank = Number(honor?.active_badge_rank || 0);
+  const activeBadgeMedal = activeBadgeRank === 1 ? '🥇' : activeBadgeRank === 2 ? '🥈' : '🥉';
+  const unlockedTiers = cfg.tiers.filter(tierObj => tierObj.tier <= currentTier);
+  const hasStreak = Number(honor?.current_daily_streak || 0) >= 2 || Number(honor?.current_weekly_streak || 0) >= 2;
+
+  return (
+    <section
+      className={`rounded-3xl border p-4 sm:p-5 shadow-sm space-y-4 ${cfg.sectionClass}`}
+      aria-label={t(cfg.cabinetTitleKey)}
+      data-honor-track={track}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-md ${cfg.emblemClass}`}>
+            {honor.eternal_legend ? <Crown className="h-6 w-6" /> : <TrackIcon className="h-6 w-6" />}
+            {hasStreak && (
+              <span className="absolute -top-1.5 -end-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-amber-950 shadow">
+                <Flame className="h-3 w-3" />
+              </span>
+            )}
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm sm:text-base font-extrabold text-gray-900 dark:text-white">
+              {t(cfg.cabinetTitleKey)}
+            </h3>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              {equippedMeta && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-extrabold ${HONOR_TONE_CLASSES[equippedMeta.tone] || HONOR_TONE_CLASSES.bronze}`}
+                >
+                  {honor.eternal_legend ? <Crown className="h-3.5 w-3.5" /> : <Award className="h-3.5 w-3.5" />}
+                  <span>{t(equippedMeta.titleKey)}</span>
+                </span>
+              )}
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300"
+                dir="ltr"
+              >
+                <Star className="h-3 w-3" />
+                <span>{formatCount(honorStars, locale)} {t(`${cfg.prefix}.honorStarsLabel`)}</span>
+              </span>
+              {activeBadgeHorizon && activeBadgeRank >= 1 && cfg.horizonKeys[activeBadgeHorizon] && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                  <span aria-hidden="true">{activeBadgeMedal}</span>
+                  <span>#{activeBadgeRank} · {t(cfg.horizonKeys[activeBadgeHorizon])}</span>
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <Link
+          to={cfg.path}
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full border bg-white/80 dark:bg-zinc-800/80 px-3 py-1.5 text-xs font-bold ${cfg.linkClass}`}
+        >
+          <span>{t(cfg.shortTagKey)}</span>
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+
+      {/* Career Honor Progress Bar */}
+      <div className="space-y-1.5">
+        <div className={`h-2.5 w-full overflow-hidden rounded-full ${cfg.trackBgClass}`}>
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${cfg.barClass}`}
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+        <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+          {currentTier >= 6 || !nextMeta
+            ? t(`${cfg.prefix}.tierMaxedHint`, { stars: formatCount(honorStars, locale) })
+            : t(`${cfg.prefix}.tierProgressHint`, {
+                stars: formatCount(honorStars, locale),
+                remaining: formatCount(remainingStars, locale),
+                nextTier: t(nextMeta.titleKey),
+              })}
+        </p>
+      </div>
+
+      {/* Wins & Streak Breakdown */}
+      <div className="grid gap-2 sm:grid-cols-2">
+        <div className="flex items-center gap-2 rounded-2xl border border-gray-200/80 dark:border-zinc-800 bg-white/75 dark:bg-zinc-900/70 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-200">
+          <Trophy className="h-4 w-4 shrink-0 text-amber-500" />
+          <span>
+            {t(`${cfg.prefix}.winsBreakdown`, {
+              daily: formatCount(honor.daily_wins, locale),
+              weekly: formatCount(honor.weekly_wins, locale),
+              monthly: formatCount(honor.monthly_wins, locale),
+              yearly: formatCount(honor.yearly_wins, locale),
+            })}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 rounded-2xl border border-gray-200/80 dark:border-zinc-800 bg-white/75 dark:bg-zinc-900/70 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-200">
+          <Flame className="h-4 w-4 shrink-0 text-orange-500" />
+          <span>
+            {t(`${cfg.prefix}.streakSummary`, {
+              daily: formatCount(honor.current_daily_streak, locale),
+              weekly: formatCount(honor.current_weekly_streak, locale),
+            })}
+          </span>
+        </div>
+      </div>
+
+      {/* Interactive Equipped Title Selector (Own Profile) */}
+      {isOwnProfile && currentTier >= 1 && (
+        <div className={`border-t pt-3 ${cfg.dividerClass}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-extrabold text-gray-800 dark:text-gray-200">
+              {t(`${cfg.prefix}.equipTitleLabel`)}
+            </span>
+            {titleSaved && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                <Check className="h-3 w-3" />
+                <span>{t(`${cfg.prefix}.titleSavedToast`)}</span>
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              disabled={savingTitle}
+              onClick={() => onEquipTitle(track, null)}
+              aria-pressed={selectedTitleTier === null}
+              className={`rounded-full border px-3 py-1 text-xs font-bold transition disabled:opacity-55 ${
+                selectedTitleTier === null
+                  ? cfg.activeBtnClass
+                  : `border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-gray-700 dark:text-gray-200 ${cfg.idleBtnHoverClass}`
+              }`}
+            >
+              {t(`${cfg.prefix}.equipAutoHighest`)}
+            </button>
+            {unlockedTiers.map(tierObj => {
+              const selected = selectedTitleTier === tierObj.tier;
+              return (
+                <button
+                  key={tierObj.tier}
+                  type="button"
+                  disabled={savingTitle}
+                  onClick={() => onEquipTitle(track, tierObj.tier)}
+                  aria-pressed={selected}
+                  className={`rounded-full border px-3 py-1 text-xs font-bold transition disabled:opacity-55 ${
+                    selected
+                      ? cfg.activeBtnClass
+                      : `border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-gray-700 dark:text-gray-200 ${cfg.idleBtnHoverClass}`
+                  }`}
+                >
+                  {t(tierObj.titleKey)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
 
 export default function ProfileChampionshipAchievements({
   userId,
@@ -62,8 +290,8 @@ export default function ProfileChampionshipAchievements({
   const [loading, setLoading] = useState(Boolean(userId) && !hiddenByPrivacy);
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
-  const [savingTitle, setSavingTitle] = useState(false);
-  const [titleSaved, setTitleSaved] = useState(false);
+  const [savingByTrack, setSavingByTrack] = useState({ broadcaster: false, video_creator: false });
+  const [savedByTrack, setSavedByTrack] = useState({ broadcaster: false, video_creator: false });
 
   useEffect(() => {
     let active = true;
@@ -97,18 +325,24 @@ export default function ProfileChampionshipAchievements({
   }, [userId, hiddenByPrivacy]);
 
   useEffect(() => {
-    if (!titleSaved) return undefined;
-    const timer = setTimeout(() => setTitleSaved(false), 3200);
+    if (!savedByTrack.broadcaster) return undefined;
+    const timer = setTimeout(() => setSavedByTrack(prev => ({ ...prev, broadcaster: false })), 3200);
     return () => clearTimeout(timer);
-  }, [titleSaved]);
+  }, [savedByTrack.broadcaster]);
 
-  const handleEquipTitle = async nextTier => {
-    if (!isOwnProfile || savingTitle) return;
-    setSavingTitle(true);
-    setTitleSaved(false);
+  useEffect(() => {
+    if (!savedByTrack.video_creator) return undefined;
+    const timer = setTimeout(() => setSavedByTrack(prev => ({ ...prev, video_creator: false })), 3200);
+    return () => clearTimeout(timer);
+  }, [savedByTrack.video_creator]);
+
+  const handleEquipTitle = async (track, nextTier) => {
+    if (!isOwnProfile || savingByTrack[track]) return;
+    setSavingByTrack(prev => ({ ...prev, [track]: true }));
+    setSavedByTrack(prev => ({ ...prev, [track]: false }));
     try {
       const { data: updated, error: rpcErr } = await supabase.rpc('set_equipped_championship_title', {
-        p_track: 'broadcaster',
+        p_track: track,
         p_tier: nextTier,
       });
       if (rpcErr) throw rpcErr;
@@ -118,7 +352,7 @@ export default function ProfileChampionshipAchievements({
         return {
           ...prev,
           career_honors: honors.map(h => (
-            h.track === 'broadcaster'
+            h.track === track
               ? {
                   ...h,
                   selected_title_tier: updated?.selected_title_tier ?? nextTier,
@@ -128,11 +362,11 @@ export default function ProfileChampionshipAchievements({
           )),
         };
       });
-      setTitleSaved(true);
+      setSavedByTrack(prev => ({ ...prev, [track]: true }));
     } catch {
       // Keep current title intact when save fails.
     } finally {
-      setSavingTitle(false);
+      setSavingByTrack(prev => ({ ...prev, [track]: false }));
     }
   };
 
@@ -175,8 +409,9 @@ export default function ProfileChampionshipAchievements({
   };
   const history = data?.history || [];
   const broadcasterHonor = (data?.career_honors || []).find(h => h.track === 'broadcaster') || null;
+  const creatorHonor = (data?.career_honors || []).find(h => h.track === 'video_creator') || null;
 
-  if (error || (achievements.length === 0 && !broadcasterHonor)) {
+  if (error || (achievements.length === 0 && !broadcasterHonor && !creatorHonor)) {
     return (
       <div className="rounded-3xl border border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center shadow-sm">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-50 dark:bg-amber-950/50">
@@ -201,182 +436,32 @@ export default function ProfileChampionshipAchievements({
     );
   }
 
-  const honorStars = Number(broadcasterHonor?.honor_stars || 0);
-  const currentTier = Number(broadcasterHonor?.current_tier || 0);
-  const selectedTitleTier = broadcasterHonor?.selected_title_tier != null ? Number(broadcasterHonor.selected_title_tier) : null;
-  const equippedTier = Number(broadcasterHonor?.equipped_tier || selectedTitleTier || currentTier || 0);
-  const equippedMeta = honorTierMeta(equippedTier);
-  const currentMeta = honorTierMeta(currentTier);
-  const nextMeta = currentTier < 6 ? honorTierMeta(currentTier + 1) : null;
-  const nextTierStars = Number(broadcasterHonor?.next_tier_stars || nextMeta?.minStars || 250);
-  const prevTierStars = currentMeta?.minStars || 0;
-  const remainingStars = Math.max(0, nextTierStars - honorStars);
-  const progressPct = currentTier >= 6
-    ? 100
-    : honorStars <= 0
-      ? 0
-      : Math.min(100, Math.max(6, Math.round(((honorStars - prevTierStars) / Math.max(1, nextTierStars - prevTierStars)) * 100)));
-  const activeBadgeHorizon = broadcasterHonor?.active_badge_horizon;
-  const activeBadgeRank = Number(broadcasterHonor?.active_badge_rank || 0);
-  const activeBadgeMedal = activeBadgeRank === 1 ? '🥇' : activeBadgeRank === 2 ? '🥈' : '🥉';
-  const unlockedTiers = CAREER_HONOR_TIERS.filter(tierObj => tierObj.tier <= currentTier);
-  const hasStreak = Number(broadcasterHonor?.current_daily_streak || 0) >= 2 || Number(broadcasterHonor?.current_weekly_streak || 0) >= 2;
-
   return (
     <div className="space-y-4">
-      {/* Live Broadcaster Career Honors Cabinet */}
+      {/* Dual-Track Career Honors Cabinet: Live Broadcaster & Video Creator */}
       {broadcasterHonor && (
-        <section
-          className="rounded-3xl border border-rose-200/80 dark:border-rose-500/30 bg-gradient-to-br from-rose-50/75 via-white to-amber-50/60 dark:from-zinc-900 dark:via-zinc-900 dark:to-rose-950/30 p-4 sm:p-5 shadow-sm space-y-4"
-          aria-label={t('s3.competitions.broadcasters.careerCabinetTitle')}
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-600 via-orange-500 to-amber-400 text-white shadow-md">
-                {broadcasterHonor.eternal_legend ? (
-                  <Crown className="h-6 w-6" />
-                ) : (
-                  <Radio className="h-6 w-6" />
-                )}
-                {hasStreak && (
-                  <span className="absolute -top-1.5 -end-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-amber-950 shadow">
-                    <Flame className="h-3 w-3" />
-                  </span>
-                )}
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-extrabold text-gray-900 dark:text-white">
-                  {t('s3.competitions.broadcasters.careerCabinetTitle')}
-                </h3>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  {equippedMeta && (
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-extrabold ${HONOR_TONE_CLASSES[equippedMeta.tone] || HONOR_TONE_CLASSES.bronze}`}
-                    >
-                      {broadcasterHonor.eternal_legend ? <Crown className="h-3.5 w-3.5" /> : <Award className="h-3.5 w-3.5" />}
-                      <span>{t(equippedMeta.titleKey)}</span>
-                    </span>
-                  )}
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300"
-                    dir="ltr"
-                  >
-                    <Star className="h-3 w-3" />
-                    <span>{formatCount(honorStars, locale)} {t('s3.competitions.broadcasters.honorStarsLabel')}</span>
-                  </span>
-                  {activeBadgeHorizon && activeBadgeRank >= 1 && HORIZON_LABEL_KEYS[activeBadgeHorizon] && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                      <span aria-hidden="true">{activeBadgeMedal}</span>
-                      <span>#{activeBadgeRank} · {t(HORIZON_LABEL_KEYS[activeBadgeHorizon])}</span>
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <Link
-              to={BROADCASTERS_PATH}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-300/70 dark:border-rose-500/40 bg-white/80 dark:bg-zinc-800/80 px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-zinc-800"
-            >
-              <span>{t('s3.competitions.carousel.broadcastersShortTag')}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          {/* Career Honor Progress Bar */}
-          <div className="space-y-1.5">
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-rose-100 dark:bg-zinc-800">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-rose-500 via-orange-400 to-amber-400 transition-all duration-300"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-            <p className="text-xs font-semibold text-gray-600 dark:text-gray-300">
-              {currentTier >= 6 || !nextMeta
-                ? t('s3.competitions.broadcasters.tierMaxedHint', { stars: formatCount(honorStars, locale) })
-                : t('s3.competitions.broadcasters.tierProgressHint', {
-                    stars: formatCount(honorStars, locale),
-                    remaining: formatCount(remainingStars, locale),
-                    nextTier: t(nextMeta.titleKey),
-                  })}
-            </p>
-          </div>
-
-          {/* Wins & Streak Breakdown */}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="flex items-center gap-2 rounded-2xl border border-gray-200/80 dark:border-zinc-800 bg-white/75 dark:bg-zinc-900/70 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-200">
-              <Trophy className="h-4 w-4 shrink-0 text-amber-500" />
-              <span>
-                {t('s3.competitions.broadcasters.winsBreakdown', {
-                  daily: formatCount(broadcasterHonor.daily_wins, locale),
-                  weekly: formatCount(broadcasterHonor.weekly_wins, locale),
-                  monthly: formatCount(broadcasterHonor.monthly_wins, locale),
-                  yearly: formatCount(broadcasterHonor.yearly_wins, locale),
-                })}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 rounded-2xl border border-gray-200/80 dark:border-zinc-800 bg-white/75 dark:bg-zinc-900/70 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-200">
-              <Flame className="h-4 w-4 shrink-0 text-orange-500" />
-              <span>
-                {t('s3.competitions.broadcasters.streakSummary', {
-                  daily: formatCount(broadcasterHonor.current_daily_streak, locale),
-                  weekly: formatCount(broadcasterHonor.current_weekly_streak, locale),
-                })}
-              </span>
-            </div>
-          </div>
-
-          {/* Interactive Equipped Title Selector (Own Profile) */}
-          {isOwnProfile && currentTier >= 1 && (
-            <div className="border-t border-rose-200/60 dark:border-zinc-800 pt-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <span className="text-xs font-extrabold text-gray-800 dark:text-gray-200">
-                  {t('s3.competitions.broadcasters.equipTitleLabel')}
-                </span>
-                {titleSaved && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                    <Check className="h-3 w-3" />
-                    <span>{t('s3.competitions.broadcasters.titleSavedToast')}</span>
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  disabled={savingTitle}
-                  onClick={() => handleEquipTitle(null)}
-                  aria-pressed={selectedTitleTier === null}
-                  className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
-                    selectedTitleTier === null
-                      ? 'border-rose-500 bg-rose-600 text-white shadow-sm'
-                      : 'border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-gray-700 dark:text-gray-200 hover:border-rose-300'
-                  }`}
-                >
-                  {t('s3.competitions.broadcasters.equipAutoHighest')}
-                </button>
-                {unlockedTiers.map(tierObj => {
-                  const selected = selectedTitleTier === tierObj.tier;
-                  return (
-                    <button
-                      key={tierObj.tier}
-                      type="button"
-                      disabled={savingTitle}
-                      onClick={() => handleEquipTitle(tierObj.tier)}
-                      aria-pressed={selected}
-                      className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
-                        selected
-                          ? 'border-rose-500 bg-rose-600 text-white shadow-sm'
-                          : 'border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-gray-700 dark:text-gray-200 hover:border-rose-300'
-                      }`}
-                    >
-                      {t(tierObj.titleKey)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </section>
+        <CareerHonorCabinetCard
+          track="broadcaster"
+          honor={broadcasterHonor}
+          isOwnProfile={isOwnProfile}
+          savingTitle={savingByTrack.broadcaster}
+          titleSaved={savedByTrack.broadcaster}
+          onEquipTitle={handleEquipTitle}
+          locale={locale}
+          t={t}
+        />
+      )}
+      {creatorHonor && (
+        <CareerHonorCabinetCard
+          track="video_creator"
+          honor={creatorHonor}
+          isOwnProfile={isOwnProfile}
+          savingTitle={savingByTrack.video_creator}
+          titleSaved={savedByTrack.video_creator}
+          onEquipTitle={handleEquipTitle}
+          locale={locale}
+          t={t}
+        />
       )}
 
       {/* Totals Summary Strip */}
@@ -433,43 +518,52 @@ export default function ProfileChampionshipAchievements({
               const badgeTitle = isAr ? (item.title_ar || item.title_en) : (item.title_en || item.title_ar);
               const gift = item.last_gift_snapshot || {};
               const giftSrc = safeArtwork(gift.icon_url);
-              const broadcaster = isBroadcaster(item) || item.mode === 'broadcaster';
-              const voiceRooms = !broadcaster && (isVoiceRooms(item) || item.mode === 'room');
-              const coinScored = !voiceRooms && !broadcaster && isCoinScored(item);
-              const roleLabel = broadcaster
-                ? t('s3.competitions.carousel.broadcastersShortTag')
-                : voiceRooms
-                  ? t('s3.competitions.carousel.voiceRoomsShortTag')
-                  : item.mode === 'sender'
-                    ? t('s3.competitions.tabs.senders')
-                    : t('s3.competitions.tabs.receivers');
+              const creator = isVideoCreator(item) || item.mode === 'creator';
+              const broadcaster = !creator && (isBroadcaster(item) || item.mode === 'broadcaster');
+              const voiceRooms = !creator && !broadcaster && (isVoiceRooms(item) || item.mode === 'room');
+              const coinScored = !voiceRooms && !broadcaster && !creator && isCoinScored(item);
+              const roleLabel = creator
+                ? t('s3.competitions.carousel.creatorsShortTag')
+                : broadcaster
+                  ? t('s3.competitions.carousel.broadcastersShortTag')
+                  : voiceRooms
+                    ? t('s3.competitions.carousel.voiceRoomsShortTag')
+                    : item.mode === 'sender'
+                      ? t('s3.competitions.tabs.senders')
+                      : t('s3.competitions.tabs.receivers');
 
               return (
                 <article
                   key={item.id}
                   className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 shadow-sm ${
-                    broadcaster
-                      ? 'border-rose-200/80 dark:border-rose-500/25 bg-gradient-to-br from-rose-50/65 via-white to-orange-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-rose-950/20'
-                      : voiceRooms
-                        ? 'border-emerald-200/80 dark:border-emerald-500/25 bg-gradient-to-br from-emerald-50/60 via-white to-amber-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-emerald-950/20'
-                        : 'border-amber-200/80 dark:border-amber-500/25 bg-gradient-to-br from-amber-50/60 via-white to-white dark:from-zinc-900 dark:via-zinc-900 dark:to-amber-950/20'
+                    creator
+                      ? 'border-violet-200/80 dark:border-violet-500/30 bg-gradient-to-br from-violet-50/65 via-white to-amber-50/45 dark:from-zinc-900 dark:via-violet-950/20 dark:to-amber-950/15'
+                      : broadcaster
+                        ? 'border-rose-200/80 dark:border-rose-500/25 bg-gradient-to-br from-rose-50/65 via-white to-orange-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-rose-950/20'
+                        : voiceRooms
+                          ? 'border-emerald-200/80 dark:border-emerald-500/25 bg-gradient-to-br from-emerald-50/60 via-white to-amber-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-emerald-950/20'
+                          : 'border-amber-200/80 dark:border-amber-500/25 bg-gradient-to-br from-amber-50/60 via-white to-white dark:from-zinc-900 dark:via-zinc-900 dark:to-amber-950/20'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border p-1.5 ${
-                          broadcaster && !giftSrc
-                            ? 'bg-rose-100/90 dark:bg-rose-500/15 border-rose-300/50'
-                            : voiceRooms && !giftSrc
-                              ? 'bg-emerald-100/90 dark:bg-emerald-500/15 border-emerald-300/50'
-                              : coinScored && !giftSrc
-                                ? 'bg-purple-100/90 dark:bg-purple-500/15 border-purple-300/50'
-                                : 'bg-amber-100/80 dark:bg-amber-500/15 border-amber-300/40'
+                          creator && !giftSrc
+                            ? 'bg-violet-100/90 dark:bg-violet-500/15 border-violet-300/50'
+                            : broadcaster && !giftSrc
+                              ? 'bg-rose-100/90 dark:bg-rose-500/15 border-rose-300/50'
+                              : voiceRooms && !giftSrc
+                                ? 'bg-emerald-100/90 dark:bg-emerald-500/15 border-emerald-300/50'
+                                : coinScored && !giftSrc
+                                  ? 'bg-purple-100/90 dark:bg-purple-500/15 border-purple-300/50'
+                                  : 'bg-amber-100/80 dark:bg-amber-500/15 border-amber-300/40'
                         }`}
                       >
                         {giftSrc ? (
                           <img src={giftSrc} alt="" className="h-full w-full object-contain" />
+                        ) : creator ? (
+                          <Film className="h-6 w-6 text-violet-600 dark:text-violet-300" />
                         ) : broadcaster ? (
                           <Radio className="h-6 w-6 text-rose-600 dark:text-rose-300" />
                         ) : voiceRooms ? (
@@ -481,18 +575,28 @@ export default function ProfileChampionshipAchievements({
                         )}
                       </div>
                       <div className="min-w-0">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                            broadcaster
-                              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                              : voiceRooms
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                          }`}
-                        >
-                          <Sparkles className="h-3 w-3" />
-                          {roleLabel}
-                        </span>
+                        {creator ? (
+                          <Link
+                            to={CREATORS_PATH}
+                            className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2 py-0.5 text-[11px] font-bold text-violet-700 dark:text-violet-300 hover:bg-violet-500/25"
+                          >
+                            <Film className="h-3 w-3" />
+                            <span>{roleLabel}</span>
+                          </Link>
+                        ) : (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                              broadcaster
+                                ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                : voiceRooms
+                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                  : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                            }`}
+                          >
+                            <Sparkles className="h-3 w-3" />
+                            {roleLabel}
+                          </span>
+                        )}
                         <h3 className="mt-1 truncate text-sm font-extrabold text-gray-900 dark:text-white">
                           {badgeTitle}
                         </h3>
@@ -559,41 +663,56 @@ export default function ProfileChampionshipAchievements({
             <span>{t('s3.competitions.achievements.recentHistory')}</span>
           </h4>
           <ul className="space-y-2">
-            {history.slice(0, 5).map((entry, idx) => (
-              <li
-                key={`${entry.competition_id}-${entry.mode}-${idx}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-50/80 dark:bg-zinc-800/60 px-3 py-2 text-xs"
-              >
-                <div className="min-w-0">
-                  <Link
-                    to={competitionPath(entry.competition_id)}
-                    className="font-bold text-gray-900 dark:text-gray-100 hover:underline"
-                  >
-                    {entry.cycle_title}
-                  </Link>
-                  <p className="mt-0.5 text-gray-500 dark:text-gray-400">
-                    #{entry.rank} ·{' '}
-                    {entry.mode === 'broadcaster'
-                      ? t('s3.competitions.carousel.broadcastersShortTag')
-                      : entry.mode === 'room'
-                        ? t('s3.competitions.carousel.voiceRoomsShortTag')
-                        : entry.mode === 'sender'
-                          ? t('s3.competitions.tabs.senders')
-                          : t('s3.competitions.tabs.receivers')}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(entry.rewards || []).slice(0, 3).map((r, rIdx) => (
-                    <span
-                      key={rIdx}
-                      className="rounded-full bg-white dark:bg-zinc-900 px-2 py-0.5 font-semibold text-gray-700 dark:text-gray-200 border border-gray-200/70 dark:border-zinc-700"
+            {history.slice(0, 5).map((entry, idx) => {
+              const creatorEntry = isVideoCreator(entry) || entry.mode === 'creator';
+              return (
+                <li
+                  key={`${entry.competition_id}-${entry.mode}-${idx}`}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-50/80 dark:bg-zinc-800/60 px-3 py-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <Link
+                      to={competitionPath(entry.competition_id)}
+                      className="font-bold text-gray-900 dark:text-gray-100 hover:underline"
                     >
-                      {rewardName(r, isAr)} · {rewardDetail(r, isAr)}
-                    </span>
-                  ))}
-                </div>
-              </li>
-            ))}
+                      {entry.cycle_title}
+                    </Link>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-gray-500 dark:text-gray-400">
+                      <span>#{entry.rank} ·</span>
+                      {creatorEntry ? (
+                        <Link
+                          to={CREATORS_PATH}
+                          className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2 py-0.5 text-[11px] font-bold text-violet-700 dark:text-violet-300 hover:bg-violet-500/25"
+                        >
+                          <Film className="h-3 w-3" />
+                          <span>{t('s3.competitions.carousel.creatorsShortTag')}</span>
+                        </Link>
+                      ) : (
+                        <span>
+                          {entry.mode === 'broadcaster'
+                            ? t('s3.competitions.carousel.broadcastersShortTag')
+                            : entry.mode === 'room'
+                              ? t('s3.competitions.carousel.voiceRoomsShortTag')
+                              : entry.mode === 'sender'
+                                ? t('s3.competitions.tabs.senders')
+                                : t('s3.competitions.tabs.receivers')}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(entry.rewards || []).slice(0, 3).map((r, rIdx) => (
+                      <span
+                        key={rIdx}
+                        className="rounded-full bg-white dark:bg-zinc-900 px-2 py-0.5 font-semibold text-gray-700 dark:text-gray-200 border border-gray-200/70 dark:border-zinc-700"
+                      >
+                        {rewardName(r, isAr)} · {rewardDetail(r, isAr)}
+                      </span>
+                    ))}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

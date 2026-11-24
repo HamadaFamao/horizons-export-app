@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   Mic,
   Radio,
+  Film,
   Coins,
 } from 'lucide-react';
 import { useCompetition, useCompetitionQuery } from './CompetitionContext';
@@ -34,8 +35,12 @@ import {
   BROADCASTER_HORIZONS,
   BROADCASTER_TYPES,
   broadcasterHorizon,
+  CREATOR_HORIZONS,
+  CREATOR_TYPES,
+  creatorHorizon,
   clone,
   isBroadcaster,
+  isVideoCreator,
   isVoiceRooms,
   MODES,
   newDraft,
@@ -58,6 +63,20 @@ const SERIES_BY_CODE = {
   'broadcaster-weekly': 'broadcaster_weekly',
   'broadcaster-monthly': 'broadcaster_monthly',
   'broadcaster-yearly': 'broadcaster_yearly',
+  creators: 'video_creator_daily',
+  'video-creators': 'video_creator_daily',
+  'creator-daily': 'video_creator_daily',
+  'creator-weekly': 'video_creator_weekly',
+  'creator-monthly': 'video_creator_monthly',
+  'creator-yearly': 'video_creator_yearly',
+  'video-creator-daily': 'video_creator_daily',
+  'video-creator-weekly': 'video_creator_weekly',
+  'video-creator-monthly': 'video_creator_monthly',
+  'video-creator-yearly': 'video_creator_yearly',
+  video_creator_daily: 'video_creator_daily',
+  video_creator_weekly: 'video_creator_weekly',
+  video_creator_monthly: 'video_creator_monthly',
+  video_creator_yearly: 'video_creator_yearly',
 };
 
 const HORIZON_TO_SERIES = {
@@ -65,6 +84,13 @@ const HORIZON_TO_SERIES = {
   weekly: 'broadcaster_weekly',
   monthly: 'broadcaster_monthly',
   yearly: 'broadcaster_yearly',
+};
+
+const CREATOR_HORIZON_TO_SERIES = {
+  daily: 'video_creator_daily',
+  weekly: 'video_creator_weekly',
+  monthly: 'video_creator_monthly',
+  yearly: 'video_creator_yearly',
 };
 
 export const BROADCASTER_HORIZON_META = {
@@ -91,6 +117,33 @@ export const BROADCASTER_HORIZON_META = {
     labelKey: 's3.competitions.broadcasters.horizonYearly',
     titleKey: 's3.competitions.broadcasters.yearlyTitle',
     cadenceKey: 's3.competitions.broadcasters.cadenceYearly',
+  },
+};
+
+export const CREATOR_HORIZON_META = {
+  daily: {
+    seriesCode: 'video_creator_daily',
+    labelKey: 's3.competitions.creators.horizonDaily',
+    titleKey: 's3.competitions.creators.dailyTitle',
+    cadenceKey: 's3.competitions.creators.cadenceDaily',
+  },
+  weekly: {
+    seriesCode: 'video_creator_weekly',
+    labelKey: 's3.competitions.creators.horizonWeekly',
+    titleKey: 's3.competitions.creators.weeklyTitle',
+    cadenceKey: 's3.competitions.creators.cadenceWeekly',
+  },
+  monthly: {
+    seriesCode: 'video_creator_monthly',
+    labelKey: 's3.competitions.creators.horizonMonthly',
+    titleKey: 's3.competitions.creators.monthlyTitle',
+    cadenceKey: 's3.competitions.creators.cadenceMonthly',
+  },
+  yearly: {
+    seriesCode: 'video_creator_yearly',
+    labelKey: 's3.competitions.creators.horizonYearly',
+    titleKey: 's3.competitions.creators.yearlyTitle',
+    cadenceKey: 's3.competitions.creators.cadenceYearly',
   },
 };
 
@@ -165,6 +218,57 @@ export const DEFAULT_BROADCAST_RULES_BY_HORIZON = {
   },
 };
 
+export const DEFAULT_CREATOR_RULES_BY_HORIZON = {
+  daily: {
+    min_videos_count: 1,
+    min_unique_engagers: 5,
+    completed_view_points: 4,
+    view_points: 1,
+    like_points: 3,
+    comment_points: 8,
+    save_points: 12,
+    share_points: 15,
+    gift_coin_weight_pct: 20,
+    gift_points_cap_per_cycle: 500,
+  },
+  weekly: {
+    min_videos_count: 2,
+    min_unique_engagers: 15,
+    completed_view_points: 4,
+    view_points: 1,
+    like_points: 3,
+    comment_points: 8,
+    save_points: 12,
+    share_points: 15,
+    gift_coin_weight_pct: 20,
+    gift_points_cap_per_cycle: 2000,
+  },
+  monthly: {
+    min_videos_count: 4,
+    min_unique_engagers: 40,
+    completed_view_points: 4,
+    view_points: 1,
+    like_points: 3,
+    comment_points: 8,
+    save_points: 12,
+    share_points: 15,
+    gift_coin_weight_pct: 20,
+    gift_points_cap_per_cycle: 6000,
+  },
+  yearly: {
+    min_videos_count: 12,
+    min_unique_engagers: 120,
+    completed_view_points: 4,
+    view_points: 1,
+    like_points: 3,
+    comment_points: 8,
+    save_points: 12,
+    share_points: 15,
+    gift_coin_weight_pct: 20,
+    gift_points_cap_per_cycle: 20000,
+  },
+};
+
 export function broadcasterHorizonLink(search, horizon) {
   const params = new URLSearchParams(search);
   params.set('competition', 'broadcasters');
@@ -172,17 +276,43 @@ export function broadcasterHorizonLink(search, horizon) {
   return '/admin/competitions?' + params.toString();
 }
 
-export function validateBroadcasterRulesInputs(broadcastRules, isBroadcasterItem, t, langOpts) {
-  if (!isBroadcasterItem || !broadcastRules) return [];
-  const extra = [];
-  const w = broadcastRules.gift_coin_weight_pct;
-  const cap = broadcastRules.gift_points_cap_per_cycle;
+export function creatorHorizonLink(search, horizon) {
+  const params = new URLSearchParams(search);
+  params.set('competition', 'creators');
+  params.set('horizon', horizon);
+  return '/admin/competitions?' + params.toString();
+}
+
+function validateGiftWeightAndCap(rules, extra, t, langOpts) {
+  const w = rules.gift_coin_weight_pct;
+  const cap = rules.gift_points_cap_per_cycle;
   if (w === '' || w == null || !Number.isInteger(Number(w)) || Number(w) < 0 || Number(w) > 200) {
     extra.push(t('s3.competitions.broadcasters.invalidGiftWeight', langOpts));
   }
   if (cap === '' || cap == null || !Number.isInteger(Number(cap)) || Number(cap) < 0 || Number(cap) > 1000000) {
     extra.push(t('s3.competitions.broadcasters.invalidGiftCap', langOpts));
   }
+}
+
+export function validateBroadcasterRulesInputs(broadcastRules, isBroadcasterItem, t, langOpts) {
+  if (!isBroadcasterItem || !broadcastRules) return [];
+  const extra = [];
+  validateGiftWeightAndCap(broadcastRules, extra, t, langOpts);
+  return extra;
+}
+
+export function validateCreatorRulesInputs(creatorRules, isCreatorItem, t, langOpts) {
+  if (!isCreatorItem || !creatorRules) return [];
+  const extra = [];
+  const vids = creatorRules.min_videos_count;
+  const engagers = creatorRules.min_unique_engagers;
+  if (vids === '' || vids == null || !Number.isInteger(Number(vids)) || Number(vids) < 1 || Number(vids) > 1000) {
+    extra.push(t('s3.competitions.creators.invalidMinVideos', langOpts));
+  }
+  if (engagers === '' || engagers == null || !Number.isInteger(Number(engagers)) || Number(engagers) < 1 || Number(engagers) > 50000) {
+    extra.push(t('s3.competitions.creators.invalidMinEngagers', langOpts));
+  }
+  validateGiftWeightAndCap(creatorRules, extra, t, langOpts);
   return extra;
 }
 
@@ -233,7 +363,12 @@ function RewardEditor({ reward, onChange, onRemove, catalog, disabled, label }) 
         </label>
       ) : reward.kind === 'honor_stars' ? (
         <label>
-          {t('s3.competitions.broadcasters.honorStarsLabel', langOpts)}
+          {t(
+            reward.track === 'video_creator'
+              ? 's3.competitions.creators.honorStarsLabel'
+              : 's3.competitions.broadcasters.honorStarsLabel',
+            langOpts
+          )}
           <input
             aria-label={'Honor stars ' + label}
             type="number"
@@ -304,7 +439,13 @@ export function TierEditor({ tier, index, onChange, onRemove, catalog, disabled,
       ...tier,
       rewards: [
         ...tier.rewards,
-        kind === 'coins' ? { kind, amount: null } : kind === 'vip' ? { kind, tier: null, days: 7 } : { kind, item_id: '', revision: null },
+        kind === 'coins'
+          ? { kind, amount: null }
+          : kind === 'honor_stars'
+            ? { kind, stars: 1, horizon: 'daily', track: tier.mode === 'creator' ? 'video_creator' : 'broadcaster' }
+            : kind === 'vip'
+              ? { kind, tier: null, days: 7 }
+              : { kind, item_id: '', revision: null },
       ],
     });
 
@@ -321,13 +462,15 @@ export function TierEditor({ tier, index, onChange, onRemove, catalog, disabled,
           })}
         </strong>
         <span className="champ-tier-mode">
-          {tier.mode === 'broadcaster'
-            ? t('s3.competitions.broadcasters.rewardsTab', langOpts)
-            : tier.mode === 'room'
-              ? t('s3.competitions.voiceRooms.roomRewardsTab', langOpts)
-              : tier.mode === 'sender'
-                ? t('s3.competitions.rewards.senderRewards', langOpts)
-                : t('s3.competitions.rewards.receiverRewards', langOpts)}
+          {tier.mode === 'creator'
+            ? t('s3.competitions.creators.rewardsTab', langOpts)
+            : tier.mode === 'broadcaster'
+              ? t('s3.competitions.broadcasters.rewardsTab', langOpts)
+              : tier.mode === 'room'
+                ? t('s3.competitions.voiceRooms.roomRewardsTab', langOpts)
+                : tier.mode === 'sender'
+                  ? t('s3.competitions.rewards.senderRewards', langOpts)
+                  : t('s3.competitions.rewards.receiverRewards', langOpts)}
         </span>
       </div>
       <p className="champ-tier-help">{t('s3.competitions.admin.tierHelp', langOpts)}</p>
@@ -361,7 +504,7 @@ export function TierEditor({ tier, index, onChange, onRemove, catalog, disabled,
       {!tier.rewards.length && <p className="champ-muted">{t('s3.competitions.admin.tierEmpty', langOpts)}</p>}
       <div className="champ-add-reward">
         <select aria-label={'Reward type ' + label} value={kind} onChange={e => onKindChange(e.target.value)}>
-          {REWARD_KINDS.filter(k => tier.mode === 'broadcaster' || k !== 'honor_stars').map(k => (
+          {REWARD_KINDS.filter(k => (tier.mode === 'broadcaster' || tier.mode === 'creator') || k !== 'honor_stars').map(k => (
             <option key={k} value={k} disabled={!['coins', 'vip', 'honor_stars'].includes(k) && !catalog.some(item => item.kind === k)}>
               {rewardName({ kind: k }, ar)}
             </option>
@@ -376,87 +519,127 @@ export function TierEditor({ tier, index, onChange, onRemove, catalog, disabled,
   );
 }
 
-export function BroadcasterRulesSection({ broadcastRules, onPatchRules, disabled = false, locale = 'en', langOpts }) {
+const HONOR_TRACK_RULES_CONFIG = {
+  broadcaster: {
+    Icon: Radio,
+    infoBoxClass: 'champ-broadcaster-info-box',
+    rulesCardClass: 'champ-broadcaster-rules-card',
+    scopeTitleKey: 's3.competitions.broadcasters.rulesScopeTitle',
+    scopeBodyKey: 's3.competitions.broadcasters.rulesScopeBody',
+    gateTitleKey: 's3.competitions.broadcasters.gateSettingsTitle',
+    fields: [
+      { key: 'min_broadcast_minutes', labelKey: 's3.competitions.broadcasters.minMinutesLabel', min: 1, max: 50000 },
+      { key: 'min_unique_viewers', labelKey: 's3.competitions.broadcasters.minViewersLabel', min: 1, max: 50000 },
+      { key: 'gift_coin_weight_pct', labelKey: 's3.competitions.broadcasters.giftWeightLabel', min: 0, max: 200 },
+      { key: 'gift_points_cap_per_cycle', labelKey: 's3.competitions.broadcasters.giftCapLabel', min: 0, max: 1000000 },
+    ],
+  },
+  creator: {
+    Icon: Film,
+    infoBoxClass: 'champ-creator-info-box',
+    rulesCardClass: 'champ-creator-rules-card',
+    scopeTitleKey: 's3.competitions.creators.rulesScopeTitle',
+    scopeBodyKey: 's3.competitions.creators.rulesScopeBody',
+    gateTitleKey: 's3.competitions.creators.gateSettingsTitle',
+    fields: [
+      { key: 'min_videos_count', labelKey: 's3.competitions.creators.minVideosLabel', min: 1, max: 1000 },
+      { key: 'min_unique_engagers', labelKey: 's3.competitions.creators.minEngagersLabel', min: 1, max: 50000 },
+      { key: 'gift_coin_weight_pct', labelKey: 's3.competitions.creators.giftWeightLabel', min: 0, max: 200 },
+      { key: 'gift_points_cap_per_cycle', labelKey: 's3.competitions.creators.giftCapLabel', min: 0, max: 1000000 },
+    ],
+  },
+};
+
+function HonorTrackRulesSection({ config, rules, onPatchRules, disabled = false, locale = 'en', langOpts }) {
   const { t } = useTranslation();
   const num = raw => (raw === '' ? '' : Number(raw));
+  const { Icon } = config;
 
   return (
     <section className="champ-form-section">
-      <div className="champ-voice-info-box champ-broadcaster-info-box">
-        <Radio size={20} aria-hidden="true" />
+      <div className={`champ-voice-info-box ${config.infoBoxClass}`}>
+        <Icon size={20} aria-hidden="true" />
         <div>
-          <strong>{t('s3.competitions.broadcasters.rulesScopeTitle', langOpts)}</strong>
+          <strong>{t(config.scopeTitleKey, langOpts)}</strong>
           <p>
-            {t('s3.competitions.broadcasters.rulesScopeBody', {
-              pct: Number(broadcastRules.gift_coin_weight_pct ?? 20),
-              cap: Number(broadcastRules.gift_points_cap_per_cycle ?? 500).toLocaleString(locale),
+            {t(config.scopeBodyKey, {
+              pct: Number(rules.gift_coin_weight_pct ?? 20),
+              cap: Number(rules.gift_points_cap_per_cycle ?? 500).toLocaleString(locale),
               ...langOpts,
             })}
           </p>
         </div>
       </div>
-      <div className="champ-voice-rules-card champ-broadcaster-rules-card">
-        <h3>{t('s3.competitions.broadcasters.gateSettingsTitle', langOpts)}</h3>
+      <div className={`champ-voice-rules-card ${config.rulesCardClass}`}>
+        <h3>{t(config.gateTitleKey, langOpts)}</h3>
         <div className="champ-form-grid">
-          <label>
-            {t('s3.competitions.broadcasters.minMinutesLabel', langOpts)}
-            <input
-              type="number"
-              min="1"
-              max="50000"
-              step="1"
-              disabled={disabled}
-              aria-label={t('s3.competitions.broadcasters.minMinutesLabel', langOpts)}
-              value={broadcastRules.min_broadcast_minutes ?? ''}
-              onChange={e => onPatchRules({ min_broadcast_minutes: num(e.target.value) })}
-            />
-          </label>
-          <label>
-            {t('s3.competitions.broadcasters.minViewersLabel', langOpts)}
-            <input
-              type="number"
-              min="1"
-              max="50000"
-              step="1"
-              disabled={disabled}
-              aria-label={t('s3.competitions.broadcasters.minViewersLabel', langOpts)}
-              value={broadcastRules.min_unique_viewers ?? ''}
-              onChange={e => onPatchRules({ min_unique_viewers: num(e.target.value) })}
-            />
-          </label>
-          <label>
-            {t('s3.competitions.broadcasters.giftWeightLabel', langOpts)}
-            <input
-              type="number"
-              min="0"
-              max="200"
-              step="1"
-              disabled={disabled}
-              aria-label={t('s3.competitions.broadcasters.giftWeightLabel', langOpts)}
-              value={broadcastRules.gift_coin_weight_pct ?? ''}
-              onChange={e => onPatchRules({ gift_coin_weight_pct: num(e.target.value) })}
-            />
-          </label>
-          <label>
-            {t('s3.competitions.broadcasters.giftCapLabel', langOpts)}
-            <input
-              type="number"
-              min="0"
-              max="1000000"
-              step="1"
-              disabled={disabled}
-              aria-label={t('s3.competitions.broadcasters.giftCapLabel', langOpts)}
-              value={broadcastRules.gift_points_cap_per_cycle ?? ''}
-              onChange={e => onPatchRules({ gift_points_cap_per_cycle: num(e.target.value) })}
-            />
-          </label>
+          {config.fields.map(field => {
+            const label = t(field.labelKey, langOpts);
+            return (
+              <label key={field.key}>
+                {label}
+                <input
+                  type="number"
+                  min={field.min}
+                  max={field.max}
+                  step="1"
+                  disabled={disabled}
+                  aria-label={label}
+                  value={rules[field.key] ?? ''}
+                  onChange={e => onPatchRules({ [field.key]: num(e.target.value) })}
+                />
+              </label>
+            );
+          })}
         </div>
       </div>
     </section>
   );
 }
 
-export function BroadcasterRewardsSection({
+export function BroadcasterRulesSection({ broadcastRules, onPatchRules, disabled = false, locale = 'en', langOpts }) {
+  return (
+    <HonorTrackRulesSection
+      config={HONOR_TRACK_RULES_CONFIG.broadcaster}
+      rules={broadcastRules}
+      onPatchRules={onPatchRules}
+      disabled={disabled}
+      locale={locale}
+      langOpts={langOpts}
+    />
+  );
+}
+
+export function CreatorRulesSection({ creatorRules, onPatchRules, disabled = false, locale = 'en', langOpts }) {
+  return (
+    <HonorTrackRulesSection
+      config={HONOR_TRACK_RULES_CONFIG.creator}
+      rules={creatorRules}
+      onPatchRules={onPatchRules}
+      disabled={disabled}
+      locale={locale}
+      langOpts={langOpts}
+    />
+  );
+}
+
+const HONOR_TRACK_REWARDS_CONFIG = {
+  broadcaster: {
+    mode: 'broadcaster',
+    track: 'broadcaster',
+    ns: 'broadcasters',
+    tierClass: 'champ-broadcaster-tier-card',
+  },
+  creator: {
+    mode: 'creator',
+    track: 'video_creator',
+    ns: 'creators',
+    tierClass: 'champ-creator-tier-card',
+  },
+};
+
+function HonorTrackRewardsSection({
+  trackConfig,
   tiers = [],
   horizon = 'daily',
   onChangeTiers,
@@ -467,8 +650,9 @@ export function BroadcasterRewardsSection({
   langOpts,
 }) {
   const { t } = useTranslation();
-  const broadcasterTiers = (tiers || []).filter(tItem => tItem.mode === 'broadcaster');
-  const hasCoinRewards = broadcasterTiers.some(tItem => (tItem.rewards || []).some(r => r.kind === 'coins'));
+  const { mode, track, ns, tierClass } = trackConfig;
+  const trackTiers = (tiers || []).filter(tItem => tItem.mode === mode);
+  const hasCoinRewards = trackTiers.some(tItem => (tItem.rewards || []).some(r => r.kind === 'coins'));
 
   const [coinsEnabled, setCoinsEnabled] = useState(hasCoinRewards);
   const prevResetKey = useRef(resetKey);
@@ -495,7 +679,7 @@ export function BroadcasterRewardsSection({
     if (!enabled) {
       onChangeTiers(
         (tiers || []).map(tItem =>
-          tItem.mode === 'broadcaster'
+          tItem.mode === mode
             ? { ...tItem, rewards: (tItem.rewards || []).filter(r => r.kind !== 'coins') }
             : tItem
         )
@@ -505,7 +689,7 @@ export function BroadcasterRewardsSection({
 
   const updateStars = (tItem, rawValue) => {
     const starsVal = rawValue === '' ? '' : Number(rawValue);
-    const nextStar = { kind: 'honor_stars', stars: starsVal, horizon, track: 'broadcaster' };
+    const nextStar = { kind: 'honor_stars', stars: starsVal, horizon, track };
     const rest = (tItem.rewards || []).filter(r => r.kind !== 'honor_stars');
     updateTier(tItem.id, { ...tItem, rewards: [nextStar, ...rest] });
   };
@@ -522,16 +706,16 @@ export function BroadcasterRewardsSection({
     updateTier(tItem.id, { ...tItem, rewards: [...stars, nextCoin, ...others] });
   };
 
-  const addBroadcasterTier = () => {
-    const end = Math.max(0, ...broadcasterTiers.map(tItem => Number(tItem.rank_to || 0)));
+  const addTrackTier = () => {
+    const end = Math.max(0, ...trackTiers.map(tItem => Number(tItem.rank_to || 0)));
     onChangeTiers([
       ...(tiers || []),
       {
         id: crypto.randomUUID(),
-        mode: 'broadcaster',
+        mode,
         rank_from: end + 1,
         rank_to: end + 1,
-        rewards: [{ kind: 'honor_stars', stars: 1, horizon, track: 'broadcaster' }],
+        rewards: [{ kind: 'honor_stars', stars: 1, horizon, track }],
       },
     ]);
   };
@@ -549,13 +733,13 @@ export function BroadcasterRewardsSection({
           <span className="champ-optional-coins-copy">
             <strong>
               <Coins size={15} aria-hidden="true" />
-              {t('s3.competitions.broadcasters.optionalCoinsLabel', langOpts)}
+              {t(`s3.competitions.${ns}.optionalCoinsLabel`, langOpts)}
             </strong>
             <small>
               {t(
                 coinsEnabled
-                  ? 's3.competitions.broadcasters.optionalCoinsEnabledHint'
-                  : 's3.competitions.broadcasters.optionalCoinsDisabledHint',
+                  ? `s3.competitions.${ns}.optionalCoinsEnabledHint`
+                  : `s3.competitions.${ns}.optionalCoinsDisabledHint`,
                 langOpts
               )}
             </small>
@@ -563,13 +747,13 @@ export function BroadcasterRewardsSection({
         </label>
       </div>
 
-      {broadcasterTiers.map((tItem, index) => {
+      {trackTiers.map((tItem, index) => {
         const starReward = (tItem.rewards || []).find(r => r.kind === 'honor_stars');
         const coinReward = (tItem.rewards || []).find(r => r.kind === 'coins');
         const extraRewards = (tItem.rewards || []).filter(r => !['honor_stars', 'coins'].includes(r.kind));
-        const label = `broadcaster tier ${index + 1}`;
+        const label = `${mode} tier ${index + 1}`;
         return (
-          <fieldset className="champ-tier-editor champ-broadcaster-tier-card" key={tItem.id} disabled={disabled}>
+          <fieldset className={`champ-tier-editor ${tierClass}`} key={tItem.id} disabled={disabled}>
             <legend>
               <span className="champ-tier-number">{t('s3.competitions.admin.tierNumber', { index: index + 1, ...langOpts })}</span>
             </legend>
@@ -580,7 +764,7 @@ export function BroadcasterRewardsSection({
                   ...langOpts,
                 })}
               </strong>
-              <span className="champ-tier-mode">{t('s3.competitions.broadcasters.rewardsTab', langOpts)}</span>
+              <span className="champ-tier-mode">{t(`s3.competitions.${ns}.rewardsTab`, langOpts)}</span>
             </div>
             <div className="champ-tier-range">
               <label>
@@ -616,26 +800,26 @@ export function BroadcasterRewardsSection({
             </div>
             <div className="champ-broadcaster-tier-fields">
               <label>
-                {t('s3.competitions.broadcasters.honorStarsLabel', langOpts)}
+                {t(`s3.competitions.${ns}.honorStarsLabel`, langOpts)}
                 <input
                   type="number"
                   min="1"
                   max="500"
                   step="1"
-                  aria-label={`${t('s3.competitions.broadcasters.honorStarsLabel', langOpts)} #${tItem.rank_from}`}
+                  aria-label={`${t(`s3.competitions.${ns}.honorStarsLabel`, langOpts)} #${tItem.rank_from}`}
                   value={starReward?.stars ?? ''}
                   onChange={e => updateStars(tItem, e.target.value)}
                 />
               </label>
               {coinsEnabled && (
                 <label>
-                  {t('s3.competitions.broadcasters.coinBonusAmountLabel', langOpts)}
+                  {t(`s3.competitions.${ns}.coinBonusAmountLabel`, langOpts)}
                   <input
                     type="number"
                     min="1"
                     max="999999999"
                     step="1"
-                    aria-label={`${t('s3.competitions.broadcasters.coinBonusAmountLabel', langOpts)} #${tItem.rank_from}`}
+                    aria-label={`${t(`s3.competitions.${ns}.coinBonusAmountLabel`, langOpts)} #${tItem.rank_from}`}
                     value={coinReward?.amount ?? ''}
                     onChange={e => updateCoins(tItem, e.target.value)}
                   />
@@ -675,12 +859,20 @@ export function BroadcasterRewardsSection({
         );
       })}
 
-      <button type="button" className="champ-button champ-button--quiet" onClick={addBroadcasterTier}>
+      <button type="button" className="champ-button champ-button--quiet" onClick={addTrackTier}>
         <Plus size={16} />
         {addButtonLabel}
       </button>
     </>
   );
+}
+
+export function BroadcasterRewardsSection(props) {
+  return <HonorTrackRewardsSection {...props} trackConfig={HONOR_TRACK_REWARDS_CONFIG.broadcaster} />;
+}
+
+export function CreatorRewardsSection(props) {
+  return <HonorTrackRewardsSection {...props} trackConfig={HONOR_TRACK_REWARDS_CONFIG.creator} />;
 }
 
 export default function AdminCompetitions() {
@@ -701,6 +893,8 @@ export default function AdminCompetitions() {
   let seriesCode = SERIES_BY_CODE[param] || (Object.values(SERIES_BY_CODE).includes(param) ? param : null);
   if (param === 'broadcasters' && HORIZON_TO_SERIES[horizonParam]) {
     seriesCode = HORIZON_TO_SERIES[horizonParam];
+  } else if ((param === 'creators' || param === 'video-creators') && CREATOR_HORIZON_TO_SERIES[horizonParam]) {
+    seriesCode = CREATOR_HORIZON_TO_SERIES[horizonParam];
   }
   if (seriesCode) {
     return <WeeklyAdmin key={seriesCode} seriesCode={seriesCode} />;
@@ -763,7 +957,8 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
   const isGrandGifts = seriesCode === 'weekly_all_gifts' || workspace?.series?.competition_type === 'weekly_all_gifts';
   const isVoiceRoomsSeries = isVoiceRooms({ competition_type: seriesCode }) || isVoiceRooms(workspace?.series);
   const isBroadcasterSeries = isBroadcaster({ competition_type: seriesCode }) || isBroadcaster(workspace?.series);
-  const isGiftSeries = !isGrandGifts && !isVoiceRoomsSeries && !isBroadcasterSeries;
+  const isCreatorSeries = isVideoCreator({ competition_type: seriesCode }) || isVideoCreator(workspace?.series);
+  const isGiftSeries = !isGrandGifts && !isVoiceRoomsSeries && !isBroadcasterSeries && !isCreatorSeries;
 
   const [results, setResults] = useState(false);
   const [operationBusy, setOperationBusy] = useState(false);
@@ -776,16 +971,23 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
   const [draft, setDraft] = useState(restored?.draft ?? null);
   const [original, setOriginal] = useState(restored?.original ?? '');
   const [expectedPool, setExpectedPool] = useState(restored?.expectedPool ?? []);
-  const [mode, setMode] = useState(() => restored?.mode ?? (isVoiceRoomsSeries ? 'room' : isBroadcasterSeries ? 'broadcaster' : 'sender'));
+  const [mode, setMode] = useState(
+    () => restored?.mode ?? (isVoiceRoomsSeries ? 'room' : isBroadcasterSeries ? 'broadcaster' : isCreatorSeries ? 'creator' : 'sender')
+  );
   const [preview, setPreview] = useState(restored?.preview ?? false);
   const [rewardKinds, setRewardKinds] = useState(restored?.rewardKinds ?? {});
 
   const isVoiceRoomsDraft = isVoiceRooms(draft) || isVoiceRoomsSeries;
   const isBroadcasterDraft = isBroadcaster(draft) || isBroadcasterSeries;
-  const activeHorizon = broadcasterHorizon(draft) || broadcasterHorizon({ competition_type: seriesCode }) || 'daily';
-  const horizonMeta = BROADCASTER_HORIZON_META[activeHorizon] || BROADCASTER_HORIZON_META.daily;
-  const isNoFeaturedGift = isGrandGifts || isVoiceRoomsDraft || isBroadcasterDraft;
-  const effectiveModes = isVoiceRoomsDraft ? ['room'] : isBroadcasterDraft ? ['broadcaster'] : MODES;
+  const isCreatorDraft = isVideoCreator(draft) || isCreatorSeries;
+  const activeHorizon = isCreatorDraft
+    ? (creatorHorizon(draft) || creatorHorizon({ competition_type: seriesCode }) || 'daily')
+    : (broadcasterHorizon(draft) || broadcasterHorizon({ competition_type: seriesCode }) || 'daily');
+  const horizonMeta = isCreatorDraft
+    ? (CREATOR_HORIZON_META[activeHorizon] || CREATOR_HORIZON_META.daily)
+    : (BROADCASTER_HORIZON_META[activeHorizon] || BROADCASTER_HORIZON_META.daily);
+  const isNoFeaturedGift = isGrandGifts || isVoiceRoomsDraft || isBroadcasterDraft || isCreatorDraft;
+  const effectiveModes = isVoiceRoomsDraft ? ['room'] : isBroadcasterDraft ? ['broadcaster'] : isCreatorDraft ? ['creator'] : MODES;
   const activeMode = effectiveModes.includes(mode) ? mode : effectiveModes[0];
 
   useLayoutEffect(() => {
@@ -993,6 +1195,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
       ...new Set([
         ...validateDraft(draft, workspace.gift_catalog, ar),
         ...validateBroadcasterRulesInputs(draft?.broadcast_rules, isBroadcasterDraft, t, langOpts),
+        ...validateCreatorRulesInputs(draft?.creator_rules, isCreatorDraft, t, langOpts),
       ]),
     ];
     if (issues.length) {
@@ -1041,6 +1244,25 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
           syncLiveCycles: false,
         });
       }
+      if (
+        isCreatorDraft &&
+        draft.creator_rules &&
+        adapter.saveWeeklyDefaults &&
+        workspace.weekly_settings?.configuration &&
+        JSON.stringify(draft.creator_rules) !== JSON.stringify(workspace.weekly_settings.configuration.creator_rules)
+      ) {
+        await adapter.saveWeeklyDefaults({
+          seriesCode,
+          configuration: recurringConfiguration({
+            ...workspace.weekly_settings.configuration,
+            creator_rules: clone(draft.creator_rules),
+          }),
+          gift_pool: [],
+          expectedRevision: workspace.weekly_settings.revision,
+          expectedPool: [],
+          syncLiveCycles: false,
+        });
+      }
       const result = await adapter.saveDraft(clone(draft), {
         seriesCode,
         expectedRevision: draft.revision,
@@ -1053,6 +1275,9 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
       }
       if (isBroadcasterDraft && !savedDraft.broadcast_rules && draft.broadcast_rules) {
         savedDraft.broadcast_rules = clone(draft.broadcast_rules);
+      }
+      if (isCreatorDraft && !savedDraft.creator_rules && draft.creator_rules) {
+        savedDraft.creator_rules = clone(draft.creator_rules);
       }
       setDraft(savedDraft);
       setOriginal(JSON.stringify(savedDraft));
@@ -1096,6 +1321,8 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
       t('s3.competitions.voiceRooms.invalidMinSeconds', langOpts),
       t('s3.competitions.broadcasters.invalidMinMinutes', langOpts),
       t('s3.competitions.broadcasters.invalidMinViewers', langOpts),
+      t('s3.competitions.creators.invalidMinVideos', langOpts),
+      t('s3.competitions.creators.invalidMinEngagers', langOpts),
       t('s3.competitions.broadcasters.invalidGiftWeight', langOpts),
       t('s3.competitions.broadcasters.invalidGiftCap', langOpts),
     ].includes(msg));
@@ -1137,7 +1364,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
   const createOnServer = async event => {
     event.preventDefault();
     if (!workspace.can_edit_drafts || saveInFlight.current) return;
-    if (isVoiceRoomsSeries || isBroadcasterSeries) {
+    if (isVoiceRoomsSeries || isBroadcasterSeries || isCreatorSeries) {
       try {
         windowForCompetitionType(seriesCode, createDate);
       } catch (err) {
@@ -1182,8 +1409,11 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
   const defaultBroadcastRules = DEFAULT_BROADCAST_RULES_BY_HORIZON[activeHorizon] || DEFAULT_BROADCAST_RULES_BY_HORIZON.daily;
   const broadcastRules = { ...defaultBroadcastRules, ...(draft?.broadcast_rules || {}) };
   const patchBroadcastRules = fields => patch({ broadcast_rules: { ...broadcastRules, ...fields } });
+  const defaultCreatorRules = DEFAULT_CREATOR_RULES_BY_HORIZON[activeHorizon] || DEFAULT_CREATOR_RULES_BY_HORIZON.daily;
+  const creatorRules = { ...defaultCreatorRules, ...(draft?.creator_rules || {}) };
+  const patchCreatorRules = fields => patch({ creator_rules: { ...creatorRules, ...fields } });
   const createWindowPreview = (() => {
-    if ((!isVoiceRoomsSeries && !isBroadcasterSeries) || !createDate) return null;
+    if ((!isVoiceRoomsSeries && !isBroadcasterSeries && !isCreatorSeries) || !createDate) return null;
     try {
       return windowForCompetitionType(seriesCode, createDate);
     } catch {
@@ -1207,36 +1437,45 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
         <div>
           <small className="champ-eyebrow">FAMO / {t('s3.competitions.admin.eyebrow', langOpts)}</small>
           <h1>
-            {isBroadcasterSeries
-              ? t('s3.competitions.broadcasters.adminTitle', langOpts)
-              : isVoiceRoomsSeries
-                ? t('s3.competitions.voiceRooms.adminTitle', langOpts)
-                : isGrandGifts
-                  ? t('s3.competitions.grand.adminTitle', langOpts)
-                  : t('s3.competitions.admin.weeklyTitle', langOpts)}
+            {isCreatorSeries
+              ? t('s3.competitions.creators.adminTitle', langOpts)
+              : isBroadcasterSeries
+                ? t('s3.competitions.broadcasters.adminTitle', langOpts)
+                : isVoiceRoomsSeries
+                  ? t('s3.competitions.voiceRooms.adminTitle', langOpts)
+                  : isGrandGifts
+                    ? t('s3.competitions.grand.adminTitle', langOpts)
+                    : t('s3.competitions.admin.weeklyTitle', langOpts)}
           </h1>
           <p>
-            {isBroadcasterSeries
-              ? t('s3.competitions.broadcasters.adminSubtitle', langOpts)
-              : isVoiceRoomsSeries
-                ? t('s3.competitions.voiceRooms.adminSubtitle', langOpts)
-                : isGrandGifts
-                  ? t('s3.competitions.grand.adminSubtitle', langOpts)
-                  : t('s3.competitions.admin.weeklySubtitle', langOpts)}
+            {isCreatorSeries
+              ? t('s3.competitions.creators.adminSubtitle', langOpts)
+              : isBroadcasterSeries
+                ? t('s3.competitions.broadcasters.adminSubtitle', langOpts)
+                : isVoiceRoomsSeries
+                  ? t('s3.competitions.voiceRooms.adminSubtitle', langOpts)
+                  : isGrandGifts
+                    ? t('s3.competitions.grand.adminSubtitle', langOpts)
+                    : t('s3.competitions.admin.weeklySubtitle', langOpts)}
           </p>
-          {isBroadcasterSeries && (
-            <div className="champ-horizon-bar">
+          {(isBroadcasterSeries || isCreatorSeries) && (
+            <div className={`champ-horizon-bar${isCreatorSeries ? ' champ-horizon-bar--creator' : ''}`}>
               <nav
                 className="champ-horizon-switcher"
-                aria-label={t('s3.competitions.broadcasters.horizonSwitchLabel', langOpts)}
+                aria-label={t(
+                  isCreatorSeries
+                    ? 's3.competitions.creators.horizonSwitchLabel'
+                    : 's3.competitions.broadcasters.horizonSwitchLabel',
+                  langOpts
+                )}
               >
-                {BROADCASTER_HORIZONS.map(h => {
-                  const meta = BROADCASTER_HORIZON_META[h];
+                {(isCreatorSeries ? CREATOR_HORIZONS : BROADCASTER_HORIZONS).map(h => {
+                  const meta = isCreatorSeries ? CREATOR_HORIZON_META[h] : BROADCASTER_HORIZON_META[h];
                   const current = activeHorizon === h;
                   return (
                     <Link
                       key={h}
-                      to={broadcasterHorizonLink(search, h)}
+                      to={isCreatorSeries ? creatorHorizonLink(search, h) : broadcasterHorizonLink(search, h)}
                       className={`champ-horizon-tab${current ? ' is-active' : ''}`}
                       aria-current={current ? 'page' : undefined}
                       onClick={e => {
@@ -1317,16 +1556,18 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
             </div>
             <div>
               <span>
-                {isBroadcasterSeries
-                  ? t('s3.competitions.broadcasters.horizonSwitchLabel', langOpts)
-                  : isVoiceRoomsSeries
-                    ? t('s3.competitions.voiceRooms.kpiScopeLabel', langOpts)
-                    : isGrandGifts
-                      ? t('s3.competitions.grand.kpiScopeLabel', langOpts)
-                      : t('s3.competitions.admin.automation.kpiPoolLabel', langOpts)}
+                {isCreatorSeries
+                  ? t('s3.competitions.creators.horizonSwitchLabel', langOpts)
+                  : isBroadcasterSeries
+                    ? t('s3.competitions.broadcasters.horizonSwitchLabel', langOpts)
+                    : isVoiceRoomsSeries
+                      ? t('s3.competitions.voiceRooms.kpiScopeLabel', langOpts)
+                      : isGrandGifts
+                        ? t('s3.competitions.grand.kpiScopeLabel', langOpts)
+                        : t('s3.competitions.admin.automation.kpiPoolLabel', langOpts)}
               </span>
-              <strong dir={isBroadcasterSeries || isVoiceRoomsSeries || isGrandGifts ? (ar ? 'rtl' : i18n.dir()) : 'ltr'}>
-                {isBroadcasterSeries
+              <strong dir={isCreatorSeries || isBroadcasterSeries || isVoiceRoomsSeries || isGrandGifts ? (ar ? 'rtl' : i18n.dir()) : 'ltr'}>
+                {isCreatorSeries || isBroadcasterSeries
                   ? t(horizonMeta.cadenceKey, langOpts)
                   : isVoiceRoomsSeries
                     ? t('s3.competitions.voiceRooms.kpiScopePublicUnlocked', langOpts)
@@ -1375,7 +1616,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
         <form className="champ-form-section" onSubmit={createOnServer} aria-label="Create weekly draft">
           <h2>{t('s3.competitions.admin.createFormTitle', langOpts)}</h2>
           <p className="champ-muted">
-            {isBroadcasterSeries
+            {isCreatorSeries || isBroadcasterSeries
               ? t(horizonMeta.cadenceKey, langOpts)
               : isVoiceRoomsSeries
                 ? t('s3.competitions.voiceRooms.everyDayOslo', langOpts)
@@ -1579,27 +1820,45 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                     </div>
                   </div>
                 )}
-                {isBroadcasterDraft && (
+                {(isBroadcasterDraft || isCreatorDraft) && (
                   <div className="champ-admin-results-summary">
                     <div>
-                      <span>{t('s3.competitions.admin.ops.metricActiveBroadcasters', langOpts)}</span>
+                      <span>
+                        {t(
+                          isCreatorDraft
+                            ? 's3.competitions.admin.ops.metricActiveCreators'
+                            : 's3.competitions.admin.ops.metricActiveBroadcasters',
+                          langOpts
+                        )}
+                      </span>
                       <strong>
                         {opsStatus?.unique_senders != null
                           ? Number(opsStatus.unique_senders).toLocaleString(locale)
-                          : (eco?.activeBroadcastersCount != null ? eco.activeBroadcastersCount.toLocaleString(locale) : '—')}
+                          : ((isCreatorDraft ? eco?.activeCreatorsCount : eco?.activeBroadcastersCount) != null
+                              ? (isCreatorDraft ? eco.activeCreatorsCount : eco.activeBroadcastersCount).toLocaleString(locale)
+                              : '—')}
                       </strong>
                     </div>
                     <div>
-                      <span>{t('s3.competitions.admin.ops.metricQualifiedBroadcasters', langOpts)}</span>
+                      <span>
+                        {t(
+                          isCreatorDraft
+                            ? 's3.competitions.admin.ops.metricQualifiedCreators'
+                            : 's3.competitions.admin.ops.metricQualifiedBroadcasters',
+                          langOpts
+                        )}
+                      </span>
                       <strong>
                         {opsStatus?.unique_receivers != null
                           ? Number(opsStatus.unique_receivers).toLocaleString(locale)
-                          : (eco?.qualifiedBroadcastersCount != null ? eco.qualifiedBroadcastersCount.toLocaleString(locale) : '—')}
+                          : ((isCreatorDraft ? eco?.qualifiedCreatorsCount : eco?.qualifiedBroadcastersCount) != null
+                              ? (isCreatorDraft ? eco.qualifiedCreatorsCount : eco.qualifiedBroadcastersCount).toLocaleString(locale)
+                              : '—')}
                       </strong>
                     </div>
                   </div>
                 )}
-                {!isVoiceRoomsDraft && !isBroadcasterDraft && <ModeTabs mode={activeMode} onChange={setMode} />}
+                {!isVoiceRoomsDraft && !isBroadcasterDraft && !isCreatorDraft && <ModeTabs mode={activeMode} onChange={setMode} />}
                 <section id="champ-leaderboard-panel" role="tabpanel" aria-labelledby={'champ-tab-' + activeMode} tabIndex={0}>
                   <CompetitionLeaderboard cycle={draft} mode={activeMode} />
                 </section>
@@ -1610,75 +1869,113 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
             ) : preview ? (
               <div className="champ-admin-preview">
                 <div className="champ-preview-title">
-                  {isBroadcasterDraft ? <Radio size={34} /> : isVoiceRoomsDraft ? <Mic size={34} /> : isGrandGifts ? <Trophy size={34} /> : <GiftArtwork gift={previewCycle.gift_snapshot} small />}
+                  {isCreatorDraft ? <Film size={34} /> : isBroadcasterDraft ? <Radio size={34} /> : isVoiceRoomsDraft ? <Mic size={34} /> : isGrandGifts ? <Trophy size={34} /> : <GiftArtwork gift={previewCycle.gift_snapshot} small />}
                   <div>
                     <h2>{draft.title}</h2>
                     <p>
-                      {isBroadcasterDraft
-                        ? t('s3.competitions.broadcasters.heroSubtitle', langOpts)
-                        : isVoiceRoomsDraft
-                          ? t('s3.competitions.voiceRooms.scoringHint', langOpts)
-                          : isGrandGifts
-                            ? t('s3.competitions.grand.scoringHint', langOpts)
-                            : (isAr ? gift?.name_ar || gift?.name_en : gift?.name_en)}
+                      {isCreatorDraft
+                        ? t('s3.competitions.creators.heroSubtitle', langOpts)
+                        : isBroadcasterDraft
+                          ? t('s3.competitions.broadcasters.heroSubtitle', langOpts)
+                          : isVoiceRoomsDraft
+                            ? t('s3.competitions.voiceRooms.scoringHint', langOpts)
+                            : isGrandGifts
+                              ? t('s3.competitions.grand.scoringHint', langOpts)
+                              : (isAr ? gift?.name_ar || gift?.name_en : gift?.name_en)}
                     </p>
                   </div>
                 </div>
-                {isBroadcasterDraft && (
-                  <>
-                    <div className="champ-voice-info-box champ-broadcaster-info-box">
-                      <Radio size={20} aria-hidden="true" />
-                      <div>
-                        <strong>{t('s3.competitions.broadcasters.rulesScopeTitle', langOpts)}</strong>
-                        <p>
-                          {t('s3.competitions.broadcasters.rulesScopeBody', {
-                            pct: Number(broadcastRules.gift_coin_weight_pct ?? 20),
-                            cap: Number(broadcastRules.gift_points_cap_per_cycle ?? 500).toLocaleString(locale),
-                            ...langOpts,
-                          })}
-                        </p>
+                {(isBroadcasterDraft || isCreatorDraft) && (() => {
+                  const trackRules = isCreatorDraft ? creatorRules : broadcastRules;
+                  const trackNs = isCreatorDraft ? 'creators' : 'broadcasters';
+                  const TrackIcon = isCreatorDraft ? Film : Radio;
+                  const activeFallback = isCreatorDraft ? eco?.activeCreatorsCount : eco?.activeBroadcastersCount;
+                  const qualifiedFallback = isCreatorDraft ? eco?.qualifiedCreatorsCount : eco?.qualifiedBroadcastersCount;
+                  return (
+                    <>
+                      <div className={`champ-voice-info-box ${isCreatorDraft ? 'champ-creator-info-box' : 'champ-broadcaster-info-box'}`}>
+                        <TrackIcon size={20} aria-hidden="true" />
+                        <div>
+                          <strong>{t(`s3.competitions.${trackNs}.rulesScopeTitle`, langOpts)}</strong>
+                          <p>
+                            {t(`s3.competitions.${trackNs}.rulesScopeBody`, {
+                              pct: Number(trackRules.gift_coin_weight_pct ?? 20),
+                              cap: Number(trackRules.gift_points_cap_per_cycle ?? 500).toLocaleString(locale),
+                              ...langOpts,
+                            })}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="champ-voice-preview-metrics champ-broadcaster-preview-metrics">
-                      <div>
-                        <span>{t('s3.competitions.broadcasters.minMinutesLabel', langOpts)}</span>
-                        <strong>{Number(broadcastRules.min_broadcast_minutes || 15).toLocaleString(locale)}</strong>
+                      <div className={`champ-voice-preview-metrics ${isCreatorDraft ? 'champ-creator-preview-metrics' : 'champ-broadcaster-preview-metrics'}`}>
+                        {isCreatorDraft ? (
+                          <>
+                            <div>
+                              <span>{t('s3.competitions.creators.minVideosLabel', langOpts)}</span>
+                              <strong>{Number(creatorRules.min_videos_count || 1).toLocaleString(locale)}</strong>
+                            </div>
+                            <div>
+                              <span>{t('s3.competitions.creators.minEngagersLabel', langOpts)}</span>
+                              <strong>{Number(creatorRules.min_unique_engagers || 5).toLocaleString(locale)}</strong>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div>
+                              <span>{t('s3.competitions.broadcasters.minMinutesLabel', langOpts)}</span>
+                              <strong>{Number(broadcastRules.min_broadcast_minutes || 15).toLocaleString(locale)}</strong>
+                            </div>
+                            <div>
+                              <span>{t('s3.competitions.broadcasters.minViewersLabel', langOpts)}</span>
+                              <strong>{Number(broadcastRules.min_unique_viewers || 5).toLocaleString(locale)}</strong>
+                            </div>
+                          </>
+                        )}
+                        <div>
+                          <span>{t(`s3.competitions.${trackNs}.giftWeightLabel`, langOpts)}</span>
+                          <strong dir="ltr">{Number(trackRules.gift_coin_weight_pct ?? 20).toLocaleString(locale)}%</strong>
+                        </div>
+                        <div>
+                          <span>{t(`s3.competitions.${trackNs}.giftCapLabel`, langOpts)}</span>
+                          <strong>{Number(trackRules.gift_points_cap_per_cycle ?? 500).toLocaleString(locale)}</strong>
+                        </div>
+                        {draft.state !== 'draft' && (
+                          <>
+                            <div>
+                              <span>
+                                {t(
+                                  isCreatorDraft
+                                    ? 's3.competitions.admin.ops.metricActiveCreators'
+                                    : 's3.competitions.admin.ops.metricActiveBroadcasters',
+                                  langOpts
+                                )}
+                              </span>
+                              <strong>
+                                {opsStatus?.unique_senders != null
+                                  ? Number(opsStatus.unique_senders).toLocaleString(locale)
+                                  : (activeFallback != null ? activeFallback.toLocaleString(locale) : '—')}
+                              </strong>
+                            </div>
+                            <div>
+                              <span>
+                                {t(
+                                  isCreatorDraft
+                                    ? 's3.competitions.admin.ops.metricQualifiedCreators'
+                                    : 's3.competitions.admin.ops.metricQualifiedBroadcasters',
+                                  langOpts
+                                )}
+                              </span>
+                              <strong>
+                                {opsStatus?.unique_receivers != null
+                                  ? Number(opsStatus.unique_receivers).toLocaleString(locale)
+                                  : (qualifiedFallback != null ? qualifiedFallback.toLocaleString(locale) : '—')}
+                              </strong>
+                            </div>
+                          </>
+                        )}
                       </div>
-                      <div>
-                        <span>{t('s3.competitions.broadcasters.minViewersLabel', langOpts)}</span>
-                        <strong>{Number(broadcastRules.min_unique_viewers || 5).toLocaleString(locale)}</strong>
-                      </div>
-                      <div>
-                        <span>{t('s3.competitions.broadcasters.giftWeightLabel', langOpts)}</span>
-                        <strong dir="ltr">{Number(broadcastRules.gift_coin_weight_pct ?? 20).toLocaleString(locale)}%</strong>
-                      </div>
-                      <div>
-                        <span>{t('s3.competitions.broadcasters.giftCapLabel', langOpts)}</span>
-                        <strong>{Number(broadcastRules.gift_points_cap_per_cycle ?? 500).toLocaleString(locale)}</strong>
-                      </div>
-                      {draft.state !== 'draft' && (
-                        <>
-                          <div>
-                            <span>{t('s3.competitions.admin.ops.metricActiveBroadcasters', langOpts)}</span>
-                            <strong>
-                              {opsStatus?.unique_senders != null
-                                ? Number(opsStatus.unique_senders).toLocaleString(locale)
-                                : (eco?.activeBroadcastersCount != null ? eco.activeBroadcastersCount.toLocaleString(locale) : '—')}
-                            </strong>
-                          </div>
-                          <div>
-                            <span>{t('s3.competitions.admin.ops.metricQualifiedBroadcasters', langOpts)}</span>
-                            <strong>
-                              {opsStatus?.unique_receivers != null
-                                ? Number(opsStatus.unique_receivers).toLocaleString(locale)
-                                : (eco?.qualifiedBroadcastersCount != null ? eco.qualifiedBroadcastersCount.toLocaleString(locale) : '—')}
-                            </strong>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </>
-                )}
+                    </>
+                  );
+                })()}
                 {isVoiceRoomsDraft && (
                   <>
                     <div className="champ-voice-info-box">
@@ -1724,8 +2021,11 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                 {effectiveModes.map(m => (
                   <RewardsView key={m} cycle={previewCycle} mode={m} catalog={workspace.reward_catalog} />
                 ))}
-                {(isVoiceRoomsDraft || isBroadcasterDraft) && draft.state !== 'draft' && (
-                  <CompetitionLeaderboard cycle={draft} mode={isBroadcasterDraft ? 'broadcaster' : 'room'} />
+                {(isVoiceRoomsDraft || isBroadcasterDraft || isCreatorDraft) && draft.state !== 'draft' && (
+                  <CompetitionLeaderboard
+                    cycle={draft}
+                    mode={isCreatorDraft ? 'creator' : isBroadcasterDraft ? 'broadcaster' : 'room'}
+                  />
                 )}
               </div>
             ) : (
@@ -1753,6 +2053,15 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                               </option>
                             );
                           })}
+                          {CREATOR_TYPES.map(type => {
+                            const h = creatorHorizon({ competition_type: type });
+                            const meta = CREATOR_HORIZON_META[h];
+                            return (
+                              <option key={type} value={type}>
+                                {t(meta.titleKey, langOpts)}
+                              </option>
+                            );
+                          })}
                         </select>
                       </label>
                       {draft.is_trial ? (
@@ -1763,7 +2072,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                       ) : workspace.weekly_settings ? (
                         <div className="champ-wide champ-weekly-schedule">
                           <strong>
-                            {isBroadcasterDraft
+                            {isCreatorDraft || isBroadcasterDraft
                               ? t(horizonMeta.cadenceKey, langOpts)
                               : isVoiceRoomsDraft
                                 ? t('s3.competitions.voiceRooms.everyDayOslo', langOpts)
@@ -1771,11 +2080,13 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                           </strong>
                           <p>{periodText(draft, ar)}</p>
                           <small>
-                            {isBroadcasterDraft
-                              ? t('s3.competitions.broadcasters.adminSubtitle', langOpts)
-                              : isVoiceRoomsDraft
-                                ? t('s3.competitions.voiceRooms.dailyCountdownNote', langOpts)
-                                : t('s3.competitions.admin.weeklyCountdownNote', langOpts)}
+                            {isCreatorDraft
+                              ? t('s3.competitions.creators.adminSubtitle', langOpts)
+                              : isBroadcasterDraft
+                                ? t('s3.competitions.broadcasters.adminSubtitle', langOpts)
+                                : isVoiceRoomsDraft
+                                  ? t('s3.competitions.voiceRooms.dailyCountdownNote', langOpts)
+                                  : t('s3.competitions.admin.weeklyCountdownNote', langOpts)}
                           </small>
                         </div>
                       ) : (
@@ -1845,7 +2156,15 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                     )}
                   </section>
 
-                  {isBroadcasterDraft ? (
+                  {isCreatorDraft ? (
+                    <CreatorRulesSection
+                      creatorRules={creatorRules}
+                      onPatchRules={patchCreatorRules}
+                      disabled={!editable || saving || operationBusy}
+                      locale={locale}
+                      langOpts={langOpts}
+                    />
+                  ) : isBroadcasterDraft ? (
                     <BroadcasterRulesSection
                       broadcastRules={broadcastRules}
                       onPatchRules={patchBroadcastRules}
@@ -1991,13 +2310,15 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                           aria-pressed={activeMode === m}
                           onClick={() => setMode(m)}
                         >
-                          {m === 'broadcaster'
-                            ? t('s3.competitions.broadcasters.rewardsTab', langOpts)
-                            : m === 'room'
-                              ? t('s3.competitions.voiceRooms.roomRewardsTab', langOpts)
-                              : m === 'sender'
-                                ? t('s3.competitions.rewards.senderRewards', langOpts)
-                                : t('s3.competitions.rewards.receiverRewards', langOpts)}
+                          {m === 'creator'
+                            ? t('s3.competitions.creators.rewardsTab', langOpts)
+                            : m === 'broadcaster'
+                              ? t('s3.competitions.broadcasters.rewardsTab', langOpts)
+                              : m === 'room'
+                                ? t('s3.competitions.voiceRooms.roomRewardsTab', langOpts)
+                                : m === 'sender'
+                                  ? t('s3.competitions.rewards.senderRewards', langOpts)
+                                  : t('s3.competitions.rewards.receiverRewards', langOpts)}
                         </button>
                       ))}
                     </div>
@@ -2009,7 +2330,18 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                       })}{' '}
                       {activeMode === 'receiver' && t('s3.competitions.admin.receiverCoinsNotRequired', langOpts)}
                     </p>
-                    {isBroadcasterDraft ? (
+                    {isCreatorDraft ? (
+                      <CreatorRewardsSection
+                        tiers={draft.reward_tiers}
+                        horizon={activeHorizon}
+                        onChangeTiers={nextTiers => patch({ reward_tiers: nextTiers })}
+                        catalog={workspace.reward_catalog}
+                        disabled={!rewardsEditable || saving || operationBusy}
+                        resetKey={`${draft.id ?? 'new'}:${draft.revision}`}
+                        addButtonLabel={t('s3.competitions.admin.addWinnerTierBtn', langOpts)}
+                        langOpts={langOpts}
+                      />
+                    ) : isBroadcasterDraft ? (
                       <BroadcasterRewardsSection
                         tiers={draft.reward_tiers}
                         horizon={activeHorizon}

@@ -80,8 +80,10 @@ export function parseEconomics(savedCycle, draftCycle) {
     qualifiedRoomsCount: q?.qualified_rooms_count != null ? Number(q.qualified_rooms_count) : null,
     qualifiedBroadcastersCount: q?.qualified_broadcasters_count != null ? Number(q.qualified_broadcasters_count) : null,
     activeBroadcastersCount: q?.active_broadcasters_count != null ? Number(q.active_broadcasters_count) : null,
+    qualifiedCreatorsCount: q?.qualified_creators_count != null ? Number(q.qualified_creators_count) : null,
+    activeCreatorsCount: q?.active_creators_count != null ? Number(q.active_creators_count) : null,
     coinsEnabled: Boolean(q?.coins_enabled) || livePrizeCoins > 0n,
-    isHonorsOnly: q?.status === 'honors_only' || (livePrizeCoins === 0n && Boolean(q?.competition_type?.startsWith('broadcaster_'))),
+    isHonorsOnly: q?.status === 'honors_only' || (livePrizeCoins === 0n && Boolean(q?.competition_type?.startsWith('broadcaster_') || q?.competition_type?.startsWith('video_creator_'))),
   };
 }
 

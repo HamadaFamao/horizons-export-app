@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link, useNavigate } from 'react-router-dom';
@@ -9,6 +9,7 @@ import {
   ChevronUp,
   Clapperboard,
   ExternalLink,
+  Film,
   Flag,
   Gift,
   Heart,
@@ -59,6 +60,8 @@ import FriendsPicker from '@/components/FriendsPicker';
 import PostCaption from '@/components/PostCaption';
 import PostGiftPanel from '@/components/PostGiftPanel';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import { creatorHonorTierMeta } from '@/features/competitions/model';
+import { activeCreatorHonorTier, useCreatorHonors } from '@/features/competitions/useCreatorHonors';
 import useCommentViewport from '@/hooks/useCommentViewport';
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
@@ -177,6 +180,7 @@ function MomentSlideBase({
   momentsOnly = false,
   currentUserId,
   language,
+  creatorHonor = null,
   onLike,
   onSave,
   onFollow,
@@ -197,6 +201,7 @@ function MomentSlideBase({
   const authorProfileId = post.author?.profileId ?? post.user_profile_id;
   const authorId = post.author?.id || post.user_id;
   const isSelf = Boolean(currentUserId && authorId && String(currentUserId) === String(authorId));
+  const creatorTierMeta = creatorHonorTierMeta(activeCreatorHonorTier(creatorHonor));
   const liked = Boolean(post.viewerLiked ?? post.is_liked);
   const saved = Boolean(post.viewerSaved ?? post.is_saved);
   const following = Boolean(post.viewerFollowing);
@@ -263,12 +268,23 @@ function MomentSlideBase({
                 }
               }}
             />
-            <span className="truncate text-sm font-bold text-white drop-shadow inline-flex items-center gap-1" dir="auto">
-              <span className="truncate">{authorName}</span>
-              <VerifiedCheckBadge
-                verified={Boolean(post.author?.verified || post.user_verified || post.profiles?.verified)}
-                size="sm"
-              />
+            <span className="min-w-0 inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-bold text-white drop-shadow">
+              <span className="inline-flex min-w-0 max-w-full items-center gap-1" dir="auto">
+                <span className="truncate">{authorName}</span>
+                <VerifiedCheckBadge
+                  verified={Boolean(post.author?.verified || post.user_verified || post.profiles?.verified)}
+                  size="sm"
+                />
+              </span>
+              {creatorTierMeta && (
+                <span
+                  className="inline-flex max-w-[155px] shrink-0 items-center gap-1 rounded-full border border-violet-400/55 bg-gradient-to-r from-violet-950/85 via-fuchsia-900/80 to-amber-500/30 px-2 py-0.5 text-[10px] font-bold leading-tight text-amber-200 shadow-[0_2px_10px_rgba(124,58,237,0.4)] backdrop-blur-sm"
+                  title={t(creatorTierMeta.titleKey)}
+                >
+                  <Film className="h-2.5 w-2.5 shrink-0 text-amber-300" aria-hidden="true" />
+                  <span className="truncate">{t(creatorTierMeta.titleKey)}</span>
+                </span>
+              )}
             </span>
           </button>
 
@@ -466,6 +482,11 @@ export default function ReelsFeed({
 
   const offsetRef = useRef(0);
   const busyRef = useRef(false);
+  const creatorIds = useMemo(
+    () => (open ? posts.map((p) => p?.author?.id || p?.user_id).filter(Boolean) : []),
+    [open, posts]
+  );
+  const creatorHonors = useCreatorHonors(creatorIds);
 
   useEffect(() => {
     if (seed) setViewerSeed(seed);
@@ -1158,29 +1179,33 @@ export default function ReelsFeed({
             aria-busy={loadingMore}
             onKeyDown={handleKeyDown}
           >
-            {posts.map((post, index) => (
-              <MomentSlide
-                key={post.id}
-                post={post}
-                index={index}
-                active={index === activeIndex && !anyModalOpen}
-                mounted={Math.abs(index - activeIndex) <= 1}
-                preload={index === activeIndex || index === activeIndex + 1 ? 'auto' : 'metadata'}
-                momentsOnly={momentsOnly}
-                currentUserId={user?.id}
-                language={i18n.resolvedLanguage || i18n.language || 'en'}
-                onLike={handleLike}
-                onSave={handleSave}
-                onFollow={handleFollow}
-                onOpenComments={handleOpenComments}
-                onOpenGift={handleOpenGift}
-                onOpenShare={handleOpenShare}
-                onOpenReport={handleOpenReport}
-                onOpenCopyright={handleOpenCopyright}
-                onNavigateProfile={handleNavigateProfile}
-                onBeforeClose={onClose}
-              />
-            ))}
+            {posts.map((post, index) => {
+              const postAuthorId = post?.author?.id || post?.user_id;
+              return (
+                <MomentSlide
+                  key={post.id}
+                  post={post}
+                  index={index}
+                  active={index === activeIndex && !anyModalOpen}
+                  mounted={Math.abs(index - activeIndex) <= 1}
+                  preload={index === activeIndex || index === activeIndex + 1 ? 'auto' : 'metadata'}
+                  momentsOnly={momentsOnly}
+                  currentUserId={user?.id}
+                  language={i18n.resolvedLanguage || i18n.language || 'en'}
+                  creatorHonor={postAuthorId ? creatorHonors[String(postAuthorId)] || null : null}
+                  onLike={handleLike}
+                  onSave={handleSave}
+                  onFollow={handleFollow}
+                  onOpenComments={handleOpenComments}
+                  onOpenGift={handleOpenGift}
+                  onOpenShare={handleOpenShare}
+                  onOpenReport={handleOpenReport}
+                  onOpenCopyright={handleOpenCopyright}
+                  onNavigateProfile={handleNavigateProfile}
+                  onBeforeClose={onClose}
+                />
+              );
+            })}
             {loadingMore && (
               <div className="flex h-24 w-full snap-start items-center justify-center text-white/70">
                 <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />

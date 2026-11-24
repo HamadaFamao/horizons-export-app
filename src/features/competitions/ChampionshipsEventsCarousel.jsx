@@ -19,8 +19,8 @@ import {
 } from './CompetitionContext';
 import { InteractiveCompetitionCard, CompetitionLeaderCard } from './InteractiveCompetitionCard';
 import { CHAMPIONSHIPS_HUB_PATH } from './ChampionshipPresentation';
-import { isBroadcaster, isVoiceRooms } from './model';
-import { featuredBroadcasters } from './public-selection';
+import { isBroadcaster, isVideoCreator, isVoiceRooms } from './model';
+import { featuredBroadcasters, featuredCreators } from './public-selection';
 import './championship-carousel.css';
 
 function useReducedMotion() {
@@ -56,15 +56,19 @@ export default function ChampionshipsEventsCarousel({
 
   // Deduplicate by championship series family: show ONE card per series family
   // (Active cycle takes priority; never show future scheduled cycles while an active cycle exists).
-  const { competitions, activeBroadcasterCycles } = useMemo(() => {
+  const { competitions, activeBroadcasterCycles, activeCreatorCycles } = useMemo(() => {
     if (query.error || !query.data?.available) {
-      return { competitions: [], activeBroadcasterCycles: [] };
+      return { competitions: [], activeBroadcasterCycles: [], activeCreatorCycles: [] };
     }
     const list = (query.data.competitions || []).filter(c => !c.cancellation_reason);
     const byFamily = new Map();
 
     for (const cycle of list) {
-      const family = isBroadcaster(cycle) ? 'broadcasters' : (cycle.competition_type || 'weekly_gift');
+      const family = isBroadcaster(cycle)
+        ? 'broadcasters'
+        : isVideoCreator(cycle)
+          ? 'creators'
+          : (cycle.competition_type || 'weekly_gift');
       if (!byFamily.has(family)) byFamily.set(family, []);
       byFamily.get(family).push(cycle);
     }
@@ -73,6 +77,11 @@ export default function ChampionshipsEventsCarousel({
     for (const [family, group] of byFamily.entries()) {
       if (family === 'broadcasters') {
         const picked = featuredBroadcasters(group);
+        if (picked) chosen.push(picked);
+        continue;
+      }
+      if (family === 'creators') {
+        const picked = featuredCreators(group);
         if (picked) chosen.push(picked);
         continue;
       }
@@ -105,6 +114,12 @@ export default function ChampionshipsEventsCarousel({
       broadcaster_weekly: 3,
       broadcaster_monthly: 3,
       broadcaster_yearly: 3,
+      broadcasters: 3,
+      video_creator_daily: 4,
+      video_creator_weekly: 4,
+      video_creator_monthly: 4,
+      video_creator_yearly: 4,
+      creators: 4,
     };
     const sorted = chosen.sort((a, b) => {
       const pDiff = (priority[a.state] ?? 9) - (priority[b.state] ?? 9);
@@ -114,6 +129,7 @@ export default function ChampionshipsEventsCarousel({
     return {
       competitions: sorted,
       activeBroadcasterCycles: list.filter(c => isBroadcaster(c) && c.state === 'active'),
+      activeCreatorCycles: list.filter(c => isVideoCreator(c) && c.state === 'active'),
     };
   }, [query.data, query.error]);
 
@@ -123,7 +139,20 @@ export default function ChampionshipsEventsCarousel({
     const out = [];
     for (const cycle of competitions) {
       out.push({ id: `comp:${cycle.id}`, kind: 'competition', cycle });
-      if (isBroadcaster(cycle)) {
+      if (isVideoCreator(cycle)) {
+        const leaderSource = cycle.top_leaders?.creator
+          ? cycle
+          : (activeCreatorCycles.find(c => c.top_leaders?.creator) || cycle);
+        if (leaderSource.top_leaders?.creator || cycle.state === 'active') {
+          out.push({
+            id: `leader-creator:${leaderSource.id}`,
+            kind: 'leader',
+            mode: 'creator',
+            cycle: leaderSource,
+            leader: leaderSource.top_leaders?.creator || null,
+          });
+        }
+      } else if (isBroadcaster(cycle)) {
         const leaderSource = cycle.top_leaders?.broadcaster
           ? cycle
           : (activeBroadcasterCycles.find(c => c.top_leaders?.broadcaster) || cycle);
@@ -175,7 +204,7 @@ export default function ChampionshipsEventsCarousel({
     }
     out.push({ id: 'explore:championships-hub', kind: 'hub' });
     return out;
-  }, [competitions, activeBroadcasterCycles, items, renderCard]);
+  }, [competitions, activeBroadcasterCycles, activeCreatorCycles, items, renderCard]);
 
   const trackRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);

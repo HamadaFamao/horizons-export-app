@@ -46,7 +46,7 @@ export function createPublicCompetitionRPC({accessToken=null,userId=null,onDenie
  getCompetition:(id,{signal}={})=>request('detail',{competitionId:id},signal),
  getHallOfFame:({signal}={})=>request('hall_of_fame',{},signal),
  getLeaderboardScores:(id,mode,{signal}={})=>readBoard(id,mode,signal),
- getLeaderboard:(id,mode,{signal,onProgress}={})=>(mode==='room'||mode==='broadcaster')?readBoard(id,mode,signal):progressiveLeaderboard({readBoard:readSignal=>readBoard(id,mode,readSignal),source,viewerId:userId,signal,onDenied:denyIdentity,competitionId:id,mode,onProgress}),
+ getLeaderboard:(id,mode,{signal,onProgress}={})=>(mode==='room'||mode==='broadcaster'||mode==='creator')?readBoard(id,mode,signal):progressiveLeaderboard({readBoard:readSignal=>readBoard(id,mode,readSignal),source,viewerId:userId,signal,onDenied:denyIdentity,competitionId:id,mode,onProgress}),
  getCompetitorAvatar:source?.getAvatar?async(src,options)=>{
   try{return await source.getAvatar(src,options);}catch(e){if([401,403].includes(e.status))denyIdentity(e.status);throw e;}
  }:null,

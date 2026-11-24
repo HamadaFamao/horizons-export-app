@@ -1659,3 +1659,267 @@
     animation: none;
   }
 }
+
+/* =====================================================================
+   Video Creators Championship Extensions (Cinema Neon-Violet-Amber)
+   ===================================================================== */
+.champ-cover-card--creator {
+  border-color: rgba(192, 132, 252, 0.58);
+  background: radial-gradient(circle at 50% 30%, rgba(168, 85, 247, 0.36), transparent 56%),
+              radial-gradient(circle at 80% 85%, rgba(245, 158, 11, 0.2), transparent 52%),
+              linear-gradient(168deg, #251045 0%, #171232 56%, #080716 100%);
+}
+.champ-cover-card--creator:hover {
+  border-color: rgba(251, 191, 36, 0.82);
+  box-shadow: 0 16px 32px rgba(139, 92, 246, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.champ-cover-cost--creator {
+  background: rgba(139, 92, 246, 0.3);
+  border-color: rgba(216, 180, 254, 0.58);
+  color: #f3e8ff;
+}
+.champ-cover-cta--creator {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.42), rgba(245, 158, 11, 0.28));
+  border-color: rgba(216, 180, 254, 0.6);
+  color: #faf5ff;
+}
+
+.champ-creator-halo {
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.48) 0%, rgba(245, 158, 11, 0.2) 52%, transparent 74%) !important;
+}
+.champ-creator-ring {
+  border-color: rgba(216, 180, 254, 0.55) !important;
+}
+.champ-creator-core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 25%, #faf5ff 0%, #a855f7 46%, #6d28d9 95%);
+  color: #19082e;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45), 0 0 18px rgba(168, 85, 247, 0.5);
+  animation: champGiftPopFloat 4s ease-in-out infinite;
+}
+.is-compact .champ-creator-core {
+  width: 52px;
+  height: 52px;
+}
+.champ-creator-crown-accent {
+  position: absolute;
+  top: -4px;
+  inset-inline-end: -3px;
+  padding: 2px;
+  border-radius: 999px;
+  background: #1b0933;
+  color: #fde047;
+  border: 1px solid #fbbf24;
+}
+.champ-creator-flare {
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+}
+.champ-creator-flare i {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1.5px solid rgba(216, 180, 254, 0.56);
+  animation: champWaveRing 2.2s ease-out infinite;
+}
+.champ-creator-flare i:nth-child(2) {
+  border-color: rgba(251, 191, 36, 0.45);
+  animation-delay: 1.1s;
+}
+
+.champ-icard--creator {
+  background: linear-gradient(145deg, #f9f5ff 0%, #f3e8ff 52%, #fffbeb 100%);
+  border-color: rgba(124, 58, 237, 0.34);
+}
+.dark .champ-icard--creator {
+  background: linear-gradient(145deg, #21113b 0%, #17142e 58%, #221c16 100%);
+  border-color: rgba(192, 132, 252, 0.5);
+}
+.champ-icard--creator .champ-icard-bg-glow {
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.25), transparent 70%);
+}
+.champ-icard--creator .champ-icard-eyebrow {
+  color: #6d28d9;
+}
+.dark .champ-icard--creator .champ-icard-eyebrow {
+  color: #d8b4fe;
+}
+.champ-icard-cost--creator {
+  background: rgba(124, 58, 237, 0.14);
+  color: #5b21b6;
+}
+.dark .champ-icard-cost--creator {
+  background: rgba(168, 85, 247, 0.24);
+  color: #f3e8ff;
+}
+.champ-icard-pill--creator {
+  background: rgba(124, 58, 237, 0.13);
+  color: #5b21b6;
+}
+.dark .champ-icard-pill--creator {
+  background: rgba(168, 85, 247, 0.22);
+  color: #e9d5ff;
+}
+
+.champ-icard-leader-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: rgba(124, 58, 237, 0.08);
+  border: 1px solid rgba(124, 58, 237, 0.24);
+  min-width: 0;
+}
+.dark .champ-icard-leader-preview {
+  background: rgba(15, 10, 30, 0.58);
+  border-color: rgba(192, 132, 252, 0.34);
+}
+.champ-icard-leader-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 850;
+  color: #7e22ce;
+  white-space: nowrap;
+}
+.dark .champ-icard-leader-tag {
+  color: #fde68a;
+}
+.champ-icard-leader-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 120px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #2e1065;
+}
+.dark .champ-icard-leader-user {
+  color: #f5f3ff;
+}
+.champ-icard-leader-user img {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(168, 85, 247, 0.45);
+}
+.champ-icard-leader-user bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.champ-icard-leader-tier {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #92400e;
+  white-space: nowrap;
+}
+.dark .champ-icard-leader-tier {
+  background: rgba(251, 191, 36, 0.22);
+  color: #fde68a;
+}
+.champ-icard-leader-pts {
+  font-size: 0.78rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #6d28d9;
+  white-space: nowrap;
+}
+.dark .champ-icard-leader-pts {
+  color: #fbbf24;
+}
+
+.champ-leader-card--creator {
+  border-color: rgba(192, 132, 252, 0.6);
+  background: radial-gradient(circle at 50% 34%, rgba(168, 85, 247, 0.34), transparent 58%),
+              radial-gradient(circle at 80% 85%, rgba(245, 158, 11, 0.18), transparent 52%),
+              linear-gradient(168deg, #271147 0%, #171232 56%, #080716 100%);
+}
+.champ-leader-card--creator .champ-cover-glow {
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.32), transparent 68%);
+}
+.champ-leader-card--creator .champ-leader-avatar-ring {
+  background: linear-gradient(135deg, #faf5ff 0%, #a855f7 38%, #fbbf24 76%, #f3e8ff 100%);
+  box-shadow: 0 0 24px rgba(168, 85, 247, 0.48), 0 10px 18px rgba(0, 0, 0, 0.45);
+}
+.champ-leader-mode-pill--creator {
+  background: rgba(139, 92, 246, 0.28);
+  color: #f3e8ff;
+  border: 1px solid rgba(216, 180, 254, 0.5);
+}
+.champ-leader-throne--creator {
+  background: radial-gradient(circle at 30% 25%, rgba(168, 85, 247, 0.36), rgba(139, 92, 246, 0.12));
+  border-color: rgba(216, 180, 254, 0.58);
+  color: #f3e8ff;
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.4);
+}
+.champ-leader-video-badge {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 118px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #7c3aed, #db2777 60%, #f59e0b);
+  border: 1px solid #f3e8ff;
+  color: #ffffff;
+  font-size: 8.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 3px 10px rgba(124, 58, 237, 0.55);
+}
+
+.champ-hof-gift--creator {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+  color: #6d28d9;
+}
+.dark .champ-hof-gift--creator {
+  background: #271342;
+  border-color: rgba(192, 132, 252, 0.44);
+  color: #d8b4fe;
+}
+.champ-hof-honor-pill--creator {
+  background: rgba(124, 58, 237, 0.12);
+  color: #5b21b6;
+}
+.dark .champ-hof-honor-pill--creator {
+  background: rgba(168, 85, 247, 0.22);
+  color: #e9d5ff;
+}
+.champ-score-points--creator {
+  color: #6d28d9;
+}
+.dark .champ-score-points--creator {
+  color: #d8b4fe;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .champ-creator-core,
+  .champ-creator-flare i {
+    animation: none;
+  }
+}

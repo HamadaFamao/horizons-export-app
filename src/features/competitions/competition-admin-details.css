@@ -154,3 +154,53 @@
  .champ-optional-coins-card{padding:12px}
  .champ-broadcaster-tier-fields{grid-template-columns:1fr}
 }
+
+/* Phase 14: Video Creators Cinema Neon-Violet-Amber Admin Surfaces */
+.champ-admin-hub-card--creator{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(124,58,237,.1) 0%,rgba(236,72,153,.08) 52%,rgba(245,158,11,.12) 100%),#fff;border-color:rgba(124,58,237,.34);box-shadow:0 10px 24px rgba(124,58,237,.08)}
+.champ-admin-hub-card--creator::before{content:'';position:absolute;inset-block-start:0;inset-inline:0;height:4px;background:linear-gradient(90deg,#7c3aed 0%,#ec4899 50%,#f59e0b 100%)}
+.champ-admin-hub-card--creator:hover{border-color:#7c3aed;box-shadow:0 14px 30px rgba(124,58,237,.16),0 0 0 1px rgba(236,72,153,.22)}
+.champ-admin-hub-card--creator>svg{color:#7c3aed}
+.champ-admin-hub-card--creator>span{color:#6d28d9}
+.champ-admin-hub-card--creator>h2{color:#2e1065}
+.champ-admin-hub-card--creator>p{color:#4c3b63}
+.dark .champ-admin-hub-card--creator{background:linear-gradient(135deg,rgba(124,58,237,.24) 0%,rgba(236,72,153,.16) 54%,rgba(245,158,11,.15) 100%),#171525;border-color:rgba(167,139,250,.44);box-shadow:0 12px 28px rgba(124,58,237,.2)}
+.dark .champ-admin-hub-card--creator:hover{border-color:#f472b6;box-shadow:0 16px 34px rgba(236,72,153,.24)}
+.dark .champ-admin-hub-card--creator>svg{color:#fbbf24}
+.dark .champ-admin-hub-card--creator>span{color:#e9d5ff}
+.dark .champ-admin-hub-card--creator>h2{color:#f5f3ff}
+.dark .champ-admin-hub-card--creator>p{color:#d8cff0}
+
+.champ-horizon-bar--creator .champ-horizon-switcher{background:#f5f0ff;border-color:#ddd2f6}
+.champ-horizon-bar--creator .champ-horizon-tab:hover{background:rgba(124,58,237,.12);color:#5b21b6}
+.champ-horizon-bar--creator .champ-horizon-tab.is-active,.champ-horizon-bar--creator .champ-horizon-tab[aria-current=page]{background:linear-gradient(135deg,#7c3aed 0%,#ec4899 56%,#f59e0b 100%);color:#fff;box-shadow:0 4px 14px rgba(124,58,237,.3)}
+.champ-horizon-bar--creator .champ-cadence-pill{background:linear-gradient(135deg,rgba(124,58,237,.1),rgba(245,158,11,.12));border-color:rgba(124,58,237,.3);color:#5b21b6}
+.dark .champ-horizon-bar--creator .champ-horizon-switcher{background:#1b172c;border-color:#3b2f5c}
+.dark .champ-horizon-bar--creator .champ-horizon-tab{color:#ddd6fe}
+.dark .champ-horizon-bar--creator .champ-horizon-tab:hover{background:rgba(167,139,250,.18);color:#fff}
+.dark .champ-horizon-bar--creator .champ-horizon-tab.is-active,.dark .champ-horizon-bar--creator .champ-horizon-tab[aria-current=page]{background:linear-gradient(135deg,#7c3aed 0%,#ec4899 56%,#f59e0b 100%);color:#fff;box-shadow:0 4px 16px rgba(236,72,153,.32)}
+.dark .champ-horizon-bar--creator .champ-cadence-pill{background:linear-gradient(135deg,rgba(124,58,237,.22),rgba(245,158,11,.18));border-color:rgba(245,158,11,.42);color:#fde68a}
+
+.champ-creator-info-box{background:linear-gradient(135deg,#f5f0ff 0%,#fdf2f8 52%,#fffbeb 100%);border-color:rgba(124,58,237,.3);color:#4c1d95}
+.champ-creator-info-box svg{color:#7c3aed}
+.champ-creator-info-box strong{color:#2e1065}
+.champ-creator-info-box p{color:#5b21b6}
+.dark .champ-creator-info-box{background:linear-gradient(135deg,#211738 0%,#2b1627 54%,#261e12 100%);border-color:rgba(167,139,250,.4);color:#f3e8ff}
+.dark .champ-creator-info-box svg{color:#fbbf24}
+.dark .champ-creator-info-box strong{color:#f5f3ff}
+.dark .champ-creator-info-box p{color:#e9d5ff}
+
+.champ-creator-rules-card{border-color:#e2d4f6;background:#fbf8ff}
+.champ-creator-rules-card h3{color:#5b21b6}
+.dark .champ-creator-rules-card{background:#1b172a;border-color:#3a2d5c}
+.dark .champ-creator-rules-card h3{color:#e9d5ff}
+
+.champ-creator-preview-metrics>div{border-color:#e2d4f6;background:#faf7ff}
+.champ-creator-preview-metrics span{color:#5b21b6}
+.champ-creator-preview-metrics strong{color:#2e1065}
+.dark .champ-creator-preview-metrics>div{background:#1b172a;border-color:#3a2d5c}
+.dark .champ-creator-preview-metrics span{color:#ddd6fe}
+.dark .champ-creator-preview-metrics strong{color:#fde68a}
+
+.champ-page .champ-creator-tier-card{border-color:rgba(124,58,237,.38)}
+.champ-page .champ-creator-tier-card>legend{background:linear-gradient(135deg,#7c3aed 0%,#ec4899 65%,#d97706 100%)}
+.dark .champ-page .champ-creator-tier-card{border-color:rgba(167,139,250,.46)}

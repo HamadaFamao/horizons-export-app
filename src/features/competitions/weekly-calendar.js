@@ -48,15 +48,15 @@ export function nextYearlyDate(now) {
  return osloDate(now).slice(0,4)+'-01-01';
 }
 export function nextCycleDateForType(type, now) {
- if(type==='daily_voice_rooms'||type==='broadcaster_daily') return nextDailyDate(now);
- if(type==='broadcaster_monthly') return nextMonthlyDate(now);
- if(type==='broadcaster_yearly') return nextYearlyDate(now);
+ if(type==='daily_voice_rooms'||type==='broadcaster_daily'||type==='video_creator_daily') return nextDailyDate(now);
+ if(type==='broadcaster_monthly'||type==='video_creator_monthly') return nextMonthlyDate(now);
+ if(type==='broadcaster_yearly'||type==='video_creator_yearly') return nextYearlyDate(now);
  return nextWeeklyDate(now);
 }
 export function windowForCompetitionType(type, date) {
- if(type==='daily_voice_rooms'||type==='broadcaster_daily') return dailyWindow(date);
- if(type==='broadcaster_monthly') return monthlyWindow(date);
- if(type==='broadcaster_yearly') return yearlyWindow(date);
+ if(type==='daily_voice_rooms'||type==='broadcaster_daily'||type==='video_creator_daily') return dailyWindow(date);
+ if(type==='broadcaster_monthly'||type==='video_creator_monthly') return monthlyWindow(date);
+ if(type==='broadcaster_yearly'||type==='video_creator_yearly') return yearlyWindow(date);
  return weeklyWindow(date);
 }
 export function recurringConfiguration(draft) {
@@ -68,5 +68,6 @@ export function recurringConfiguration(draft) {
   reward_tiers:(draft.reward_tiers||[]).map(({mode,rank_from,rank_to,rewards})=>({mode,rank_from,rank_to,rewards:structuredClone(rewards)})),
   ...(draft.room_rules?{room_rules:structuredClone(draft.room_rules)}:{}),
   ...(draft.broadcast_rules?{broadcast_rules:structuredClone(draft.broadcast_rules)}:{}),
+  ...(draft.creator_rules?{creator_rules:structuredClone(draft.creator_rules)}:{}),
  };
 }

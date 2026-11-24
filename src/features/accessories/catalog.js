@@ -114,10 +114,54 @@ export function getCatalogItemName(item) {
   return (isAr ? item.name_ar || item.name_en : item.name_en || item.name_ar) || item.name || '';
 }
 
+function makeRewardSource(competition, mode, rank) {
+  const path = competition === 'weekly_all_gifts' ? 'grand-gifts' : 'weekly-gift';
+  return Object.freeze({
+    competition,
+    mode,
+    rank,
+    route: `/championships/${path}?tab=${mode}`,
+    labelKey: `s4.store.rewardSources.${competition}_${mode}_${rank}`,
+  });
+}
+
+const GRAND_GIFT_REWARD_SOURCES = Object.fromEntries(
+  [
+    ['s1', 'sender', 1],
+    ['s2', 'sender', 2],
+    ['s3', 'sender', 3],
+    ['r1', 'receiver', 1],
+    ['r2', 'receiver', 2],
+    ['r3', 'receiver', 3],
+  ].flatMap(([slot, mode, rank]) => {
+    const source = makeRewardSource('weekly_all_gifts', mode, rank);
+    return ['vehicle', 'frame', 'badge'].map((part) => [`gc-${slot}-${part}-v1`, source]);
+  })
+);
+
+export const REWARD_SOURCE_BY_CODE = Object.freeze({
+  ...GRAND_GIFT_REWARD_SOURCES,
+  'championship-sovereign-v1': makeRewardSource('weekly_gift', 'sender', 1),
+  'famo-rose-roadster-v1': makeRewardSource('weekly_gift', 'sender', 1),
+  'championship-ember-v1': makeRewardSource('weekly_gift', 'sender', 2),
+  'championship-moonlight-v1': makeRewardSource('weekly_gift', 'sender', 3),
+  'championship-rose-laurel-v1': makeRewardSource('weekly_gift', 'receiver', 1),
+  'famo-rose-chat-v1': makeRewardSource('weekly_gift', 'receiver', 2),
+  'famo-starkeeper-v1': makeRewardSource('weekly_gift', 'receiver', 3),
+});
+
+export function getRewardSource(item) {
+  if (!item) return null;
+  if (typeof item === 'string') return REWARD_SOURCE_BY_CODE[item] || null;
+  if (item.rewardSource) return item.rewardSource;
+  const code = item.item_code || item.design_id || item.id;
+  return (code && REWARD_SOURCE_BY_CODE[code]) || null;
+}
+
 const RAW_CHAMPIONSHIP_FRAMES = [
   { id: 'championship-sovereign-v1', slug: 'sovereign', rank: 1, tone: 'gold', defaultNameEn: 'Sovereign Classic', defaultNameAr: 'إطار السيادة الكلاسيكي' },
-  { id: 'championship-moonlight-v1', slug: 'moonlight', rank: 2, tone: 'silver', defaultNameEn: 'Moonlight Classic', defaultNameAr: 'إطار ضوء القمر' },
-  { id: 'championship-ember-v1', slug: 'ember', rank: 3, tone: 'bronze', defaultNameEn: 'Ember Classic', defaultNameAr: 'إطار الجمر البرونزي' },
+  { id: 'championship-ember-v1', slug: 'ember', rank: 2, tone: 'bronze', defaultNameEn: 'Ember Classic', defaultNameAr: 'إطار الجمر البرونزي' },
+  { id: 'championship-moonlight-v1', slug: 'moonlight', rank: 3, tone: 'silver', defaultNameEn: 'Moonlight Classic', defaultNameAr: 'إطار ضوء القمر' },
   { id: 'championship-rose-laurel-v1', slug: 'rose-laurel', rank: 10, tone: 'rose', defaultNameEn: 'Rose Quartz Classic', defaultNameAr: 'إطار الورد الهادئ' },
 ].map((item) => ({
   ...item,
@@ -134,11 +178,18 @@ const RAW_CHAMPIONSHIP_FRAMES = [
 }));
 
 export const CHAMPIONSHIP_FRAMES = RAW_CHAMPIONSHIP_FRAMES.map((item) =>
-  attachLocalizedNameGetters({ ...item }, true)
+  attachLocalizedNameGetters(
+    { ...item, rewardSource: REWARD_SOURCE_BY_CODE[item.id] || null },
+    true
+  )
 );
 
 export function frameForRank(rank) {
-  return CHAMPIONSHIP_FRAMES.find((item) => rank > 0 && rank <= item.rank) || null;
+  return (
+    [...CHAMPIONSHIP_FRAMES]
+      .sort((a, b) => a.rank - b.rank)
+      .find((item) => rank > 0 && rank <= item.rank) || null
+  );
 }
 
 export function accessoryOffer(item) {
@@ -328,7 +379,14 @@ const RAW_ALL_STORE_ITEMS = [
 ];
 
 export const STORE_COLLECTION = RAW_ALL_STORE_ITEMS.map((item) =>
-  attachLocalizedNameGetters({ ...item, catalog_id: CATALOG_IDS[item.id] }, true)
+  attachLocalizedNameGetters(
+    {
+      ...item,
+      catalog_id: CATALOG_IDS[item.id],
+      rewardSource: REWARD_SOURCE_BY_CODE[item.id] || null,
+    },
+    true
+  )
 );
 
 export const ACCESSORY_COLLECTION = STORE_COLLECTION.filter((item) => item.subtype !== 'vehicle');
@@ -341,6 +399,7 @@ export const DESIGN_REWARD_CATALOG = RAW_ALL_STORE_ITEMS.map((item) =>
       design_id: item.id,
       id: CATALOG_IDS[item.id],
       grant_available: false,
+      rewardSource: REWARD_SOURCE_BY_CODE[item.id] || null,
     },
     false
   )
@@ -356,7 +415,11 @@ export function mergeStoreCatalogWithDb(staticItems = STORE_COLLECTION, dbRows =
   const merged = (staticItems || []).map((item) => {
     seenCodes.add(item.id);
     const dbRow = byCode.get(item.id);
-    if (!dbRow) return item;
+    const code = dbRow?.item_code || item.id;
+    const rewardSource = item?.rewardSource || REWARD_SOURCE_BY_CODE[code] || null;
+    if (!dbRow) {
+      return item?.rewardSource !== undefined ? item : { ...item, rewardSource };
+    }
     return {
       ...item,
       catalog_id: dbRow.virtual_item_id || item.catalog_id,
@@ -370,6 +433,7 @@ export function mergeStoreCatalogWithDb(staticItems = STORE_COLLECTION, dbRows =
       style_meta: { ...(item.style_meta || {}), ...(dbRow.style_meta || {}) },
       custom_name_en: dbRow.name_en || item.defaultNameEn,
       custom_name_ar: dbRow.name_ar || item.defaultNameAr,
+      rewardSource,
     };
   });
 
@@ -399,6 +463,7 @@ export function mergeStoreCatalogWithDb(staticItems = STORE_COLLECTION, dbRows =
       custom_name_en: dbRow.name_en,
       custom_name_ar: dbRow.name_ar,
       catalog_status: 'published',
+      rewardSource: REWARD_SOURCE_BY_CODE[dbRow.item_code] || null,
     });
   });
 

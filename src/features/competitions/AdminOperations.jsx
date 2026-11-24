@@ -2,8 +2,53 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Play, ShieldAlert, Archive, RefreshCw } from 'lucide-react';
 import { useCompetition, useCompetitionQuery } from './CompetitionContext';
-import { isBroadcaster, isCoinScored, isVoiceRooms, rewardDetail, rewardName } from './model';
+import {
+  broadcasterHorizon,
+  creatorHorizon,
+  isBroadcaster,
+  isCoinScored,
+  isVideoCreator,
+  isVoiceRooms,
+  rewardDetail,
+  rewardName,
+} from './model';
 import './competition-admin-details.css';
+
+const CREATOR_TITLE_KEYS = {
+  daily: 's3.competitions.creators.dailyTitle',
+  weekly: 's3.competitions.creators.weeklyTitle',
+  monthly: 's3.competitions.creators.monthlyTitle',
+  yearly: 's3.competitions.creators.yearlyTitle',
+};
+
+const BROADCASTER_TITLE_KEYS = {
+  daily: 's3.competitions.broadcasters.dailyTitle',
+  weekly: 's3.competitions.broadcasters.weeklyTitle',
+  monthly: 's3.competitions.broadcasters.monthlyTitle',
+  yearly: 's3.competitions.broadcasters.yearlyTitle',
+};
+
+function resolveSeriesLabel(statusData, cycle, t, langOpts) {
+  const source = statusData?.competition_type ? statusData : cycle;
+  if (isVideoCreator(source)) {
+    const h = creatorHorizon(source);
+    return t(CREATOR_TITLE_KEYS[h] || 's3.competitions.common.videoCreatorsChampionship', langOpts);
+  }
+  if (isBroadcaster(source)) {
+    const h = broadcasterHorizon(source);
+    return t(BROADCASTER_TITLE_KEYS[h] || 's3.competitions.common.liveBroadcastersChampionship', langOpts);
+  }
+  if (isVoiceRooms(source)) {
+    return t('s3.competitions.common.dailyVoiceRoomsChampionship', langOpts);
+  }
+  if (isCoinScored(source)) {
+    return t('s3.competitions.grand.adminTitle', langOpts);
+  }
+  if (source?.competition_type === 'weekly_gift') {
+    return t('s3.competitions.admin.weeklyTitle', langOpts);
+  }
+  return '';
+}
 
 export default function AdminOperations({ cycle, dirty, disabled, onChanged, onBusy, launchPaused = false, onStatusLoaded = null }) {
   const { adapter, arabic: ar } = useCompetition();
@@ -29,6 +74,8 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
   const s = query.data;
   const voiceRooms = isVoiceRooms(s) || isVoiceRooms(cycle);
   const broadcasterMode = isBroadcaster(s) || isBroadcaster(cycle);
+  const creatorMode = isVideoCreator(s) || isVideoCreator(cycle);
+  const seriesLabel = resolveSeriesLabel(s, cycle, t, langOpts);
   const stale = !s || s.revision !== cycle.revision || s.state !== cycle.state;
   const blocked = busy || disabled || dirty || stale || !!query.error || query.refreshing;
 
@@ -84,7 +131,10 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
     <section className="champ-form-section champ-operations" aria-label={t('s3.competitions.admin.ops.ariaLabel', langOpts)}>
       <div className="champ-operations-heading">
         <div>
-          <small className="champ-eyebrow">{t('s3.competitions.admin.ops.eyebrow', langOpts)}</small>
+          <small className="champ-eyebrow">
+            {t('s3.competitions.admin.ops.eyebrow', langOpts)}
+            {seriesLabel ? ` · ${seriesLabel}` : ''}
+          </small>
           <h2>{t('s3.competitions.admin.ops.title', langOpts)}</h2>
         </div>
         <button
@@ -113,15 +163,33 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
               <span>{t('s3.competitions.admin.ops.metricState', langOpts)}</span>
               <strong data-testid="operation-state">{s.state}</strong>
             </div>
-            {broadcasterMode ? (
+            {(broadcasterMode || creatorMode) ? (
               <>
                 <div>
-                  <span>{t('s3.competitions.admin.ops.metricActiveBroadcasters', langOpts)}</span>
-                  <strong data-testid="operation-active-broadcasters">{Number(s.unique_senders || 0).toLocaleString(locale)}</strong>
+                  <span>
+                    {t(
+                      creatorMode
+                        ? 's3.competitions.admin.ops.metricActiveCreators'
+                        : 's3.competitions.admin.ops.metricActiveBroadcasters',
+                      langOpts
+                    )}
+                  </span>
+                  <strong data-testid={creatorMode ? 'operation-active-creators' : 'operation-active-broadcasters'}>
+                    {Number(s.unique_senders || 0).toLocaleString(locale)}
+                  </strong>
                 </div>
                 <div>
-                  <span>{t('s3.competitions.admin.ops.metricQualifiedBroadcasters', langOpts)}</span>
-                  <strong data-testid="operation-qualified-broadcasters">{Number(s.unique_receivers || 0).toLocaleString(locale)}</strong>
+                  <span>
+                    {t(
+                      creatorMode
+                        ? 's3.competitions.admin.ops.metricQualifiedCreators'
+                        : 's3.competitions.admin.ops.metricQualifiedBroadcasters',
+                      langOpts
+                    )}
+                  </span>
+                  <strong data-testid={creatorMode ? 'operation-qualified-creators' : 'operation-qualified-broadcasters'}>
+                    {Number(s.unique_receivers || 0).toLocaleString(locale)}
+                  </strong>
                 </div>
                 <div>
                   <span>{t('s3.competitions.admin.ops.metricMaxCoins', langOpts)}</span>
@@ -249,13 +317,15 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
                   <li key={g.grant_id} data-grant-id={g.grant_id}>
                     <div>
                       <strong>
-                        {g.mode === 'broadcaster'
-                          ? t('s3.competitions.broadcasters.rewardsTab', langOpts)
-                          : g.mode === 'room'
-                            ? t('s3.competitions.voiceRooms.roomRewardsTab', langOpts)
-                            : g.mode === 'sender'
-                              ? t('s3.competitions.tabs.senders', langOpts)
-                              : t('s3.competitions.tabs.receivers', langOpts)} · #{g.rank}
+                        {g.mode === 'creator'
+                          ? t('s3.competitions.creators.rewardsTab', langOpts)
+                          : g.mode === 'broadcaster'
+                            ? t('s3.competitions.broadcasters.rewardsTab', langOpts)
+                            : g.mode === 'room'
+                              ? t('s3.competitions.voiceRooms.roomRewardsTab', langOpts)
+                              : g.mode === 'sender'
+                                ? t('s3.competitions.tabs.senders', langOpts)
+                                : t('s3.competitions.tabs.receivers', langOpts)} · #{g.rank}
                         {g.user_name ? ` · ${g.user_name}` : ''}
                       </strong>
                       <span>
