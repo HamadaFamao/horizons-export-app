@@ -27,6 +27,7 @@ export default function AdminUsers() {
   const [emailCounts, setEmailCounts] = useState({ with_email: 0, without_email: 0, all: 0 });
   const [loading, setLoading] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
+  const [editingOriginal, setEditingOriginal] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [banningUser, setBanningUser] = useState(null);
   const [banDuration, setBanDuration] = useState('24');
@@ -280,7 +281,7 @@ export default function AdminUsers() {
     const profilePatch = {
       name,
       gender,
-      age,
+      age: Number.isFinite(age) ? age : null,
       living_in_code,
       from_code,
       avatar_url,
@@ -288,23 +289,7 @@ export default function AdminUsers() {
       occupation,
       marital_status,
       lookingfor,
-      verified: Boolean(verified),
     };
-
-    if (vip_tier_select !== undefined) {
-      const tierNum = Number(vip_tier_select) || 0;
-      if (tierNum >= 1 && tierNum <= 5) {
-        profilePatch.is_vip = true;
-        profilePatch.vip_number = tierNum;
-        profilePatch.plan = 'vip';
-        profilePatch.vip_until = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
-      } else {
-        profilePatch.is_vip = false;
-        profilePatch.vip_number = null;
-        profilePatch.plan = 'free';
-        profilePatch.vip_until = null;
-      }
-    }
 
     const { error } = await supabase
       .from('profiles')
@@ -312,24 +297,93 @@ export default function AdminUsers() {
       .eq('profile_id', profile_id);
 
     if (error) {
-        toast({ title: "Error saving user", description: staffRoleErrorMessage(error), variant: 'destructive' });
-    } else {
-      // save staff_role separately using profile_id (more reliable)
-      const { data: roleData, error: roleError } = await supabase
-        .rpc('update_user_staff_role', {
-          p_profile_id: profile_id,
-          p_staff_role: staff_role || 'none'
-        });
+      toast({ title: 'Error saving user', description: staffRoleErrorMessage(error), variant: 'destructive' });
+      setIsSaving(false);
+      return;
+    }
 
+    const origVipTier = editingOriginal?.is_vip ? Number(editingOriginal?.vip_number) || 1 : 0;
+    const nextVipTier = vip_tier_select !== undefined ? Number(vip_tier_select) || 0 : origVipTier;
+    if (nextVipTier !== origVipTier) {
+      if (nextVipTier === 0 || origVipTier > nextVipTier) {
+        const { data: revokeData, error: revokeErr } = await supabase.rpc('admin_manage_vip_subscription', {
+          p_target_user_id: user_uuid,
+          p_action: 'revoke',
+        });
+        if (revokeErr || !revokeData?.success) {
+          toast({
+            title: '⚠️ Profile saved but VIP update failed',
+            description: staffRoleErrorMessage(revokeErr || revokeData?.error),
+            variant: 'destructive',
+          });
+          setIsSaving(false);
+          return;
+        }
+      }
+
+      if (nextVipTier >= 1 && nextVipTier <= 5) {
+        const { data: vipData, error: vipError } = await supabase.rpc('admin_manage_vip_subscription', {
+          p_target_user_id: user_uuid,
+          p_action: 'grant_or_extend',
+          p_tier: nextVipTier,
+          p_days: 365,
+        });
+        if (vipError || !vipData?.success) {
+          toast({
+            title: '⚠️ Profile saved but VIP update failed',
+            description: staffRoleErrorMessage(vipError || vipData?.error),
+            variant: 'destructive',
+          });
+          setIsSaving(false);
+          return;
+        }
+      }
+    }
+
+    const nextVerified = Boolean(verified);
+    const origVerified = Boolean(editingOriginal?.verified);
+    if (nextVerified !== origVerified) {
+      const { data: verifyData, error: verifyError } = await supabase.rpc('admin_set_verification_badge', {
+        p_target_type: 'user',
+        p_target_id: user_uuid,
+        p_verified: nextVerified,
+        p_note: null,
+        p_duration_months: 12,
+      });
+      if (verifyError || !verifyData?.success) {
+        toast({
+          title: '⚠️ Profile saved but verification badge update failed',
+          description: staffRoleErrorMessage(verifyError || verifyData?.error),
+          variant: 'destructive',
+        });
+        setIsSaving(false);
+        return;
+      }
+    }
+
+    const nextStaffRole = staff_role || null;
+    const origStaffRole = editingOriginal?.staff_role || null;
+    if (staffRole === 'manager' && nextStaffRole !== origStaffRole) {
+      const { data: roleData, error: roleError } = await supabase.rpc('update_user_staff_role', {
+        p_profile_id: profile_id,
+        p_staff_role: nextStaffRole || 'none',
+      });
       if (roleError || !roleData?.success) {
         console.error('[STAFF_ROLE_UPDATE_ERROR]', roleError || roleData?.error);
-        toast({ title: "⚠️ Profile saved but role update failed", description: staffRoleErrorMessage(roleError || roleData?.error), variant: 'destructive' });
-      } else {
-        toast({ title: "✅ User updated successfully" });
+        toast({
+          title: '⚠️ Profile saved but role update failed',
+          description: staffRoleErrorMessage(roleError || roleData?.error),
+          variant: 'destructive',
+        });
+        setIsSaving(false);
+        return;
       }
-      setEditingUser(null);
-      fetchUsers();
     }
+
+    toast({ title: '✅ User updated successfully' });
+    setEditingUser(null);
+    setEditingOriginal(null);
+    fetchUsers();
     setIsSaving(false);
   };
 
@@ -499,13 +553,14 @@ export default function AdminUsers() {
                     >
                       <Eye className="h-4 w-4" />
                     </Button>
-                   <Dialog open={editingUser?.user_uuid === user.user_uuid} onOpenChange={(isOpen) => !isOpen && setEditingUser(null)}>
+                   <Dialog open={editingUser?.user_uuid === user.user_uuid} onOpenChange={(isOpen) => { if (!isOpen) { setEditingUser(null); setEditingOriginal(null); } }}>
                         <DialogTrigger asChild>
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => {
                                 setAdminStudioKind('standard');
+                                setEditingOriginal(user);
                                 setEditingUser(user);
                               }}
                               title="Edit"
@@ -835,7 +890,7 @@ export default function AdminUsers() {
                             </div>
                           )}
                           <DialogFooter>
-                            <Button variant="ghost" onClick={() => setEditingUser(null)}>Cancel</Button>
+                            <Button variant="ghost" onClick={() => { setEditingUser(null); setEditingOriginal(null); }}>Cancel</Button>
                             <Button onClick={handleSaveChanges} disabled={isSaving}>
                                 {isSaving ? <Loader2 className="animate-spin" /> : 'Save Changes'}
                             </Button>
