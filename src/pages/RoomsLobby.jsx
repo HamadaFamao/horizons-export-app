@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Loader2, Mic, Lock, Unlock, Plus, Sparkles, RefreshCw, Heart, Users } from 'lucide-react';
+import { Loader2, Mic, Lock, Unlock, Plus, Sparkles, RefreshCw, Heart, Users, Crown, Medal } from 'lucide-react';
 import DisplayLocation from '@/components/visual/DisplayLocation';
 import CreateRoomModal from '@/components/CreateRoomModal';
 import { BusinessCategoryChip, PromotedDisclosureChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
@@ -27,6 +27,36 @@ function renderActiveGameIcon(activeGameMeta) {
 const DEFAULT_ROOMS_ERROR = '__DEFAULT_ROOMS_LOAD_ERROR__';
 const ROOM_SELECT_FIELDS =
   'id,title,topic,description,category,visibility,mic_mode,avatar_url,is_locked,lock_expires_at,max_mics,is_active,status,created_at,owner_user_id,public_room_id,business_page_id';
+
+const ROOM_WINNER_BADGE_META = {
+  1: {
+    rank: 1,
+    labelKey: 's2.roomsLobby.dailyWinnerRank1',
+    defaultLabel: 'Room of the Day #1',
+    pillClass:
+      'bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 text-amber-950 border-amber-500/90 shadow-md shadow-amber-950/25 dark:from-amber-400 dark:via-yellow-300 dark:to-amber-500 dark:text-slate-950 dark:border-amber-200/80',
+    cardClass:
+      'border-amber-400/90 ring-2 ring-amber-400/45 shadow-md shadow-amber-500/15 dark:border-amber-400/75 dark:ring-amber-400/35',
+  },
+  2: {
+    rank: 2,
+    labelKey: 's2.roomsLobby.dailyWinnerRank2',
+    defaultLabel: 'Top Room #2',
+    pillClass:
+      'bg-gradient-to-r from-slate-200 via-white to-slate-300 text-slate-900 border-slate-400/90 shadow-md shadow-slate-950/25 dark:from-slate-300 dark:via-slate-100 dark:to-slate-400 dark:text-slate-950 dark:border-slate-200/80',
+    cardClass:
+      'border-slate-400/90 ring-2 ring-slate-300/60 shadow-md shadow-slate-400/15 dark:border-slate-400/70 dark:ring-slate-400/35',
+  },
+  3: {
+    rank: 3,
+    labelKey: 's2.roomsLobby.dailyWinnerRank3',
+    defaultLabel: 'Top Room #3',
+    pillClass:
+      'bg-gradient-to-r from-orange-300 via-amber-200 to-orange-400 text-orange-950 border-orange-500/90 shadow-md shadow-orange-950/25 dark:from-orange-400 dark:via-amber-300 dark:to-orange-500 dark:text-slate-950 dark:border-orange-200/80',
+    cardClass:
+      'border-orange-400/90 ring-2 ring-orange-400/45 shadow-md shadow-orange-500/15 dark:border-orange-400/70 dark:ring-orange-400/35',
+  },
+};
 
 function chunkArray(items, size = 40) {
   const chunks = [];
@@ -164,15 +194,40 @@ export default function RoomsLobby() {
         )
       );
 
-      const [metaMap, demoCountsMap, activeGamesMap] = await Promise.all([
+      const [metaMap, demoCountsMap, activeGamesMap, winnerBadgesList] = await Promise.all([
         getRoomsBusinessMeta(roomIds).catch(() => ({})),
         user?.id
           ? fetchActiveDemoVisitorCounts('voice_room').catch(() => ({}))
           : Promise.resolve({}),
         fetchActiveRoomGamesSummary(roomIds).catch(() => ({})),
+        Promise.resolve(supabase.rpc('get_active_room_winner_badges'))
+          .then(({ data: badgeData, error: badgeErr }) =>
+            badgeErr || !Array.isArray(badgeData) ? [] : badgeData
+          )
+          .catch(() => []),
       ]);
 
       if (requestVersion !== fetchVersionRef.current) return;
+
+      const winnerBadgeByRoomId = {};
+      for (const badge of Array.isArray(winnerBadgesList) ? winnerBadgesList : []) {
+        const rid = String(badge?.room_id || '');
+        const rankNum = Number(badge?.rank);
+        if (!rid || ![1, 2, 3].includes(rankNum)) continue;
+        const existing = winnerBadgeByRoomId[rid];
+        if (!existing || rankNum < existing.rank) {
+          winnerBadgeByRoomId[rid] = {
+            competition_id: badge.competition_id || null,
+            room_id: rid,
+            owner_user_id: badge.owner_user_id || null,
+            rank: rankNum,
+            score: badge.score != null ? String(badge.score) : null,
+            cycle_date: badge.cycle_date || null,
+            awarded_at: badge.awarded_at || null,
+            expires_at: badge.expires_at || null,
+          };
+        }
+      }
 
       const participantSetsByRoom = {};
       for (const res of participantResults) {
@@ -201,6 +256,7 @@ export default function RoomsLobby() {
         const totalParticipants = realSet.size + demoCount;
         const meta = metaMap[room.id] || metaMap[rid] || null;
         const gameSummary = activeGamesMap[rid] || null;
+        const winnerBadge = winnerBadgeByRoomId[rid] || null;
         return {
           ...room,
           participant_count: totalParticipants,
@@ -210,6 +266,8 @@ export default function RoomsLobby() {
           is_promoted: Boolean(meta?.is_promoted),
           active_game_summary: gameSummary,
           active_games: gameSummary?.active_games || [],
+          daily_winner_rank: winnerBadge?.rank ?? null,
+          daily_winner_badge: winnerBadge,
         };
       });
 
@@ -454,13 +512,15 @@ export default function RoomsLobby() {
     const hasValidCover = Boolean(room.avatar_url) && !failedCoverIds.has(String(room.id));
     const isVideoAvatar = hasValidCover && isVideoMediaUrl(room.avatar_url);
     const activeGameMeta = getRoomActiveGameMeta(room);
+    const winnerRank = Number(room?.daily_winner_rank ?? room?.daily_winner_badge?.rank);
+    const winnerBadgeMeta = ROOM_WINNER_BADGE_META[winnerRank] || null;
 
     return (
       <div
         key={room.id}
         className={`bg-white border rounded-3xl overflow-hidden hover:shadow-xl transition cursor-pointer flex flex-col ${
           gridMode ? 'w-full' : 'min-w-[220px] sm:min-w-[240px] flex-none'
-        }`}
+        } ${winnerBadgeMeta ? winnerBadgeMeta.cardClass : ''}`}
         onClick={() => handleOpenRoom(room.id)}
         role="button"
         tabIndex={0}
@@ -499,6 +559,29 @@ export default function RoomsLobby() {
           {room.is_promoted && (
             <div className="absolute top-2 start-2 z-10">
               <PromotedDisclosureChip />
+            </div>
+          )}
+          {winnerBadgeMeta && (
+            <div className="absolute bottom-2 inset-x-2 z-10 flex items-center justify-start pointer-events-none">
+              <span
+                data-testid="room-daily-winner-badge"
+                title={t('s2.roomsLobby.dailyWinnerBadgeHint')}
+                aria-label={`${t(winnerBadgeMeta.labelKey, {
+                  defaultValue: winnerBadgeMeta.defaultLabel,
+                })} — ${t('s2.roomsLobby.dailyWinnerBadgeHint')}`}
+                className={`inline-flex items-center gap-1 max-w-full rounded-full border px-2 py-1 text-[10px] sm:text-[11px] font-bold leading-none ${winnerBadgeMeta.pillClass}`}
+              >
+                {winnerBadgeMeta.rank === 1 ? (
+                  <Crown className="w-3 h-3 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Medal className="w-3 h-3 shrink-0" aria-hidden="true" />
+                )}
+                <span className="truncate">
+                  {t(winnerBadgeMeta.labelKey, {
+                    defaultValue: winnerBadgeMeta.defaultLabel,
+                  })}
+                </span>
+              </span>
             </div>
           )}
         </div>
@@ -620,6 +703,15 @@ export default function RoomsLobby() {
       [...rooms].sort((a, b) => {
         if (Boolean(b.is_promoted) !== Boolean(a.is_promoted)) {
           return b.is_promoted ? 1 : -1;
+        }
+        const aWinnerRank = [1, 2, 3].includes(Number(a.daily_winner_rank))
+          ? Number(a.daily_winner_rank)
+          : 99;
+        const bWinnerRank = [1, 2, 3].includes(Number(b.daily_winner_rank))
+          ? Number(b.daily_winner_rank)
+          : 99;
+        if (aWinnerRank !== bWinnerRank) {
+          return aWinnerRank - bWinnerRank;
         }
         const aCount = Number(a.participant_count || 0);
         const bCount = Number(b.participant_count || 0);

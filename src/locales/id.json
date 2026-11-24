@@ -3834,7 +3834,11 @@
       "category_qa": "Tanya Jawab",
       "category_events": "Acara",
       "category_study": "Belajar",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "Ruang Terbaik Hari Ini #1",
+      "dailyWinnerRank2": "Ruang Top #2",
+      "dailyWinnerRank3": "Ruang Top #3",
+      "dailyWinnerBadgeHint": "Lencana Pemenang Ruang Suara 24 Jam"
     },
     "systemChat": {
       "attachmentAlt": "Lampiran pesan Famo",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "KEJUARAAN FAMO",
         "weeklyGiftChampionship": "Kejuaraan Hadiah Mingguan",
-        "grandAllGiftsChampionship": "Kejuaraan Agung Semua Hadiah"
+        "grandAllGiftsChampionship": "Kejuaraan Agung Semua Hadiah",
+        "dailyVoiceRoomsChampionship": "Kejuaraan Harian Ruang Suara"
       },
       "status": {
         "draft": "Draf",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "Awal yang baru menanti",
         "emptyBody": "Hadiah yang memenuhi syarat muncul di sini setelah berhasil diselesaikan.",
         "coinsSent": "Koin dikirim",
-        "coinsReceived": "Koin diterima"
+        "coinsReceived": "Koin diterima",
+        "pointsUnit": "poin",
+        "activityPoints": "Poin Aktivitas"
       },
       "target": {
         "title": "Target Siklus",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "Impas host langsung saja: {{count}} hadiah",
         "sentSoFarOnly": "Terkirim sejauh ini",
         "currentNetRevenueLabel": "Pendapatan bersih saat ini",
-        "vsPrizeCostLabel": "Bersih vs biaya hadiah"
+        "vsPrizeCostLabel": "Bersih vs biaya hadiah",
+        "voiceRoomsSubtitle": "Aktivitas ruang publik harian vs hadiah Koin",
+        "qualifiedRoomsLabel": "Ruang memenuhi syarat",
+        "qualifiedRoomsHint": "{{count}} ruang memenuhi batas minimal pembicara aktif"
       },
       "validation": {
         "titleLength": "Tambahkan judul 1–160 karakter.",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "Tantang #1",
         "giftsScoreCount": "{{count}} hadiah",
         "coinsScoreCount": "{{count}} koin",
-        "weeklyShortTag": "Hadiah Mingguan"
+        "weeklyShortTag": "Hadiah Mingguan",
+        "pointsScoreCount": "{{count}} poin",
+        "voiceRoomsShortTag": "Ruang Suara",
+        "topRoomBadge": "Ruang Teratas",
+        "dailyShortTag": "Harian · Top 3"
       },
       "homeStrip": {
         "heading": "Turnamen Hadiah Mingguan",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "Atur kedua daftar.",
             "competition_gift_snapshot_stale": "Simpan draf dulu."
           },
-          "metricCoinsCirculated": "Koin beredar"
+          "metricCoinsCirculated": "Koin beredar",
+          "metricActiveRooms": "Ruang publik aktif",
+          "metricQualifiedRooms": "Ruang memenuhi syarat"
         },
         "defaults": {
           "savedNotice": "Tersimpan.",
@@ -7000,6 +7016,58 @@
         "explainerNote": "Tidak ada hadiah koin — kemenangan memberi prestise, pencapaian profil, dan koleksi 1-of-1.",
         "rulesPointsDefinition": "Setiap hadiah berbayar menambah nilai koin ke skor mingguan; seri dimenangkan yang lebih dulu mencapai.",
         "rulesExclusive": "Hadiah eksklusif 1-of-1 aktif 7 hari dan berpindah otomatis ke pemenang minggu berikutnya."
+      },
+      "voiceRooms": {
+        "adminTitle": "Kejuaraan Harian Ruang Suara",
+        "adminSubtitle": "Kompetisi otomatis harian 24 jam untuk ruang suara publik berdasarkan poin aktivitas dan hadiah, memberikan Koin dan lencana lobi 24 jam bagi 3 ruang terbaik yang memenuhi syarat.",
+        "adminCardDesc": "Siklus harian 24 jam Oslo · Ruang publik terbuka · Syarat pembicara aktif · Hadiah Koin & lencana Top 3.",
+        "adminCardAction": "Kelola Ruang Suara",
+        "everyDayOslo": "Setiap hari pukul 00:00, Europe/Oslo",
+        "dailyCountdownNote": "Berjalan 24 jam dan direset tengah malam Europe/Oslo. Peserta melihat hitung mundur langsung.",
+        "roomRewardsTab": "Hadiah Pemilik Ruang",
+        "kpiScopeLabel": "Cakupan ruang",
+        "kpiScopePublicUnlocked": "Publik & terbuka",
+        "rulesScopeTitle": "Skor Hibrida & Kualifikasi Ruang Publik",
+        "rulesScopeBody": "Hanya ruang suara aktif, publik, dan tidak terkunci yang bersaing otomatis. Skor menggabungkan Koin hadiah dengan poin terbatas pengunjung, pembicara aktif, dan pengobrol; ruang harus lolos syarat pembicara untuk hadiah Top 3.",
+        "defaultRoomRewards": "Hadiah default Top 3 Pemilik Ruang",
+        "invalidMinSpeakers": "Jumlah minimal pembicara lolos harus bilangan bulat antara 1 dan 50.",
+        "invalidMinSeconds": "Durasi minimal mikrofon aktif harus antara 60 dan 7200 detik (1–120 menit).",
+        "rulesSettingsTitle": "Batas Kualifikasi Mikrofon Aktif",
+        "minSpeakersLabel": "Minimal pembicara memenuhi syarat",
+        "minMinutesLabel": "Menit mikrofon aktif per pembicara",
+        "minMinutesHint": "Akumulasi waktu mikrofon aktif tiap pembicara per hari (1–120 menit, disimpan dalam detik). Default: 6 pembicara × 10 menit.",
+        "eyebrow": "RUANG SUARA HARIAN · BALAPAN 24 JAM",
+        "pointsBadge": "Poin Aktivitas + Hadiah",
+        "top3Badge": "Top 3 · Lencana 24 Jam + Koin",
+        "scoringLabel": "SKOR & KUALIFIKASI",
+        "scoringHint": "Hadiah langsung + pengunjung + pembicara aktif + obrolan",
+        "heroSubtitle": "Buka ruang publik, jaga obrolan tetap hidup di mikrofon, dan kejar hadiah Koin Top 3 serta lencana Lobi Emas, Perak, atau Perunggu selama 24 jam.",
+        "qualifiedPill": "Lolos · {{count}}/{{min}} mik",
+        "unqualifiedPill": "{{count}}/{{min}} mik lolos",
+        "qualificationGateHint": "Syarat hadiah: {{speakers}} pembicara aktif di mik selama {{minutes}}+ menit hari ini",
+        "joinRoomCta": "Masuk Ruang",
+        "onFireBadge": "Memanas",
+        "liveViewersCount": "{{count}} aktif",
+        "ownerPrefix": "Pemilik: {{name}}",
+        "mvpLabel": "Pendukung Top: {{name}} ({{coins}} koin)",
+        "coinsStatLabel": "Koin Hadiah",
+        "visitorsStatLabel": "Pengunjung",
+        "speakersStatLabel": "Pembicara",
+        "chattersStatLabel": "Pengobrol",
+        "rewardsTitle": "Hadiah Koin Top 3 Pemilik Ruang",
+        "rewardsBadgeNote": "Setiap pemenang Top 3 juga membuka lencana eksklusif 24 jam Emas (#1), Perak (#2), atau Perunggu (#3) yang terpasang di kartunya pada Lobi Ruang.",
+        "explainerTitle": "Cara Kerja Ruang Suara Harian",
+        "explainerDesc": "Bersaing setiap hari dengan ruang suara publik terbuka pukul 00:00 hingga 23:59 Europe/Oslo.",
+        "explainerStep1Title": "Bangun aktivitas & hadiah langsung",
+        "explainerStep1Body": "Dapatkan 1 poin per Koin hadiah ditambah poin aktivitas pengunjung aktif, pembicara tanpa bisu, dan pengobrol ruang (dibatasi per hari).",
+        "explainerStep2Title": "Penuhi syarat mikrofon aktif",
+        "explainerStep2Body": "Untuk meraih hadiah Top 3, minimal {{speakers}} pembicara berbeda harus berbicara dengan mikrofon aktif selama total {{minutes}} menit sepanjang hari.",
+        "explainerStep3Title": "Menangkan Koin & Lencana Lobi 24 Jam",
+        "explainerStep3Body": "Saat penyelesaian harian, 3 pemilik ruang terbaik yang lolos langsung menerima Koin serta lencana Emas, Perak, atau Perunggu selama 24 jam berikutnya.",
+        "explainerNote": "Hanya ruang publik terbuka yang dihitung (satu ruang terbaik per pemilik per hari). Ruang terkunci/tersembunyi dan akun Staff dikecualikan.",
+        "rulesPointsDefinition": "Skor = Koin Hadiah (1 poin/koin) + pengunjung aktif (15 poin, maks 40) + pembicara aktif (25 poin, maks 20) + pengobrol aktif (5 poin, maks 60). Seri diputus berdasarkan waktu tercepat.",
+        "rulesQualification": "Syarat lolos: minimal {{speakers}} pembicara berbeda dengan total {{minutes}}+ menit mikrofon aktif hari ini di ruang publik terbuka.",
+        "hallOfFameRooms": "Ruang Suara Terbaik"
       }
     }
   },

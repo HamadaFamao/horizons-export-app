@@ -14,9 +14,26 @@ export function weeklyWindow(date) {
  const end=new Date(day.getTime()+7*86400000).toISOString().slice(0,10);
  return {cycle_date:date,timezone:WEEKLY_TIMEZONE,starts_at:midnight(date),ends_at:midnight(end)};
 }
+export function dailyWindow(date) {
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Error('Choose a date.');
+ const day=new Date(date+'T00:00:00Z');
+ if(!Number.isFinite(day.getTime())||day.toISOString().slice(0,10)!==date) throw Error('Choose a valid date.');
+ const end=new Date(day.getTime()+86400000).toISOString().slice(0,10);
+ return {cycle_date:date,timezone:WEEKLY_TIMEZONE,starts_at:midnight(date),ends_at:midnight(end)};
+}
 export function nextWeeklyDate(now) {
  const day=new Date(osloDate(now)+'T00:00:00Z');day.setUTCDate(day.getUTCDate()+((8-day.getUTCDay())%7||7));return day.toISOString().slice(0,10);
 }
+export function nextDailyDate(now) {
+ return osloDate(now);
+}
 export function recurringConfiguration(draft) {
- return {title:draft.title,eligibility_text:draft.eligibility_text,banner:structuredClone(draft.banner),leaderboard_display_limit:draft.leaderboard_display_limit,reward_tiers:(draft.reward_tiers||[]).map(({mode,rank_from,rank_to,rewards})=>({mode,rank_from,rank_to,rewards:structuredClone(rewards)}))};
+ return {
+  title:draft.title,
+  eligibility_text:draft.eligibility_text,
+  banner:structuredClone(draft.banner),
+  leaderboard_display_limit:draft.leaderboard_display_limit,
+  reward_tiers:(draft.reward_tiers||[]).map(({mode,rank_from,rank_to,rewards})=>({mode,rank_from,rank_to,rewards:structuredClone(rewards)})),
+  ...(draft.room_rules?{room_rules:structuredClone(draft.room_rules)}:{}),
+ };
 }

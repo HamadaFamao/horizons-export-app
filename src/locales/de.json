@@ -3834,7 +3834,11 @@
       "category_qa": "Fragen & Antworten",
       "category_events": "Events",
       "category_study": "Lernen",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "Raum des Tages #1",
+      "dailyWinnerRank2": "Top-Raum #2",
+      "dailyWinnerRank3": "Top-Raum #3",
+      "dailyWinnerBadgeHint": "24h Sprachräume-Siegerabzeichen"
     },
     "systemChat": {
       "attachmentAlt": "Famo-Nachrichtenanhang",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "FAMO MEISTERSCHAFTEN",
         "weeklyGiftChampionship": "Wöchentliche Geschenk-Meisterschaft",
-        "grandAllGiftsChampionship": "Große Alle-Geschenke-Meisterschaft"
+        "grandAllGiftsChampionship": "Große Alle-Geschenke-Meisterschaft",
+        "dailyVoiceRoomsChampionship": "Tägliche Sprachräume-Meisterschaft"
       },
       "status": {
         "draft": "Entwurf",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "Ein frischer Start wartet",
         "emptyBody": "Berechtigte Geschenke erscheinen hier nach erfolgreicher Abrechnung.",
         "coinsSent": "Gesendete Münzen",
-        "coinsReceived": "Erhaltene Münzen"
+        "coinsReceived": "Erhaltene Münzen",
+        "pointsUnit": "Pkt",
+        "activityPoints": "Aktivitätspunkte"
       },
       "target": {
         "title": "Zyklusziel",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "Direkter Host-Break-even allein: {{count}} Geschenke",
         "sentSoFarOnly": "Bisher gesendet",
         "currentNetRevenueLabel": "Nettoerlös aus bisherigen Geschenken",
-        "vsPrizeCostLabel": "Netto vs. Preiskosten"
+        "vsPrizeCostLabel": "Netto vs. Preiskosten",
+        "voiceRoomsSubtitle": "Tägliche Aktivität öffentlicher Räume vs. Münzpreise",
+        "qualifiedRoomsLabel": "Qualifizierte Räume",
+        "qualifiedRoomsHint": "{{count}} Räume erfüllen das Mindestmaß an aktiven Sprechern"
       },
       "validation": {
         "titleLength": "Füge einen Titel mit 1–160 Zeichen hinzu.",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "#1 herausfordern",
         "giftsScoreCount": "{{count}} Geschenke",
         "coinsScoreCount": "{{count}} Münzen",
-        "weeklyShortTag": "Wochengeschenk"
+        "weeklyShortTag": "Wochengeschenk",
+        "pointsScoreCount": "{{count}} Pkt",
+        "voiceRoomsShortTag": "Sprachräume",
+        "topRoomBadge": "Top-Raum",
+        "dailyShortTag": "Täglich · Top 3"
       },
       "homeStrip": {
         "heading": "Wöchentliche Geschenke-Turniere",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "Sender- & Empfängerpreise zuerst konfigurieren.",
             "competition_gift_snapshot_stale": "Geschenkdaten geändert; Entwurf speichern."
           },
-          "metricCoinsCirculated": "Umgesetzte Münzen"
+          "metricCoinsCirculated": "Umgesetzte Münzen",
+          "metricActiveRooms": "Aktive öffentliche Räume",
+          "metricQualifiedRooms": "Qualifizierte Räume"
         },
         "defaults": {
           "savedNotice": "Standardwerte gespeichert.",
@@ -7000,6 +7016,58 @@
         "explainerNote": "Hier werden keine Münzpreise vergeben — Siege verleihen Prestige, Profilerfolge und 1-zu-1-Unikate.",
         "rulesPointsDefinition": "Jedes bezahlte Geschenk addiert seinen Münzwert zur Wochenpunktzahl; bei Gleichstand zählt der frühere Zeitpunkt.",
         "rulesExclusive": "Alle Belohnungen sind strikt 1-zu-1 (7 Tage aktiv) und wechseln beim nächsten Zyklus automatisch zum neuen Gewinner."
+      },
+      "voiceRooms": {
+        "adminTitle": "Tägliche Sprachräume-Meisterschaft",
+        "adminSubtitle": "Automatisierter 24h-Wettbewerb für öffentliche Sprachräume nach Aktivitätspunkten und Geschenken mit Münzpreisen und 24h-Lobby-Abzeichen für die Top 3 qualifizierten Räume.",
+        "adminCardDesc": "Tägliche 24h-Oslo-Zyklen · Öffentliche ungesperrte Räume · Mikrofon-Qualifikation · Top-3-Münzpreise & 24h-Abzeichen.",
+        "adminCardAction": "Sprachräume verwalten",
+        "everyDayOslo": "Täglich um 00:00, Europe/Oslo",
+        "dailyCountdownNote": "Läuft 24 Stunden und wird um Mitternacht Europe/Oslo zurückgesetzt. Teilnehmer sehen einen Live-Countdown.",
+        "roomRewardsTab": "Rauminhaber-Preise",
+        "kpiScopeLabel": "Raumbereich",
+        "kpiScopePublicUnlocked": "Öffentlich & offen",
+        "rulesScopeTitle": "Hybride Wertung & Raum-Qualifikation",
+        "rulesScopeBody": "Nur aktive, öffentliche, ungesperrte Sprachräume nehmen automatisch teil. Die Wertung kombiniert Geschenk-Münzen mit gedeckelten Punkten für aktive Besucher, offene Sprecher und Chatter; für Top-3-Preise gilt das Sprecher-Minimum.",
+        "defaultRoomRewards": "Standard-Preise für Top-3-Rauminhaber",
+        "invalidMinSpeakers": "Die Mindestanzahl qualifizierter Sprecher muss eine ganze Zahl zwischen 1 und 50 sein.",
+        "invalidMinSeconds": "Die Mindestzeit mit aktiviertem Mikrofon muss zwischen 60 und 7200 Sekunden (1–120 Minuten) liegen.",
+        "rulesSettingsTitle": "Mikrofon-Qualifikationshürde",
+        "minSpeakersLabel": "Mindestanzahl qualifizierter Sprecher",
+        "minMinutesLabel": "Aktive Mikrofon-Minuten pro Sprecher",
+        "minMinutesHint": "Kumulierte aktive Mikrofonzeit pro Sprecher und Tag (1–120 Min., in Sekunden gespeichert). Standard: 6 Sprecher × 10 Min.",
+        "eyebrow": "TÄGLICHE SPRACHRÄUME · 24H-RENNEN",
+        "pointsBadge": "Aktivitäts- & Geschenkpunkte",
+        "top3Badge": "Top 3 · 24h-Abzeichen + Münzen",
+        "scoringLabel": "WERTUNG & QUALIFIKATION",
+        "scoringHint": "Live-Geschenke + Besucher + offene Sprecher + Raumchat",
+        "heroSubtitle": "Öffne einen öffentlichen Raum, halte das Gespräch am Mikrofon lebendig und kämpfe um Top-3-Münzpreise sowie ein 24h-Lobby-Abzeichen in Gold, Silber oder Bronze.",
+        "qualifiedPill": "Qualifiziert · {{count}}/{{min}} Mikros",
+        "unqualifiedPill": "{{count}}/{{min}} qualifizierte Mikros",
+        "qualificationGateHint": "Für Preise müssen heute mindestens {{speakers}} Sprecher je {{minutes}}+ Min. nicht stummgeschaltet sein",
+        "joinRoomCta": "Raum beitreten",
+        "onFireBadge": "Heiß begehrt",
+        "liveViewersCount": "{{count}} aktiv",
+        "ownerPrefix": "Inhaber: {{name}}",
+        "mvpLabel": "Top-Unterstützer: {{name}} ({{coins}} Münzen)",
+        "coinsStatLabel": "Geschenk-Münzen",
+        "visitorsStatLabel": "Besucher",
+        "speakersStatLabel": "Sprecher",
+        "chattersStatLabel": "Chatter",
+        "rewardsTitle": "Top-3-Münzpreise für Rauminhaber",
+        "rewardsBadgeNote": "Alle Top-3-Gewinner erhalten außerdem ein exklusives 24-Stunden-Abzeichen in Gold (#1), Silber (#2) oder Bronze (#3) an ihrem Raum in der Lobby.",
+        "explainerTitle": "So funktioniert die Sprachräume-Meisterschaft",
+        "explainerDesc": "Tritt täglich von 00:00 bis 23:59 Europe/Oslo mit jedem öffentlichen, ungesperrten Sprachraum an.",
+        "explainerStep1Title": "Live-Aktivität & Geschenke sammeln",
+        "explainerStep1Body": "Erhalte 1 Pkt pro Geschenk-Münze sowie Aktivitätspunkte für aktive Besucher, offene Sprecher und Chatter im Raum (pro Raum und Tag gedeckelt).",
+        "explainerStep2Title": "Mikrofon-Qualifikation erfüllen",
+        "explainerStep2Body": "Für einen Top-3-Preis müssen mindestens {{speakers}} verschiedene Sprecher tagsüber jeweils {{minutes}} kumulierte Minuten mit aktivem Mikrofon sprechen.",
+        "explainerStep3Title": "Münzen & 24h-Lobby-Abzeichen gewinnen",
+        "explainerStep3Body": "Bei der täglichen Abrechnung erhalten die Top-3-Inhaber qualifizierter Räume direkt Münzen sowie ein Siegerabzeichen in Gold, Silber oder Bronze für 24 Stunden.",
+        "explainerNote": "Nur öffentliche, ungesperrte Räume zählen (höchstens ein Top-Raum pro Inhaber und Tag). Gesperrte/versteckte Räume und Staff-Konten sind ausgeschlossen.",
+        "rulesPointsDefinition": "Punkte = Geschenk-Münzen (1 Pkt/Münze) + aktive Besucher (15 Pkt, max. 40) + offene Sprecher (25 Pkt, max. 20) + aktive Chatter (5 Pkt, max. 60). Bei Gleichstand entscheidet die frühere Zeit.",
+        "rulesQualification": "Qualifikation: Mindestens {{speakers}} verschiedene Sprecher mit {{minutes}}+ kumulierten Minuten am offenen Mikrofon heute in einem öffentlichen, ungesperrten Raum.",
+        "hallOfFameRooms": "Top-Sprachräume"
       }
     }
   },

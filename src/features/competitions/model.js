@@ -1,11 +1,18 @@
 import i18n from '@/i18n';
-import { nextWeeklyDate, weeklyWindow } from './weekly-calendar.js';
+import { dailyWindow, nextDailyDate, nextWeeklyDate, weeklyWindow } from './weekly-calendar.js';
 export const MODES = ['sender', 'receiver'];
-export const COMPETITION_TYPES = ['weekly_gift', 'weekly_all_gifts'];
+export const ALL_MODES = ['sender', 'receiver', 'room'];
+export const COMPETITION_TYPES = ['weekly_gift', 'weekly_all_gifts', 'daily_voice_rooms'];
 export const REWARD_KINDS = ['coins', 'vip', 'vehicle', 'accessory', 'profile_frame', 'title_badge'];
 export const CLOSED_STATES = ['settled', 'archived', 'cancelled'];
 export function isCoinScored(cycle) {
   return cycle?.scoring_unit === 'coins' || cycle?.competition_type === 'weekly_all_gifts';
+}
+export function isVoiceRooms(cycle) {
+  return cycle?.competition_type === 'daily_voice_rooms';
+}
+export function isPointScored(cycle) {
+  return cycle?.scoring_unit === 'points' || isVoiceRooms(cycle);
 }
 
 export const GIFT_ACCEPTANCE_V1 = 'gift_acceptance_v1';
@@ -132,24 +139,51 @@ export function visibleLeaderboard(result, cycle) {
   return { ...result, rows: (result?.rows || []).filter(r => r.rank > 0 && r.rank <= limit).sort((a, b) => a.rank - b.rank) };
 }
 export function newDraft(serverTime, catalog = [], ar = false, competitionType = 'weekly_gift') {
-  const calendar = weeklyWindow(nextWeeklyDate(serverTime));
+  const isVoiceRoomSeries = competitionType === 'daily_voice_rooms';
   const isAllGifts = competitionType === 'weekly_all_gifts';
-  const defaultTitle = isAllGifts
-    ? i18n.t('s3.competitions.common.grandAllGiftsChampionship', ar === true ? { lng: 'ar' } : undefined)
-    : i18n.t('s3.competitions.common.weeklyGiftChampionship', ar === true ? { lng: 'ar' } : undefined);
+  const calendar = isVoiceRoomSeries
+    ? dailyWindow(nextDailyDate(serverTime))
+    : weeklyWindow(nextWeeklyDate(serverTime));
+  const opts = ar === true ? { lng: 'ar' } : undefined;
+  const defaultTitle = isVoiceRoomSeries
+    ? i18n.t('s3.competitions.common.dailyVoiceRoomsChampionship', opts)
+    : isAllGifts
+      ? i18n.t('s3.competitions.common.grandAllGiftsChampionship', opts)
+      : i18n.t('s3.competitions.common.weeklyGiftChampionship', opts);
+  const noFeaturedGift = isAllGifts || isVoiceRoomSeries;
   return {
     id: null, revision: 0, state: 'draft',
     title: defaultTitle,
-    competition_type: isAllGifts ? 'weekly_all_gifts' : 'weekly_gift',
-    scoring_unit: isAllGifts ? 'coins' : 'gifts',
+    competition_type: isVoiceRoomSeries ? 'daily_voice_rooms' : isAllGifts ? 'weekly_all_gifts' : 'weekly_gift',
+    scoring_unit: isVoiceRoomSeries ? 'points' : isAllGifts ? 'coins' : 'gifts',
     ...calendar,
-    featured_gift_id: isAllGifts ? null : (catalog.find(g => g.is_active)?.id ?? null),
+    featured_gift_id: noFeaturedGift ? null : (catalog.find(g => g.is_active)?.id ?? null),
     gift_override_id: null,
-    gift_pool: isAllGifts ? [] : catalog.filter(g => g.is_active).map((g, i) => ({ gift_id: g.id, enabled: true, rotation_order: i })),
+    gift_pool: noFeaturedGift ? [] : catalog.filter(g => g.is_active).map((g, i) => ({ gift_id: g.id, enabled: true, rotation_order: i })),
     banner: { image_url: '', alt: '' }, eligibility_text: '', leaderboard_display_limit: 50,
-    reward_tiers: isAllGifts
-      ? MODES.flatMap(mode => [[1, 1], [2, 2], [3, 3]].map(([from, to], i) => ({ id: `new-${mode}-${i}`, mode, rank_from: from, rank_to: to, rewards: [] })))
-      : [[1, 1], [2, 2], [3, 3], [4, 10]].map(([from, to], i) => ({ id: 'new-sender-' + i, mode: 'sender', rank_from: from, rank_to: to, rewards: [] })),
+    ...(isVoiceRoomSeries
+      ? {
+          room_rules: {
+            min_qualified_speakers: 6,
+            min_unmuted_seconds: 600,
+            visitor_points: 15,
+            visitor_cap: 40,
+            speaker_points: 25,
+            speaker_cap: 20,
+            chatter_points: 5,
+            chatter_cap: 60,
+          },
+          reward_tiers: [
+            { id: 'new-room-0', mode: 'room', rank_from: 1, rank_to: 1, rewards: [{ kind: 'coins', amount: 15000 }] },
+            { id: 'new-room-1', mode: 'room', rank_from: 2, rank_to: 2, rewards: [{ kind: 'coins', amount: 10000 }] },
+            { id: 'new-room-2', mode: 'room', rank_from: 3, rank_to: 3, rewards: [{ kind: 'coins', amount: 5000 }] },
+          ],
+        }
+      : {
+          reward_tiers: isAllGifts
+            ? MODES.flatMap(mode => [[1, 1], [2, 2], [3, 3]].map(([from, to], i) => ({ id: `new-${mode}-${i}`, mode, rank_from: from, rank_to: to, rewards: [] })))
+            : [[1, 1], [2, 2], [3, 3], [4, 10]].map(([from, to], i) => ({ id: 'new-sender-' + i, mode: 'sender', rank_from: from, rank_to: to, rewards: [] })),
+        }),
   };
 }
 // UI validation only. A future trusted server adapter must independently validate every command.
@@ -163,14 +197,21 @@ export function validateDraft(draft, catalog, ar = false) {
   if (!Number.isFinite(Date.parse(draft.starts_at)) || !Number.isFinite(Date.parse(draft.ends_at)) || Date.parse(draft.ends_at) <= Date.parse(draft.starts_at)) errors.push(tr('s3.competitions.validation.endAfterStart'));
   try { new Intl.DateTimeFormat('en', { timeZone: draft.timezone }).format(); } catch { errors.push(tr('s3.competitions.validation.validTimezone')); }
   if (!Number.isInteger(draft.leaderboard_display_limit) || draft.leaderboard_display_limit < 50 || draft.leaderboard_display_limit > 200) errors.push(tr('s3.competitions.validation.displayLimitRange'));
-  if (draft.competition_type !== 'weekly_all_gifts') {
+  if (draft.competition_type === 'weekly_gift') {
     const eligible = (draft.gift_pool || []).filter(p => p.enabled && catalog.some(g => g.id === p.gift_id && g.is_active)).map(p => p.gift_id);
     if (!eligible.length) errors.push(tr('s3.competitions.validation.selectActiveGift'));
     if (!eligible.includes(draft.featured_gift_id)) errors.push(tr('s3.competitions.validation.featuredGiftInPool'));
     if (draft.gift_override_id != null && !eligible.includes(draft.gift_override_id)) errors.push(tr('s3.competitions.validation.overrideInPool'));
   }
+  if (draft.competition_type === 'daily_voice_rooms' && draft.room_rules) {
+    const s = Number(draft.room_rules.min_qualified_speakers);
+    const secs = Number(draft.room_rules.min_unmuted_seconds);
+    if (!Number.isInteger(s) || s < 1 || s > 50) errors.push(tr('s3.competitions.voiceRooms.invalidMinSpeakers'));
+    if (!Number.isInteger(secs) || secs < 60 || secs > 7200) errors.push(tr('s3.competitions.voiceRooms.invalidMinSeconds'));
+  }
   if (draft.banner?.image_url && !safeArtwork(draft.banner.image_url)) errors.push(tr('s3.competitions.validation.validBannerUrl'));
-  for (const mode of MODES) {
+  const allowedModes = draft.competition_type === 'daily_voice_rooms' ? ['room'] : MODES;
+  for (const mode of allowedModes) {
     const tiers = (draft.reward_tiers || []).filter(t => t.mode === mode).sort((a, b) => a.rank_from - b.rank_from);
     tiers.forEach((tier, i) => {
       if (!Number.isInteger(tier.rank_from) || !Number.isInteger(tier.rank_to) || tier.rank_from < 1 || tier.rank_to < tier.rank_from || tier.rank_to > 10000) errors.push(tr('s3.competitions.validation.validWinnerPositions'));
@@ -187,7 +228,7 @@ export function validateDraft(draft, catalog, ar = false) {
       }
     });
   }
-  if ((draft.reward_tiers || []).some(t => !MODES.includes(t.mode))) errors.push(tr('s3.competitions.validation.unknownMode'));
+  if ((draft.reward_tiers || []).some(t => !allowedModes.includes(t.mode))) errors.push(tr('s3.competitions.validation.unknownMode'));
   return [...new Set(errors)];
 }
 export function rewardName(reward, ar = false) {

@@ -3834,7 +3834,11 @@
       "category_qa": "Q&A",
       "category_events": "Events",
       "category_study": "Study",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "Room of the Day #1",
+      "dailyWinnerRank2": "Top Room #2",
+      "dailyWinnerRank3": "Top Room #3",
+      "dailyWinnerBadgeHint": "24h Voice Rooms Winner Badge"
     },
     "systemChat": {
       "attachmentAlt": "Famo message attachment",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "FAMO CHAMPIONSHIPS",
         "weeklyGiftChampionship": "Weekly Gift Championship",
-        "grandAllGiftsChampionship": "Grand All-Gifts Championship"
+        "grandAllGiftsChampionship": "Grand All-Gifts Championship",
+        "dailyVoiceRoomsChampionship": "Daily Voice Rooms Championship"
       },
       "status": {
         "draft": "Draft",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "A fresh start awaits",
         "emptyBody": "Eligible Gifts appear here after successful settlement.",
         "coinsSent": "Coins sent",
-        "coinsReceived": "Coins received"
+        "coinsReceived": "Coins received",
+        "pointsUnit": "pts",
+        "activityPoints": "Activity Points"
       },
       "target": {
         "title": "Cycle Target",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "Direct host break-even alone: {{count}} gifts",
         "sentSoFarOnly": "Sent so far",
         "currentNetRevenueLabel": "Net revenue from sent gifts",
-        "vsPrizeCostLabel": "Net vs. prize payouts"
+        "vsPrizeCostLabel": "Net vs. prize payouts",
+        "voiceRoomsSubtitle": "Daily public room activity vs Coin rewards",
+        "qualifiedRoomsLabel": "Qualified rooms",
+        "qualifiedRoomsHint": "{{count}} rooms meet the unmuted speaker floor"
       },
       "validation": {
         "titleLength": "Add a title of 1–160 characters.",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "Challenge #1",
         "giftsScoreCount": "{{count}} gifts",
         "coinsScoreCount": "{{count}} coins",
-        "weeklyShortTag": "Weekly Gift"
+        "weeklyShortTag": "Weekly Gift",
+        "pointsScoreCount": "{{count}} pts",
+        "voiceRoomsShortTag": "Voice Rooms",
+        "topRoomBadge": "Top Room",
+        "dailyShortTag": "Daily · Top 3"
       },
       "homeStrip": {
         "heading": "Weekly Gift Championships",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "Configure both Sender and Receiver rewards first.",
             "competition_gift_snapshot_stale": "Featured Gift data changed; save draft first."
           },
-          "metricCoinsCirculated": "Circulated Coins"
+          "metricCoinsCirculated": "Circulated Coins",
+          "metricActiveRooms": "Active public rooms",
+          "metricQualifiedRooms": "Qualified rooms"
         },
         "defaults": {
           "savedNotice": "Defaults saved for new weekly cycles.",
@@ -7000,6 +7016,58 @@
         "explainerNote": "No Coin prizes are awarded here — victories grant platform prestige, profile achievements, and 1-of-1 royal collectibles.",
         "rulesPointsDefinition": "Every accepted paid gift adds its Coin price directly to your weekly Sender or Receiver score. Ties break by earliest reaching time.",
         "rulesExclusive": "Rewards are strictly 1-of-1 (active for 7 days) and transfer automatically to next week’s winners when a new cycle settles."
+      },
+      "voiceRooms": {
+        "adminTitle": "Daily Voice Rooms Championship",
+        "adminSubtitle": "Automated daily 24h public voice room competition ranked by activity points and gifts, awarding Coin prizes and 24h lobby badges to the Top 3 qualified rooms.",
+        "adminCardDesc": "Daily 24h Oslo cycles · Public unlocked rooms · Unmuted speaker qualification gate · Top 3 Coin prizes & 24h badges.",
+        "adminCardAction": "Manage Voice Rooms",
+        "everyDayOslo": "Every day at 00:00, Europe/Oslo",
+        "dailyCountdownNote": "Runs for 24 hours and resets at midnight Europe/Oslo. Participants see a live daily countdown.",
+        "roomRewardsTab": "Room Owner Rewards",
+        "kpiScopeLabel": "Room scope",
+        "kpiScopePublicUnlocked": "Public & unlocked",
+        "rulesScopeTitle": "Hybrid Scoring & Public Room Qualification",
+        "rulesScopeBody": "Only active, public, unlocked Voice Rooms compete automatically. Scores combine room gift Coins with capped active visitors, unmuted speakers, and chatters; rooms must meet the unmuted speaker gate to claim Top 3 prizes.",
+        "defaultRoomRewards": "Default Top 3 Room Owner rewards",
+        "invalidMinSpeakers": "Minimum qualified speakers must be a whole number between 1 and 50.",
+        "invalidMinSeconds": "Minimum unmuted mic duration must be between 60 and 7200 seconds (1–120 minutes).",
+        "rulesSettingsTitle": "Unmuted Mic Qualification Gate",
+        "minSpeakersLabel": "Minimum qualified speakers",
+        "minMinutesLabel": "Unmuted mic minutes per speaker",
+        "minMinutesHint": "Each speaker's cumulative unmuted mic time per day (1–120 min, saved in seconds). Default: 6 speakers × 10 min.",
+        "eyebrow": "DAILY VOICE ROOMS · 24H RACE",
+        "pointsBadge": "Activity + Gift Points",
+        "top3Badge": "Top 3 · 24h Badge + Coins",
+        "scoringLabel": "SCORING & QUALIFICATION",
+        "scoringHint": "Live gifts + visitors + unmuted speakers + room chat",
+        "heroSubtitle": "Open a public room, keep the conversation alive on the mic, and race for Top 3 Coin prizes and a 24h Gold, Silver, or Bronze Lobby Badge.",
+        "qualifiedPill": "Qualified · {{count}}/{{min}} mics",
+        "unqualifiedPill": "{{count}}/{{min}} qualified mics",
+        "qualificationGateHint": "Prize eligibility requires {{speakers}} speakers unmuted for {{minutes}}+ min today",
+        "joinRoomCta": "Join Room",
+        "onFireBadge": "On Fire",
+        "liveViewersCount": "{{count}} live",
+        "ownerPrefix": "Host: {{name}}",
+        "mvpLabel": "MVP: {{name}} ({{coins}} Coins)",
+        "coinsStatLabel": "Gift Coins",
+        "visitorsStatLabel": "Visitors",
+        "speakersStatLabel": "Speakers",
+        "chattersStatLabel": "Chatters",
+        "rewardsTitle": "Top 3 Room Owner Coin Prizes",
+        "rewardsBadgeNote": "Every Top 3 winner also unlocks an exclusive 24-hour Gold (#1), Silver (#2), or Bronze (#3) badge pinned to their room in the Rooms Lobby.",
+        "explainerTitle": "How Daily Voice Rooms Works",
+        "explainerDesc": "Compete daily with any public, unlocked voice room from 00:00 to 23:59 Europe/Oslo.",
+        "explainerStep1Title": "Build live room activity & gifts",
+        "explainerStep1Body": "Earn 1 pt per gift Coin plus activity points for engaged visitors, unmuted speakers, and active room chatters (capped per room per day).",
+        "explainerStep2Title": "Clear the unmuted mic gate",
+        "explainerStep2Body": "To claim a Top 3 prize, at least {{speakers}} different speakers must each stay unmuted on mic for {{minutes}} cumulative minutes during the day.",
+        "explainerStep3Title": "Win Coins & 24h Lobby Badges",
+        "explainerStep3Body": "At daily settlement, the Top 3 qualified room owners receive Coins directly and a Gold, Silver, or Bronze Room Winner badge for the next 24 hours.",
+        "explainerNote": "Only public unlocked rooms qualify (one top room per owner per day). Locked/hidden rooms and Staff accounts are excluded.",
+        "rulesPointsDefinition": "Score = Gift Coins (1 pt/Coin) + engaged visitors (15 pts, max 40) + unmuted speakers (25 pts, max 20) + active chatters (5 pts, max 60). Ties break by earliest reaching time.",
+        "rulesQualification": "Qualification gate: at least {{speakers}} distinct speakers with {{minutes}}+ cumulative unmuted minutes on the mic today in a public, unlocked room.",
+        "hallOfFameRooms": "Top Voice Rooms"
       }
     }
   },

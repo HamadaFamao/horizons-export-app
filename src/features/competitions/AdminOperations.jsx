@@ -2,9 +2,10 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Play, ShieldAlert, Archive, RefreshCw } from 'lucide-react';
 import { useCompetition, useCompetitionQuery } from './CompetitionContext';
-import { isCoinScored, rewardDetail, rewardName } from './model';
+import { isCoinScored, isVoiceRooms, rewardDetail, rewardName } from './model';
+import './competition-admin-details.css';
 
-export default function AdminOperations({ cycle, dirty, disabled, onChanged, onBusy, launchPaused = false }) {
+export default function AdminOperations({ cycle, dirty, disabled, onChanged, onBusy, launchPaused = false, onStatusLoaded = null }) {
   const { adapter, arabic: ar } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = ar && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
@@ -26,8 +27,13 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
   }, []);
 
   const s = query.data;
+  const voiceRooms = isVoiceRooms(s) || isVoiceRooms(cycle);
   const stale = !s || s.revision !== cycle.revision || s.state !== cycle.state;
   const blocked = busy || disabled || dirty || stale || !!query.error || query.refreshing;
+
+  useEffect(() => {
+    if (s && onStatusLoaded) onStatusLoaded(s);
+  }, [s, onStatusLoaded]);
 
   const execute = async (operation) => {
     if (blocked || inFlight.current) return;
@@ -106,27 +112,54 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
               <span>{t('s3.competitions.admin.ops.metricState', langOpts)}</span>
               <strong data-testid="operation-state">{s.state}</strong>
             </div>
-            <div>
-              <span>{t('s3.competitions.admin.ops.metricGiftsAccepted', langOpts)}</span>
-              <strong>{Number(s.accepted_gift_quantity || 0).toLocaleString(locale)}</strong>
-            </div>
-            {isCoinScored(s) ? (
-              <div>
-                <span>{t('s3.competitions.admin.ops.metricCoinsCirculated', langOpts)}</span>
-                <strong dir="ltr">{Number(s.accepted_coin_volume || 0).toLocaleString(locale)}</strong>
-              </div>
+            {voiceRooms ? (
+              <>
+                <div>
+                  <span>{t('s3.competitions.admin.ops.metricActiveRooms', langOpts)}</span>
+                  <strong data-testid="operation-active-rooms">{Number(s.unique_senders || 0).toLocaleString(locale)}</strong>
+                </div>
+                <div>
+                  <span>{t('s3.competitions.admin.ops.metricQualifiedRooms', langOpts)}</span>
+                  <strong data-testid="operation-qualified-rooms">{Number(s.unique_receivers || 0).toLocaleString(locale)}</strong>
+                </div>
+                <div>
+                  <span>{t('s3.competitions.admin.ops.metricMaxCoins', langOpts)}</span>
+                  <strong dir="ltr">{Number(s.configured_maximum || 0).toLocaleString(locale)}</strong>
+                </div>
+                <div>
+                  <span>{t('s3.competitions.admin.ops.metricGiftsAccepted', langOpts)}</span>
+                  <strong>{Number(s.accepted_gift_quantity || 0).toLocaleString(locale)}</strong>
+                </div>
+                <div>
+                  <span>{t('s3.competitions.admin.ops.metricCoinsCirculated', langOpts)}</span>
+                  <strong dir="ltr">{Number(s.accepted_coin_volume || 0).toLocaleString(locale)}</strong>
+                </div>
+              </>
             ) : (
-              <div>
-                <span>{t('s3.competitions.admin.ops.metricMaxCoins', langOpts)}</span>
-                <strong>{Number(s.configured_maximum || 0).toLocaleString(locale)}</strong>
-              </div>
+              <>
+                <div>
+                  <span>{t('s3.competitions.admin.ops.metricGiftsAccepted', langOpts)}</span>
+                  <strong>{Number(s.accepted_gift_quantity || 0).toLocaleString(locale)}</strong>
+                </div>
+                {isCoinScored(s) ? (
+                  <div>
+                    <span>{t('s3.competitions.admin.ops.metricCoinsCirculated', langOpts)}</span>
+                    <strong dir="ltr">{Number(s.accepted_coin_volume || 0).toLocaleString(locale)}</strong>
+                  </div>
+                ) : (
+                  <div>
+                    <span>{t('s3.competitions.admin.ops.metricMaxCoins', langOpts)}</span>
+                    <strong>{Number(s.configured_maximum || 0).toLocaleString(locale)}</strong>
+                  </div>
+                )}
+                <div>
+                  <span>{t('s3.competitions.admin.ops.metricParticipants', langOpts)}</span>
+                  <strong dir="ltr">
+                    {Number(s.unique_senders || 0)} / {Number(s.unique_receivers || 0)}
+                  </strong>
+                </div>
+              </>
             )}
-            <div>
-              <span>{t('s3.competitions.admin.ops.metricParticipants', langOpts)}</span>
-              <strong dir="ltr">
-                {Number(s.unique_senders || 0)} / {Number(s.unique_receivers || 0)}
-              </strong>
-            </div>
           </div>
 
           {stale && <p className="champ-warning">{t('s3.competitions.admin.ops.staleWarning', langOpts)}</p>}
@@ -192,7 +225,11 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
                   <li key={g.grant_id} data-grant-id={g.grant_id}>
                     <div>
                       <strong>
-                        {g.mode === 'sender' ? t('s3.competitions.tabs.senders', langOpts) : t('s3.competitions.tabs.receivers', langOpts)} · #{g.rank}
+                        {g.mode === 'room'
+                          ? t('s3.competitions.voiceRooms.roomRewardsTab', langOpts)
+                          : g.mode === 'sender'
+                            ? t('s3.competitions.tabs.senders', langOpts)
+                            : t('s3.competitions.tabs.receivers', langOpts)} · #{g.rank}
                         {g.user_name ? ` · ${g.user_name}` : ''}
                       </strong>
                       <span>

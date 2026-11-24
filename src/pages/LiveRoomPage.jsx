@@ -117,6 +117,7 @@ import TriviaGameIcon from "@/components/games/TriviaGameIcon";
 import RoomCoverReminder from '@/components/RoomCoverReminder';
 
 import { FALLBACK_AVATAR } from "@/components/room/ludoUtils";
+import useRoomMicActivityPulse from "@/features/competitions/useRoomMicActivityPulse";
 
 function isVipActive(profile) {
   if (!profile?.is_vip) return false;
@@ -788,6 +789,7 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
   isSpeakerMutedRef.current = isSpeakerMuted;
   const [mutedUsers, setMutedUsers] = useState({});
   const [micSeats, setMicSeats] = useState([]);
+  useRoomMicActivityPulse({ roomId, userId: user?.id, room, micSeats, isMicMuted, voiceStatus, livekitRoomRef });
   const [micRequests, setMicRequests] = useState([]);
   const [myMicInvites, setMyMicInvites] = useState([]);
   const [activeParticipants, setActiveParticipants] = useState([]);

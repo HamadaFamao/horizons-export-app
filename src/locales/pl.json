@@ -3834,7 +3834,11 @@
       "category_qa": "Pytania i odpowiedzi",
       "category_events": "Wydarzenia",
       "category_study": "Nauka",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "Pokój Dnia #1",
+      "dailyWinnerRank2": "Top Pokój #2",
+      "dailyWinnerRank3": "Top Pokój #3",
+      "dailyWinnerBadgeHint": "24h Odznaka Zwycięzcy Pokoi Głosowych"
     },
     "systemChat": {
       "attachmentAlt": "Załącznik wiadomości Famo",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "MISTRZOSTWA FAMO",
         "weeklyGiftChampionship": "Tygodniowe Mistrzostwa Prezentów",
-        "grandAllGiftsChampionship": "Wielkie Mistrzostwa Wszystkich Prezentów"
+        "grandAllGiftsChampionship": "Wielkie Mistrzostwa Wszystkich Prezentów",
+        "dailyVoiceRoomsChampionship": "Codzienne Mistrzostwa Pokoi Głosowych"
       },
       "status": {
         "draft": "Wersja robocza",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "Czeka nowy start",
         "emptyBody": "Kwalifikujące się Prezenty pojawią się tutaj po pomyślnym rozliczeniu.",
         "coinsSent": "Wysłane monety",
-        "coinsReceived": "Otrzymane monety"
+        "coinsReceived": "Otrzymane monety",
+        "pointsUnit": "pkt",
+        "activityPoints": "Punkty aktywności"
       },
       "target": {
         "title": "Cel cyklu",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "Próg bezpośredni bez agencji: {{count}} prezentów",
         "sentSoFarOnly": "Wysłano dotąd",
         "currentNetRevenueLabel": "Bieżący przychód netto",
-        "vsPrizeCostLabel": "Netto vs koszt nagród"
+        "vsPrizeCostLabel": "Netto vs koszt nagród",
+        "voiceRoomsSubtitle": "Dzienna aktywność publicznych pokoi vs nagrody w monetach",
+        "qualifiedRoomsLabel": "Zakwalifikowane pokoje",
+        "qualifiedRoomsHint": "{{count}} pokoi spełnia wymóg aktywnych mówców"
       },
       "validation": {
         "titleLength": "Dodaj tytuł o długości 1–160 znaków.",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "Rzuć wyzwanie #1",
         "giftsScoreCount": "{{count}} prezentów",
         "coinsScoreCount": "{{count}} monet",
-        "weeklyShortTag": "Prezent tygodnia"
+        "weeklyShortTag": "Prezent tygodnia",
+        "pointsScoreCount": "{{count}} pkt",
+        "voiceRoomsShortTag": "Pokoje głosowe",
+        "topRoomBadge": "Lider pokoi",
+        "dailyShortTag": "Codziennie · Top 3"
       },
       "homeStrip": {
         "heading": "Cotygodniowe Turnieje Prezentów",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "Skonfiguruj obie strony.",
             "competition_gift_snapshot_stale": "Zapisz szkic."
           },
-          "metricCoinsCirculated": "Monety w obiegu"
+          "metricCoinsCirculated": "Monety w obiegu",
+          "metricActiveRooms": "Aktywne pokoje publiczne",
+          "metricQualifiedRooms": "Zakwalifikowane pokoje"
         },
         "defaults": {
           "savedNotice": "Zapisano.",
@@ -7000,6 +7016,58 @@
         "explainerNote": "Brak nagród monetowych — wygrane dają prestiż, osiągnięcia w profilu i unikalne zestawy 1-na-1.",
         "rulesPointsDefinition": "Każdy płatny prezent dodaje swoją wartość w monetach; remisy rozstrzyga wcześniejszy czas osiągnięcia.",
         "rulesExclusive": "Nagrody są ściśle 1-na-1 (ważne 7 dni) i automatycznie przechodzą na zwycięzców kolejnego tygodnia."
+      },
+      "voiceRooms": {
+        "adminTitle": "Codzienne Mistrzostwa Pokoi Głosowych",
+        "adminSubtitle": "Automatyczny 24-godzinny konkurs publicznych pokoi głosowych według punktów aktywności i prezentów, z nagrodami w monetach i odznakami 24h w lobby dla Top 3 zakwalifikowanych pokoi.",
+        "adminCardDesc": "Codzienne cykle 24h Oslo · Publiczne otwarte pokoje · Wymóg aktywnych mówców · Nagrody i odznaki Top 3.",
+        "adminCardAction": "Zarządzaj pokojami głosowymi",
+        "everyDayOslo": "Codziennie o 00:00, Europe/Oslo",
+        "dailyCountdownNote": "Trwa 24 godziny i resetuje się o północy Europe/Oslo. Uczestnicy widzą odliczanie na żywo.",
+        "roomRewardsTab": "Nagrody właścicieli pokoi",
+        "kpiScopeLabel": "Zakres pokoi",
+        "kpiScopePublicUnlocked": "Publiczne i otwarte",
+        "rulesScopeTitle": "Punktacja hybrydowa i kwalifikacja publiczna",
+        "rulesScopeBody": "Automatycznie rywalizują tylko aktywne, publiczne i odblokowane pokoje głosowe. Wynik łączy monety prezentów z limitowanymi punktami za odwiedzających, mówców bez wyciszenia i czatujących; nagrody Top 3 wymagają progu mówców.",
+        "defaultRoomRewards": "Domyślne nagrody Top 3 właścicieli",
+        "invalidMinSpeakers": "Minimalna liczba zakwalifikowanych mówców musi być liczbą całkowitą od 1 do 50.",
+        "invalidMinSeconds": "Minimalny czas aktywnego mikrofonu musi wynosić od 60 do 7200 sekund (1–120 minut).",
+        "rulesSettingsTitle": "Próg kwalifikacji aktywnego mikrofonu",
+        "minSpeakersLabel": "Minimum zakwalifikowanych mówców",
+        "minMinutesLabel": "Minuty włączonego mikrofonu na mówcę",
+        "minMinutesHint": "Łączny dzienny czas aktywnego mikrofonu na mówcę (1–120 min, zapisywane w sekundach). Domyślnie: 6 mówców × 10 min.",
+        "eyebrow": "CODZIENNE POKOJE GŁOSOWE · WYŚCIG 24H",
+        "pointsBadge": "Punkty aktywności + prezentów",
+        "top3Badge": "Top 3 · Odznaka 24h + Monety",
+        "scoringLabel": "PUNKTACJA I KWALIFIKACJA",
+        "scoringHint": "Prezenty na żywo + goście + aktywni mówcy + czat",
+        "heroSubtitle": "Otwórz publiczny pokój, podtrzymuj rozmowę na mikrofonie i walcz o nagrody w monetach Top 3 oraz Złotą, Srebrną lub Brązową odznakę lobby na 24h.",
+        "qualifiedPill": "Kwalifikacja · {{count}}/{{min}} mik",
+        "unqualifiedPill": "{{count}}/{{min}} kwalifikowanych mik",
+        "qualificationGateHint": "Do nagród potrzeba dziś {{speakers}} mówców z mikrofonem włączonym przez {{minutes}}+ min",
+        "joinRoomCta": "Dołącz do pokoju",
+        "onFireBadge": "Gorący pokój",
+        "liveViewersCount": "{{count}} na żywo",
+        "ownerPrefix": "Właściciel: {{name}}",
+        "mvpLabel": "Najlepszy wspierający: {{name}} ({{coins}} monet)",
+        "coinsStatLabel": "Monety prezentów",
+        "visitorsStatLabel": "Odwiedzający",
+        "speakersStatLabel": "Mówcy",
+        "chattersStatLabel": "Czatujący",
+        "rewardsTitle": "Nagrody w monetach dla Top 3 właścicieli",
+        "rewardsBadgeNote": "Każdy zwycięzca z Top 3 otrzymuje także ekskluzywną 24-godzinną odznakę Złotą (#1), Srebrną (#2) lub Brązową (#3) przypiętą do karty pokoju w lobby.",
+        "explainerTitle": "Jak działają Codzienne Pokoje Głosowe",
+        "explainerDesc": "Rywalizuj codziennie w dowolnym publicznym, otwartym pokoju głosowym od 00:00 do 23:59 Europe/Oslo.",
+        "explainerStep1Title": "Zbieraj aktywność na żywo i prezenty",
+        "explainerStep1Body": "Zdobywaj 1 pkt za każdą monetę prezentu oraz punkty aktywności za gości, aktywnych mówców i czatujących (z dziennym limitem).",
+        "explainerStep2Title": "Spełnij wymóg włączonego mikrofonu",
+        "explainerStep2Body": "Aby zdobyć nagrodę Top 3, co najmniej {{speakers}} różnych mówców musi mieć włączony mikrofon łącznie przez {{minutes}} minut w ciągu dnia.",
+        "explainerStep3Title": "Wygraj monety i odznaki lobby 24h",
+        "explainerStep3Body": "Po dziennym rozliczeniu 3 najlepszych zakwalifikowanych właścicieli otrzymuje monety oraz Złotą, Srebrną lub Brązową odznakę na kolejne 24 godziny.",
+        "explainerNote": "Liczą się wyłącznie publiczne otwarte pokoje (maksymalnie jeden najlepszy pokój właściciela dziennie). Pokoje zamknięte/ukryte i konta Staff są wykluczone.",
+        "rulesPointsDefinition": "Wynik = Monety prezentów (1 pkt/moneta) + aktywni goście (15 pkt, maks. 40) + aktywni mówcy (25 pkt, maks. 20) + czatujący (5 pkt, maks. 60). Remisy rozstrzyga wcześniejszy czas osiągnięcia.",
+        "rulesQualification": "Kwalifikacja: co najmniej {{speakers}} różnych mówców z {{minutes}}+ minutami łącznego aktywnego mikrofonu dzisiaj w publicznym, otwartym pokoju.",
+        "hallOfFameRooms": "Najlepsze Pokoje Głosowe"
       }
     }
   },

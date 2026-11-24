@@ -3834,7 +3834,11 @@
       "category_qa": "问答",
       "category_events": "活动",
       "category_study": "学习",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "今日最佳语音房 #1",
+      "dailyWinnerRank2": "人气语音房 #2",
+      "dailyWinnerRank3": "人气语音房 #3",
+      "dailyWinnerBadgeHint": "24小时语音房优胜徽章"
     },
     "systemChat": {
       "attachmentAlt": "Famo 消息附件",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "FAMO 锦标赛",
         "weeklyGiftChampionship": "每周礼物锦标赛",
-        "grandAllGiftsChampionship": "全平台礼物总冠军赛"
+        "grandAllGiftsChampionship": "全平台礼物总冠军赛",
+        "dailyVoiceRoomsChampionship": "每日语音房活跃锦标赛"
       },
       "status": {
         "draft": "草稿",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "全新开局，等你开启",
         "emptyBody": "成功结算的符合条件礼物将显示在这里。",
         "coinsSent": "送出金币",
-        "coinsReceived": "收到金币"
+        "coinsReceived": "收到金币",
+        "pointsUnit": "分",
+        "activityPoints": "活跃积分"
       },
       "target": {
         "title": "周期目标",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "仅计主播直提盈亏平衡：{{count}} 份礼物",
         "sentSoFarOnly": "目前已送出",
         "currentNetRevenueLabel": "已产生净收益",
-        "vsPrizeCostLabel": "净收益对比奖品成本"
+        "vsPrizeCostLabel": "净收益对比奖品成本",
+        "voiceRoomsSubtitle": "每日公开房间活跃度与金币奖励对比",
+        "qualifiedRoomsLabel": "达标房间",
+        "qualifiedRoomsHint": "{{count}} 个房间已达到开麦发言门槛"
       },
       "validation": {
         "titleLength": "请填写 1–160 个字符的标题。",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "挑战榜首",
         "giftsScoreCount": "{{count}} 份礼物",
         "coinsScoreCount": "{{count}} 金币",
-        "weeklyShortTag": "本周礼物"
+        "weeklyShortTag": "本周礼物",
+        "pointsScoreCount": "{{count}} 分",
+        "voiceRoomsShortTag": "语音房",
+        "topRoomBadge": "榜首房间",
+        "dailyShortTag": "每日 · 前3名"
       },
       "homeStrip": {
         "heading": "每周礼物锦标赛",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "请先配置双榜奖励。",
             "competition_gift_snapshot_stale": "礼物信息已变更，请保存草稿。"
           },
-          "metricCoinsCirculated": "流通金币总额"
+          "metricCoinsCirculated": "流通金币总额",
+          "metricActiveRooms": "活跃公开房间",
+          "metricQualifiedRooms": "达标房间"
         },
         "defaults": {
           "savedNotice": "已保存默认配置。",
@@ -7000,6 +7016,58 @@
         "explainerNote": "本赛不设金币奖金——胜利授予全服至高声望、主页成就及 1-of-1 专属藏品。",
         "rulesPointsDefinition": "每份付费礼物按金币价格直接计入周积分；同分时先达成者名次靠前。",
         "rulesExclusive": "所有奖励严格全服唯一（有效期 7 天），并在下周结算时自动移交给新一届胜者。"
+      },
+      "voiceRooms": {
+        "adminTitle": "每日语音房活跃锦标赛",
+        "adminSubtitle": "面向公开语音房的24小时自动每日赛事，结合活跃积分与礼物排名，为达标前3名房间颁发金币奖励及24小时大厅徽章。",
+        "adminCardDesc": "每日24小时奥斯陆周期 · 公开无锁房间 · 开麦达标门槛 · 前3名金币与24小时徽章。",
+        "adminCardAction": "管理语音房赛事",
+        "everyDayOslo": "每日 00:00（Europe/Oslo）",
+        "dailyCountdownNote": "每轮持续24小时，并在 Europe/Oslo 午夜自动重置，参与者可实时查看倒计时。",
+        "roomRewardsTab": "房主奖励",
+        "kpiScopeLabel": "参赛房间范围",
+        "kpiScopePublicUnlocked": "公开且未上锁",
+        "rulesScopeTitle": "混合计分与公开房间达标规则",
+        "rulesScopeBody": "仅活跃、公开且未上锁的语音房自动参赛。积分综合礼物金币及带上限的访客、开麦发言者与聊天活跃度；需满足开麦人数门槛方可领取前3名奖励。",
+        "defaultRoomRewards": "默认前3名房主奖励",
+        "invalidMinSpeakers": "最低达标发言人数必须为 1 到 50 之间的整数。",
+        "invalidMinSeconds": "最低开麦时长必须在 60 到 7200 秒（1–120 分钟）之间。",
+        "rulesSettingsTitle": "开麦资格门槛设置",
+        "minSpeakersLabel": "最低达标发言人数",
+        "minMinutesLabel": "每位发言者开麦分钟数",
+        "minMinutesHint": "每位发言者每日累计开麦时间（1–120 分钟，以秒存储）。默认：6 位发言者 × 10 分钟。",
+        "eyebrow": "每日语音房 · 24小时争霸",
+        "pointsBadge": "活跃 + 礼物积分",
+        "top3Badge": "前3名 · 24小时徽章 + 金币",
+        "scoringLabel": "计分与达标规则",
+        "scoringHint": "实时礼物 + 访客 + 开麦发言 + 公屏互动",
+        "heroSubtitle": "开启公开语音房，保持麦上互动热度，角逐前3名金币大奖与24小时大厅金、银、铜优胜徽章。",
+        "qualifiedPill": "已达标 · {{count}}/{{min}} 麦位",
+        "unqualifiedPill": "{{count}}/{{min}} 麦位已达标",
+        "qualificationGateHint": "领奖需今日至少 {{speakers}} 位发言者各累计开麦 {{minutes}}+ 分钟",
+        "joinRoomCta": "进入房间",
+        "onFireBadge": "火热进行",
+        "liveViewersCount": "{{count}} 人在线",
+        "ownerPrefix": "房主：{{name}}",
+        "mvpLabel": "最佳贡献：{{name}}（{{coins}} 金币）",
+        "coinsStatLabel": "礼物金币",
+        "visitorsStatLabel": "访客数",
+        "speakersStatLabel": "发言人数",
+        "chattersStatLabel": "互动人数",
+        "rewardsTitle": "前3名房主金币奖励",
+        "rewardsBadgeNote": "每位前3名优胜房主还将获得专属24小时金（#1）、银（#2）或铜（#3）徽章，固定展示在大厅房间卡片上。",
+        "explainerTitle": "每日语音房锦标赛玩法说明",
+        "explainerDesc": "每日 00:00 至 23:59（Europe/Oslo）可使用任意公开、未上锁语音房参赛。",
+        "explainerStep1Title": "积累实时互动与礼物积分",
+        "explainerStep1Body": "每1礼物金币记1分，同时可从活跃访客、开麦发言者和公屏聊天中获得活跃积分（每日设有房间上限）。",
+        "explainerStep2Title": "达成开麦发言门槛",
+        "explainerStep2Body": "要获得前3名奖励，当日需有至少 {{speakers}} 位不同发言者各自累计保持开麦发言 {{minutes}} 分钟。",
+        "explainerStep3Title": "赢取金币与24小时大厅徽章",
+        "explainerStep3Body": "每日结算后，达标的前3名房主将直接获发金币奖励，并在未来24小时拥有金、银或铜牌大厅徽章。",
+        "explainerNote": "仅公开且未上锁的房间计入资格（每位房主每日仅计最高排名的1个房间）。上锁/隐藏房间与 Staff 账号不参与。",
+        "rulesPointsDefinition": "积分 = 礼物金币（1分/金币）+ 活跃访客（15分，上限40人）+ 开麦发言（25分，上限20人）+ 活跃聊天（5分，上限60人）。同分按先达成时间排名。",
+        "rulesQualification": "达标门槛：今日在公开未上锁房间内至少有 {{speakers}} 位不同发言者累计开麦 {{minutes}}+ 分钟。",
+        "hallOfFameRooms": "最佳语音房"
       }
     }
   },

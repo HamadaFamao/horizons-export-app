@@ -3834,7 +3834,11 @@
       "category_qa": "Soru & Cevap",
       "category_events": "Etkinlikler",
       "category_study": "Ders Çalışma",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "Günün Odası #1",
+      "dailyWinnerRank2": "En İyi Oda #2",
+      "dailyWinnerRank3": "En İyi Oda #3",
+      "dailyWinnerBadgeHint": "24 Saat Sesli Odalar Kazanan Rozeti"
     },
     "systemChat": {
       "attachmentAlt": "Famo mesaj eki",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "FAMO ŞAMPİYONALARI",
         "weeklyGiftChampionship": "Haftalık Hediye Şampiyonası",
-        "grandAllGiftsChampionship": "Büyük Tüm Hediyeler Şampiyonası"
+        "grandAllGiftsChampionship": "Büyük Tüm Hediyeler Şampiyonası",
+        "dailyVoiceRoomsChampionship": "Günlük Sesli Odalar Şampiyonası"
       },
       "status": {
         "draft": "Taslak",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "Yeni bir başlangıç seni bekliyor",
         "emptyBody": "Uygun Hediyeler başarıyla tamamlandıktan sonra burada görünür.",
         "coinsSent": "Gönderilen jeton",
-        "coinsReceived": "Alınan jeton"
+        "coinsReceived": "Alınan jeton",
+        "pointsUnit": "puan",
+        "activityPoints": "Aktivite Puanı"
       },
       "target": {
         "title": "Dönem Hedefi",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "Ajanssız doğrudan başabaş: {{count}} hediye",
         "sentSoFarOnly": "Şimdiye kadar gönderilen",
         "currentNetRevenueLabel": "Mevcut net gelir",
-        "vsPrizeCostLabel": "Ödül maliyetine göre net fark"
+        "vsPrizeCostLabel": "Ödül maliyetine göre net fark",
+        "voiceRoomsSubtitle": "Günlük herkese açık oda aktivitesi ve Jeton ödülleri",
+        "qualifiedRoomsLabel": "Yeterli odalar",
+        "qualifiedRoomsHint": "{{count}} oda açık mikrofon konuşmacı şartını sağladı"
       },
       "validation": {
         "titleLength": "1–160 karakterlik bir başlık ekle.",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "1. ile Yarış",
         "giftsScoreCount": "{{count}} hediye",
         "coinsScoreCount": "{{count}} jeton",
-        "weeklyShortTag": "Haftanın Hediyesi"
+        "weeklyShortTag": "Haftanın Hediyesi",
+        "pointsScoreCount": "{{count}} puan",
+        "voiceRoomsShortTag": "Sesli Odalar",
+        "topRoomBadge": "Lider Oda",
+        "dailyShortTag": "Günlük · İlk 3"
       },
       "homeStrip": {
         "heading": "Haftalık Hediye Turnuvaları",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "İki tarafı da ayarlayın.",
             "competition_gift_snapshot_stale": "Taslağı kaydedin."
           },
-          "metricCoinsCirculated": "Dolaşımdaki jetonlar"
+          "metricCoinsCirculated": "Dolaşımdaki jetonlar",
+          "metricActiveRooms": "Aktif herkese açık odalar",
+          "metricQualifiedRooms": "Yeterli odalar"
         },
         "defaults": {
           "savedNotice": "Varsayılanlar kaydedildi.",
@@ -7000,6 +7016,58 @@
         "explainerNote": "Jeton ödülü yoktur — zaferler prestij, profil başarımı ve 1-e-1 koleksiyonlar kazandırır.",
         "rulesPointsDefinition": "Her ücretli hediye jeton değerini skora ekler; eşitlikte ilk ulaşan öne geçer.",
         "rulesExclusive": "Ödüller yalnızca 1 kişiliktir (7 gün) ve sonraki hafta yeni kazanana aktarılır."
+      },
+      "voiceRooms": {
+        "adminTitle": "Günlük Sesli Odalar Şampiyonası",
+        "adminSubtitle": "Herkese açık sesli odalar için aktivite puanı ve hediyelere dayalı 24 saatlik otomatik günlük yarışma; şartı sağlayan ilk 3 odaya Jeton ve 24 saatlik lobi rozeti verir.",
+        "adminCardDesc": "Günlük 24s Oslo döngüsü · Herkese açık kilitsiz odalar · Açık mikrofon şartı · İlk 3 Jeton & 24s rozet.",
+        "adminCardAction": "Sesli Odaları Yönet",
+        "everyDayOslo": "Her gün 00:00, Europe/Oslo",
+        "dailyCountdownNote": "24 saat sürer ve gece yarısı Europe/Oslo saatinde sıfırlanır. Katılımcılar canlı geri sayım görür.",
+        "roomRewardsTab": "Oda Sahibi Ödülleri",
+        "kpiScopeLabel": "Oda kapsamı",
+        "kpiScopePublicUnlocked": "Herkese açık ve kilitsiz",
+        "rulesScopeTitle": "Hibrit Puanlama ve Herkese Açık Oda Şartı",
+        "rulesScopeBody": "Yalnızca aktif, herkese açık ve kilitsiz sesli odalar otomatik yarışır. Puanlar hediye Jetonlarını sınırlı ziyaretçi, açık mikrofonlu konuşmacı ve sohbet puanlarıyla birleştirir; ilk 3 ödülü için konuşmacı eşiği gerekir.",
+        "defaultRoomRewards": "Varsayılan İlk 3 Oda Sahibi ödülleri",
+        "invalidMinSpeakers": "Minimum yeterli konuşmacı sayısı 1 ile 50 arasında tam sayı olmalıdır.",
+        "invalidMinSeconds": "Minimum açık mikrofon süresi 60 ile 7200 saniye (1–120 dakika) arasında olmalıdır.",
+        "rulesSettingsTitle": "Açık Mikrofon Yeterlilik Eşiği",
+        "minSpeakersLabel": "Minimum yeterli konuşmacı",
+        "minMinutesLabel": "Konuşmacı başına açık mikrofon dakikası",
+        "minMinutesHint": "Her konuşmacının günlük toplam açık mikrofon süresi (1–120 dk, saniye olarak kaydedilir). Varsayılan: 6 konuşmacı × 10 dk.",
+        "eyebrow": "GÜNLÜK SESLİ ODALAR · 24S YARIŞ",
+        "pointsBadge": "Aktivite + Hediye Puanı",
+        "top3Badge": "İlk 3 · 24s Rozet + Jeton",
+        "scoringLabel": "PUANLAMA VE YETERLİLİK",
+        "scoringHint": "Canlı hediyeler + ziyaretçiler + konuşmacılar + sohbet",
+        "heroSubtitle": "Herkese açık bir oda açın, mikrofonda sohbeti canlı tutun; İlk 3 Jeton ödülleri ve 24 saatlik Altın, Gümüş veya Bronz Lobi Rozeti için yarışın.",
+        "qualifiedPill": "Uygun · {{count}}/{{min}} mik",
+        "unqualifiedPill": "{{count}}/{{min}} uygun mik",
+        "qualificationGateHint": "Ödüller için bugün {{speakers}} konuşmacının {{minutes}}+ dk mikrofonunun açık olması gerekir",
+        "joinRoomCta": "Odaya Katıl",
+        "onFireBadge": "Çok Sıcak",
+        "liveViewersCount": "{{count}} canlı",
+        "ownerPrefix": "Sahip: {{name}}",
+        "mvpLabel": "En Çok Destekleyen: {{name}} ({{coins}} jeton)",
+        "coinsStatLabel": "Hediye Jetonu",
+        "visitorsStatLabel": "Ziyaretçiler",
+        "speakersStatLabel": "Konuşmacılar",
+        "chattersStatLabel": "Sohbet Edenler",
+        "rewardsTitle": "İlk 3 Oda Sahibi Jeton Ödülleri",
+        "rewardsBadgeNote": "İlk 3 kazananı ayrıca Oda Lobisindeki oda kartına sabitlenen özel 24 saatlik Altın (#1), Gümüş (#2) veya Bronz (#3) rozeti kazanır.",
+        "explainerTitle": "Günlük Sesli Odalar Nasıl Çalışır",
+        "explainerDesc": "Her gün 00:00 - 23:59 Europe/Oslo arasında herkese açık ve kilitsiz bir sesli oda ile yarışın.",
+        "explainerStep1Title": "Canlı oda aktivitesi ve hediye toplayın",
+        "explainerStep1Body": "Her hediye Jetonu için 1 puanın yanı sıra aktif ziyaretçiler, açık mikrofonlu konuşmacılar ve sohbet edenler için günlük üst limitli aktivite puanları kazanın.",
+        "explainerStep2Title": "Açık mikrofon eşiğini tamamlayın",
+        "explainerStep2Body": "İlk 3 ödülü kazanmak için gün boyunca en az {{speakers}} farklı konuşmacının toplam {{minutes}} dakika mikrofonu açık konuşması gerekir.",
+        "explainerStep3Title": "Jeton ve 24s Lobi Rozeti kazanın",
+        "explainerStep3Body": "Günlük kapanışta şartı sağlayan ilk 3 oda sahibi doğrudan Jeton ve sonraki 24 saat için Altın, Gümüş veya Bronz rozet kazanır.",
+        "explainerNote": "Yalnızca herkese açık kilitsiz odalar katılır (sahip başına günde en iyi 1 oda). Kilitli/gizli odalar ve Staff hesapları hariçtir.",
+        "rulesPointsDefinition": "Puan = Hediye Jetonu (1 puan/jeton) + aktif ziyaretçi (15 puan, maks 40) + açık konuşmacı (25 puan, maks 20) + aktif sohbetçi (5 puan, maks 60). Eşitlikte önce ulaşan öne geçer.",
+        "rulesQualification": "Yeterlilik şartı: bugün herkese açık kilitsiz bir odada en az {{speakers}} farklı konuşmacının toplam {{minutes}}+ dakika mikrofonunun açık kalması.",
+        "hallOfFameRooms": "En İyi Sesli Odalar"
       }
     }
   },

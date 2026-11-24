@@ -3834,7 +3834,11 @@
       "category_qa": "Vraag & antwoord",
       "category_events": "Evenementen",
       "category_study": "Studie",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "Ruimte van de dag #1",
+      "dailyWinnerRank2": "Topruimte #2",
+      "dailyWinnerRank3": "Topruimte #3",
+      "dailyWinnerBadgeHint": "24u Spraakruimtes Winnaarsbadge"
     },
     "systemChat": {
       "attachmentAlt": "Famo-berichtbijlage",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "FAMO KAMPIOENSCHAPPEN",
         "weeklyGiftChampionship": "Wekelijks Cadeaukampioenschap",
-        "grandAllGiftsChampionship": "Groot Alle-Cadeaus Kampioenschap"
+        "grandAllGiftsChampionship": "Groot Alle-Cadeaus Kampioenschap",
+        "dailyVoiceRoomsChampionship": "Dagelijks Spraakruimtes Kampioenschap"
       },
       "status": {
         "draft": "Concept",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "Een frisse start wacht",
         "emptyBody": "Geldige cadeaus verschijnen hier na succesvolle verrekening.",
         "coinsSent": "Munten verzonden",
-        "coinsReceived": "Munten ontvangen"
+        "coinsReceived": "Munten ontvangen",
+        "pointsUnit": "ptn",
+        "activityPoints": "Activiteitspunten"
       },
       "target": {
         "title": "Cyclusdoel",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "Direct host break-even alleen: {{count}} cadeaus",
         "sentSoFarOnly": "Tot nu verzonden",
         "currentNetRevenueLabel": "Huidige netto-opbrengst",
-        "vsPrizeCostLabel": "Netto vs prijskosten"
+        "vsPrizeCostLabel": "Netto vs prijskosten",
+        "voiceRoomsSubtitle": "Dagelijkse openbare ruimte-activiteit vs. muntprijzen",
+        "qualifiedRoomsLabel": "Gekwalificeerde ruimtes",
+        "qualifiedRoomsHint": "{{count}} ruimtes voldoen aan de norm voor actieve sprekers"
       },
       "validation": {
         "titleLength": "Voeg een titel van 1–160 tekens toe.",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "Daag #1 uit",
         "giftsScoreCount": "{{count}} cadeaus",
         "coinsScoreCount": "{{count}} munten",
-        "weeklyShortTag": "Weekcadeau"
+        "weeklyShortTag": "Weekcadeau",
+        "pointsScoreCount": "{{count}} ptn",
+        "voiceRoomsShortTag": "Spraakruimtes",
+        "topRoomBadge": "Beste ruimte",
+        "dailyShortTag": "Dagelijks · Top 3"
       },
       "homeStrip": {
         "heading": "Wekelijkse Cadeautoernooien",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "Stel beide zijden in.",
             "competition_gift_snapshot_stale": "Cadeau gewijzigd."
           },
-          "metricCoinsCirculated": "Munten in omloop"
+          "metricCoinsCirculated": "Munten in omloop",
+          "metricActiveRooms": "Actieve openbare ruimtes",
+          "metricQualifiedRooms": "Gekwalificeerde ruimtes"
         },
         "defaults": {
           "savedNotice": "Opgeslagen.",
@@ -7000,6 +7016,58 @@
         "explainerNote": "Geen muntprijzen hier — overwinningen geven prestige, profielprestaties en 1-op-1-items.",
         "rulesPointsDefinition": "Elk betaald cadeau voegt de muntwaarde toe aan je weekscore; bij gelijke stand wint wie er eerst was.",
         "rulesExclusive": "Prijzen zijn strikt 1-op-1 (7 dagen geldig) en gaan elke week naar de nieuwe winnaars."
+      },
+      "voiceRooms": {
+        "adminTitle": "Dagelijks Spraakruimtes Kampioenschap",
+        "adminSubtitle": "Geautomatiseerde dagelijkse 24u-wedstrijd voor openbare spraakruimtes op basis van activiteitspunten en cadeaus, met muntprijzen en 24u-lobbybadges voor de Top 3 gekwalificeerde ruimtes.",
+        "adminCardDesc": "Dagelijkse 24u Oslo-cycli · Openbare open ruimtes · Drempel voor actieve sprekers · Top 3 muntprijzen & 24u-badges.",
+        "adminCardAction": "Spraakruimtes beheren",
+        "everyDayOslo": "Elke dag om 00:00, Europe/Oslo",
+        "dailyCountdownNote": "Loopt 24 uur en wordt om middernacht Europe/Oslo gereset. Deelnemers zien een live aftelklok.",
+        "roomRewardsTab": "Beloningen ruimte-eigenaar",
+        "kpiScopeLabel": "Ruimtebereik",
+        "kpiScopePublicUnlocked": "Openbaar & ontgrendeld",
+        "rulesScopeTitle": "Hybride puntentelling & openbare kwalificatie",
+        "rulesScopeBody": "Alleen actieve, openbare en ontgrendelde spraakruimtes doen automatisch mee. Scores combineren cadeaumunten met gelimiteerde punten voor bezoekers, sprekers met open microfoon en chatters; de sprekersdrempel geldt voor Top 3-prijzen.",
+        "defaultRoomRewards": "Standaardbeloningen Top 3 ruimte-eigenaren",
+        "invalidMinSpeakers": "Minimum gekwalificeerde sprekers moet een geheel getal tussen 1 en 50 zijn.",
+        "invalidMinSeconds": "Minimale actieve microfoontijd moet tussen 60 en 7200 seconden (1–120 minuten) liggen.",
+        "rulesSettingsTitle": "Kwalificatiedrempel open microfoon",
+        "minSpeakersLabel": "Minimum gekwalificeerde sprekers",
+        "minMinutesLabel": "Open microfoonminuten per spreker",
+        "minMinutesHint": "Cumulatieve actieve microfoontijd per spreker per dag (1–120 min, opgeslagen in seconden). Standaard: 6 sprekers × 10 min.",
+        "eyebrow": "DAGELIJKSE SPRAAKRUIMTES · 24U RACE",
+        "pointsBadge": "Activiteit + cadeaupunten",
+        "top3Badge": "Top 3 · 24u-badge + munten",
+        "scoringLabel": "SCORING & KWALIFICATIE",
+        "scoringHint": "Live cadeaus + bezoekers + open sprekers + chat",
+        "heroSubtitle": "Open een openbare ruimte, houd het gesprek gaande op de microfoon en race om Top 3-muntprijzen en een 24u Gouden, Zilveren of Bronzen lobbybadge.",
+        "qualifiedPill": "Gekwalificeerd · {{count}}/{{min}} mics",
+        "unqualifiedPill": "{{count}}/{{min}} gekwalificeerde mics",
+        "qualificationGateHint": "Voor prijzen zijn vandaag {{speakers}} sprekers nodig met {{minutes}}+ min open microfoon",
+        "joinRoomCta": "Ruimte binnengaan",
+        "onFireBadge": "Razend populair",
+        "liveViewersCount": "{{count}} actief",
+        "ownerPrefix": "Eigenaar: {{name}}",
+        "mvpLabel": "Topsupporter: {{name}} ({{coins}} munten)",
+        "coinsStatLabel": "Cadeaumunten",
+        "visitorsStatLabel": "Bezoekers",
+        "speakersStatLabel": "Sprekers",
+        "chattersStatLabel": "Chatdeelnemers",
+        "rewardsTitle": "Top 3 muntprijzen voor ruimte-eigenaren",
+        "rewardsBadgeNote": "Elke Top 3-winnaar ontgrendelt ook een exclusieve 24-uurs Gouden (#1), Zilveren (#2) of Bronzen (#3) badge op de ruimtekaart in de lobby.",
+        "explainerTitle": "Hoe Dagelijkse Spraakruimtes werkt",
+        "explainerDesc": "Doe dagelijks mee met elke openbare, ontgrendelde spraakruimte van 00:00 tot 23:59 Europe/Oslo.",
+        "explainerStep1Title": "Verzamel live-activiteit en cadeaus",
+        "explainerStep1Body": "Verdien 1 pnt per cadeaumunt plus activiteitspunten voor betrokken bezoekers, actieve sprekers en chatters (met dagelijks maximum).",
+        "explainerStep2Title": "Haal de drempel voor open microfoons",
+        "explainerStep2Body": "Om een Top 3-prijs te winnen moeten minimaal {{speakers}} verschillende sprekers overdag {{minutes}} gecumuleerde minuten met open microfoon praten.",
+        "explainerStep3Title": "Win munten & 24u-lobbybadges",
+        "explainerStep3Body": "Bij de dagelijkse afrekening ontvangen de Top 3 gekwalificeerde eigenaren direct munten en 24 uur lang een Gouden, Zilveren of Bronzen badge.",
+        "explainerNote": "Alleen openbare ontgrendelde ruimtes tellen mee (maximaal één topruimte per eigenaar per dag). Vergrendelde/verborgen ruimtes en Staff-accounts zijn uitgesloten.",
+        "rulesPointsDefinition": "Score = Cadeaumunten (1 pnt/munt) + actieve bezoekers (15 ptn, max 40) + open sprekers (25 ptn, max 20) + actieve chatters (5 ptn, max 60). Bij gelijke stand wint wie het eerst de score bereikte.",
+        "rulesQualification": "Kwalificatie: minimaal {{speakers}} verschillende sprekers met {{minutes}}+ gecumuleerde minuten op de open microfoon vandaag in een openbare, ontgrendelde ruimte.",
+        "hallOfFameRooms": "Top Spraakruimtes"
       }
     }
   },

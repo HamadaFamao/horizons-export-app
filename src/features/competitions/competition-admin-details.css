@@ -35,3 +35,51 @@
 .champ-stop-options input{width:18px;height:18px;flex:none;margin-top:4px;accent-color:#a78bfa}
 .champ-stop-options span{display:grid;gap:6px;min-width:0}.champ-stop-options strong{font-size:18px}.champ-stop-options small{line-height:1.6;color:#705d7c}
 .champ-stop-actions{display:flex;flex-wrap:wrap;gap:10px}.champ-stop-actions button{white-space:normal}
+
+/* Phase 12: Daily Voice Rooms Admin Surfaces & Light/Dark Contrast */
+.champ-admin-hub-grid{max-width:1120px}
+.champ-admin-hub-grid .champ-admin-hub-card{display:flex;flex-direction:column}
+.champ-admin-hub-grid .champ-admin-hub-card>span{margin-top:auto;padding-top:24px}
+.champ-page[dir=rtl] .champ-admin-hub-card>span svg:last-child{transform:scaleX(-1)}
+
+.champ-admin-hub-card--voice{background:linear-gradient(135deg,#eefcf7 0%,#eef6ff 100%);border-color:rgba(13,148,136,.34)}
+.champ-admin-hub-card--voice:hover{border-color:#0d9488}
+.champ-admin-hub-card--voice>svg,.champ-admin-hub-card--voice>span{color:#0f766e}
+.dark .champ-admin-hub-card--voice{background:linear-gradient(135deg,#0f2624 0%,#152030 100%);border-color:rgba(45,212,191,.42)}
+.dark .champ-admin-hub-card--voice:hover{border-color:#5eead4}
+.dark .champ-admin-hub-card--voice>svg,.dark .champ-admin-hub-card--voice>span{color:#5eead4}
+
+.champ-operations-metrics>div{border-color:var(--champ-line,#e9dfe3);background:#fcf9fc}
+.dark .champ-operations-metrics>div{border-color:#323846;background:#161920}
+
+.champ-voice-info-box{display:flex;align-items:flex-start;gap:12px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#ecfdf7,#eff6ff);border:1px solid rgba(13,148,136,.28);color:#115e59}
+.champ-voice-info-box svg{flex-shrink:0;margin-top:2px;color:#0d9488}
+.champ-voice-info-box strong{display:block;font-size:.94rem;margin-bottom:4px;color:#0f3f3c}
+.champ-voice-info-box p{font-size:.82rem;line-height:1.6;color:#275d59;margin:0}
+.dark .champ-voice-info-box{background:linear-gradient(135deg,#112624,#152030);border-color:rgba(45,212,191,.36);color:#ccfbf1}
+.dark .champ-voice-info-box svg{color:#5eead4}
+.dark .champ-voice-info-box strong{color:#f0fdfa}
+.dark .champ-voice-info-box p{color:#99f6e4}
+
+.champ-voice-rules-card{margin-top:16px;padding:16px;border-radius:14px;border:1px solid #d5ebe5;background:#f7fcfa}
+.champ-voice-rules-card h3{margin:0 0 14px;font-size:.96rem;font-weight:750;color:#115e59}
+.champ-voice-rules-card .champ-muted{margin:4px 0 0;font-size:.73rem;line-height:1.5}
+.dark .champ-voice-rules-card{background:#172126;border-color:#2b4147}
+.dark .champ-voice-rules-card h3{color:#5eead4}
+
+.champ-voice-preview-metrics,.champ-admin-results-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:16px 0}
+.champ-voice-preview-metrics>div,.champ-admin-results-summary>div{display:grid;gap:4px;padding:12px 14px;border-radius:12px;border:1px solid #d5ebe5;background:#f7fcfa;min-width:0}
+.champ-voice-preview-metrics span,.champ-admin-results-summary span{font-size:.76rem;color:#3f635e;font-weight:650}
+.champ-voice-preview-metrics strong,.champ-admin-results-summary strong{font-size:1.15rem;color:#0f3f3c;font-variant-numeric:tabular-nums}
+.dark .champ-voice-preview-metrics>div,.dark .champ-admin-results-summary>div{background:#182128;border-color:#2c3f49}
+.dark .champ-voice-preview-metrics span,.dark .champ-admin-results-summary span{color:#a5d8d0}
+.dark .champ-voice-preview-metrics strong,.dark .champ-admin-results-summary strong{color:#f0fdfa}
+
+.champ-admin-preview .champ-results,.champ-admin-results .champ-results{margin-top:20px}
+.dark .champ-cycle-target-icon{background:#2b2438;color:#d8b4fe}
+.dark .champ-cycle-target header p,.dark .champ-cycle-target-title,.dark .champ-target-stats small,.dark .champ-cycle-target-note,.dark .champ-cycle-target footer{color:#b4bccb}
+
+@media(max-width:430px){
+ .champ-voice-info-box,.champ-voice-rules-card{padding:12px}
+ .champ-voice-preview-metrics,.champ-admin-results-summary{grid-template-columns:1fr}
+}

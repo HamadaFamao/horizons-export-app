@@ -3834,7 +3834,11 @@
       "category_qa": "سوال و جواب",
       "category_events": "تقریبات",
       "category_study": "مطالعہ",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "آج کا بہترین روم #1",
+      "dailyWinnerRank2": "ٹاپ روم #2",
+      "dailyWinnerRank3": "ٹاپ روم #3",
+      "dailyWinnerBadgeHint": "24 گھنٹے کا وائس رومز ونر بیج"
     },
     "systemChat": {
       "attachmentAlt": "Famo پیغام کا منسلکہ",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "FAMO چیمپئن شپس",
         "weeklyGiftChampionship": "ہفتہ وار تحفہ چیمپئن شپ",
-        "grandAllGiftsChampionship": "گرینڈ آل گفٹس چیمپئن شپ"
+        "grandAllGiftsChampionship": "گرینڈ آل گفٹس چیمپئن شپ",
+        "dailyVoiceRoomsChampionship": "روزانہ وائس رومز چیمپئن شپ"
       },
       "status": {
         "draft": "مسودہ",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "ایک نیا آغاز منتظر ہے",
         "emptyBody": "اہل تحفے کامیاب تصفیے کے بعد یہاں نظر آتے ہیں۔",
         "coinsSent": "بھیجے گئے سکے",
-        "coinsReceived": "موصول شدہ سکے"
+        "coinsReceived": "موصول شدہ سکے",
+        "pointsUnit": "پوائنٹس",
+        "activityPoints": "ایکٹیویٹی پوائنٹس"
       },
       "target": {
         "title": "دور کا ہدف",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "ایجنسی کے بغیر براہ راست بریک ایون: {{count}} تحائف",
         "sentSoFarOnly": "اب تک بھیجے گئے",
         "currentNetRevenueLabel": "بھیجے گئے تحائف سے خالص آمدنی",
-        "vsPrizeCostLabel": "انعام لاگت کے مقابلے میں خالص فرق"
+        "vsPrizeCostLabel": "انعام لاگت کے مقابلے میں خالص فرق",
+        "voiceRoomsSubtitle": "روزانہ پبلک روم سرگرمی بمقابلہ سکے انعامات",
+        "qualifiedRoomsLabel": "اہل رومز",
+        "qualifiedRoomsHint": "{{count}} رومز نے فعال اسپیکرز کی حد پوری کر لی ہے"
       },
       "validation": {
         "titleLength": "1 سے 160 حروف کا عنوان شامل کریں۔",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "نمبر 1 کو چیلنج",
         "giftsScoreCount": "{{count}} تحائف",
         "coinsScoreCount": "{{count}} سکے",
-        "weeklyShortTag": "ہفتہ وار تحفہ"
+        "weeklyShortTag": "ہفتہ وار تحفہ",
+        "pointsScoreCount": "{{count}} پوائنٹس",
+        "voiceRoomsShortTag": "وائس رومز",
+        "topRoomBadge": "سرفہرست روم",
+        "dailyShortTag": "روزانہ · ٹاپ 3"
       },
       "homeStrip": {
         "heading": "ہفتہ وار تحفہ مقابلے",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "دونوں فہرستیں ترتیب دیں۔",
             "competition_gift_snapshot_stale": "مسودہ محفوظ کریں۔"
           },
-          "metricCoinsCirculated": "گردش شدہ سکے"
+          "metricCoinsCirculated": "گردش شدہ سکے",
+          "metricActiveRooms": "فعال پبلک رومز",
+          "metricQualifiedRooms": "اہل رومز"
         },
         "defaults": {
           "savedNotice": "محفوظ۔",
@@ -7000,6 +7016,58 @@
         "explainerNote": "کوئی سکہ انعام نہیں — جیت سے وقار، پروفائل کامیابی اور شاہی 1-آف-1 اشیاء ملتی ہیں۔",
         "rulesPointsDefinition": "ہر پیڈ تحفہ اپنی سکوں کی قیمت اسکور میں شامل کرتا ہے؛ برابری پر پہلے پہنچنے والا جیتتا ہے۔",
         "rulesExclusive": "انعامات صرف 1 فرد کے لیے (7 دن) ہیں اور اگلے ہفتے نئے فاتح کو خودکار منتقل ہوتے ہیں۔"
+      },
+      "voiceRooms": {
+        "adminTitle": "روزانہ وائس رومز چیمپئن شپ",
+        "adminSubtitle": "پبلک وائس رومز کے لیے ایکٹیویٹی پوائنٹس اور تحائف پر مبنی خودکار 24 گھنٹے کی روزانہ چیمپئن شپ، جو اہل ٹاپ 3 رومز کو سکے اور 24 گھنٹے کا لابی بیج دیتی ہے۔",
+        "adminCardDesc": "روزانہ 24 گھنٹے اوسلو دورانیہ · کھلے پبلک رومز · مائیک اہلیت کی شرط · ٹاپ 3 سکے اور 24 گھنٹے بیج۔",
+        "adminCardAction": "وائس رومز کا انتظام",
+        "everyDayOslo": "ہر روز 00:00، Europe/Oslo",
+        "dailyCountdownNote": "24 گھنٹے جاری رہتی ہے اور آدھی رات Europe/Oslo پر ری سیٹ ہوتی ہے۔ شرکاء کو لائیو الٹی گنتی نظر آتی ہے۔",
+        "roomRewardsTab": "روم مالکان کے انعامات",
+        "kpiScopeLabel": "روم دائرہ کار",
+        "kpiScopePublicUnlocked": "پبلک اور غیر مقفل",
+        "rulesScopeTitle": "ہائبرڈ اسکورنگ اور پبلک روم اہلیت",
+        "rulesScopeBody": "صرف فعال، پبلک اور غیر مقفل وائس رومز خودکار مقابلے میں شامل ہوتے ہیں۔ اسکور میں تحفہ سکوں کے ساتھ محدود وزیٹرز، ان میوٹ اسپیکرز اور چیٹرز کے پوائنٹس شامل ہیں؛ ٹاپ 3 انعامات کے لیے اسپیکرز کی شرط پوری کرنا لازم ہے۔",
+        "defaultRoomRewards": "ٹاپ 3 روم مالکان کے طے شدہ انعامات",
+        "invalidMinSpeakers": "کم از کم اہل اسپیکرز کی تعداد 1 سے 50 کے درمیان مکمل عدد ہونی چاہیے۔",
+        "invalidMinSeconds": "کم از کم کھلے مائیک کا دورانیہ 60 سے 7200 سیکنڈ (1 تا 120 منٹ) کے درمیان ہونا چاہیے۔",
+        "rulesSettingsTitle": "ان میوٹ مائیک اہلیت کی حد",
+        "minSpeakersLabel": "کم از کم اہل اسپیکرز",
+        "minMinutesLabel": "فی اسپیکر کھلے مائیک کے منٹ",
+        "minMinutesHint": "ہر اسپیکر کا یومیہ مجموعی کھلے مائیک کا وقت (1 تا 120 منٹ، سیکنڈز میں محفوظ)۔ طے شدہ: 6 اسپیکرز × 10 منٹ۔",
+        "eyebrow": "روزانہ وائس رومز · 24 گھنٹے کی دوڑ",
+        "pointsBadge": "ایکٹیویٹی + تحفہ پوائنٹس",
+        "top3Badge": "ٹاپ 3 · 24 گھنٹے بیج + سکے",
+        "scoringLabel": "اسکورنگ اور اہلیت",
+        "scoringHint": "لائیو تحائف + وزیٹرز + کھلے اسپیکرز + روم چیٹ",
+        "heroSubtitle": "پبلک روم کھولیں، مائیک پر گفتگو کو زندہ رکھیں، اور ٹاپ 3 سکے انعامات اور 24 گھنٹے کا گولڈ، سلور یا برونز لابی بیج جیتنے کی دوڑ میں شامل ہوں۔",
+        "qualifiedPill": "اہل · {{count}}/{{min}} مائیک",
+        "unqualifiedPill": "{{count}}/{{min}} اہل مائیک",
+        "qualificationGateHint": "انعامات کے لیے آج {{speakers}} اسپیکرز کا {{minutes}}+ منٹ مائیک پر ان میوٹ رہنا ضروری ہے",
+        "joinRoomCta": "روم میں شامل ہوں",
+        "onFireBadge": "شاندار فارم",
+        "liveViewersCount": "{{count}} لائیو",
+        "ownerPrefix": "مالک: {{name}}",
+        "mvpLabel": "سرفہرست معاون: {{name}} ({{coins}} سکے)",
+        "coinsStatLabel": "تحفے کے سکے",
+        "visitorsStatLabel": "وزیٹرز",
+        "speakersStatLabel": "اسپیکرز",
+        "chattersStatLabel": "چیٹرز",
+        "rewardsTitle": "ٹاپ 3 روم مالکان کے سکے انعامات",
+        "rewardsBadgeNote": "ہر ٹاپ 3 فاتح کو لابی میں اس کے روم کارڈ پر 24 گھنٹے کے لیے مخصوص گولڈ (#1)، سلور (#2) یا برونز (#3) بیج بھی ملتا ہے۔",
+        "explainerTitle": "روزانہ وائس رومز کیسے کام کرتا ہے",
+        "explainerDesc": "ہر روز 00:00 سے 23:59 Europe/Oslo تک کسی بھی کھلے پبلک وائس روم کے ساتھ مقابلہ کریں۔",
+        "explainerStep1Title": "لائیو روم سرگرمی اور تحائف جمع کریں",
+        "explainerStep1Body": "ہر تحفہ سکے پر 1 پوائنٹ اور فعال وزیٹرز، ان میوٹ اسپیکرز اور روم چیٹرز پر پوائنٹس حاصل کریں (یومیہ حد لاگو ہے)۔",
+        "explainerStep2Title": "ان میوٹ مائیک کی شرط پوری کریں",
+        "explainerStep2Body": "ٹاپ 3 انعام جیتنے کے لیے دن بھر میں کم از کم {{speakers}} مختلف اسپیکرز کو مجموعی طور پر {{minutes}} منٹ مائیک کھول کر بولنا ہوگا۔",
+        "explainerStep3Title": "سکے اور 24 گھنٹے کا لابی بیج جیتیں",
+        "explainerStep3Body": "روزانہ اختتام پر اہل ٹاپ 3 روم مالکان کو براہِ راست سکے اور اگلے 24 گھنٹوں کے لیے گولڈ، سلور یا برونز بیج ملتا ہے۔",
+        "explainerNote": "صرف پبلک غیر مقفل رومز اہل ہیں (فی مالک روزانہ ایک بہترین روم)۔ مقفل/خفیہ رومز اور Staff اکاؤنٹس شامل نہیں۔",
+        "rulesPointsDefinition": "اسکور = تحفہ سکے (1 پوائنٹ/سکہ) + فعال وزیٹرز (15 پوائنٹس، حد 40) + کھلے اسپیکرز (25 پوائنٹس، حد 20) + فعال چیٹرز (5 پوائنٹس، حد 60)۔ برابری پر پہلے پہنچنے والا آگے ہوگا۔",
+        "rulesQualification": "اہلیت: آج کسی کھلے پبلک روم میں کم از کم {{speakers}} مختلف اسپیکرز کے مائیک پر مجموعی {{minutes}}+ منٹ ان میوٹ رہنا۔",
+        "hallOfFameRooms": "سرفہرست وائس رومز"
       }
     }
   },

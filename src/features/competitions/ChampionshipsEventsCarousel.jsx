@@ -19,6 +19,7 @@ import {
 } from './CompetitionContext';
 import { InteractiveCompetitionCard, CompetitionLeaderCard } from './InteractiveCompetitionCard';
 import { CHAMPIONSHIPS_HUB_PATH } from './ChampionshipPresentation';
+import { isVoiceRooms } from './model';
 import './championship-carousel.css';
 
 function useReducedMotion() {
@@ -88,7 +89,7 @@ export default function ChampionshipsEventsCarousel({
     }
 
     const priority = { active: 0, scheduled: 1, settlement_pending: 2, settled: 3 };
-    const seriesOrder = { weekly_gift: 0, weekly_all_gifts: 1 };
+    const seriesOrder = { weekly_gift: 0, weekly_all_gifts: 1, daily_voice_rooms: 2 };
     return chosen.sort((a, b) => {
       const pDiff = (priority[a.state] ?? 9) - (priority[b.state] ?? 9);
       if (pDiff !== 0) return pDiff;
@@ -102,7 +103,17 @@ export default function ChampionshipsEventsCarousel({
     const out = [];
     for (const cycle of competitions) {
       out.push({ id: `comp:${cycle.id}`, kind: 'competition', cycle });
-      if (cycle.state === 'active' || cycle.top_leaders) {
+      if (isVoiceRooms(cycle)) {
+        if (cycle.top_leaders?.room || cycle.state === 'active') {
+          out.push({
+            id: `leader-room:${cycle.id}`,
+            kind: 'leader',
+            mode: 'room',
+            cycle,
+            leader: cycle.top_leaders?.room || null,
+          });
+        }
+      } else if (cycle.state === 'active' || cycle.top_leaders) {
         out.push({
           id: `leader-sender:${cycle.id}`,
           kind: 'leader',

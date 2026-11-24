@@ -5,9 +5,10 @@ import { ArrowLeft, Gift, Trophy } from 'lucide-react';
 import AppHeader from '@/components/AppHeader';
 import { useCompetition, useCompetitionQuery, useDeadlineRefresh, useServerNow } from './CompetitionContext';
 import { ModeTabs, PreviewNotice, QueryState, RewardsView, RulesView } from './CompetitionViews';
-import { ChampionshipHero, PreparingLeaderboard, featuredGrandGifts, featuredWeekly } from './ChampionshipPresentation';
+import { ChampionshipHero, PreparingLeaderboard, featuredGrandGifts, featuredVoiceRooms, featuredWeekly } from './ChampionshipPresentation';
 import CompetitionLeaderboardPanels from './CompetitionLeaderboardPanels';
 import CompetitionIdentitySettings from './CompetitionIdentitySettings';
+import { isVoiceRooms } from './model';
 import './championship-focus.css';
 
 export default function WeeklyChampionship() {
@@ -22,12 +23,18 @@ export function ChampionshipDetail({ competitionId }) {
   const dir = arabic ? 'rtl' : i18n.dir();
   const [searchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
+  const typeParam = searchParams.get('type');
   const [mode, setMode] = useState(tabParam === 'receiver' ? 'receiver' : 'sender');
   const [identityRefreshKey, setIdentityRefreshKey] = useState(0);
   const [senderPrefetch, setSenderPrefetch] = useState(null);
-  const isWeeklyAlias = competitionId === 'weekly-gift';
-  const isGrandAlias = competitionId === 'grand-gifts';
-  const series = isWeeklyAlias || isGrandAlias;
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(competitionId || '');
+  const isWeeklyAlias = competitionId === 'weekly-gift' || (!isUuid && typeParam === 'weekly_gift');
+  const isGrandAlias = competitionId === 'grand-gifts' || (!isUuid && typeParam === 'weekly_all_gifts');
+  const isVoiceRoomsAlias =
+    competitionId === 'voice-rooms' ||
+    competitionId === 'daily_voice_rooms' ||
+    (!isUuid && typeParam === 'daily_voice_rooms');
+  const series = isWeeklyAlias || isGrandAlias || isVoiceRoomsAlias;
 
   useEffect(() => {
     if (tabParam === 'sender' || tabParam === 'receiver') {
@@ -42,7 +49,7 @@ export function ChampionshipDetail({ competitionId }) {
   const query = useCompetitionQuery(load, 'cycle:' + competitionId);
 
   useEffect(() => {
-    if (series || !adapter.liveIdentities || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(competitionId || '')) {
+    if (series || typeParam === 'daily_voice_rooms' || !adapter.liveIdentities || !isUuid) {
       setSenderPrefetch(null);
       return;
     }
@@ -72,15 +79,19 @@ export function ChampionshipDetail({ competitionId }) {
       controller.abort();
       listeners.clear();
     };
-  }, [adapter, competitionId, series]);
+  }, [adapter, competitionId, series, typeParam, isUuid]);
 
   const activePrefetch = senderPrefetch?.adapter === adapter && senderPrefetch.id === competitionId ? senderPrefetch : null;
-  const cycle = isGrandAlias
-    ? featuredGrandGifts(query.data?.competitions)
-    : isWeeklyAlias
-      ? featuredWeekly(query.data?.competitions)
-      : query.data?.competition;
+  const cycle = isVoiceRoomsAlias
+    ? featuredVoiceRooms(query.data?.competitions)
+    : isGrandAlias
+      ? featuredGrandGifts(query.data?.competitions)
+      : isWeeklyAlias
+        ? featuredWeekly(query.data?.competitions)
+        : query.data?.competition;
   const preparing = series && !query.loading && !query.error && !cycle;
+  const voiceRooms = isVoiceRooms(cycle) || (preparing && isVoiceRoomsAlias);
+  const effectiveMode = voiceRooms ? 'room' : mode;
   const cancelled = cycle?.state === 'cancelled' || Boolean(cycle?.cancellation_reason);
   const now = useServerNow(query.data?.server_time, query.receivedAt);
   useDeadlineRefresh(cycle, now, query.refresh);
@@ -92,7 +103,7 @@ export function ChampionshipDetail({ competitionId }) {
           cycle={cycle}
           now={now}
           detail
-          mode={mode}
+          mode={effectiveMode}
           catalog={query.data?.reward_catalog || []}
         />
       </header>
@@ -102,22 +113,22 @@ export function ChampionshipDetail({ competitionId }) {
       )}
       {cancelled && <p className="champ-warning">{t('s3.competitions.detail.cancelledWarning', langOpts)}</p>}
 
-      <ModeTabs mode={mode} onChange={setMode} />
+      {!voiceRooms && <ModeTabs mode={mode} onChange={setMode} cycle={cycle} />}
 
       {preparing ? (
-        <PreparingLeaderboard mode={mode} />
+        <PreparingLeaderboard mode={effectiveMode} />
       ) : cancelled ? (
         <div className="champ-empty">{t('s3.competitions.leaderboard.cancelledHistory', langOpts)}</div>
       ) : (
         <CompetitionLeaderboardPanels
           cycle={cycle}
-          mode={mode}
-          senderPrefetch={activePrefetch}
+          mode={effectiveMode}
+          senderPrefetch={voiceRooms ? null : activePrefetch}
           identityRefreshKey={identityRefreshKey}
         />
       )}
 
-      <CompetitionIdentitySettings onUpdated={() => setIdentityRefreshKey(n => n + 1)} />
+      {!voiceRooms && <CompetitionIdentitySettings onUpdated={() => setIdentityRefreshKey(n => n + 1)} />}
 
       {preparing ? (
         <section className="champ-rewards-soon">
@@ -133,12 +144,21 @@ export function ChampionshipDetail({ competitionId }) {
         </section>
       ) : (
         <>
-          <section className="champ-info champ-prizes-visible" aria-label={t('s3.competitions.rewards.senderRewards', langOpts)}>
+          <section
+            className="champ-info champ-prizes-visible"
+            aria-label={
+              voiceRooms
+                ? t('s3.competitions.voiceRooms.rewardsTitle', langOpts)
+                : effectiveMode === 'sender'
+                  ? t('s3.competitions.rewards.senderRewards', langOpts)
+                  : t('s3.competitions.rewards.receiverRewards', langOpts)
+            }
+          >
             <div className="champ-info-body">
-              <RewardsView cycle={cycle} mode={mode} catalog={query.data?.reward_catalog || []} />
+              <RewardsView cycle={cycle} mode={effectiveMode} catalog={query.data?.reward_catalog || []} />
             </div>
           </section>
-          <details className="champ-info" key={mode}>
+          <details className="champ-info" key={effectiveMode}>
             <summary>
               {t('s3.competitions.detail.rewardsAndRules', langOpts)}
               <span aria-hidden="true">+</span>

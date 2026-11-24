@@ -3834,7 +3834,11 @@
       "category_qa": "Domande e risposte",
       "category_events": "Eventi",
       "category_study": "Studio",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "Stanza del Giorno #1",
+      "dailyWinnerRank2": "Top Stanza #2",
+      "dailyWinnerRank3": "Top Stanza #3",
+      "dailyWinnerBadgeHint": "Distintivo vincitore 24h Stanze Vocali"
     },
     "systemChat": {
       "attachmentAlt": "Allegato messaggio Famo",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "CAMPIONATI FAMO",
         "weeklyGiftChampionship": "Campionato settimanale dei Regali",
-        "grandAllGiftsChampionship": "Gran Campionato Tutti i Regali"
+        "grandAllGiftsChampionship": "Gran Campionato Tutti i Regali",
+        "dailyVoiceRoomsChampionship": "Campionato Giornaliero Stanze Vocali"
       },
       "status": {
         "draft": "Bozza",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "Un nuovo inizio ti aspetta",
         "emptyBody": "I Regali idonei appaiono qui dopo il regolamento riuscito.",
         "coinsSent": "Monete inviate",
-        "coinsReceived": "Monete ricevute"
+        "coinsReceived": "Monete ricevute",
+        "pointsUnit": "pti",
+        "activityPoints": "Punti attività"
       },
       "target": {
         "title": "Obiettivo del ciclo",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "Pareggio diretto senza agenzia: {{count}} regali",
         "sentSoFarOnly": "Inviati finora",
         "currentNetRevenueLabel": "Ricavo netto attuale",
-        "vsPrizeCostLabel": "Netto vs costo premi"
+        "vsPrizeCostLabel": "Netto vs costo premi",
+        "voiceRoomsSubtitle": "Attività giornaliera stanze pubbliche vs premi in monete",
+        "qualifiedRoomsLabel": "Stanze qualificate",
+        "qualifiedRoomsHint": "{{count}} stanze soddisfano la soglia di microfoni attivi"
       },
       "validation": {
         "titleLength": "Aggiungi un titolo da 1 a 160 caratteri.",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "Sfida il #1",
         "giftsScoreCount": "{{count}} regali",
         "coinsScoreCount": "{{count}} monete",
-        "weeklyShortTag": "Regalo settimanale"
+        "weeklyShortTag": "Regalo settimanale",
+        "pointsScoreCount": "{{count}} pti",
+        "voiceRoomsShortTag": "Stanze Vocali",
+        "topRoomBadge": "Stanza leader",
+        "dailyShortTag": "Giornaliero · Top 3"
       },
       "homeStrip": {
         "heading": "Tornei Settimanali di Regali",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "Configura entrambi i lati.",
             "competition_gift_snapshot_stale": "Regalo cambiato."
           },
-          "metricCoinsCirculated": "Monete circolate"
+          "metricCoinsCirculated": "Monete circolate",
+          "metricActiveRooms": "Stanze pubbliche attive",
+          "metricQualifiedRooms": "Stanze qualificate"
         },
         "defaults": {
           "savedNotice": "Salvato.",
@@ -7000,6 +7016,58 @@
         "explainerNote": "Nessun premio in monete — le vittorie offrono prestigio, obiettivi profilo e pezzi unici 1-su-1.",
         "rulesPointsDefinition": "Ogni regalo a pagamento aggiunge il suo valore in monete; a parità vince chi arriva prima.",
         "rulesExclusive": "I premi sono rigorosamente 1-su-1 (attivi 7 giorni) e passano ai vincitori successivi ogni settimana."
+      },
+      "voiceRooms": {
+        "adminTitle": "Campionato Giornaliero Stanze Vocali",
+        "adminSubtitle": "Competizione giornaliera automatica di 24h per stanze vocali pubbliche basata su punti attività e regali, con premi in monete e distintivi lobby 24h per le Top 3 stanze qualificate.",
+        "adminCardDesc": "Cicli giornalieri 24h Oslo · Stanze pubbliche aperte · Soglia microfoni attivi · Premi in monete e distintivi Top 3.",
+        "adminCardAction": "Gestisci Stanze Vocali",
+        "everyDayOslo": "Ogni giorno alle 00:00, Europe/Oslo",
+        "dailyCountdownNote": "Dura 24 ore e si azzera a mezzanotte Europe/Oslo. I partecipanti vedono il conto alla rovescia dal vivo.",
+        "roomRewardsTab": "Premi proprietari",
+        "kpiScopeLabel": "Ambito stanze",
+        "kpiScopePublicUnlocked": "Pubbliche e aperte",
+        "rulesScopeTitle": "Punteggio ibrido e qualificazione pubblica",
+        "rulesScopeBody": "Partecipano automaticamente solo stanze vocali attive, pubbliche e non bloccate. Il punteggio somma monete regalo e attività con tetto di visitatori, relatori attivi e partecipanti in chat; per i premi Top 3 serve la soglia microfono.",
+        "defaultRoomRewards": "Premi predefiniti Top 3 proprietari",
+        "invalidMinSpeakers": "Il numero minimo di relatori qualificati deve essere un intero tra 1 e 50.",
+        "invalidMinSeconds": "La durata minima del microfono attivo deve essere tra 60 e 7200 secondi (1–120 minuti).",
+        "rulesSettingsTitle": "Soglia di qualificazione microfono attivo",
+        "minSpeakersLabel": "Minimo relatori qualificati",
+        "minMinutesLabel": "Minuti di microfono attivo per relatore",
+        "minMinutesHint": "Tempo cumulativo con microfono aperto per relatore al giorno (1–120 min, salvato in secondi). Predefinito: 6 relatori × 10 min.",
+        "eyebrow": "STANZE VOCALI GIORNALIERE · SFIDA 24H",
+        "pointsBadge": "Punti attività + regali",
+        "top3Badge": "Top 3 · Distintivo 24h + Monete",
+        "scoringLabel": "PUNTEGGIO E QUALIFICAZIONE",
+        "scoringHint": "Regali live + visitatori + microfoni aperti + chat",
+        "heroSubtitle": "Apri una stanza pubblica, tieni viva la conversazione al microfono e gareggia per i premi in monete della Top 3 e un distintivo Oro, Argento o Bronzo di 24h nella lobby.",
+        "qualifiedPill": "Qualificata · {{count}}/{{min}} mic",
+        "unqualifiedPill": "{{count}}/{{min}} mic qualificati",
+        "qualificationGateHint": "I premi richiedono {{speakers}} relatori con microfono attivo per {{minutes}}+ min oggi",
+        "joinRoomCta": "Entra nella stanza",
+        "onFireBadge": "In fiamme",
+        "liveViewersCount": "{{count}} in diretta",
+        "ownerPrefix": "Proprietario: {{name}}",
+        "mvpLabel": "Miglior supporto: {{name}} ({{coins}} monete)",
+        "coinsStatLabel": "Monete regalo",
+        "visitorsStatLabel": "Visitatori",
+        "speakersStatLabel": "Relatori",
+        "chattersStatLabel": "In chat",
+        "rewardsTitle": "Premi in monete per i Top 3 proprietari",
+        "rewardsBadgeNote": "Ogni vincitore della Top 3 sblocca anche un distintivo esclusivo da 24h Oro (#1), Argento (#2) o Bronzo (#3) fissato sulla propria stanza nella lobby.",
+        "explainerTitle": "Come funziona Stanze Vocali Giornaliere",
+        "explainerDesc": "Gareggia ogni giorno con qualsiasi stanza vocale pubblica aperta dalle 00:00 alle 23:59 Europe/Oslo.",
+        "explainerStep1Title": "Genera attività dal vivo e regali",
+        "explainerStep1Body": "Ottieni 1 punto per moneta regalata più punti attività per visitatori attivi, relatori con microfono aperto e chat (con limite giornaliero).",
+        "explainerStep2Title": "Supera la soglia dei microfoni attivi",
+        "explainerStep2Body": "Per ottenere un premio Top 3, almeno {{speakers}} relatori diversi devono accumulare {{minutes}} minuti con microfono attivo durante la giornata.",
+        "explainerStep3Title": "Vinci monete e distintivi lobby 24h",
+        "explainerStep3Body": "Al termine giornaliero, i Top 3 proprietari qualificati ricevono subito monete e un distintivo Oro, Argento o Bronzo per le successive 24 ore.",
+        "explainerNote": "Solo le stanze pubbliche aperte sono valide (massimo una stanza per proprietario al giorno). Stanze bloccate/nascoste e account Staff sono esclusi.",
+        "rulesPointsDefinition": "Punteggio = Monete regalo (1 pto/moneta) + visitatori attivi (15 pti, max 40) + relatori attivi (25 pti, max 20) + partecipanti chat (5 pti, max 60). In caso di parità prevale chi arriva prima.",
+        "rulesQualification": "Qualificazione: almeno {{speakers}} relatori distinti con {{minutes}}+ minuti cumulati al microfono attivo oggi in una stanza pubblica aperta.",
+        "hallOfFameRooms": "Migliori Stanze Vocali"
       }
     }
   },

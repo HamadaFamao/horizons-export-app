@@ -44,9 +44,10 @@ export default function CompetitionLeaderboard({ cycle, mode, active = true, pre
       if (enabled && active) query.refresh();
     }
   }, [identityRefreshKey, enabled, active, query]);
+  const isRoomMode = mode === 'room';
   const identityFresh = useIdentityFreshness(query);
   const displayedCycle = leaderboardCycle(cycle, query.data);
-  const displayedBoard = query.data?.identity_state && !identityFresh ? redactCompetitorIdentities(query.data) : query.data;
+  const displayedBoard = !isRoomMode && query.data?.identity_state && !identityFresh ? redactCompetitorIdentities(query.data) : query.data;
   const refreshLabel = t('s3.competitions.leaderboard.refreshRankings', langOpts);
   if (adapter.signedOut) return <p className="champ-empty">{t('s3.competitions.leaderboard.signInPrompt', langOpts)}</p>;
   if (!enabled) return <div className="champ-empty">{cancelled
@@ -56,7 +57,7 @@ export default function CompetitionLeaderboard({ cycle, mode, active = true, pre
     <QueryState query={query}>{query.data?.available && <>
       {['settlement_pending', 'settled', 'archived'].includes(displayedCycle.state) && !rankingPresentation(displayedCycle, query.data).final &&
         <p className="champ-warning">{t('s3.competitions.leaderboard.provisionalWarning', langOpts)}</p>}
-      {query.data.identity_state && !identityFresh && Boolean(query.data.rows?.length || query.data.my_entry) && <p className="champ-muted" data-identity-state="unavailable">{query.data.identity_state === 'loading'
+      {!isRoomMode && query.data.identity_state && !identityFresh && Boolean(query.data.rows?.length || query.data.my_entry) && <p className="champ-muted" data-identity-state="unavailable">{query.data.identity_state === 'loading'
         ? t('s3.competitions.leaderboard.loadingIdentities', langOpts)
         : t('s3.competitions.leaderboard.unavailableIdentities', langOpts)}</p>}
       <Leaderboard active={active} cycle={displayedCycle} mode={mode} result={visibleLeaderboard(displayedBoard, displayedCycle)} tools={<button type="button" className="champ-refresh-icon" aria-label={refreshLabel} title={refreshLabel} onClick={query.refresh} disabled={query.loading || query.refreshing}><RefreshCw size={16}/></button>}/>

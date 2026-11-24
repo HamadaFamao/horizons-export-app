@@ -1,5 +1,98 @@
 import { createPublicCompetitionRPC } from './public-rpc-api';
 
+const SERIES_CODE_MAP = {
+  'weekly-gift': 'weekly_gift',
+  weekly_gift: 'weekly_gift',
+  'grand-gifts': 'weekly_all_gifts',
+  weekly_all_gifts: 'weekly_all_gifts',
+  'voice-rooms': 'daily_voice_rooms',
+  daily_voice_rooms: 'daily_voice_rooms',
+};
+
+const ROOM_RULE_NUMERIC_KEYS = [
+  'min_qualified_speakers',
+  'min_unmuted_seconds',
+  'visitor_points',
+  'visitor_cap',
+  'speaker_points',
+  'speaker_cap',
+  'chatter_points',
+  'chatter_cap',
+];
+
+export function normalizeSeriesCode(seriesCode) {
+  if (!seriesCode) return undefined;
+  const raw = String(seriesCode).trim();
+  return SERIES_CODE_MAP[raw] || raw;
+}
+
+export function allowedModesForSeries(seriesCode) {
+  const normalized = normalizeSeriesCode(seriesCode);
+  if (normalized === 'daily_voice_rooms') return ['room'];
+  if (normalized === 'weekly_gift' || normalized === 'weekly_all_gifts') {
+    return ['sender', 'receiver'];
+  }
+  return ['sender', 'receiver', 'room'];
+}
+
+export function normalizeRoomRules(roomRules) {
+  if (!roomRules || typeof roomRules !== 'object' || Array.isArray(roomRules)) {
+    return undefined;
+  }
+  const normalized = {};
+  for (const [key, value] of Object.entries(roomRules)) {
+    if (value === undefined) continue;
+    if (ROOM_RULE_NUMERIC_KEYS.includes(key) && value !== null && value !== '') {
+      const parsed = Number(value);
+      normalized[key] = Number.isFinite(parsed) ? Math.trunc(parsed) : value;
+    } else {
+      normalized[key] = value;
+    }
+  }
+  return normalized;
+}
+
+export function normalizeConfiguration(configuration, seriesCode) {
+  if (!configuration || typeof configuration !== 'object' || Array.isArray(configuration)) {
+    return configuration;
+  }
+  const normalizedSeries = normalizeSeriesCode(seriesCode);
+  const modes = allowedModesForSeries(normalizedSeries);
+  const next = {};
+
+  if ('title' in configuration) next.title = configuration.title;
+  if ('eligibility_text' in configuration) next.eligibility_text = configuration.eligibility_text;
+  if ('banner' in configuration && configuration.banner && typeof configuration.banner === 'object') {
+    next.banner = {
+      image_url: configuration.banner.image_url ?? '',
+      alt: configuration.banner.alt ?? '',
+    };
+  }
+  if ('leaderboard_display_limit' in configuration) {
+    next.leaderboard_display_limit = configuration.leaderboard_display_limit;
+  }
+  if (Array.isArray(configuration.reward_tiers)) {
+    next.reward_tiers = configuration.reward_tiers
+      .filter(tier => tier && modes.includes(tier.mode))
+      .map(({ mode, rank_from, rank_to, rewards }) => ({
+        mode,
+        rank_from,
+        rank_to,
+        rewards: structuredClone(rewards || []),
+      }));
+  }
+  if (
+    configuration.room_rules &&
+    typeof configuration.room_rules === 'object' &&
+    !Array.isArray(configuration.room_rules) &&
+    (!normalizedSeries || normalizedSeries === 'daily_voice_rooms')
+  ) {
+    next.room_rules = normalizeRoomRules(configuration.room_rules);
+  }
+
+  return next;
+}
+
 // Immutable token per adapter: refresh/account switch creates a new adapter,
 // so delayed responses cannot acquire the next account's authority.
 export function createSettingsRPCAPI({
@@ -53,6 +146,18 @@ export function createSettingsRPCAPI({
     return value;
   }
 
+  const saveDefaults = (input = {}) => {
+    const mappedSeries = normalizeSeriesCode(input?.seriesCode);
+    const payload = {
+      ...input,
+      ...(mappedSeries ? { seriesCode: mappedSeries } : {}),
+      ...(input?.configuration
+        ? { configuration: normalizeConfiguration(input.configuration, mappedSeries || input?.seriesCode) }
+        : {}),
+    };
+    return request('defaults', payload);
+  };
+
   return Object.freeze({
     ...createPublicCompetitionRPC({ accessToken, userId, onDenied, identitySource, url, key }),
     kind: 'authenticated-settings',
@@ -71,19 +176,45 @@ export function createSettingsRPCAPI({
       }
       return value;
     },
-    getDraftWorkspace: ({ signal, seriesCode } = {}) =>
-      request('workspace', seriesCode ? { seriesCode } : {}, signal),
+    getDraftWorkspace: ({ signal, seriesCode } = {}) => {
+      const mappedSeries = normalizeSeriesCode(seriesCode);
+      return request('workspace', mappedSeries ? { seriesCode: mappedSeries } : {}, signal);
+    },
     startTrial: input => request('start', input, undefined, 'competition_trial_admin'),
     stopTrial: input => request('stop', input, undefined, 'competition_trial_stop'),
-    saveWeeklyDefaults: input => request('defaults', input),
-    createWeeklyDraft: input => request('drafts', input),
-    saveDraft: (draft, { expectedRevision, expectedPool, seriesCode }) =>
-      request('save', { draft, expectedRevision, expectedPool, ...(seriesCode ? { seriesCode } : {}) }),
-    updateCycleRewards: input => request('update_rewards', input),
-    toggleLaunch: (enabled, seriesCode) =>
-      request('toggle_launch', { enabled: Boolean(enabled), ...(seriesCode ? { seriesCode } : {}) }),
-    syncGeneralPool: (maxCost = 999, seriesCode) =>
-      request('sync_general_pool', { maxCost: Number(maxCost) || 999, ...(seriesCode ? { seriesCode } : {}) }),
+    saveWeeklyDefaults: saveDefaults,
+    saveDefaults,
+    createWeeklyDraft: (input = {}) => {
+      const mappedSeries = normalizeSeriesCode(input?.seriesCode);
+      return request('drafts', mappedSeries ? { ...input, seriesCode: mappedSeries } : input);
+    },
+    saveDraft: (draft, { expectedRevision, expectedPool, seriesCode } = {}) => {
+      const mappedSeries = normalizeSeriesCode(seriesCode || draft?.competition_type);
+      return request('save', {
+        draft,
+        expectedRevision,
+        expectedPool,
+        ...(mappedSeries ? { seriesCode: mappedSeries } : {}),
+      });
+    },
+    updateCycleRewards: (input = {}) => {
+      const mappedSeries = normalizeSeriesCode(input?.seriesCode);
+      return request('update_rewards', mappedSeries ? { ...input, seriesCode: mappedSeries } : input);
+    },
+    toggleLaunch: (enabled, seriesCode) => {
+      const mappedSeries = normalizeSeriesCode(seriesCode);
+      return request('toggle_launch', {
+        enabled: Boolean(enabled),
+        ...(mappedSeries ? { seriesCode: mappedSeries } : {}),
+      });
+    },
+    syncGeneralPool: (maxCost = 999, seriesCode) => {
+      const mappedSeries = normalizeSeriesCode(seriesCode);
+      return request('sync_general_pool', {
+        maxCost: Number(maxCost) || 999,
+        ...(mappedSeries ? { seriesCode: mappedSeries } : {}),
+      });
+    },
     getOperations: (competitionId, { signal } = {}) =>
       request('status', { competitionId }, signal, 'competition_admin_operations'),
     executeOperation: (opOrInput, input = {}) => {

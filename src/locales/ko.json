@@ -3834,7 +3834,11 @@
       "category_qa": "질의응답",
       "category_events": "이벤트",
       "category_study": "스터디",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "오늘의 1위 방 #1",
+      "dailyWinnerRank2": "인기 방 #2",
+      "dailyWinnerRank3": "인기 방 #3",
+      "dailyWinnerBadgeHint": "24시간 보이스룸 우승 배지"
     },
     "systemChat": {
       "attachmentAlt": "Famo 메시지 첨부파일",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "FAMO 챔피언십",
         "weeklyGiftChampionship": "주간 선물 챔피언십",
-        "grandAllGiftsChampionship": "그랜드 올 기프트 챔피언십"
+        "grandAllGiftsChampionship": "그랜드 올 기프트 챔피언십",
+        "dailyVoiceRoomsChampionship": "데일리 보이스룸 챔피언십"
       },
       "status": {
         "draft": "초안",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "새로운 시작이 기다리고 있어요",
         "emptyBody": "조건에 맞는 선물이 정상 정산되면 여기에 표시돼요.",
         "coinsSent": "보낸 코인",
-        "coinsReceived": "받은 코인"
+        "coinsReceived": "받은 코인",
+        "pointsUnit": "점",
+        "activityPoints": "활동 포인트"
       },
       "target": {
         "title": "회차 목표",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "에이전시 제외 직접 손익분기: {{count}}개",
         "sentSoFarOnly": "현재까지 전송",
         "currentNetRevenueLabel": "현재 누적 순수익",
-        "vsPrizeCostLabel": "상금 비용 대비 순차익"
+        "vsPrizeCostLabel": "상금 비용 대비 순차익",
+        "voiceRoomsSubtitle": "일간 공개 방 활동량 대비 코인 보상",
+        "qualifiedRoomsLabel": "자격 충족 방",
+        "qualifiedRoomsHint": "{{count}}개 방이 마이크 발화 기준을 충족했습니다"
       },
       "validation": {
         "titleLength": "1~160자 사이의 제목을 입력하세요.",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "1위 도전",
         "giftsScoreCount": "{{count}} 선물",
         "coinsScoreCount": "{{count}} 코인",
-        "weeklyShortTag": "주간 선물"
+        "weeklyShortTag": "주간 선물",
+        "pointsScoreCount": "{{count}}점",
+        "voiceRoomsShortTag": "보이스룸",
+        "topRoomBadge": "선두 방",
+        "dailyShortTag": "매일 · Top 3"
       },
       "homeStrip": {
         "heading": "주간 선물 챔피언십",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "양쪽 보상을 설정하세요.",
             "competition_gift_snapshot_stale": "초안을 저장하세요."
           },
-          "metricCoinsCirculated": "누적 코인 규모"
+          "metricCoinsCirculated": "누적 코인 규모",
+          "metricActiveRooms": "활성 공개 방",
+          "metricQualifiedRooms": "자격 충족 방"
         },
         "defaults": {
           "savedNotice": "저장됨.",
@@ -7000,6 +7016,58 @@
         "explainerNote": "코인 상금은 없으며 명예, 프로필 업적, 1-of-1 한정 아이템이 부여됩니다.",
         "rulesPointsDefinition": "모든 유료 선물의 코인 가격이 주간 점수에 누적되며, 동점 시 먼저 도달한 참가자가 우선합니다.",
         "rulesExclusive": "보상은 1인 전용(7일 유효)이며 다음 주 정산 시 차기 승자에게 자동 이전됩니다."
+      },
+      "voiceRooms": {
+        "adminTitle": "데일리 보이스룸 챔피언십",
+        "adminSubtitle": "활동 포인트와 선물을 합산해 공개 보이스룸 순위를 가리는 24시간 일일 자동 대회로, 자격을 갖춘 Top 3 방에 코인 상금과 24시간 로비 배지를 수여합니다.",
+        "adminCardDesc": "매일 24시간 오슬로 주기 · 공개 잠금해제 방 · 마이크 발화 자격 기준 · Top 3 코인 & 24시간 배지.",
+        "adminCardAction": "보이스룸 관리",
+        "everyDayOslo": "매일 00:00 (Europe/Oslo)",
+        "dailyCountdownNote": "24시간 동안 진행되며 매일 자정 Europe/Oslo에 초기화됩니다. 참가자에게 실시간 카운트다운이 표시됩니다.",
+        "roomRewardsTab": "방장 보상",
+        "kpiScopeLabel": "적용 방 범위",
+        "kpiScopePublicUnlocked": "공개 및 잠금 해제",
+        "rulesScopeTitle": "하이브리드 점수 및 공개 방 자격 조건",
+        "rulesScopeBody": "활성화된 공개·잠금 해제 보이스룸만 자동 참여합니다. 선물 코인과 일일 상한이 적용된 방문자·마이크 발화자·채팅 참여자 점수가 합산되며, Top 3 수상을 위해 발화자 자격 기준을 충족해야 합니다.",
+        "defaultRoomRewards": "기본 Top 3 방장 보상",
+        "invalidMinSpeakers": "최소 자격 발화자 수는 1~50 사이의 정수여야 합니다.",
+        "invalidMinSeconds": "최소 마이크 켜짐 시간은 60~7200초(1~120분) 사이여야 합니다.",
+        "rulesSettingsTitle": "마이크 켜짐 자격 기준",
+        "minSpeakersLabel": "최소 자격 발화자 수",
+        "minMinutesLabel": "발화자당 마이크 켜짐 분",
+        "minMinutesHint": "발화자 1명의 일일 누적 마이크 켜짐 시간(1~120분, 초 단위로 저장). 기본값: 6명 × 10분.",
+        "eyebrow": "데일리 보이스룸 · 24시간 레이스",
+        "pointsBadge": "활동 + 선물 포인트",
+        "top3Badge": "Top 3 · 24시간 배지 + 코인",
+        "scoringLabel": "점수 및 자격 기준",
+        "scoringHint": "실시간 선물 + 방문자 + 마이크 발화자 + 채팅",
+        "heroSubtitle": "공개 방을 열고 마이크로 대화를 활발히 이어가며 Top 3 코인 상금과 24시간 골드·실버·브론즈 로비 배지에 도전하세요.",
+        "qualifiedPill": "자격 충족 · {{count}}/{{min}} 마이크",
+        "unqualifiedPill": "{{count}}/{{min}} 마이크 충족",
+        "qualificationGateHint": "수상 자격을 얻으려면 오늘 {{speakers}}명 이상의 발화자가 각각 {{minutes}}분 이상 마이크를 켜야 합니다",
+        "joinRoomCta": "방 입장하기",
+        "onFireBadge": "인기 급상승",
+        "liveViewersCount": "{{count}}명 참여 중",
+        "ownerPrefix": "방장: {{name}}",
+        "mvpLabel": "MVP: {{name}} ({{coins}} 코인)",
+        "coinsStatLabel": "선물 코인",
+        "visitorsStatLabel": "방문자",
+        "speakersStatLabel": "발화자",
+        "chattersStatLabel": "채팅 참여",
+        "rewardsTitle": "Top 3 방장 코인 상금",
+        "rewardsBadgeNote": "모든 Top 3 우승 방장은 로비의 방 카드에 24시간 동안 고정되는 골드(#1), 실버(#2), 브론즈(#3) 전용 우승 배지도 함께 획득합니다.",
+        "explainerTitle": "데일리 보이스룸 진행 방식",
+        "explainerDesc": "매일 00:00~23:59(Europe/Oslo) 공개·잠금 해제된 보이스룸으로 경쟁하세요.",
+        "explainerStep1Title": "실시간 방 활동과 선물 모으기",
+        "explainerStep1Body": "선물 1코인당 1점과 함께 활성 방문자, 마이크 켜짐 발화자, 방 채팅 참여자에 대한 활동 점수를 획득합니다(일일 상한 적용).",
+        "explainerStep2Title": "마이크 켜짐 자격 기준 달성",
+        "explainerStep2Body": "Top 3 상금을 받으려면 하루 동안 최소 {{speakers}}명의 서로 다른 발화자가 각각 누적 {{minutes}}분 이상 마이크를 켜고 참여해야 합니다.",
+        "explainerStep3Title": "코인 & 24시간 로비 배지 획득",
+        "explainerStep3Body": "일일 정산 시 자격을 충족한 Top 3 방장에게 코인이 즉시 지급되며 다음 24시간 동안 골드·실버·브론즈 배지가 부여됩니다.",
+        "explainerNote": "공개·잠금 해제 방만 인정됩니다(방장당 하루 최고 1개 방). 잠긴 방/비공개 방과 Staff 계정은 제외됩니다.",
+        "rulesPointsDefinition": "점수 = 선물 코인(1코인당 1점) + 활성 방문자(15점, 최대 40명) + 마이크 발화자(25점, 최대 20명) + 채팅 참여자(5점, 최대 60명). 동점 시 먼저 도달한 방이 우선합니다.",
+        "rulesQualification": "자격 조건: 공개·잠금 해제 방에서 오늘 {{speakers}}명 이상의 서로 다른 발화자가 누적 {{minutes}}분 이상 마이크를 켠 상태 유지.",
+        "hallOfFameRooms": "최고의 보이스룸"
       }
     }
   },

@@ -3834,7 +3834,11 @@
       "category_qa": "प्रश्नोत्तर",
       "category_events": "कार्यक्रम",
       "category_study": "अध्ययन",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "आज का सर्वश्रेष्ठ रूम #1",
+      "dailyWinnerRank2": "शीर्ष रूम #2",
+      "dailyWinnerRank3": "शीर्ष रूम #3",
+      "dailyWinnerBadgeHint": "24 घंटे वॉइस रूम विजेता बैज"
     },
     "systemChat": {
       "attachmentAlt": "Famo संदेश संलग्नक",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "FAMO चैंपियनशिप",
         "weeklyGiftChampionship": "साप्ताहिक गिफ़्ट चैंपियनशिप",
-        "grandAllGiftsChampionship": "ग्रैंड ऑल-गिफ्ट्स चैंपियनशिप"
+        "grandAllGiftsChampionship": "ग्रैंड ऑल-गिफ्ट्स चैंपियनशिप",
+        "dailyVoiceRoomsChampionship": "दैनिक वॉइस रूम चैंपियनशिप"
       },
       "status": {
         "draft": "ड्राफ़्ट",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "एक नई शुरुआत इंतज़ार कर रही है",
         "emptyBody": "सफल सेटलमेंट के बाद पात्र गिफ़्ट यहाँ दिखते हैं।",
         "coinsSent": "भेजे गए कॉइन्स",
-        "coinsReceived": "प्राप्त कॉइन्स"
+        "coinsReceived": "प्राप्त कॉइन्स",
+        "pointsUnit": "अंक",
+        "activityPoints": "एक्टिविटी पॉइंट्स"
       },
       "target": {
         "title": "चक्र लक्ष्य",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "बिना एजेंसी के सीधा ब्रेक-ईवन: {{count}} गिफ्ट्स",
         "sentSoFarOnly": "अब तक भेजे गए",
         "currentNetRevenueLabel": "भेजे गए गिफ्ट्स से शुद्ध आय",
-        "vsPrizeCostLabel": "पुरस्कार लागत की तुलना में शुद्ध आय"
+        "vsPrizeCostLabel": "पुरस्कार लागत की तुलना में शुद्ध आय",
+        "voiceRoomsSubtitle": "दैनिक पब्लिक रूम गतिविधि बनाम कॉइन्स पुरस्कार",
+        "qualifiedRoomsLabel": "योग्य रूम्स",
+        "qualifiedRoomsHint": "{{count}} रूम्स ने अनम्यूट स्पीकर शर्त पूरी की"
       },
       "validation": {
         "titleLength": "1–160 अक्षरों का शीर्षक जोड़ें।",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "#1 को चुनौती दें",
         "giftsScoreCount": "{{count}} उपहार",
         "coinsScoreCount": "{{count}} कॉइन्स",
-        "weeklyShortTag": "साप्ताहिक गिफ्ट"
+        "weeklyShortTag": "साप्ताहिक गिफ्ट",
+        "pointsScoreCount": "{{count}} अंक",
+        "voiceRoomsShortTag": "वॉइस रूम्स",
+        "topRoomBadge": "शीर्ष रूम",
+        "dailyShortTag": "दैनिक · शीर्ष 3"
       },
       "homeStrip": {
         "heading": "साप्ताहिक उपहार टूर्नामेंट",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "दोनों कॉन्फ़िगर करें।",
             "competition_gift_snapshot_stale": "ड्राफ्ट सहेजें।"
           },
-          "metricCoinsCirculated": "कुल कॉइन्स"
+          "metricCoinsCirculated": "कुल कॉइन्स",
+          "metricActiveRooms": "सक्रिय पब्लिक रूम्स",
+          "metricQualifiedRooms": "योग्य रूम्स"
         },
         "defaults": {
           "savedNotice": "सहेजा गया।",
@@ -7000,6 +7016,58 @@
         "explainerNote": "यहाँ कोई कॉइन पुरस्कार नहीं हैं — जीत से प्रतिष्ठा, प्रोफ़ाइल उपलब्धि और 1-ऑफ-1 पुरस्कार मिलते हैं।",
         "rulesPointsDefinition": "हर पेड गिफ्ट का कॉइन मूल्य सीधे स्कोर में जुड़ता है; बराबरी पर पहले पहुँचने वाला जीतता है।",
         "rulesExclusive": "पुरस्कार केवल 1 व्यक्ति के लिए (7 दिन) हैं और अगले सप्ताह विजेताओं को स्वतः ट्रांसफर होते हैं।"
+      },
+      "voiceRooms": {
+        "adminTitle": "दैनिक वॉइस रूम चैंपियनशिप",
+        "adminSubtitle": "एक्टिविटी पॉइंट्स और गिफ्ट्स के आधार पर सार्वजनिक वॉइस रूम्स की स्वचालित 24 घंटे की दैनिक प्रतियोगिता, जिसमें शीर्ष 3 योग्य रूम्स को कॉइन्स और 24 घंटे का लॉबी बैज मिलता है।",
+        "adminCardDesc": "दैनिक 24h ओस्लो चक्र · खुले पब्लिक रूम्स · अनम्यूट स्पीकर पात्रता · शीर्ष 3 कॉइन्स और 24h बैज।",
+        "adminCardAction": "वॉइस रूम्स प्रबंधित करें",
+        "everyDayOslo": "प्रतिदिन 00:00, Europe/Oslo",
+        "dailyCountdownNote": "24 घंटे चलता है और मध्यरात्रि Europe/Oslo पर रीसेट होता है। प्रतिभागियों को लाइव काउंटडाउन दिखता है।",
+        "roomRewardsTab": "रूम मालिक पुरस्कार",
+        "kpiScopeLabel": "रूम दायरा",
+        "kpiScopePublicUnlocked": "सार्वजनिक व अनलॉक",
+        "rulesScopeTitle": "हाइब्रिड स्कोरिंग और पब्लिक रूम पात्रता",
+        "rulesScopeBody": "केवल सक्रिय, सार्वजनिक और अनलॉक वॉइस रूम्स स्वतः भाग लेते हैं। स्कोर में गिफ्ट कॉइन्स के साथ सीमित विजिटर्स, अनम्यूट स्पीकर्स और चैटर्स के अंक जुड़ते हैं; शीर्ष 3 पुरस्कारों के लिए स्पीकर न्यूनतम शर्त अनिवार्य है।",
+        "defaultRoomRewards": "शीर्ष 3 रूम मालिक डिफ़ॉल्ट पुरस्कार",
+        "invalidMinSpeakers": "न्यूनतम योग्य स्पीकर्स 1 से 50 के बीच एक पूर्ण संख्या होनी चाहिए।",
+        "invalidMinSeconds": "न्यूनतम अनम्यूट माइक अवधि 60 से 7200 सेकंड (1–120 मिनट) के बीच होनी चाहिए।",
+        "rulesSettingsTitle": "अनम्यूट माइक पात्रता सीमा",
+        "minSpeakersLabel": "न्यूनतम योग्य स्पीकर्स",
+        "minMinutesLabel": "प्रति स्पीकर अनम्यूट माइक मिनट",
+        "minMinutesHint": "प्रति स्पीकर प्रतिदिन कुल अनम्यूट माइक समय (1–120 मिनट, सेकंड में सहेजा गया)। डिफ़ॉल्ट: 6 स्पीकर × 10 मिनट।",
+        "eyebrow": "दैनिक वॉइस रूम्स · 24h रेस",
+        "pointsBadge": "एक्टिविटी + गिफ्ट अंक",
+        "top3Badge": "शीर्ष 3 · 24h बैज + कॉइन्स",
+        "scoringLabel": "स्कोरिंग और पात्रता",
+        "scoringHint": "लाइव गिफ्ट्स + विजिटर्स + अनम्यूट स्पीकर्स + रूम चैट",
+        "heroSubtitle": "पब्लिक रूम खोलें, माइक पर बातचीत जीवंत रखें और शीर्ष 3 कॉइन पुरस्कार तथा 24 घंटे का गोल्ड, सिल्वर या ब्रॉन्ज लॉबी बैज जीतें।",
+        "qualifiedPill": "योग्य · {{count}}/{{min}} माइक",
+        "unqualifiedPill": "{{count}}/{{min}} योग्य माइक",
+        "qualificationGateHint": "पुरस्कार पाने के लिए आज कम से कम {{speakers}} स्पीकर्स का {{minutes}}+ मिनट अनम्यूट रहना आवश्यक है",
+        "joinRoomCta": "रूम में जुड़ें",
+        "onFireBadge": "धमाकेदार",
+        "liveViewersCount": "{{count}} लाइव",
+        "ownerPrefix": "होस्ट: {{name}}",
+        "mvpLabel": "शीर्ष समर्थक: {{name}} ({{coins}} कॉइन्स)",
+        "coinsStatLabel": "गिफ्ट कॉइन्स",
+        "visitorsStatLabel": "विजिटर्स",
+        "speakersStatLabel": "स्पीकर्स",
+        "chattersStatLabel": "चैटर्स",
+        "rewardsTitle": "शीर्ष 3 रूम मालिक कॉइन पुरस्कार",
+        "rewardsBadgeNote": "शीर्ष 3 विजेताओं को लॉबी में उनके रूम कार्ड पर 24 घंटे का विशेष गोल्ड (#1), सिल्वर (#2) या ब्रॉन्ज (#3) बैज भी मिलता है।",
+        "explainerTitle": "दैनिक वॉइस रूम्स कैसे काम करता है",
+        "explainerDesc": "00:00 से 23:59 Europe/Oslo तक किसी भी खुले सार्वजनिक वॉइस रूम के साथ दैनिक प्रतिस्पर्धा करें।",
+        "explainerStep1Title": "लाइव रूम गतिविधि और गिफ्ट्स बढ़ाएं",
+        "explainerStep1Body": "हर गिफ्ट कॉइन पर 1 अंक, साथ ही सक्रिय विजिटर्स, अनम्यूट स्पीकर्स और रूम चैटर्स के लिए अंक अर्जित करें (दैनिक सीमा लागू)।",
+        "explainerStep2Title": "अनम्यूट माइक शर्त पूरी करें",
+        "explainerStep2Body": "शीर्ष 3 पुरस्कार जीतने के लिए दिन भर में कम से कम {{speakers}} अलग-अलग स्पीकर्स को कुल {{minutes}} मिनट तक अनम्यूट रहना होगा।",
+        "explainerStep3Title": "कॉइन्स और 24h लॉबी बैज जीतें",
+        "explainerStep3Body": "दैनिक निपटान पर शीर्ष 3 योग्य रूम मालिकों को सीधे कॉइन्स और अगले 24 घंटों के लिए गोल्ड, सिल्वर या ब्रॉन्ज विजेता बैज मिलता है।",
+        "explainerNote": "केवल सार्वजनिक अनलॉक रूम्स पात्र हैं (प्रति मालिक प्रतिदिन एक शीर्ष रूम)। लॉक/छिपे हुए रूम्स और Staff खाते शामिल नहीं हैं।",
+        "rulesPointsDefinition": "स्कोर = गिफ्ट कॉइन्स (1 अंक/कॉइन) + सक्रिय विजिटर्स (15 अंक, अधिकतम 40) + अनम्यूट स्पीकर्स (25 अंक, अधिकतम 20) + सक्रिय चैटर्स (5 अंक, अधिकतम 60)। बराबरी पर पहले पहुँचने वाला आगे रहेगा।",
+        "rulesQualification": "पात्रता: किसी खुले सार्वजनिक रूम में आज कम से कम {{speakers}} अलग स्पीकर्स का {{minutes}}+ कुल अनम्यूट माइक मिनट।",
+        "hallOfFameRooms": "शीर्ष वॉइस रूम्स"
       }
     }
   },

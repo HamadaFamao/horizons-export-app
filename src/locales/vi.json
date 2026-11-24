@@ -3834,7 +3834,11 @@
       "category_qa": "Hỏi & Đáp",
       "category_events": "Sự kiện",
       "category_study": "Học tập",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "Phòng của Ngày #1",
+      "dailyWinnerRank2": "Phòng Top #2",
+      "dailyWinnerRank3": "Phòng Top #3",
+      "dailyWinnerBadgeHint": "Huy hiệu 24h Người chiến thắng Phòng Thoại"
     },
     "systemChat": {
       "attachmentAlt": "Tệp đính kèm tin nhắn Famo",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "GIẢI VÔ ĐỊCH FAMO",
         "weeklyGiftChampionship": "Giải vô địch Quà tặng Tuần",
-        "grandAllGiftsChampionship": "Giải Vô Địch Tổng Hợp Quà Tặng"
+        "grandAllGiftsChampionship": "Giải Vô Địch Tổng Hợp Quà Tặng",
+        "dailyVoiceRoomsChampionship": "Giải Vô Địch Phòng Thoại Hàng Ngày"
       },
       "status": {
         "draft": "Bản nháp",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "Một khởi đầu mới đang chờ",
         "emptyBody": "Các món Quà hợp lệ sẽ xuất hiện tại đây sau khi xử lý thành công.",
         "coinsSent": "Xu đã gửi",
-        "coinsReceived": "Xu đã nhận"
+        "coinsReceived": "Xu đã nhận",
+        "pointsUnit": "điểm",
+        "activityPoints": "Điểm hoạt động"
       },
       "target": {
         "title": "Mục tiêu chu kỳ",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "Hòa vốn trực tiếp không qua đại lý: {{count}} quà",
         "sentSoFarOnly": "Đã gửi đến nay",
         "currentNetRevenueLabel": "Doanh thu ròng hiện tại",
-        "vsPrizeCostLabel": "Ròng so với chi phí giải"
+        "vsPrizeCostLabel": "Ròng so với chi phí giải",
+        "voiceRoomsSubtitle": "Hoạt động phòng công khai hàng ngày so với thưởng Xu",
+        "qualifiedRoomsLabel": "Phòng đủ điều kiện",
+        "qualifiedRoomsHint": "{{count}} phòng đạt mức người nói mở mic tối thiểu"
       },
       "validation": {
         "titleLength": "Thêm tiêu đề dài 1–160 ký tự.",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "Thách Đấu #1",
         "giftsScoreCount": "{{count}} quà",
         "coinsScoreCount": "{{count}} xu",
-        "weeklyShortTag": "Quà hàng tuần"
+        "weeklyShortTag": "Quà hàng tuần",
+        "pointsScoreCount": "{{count}} điểm",
+        "voiceRoomsShortTag": "Phòng Thoại",
+        "topRoomBadge": "Phòng dẫn đầu",
+        "dailyShortTag": "Hàng ngày · Top 3"
       },
       "homeStrip": {
         "heading": "Giải đấu Quà tặng Hàng tuần",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "Cấu hình cả 2 bảng.",
             "competition_gift_snapshot_stale": "Lưu nháp trước."
           },
-          "metricCoinsCirculated": "Xu lưu thông"
+          "metricCoinsCirculated": "Xu lưu thông",
+          "metricActiveRooms": "Phòng công khai đang hoạt động",
+          "metricQualifiedRooms": "Phòng đủ điều kiện"
         },
         "defaults": {
           "savedNotice": "Đã lưu.",
@@ -7000,6 +7016,58 @@
         "explainerNote": "Không thưởng xu — chiến thắng mang lại danh vọng, thành tích hồ sơ và vật phẩm 1-of-1.",
         "rulesPointsDefinition": "Mỗi quà trả phí cộng giá xu vào điểm tuần; bằng điểm ưu tiên người đạt trước.",
         "rulesExclusive": "Phần thưởng độc nhất 1-of-1 (7 ngày) và tự động chuyển cho người thắng tuần kế tiếp."
+      },
+      "voiceRooms": {
+        "adminTitle": "Giải Vô Địch Phòng Thoại Hàng Ngày",
+        "adminSubtitle": "Cuộc thi tự động 24h mỗi ngày cho các phòng thoại công khai theo điểm hoạt động và quà tặng, trao thưởng Xu và huy hiệu sảnh 24h cho Top 3 phòng đủ điều kiện.",
+        "adminCardDesc": "Chu kỳ 24h Oslo hàng ngày · Phòng công khai không khóa · Điều kiện mở mic · Thưởng Xu & huy hiệu Top 3.",
+        "adminCardAction": "Quản lý Phòng Thoại",
+        "everyDayOslo": "Mỗi ngày lúc 00:00, Europe/Oslo",
+        "dailyCountdownNote": "Diễn ra trong 24 giờ và đặt lại lúc nửa đêm Europe/Oslo. Người tham gia thấy đồng hồ đếm ngược trực tiếp.",
+        "roomRewardsTab": "Phần thưởng chủ phòng",
+        "kpiScopeLabel": "Phạm vi phòng",
+        "kpiScopePublicUnlocked": "Công khai & mở khóa",
+        "rulesScopeTitle": "Tính điểm kết hợp & Điều kiện phòng công khai",
+        "rulesScopeBody": "Chỉ phòng thoại đang hoạt động, công khai và không khóa mới tự động thi đấu. Điểm kết hợp Xu quà tặng với điểm giới hạn từ khách tham gia, người mở mic và người chat; cần đạt chuẩn người nói để nhận giải Top 3.",
+        "defaultRoomRewards": "Phần thưởng mặc định Top 3 chủ phòng",
+        "invalidMinSpeakers": "Số người nói đủ điều kiện tối thiểu phải là số nguyên từ 1 đến 50.",
+        "invalidMinSeconds": "Thời gian mở mic tối thiểu phải từ 60 đến 7200 giây (1–120 phút).",
+        "rulesSettingsTitle": "Ngưỡng điều kiện mở mic",
+        "minSpeakersLabel": "Số người nói đủ điều kiện tối thiểu",
+        "minMinutesLabel": "Số phút mở mic mỗi người nói",
+        "minMinutesHint": "Tổng thời gian mở mic tích lũy mỗi ngày của từng người nói (1–120 phút, lưu theo giây). Mặc định: 6 người nói × 10 phút.",
+        "eyebrow": "PHÒNG THOẠI HÀNG NGÀY · ĐUA TOP 24H",
+        "pointsBadge": "Điểm hoạt động + quà tặng",
+        "top3Badge": "Top 3 · Huy hiệu 24h + Xu",
+        "scoringLabel": "TÍNH ĐIỂM & ĐIỀU KIỆN",
+        "scoringHint": "Quà trực tiếp + khách + người mở mic + trò chuyện",
+        "heroSubtitle": "Mở phòng công khai, giữ cuộc trò chuyện sôi nổi trên mic và bứt tốc giành thưởng Xu Top 3 cùng huy hiệu Sảnh Vàng, Bạc hoặc Đồng trong 24h.",
+        "qualifiedPill": "Đạt chuẩn · {{count}}/{{min}} mic",
+        "unqualifiedPill": "{{count}}/{{min}} mic đạt chuẩn",
+        "qualificationGateHint": "Điều kiện nhận giải cần {{speakers}} người nói mở mic {{minutes}}+ phút hôm nay",
+        "joinRoomCta": "Vào phòng",
+        "onFireBadge": "Cực cháy",
+        "liveViewersCount": "{{count}} trực tiếp",
+        "ownerPrefix": "Chủ phòng: {{name}}",
+        "mvpLabel": "Ủng hộ nhiều nhất: {{name}} ({{coins}} xu)",
+        "coinsStatLabel": "Xu quà tặng",
+        "visitorsStatLabel": "Khách tham gia",
+        "speakersStatLabel": "Người nói",
+        "chattersStatLabel": "Người chat",
+        "rewardsTitle": "Phần thưởng Xu cho Top 3 chủ phòng",
+        "rewardsBadgeNote": "Mỗi chủ phòng Top 3 còn nhận huy hiệu độc quyền 24 giờ Vàng (#1), Bạc (#2) hoặc Đồng (#3) gắn trên thẻ phòng tại Sảnh Phòng.",
+        "explainerTitle": "Cách thức hoạt động Phòng Thoại Hàng Ngày",
+        "explainerDesc": "Thi đấu mỗi ngày với bất kỳ phòng thoại công khai không khóa nào từ 00:00 đến 23:59 Europe/Oslo.",
+        "explainerStep1Title": "Tích lũy tương tác & quà tặng trực tiếp",
+        "explainerStep1Body": "Nhận 1 điểm cho mỗi Xu quà tặng cùng điểm hoạt động cho khách ở lại, người mở mic và người chat trong phòng (có giới hạn mỗi ngày).",
+        "explainerStep2Title": "Hoàn thành ngưỡng mở mic",
+        "explainerStep2Body": "Để nhận giải Top 3, ít nhất {{speakers}} người nói khác nhau phải duy trì mở mic tích lũy đủ {{minutes}} phút trong ngày.",
+        "explainerStep3Title": "Nhận Xu & Huy hiệu Sảnh 24h",
+        "explainerStep3Body": "Khi tổng kết cuối ngày, Top 3 chủ phòng đủ điều kiện nhận Xu trực tiếp cùng huy hiệu Vàng, Bạc hoặc Đồng trong 24 giờ tiếp theo.",
+        "explainerNote": "Chỉ tính phòng công khai không khóa (mỗi chủ phòng tối đa 1 phòng cao nhất/ngày). Phòng khóa/ẩn và tài khoản Staff không tham gia.",
+        "rulesPointsDefinition": "Điểm = Xu quà tặng (1 điểm/Xu) + khách tích cực (15 điểm, tối đa 40) + người mở mic (25 điểm, tối đa 20) + người chat (5 điểm, tối đa 60). Hòa điểm ưu tiên ai đạt trước.",
+        "rulesQualification": "Điều kiện: ít nhất {{speakers}} người nói riêng biệt mở mic tích lũy {{minutes}}+ phút hôm nay tại phòng công khai không khóa.",
+        "hallOfFameRooms": "Phòng Thoại Xuất Sắc"
       }
     }
   },

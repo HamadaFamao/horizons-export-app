@@ -3834,7 +3834,11 @@
       "category_qa": "Spørsmål og svar",
       "category_events": "Arrangementer",
       "category_study": "Studier",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "Dagens rom #1",
+      "dailyWinnerRank2": "Topprom #2",
+      "dailyWinnerRank3": "Topprom #3",
+      "dailyWinnerBadgeHint": "24t vinnermerke for talerom"
     },
     "systemChat": {
       "attachmentAlt": "Vedlegg til Famo-melding",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "FAMO-MESTERSKAP",
         "weeklyGiftChampionship": "Ukentlig gavemesterskap",
-        "grandAllGiftsChampionship": "Stort Alle-Gaver-Mesterskap"
+        "grandAllGiftsChampionship": "Stort Alle-Gaver-Mesterskap",
+        "dailyVoiceRoomsChampionship": "Daglig talerom-mesterskap"
       },
       "status": {
         "draft": "Utkast",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "En ny start venter",
         "emptyBody": "Kvalifiserte gaver vises her etter vellykket oppgjør.",
         "coinsSent": "Mynter sendt",
-        "coinsReceived": "Mynter mottatt"
+        "coinsReceived": "Mynter mottatt",
+        "pointsUnit": "poeng",
+        "activityPoints": "Aktivitetspoeng"
       },
       "target": {
         "title": "Syklusmål",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "Direkte vert uten byrå: {{count}} gaver",
         "sentSoFarOnly": "Sendt hittil",
         "currentNetRevenueLabel": "Nettoinntekt så langt",
-        "vsPrizeCostLabel": "Netto mot premiekostnad"
+        "vsPrizeCostLabel": "Netto mot premiekostnad",
+        "voiceRoomsSubtitle": "Daglig aktivitet i offentlige rom vs. myntpremier",
+        "qualifiedRoomsLabel": "Kvalifiserte rom",
+        "qualifiedRoomsHint": "{{count}} rom oppfyller kravet til aktive talere"
       },
       "validation": {
         "titleLength": "Legg til en tittel på 1–160 tegn.",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "Utfordre #1",
         "giftsScoreCount": "{{count}} gaver",
         "coinsScoreCount": "{{count}} mynter",
-        "weeklyShortTag": "Ukens gave"
+        "weeklyShortTag": "Ukens gave",
+        "pointsScoreCount": "{{count}} poeng",
+        "voiceRoomsShortTag": "Talerom",
+        "topRoomBadge": "Lederrom",
+        "dailyShortTag": "Daglig · Topp 3"
       },
       "homeStrip": {
         "heading": "Ukentlige Gavemesterskap",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "Sett opp begge lister først.",
             "competition_gift_snapshot_stale": "Gavedata endret."
           },
-          "metricCoinsCirculated": "Omsatte mynter"
+          "metricCoinsCirculated": "Omsatte mynter",
+          "metricActiveRooms": "Aktive offentlige rom",
+          "metricQualifiedRooms": "Kvalifiserte rom"
         },
         "defaults": {
           "savedNotice": "Standardverdier lagret.",
@@ -7000,6 +7016,58 @@
         "explainerNote": "Ingen myntpremier — seier gir prestisje, profilmerker og ekte 1-av-1-samlerobjekter.",
         "rulesPointsDefinition": "Hver betalt gave legger myntverdien til ukescoren; ved likhet vinner den som nådde poengsummen først.",
         "rulesExclusive": "Premiene er strengt 1-av-1 (7 dager) og overføres automatisk til neste ukes vinnere."
+      },
+      "voiceRooms": {
+        "adminTitle": "Daglig talerom-mesterskap",
+        "adminSubtitle": "Automatisert daglig 24t-konkurranse for offentlige talerom rangert etter aktivitetspoeng og gaver, med myntpremier og 24t lobbymerke til topp 3 kvalifiserte rom.",
+        "adminCardDesc": "Daglige 24t Oslo-sykluser · Offentlige åpne rom · Krav om aktive talere · Topp 3 myntpremier og 24t-merker.",
+        "adminCardAction": "Administrer talerom",
+        "everyDayOslo": "Hver dag kl. 00:00, Europe/Oslo",
+        "dailyCountdownNote": "Varer i 24 timer og nullstilles ved midnatt Europe/Oslo. Deltakere ser en direkte nedtelling.",
+        "roomRewardsTab": "Rom-eierpremier",
+        "kpiScopeLabel": "Romomfang",
+        "kpiScopePublicUnlocked": "Offentlige og åpne",
+        "rulesScopeTitle": "Hybridpoeng og kvalifisering for offentlige rom",
+        "rulesScopeBody": "Kun aktive, offentlige og ulåste talerom deltar automatisk. Poeng kombinerer gavemynter med tak for aktive besøkende, talere uten demping og chattere; rom må oppfylle talerkravet for topp 3-premier.",
+        "defaultRoomRewards": "Standardpremier for topp 3 rom-eiere",
+        "invalidMinSpeakers": "Minimum kvalifiserte talere må være et heltall mellom 1 og 50.",
+        "invalidMinSeconds": "Minimum aktiv mikrofontid må være mellom 60 og 7200 sekunder (1–120 minutter).",
+        "rulesSettingsTitle": "Kvalifiseringskrav for åpen mikrofon",
+        "minSpeakersLabel": "Minimum kvalifiserte talere",
+        "minMinutesLabel": "Åpne mikrofonminutter per taler",
+        "minMinutesHint": "Samlet aktiv mikrofontid per taler per dag (1–120 min, lagres i sekunder). Standard: 6 talere × 10 min.",
+        "eyebrow": "DAGLIGE TALEROM · 24T LØP",
+        "pointsBadge": "Aktivitet + gavepoeng",
+        "top3Badge": "Topp 3 · 24t-merke + mynter",
+        "scoringLabel": "POENG & KVALIFISERING",
+        "scoringHint": "Live-gaver + besøkende + åpne talere + romchat",
+        "heroSubtitle": "Åpne et offentlig rom, hold samtalen i gang på mikrofonen og kjemp om topp 3 myntpremier samt et 24t gull-, sølv- eller bronsemerke i lobbyen.",
+        "qualifiedPill": "Kvalifisert · {{count}}/{{min}} mik",
+        "unqualifiedPill": "{{count}}/{{min}} kvalifiserte mik",
+        "qualificationGateHint": "Premiekvalifisering krever {{speakers}} talere med åpen mikrofon i {{minutes}}+ min i dag",
+        "joinRoomCta": "Bli med i rommet",
+        "onFireBadge": "I fyr og flamme",
+        "liveViewersCount": "{{count}} direkte",
+        "ownerPrefix": "Vert: {{name}}",
+        "mvpLabel": "Toppstøtter: {{name}} ({{coins}} mynter)",
+        "coinsStatLabel": "Gavemynter",
+        "visitorsStatLabel": "Besøkende",
+        "speakersStatLabel": "Talere",
+        "chattersStatLabel": "Chattere",
+        "rewardsTitle": "Topp 3 myntpremier for rom-eiere",
+        "rewardsBadgeNote": "Hver topp 3-vinner får også et eksklusivt 24-timers gull- (#1), sølv- (#2) eller bronsemerke (#3) festet på romkortet sitt i romlobbyen.",
+        "explainerTitle": "Slik fungerer daglige talerom",
+        "explainerDesc": "Konkurrer daglig med ethvert offentlig, ulåst talerom fra 00:00 til 23:59 Europe/Oslo.",
+        "explainerStep1Title": "Bygg live-aktivitet og gaver",
+        "explainerStep1Body": "Tjen 1 poeng per gavemynt pluss aktivitetspoeng for engasjerte besøkende, talere med åpen mikrofon og aktive chattere (med daglig tak).",
+        "explainerStep2Title": "Oppfyll kravet til åpen mikrofon",
+        "explainerStep2Body": "For å vinne en topp 3-premie må minst {{speakers}} ulike talere ha åpen mikrofon i minst {{minutes}} samlede minutter i løpet av dagen.",
+        "explainerStep3Title": "Vinn mynter og 24t lobbymerker",
+        "explainerStep3Body": "Ved daglig oppgjør mottar de 3 beste kvalifiserte rom-eierne mynter direkte samt gull-, sølv- eller bronsemerke de neste 24 timene.",
+        "explainerNote": "Kun offentlige, ulåste rom kvalifiserer (ett topprangering-rom per eier per dag). Låste/skjulte rom og Staff-kontoer er utelatt.",
+        "rulesPointsDefinition": "Poeng = Gavemynter (1 poeng/mynt) + aktive besøkende (15 poeng, maks 40) + åpne talere (25 poeng, maks 20) + aktive chattere (5 poeng, maks 60). Ved likhet vinner den som nådde poengsummen først.",
+        "rulesQualification": "Kvalifisering: minst {{speakers}} ulike talere med {{minutes}}+ samlede minutter på åpen mikrofon i dag i et offentlig, ulåst rom.",
+        "hallOfFameRooms": "Beste talerom"
       }
     }
   },

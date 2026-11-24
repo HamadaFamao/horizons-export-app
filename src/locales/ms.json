@@ -3834,7 +3834,11 @@
       "category_qa": "Soal Jawab",
       "category_events": "Acara",
       "category_study": "Belajar",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "Bilik Terbaik Hari Ini #1",
+      "dailyWinnerRank2": "Bilik Terbaik #2",
+      "dailyWinnerRank3": "Bilik Terbaik #3",
+      "dailyWinnerBadgeHint": "Lencana Pemenang Bilik Suara 24j"
     },
     "systemChat": {
       "attachmentAlt": "Lampiran mesej Famo",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "KEJOHANAN FAMO",
         "weeklyGiftChampionship": "Kejohanan Hadiah Mingguan",
-        "grandAllGiftsChampionship": "Kejohanan Agung Semua Hadiah"
+        "grandAllGiftsChampionship": "Kejohanan Agung Semua Hadiah",
+        "dailyVoiceRoomsChampionship": "Kejohanan Harian Bilik Suara"
       },
       "status": {
         "draft": "Draf",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "Permulaan baharu menanti",
         "emptyBody": "Hadiah yang layak muncul di sini selepas penyelesaian berjaya.",
         "coinsSent": "Syiling dihantar",
-        "coinsReceived": "Syiling diterima"
+        "coinsReceived": "Syiling diterima",
+        "pointsUnit": "mata",
+        "activityPoints": "Mata Aktiviti"
       },
       "target": {
         "title": "Sasaran Kitaran",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "Pulang modal hos terus sahaja: {{count}} hadiah",
         "sentSoFarOnly": "Dihantar setakat ini",
         "currentNetRevenueLabel": "Hasil bersih semasa",
-        "vsPrizeCostLabel": "Bersih berbanding kos hadiah"
+        "vsPrizeCostLabel": "Bersih berbanding kos hadiah",
+        "voiceRoomsSubtitle": "Aktiviti bilik awam harian berbanding ganjaran Syiling",
+        "qualifiedRoomsLabel": "Bilik layak",
+        "qualifiedRoomsHint": "{{count}} bilik memenuhi syarat minimum penutur aktif"
       },
       "validation": {
         "titleLength": "Tambah tajuk 1–160 aksara.",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "Cabar #1",
         "giftsScoreCount": "{{count}} hadiah",
         "coinsScoreCount": "{{count}} syiling",
-        "weeklyShortTag": "Hadiah Mingguan"
+        "weeklyShortTag": "Hadiah Mingguan",
+        "pointsScoreCount": "{{count}} mata",
+        "voiceRoomsShortTag": "Bilik Suara",
+        "topRoomBadge": "Bilik Teratas",
+        "dailyShortTag": "Harian · Top 3"
       },
       "homeStrip": {
         "heading": "Kejohanan Hadiah Mingguan",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "Lengkapkan kedua-dua senarai.",
             "competition_gift_snapshot_stale": "Simpan draf dahulu."
           },
-          "metricCoinsCirculated": "Syiling beredar"
+          "metricCoinsCirculated": "Syiling beredar",
+          "metricActiveRooms": "Bilik awam aktif",
+          "metricQualifiedRooms": "Bilik layak"
         },
         "defaults": {
           "savedNotice": "Disimpan.",
@@ -7000,6 +7016,58 @@
         "explainerNote": "Tiada hadiah syiling — kemenangan memberi prestij, pencapaian profil, dan koleksi diraja 1-of-1.",
         "rulesPointsDefinition": "Setiap hadiah berbayar menambah nilai syilingnya pada skor mingguan; seri ditentukan mengikut masa terpantas.",
         "rulesExclusive": "Ganjaran adalah eksklusif 1-of-1 (7 hari) dan berpindah automatik kepada pemenang minggu hadapan."
+      },
+      "voiceRooms": {
+        "adminTitle": "Kejohanan Harian Bilik Suara",
+        "adminSubtitle": "Pertandingan harian automatik 24 jam untuk bilik suara awam mengikut mata aktiviti dan hadiah, menganugerahkan Syiling dan lencana lobi 24 jam kepada 3 bilik terbaik yang layak.",
+        "adminCardDesc": "Kitaran harian 24j Oslo · Bilik awam terbuka · Syarat mikrofon aktif · Hadiah Syiling & lencana Top 3.",
+        "adminCardAction": "Urus Bilik Suara",
+        "everyDayOslo": "Setiap hari jam 00:00, Europe/Oslo",
+        "dailyCountdownNote": "Berjalan selama 24 jam dan ditetapkan semula tengah malam Europe/Oslo. Peserta melihat kiraan detik langsung.",
+        "roomRewardsTab": "Ganjaran Pemilik Bilik",
+        "kpiScopeLabel": "Skop bilik",
+        "kpiScopePublicUnlocked": "Awam & tidak berkunci",
+        "rulesScopeTitle": "Pemarkahan Hibrid & Kelayakan Bilik Awam",
+        "rulesScopeBody": "Hanya bilik suara aktif, awam dan tidak berkunci bertanding secara automatik. Markah menggabungkan Syiling hadiah dengan had mata pelawat aktif, penutur aktif dan peserta sembang; syarat penutur aktif diperlukan untuk hadiah Top 3.",
+        "defaultRoomRewards": "Ganjaran lalai Top 3 Pemilik Bilik",
+        "invalidMinSpeakers": "Bilangan minimum penutur layak mestilah nombor bulat antara 1 hingga 50.",
+        "invalidMinSeconds": "Tempoh minimum mikrofon aktif mestilah antara 60 hingga 7200 saat (1–120 minit).",
+        "rulesSettingsTitle": "Syarat Kelayakan Mikrofon Aktif",
+        "minSpeakersLabel": "Minimum penutur layak",
+        "minMinutesLabel": "Minit mikrofon aktif setiap penutur",
+        "minMinutesHint": "Jumlah masa terkumpul mikrofon aktif bagi setiap penutur sehari (1–120 min, disimpan dalam saat). Lalai: 6 penutur × 10 min.",
+        "eyebrow": "BILIK SUARA HARIAN · PERLUMBAAN 24J",
+        "pointsBadge": "Mata Aktiviti + Hadiah",
+        "top3Badge": "Top 3 · Lencana 24j + Syiling",
+        "scoringLabel": "PEMARKAHAN & KELAYAKAN",
+        "scoringHint": "Hadiah langsung + pelawat + penutur aktif + sembang",
+        "heroSubtitle": "Buka bilik awam, hidupkan perbualan di mikrofon, dan rebut hadiah Syiling Top 3 serta lencana Lobi Emas, Perak atau Gangsa selama 24 jam.",
+        "qualifiedPill": "Layak · {{count}}/{{min}} mik",
+        "unqualifiedPill": "{{count}}/{{min}} mik layak",
+        "qualificationGateHint": "Kelayakan hadiah memerlukan {{speakers}} penutur dengan mikrofon aktif selama {{minutes}}+ min hari ini",
+        "joinRoomCta": "Sertai Bilik",
+        "onFireBadge": "Hangat",
+        "liveViewersCount": "{{count}} langsung",
+        "ownerPrefix": "Pemilik: {{name}}",
+        "mvpLabel": "Penyokong Teratas: {{name}} ({{coins}} syiling)",
+        "coinsStatLabel": "Syiling Hadiah",
+        "visitorsStatLabel": "Pelawat",
+        "speakersStatLabel": "Penutur",
+        "chattersStatLabel": "Peserta Sembang",
+        "rewardsTitle": "Hadiah Syiling Top 3 Pemilik Bilik",
+        "rewardsBadgeNote": "Setiap pemenang Top 3 juga mendapat lencana eksklusif 24 jam Emas (#1), Perak (#2) atau Gangsa (#3) yang dipaparkan pada kad bilik di Lobi Bilik.",
+        "explainerTitle": "Cara Kejohanan Bilik Suara Harian Berfungsi",
+        "explainerDesc": "Bertanding setiap hari dengan mana-mana bilik suara awam terbuka dari 00:00 hingga 23:59 Europe/Oslo.",
+        "explainerStep1Title": "Kumpul aktiviti langsung & hadiah",
+        "explainerStep1Body": "Peroleh 1 mata bagi setiap Syiling hadiah serta mata aktiviti untuk pelawat aktif, penutur bermikrofon aktif dan peserta sembang (terhad sehari).",
+        "explainerStep2Title": "Penuhi syarat mikrofon aktif",
+        "explainerStep2Body": "Untuk menuntut hadiah Top 3, sekurang-kurangnya {{speakers}} penutur berbeza mesti kekal membuka mikrofon selama jumlah {{minutes}} minit sepanjang hari.",
+        "explainerStep3Title": "Menang Syiling & Lencana Lobi 24j",
+        "explainerStep3Body": "Pada penyelesaian harian, 3 pemilik bilik terbaik yang layak terus menerima Syiling serta lencana Emas, Perak atau Gangsa untuk 24 jam berikutnya.",
+        "explainerNote": "Hanya bilik awam tidak berkunci layak (satu bilik terbaik setiap pemilik sehari). Bilik berkunci/tersembunyi dan akaun Staff dikecualikan.",
+        "rulesPointsDefinition": "Markah = Syiling Hadiah (1 mata/Syiling) + pelawat aktif (15 mata, maks 40) + penutur aktif (25 mata, maks 20) + peserta sembang (5 mata, maks 60). Seri ditentukan oleh masa terpantas.",
+        "rulesQualification": "Syarat kelayakan: sekurang-kurangnya {{speakers}} penutur berbeza dengan {{minutes}}+ minit terkumpul mikrofon aktif hari ini di bilik awam terbuka.",
+        "hallOfFameRooms": "Bilik Suara Terbaik"
       }
     }
   },

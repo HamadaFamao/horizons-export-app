@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Trophy, Crown, ArrowUpRight, Clock3, Lock } from 'lucide-react';
+import { Trophy, Crown, Mic, ArrowUpRight, Clock3 } from 'lucide-react';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
+import './competition-admin-details.css';
 
 export function championshipAdminLink(search, selected) {
   const params = new URLSearchParams(search);
@@ -50,12 +51,15 @@ export default function AdminChampionshipsHub() {
           </span>
         </Link>
 
-        <article className="champ-admin-hub-card champ-admin-hub-card--soon" aria-disabled="true">
-          <Lock size={28} />
-          <h2>{t('s3.competitions.comingSoonSeries.voice_rooms.title', langOpts)}</h2>
-          <p>{t('s3.competitions.comingSoonSeries.voice_rooms.description', langOpts)}</p>
-          <span>{t('s3.competitions.comingSoonSeries.badge', langOpts)}</span>
-        </article>
+        <Link className="champ-admin-hub-card champ-admin-hub-card--voice" to={championshipAdminLink(search, 'voice-rooms')}>
+          <Mic size={34} />
+          <h2>{t('s3.competitions.voiceRooms.adminTitle', langOpts)}</h2>
+          <p>{t('s3.competitions.voiceRooms.adminCardDesc', langOpts)}</p>
+          <span>
+            <Clock3 size={16} />
+            {t('s3.competitions.voiceRooms.adminCardAction', langOpts)} <ArrowUpRight size={18} />
+          </span>
+        </Link>
       </div>
     </main>
   );

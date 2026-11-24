@@ -4,6 +4,7 @@ import {
   Target,
   Coins,
   Gift,
+  Mic,
   CheckCircle2,
   AlertTriangle,
   Sparkles,
@@ -12,7 +13,8 @@ import {
 } from 'lucide-react';
 import { useCompetition } from './CompetitionContext';
 import { parseEconomics } from './cycle-target';
-import { isCoinScored, safeArtwork } from './model';
+import { isCoinScored, isVoiceRooms, safeArtwork } from './model';
+import './competition-admin-details.css';
 
 export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] }) {
   const { arabic } = useCompetition();
@@ -35,6 +37,8 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
         }).format(Number(v));
 
   const grandMode = isCoinScored(cycle);
+  const voiceRoomsMode = isVoiceRooms(cycle);
+  const qualifiedCount = eco.qualifiedRoomsCount ?? 0;
   const gift = cycle.gift_snapshot || giftCatalog.find(g => String(g.id) === String(cycle.featured_gift_id)) || {};
   const giftName = isAr ? (gift.name_ar || gift.name_en) : (gift.name_en || gift.name_ar);
   const art = safeArtwork(gift.icon_url);
@@ -79,14 +83,16 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
     <section className="champ-cycle-target" aria-label={title} data-testid="cycle-target">
       <header>
         <span className="champ-cycle-target-icon">
-          {grandMode ? <Crown size={22} /> : <Target size={23} />}
+          {grandMode ? <Crown size={22} /> : voiceRoomsMode ? <Mic size={22} /> : <Target size={23} />}
         </span>
         <div>
           <h3>{title}</h3>
           <p>
             {grandMode
               ? t('s3.competitions.target.grandSubtitle', langOpts)
-              : t('s3.competitions.target.subtitle', langOpts)}
+              : voiceRoomsMode
+                ? t('s3.competitions.target.voiceRoomsSubtitle', langOpts)
+                : t('s3.competitions.target.subtitle', langOpts)}
           </p>
         </div>
       </header>
@@ -147,6 +153,77 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
           <p className="champ-cycle-target-note" role="status">
             {t('s3.competitions.target.grandZeroLossNote', langOpts)}
           </p>
+        </>
+      ) : voiceRoomsMode ? (
+        <>
+          <div className="champ-target-stats">
+            <div>
+              <Coins size={20} />
+              <span>{t('s3.competitions.target.totalCoinPrizes', langOpts)}</span>
+              <strong data-testid="target-prizes">
+                <bdi>{fmt(eco.livePrizeCoins)}</bdi> <small>{coinsUnit}</small>
+              </strong>
+              {eco.unchanged && q?.prize_value_usd != null && (
+                <small>{t('s3.competitions.target.referenceValueAmount', { amount: usd(q.prize_value_usd, 2), ...langOpts })}</small>
+              )}
+            </div>
+            <div>
+              <Mic size={20} />
+              <span>{t('s3.competitions.target.qualifiedRoomsLabel', langOpts)}</span>
+              <strong data-testid="target-qualified-rooms">
+                <bdi>{qualifiedCount.toLocaleString(locale)}</bdi>
+              </strong>
+              <small>{t('s3.competitions.target.qualifiedRoomsHint', { count: qualifiedCount.toLocaleString(locale), ...langOpts })}</small>
+            </div>
+          </div>
+
+          {q && q.sent_net_profit_usd != null && (
+            <div className="champ-target-cost-breakdown">
+              <div>
+                <span>{t('s3.competitions.target.weeklyCirculatedCoins', langOpts)}</span>
+                <strong data-testid="target-circulated-coins">
+                  <bdi>{fmt(eco.circulatedCoins ?? 0n)}</bdi> <small>{coinsUnit}</small>
+                </strong>
+              </div>
+              <div>
+                <span>{t('s3.competitions.target.sentGrossRevenue', langOpts)}</span>
+                <strong dir="ltr">{usd(q.sent_gross_usd, 2)}</strong>
+              </div>
+              <div>
+                <span>{t('s3.competitions.target.hostWithdrawalsLabel', langOpts)}</span>
+                <strong dir="ltr">− {usd(q.sent_withdrawal_usd, 2)}</strong>
+              </div>
+              <div>
+                <span>{t('s3.competitions.target.agencyShareLabel', langOpts)}</span>
+                <strong dir="ltr">− {usd(q.sent_agency_usd, 2)}</strong>
+              </div>
+              <div className="champ-target-net">
+                <span>{t('s3.competitions.target.netPlatformMargin', langOpts)}</span>
+                <strong data-testid="target-net" dir="ltr">{usd(q.sent_net_profit_usd, 2)}</strong>
+              </div>
+            </div>
+          )}
+
+          {eco.sentNetProfitUsd != null && eco.prizeValueUsd != null && eco.livePrizeCoins > 0n && (
+            <div className={`champ-target-balance ${eco.netBalanceUsd >= 0 ? 'is-profit' : 'is-expense'}`}>
+              <div>
+                <span>{t('s3.competitions.target.currentNetRevenueLabel', langOpts)}</span>
+                <strong dir="ltr">{usd(eco.sentNetProfitUsd, 2)}</strong>
+              </div>
+              <div>
+                <span>{t('s3.competitions.target.vsPrizeCostLabel', langOpts)}</span>
+                <strong dir="ltr">{usd(eco.netBalanceUsd, 2)}</strong>
+              </div>
+            </div>
+          )}
+
+          {(!eco.unchanged || q?.status === 'unavailable') && (
+            <p className="champ-cycle-target-note" role="status">
+              {!eco.unchanged
+                ? t('s3.competitions.target.saveAndRefresh', langOpts)
+                : t('s3.competitions.target.pricingIncomplete', langOpts)}
+            </p>
+          )}
         </>
       ) : (
         <>

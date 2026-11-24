@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Trophy, Medal, Crown, Award, Gift, Sparkles, Lock, ArrowUpRight } from 'lucide-react';
+import { Trophy, Medal, Crown, Award, Gift, Sparkles, Lock, ArrowUpRight, Mic } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
-import { competitionPath, isCoinScored, rewardDetail, rewardName, safeArtwork } from './model';
+import { competitionPath, isCoinScored, isVoiceRooms, rewardDetail, rewardName, safeArtwork } from './model';
 import { CHAMPIONSHIPS_HUB_PATH } from './ChampionshipPresentation';
 
 function formatCount(n, locale) {
@@ -172,21 +172,38 @@ export default function ProfileChampionshipAchievements({
           const badgeTitle = isAr ? (item.title_ar || item.title_en) : (item.title_en || item.title_ar);
           const gift = item.last_gift_snapshot || {};
           const giftSrc = safeArtwork(gift.icon_url);
-          const coinScored = isCoinScored(item);
-          const roleLabel = item.mode === 'sender'
-            ? t('s3.competitions.tabs.senders')
-            : t('s3.competitions.tabs.receivers');
+          const voiceRooms = isVoiceRooms(item) || item.mode === 'room';
+          const coinScored = !voiceRooms && isCoinScored(item);
+          const roleLabel = voiceRooms
+            ? t('s3.competitions.carousel.voiceRoomsShortTag')
+            : item.mode === 'sender'
+              ? t('s3.competitions.tabs.senders')
+              : t('s3.competitions.tabs.receivers');
 
           return (
             <article
               key={item.id}
-              className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-200/80 dark:border-amber-500/25 bg-gradient-to-br from-amber-50/60 via-white to-white dark:from-zinc-900 dark:via-zinc-900 dark:to-amber-950/20 p-4 shadow-sm"
+              className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 shadow-sm ${
+                voiceRooms
+                  ? 'border-emerald-200/80 dark:border-emerald-500/25 bg-gradient-to-br from-emerald-50/60 via-white to-amber-50/40 dark:from-zinc-900 dark:via-zinc-900 dark:to-emerald-950/20'
+                  : 'border-amber-200/80 dark:border-amber-500/25 bg-gradient-to-br from-amber-50/60 via-white to-white dark:from-zinc-900 dark:via-zinc-900 dark:to-amber-950/20'
+              }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border p-1.5 ${coinScored && !giftSrc ? 'bg-purple-100/90 dark:bg-purple-500/15 border-purple-300/50' : 'bg-amber-100/80 dark:bg-amber-500/15 border-amber-300/40'}`}>
+                  <div
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border p-1.5 ${
+                      voiceRooms && !giftSrc
+                        ? 'bg-emerald-100/90 dark:bg-emerald-500/15 border-emerald-300/50'
+                        : coinScored && !giftSrc
+                          ? 'bg-purple-100/90 dark:bg-purple-500/15 border-purple-300/50'
+                          : 'bg-amber-100/80 dark:bg-amber-500/15 border-amber-300/40'
+                    }`}
+                  >
                     {giftSrc ? (
                       <img src={giftSrc} alt="" className="h-full w-full object-contain" />
+                    ) : voiceRooms ? (
+                      <Mic className="h-6 w-6 text-emerald-600 dark:text-emerald-300" />
                     ) : coinScored ? (
                       <Crown className="h-6 w-6 text-purple-600 dark:text-purple-300" />
                     ) : (
@@ -194,7 +211,13 @@ export default function ProfileChampionshipAchievements({
                     )}
                   </div>
                   <div className="min-w-0">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        voiceRooms
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                      }`}
+                    >
                       <Sparkles className="h-3 w-3" />
                       {roleLabel}
                     </span>
@@ -275,7 +298,12 @@ export default function ProfileChampionshipAchievements({
                     {entry.cycle_title}
                   </Link>
                   <p className="mt-0.5 text-gray-500 dark:text-gray-400">
-                    #{entry.rank} · {entry.mode === 'sender' ? t('s3.competitions.tabs.senders') : t('s3.competitions.tabs.receivers')}
+                    #{entry.rank} ·{' '}
+                    {entry.mode === 'room'
+                      ? t('s3.competitions.carousel.voiceRoomsShortTag')
+                      : entry.mode === 'sender'
+                        ? t('s3.competitions.tabs.senders')
+                        : t('s3.competitions.tabs.receivers')}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">

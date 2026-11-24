@@ -3834,7 +3834,11 @@
       "category_qa": "Perguntas e respostas",
       "category_events": "Eventos",
       "category_study": "Estudo",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "Sala do Dia #1",
+      "dailyWinnerRank2": "Top Sala #2",
+      "dailyWinnerRank3": "Top Sala #3",
+      "dailyWinnerBadgeHint": "Insígnia 24h de Vencedor das Salas de Voz"
     },
     "systemChat": {
       "attachmentAlt": "Anexo de mensagem do Famo",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "CAMPEONATOS FAMO",
         "weeklyGiftChampionship": "Campeonato Semanal de Presentes",
-        "grandAllGiftsChampionship": "Grande Campeonato de Todos os Presentes"
+        "grandAllGiftsChampionship": "Grande Campeonato de Todos os Presentes",
+        "dailyVoiceRoomsChampionship": "Campeonato Diário de Salas de Voz"
       },
       "status": {
         "draft": "Rascunho",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "Um novo começo espera por você",
         "emptyBody": "Os Presentes elegíveis aparecem aqui após a liquidação bem-sucedida.",
         "coinsSent": "Moedas enviadas",
-        "coinsReceived": "Moedas recebidas"
+        "coinsReceived": "Moedas recebidas",
+        "pointsUnit": "pontos",
+        "activityPoints": "Pontos de atividade"
       },
       "target": {
         "title": "Meta do ciclo",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "Equilíbrio direto sem agência: {{count}} presentes",
         "sentSoFarOnly": "Enviados até agora",
         "currentNetRevenueLabel": "Receita líquida atual",
-        "vsPrizeCostLabel": "Líquido vs custo dos prêmios"
+        "vsPrizeCostLabel": "Líquido vs custo dos prêmios",
+        "voiceRoomsSubtitle": "Atividade diária de salas públicas vs prêmios em moedas",
+        "qualifiedRoomsLabel": "Salas qualificadas",
+        "qualifiedRoomsHint": "{{count}} salas atingiram o mínimo de falantes com microfone ativo"
       },
       "validation": {
         "titleLength": "Adicione um título de 1 a 160 caracteres.",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "Desafiar #1",
         "giftsScoreCount": "{{count}} presentes",
         "coinsScoreCount": "{{count}} moedas",
-        "weeklyShortTag": "Presente semanal"
+        "weeklyShortTag": "Presente semanal",
+        "pointsScoreCount": "{{count}} pontos",
+        "voiceRoomsShortTag": "Salas de Voz",
+        "topRoomBadge": "Sala líder",
+        "dailyShortTag": "Diário · Top 3"
       },
       "homeStrip": {
         "heading": "Torneios Semanais de Presentes",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "Configure ambos.",
             "competition_gift_snapshot_stale": "Presente mudou."
           },
-          "metricCoinsCirculated": "Moedas circuladas"
+          "metricCoinsCirculated": "Moedas circuladas",
+          "metricActiveRooms": "Salas públicas ativas",
+          "metricQualifiedRooms": "Salas qualificadas"
         },
         "defaults": {
           "savedNotice": "Salvo.",
@@ -7000,6 +7016,58 @@
         "explainerNote": "Sem prêmios em moedas — vitórias concedem prestígio, conquistas no perfil e itens reais 1-de-1.",
         "rulesPointsDefinition": "Cada presente pago adiciona seu valor em moedas à pontuação; empates favorecem quem chegou primeiro.",
         "rulesExclusive": "Os prêmios são estritamente 1-de-1 (7 dias) e transferem-se aos vencedores da semana seguinte."
+      },
+      "voiceRooms": {
+        "adminTitle": "Campeonato Diário de Salas de Voz",
+        "adminSubtitle": "Competição diária automática de 24h para salas de voz públicas por pontos de atividade e presentes, premiando com moedas e insígnias 24h no lobby as 3 melhores salas qualificadas.",
+        "adminCardDesc": "Ciclos diários 24h Oslo · Salas públicas abertas · Meta de microfones ativos · Prêmios e insígnias Top 3.",
+        "adminCardAction": "Gerenciar Salas de Voz",
+        "everyDayOslo": "Todos os dias às 00:00, Europe/Oslo",
+        "dailyCountdownNote": "Dura 24 horas e reinicia à meia-noite Europe/Oslo. Participantes veem contagem regressiva ao vivo.",
+        "roomRewardsTab": "Prêmios dos donos",
+        "kpiScopeLabel": "Escopo de salas",
+        "kpiScopePublicUnlocked": "Públicas e abertas",
+        "rulesScopeTitle": "Pontuação híbrida e qualificação pública",
+        "rulesScopeBody": "Apenas salas de voz ativas, públicas e desbloqueadas competem automaticamente. A pontuação combina moedas de presentes com limites diários de visitantes, falantes ativos e participantes do chat; o mínimo de falantes é exigido para prêmios do Top 3.",
+        "defaultRoomRewards": "Prêmios padrão Top 3 donos de sala",
+        "invalidMinSpeakers": "O mínimo de falantes qualificados deve ser um número inteiro entre 1 e 50.",
+        "invalidMinSeconds": "A duração mínima de microfone ativo deve ficar entre 60 e 7200 segundos (1–120 minutos).",
+        "rulesSettingsTitle": "Critério de microfone ativo",
+        "minSpeakersLabel": "Mínimo de falantes qualificados",
+        "minMinutesLabel": "Minutos de microfone ativo por falante",
+        "minMinutesHint": "Tempo acumulado com microfone ligado por falante no dia (1–120 min, salvo em segundos). Padrão: 6 falantes × 10 min.",
+        "eyebrow": "SALAS DE VOZ DIÁRIAS · CORRIDA 24H",
+        "pointsBadge": "Pontos de atividade + presentes",
+        "top3Badge": "Top 3 · Insígnia 24h + Moedas",
+        "scoringLabel": "PONTUAÇÃO E QUALIFICAÇÃO",
+        "scoringHint": "Presentes ao vivo + visitantes + falantes ativos + chat",
+        "heroSubtitle": "Abra uma sala pública, mantenha o papo ativo no microfone e dispute prêmios em moedas do Top 3 e uma insígnia Ouro, Prata ou Bronze de 24h no lobby.",
+        "qualifiedPill": "Qualificada · {{count}}/{{min}} mics",
+        "unqualifiedPill": "{{count}}/{{min}} mics qualificados",
+        "qualificationGateHint": "Para ganhar prêmios são necessários {{speakers}} falantes com microfone ativo por {{minutes}}+ min hoje",
+        "joinRoomCta": "Entrar na sala",
+        "onFireBadge": "Em chamas",
+        "liveViewersCount": "{{count}} ao vivo",
+        "ownerPrefix": "Dono: {{name}}",
+        "mvpLabel": "Maior apoiador: {{name}} ({{coins}} moedas)",
+        "coinsStatLabel": "Moedas de presentes",
+        "visitorsStatLabel": "Visitantes",
+        "speakersStatLabel": "Falantes",
+        "chattersStatLabel": "No chat",
+        "rewardsTitle": "Prêmios em moedas para Top 3 donos de sala",
+        "rewardsBadgeNote": "Cada vencedor do Top 3 também desbloqueia uma insígnia exclusiva de 24h Ouro (#1), Prata (#2) ou Bronze (#3) fixada no cartão da sala no lobby.",
+        "explainerTitle": "Como funciona Salas de Voz Diárias",
+        "explainerDesc": "Dispute diariamente com qualquer sala de voz pública e aberta das 00:00 às 23:59 Europe/Oslo.",
+        "explainerStep1Title": "Some atividade ao vivo e presentes",
+        "explainerStep1Body": "Ganhe 1 pt por moeda em presentes mais pontos de atividade por visitantes engajados, falantes com microfone ativo e participantes no chat (com teto diário).",
+        "explainerStep2Title": "Cumpra a meta de microfones ativos",
+        "explainerStep2Body": "Para receber um prêmio do Top 3, pelo menos {{speakers}} falantes distintos precisam acumular {{minutes}} minutos de microfone aberto ao longo do dia.",
+        "explainerStep3Title": "Ganhe moedas e insígnias 24h no lobby",
+        "explainerStep3Body": "No fechamento diário, os 3 melhores donos qualificados recebem moedas diretamente e uma insígnia Ouro, Prata ou Bronze pelas próximas 24 horas.",
+        "explainerNote": "Somente salas públicas desbloqueadas participam (uma melhor sala por dono por dia). Salas trancadas/ocultas e contas Staff ficam de fora.",
+        "rulesPointsDefinition": "Pontos = Moedas de presentes (1 pt/moeda) + visitantes ativos (15 pts, máx. 40) + falantes ativos (25 pts, máx. 20) + chatters ativos (5 pts, máx. 60). Desempate pelo horário mais cedo.",
+        "rulesQualification": "Qualificação: pelo menos {{speakers}} falantes distintos com {{minutes}}+ minutos acumulados de microfone ativo hoje em uma sala pública desbloqueada.",
+        "hallOfFameRooms": "Melhores Salas de Voz"
       }
     }
   },

@@ -3834,7 +3834,11 @@
       "category_qa": "Q&R",
       "category_events": "Événements",
       "category_study": "Études",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "Salon du jour #1",
+      "dailyWinnerRank2": "Top Salon #2",
+      "dailyWinnerRank3": "Top Salon #3",
+      "dailyWinnerBadgeHint": "Badge gagnant 24h des Salons Vocaux"
     },
     "systemChat": {
       "attachmentAlt": "Pièce jointe du message Famo",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "CHAMPIONNATS FAMO",
         "weeklyGiftChampionship": "Championnat hebdomadaire des Cadeaux",
-        "grandAllGiftsChampionship": "Grand Championnat Tous Cadeaux"
+        "grandAllGiftsChampionship": "Grand Championnat Tous Cadeaux",
+        "dailyVoiceRoomsChampionship": "Championnat Quotidien des Salons Vocaux"
       },
       "status": {
         "draft": "Brouillon",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "Un nouveau départ vous attend",
         "emptyBody": "Les Cadeaux éligibles apparaîtront ici après un règlement réussi.",
         "coinsSent": "Pièces envoyées",
-        "coinsReceived": "Pièces reçues"
+        "coinsReceived": "Pièces reçues",
+        "pointsUnit": "points",
+        "activityPoints": "Points d'activité"
       },
       "target": {
         "title": "Objectif du cycle",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "Seuil hôte direct seul : {{count}} cadeaux",
         "sentSoFarOnly": "Envoyés jusqu’ici",
         "currentNetRevenueLabel": "Revenu net actuel",
-        "vsPrizeCostLabel": "Net vs coût des prix"
+        "vsPrizeCostLabel": "Net vs coût des prix",
+        "voiceRoomsSubtitle": "Activité quotidienne des salons publics vs récompenses en pièces",
+        "qualifiedRoomsLabel": "Salons qualifiés",
+        "qualifiedRoomsHint": "{{count}} salons atteignent le seuil de micros actifs"
       },
       "validation": {
         "titleLength": "Ajoutez un titre de 1 à 160 caractères.",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "Défier le #1",
         "giftsScoreCount": "{{count}} cadeaux",
         "coinsScoreCount": "{{count}} pièces",
-        "weeklyShortTag": "Cadeau hebdo"
+        "weeklyShortTag": "Cadeau hebdo",
+        "pointsScoreCount": "{{count}} points",
+        "voiceRoomsShortTag": "Salons Vocaux",
+        "topRoomBadge": "Salon en tête",
+        "dailyShortTag": "Quotidien · Top 3"
       },
       "homeStrip": {
         "heading": "Tournois Hebdomadaires de Cadeaux",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "Configurez expéditeurs & destinataires.",
             "competition_gift_snapshot_stale": "Enregistrez le brouillon."
           },
-          "metricCoinsCirculated": "Pièces en circulation"
+          "metricCoinsCirculated": "Pièces en circulation",
+          "metricActiveRooms": "Salons publics actifs",
+          "metricQualifiedRooms": "Salons qualifiés"
         },
         "defaults": {
           "savedNotice": "Paramètres enregistrés.",
@@ -7000,6 +7016,58 @@
         "explainerNote": "Aucun prix en pièces ici — les victoires offrent prestige, succès de profil et objets royaux 1-sur-1.",
         "rulesPointsDefinition": "Chaque cadeau payant ajoute sa valeur en pièces au score ; en cas d’égalité, le premier arrivé l’emporte.",
         "rulesExclusive": "Les prix sont strictement 1-sur-1 (7 jours) et transmis automatiquement aux gagnants de la semaine suivante."
+      },
+      "voiceRooms": {
+        "adminTitle": "Championnat Quotidien des Salons Vocaux",
+        "adminSubtitle": "Compétition quotidienne automatique de 24h pour les salons vocaux publics selon les points d'activité et les cadeaux, offrant des pièces et badges 24h aux 3 meilleurs salons qualifiés.",
+        "adminCardDesc": "Cycles quotidiens 24h Oslo · Salons publics ouverts · Seuil de micros actifs · Prix et badges Top 3.",
+        "adminCardAction": "Gérer les Salons Vocaux",
+        "everyDayOslo": "Tous les jours à 00:00, Europe/Oslo",
+        "dailyCountdownNote": "Dure 24 heures et se réinitialise à minuit Europe/Oslo. Un compte à rebours en direct est affiché.",
+        "roomRewardsTab": "Récompenses propriétaires",
+        "kpiScopeLabel": "Portée des salons",
+        "kpiScopePublicUnlocked": "Publics et ouverts",
+        "rulesScopeTitle": "Score hybride et qualification publique",
+        "rulesScopeBody": "Seuls les salons vocaux actifs, publics et non verrouillés participent automatiquement. Le score combine les pièces de cadeaux et l'activité plafonnée des visiteurs, orateurs actifs et participants au chat ; le seuil d'orateurs est requis pour les prix du Top 3.",
+        "defaultRoomRewards": "Récompenses par défaut Top 3 propriétaires",
+        "invalidMinSpeakers": "Le minimum d'orateurs qualifiés doit être un entier entre 1 et 50.",
+        "invalidMinSeconds": "La durée minimale de micro actif doit être comprise entre 60 et 7200 secondes (1–120 minutes).",
+        "rulesSettingsTitle": "Seuil de qualification micro actif",
+        "minSpeakersLabel": "Minimum d'orateurs qualifiés",
+        "minMinutesLabel": "Minutes de micro actif par orateur",
+        "minMinutesHint": "Temps cumulé micro ouvert par orateur et par jour (1–120 min, enregistré en secondes). Défaut : 6 orateurs × 10 min.",
+        "eyebrow": "SALONS VOCAUX QUOTIDIENS · COURSE 24H",
+        "pointsBadge": "Points activité + cadeaux",
+        "top3Badge": "Top 3 · Badge 24h + Pièces",
+        "scoringLabel": "SCORE & QUALIFICATION",
+        "scoringHint": "Cadeaux en direct + visiteurs + micros ouverts + chat",
+        "heroSubtitle": "Ouvrez un salon public, animez la conversation au micro et visez les prix en pièces du Top 3 ainsi qu’un badge Or, Argent ou Bronze de 24h dans le lobby.",
+        "qualifiedPill": "Qualifié · {{count}}/{{min}} micros",
+        "unqualifiedPill": "{{count}}/{{min}} micros qualifiés",
+        "qualificationGateHint": "Les prix exigent {{speakers}} orateurs micro ouvert pendant {{minutes}}+ min aujourd’hui",
+        "joinRoomCta": "Rejoindre le salon",
+        "onFireBadge": "En feu",
+        "liveViewersCount": "{{count}} en direct",
+        "ownerPrefix": "Hôte : {{name}}",
+        "mvpLabel": "Meilleur soutien : {{name}} ({{coins}} pièces)",
+        "coinsStatLabel": "Pièces cadeaux",
+        "visitorsStatLabel": "Visiteurs",
+        "speakersStatLabel": "Orateurs",
+        "chattersStatLabel": "Chatteurs",
+        "rewardsTitle": "Prix en pièces du Top 3 des hôtes",
+        "rewardsBadgeNote": "Chaque gagnant du Top 3 débloque également un badge exclusif de 24h Or (#1), Argent (#2) ou Bronze (#3) affiché sur son salon dans le lobby.",
+        "explainerTitle": "Fonctionnement des Salons Vocaux Quotidiens",
+        "explainerDesc": "Participez chaque jour avec un salon vocal public ouvert de 00:00 à 23:59 Europe/Oslo.",
+        "explainerStep1Title": "Générez activité et cadeaux en direct",
+        "explainerStep1Body": "Gagnez 1 pt par pièce offerte plus des points pour les visiteurs actifs, orateurs micro ouvert et chatteurs (plafonnés par salon et par jour).",
+        "explainerStep2Title": "Validez le seuil de micros actifs",
+        "explainerStep2Body": "Pour décrocher un prix du Top 3, au moins {{speakers}} orateurs distincts doivent cumuler {{minutes}} minutes micro ouvert dans la journée.",
+        "explainerStep3Title": "Gagnez pièces et badges lobby 24h",
+        "explainerStep3Body": "À la clôture quotidienne, les 3 meilleurs propriétaires qualifiés reçoivent directement leurs pièces et un badge Or, Argent ou Bronze pendant 24 heures.",
+        "explainerNote": "Seuls les salons publics ouverts comptent (un seul meilleur salon par hôte/jour). Les salons verrouillés/masqués et les comptes Staff sont exclus.",
+        "rulesPointsDefinition": "Score = Pièces cadeaux (1 pt/pièce) + visiteurs actifs (15 pts, max 40) + orateurs actifs (25 pts, max 20) + chatteurs actifs (5 pts, max 60). En cas d’égalité, le premier arrivé l’emporte.",
+        "rulesQualification": "Qualification : au moins {{speakers}} orateurs distincts avec {{minutes}}+ minutes cumulées micro actif aujourd’hui dans un salon public ouvert.",
+        "hallOfFameRooms": "Meilleurs Salons Vocaux"
       }
     }
   },

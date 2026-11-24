@@ -3834,7 +3834,11 @@
       "category_qa": "Q&A",
       "category_events": "イベント",
       "category_study": "学習",
-      "category_vip": "VIP"
+      "category_vip": "VIP",
+      "dailyWinnerRank1": "今日のベストルーム #1",
+      "dailyWinnerRank2": "トップルーム #2",
+      "dailyWinnerRank3": "トップルーム #3",
+      "dailyWinnerBadgeHint": "24時間ボイスルーム優勝バッジ"
     },
     "systemChat": {
       "attachmentAlt": "Famoメッセージの添付ファイル",
@@ -6342,7 +6346,8 @@
       "common": {
         "famoChampionships": "FAMO チャンピオンシップ",
         "weeklyGiftChampionship": "週間ギフトチャンピオンシップ",
-        "grandAllGiftsChampionship": "グランド・オールギフト選手権"
+        "grandAllGiftsChampionship": "グランド・オールギフト選手権",
+        "dailyVoiceRoomsChampionship": "デイリーボイスルーム選手権"
       },
       "status": {
         "draft": "下書き",
@@ -6530,7 +6535,9 @@
         "emptyTitle": "新たなスタートが待っています",
         "emptyBody": "決済が正常に完了すると、対象ギフトがここに表示されます。",
         "coinsSent": "送信コイン",
-        "coinsReceived": "受取コイン"
+        "coinsReceived": "受取コイン",
+        "pointsUnit": "pt",
+        "activityPoints": "アクティビティポイント"
       },
       "target": {
         "title": "サイクル目標",
@@ -6579,7 +6586,10 @@
         "directHostBreakEvenHint": "エージェンシー除外時の分岐点: {{count}} ギフト",
         "sentSoFarOnly": "現在の累計数",
         "currentNetRevenueLabel": "累計ギフト純収益",
-        "vsPrizeCostLabel": "賞品コスト対比純差額"
+        "vsPrizeCostLabel": "賞品コスト対比純差額",
+        "voiceRoomsSubtitle": "公開ルームの日次アクティビティ対コイン報酬",
+        "qualifiedRoomsLabel": "資格達成ルーム",
+        "qualifiedRoomsHint": "{{count}} ルームがマイク発言条件を達成しています"
       },
       "validation": {
         "titleLength": "1〜160文字のタイトルを入力してください。",
@@ -6647,7 +6657,11 @@
         "challengeLeaderCta": "1位に挑む",
         "giftsScoreCount": "{{count}} ギフト",
         "coinsScoreCount": "{{count}} コイン",
-        "weeklyShortTag": "今週のギフト"
+        "weeklyShortTag": "今週のギフト",
+        "pointsScoreCount": "{{count}} pt",
+        "voiceRoomsShortTag": "ボイスルーム",
+        "topRoomBadge": "首位ルーム",
+        "dailyShortTag": "毎日 · トップ3"
       },
       "homeStrip": {
         "heading": "週間ギフト大会",
@@ -6896,7 +6910,9 @@
             "competition_reward_configuration_required": "両側の報酬を設定してください。",
             "competition_gift_snapshot_stale": "下書きを保存してください。"
           },
-          "metricCoinsCirculated": "流通コイン数"
+          "metricCoinsCirculated": "流通コイン数",
+          "metricActiveRooms": "アクティブ公開ルーム",
+          "metricQualifiedRooms": "資格達成ルーム"
         },
         "defaults": {
           "savedNotice": "保存しました。",
@@ -7000,6 +7016,58 @@
         "explainerNote": "コイン賞金はなく、プラットフォームの名誉・実績・限定1点物アイテムが授与されます。",
         "rulesPointsDefinition": "有料ギフトのコイン価格がそのまま週間スコアに加算され、同点時は先に到達した方が上位となります。",
         "rulesExclusive": "特典は1名限定（7日間有効）で、次週の確定時に新たな勝者へ自動的に引き継がれます。"
+      },
+      "voiceRooms": {
+        "adminTitle": "デイリーボイスルーム選手権",
+        "adminSubtitle": "アクティビティポイントとギフトで競う公開ボイスルームの24時間自動デイリー大会。条件を達成したトップ3ルームにコイン賞金と24時間ロビーバッジを授与します。",
+        "adminCardDesc": "毎日24時間オスロ基準 · 公開・鍵なしルーム · マイク発言条件 · トップ3にコイン＆24時間バッジ。",
+        "adminCardAction": "ボイスルームを管理",
+        "everyDayOslo": "毎日 00:00（Europe/Oslo）",
+        "dailyCountdownNote": "24時間開催され、Europe/Osloの午前0時にリセットされます。参加者にはライブカウントダウンが表示されます。",
+        "roomRewardsTab": "ルームオーナー報酬",
+        "kpiScopeLabel": "対象ルーム",
+        "kpiScopePublicUnlocked": "公開・ロックなし",
+        "rulesScopeTitle": "ハイブリッド採点と公開ルーム資格条件",
+        "rulesScopeBody": "アクティブで公開かつロックされていないボイスルームのみ自動参加します。ギフトコインに加え、滞在ビジター・マイク発言者・チャット参加者の上限付きポイントで採点され、トップ3入賞には発言者条件の達成が必要です。",
+        "defaultRoomRewards": "トップ3ルームオーナー初期報酬",
+        "invalidMinSpeakers": "最低資格発言者数は1〜50の整数で指定してください。",
+        "invalidMinSeconds": "マイクON最低累計時間は60〜7200秒（1〜120分）で指定してください。",
+        "rulesSettingsTitle": "マイクON資格ゲート設定",
+        "minSpeakersLabel": "最低資格発言者数",
+        "minMinutesLabel": "発言者ごとのマイクON分数",
+        "minMinutesHint": "1日あたりの各発言者の累計マイクON時間（1〜120分、秒単位で保存）。初期設定：6名 × 10分。",
+        "eyebrow": "デイリーボイスルーム · 24時間レース",
+        "pointsBadge": "アクティビティ＋ギフトPT",
+        "top3Badge": "トップ3 · 24時間バッジ＋コイン",
+        "scoringLabel": "採点・資格ルール",
+        "scoringHint": "ライブギフト＋滞在者＋マイク発言者＋チャット",
+        "heroSubtitle": "公開ルームを開いてマイクで会話を盛り上げ、トップ3のコイン賞金と24時間限定のゴールド／シルバー／ブロンズロビーバッジを目指しましょう。",
+        "qualifiedPill": "達成 · {{count}}/{{min}} マイク",
+        "unqualifiedPill": "資格達成マイク {{count}}/{{min}}",
+        "qualificationGateHint": "入賞には本日{{speakers}}名以上の発言者が各{{minutes}}分以上マイクONである必要があります",
+        "joinRoomCta": "ルームに参加",
+        "onFireBadge": "急上昇",
+        "liveViewersCount": "{{count}} 名視聴中",
+        "ownerPrefix": "オーナー: {{name}}",
+        "mvpLabel": "MVP: {{name}}（{{coins}} コイン）",
+        "coinsStatLabel": "ギフトコイン",
+        "visitorsStatLabel": "ビジター",
+        "speakersStatLabel": "スピーカー",
+        "chattersStatLabel": "チャッター",
+        "rewardsTitle": "トップ3ルームオーナー・コイン賞金",
+        "rewardsBadgeNote": "トップ3の入賞ルームには、ロビーのルームカードに24時間限定でゴールド（#1）・シルバー（#2）・ブロンズ（#3）の特別バッジが表示されます。",
+        "explainerTitle": "デイリーボイスルーム選手権の仕組み",
+        "explainerDesc": "毎日00:00〜23:59（Europe/Oslo）に公開・鍵なしのボイスルームで競います。",
+        "explainerStep1Title": "ライブルームの盛り上がり＆ギフトを獲得",
+        "explainerStep1Body": "ギフト1コインにつき1pt、さらに滞在ビジター、マイクON発言者、チャット参加者に応じたポイントを獲得できます（日次上限あり）。",
+        "explainerStep2Title": "マイクON資格条件をクリア",
+        "explainerStep2Body": "トップ3賞金を獲得するには、1日を通じて{{speakers}}名以上の異なる発言者が累計{{minutes}}分以上マイクONで話す必要があります。",
+        "explainerStep3Title": "コイン＆24時間ロビーバッジを獲得",
+        "explainerStep3Body": "毎日の集計完了後、条件を満たしたトップ3ルームのオーナーにコインと次の24時間のゴールド／シルバー／ブロンズバッジが付与されます。",
+        "explainerNote": "公開・ロックなしのルームのみ対象です（オーナー1人につき1日1ルーム）。ロック・非公開ルームおよびStaffアカウントは対象外です。",
+        "rulesPointsDefinition": "スコア＝ギフトコイン（1コイン=1pt）＋滞在ビジター（15pt・上限40）＋マイクON発言者（25pt・上限20）＋チャット参加者（5pt・上限60）。同点は先に到達した順。",
+        "rulesQualification": "資格条件：公開・ロックなしルームで本日{{speakers}}名以上の異なる発言者が累計{{minutes}}分以上マイクONであること。",
+        "hallOfFameRooms": "トップボイスルーム"
       }
     }
   },

@@ -77,6 +77,7 @@ export function parseEconomics(savedCycle, draftCycle) {
     sentNetProfitUsd,
     netBalanceUsd,
     profitStatus,
+    qualifiedRoomsCount: q?.qualified_rooms_count != null ? Number(q.qualified_rooms_count) : null,
   };
 }
 
