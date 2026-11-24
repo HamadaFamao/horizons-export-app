@@ -7369,14 +7369,16 @@
         "premiumPoint3": "Presenteie por ID do Perfil ou crie códigos FAMO-WIN compartilháveis com dedicatória.",
         "premiumShortLabel": "Cartão Moedas e VIP",
         "walletCoinsHint": "Precisa de mais Moedas para desbloquear ou presentear outros cartões?",
-        "topUpCoinsLink": "Ver Moedas na Carteira"
+        "topUpCoinsLink": "Ver Moedas na Carteira",
+        "premiumPoint3External": "Envie no FAMO ou crie cupons pré-pagos para amigos fora do FAMO — até {{coins}} Moedas + VIP e bônus Fidelidade grátis!"
       },
       "hero": {
         "claimDeadlinePill": "Resgate até {{date}}",
         "earlyBirdTitle": "Acesso Antecipado · Janela 1 abre em",
         "earlyBirdNote": "Resgate seu cartão grátis, compre cartões de Moedas ou envie códigos antes! A raspagem abre em {{date}} ({{tz}}).",
         "liveWindowTitle": "Dia {{day}} de {{total}} Ativo",
-        "twoWaysSummary": "Duas Formas de Ganhar: combine 3 de 4 cantos em qualquer janela para prêmio imediato e colecione símbolos sazonais."
+        "twoWaysSummary": "Duas Formas de Ganhar: combine 3 de 4 cantos em qualquer janela para prêmio imediato e colecione símbolos sazonais.",
+        "topCoinsVipPill": "Ganhe até {{coins}} Moedas + {{vipDays}}d VIP"
       },
       "staff": {
         "exclusionTitle": "Exclusão Fair-Play da Equipe (Trilha Fidelidade Grátis)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "Códigos de Presente",
         "giftCodesDesc": "Gere um link compartilhável ou resgate um código FAMO.",
         "shareBtn": "Compartilhar",
-        "redeemBtn": "Resgatar"
+        "redeemBtn": "Resgatar",
+        "buyDescWinning": "Ganhe até {{coins}} Moedas de presente + Dias VIP! Prêmios no app (sem Gemas).",
+        "giftFriendDescWinning": "Envie um cartão premiado (até {{coins}} Moedas + VIP) por ID de perfil FAMO.",
+        "giftCodesTitleExternal": "Cupons de Presente Pré-pagos",
+        "giftCodesDescExternal": "Crie cupons pré-pagos premiados (até {{coins}} Moedas + VIP) para convidar amigos fora do FAMO."
       },
       "win": {
         "bannerTitle": "Parabéns! Recompensa do Dia {{day}} Desbloqueada",
@@ -7529,7 +7535,12 @@
           "redeemed": "Resgatado",
           "revoked": "Revogado",
           "expired": "Expirado"
-        }
+        },
+        "codesModalDescExternal": "Crie um cupom pré-pago (até {{coins}} Moedas + VIP) para enviar por WhatsApp dentro ou fora do FAMO.",
+        "guestBannerTitle": "Cartão Presente Pré-pago · {{title}}",
+        "guestBannerPrizeNote": "Pronto para raspar — ganhe até {{coins}} Moedas + {{vipDays}}d VIP e desbloqueie um cartão Fidelidade grátis ao entrar!",
+        "guestCreateAccountBtn": "Criar conta grátis e resgatar",
+        "redeemNowBannerBtn": "Resgatar cartão agora"
       },
       "errors": {
         "genericTitle": "Não foi possível concluir a ação",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "Código revogado e reembolsado",
           "revokedDesc": "As Moedas foram reembolsadas à carteira do comprador.",
           "copiedTitle": "Copiado",
-          "copiedDesc": "Código de presente {{code}} copiado para a área de transferência."
-        }
+          "copiedDesc": "Código de presente {{code}} copiado para a área de transferência.",
+          "uploadSuccessTitle": "Arte enviada",
+          "uploadSuccessDesc": "Clique em Salvar temporada para publicar."
+        },
+        "coverArtworkLabel": "Arte de Capa Personalizada (Opcional)",
+        "coverArtworkHint": "Fundo opcional PNG / WebP / GIF 1200×420 sob as animações.",
+        "uploadCoverBtn": "Enviar capa",
+        "clearArtworkBtn": "Redefinir",
+        "colArtworkUpload": "Arte própria",
+        "symbolArtUploadBtn": "Enviar",
+        "symbolArtResetBtn": "Restaurar ícone padrão",
+        "symbolArtGuideHint": "Recomendado: PNG transparente, WebP ou SVG (256×256 a 512×512). Clique em Salvar temporada."
       }
     }
   },

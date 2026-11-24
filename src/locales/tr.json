@@ -7369,14 +7369,16 @@
         "premiumPoint3": "Profil ID ile doğrudan hediye et veya kişisel notlu FAMO-WIN hediye kodu oluştur.",
         "premiumShortLabel": "Jeton & VIP Kartı",
         "walletCoinsHint": "Ek sezonluk kartlar açmak veya hediye etmek için daha fazla Jeton mu gerek?",
-        "topUpCoinsLink": "Cüzdandaki Jetonları Gör"
+        "topUpCoinsLink": "Cüzdandaki Jetonları Gör",
+        "premiumPoint3External": "FAMO içinde gönder veya dışarıdaki arkadaşlar için ön ödemeli kupon oluştur — {{coins}} Coine kadar + VIP ve ücretsiz Sadakat bonusu!"
       },
       "hero": {
         "claimDeadlinePill": "{{date}} tarihine kadar alınabilir",
         "earlyBirdTitle": "Erken Erişim · 1. Pencere Açılışına Kalan",
         "earlyBirdNote": "Ücretsiz Sadakat kartını al, Jeton kartları satın al veya erken Hediye Kodları gönder! Kazıma {{date}} ({{tz}}) tarihinde açılır.",
         "liveWindowTitle": "{{total}} Günden {{day}}. Gün Aktif",
-        "twoWaysSummary": "İki Kazanma Yolu: anlık ödül için herhangi bir pencerede 4 köşenin 3’ünü eşleştir ve tüm pencerelerden sezon sembollerini topla."
+        "twoWaysSummary": "İki Kazanma Yolu: anlık ödül için herhangi bir pencerede 4 köşenin 3’ünü eşleştir ve tüm pencerelerden sezon sembollerini topla.",
+        "topCoinsVipPill": "{{coins}} Coine kadar + {{vipDays}}g VIP kazan"
       },
       "staff": {
         "exclusionTitle": "Personel Adil Oyun Hariç Tutması (Ücretsiz Sadakat Kulvarı)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "Hediye Kodları",
         "giftCodesDesc": "Paylaşılabilir bağlantı oluştur veya bir FAMO hediye kodunu kullan.",
         "shareBtn": "Paylaş",
-        "redeemBtn": "Kullan"
+        "redeemBtn": "Kullan",
+        "buyDescWinning": "{{coins}} Coine kadar Hediye Coin + VIP Günleri kazan! Uygulama içi ödüller (Elmas hariç).",
+        "giftFriendDescWinning": "FAMO Profil Kimliği ile doğrudan kazanan kart ({{coins}} Coin + VIP) gönder.",
+        "giftCodesTitleExternal": "Ön Ödemeli Hediye Kuponları",
+        "giftCodesDescExternal": "FAMO dışındaki arkadaşlarını davet etmek için ön ödemeli kupon ({{coins}} Coin + VIP) oluştur."
       },
       "win": {
         "bannerTitle": "Tebrikler! {{day}}. Gün Ödülü Açıldı",
@@ -7529,7 +7535,12 @@
           "redeemed": "Kullanıldı",
           "revoked": "İptal Edildi",
           "expired": "Süresi Doldu"
-        }
+        },
+        "codesModalDescExternal": "FAMO içi veya dışındaki arkadaşlarına WhatsApp ile göndermek için ön ödemeli hediye kuponu ({{coins}} Coin + VIP) oluştur.",
+        "guestBannerTitle": "Ön Ödemeli Hediye Kartı · {{title}}",
+        "guestBannerPrizeNote": "Kazımaya hazır — {{coins}} Coine kadar + {{vipDays}}g VIP kazan ve katılınca %100 Ücretsiz Sadakat Elmas kartını aç!",
+        "guestCreateAccountBtn": "Ücretsiz Hesap Oluştur ve Al",
+        "redeemNowBannerBtn": "Hediye Kartını Şimdi Al"
       },
       "errors": {
         "genericTitle": "İşlem tamamlanamadı",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "Hediye kodu iptal edildi ve iade yapıldı",
           "revokedDesc": "Jetonlar alıcının cüzdanına iade edildi.",
           "copiedTitle": "Kopyalandı",
-          "copiedDesc": "Hediye kodu {{code}} panoya kopyalandı."
-        }
+          "copiedDesc": "Hediye kodu {{code}} panoya kopyalandı.",
+          "uploadSuccessTitle": "Görsel yüklendi",
+          "uploadSuccessDesc": "Yayınlamak için Sezonu Kaydet’e tıklayın."
+        },
+        "coverArtworkLabel": "Özel Sezon Kapak Görseli (İsteğe Bağlı)",
+        "coverArtworkHint": "Sezon animasyonlarının altında yumuşak görünen isteğe bağlı 1200×420 PNG / WebP / GIF arka plan.",
+        "uploadCoverBtn": "Kapak Yükle",
+        "clearArtworkBtn": "Sıfırla",
+        "colArtworkUpload": "Özel Tasarım",
+        "symbolArtUploadBtn": "Yükle",
+        "symbolArtResetBtn": "Varsayılana dön",
+        "symbolArtGuideHint": "Önerilen sembol boyutu: şeffaf PNG, WebP veya SVG (256×256 – 512×512). Yükledikten sonra Sezonu Kaydet’e basın."
       }
     }
   },

@@ -7369,14 +7369,16 @@
         "premiumPoint3": "مستقیماً با شناسه پروفایل هدیه دهید یا کد قابل اشتراک FAMO-WIN با تقدیم‌نامه بسازید.",
         "premiumShortLabel": "کارت سکه و VIP",
         "walletCoinsHint": "برای باز کردن یا هدیه دادن کارت‌های بیشتر به سکه نیاز دارید؟",
-        "topUpCoinsLink": "مشاهده سکه‌ها در کیف پول"
+        "topUpCoinsLink": "مشاهده سکه‌ها در کیف پول",
+        "premiumPoint3External": "در FAMO هدیه دهید یا کوپن پیش‌پرداخت برای دوستان بیرون FAMO بسازید — تا {{coins}} سکه + VIP و کارت وفاداری رایگان!"
       },
       "hero": {
         "claimDeadlinePill": "مهلت دریافت تا {{date}}",
         "earlyBirdTitle": "دسترسی زودهنگام · پنجره ۱ باز می‌شود در",
         "earlyBirdNote": "کارت وفاداری رایگان بگیرید، کارت سکه‌ای بخرید یا زودتر کد هدیه بفرستید! خراشیدن از {{date}} ({{tz}}) آغاز می‌شود.",
         "liveWindowTitle": "روز {{day}} از {{total}} فعال است",
-        "twoWaysSummary": "دو روش برنده شدن: ۳ از ۴ گوشه را در هر پنجره همسان کنید یا نمادهای فصلی را در کل پنجره‌ها جمع‌آوری نمایید."
+        "twoWaysSummary": "دو روش برنده شدن: ۳ از ۴ گوشه را در هر پنجره همسان کنید یا نمادهای فصلی را در کل پنجره‌ها جمع‌آوری نمایید.",
+        "topCoinsVipPill": "برنده شدن تا {{coins}} سکه + {{vipDays}} روز VIP"
       },
       "staff": {
         "exclusionTitle": "حذف عادلانه کارکنان (مسیر وفاداری رایگان)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "کدهای هدیه",
         "giftCodesDesc": "لینک قابل اشتراک بسازید یا یک کد هدیه FAMO را فعال کنید.",
         "shareBtn": "اشتراک‌گذاری",
-        "redeemBtn": "ثبت کد"
+        "redeemBtn": "ثبت کد",
+        "buyDescWinning": "تا {{coins}} سکه هدیه + روزهای VIP برنده شوید! پاداش‌های درون‌برنامه‌ای (بدون الماس برداشت).",
+        "giftFriendDescWinning": "یک کارت برنده (تا {{coins}} سکه + VIP) با شناسه پروفایل FAMO به دوستتان هدیه دهید.",
+        "giftCodesTitleExternal": "کوپن‌های هدیه پیش‌پرداخت",
+        "giftCodesDescExternal": "کوپن برنده پیش‌پرداخت (تا {{coins}} سکه + VIP) برای دعوت دوستان خارج از FAMO بسازید."
       },
       "win": {
         "bannerTitle": "تبریک! جایزه روز {{day}} باز شد",
@@ -7529,7 +7535,12 @@
           "redeemed": "استفاده شده",
           "revoked": "لغو شده",
           "expired": "منقضی شده"
-        }
+        },
+        "codesModalDescExternal": "کوپن هدیه پیش‌پرداخت (تا {{coins}} سکه + VIP) بسازید و از طریق واتساپ برای دوستان داخل یا خارج FAMO بفرستید.",
+        "guestBannerTitle": "کارت هدیه پیش‌پرداخت · {{title}}",
+        "guestBannerPrizeNote": "آماده خراشیدن — تا {{coins}} سکه + {{vipDays}} روز VIP برنده شوید و با عضویت کارت رایگان وفاداری الماس بگیرید!",
+        "guestCreateAccountBtn": "ساخت حساب رایگان و دریافت هدیه",
+        "redeemNowBannerBtn": "دریافت کارت هدیه"
       },
       "errors": {
         "genericTitle": "عملیات انجام نشد",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "کد هدیه لغو و مبلغ برگردانده شد",
           "revokedDesc": "سکه‌ها به کیف پول خریدار بازگردانده شد.",
           "copiedTitle": "کپی شد",
-          "copiedDesc": "کد هدیه {{code}} در کلیپ‌بورد کپی شد."
-        }
+          "copiedDesc": "کد هدیه {{code}} در کلیپ‌بورد کپی شد.",
+          "uploadSuccessTitle": "طرح آپلود شد",
+          "uploadSuccessDesc": "برای انتشار «ذخیره فصل» را بزنید."
+        },
+        "coverArtworkLabel": "طراحی کاور اختصاصی فصل (اختیاری)",
+        "coverArtworkHint": "پس‌زمینه اختیاری PNG / WebP / GIF با ابعاد 1200×420 زیر انیمیشن‌های فصل.",
+        "uploadCoverBtn": "آپلود کاور",
+        "clearArtworkBtn": "بازنشانی",
+        "colArtworkUpload": "طرح سفارشی",
+        "symbolArtUploadBtn": "آپلود",
+        "symbolArtResetBtn": "بازگشت به آیکون پیش‌فرض",
+        "symbolArtGuideHint": "اندازه پیشنهادی: PNG شفاف، WebP یا SVG (256×256 تا 512×512). پس از آپلود ذخیره را بزنید."
       }
     }
   },

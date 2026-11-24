@@ -42,7 +42,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { mapSeasonalErrorKey, seasonalAction, seasonalRead } from './seasonal-api';
 import ScratchWindowCanvas from './ScratchWindowCanvas';
-import { SeasonalSymbolIcon } from './symbols';
+import { SeasonalCoverArt, SeasonalSymbolIcon } from './symbols';
 import {
   DEFAULT_RAMADAN_SYMBOLS,
   DEFAULT_WINTER_SYMBOLS,
@@ -227,16 +227,19 @@ export default function SeasonalCalendarPage() {
     return () => clearInterval(timer);
   }, [isEarlyBird]);
 
-  // Auto-open ?code= query parameter
+  // Auto-open ?code= query parameter OR pending gift code saved before sign-up/sign-in
   useEffect(() => {
-    const rawCode = searchParams.get('code');
-    if (!rawCode) return;
-    const cleaned = normalizeGiftCode(rawCode);
+    const rawFromUrl = searchParams.get('code');
+    const rawFromStorage =
+      typeof window !== 'undefined' ? window.localStorage.getItem('pending_seasonal_gift_code') : '';
+    const cleaned = normalizeGiftCode(rawFromUrl || rawFromStorage || '');
     if (!cleaned || handledUrlCodeRef.current === cleaned) return;
     handledUrlCodeRef.current = cleaned;
     setRedeemCodeInput(cleaned);
-    setGiftCodesTab('redeem');
-    setGiftCodesOpen(true);
+    if (rawFromUrl) {
+      setGiftCodesTab('redeem');
+      setGiftCodesOpen(true);
+    }
 
     setPreviewingCode(true);
     seasonalRead
@@ -244,7 +247,7 @@ export default function SeasonalCalendarPage() {
       .then((res) => setCodePreview(res))
       .catch(() => {})
       .finally(() => setPreviewingCode(false));
-  }, [searchParams]);
+  }, [searchParams, user?.id]);
 
   const symbolsList = useMemo(() => {
     if (Array.isArray(season?.symbols_config) && season.symbols_config.length > 0) {
@@ -261,6 +264,19 @@ export default function SeasonalCalendarPage() {
       if (sym?.key) map.set(sym.key, sym);
     });
     return map;
+  }, [symbolsList]);
+
+  const { topPrizeCoins, topVipDays } = useMemo(() => {
+    let maxCoins = 0;
+    let maxVip = 0;
+    symbolsList.forEach((sym) => {
+      maxCoins = Math.max(maxCoins, Number(sym?.premium_coins || 0));
+      maxVip = Math.max(maxVip, Number(sym?.premium_vip_days || 0));
+    });
+    return {
+      topPrizeCoins: maxCoins || 1000000,
+      topVipDays: maxVip || 30,
+    };
   }, [symbolsList]);
 
   const demoWindows = useMemo(
@@ -308,12 +324,31 @@ export default function SeasonalCalendarPage() {
     (code, dedication) => {
       const shareUrl = buildShareLink(code);
       const seasonTitle = formatSeasonTitle(season, isAr);
+      const coinsFmt = Number(topPrizeCoins || 0).toLocaleString(locale);
       const msg = isAr
-        ? `أرسلت لك بطاقة مفاجآت FAMO (${seasonTitle})${dedication ? ` إلى: ${dedication}` : ''}! استخدم الكود ${code} أو افتح الرابط: ${shareUrl}`
-        : `I sent you a FAMO Seasonal Gift Card (${seasonTitle})${dedication ? ` for ${dedication}` : ''}! Use code ${code} or open: ${shareUrl}`;
+        ? `أرسلت لك بطاقة مفاجآت FAMO مدفوعة مسبقاً (${seasonTitle})${dedication ? ` إلى: ${dedication}` : ''}! اربح حتى ${coinsFmt} عملة + اشتراك VIP، واحصل مجاناً على بطاقة الولاء عند التسجيل. افتح الرابط واستبدل الكود ${code}: ${shareUrl}`
+        : `I sent you a prepaid FAMO Seasonal Gift Card (${seasonTitle})${dedication ? ` for ${dedication}` : ''}! Win up to ${coinsFmt} Coins + VIP Days, plus unlock a 100% Free Loyalty Gems card on joining! Use code ${code} or open: ${shareUrl}`;
       return `https://wa.me/?text=${encodeURIComponent(msg)}`;
     },
-    [buildShareLink, isAr, season]
+    [buildShareLink, isAr, locale, season, topPrizeCoins]
+  );
+
+  const handleContinueGiftToAuth = useCallback(
+    (code) => {
+      const cleaned = normalizeGiftCode(code || redeemCodeInput);
+      if (typeof window !== 'undefined') {
+        if (cleaned) {
+          window.localStorage.setItem('pending_seasonal_gift_code', cleaned);
+        }
+        window.sessionStorage.setItem(
+          'lastRoute',
+          `${window.location.pathname}${window.location.search}`
+        );
+      }
+      setGiftCodesOpen(false);
+      navigate('/auth');
+    },
+    [navigate, redeemCodeInput]
   );
 
   const handleClaimLoyalty = async (e) => {
@@ -508,21 +543,21 @@ export default function SeasonalCalendarPage() {
     }
   };
 
-  const handleRedeemModalCode = async () => {
-    const cleaned = normalizeGiftCode(redeemCodeInput);
+  const handleRedeemModalCode = async (overrideCode = null) => {
+    const cleaned = normalizeGiftCode(
+      typeof overrideCode === 'string' ? overrideCode : redeemCodeInput
+    );
     if (!cleaned) return;
     if (!user) {
-      toast({
-        title: t('s3.seasonal.errors.authentication_required', {
-          defaultValue: 'Please sign in first to claim your gift card.',
-        }),
-      });
-      navigate('/auth');
+      handleContinueGiftToAuth(cleaned);
       return;
     }
     setRedeemingCode(true);
     try {
       const res = await seasonalAction.redeemGiftCode(cleaned);
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem('pending_seasonal_gift_code');
+      }
       setGiftCodesOpen(false);
       setRedeemCodeInput('');
       setCodePreview(null);
@@ -679,6 +714,7 @@ export default function SeasonalCalendarPage() {
         corners: Array.isArray(serverDay?.corners) ? serverDay.corners : [],
         instantWinAmount: Number(serverDay?.instant_win_amount || 0),
         symbolKey,
+        symbolImageUrl: symMeta?.image_url || '',
         symbolLabel: formatSymbolLabel(symMeta || symbolKey, isAr),
       });
     }
@@ -826,8 +862,12 @@ export default function SeasonalCalendarPage() {
           </div>
         ) : (
           <>
-            {/* Festive Hero + Early-Bird Countdown */}
+            {/* Festive Hero + Animated Cover + Glowing Early-Bird Countdown */}
             <section className="seasonal-hero" aria-labelledby="seasonal-page-title">
+              <SeasonalCoverArt
+                themePreset={themePreset}
+                coverImageUrl={season.cover_image_url}
+              />
               <div className="seasonal-hero-grid">
                 <div>
                   <span className="seasonal-eyebrow">
@@ -870,6 +910,16 @@ export default function SeasonalCalendarPage() {
                         })}
                       </span>
                     </span>
+                    <span className="seasonal-hero-pill border-amber-300/50 bg-amber-400/20 text-amber-100">
+                      <Crown size={14} aria-hidden="true" />
+                      <span dir="auto">
+                        {t('s3.seasonal.hero.topCoinsVipPill', {
+                          coins: Number(topPrizeCoins).toLocaleString(locale),
+                          vipDays: topVipDays,
+                          defaultValue: `Up to ${Number(topPrizeCoins).toLocaleString(locale)} Coins + ${topVipDays}d VIP`,
+                        })}
+                      </span>
+                    </span>
                   </div>
 
                   <div className="seasonal-hero-cta">
@@ -909,7 +959,7 @@ export default function SeasonalCalendarPage() {
                 {isEarlyBird ? (
                   <div className="seasonal-countdown-panel" role="region" aria-label={t('s3.seasonal.hero.earlyBirdTitle', { defaultValue: 'Early-Bird Countdown' })}>
                     <div className="seasonal-countdown-head">
-                      <Clock size={16} aria-hidden="true" />
+                      <Sparkles size={16} aria-hidden="true" className="text-amber-300 shrink-0" />
                       <span>
                         {t('s3.seasonal.hero.earlyBirdTitle', {
                           defaultValue: 'Early-Bird Access · Window 1 Opens In',
@@ -964,6 +1014,88 @@ export default function SeasonalCalendarPage() {
                 )}
               </div>
             </section>
+
+            {/* Prepaid External Gift Invitation Banner (from ?code= or pending invite) */}
+            {codePreview?.valid && (
+              <section className="seasonal-guest-gift-banner" role="status">
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="seasonal-track-badge seasonal-track-badge--premium">
+                      <Gift size={14} aria-hidden="true" />
+                      <span>
+                        {t('s3.seasonal.gift.guestBannerTitle', {
+                          title: isAr
+                            ? codePreview.season_title_ar || codePreview.season_title_en
+                            : codePreview.season_title_en || codePreview.season_title_ar,
+                          defaultValue: `Prepaid Gift Card for ${codePreview.season_title_en || formatSeasonTitle(season, isAr)}`,
+                        })}
+                      </span>
+                    </span>
+                    <span dir="ltr" className="font-mono text-xs font-extrabold opacity-80">
+                      {codePreview.code}
+                    </span>
+                  </div>
+                  <p className="text-xs font-semibold m-0">
+                    {t('s3.seasonal.gift.fromSenderLabel', {
+                      name: codePreview.sender_name || '',
+                      id: codePreview.sender_profile_id || '—',
+                      defaultValue: `From ${codePreview.sender_name || 'Friend'} (#${codePreview.sender_profile_id || '—'})`,
+                    })}
+                    {codePreview.dedication_to
+                      ? ` · ${t('s3.seasonal.card.dedicationPrefix', {
+                          defaultValue: 'To / إلى:',
+                        })} ${codePreview.dedication_to}`
+                      : ''}
+                    {codePreview.gift_message ? ` — “${codePreview.gift_message}”` : ''}
+                  </p>
+                  <p className="text-xs text-muted-foreground m-0">
+                    {t('s3.seasonal.gift.guestBannerPrizeNote', {
+                      coins: Number(
+                        codePreview.top_prize_coins || topPrizeCoins
+                      ).toLocaleString(locale),
+                      vipDays: Number(codePreview.top_vip_days || topVipDays),
+                      defaultValue: `Prepaid card ready to scratch — win up to ${Number(
+                        codePreview.top_prize_coins || topPrizeCoins
+                      ).toLocaleString(locale)} Coins + ${Number(
+                        codePreview.top_vip_days || topVipDays
+                      )}d VIP, plus unlock a 100% Free Loyalty Gems card on joining!`,
+                    })}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {viewer?.authenticated ? (
+                    <Button
+                      type="button"
+                      disabled={redeemingCode}
+                      className="bg-amber-500 text-slate-950 hover:bg-amber-400 font-bold"
+                      onClick={() => void handleRedeemModalCode(codePreview.code)}
+                    >
+                      <Gift size={15} className="me-1.5" />
+                      <span>
+                        {redeemingCode
+                          ? t('s3.seasonal.gift.redeemingBtn', { defaultValue: 'Claiming...' })
+                          : t('s3.seasonal.gift.redeemNowBannerBtn', {
+                              defaultValue: 'Redeem Gift Card Now',
+                            })}
+                      </span>
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      className="bg-amber-500 text-slate-950 hover:bg-amber-400 font-bold"
+                      onClick={() => handleContinueGiftToAuth(codePreview.code)}
+                    >
+                      <Sparkles size={15} className="me-1.5" />
+                      <span>
+                        {t('s3.seasonal.gift.guestCreateAccountBtn', {
+                          defaultValue: 'Create Free Account & Claim Gift',
+                        })}
+                      </span>
+                    </Button>
+                  )}
+                </div>
+              </section>
+            )}
 
             {/* Staff Fair-Play Exclusion Banner */}
             {viewer?.is_staff && (
@@ -1064,8 +1196,9 @@ export default function SeasonalCalendarPage() {
                   </span>
                 </div>
                 <p>
-                  {t('s3.seasonal.actions.buyDesc', {
-                    defaultValue: 'Awards Gift Coins + VIP Days ONLY (never Gems).',
+                  {t('s3.seasonal.actions.buyDescWinning', {
+                    coins: Number(topPrizeCoins).toLocaleString(locale),
+                    defaultValue: `Win up to ${Number(topPrizeCoins).toLocaleString(locale)} Gift Coins + VIP Days! In-app rewards (no Gems).`,
                   })}
                 </p>
                 {!viewer?.authenticated ? (
@@ -1094,8 +1227,9 @@ export default function SeasonalCalendarPage() {
                   </span>
                 </div>
                 <p>
-                  {t('s3.seasonal.actions.giftFriendDesc', {
-                    defaultValue: 'Send a dedicated Coins + VIP card directly by FAMO Profile ID.',
+                  {t('s3.seasonal.actions.giftFriendDescWinning', {
+                    coins: Number(topPrizeCoins).toLocaleString(locale),
+                    defaultValue: `Send a winning card (up to ${Number(topPrizeCoins).toLocaleString(locale)} Coins + VIP) directly by FAMO Profile ID.`,
                   })}
                 </p>
                 <Button
@@ -1116,17 +1250,20 @@ export default function SeasonalCalendarPage() {
                 </Button>
               </div>
 
-              {/* 4. Shareable Gift Codes & Redeem */}
+              {/* 4. Prepaid Gift Coupons (Outside & Inside FAMO) */}
               <div className="seasonal-action-tile">
                 <div className="seasonal-action-tile-title">
                   <span className="inline-flex items-center gap-1.5">
                     <Ticket size={15} className="text-violet-600 dark:text-violet-400" />
-                    {t('s3.seasonal.actions.giftCodesTitle', { defaultValue: 'Gift Codes' })}
+                    {t('s3.seasonal.actions.giftCodesTitleExternal', {
+                      defaultValue: 'Prepaid Gift Coupons',
+                    })}
                   </span>
                 </div>
                 <p>
-                  {t('s3.seasonal.actions.giftCodesDesc', {
-                    defaultValue: 'Generate a shareable link or redeem a FAMO gift code.',
+                  {t('s3.seasonal.actions.giftCodesDescExternal', {
+                    coins: Number(topPrizeCoins).toLocaleString(locale),
+                    defaultValue: `Create prepaid winning coupons (up to ${Number(topPrizeCoins).toLocaleString(locale)} Coins + VIP) to invite friends outside FAMO or redeem a code.`,
                   })}
                 </p>
                 <div className="flex gap-1.5">
@@ -1418,6 +1555,7 @@ export default function SeasonalCalendarPage() {
                       corners={cell.corners}
                       instantWinAmount={cell.instantWinAmount}
                       symbolKey={cell.symbolKey}
+                      symbolImageUrl={cell.symbolImageUrl}
                       symbolLabel={cell.symbolLabel}
                       isMuted={isMuted}
                       isBusy={scratchingDay === cell.day}
@@ -1480,7 +1618,12 @@ export default function SeasonalCalendarPage() {
                           .join(' ')}
                       >
                         <div className="w-9 h-9 rounded-lg bg-background border border-border flex items-center justify-center">
-                          <SeasonalSymbolIcon symbolKey={sym.key} size={28} />
+                          <SeasonalSymbolIcon
+                            symbolKey={sym.key}
+                            imageUrl={sym.image_url}
+                            size={28}
+                            alt={formatSymbolLabel(sym, isAr)}
+                          />
                         </div>
 
                         <div className="seasonal-ladder-meta">
@@ -1558,7 +1701,11 @@ export default function SeasonalCalendarPage() {
 
             <div className="flex items-center justify-between gap-2 flex-wrap px-3 py-2 rounded-xl bg-muted/60 border border-border text-xs">
               <div className="flex items-center gap-2">
-                <SeasonalSymbolIcon symbolKey={demoFirstSymbol?.key} size={22} />
+                <SeasonalSymbolIcon
+                  symbolKey={demoFirstSymbol?.key}
+                  imageUrl={demoFirstSymbol?.image_url}
+                  size={22}
+                />
                 <span className="font-bold">
                   {t('s3.seasonal.demo.progressLabel', {
                     symbol: formatSymbolLabel(demoFirstSymbol, isAr),
@@ -1604,6 +1751,7 @@ export default function SeasonalCalendarPage() {
                       corners={win.corners}
                       instantWinAmount={win.instantWinAmount}
                       symbolKey={win.symbolKey}
+                      symbolImageUrl={symbolsByKey.get(win.symbolKey)?.image_url || ''}
                       symbolLabel={formatSymbolLabel(
                         symbolsByKey.get(win.symbolKey) || win.symbolKey,
                         isAr
@@ -1734,7 +1882,11 @@ export default function SeasonalCalendarPage() {
                         <td>
                           <div className="flex items-center gap-2">
                             {isSymbol ? (
-                              <SeasonalSymbolIcon symbolKey={row.symbol_key} size={22} />
+                              <SeasonalSymbolIcon
+                                symbolKey={row.symbol_key}
+                                imageUrl={row.image_url || symbolsByKey.get(row.symbol_key)?.image_url}
+                                size={22}
+                              />
                             ) : (
                               <Star size={18} className="text-amber-500 flex-shrink-0" />
                             )}
@@ -2063,9 +2215,9 @@ export default function SeasonalCalendarPage() {
                 </span>
               </DialogTitle>
               <DialogDescription>
-                {t('s3.seasonal.gift.codesModalDesc', {
-                  defaultValue:
-                    'Create a single-use Gift Code with a custom link for WhatsApp/friends, or redeem a code you received.',
+                {t('s3.seasonal.gift.codesModalDescExternal', {
+                  coins: Number(topPrizeCoins).toLocaleString(locale),
+                  defaultValue: `Create a prepaid Gift Coupon (up to ${Number(topPrizeCoins).toLocaleString(locale)} Coins + VIP) to send via WhatsApp to friends inside or outside FAMO, or redeem a code.`,
                 })}
               </DialogDescription>
             </DialogHeader>
@@ -2302,7 +2454,11 @@ export default function SeasonalCalendarPage() {
                 >
                   {redeemingCode
                     ? t('s3.seasonal.gift.redeemingBtn', { defaultValue: 'Claiming...' })
-                    : t('s3.seasonal.gift.redeemBtn', { defaultValue: 'Redeem Gift Card' })}
+                    : !viewer?.authenticated
+                      ? t('s3.seasonal.gift.guestCreateAccountBtn', {
+                          defaultValue: 'Create Free Account & Claim Gift',
+                        })
+                      : t('s3.seasonal.gift.redeemBtn', { defaultValue: 'Redeem Gift Card' })}
                 </Button>
               </div>
             )}

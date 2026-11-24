@@ -7369,14 +7369,16 @@
         "premiumPoint3": "پروفائل ID کے ذریعے براہِ راست تحفہ دیں یا شیئر ایبل FAMO-WIN کوڈ بنائیں۔",
         "premiumShortLabel": "سکے اور VIP کارڈ",
         "walletCoinsHint": "اضافی کارڈ کھولنے یا تحفہ دینے کے لیے مزید سکے درکار ہیں؟",
-        "topUpCoinsLink": "والٹ میں سکے دیکھیں"
+        "topUpCoinsLink": "والٹ میں سکے دیکھیں",
+        "premiumPoint3External": "FAMO کے اندر بھیجیں یا باہر کے دوستوں کے لیے پری پیڈ کوپن بنائیں — {{coins}} کوائنز + VIP اور مفت وفاداری کارڈ!"
       },
       "hero": {
         "claimDeadlinePill": "{{date}} تک کلیم کریں",
         "earlyBirdTitle": "قبل از وقت رسائی · ونڈو 1 کھلے گی",
         "earlyBirdNote": "اپنا مفت وفاداری کارڈ لیں، سکوں والے کارڈ خریدیں یا گفٹ کوڈ پہلے بھیجیں! اسکریچنگ {{date}} ({{tz}}) کو کھلے گی۔",
         "liveWindowTitle": "{{total}} میں سے دن {{day}} فعال ہے",
-        "twoWaysSummary": "جیتنے کے دو طریقے: فوری انعام کے لیے کسی بھی ونڈو میں 4 میں سے 3 کونے ملائیں، اور تمام ونڈوز سے موسمی علامات جمع کریں۔"
+        "twoWaysSummary": "جیتنے کے دو طریقے: فوری انعام کے لیے کسی بھی ونڈو میں 4 میں سے 3 کونے ملائیں، اور تمام ونڈوز سے موسمی علامات جمع کریں۔",
+        "topCoinsVipPill": "{{coins}} کوائنز تک + {{vipDays}} دن VIP جیتیں"
       },
       "staff": {
         "exclusionTitle": "اسٹاف فیئر پلے استثنیٰ (مفت وفاداری ٹریک)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "گفٹ کوڈز",
         "giftCodesDesc": "شیئر کرنے والا لنک بنائیں یا FAMO گفٹ کوڈ استعمال کریں۔",
         "shareBtn": "شیئر کریں",
-        "redeemBtn": "استعمال کریں"
+        "redeemBtn": "استعمال کریں",
+        "buyDescWinning": "{{coins}} گفٹ کوائنز + VIP دن تک جیتیں! ان ایپ انعامات (جواہرات کے بغیر)۔",
+        "giftFriendDescWinning": "FAMO پروفائل ID پر جیتنے والا کارڈ ({{coins}} کوائنز + VIP) براہ راست بھیجیں۔",
+        "giftCodesTitleExternal": "پری پیڈ گفٹ کوپنز",
+        "giftCodesDescExternal": "FAMO سے باہر کے دوستوں کو مدعو کرنے کے لیے پری پیڈ کوپن ({{coins}} کوائنز + VIP) بنائیں۔"
       },
       "win": {
         "bannerTitle": "مبارک ہو! دن {{day}} کا انعام کھل گیا",
@@ -7529,7 +7535,12 @@
           "redeemed": "استعمال شدہ",
           "revoked": "منسوخ",
           "expired": "میعاد ختم"
-        }
+        },
+        "codesModalDescExternal": "FAMO کے اندر یا باہر دوستوں کو WhatsApp پر بھیجنے کے لیے پری پیڈ گفٹ کوپن ({{coins}} کوائنز + VIP) بنائیں۔",
+        "guestBannerTitle": "پری پیڈ گفٹ کارڈ · {{title}}",
+        "guestBannerPrizeNote": "اسکریچ کے لیے تیار — {{coins}} کوائنز + {{vipDays}} دن VIP تک جیتیں اور شمولیت پر مفت وفاداری کارڈ پائیں!",
+        "guestCreateAccountBtn": "مفت اکاؤنٹ بنائیں اور تحفہ حاصل کریں",
+        "redeemNowBannerBtn": "گفٹ کارڈ ابھی حاصل کریں"
       },
       "errors": {
         "genericTitle": "کارروائی مکمل نہ ہو سکی",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "گفٹ کوڈ منسوخ اور رقم واپس کر دی گئی",
           "revokedDesc": "سکے خریدار کے والٹ میں واپس کر دیے گئے۔",
           "copiedTitle": "کاپی ہو گیا",
-          "copiedDesc": "گفٹ کوڈ {{code}} کلپ بورڈ پر کاپی ہو گیا۔"
-        }
+          "copiedDesc": "گفٹ کوڈ {{code}} کلپ بورڈ پر کاپی ہو گیا۔",
+          "uploadSuccessTitle": "ڈیزائن اپ لوڈ ہو گیا",
+          "uploadSuccessDesc": "شائع کرنے کے لیے سیزن محفوظ کریں۔"
+        },
+        "coverArtworkLabel": "کسٹم سیزن کور آرٹ ورک (اختیاری)",
+        "coverArtworkHint": "موسمی اینیمیشنز کے پیچھے اختیاری 1200×420 PNG / WebP / GIF پس منظر۔",
+        "uploadCoverBtn": "کور اپ لوڈ کریں",
+        "clearArtworkBtn": "ری سیٹ",
+        "colArtworkUpload": "کسٹم ڈیزائن",
+        "symbolArtUploadBtn": "اپ لوڈ",
+        "symbolArtResetBtn": "ڈیفالٹ آئیکن بحال کریں",
+        "symbolArtGuideHint": "تجویز کردہ: شفاف PNG، WebP یا SVG (256×256 تا 512×512)۔ محفوظ کریں پر کلک کریں۔"
       }
     }
   },

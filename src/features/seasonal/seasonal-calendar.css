@@ -38,13 +38,32 @@
 .seasonal-page[data-theme='ramadan_lanterns'] {
   --sea-accent: #0c7a5f;
   --sea-accent-strong: #095c48;
-  --sea-hero-bg: linear-gradient(135deg, #0d2b2a 0%, #143f3c 55%, #2b2113 100%);
+  --sea-hero-bg: linear-gradient(135deg, #072221 0%, #0f3b38 52%, #31210c 100%);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(251, 191, 36, 0.14), transparent 36%),
+    radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.12), transparent 38%);
 }
 
 .seasonal-page[data-theme='winter_advent'] {
   --sea-accent: #1d5d8c;
   --sea-accent-strong: #134267;
-  --sea-hero-bg: linear-gradient(135deg, #13284a 0%, #1f3c68 52%, #551d33 100%);
+  --sea-hero-bg: linear-gradient(135deg, #0b223e 0%, #153c5d 46%, #5a182d 100%);
+  background-image:
+    radial-gradient(circle at 10% 10%, rgba(56, 189, 248, 0.13), transparent 34%),
+    radial-gradient(circle at 90% 14%, rgba(225, 29, 72, 0.1), transparent 34%),
+    radial-gradient(circle at 50% 42%, rgba(245, 158, 11, 0.08), transparent 44%);
+}
+
+html.dark .seasonal-page[data-theme='winter_advent'] {
+  background-image:
+    radial-gradient(circle at 10% 8%, rgba(56, 189, 248, 0.16), transparent 38%),
+    radial-gradient(circle at 88% 14%, rgba(225, 29, 72, 0.15), transparent 38%);
+}
+
+html.dark .seasonal-page[data-theme='ramadan_lanterns'] {
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(251, 191, 36, 0.18), transparent 38%),
+    radial-gradient(circle at 85% 16%, rgba(16, 185, 129, 0.16), transparent 40%);
 }
 
 html.dark .seasonal-page {
@@ -274,62 +293,146 @@ html:not(.dark) .seasonal-ambient--winter .seasonal-mote {
   margin-top: 18px;
 }
 
-/* Early-bird / Countdown Card inside Hero */
+/* Early-bird / Sparkling Luminous Countdown Card inside Hero */
 .seasonal-countdown-panel {
-  background: rgba(15, 23, 42, 0.42);
-  border: 1px solid rgba(253, 224, 71, 0.34);
-  border-radius: 20px;
-  padding: 18px;
-  backdrop-filter: blur(8px);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, rgba(11, 19, 41, 0.78), rgba(24, 24, 52, 0.72));
+  border: 1.5px solid rgba(253, 224, 71, 0.56);
+  border-radius: 22px;
+  padding: 20px 18px;
+  backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 13px;
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.34),
+    0 0 28px rgba(251, 191, 36, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.seasonal-countdown-panel::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(253, 224, 71, 0.18) 45deg,
+    transparent 95deg,
+    rgba(125, 211, 252, 0.14) 210deg,
+    transparent 265deg
+  );
+  animation: seasonal-countdown-sheen 9s linear infinite;
+  pointer-events: none;
+}
+
+.seasonal-countdown-panel > * {
+  position: relative;
+  z-index: 1;
 }
 
 .seasonal-countdown-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: #fde68a;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #fef08a;
+  text-shadow: 0 1px 10px rgba(251, 191, 36, 0.38);
 }
 
 .seasonal-countdown-boxes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 9px;
 }
 
 .seasonal-countdown-box {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
-  padding: 10px 6px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.06));
+  border: 1px solid rgba(253, 224, 71, 0.38);
+  border-radius: 14px;
+  padding: 12px 6px 10px;
   text-align: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 6px 16px rgba(0, 0, 0, 0.24);
+}
+
+.seasonal-countdown-box::after {
+  content: '';
+  position: absolute;
+  top: -10%;
+  left: -80%;
+  width: 55%;
+  height: 120%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: skewX(-18deg);
+  animation: seasonal-digit-glint 4.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.seasonal-countdown-box:nth-child(2)::after {
+  animation-delay: 0.45s;
+}
+.seasonal-countdown-box:nth-child(3)::after {
+  animation-delay: 0.9s;
+}
+.seasonal-countdown-box:nth-child(4)::after {
+  animation-delay: 1.35s;
 }
 
 .seasonal-countdown-box strong {
   display: block;
-  font-size: 1.35rem;
-  line-height: 1.1;
-  font-weight: 800;
-  color: #ffffff;
+  font-size: 1.55rem;
+  line-height: 1.05;
+  font-weight: 900;
+  background: linear-gradient(180deg, #ffffff 15%, #fde68a 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   font-variant-numeric: tabular-nums;
+  filter: drop-shadow(0 2px 8px rgba(251, 191, 36, 0.4));
 }
 
 .seasonal-countdown-box span {
   display: block;
-  margin-top: 4px;
-  font-size: 0.7rem;
-  color: rgba(241, 245, 249, 0.82);
+  margin-top: 5px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: rgba(254, 249, 195, 0.9);
 }
 
 .seasonal-countdown-note {
   margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: rgba(248, 250, 252, 0.86);
+  font-size: 0.81rem;
+  line-height: 1.52;
+  color: rgba(248, 250, 252, 0.92);
+}
+
+@keyframes seasonal-countdown-sheen {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes seasonal-digit-glint {
+  0%,
+  72%,
+  100% {
+    left: -80%;
+    opacity: 0;
+  }
+  78% {
+    opacity: 1;
+  }
+  92% {
+    left: 140%;
+    opacity: 0;
+  }
 }
 
 /* Safe Hybrid Comparison Cards */
@@ -1232,8 +1335,18 @@ html.dark .seasonal-locked-overlay {
 
 @media (prefers-reduced-motion: reduce) {
   .seasonal-mote,
-  .seasonal-win-banner {
+  .seasonal-win-banner,
+  .seasonal-countdown-panel::before,
+  .seasonal-countdown-box::after,
+  .seasonal-bulb-core,
+  .seasonal-bulb-glow,
+  .seasonal-sway-a,
+  .seasonal-sway-b,
+  .seasonal-twinkle,
+  .seasonal-crescent-pulse {
     animation: none !important;
+  }
+  .seasonal-mote {
     display: none;
   }
   .seasonal-win-banner {
@@ -1245,4 +1358,124 @@ html.dark .seasonal-locked-overlay {
   .seasonal-quick-reveal-btn {
     transition: none !important;
   }
+}
+
+/* Animated Festive Hero Cover Layers & External Prepaid Gift Unboxing Banner */
+.seasonal-cover-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.seasonal-hero-custom-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.28;
+  filter: saturate(1.15);
+}
+
+.seasonal-cover-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.seasonal-cover-art--compact {
+  opacity: 0.72;
+}
+
+.seasonal-cover-stars {
+  position: absolute;
+  inset: 0;
+}
+
+.seasonal-twinkle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #fde047 55%, transparent 100%);
+  box-shadow: 0 0 10px rgba(254, 240, 138, 0.85);
+  animation: seasonal-twinkle-pulse 2.8s ease-in-out infinite;
+}
+
+.seasonal-twinkle--1 { top: 20%; left: 16%; animation-delay: 0s; }
+.seasonal-twinkle--2 { top: 38%; left: 46%; animation-delay: 0.7s; width: 6px; height: 6px; }
+.seasonal-twinkle--3 { top: 18%; left: 66%; animation-delay: 1.4s; }
+.seasonal-twinkle--4 { top: 56%; left: 82%; animation-delay: 0.4s; width: 7px; height: 7px; }
+.seasonal-twinkle--5 { top: 68%; left: 26%; animation-delay: 1.9s; width: 5px; height: 5px; }
+
+.seasonal-bulb-core {
+  animation: seasonal-bulb-twinkle 2.2s ease-in-out infinite;
+}
+
+.seasonal-bulb-glow {
+  animation: seasonal-bulb-halo 2.2s ease-in-out infinite;
+}
+
+.seasonal-sway-a {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: seasonal-sway-gentle 5.2s ease-in-out infinite;
+}
+
+.seasonal-sway-b {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: seasonal-sway-gentle 6.4s ease-in-out infinite reverse;
+}
+
+.seasonal-crescent-pulse {
+  animation: seasonal-crescent-glow 4s ease-in-out infinite;
+}
+
+@keyframes seasonal-twinkle-pulse {
+  0%, 100% {
+    transform: scale(0.75);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 0.95;
+  }
+}
+
+@keyframes seasonal-bulb-twinkle {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@keyframes seasonal-bulb-halo {
+  0%, 100% { opacity: 0.14; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes seasonal-sway-gentle {
+  0%, 100% { transform: rotate(-2.4deg); }
+  50% { transform: rotate(2.4deg); }
+}
+
+@keyframes seasonal-crescent-glow {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.38)); }
+  50% { filter: drop-shadow(0 0 18px rgba(253, 224, 71, 0.72)); }
+}
+
+.seasonal-guest-gift-banner {
+  border-radius: 20px;
+  border: 1.5px solid var(--sea-gold-line);
+  background: linear-gradient(135deg, var(--sea-gold-soft), var(--sea-surface) 65%);
+  padding: 18px 20px;
+  box-shadow: var(--sea-shadow);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
 }

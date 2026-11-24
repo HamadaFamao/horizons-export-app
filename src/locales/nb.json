@@ -7369,14 +7369,16 @@
         "premiumPoint3": "Gi direkte via Profil-ID eller lag delbare FAMO-WIN gavekoder med hilsen.",
         "premiumShortLabel": "Mynt- & VIP-kort",
         "walletCoinsHint": "Trenger du flere Mynter til å åpne eller gi bort ekstra sesongkort?",
-        "topUpCoinsLink": "Se Mynter i Lommebok"
+        "topUpCoinsLink": "Se Mynter i Lommebok",
+        "premiumPoint3External": "Send direkte i FAMO eller lag forhåndsbetalte gavekuponger for venner utenfor FAMO — vinn opptil {{coins}} mynter + VIP pluss gratis lojalitetskort!"
       },
       "hero": {
         "claimDeadlinePill": "Kan hentes til {{date}}",
         "earlyBirdTitle": "Tidlig Tilgang · Luke 1 åpner om",
         "earlyBirdNote": "Hent Gratis Lojalitetskort, kjøp Myntkort eller send Gavekoder tidlig! Skraping åpner {{date}} ({{tz}}).",
         "liveWindowTitle": "Dag {{day}} av {{total}} Aktiv",
-        "twoWaysSummary": "To Måter å Vinne: match 3 av 4 hjørner i en luke for øyeblikkelig premie, pluss samle sesongsymboler på tvers av lukene."
+        "twoWaysSummary": "To Måter å Vinne: match 3 av 4 hjørner i en luke for øyeblikkelig premie, pluss samle sesongsymboler på tvers av lukene.",
+        "topCoinsVipPill": "Vinn opptil {{coins}} mynter + {{vipDays}}d VIP"
       },
       "staff": {
         "exclusionTitle": "Fair-Play-ekskludering for Ansatte (Gratis Lojalitetsspor)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "Gavekoder",
         "giftCodesDesc": "Lag en delbar lenke eller løs inn en FAMO gavekode.",
         "shareBtn": "Del",
-        "redeemBtn": "Løs inn"
+        "redeemBtn": "Løs inn",
+        "buyDescWinning": "Vinn opptil {{coins}} gavemynter + VIP-dager! Belønninger i appen (ikke uttakbare edelstener).",
+        "giftFriendDescWinning": "Send et vinnende kort (opptil {{coins}} mynter + VIP) direkte via FAMO profil-ID.",
+        "giftCodesTitleExternal": "Forhåndsbetalte gavekuponger",
+        "giftCodesDescExternal": "Lag forhåndsbetalte gavekuponger (opptil {{coins}} mynter + VIP) for å invitere venner utenfor FAMO."
       },
       "win": {
         "bannerTitle": "Gratulerer! Belønning for Dag {{day}} Låst opp",
@@ -7529,7 +7535,12 @@
           "redeemed": "Innløst",
           "revoked": "Tilbakekalt",
           "expired": "Utløpt"
-        }
+        },
+        "codesModalDescExternal": "Lag en forhåndsbetalt gavekupong (opptil {{coins}} mynter + VIP) for WhatsApp til venner i eller utenfor FAMO, eller løs inn en kode.",
+        "guestBannerTitle": "Forhåndsbetalt gavekort · {{title}}",
+        "guestBannerPrizeNote": "Klart til å skrapes — vinn opptil {{coins}} mynter + {{vipDays}}d VIP, pluss et 100 % gratis lojalitetskort ved registrering!",
+        "guestCreateAccountBtn": "Opprett gratis konto og hent gave",
+        "redeemNowBannerBtn": "Løs inn gavekort nå"
       },
       "errors": {
         "genericTitle": "Handlingen kunne ikke fullføres",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "Gavekode tilbakekalt & refundert",
           "revokedDesc": "Mynter ble refundert til kjøperens lommebok.",
           "copiedTitle": "Kopiert",
-          "copiedDesc": "Gavekode {{code}} kopiert til utklippstavlen."
-        }
+          "copiedDesc": "Gavekode {{code}} kopiert til utklippstavlen.",
+          "uploadSuccessTitle": "Grafikk lastet opp",
+          "uploadSuccessDesc": "Klikk Lagre sesong for å publisere designet."
+        },
+        "coverArtworkLabel": "Egendefinert omslagsbilde (valgfritt)",
+        "coverArtworkHint": "Valgfri 1200×420 PNG / WebP / GIF-bakgrunn bak sesonganimasjonene.",
+        "uploadCoverBtn": "Last opp omslag",
+        "clearArtworkBtn": "Tilbakestill",
+        "colArtworkUpload": "Eget bilde",
+        "symbolArtUploadBtn": "Last opp",
+        "symbolArtResetBtn": "Tilbakestill til standardikon",
+        "symbolArtGuideHint": "Anbefalt størrelse for symbolgrafikk: gjennomsiktig PNG, WebP eller SVG (256×256 til 512×512). Klikk Lagre sesong etter opplasting."
       }
     }
   },

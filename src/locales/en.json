@@ -7369,14 +7369,16 @@
         "premiumPoint3": "Gift directly by Profile ID or create shareable FAMO-WIN gift codes with a personal dedication.",
         "premiumShortLabel": "Coins & VIP Card",
         "walletCoinsHint": "Need more Coins to unlock or gift extra seasonal cards?",
-        "topUpCoinsLink": "View Coins in Wallet"
+        "topUpCoinsLink": "View Coins in Wallet",
+        "premiumPoint3External": "Send directly inside FAMO OR create prepaid Gift Coupons for friends outside FAMO — win up to {{coins}} Coins + VIP plus a 100% Free Loyalty bonus on joining!"
       },
       "hero": {
         "claimDeadlinePill": "Claim until {{date}}",
         "earlyBirdTitle": "Early-Bird Access · Window 1 Opens In",
         "earlyBirdNote": "Claim your Free Loyalty card, buy Coins cards, or send Gift Codes early! Scratching opens on {{date}} ({{tz}}).",
         "liveWindowTitle": "Day {{day}} of {{total}} Active",
-        "twoWaysSummary": "Two Ways to Win: match 3 of 4 corners inside any window for an instant reward, plus collect matching seasonal symbols across all windows."
+        "twoWaysSummary": "Two Ways to Win: match 3 of 4 corners inside any window for an instant reward, plus collect matching seasonal symbols across all windows.",
+        "topCoinsVipPill": "Win up to {{coins}} Coins + {{vipDays}}d VIP"
       },
       "staff": {
         "exclusionTitle": "Staff Fair-Play Exclusion (Loyalty Free Track)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "Gift Codes",
         "giftCodesDesc": "Generate a shareable link or redeem a FAMO gift code.",
         "shareBtn": "Share",
-        "redeemBtn": "Redeem"
+        "redeemBtn": "Redeem",
+        "buyDescWinning": "Win up to {{coins}} Gift Coins + VIP Days! In-app rewards (never Gems).",
+        "giftFriendDescWinning": "Send a winning card (up to {{coins}} Coins + VIP) directly by FAMO Profile ID.",
+        "giftCodesTitleExternal": "Prepaid Gift Coupons",
+        "giftCodesDescExternal": "Create prepaid winning coupons (up to {{coins}} Coins + VIP) to invite friends outside FAMO or redeem a code."
       },
       "win": {
         "bannerTitle": "Congratulations! Day {{day}} Reward Unlocked",
@@ -7529,7 +7535,12 @@
           "redeemed": "Redeemed",
           "revoked": "Revoked",
           "expired": "Expired"
-        }
+        },
+        "codesModalDescExternal": "Create a prepaid Gift Coupon (up to {{coins}} Coins + VIP) to send via WhatsApp to friends inside or outside FAMO, or redeem a code.",
+        "guestBannerTitle": "Prepaid Gift Card · {{title}}",
+        "guestBannerPrizeNote": "Prepaid card ready to scratch — win up to {{coins}} Coins + {{vipDays}}d VIP, plus unlock a 100% Free Loyalty Gems card on joining!",
+        "guestCreateAccountBtn": "Create Free Account & Claim Gift",
+        "redeemNowBannerBtn": "Redeem Gift Card Now"
       },
       "errors": {
         "genericTitle": "Action could not be completed",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "Gift code revoked & refunded",
           "revokedDesc": "Coins were refunded to the buyer wallet.",
           "copiedTitle": "Copied",
-          "copiedDesc": "Gift code {{code}} copied to clipboard."
-        }
+          "copiedDesc": "Gift code {{code}} copied to clipboard.",
+          "uploadSuccessTitle": "Artwork uploaded",
+          "uploadSuccessDesc": "Click Save Season to publish this design live."
+        },
+        "coverArtworkLabel": "Custom Season Cover Artwork (Optional)",
+        "coverArtworkHint": "Optional 1200×420 PNG / WebP / GIF background layered smoothly behind the seasonal animations.",
+        "uploadCoverBtn": "Upload Cover Art",
+        "clearArtworkBtn": "Reset",
+        "colArtworkUpload": "Custom Art",
+        "symbolArtUploadBtn": "Upload",
+        "symbolArtResetBtn": "Revert to default icon",
+        "symbolArtGuideHint": "Recommended custom symbol artwork: transparent PNG, WebP, or SVG (256×256 to 512×512). Click Save Season after uploading."
       }
     }
   },

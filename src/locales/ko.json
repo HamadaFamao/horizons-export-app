@@ -7369,14 +7369,16 @@
         "premiumPoint3": "프로필 ID로 바로 선물하거나 메시지가 담긴 FAMO-WIN 코드를 생성하세요.",
         "premiumShortLabel": "코인 & VIP 카드",
         "walletCoinsHint": "추가 카드를 열거나 선물하려면 코인이 더 필요하신가요?",
-        "topUpCoinsLink": "지갑에서 코인 보기"
+        "topUpCoinsLink": "지갑에서 코인 보기",
+        "premiumPoint3External": "FAMO 내에서 보내거나 외부 친구용 선불 쿠폰을 생성하세요 — 최대 {{coins}} 코인 + VIP 및 무료 로열티 혜택!"
       },
       "hero": {
         "claimDeadlinePill": "{{date}}까지 수령 가능",
         "earlyBirdTitle": "얼리버드 접속 · 1번 창문 오픈까지",
         "earlyBirdNote": "무료 로열티 카드를 미리 받고, 코인 카드를 구매하거나 선물 코드를 보내세요! 스크래치는 {{date}} ({{tz}})에 시작됩니다.",
         "liveWindowTitle": "{{total}}일 중 {{day}}일차 진행 중",
-        "twoWaysSummary": "두 가지 획득 방법: 아무 창문에서나 4모서리 중 3개 일치로 즉시 보상 + 모든 창문에서 시즌 심볼 수집."
+        "twoWaysSummary": "두 가지 획득 방법: 아무 창문에서나 4모서리 중 3개 일치로 즉시 보상 + 모든 창문에서 시즌 심볼 수집.",
+        "topCoinsVipPill": "최대 {{coins}} 코인 + {{vipDays}}일 VIP 획득"
       },
       "staff": {
         "exclusionTitle": "스태프 페어플레이 제외 (무료 로열티 트랙)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "선물 코드",
         "giftCodesDesc": "공유 링크를 만들거나 받은 FAMO 선물 코드를 사용하세요.",
         "shareBtn": "공유",
-        "redeemBtn": "사용"
+        "redeemBtn": "사용",
+        "buyDescWinning": "최대 {{coins}} 기프트 코인 + VIP 일수 획득! 앱 내 보상(보석 제외).",
+        "giftFriendDescWinning": "FAMO 프로필 ID로 당첨 카드(최대 {{coins}} 코인 + VIP)를 바로 선물하세요.",
+        "giftCodesTitleExternal": "선불 기프트 쿠폰",
+        "giftCodesDescExternal": "FAMO 밖 친구를 초대할 수 있는 선불 당첨 쿠폰(최대 {{coins}} 코인 + VIP)을 생성하거나 사용하세요."
       },
       "win": {
         "bannerTitle": "축하합니다! {{day}}일차 보상이 열렸습니다",
@@ -7529,7 +7535,12 @@
           "redeemed": "사용됨",
           "revoked": "취소됨",
           "expired": "만료됨"
-        }
+        },
+        "codesModalDescExternal": "FAMO 안팎의 친구에게 WhatsApp으로 보낼 선불 기프트 쿠폰(최대 {{coins}} 코인 + VIP)을 생성하세요.",
+        "guestBannerTitle": "선불 기프트 카드 · {{title}}",
+        "guestBannerPrizeNote": "바로 긁을 수 있는 카드 — 최대 {{coins}} 코인 + {{vipDays}}일 VIP 획득 및 가입 시 무료 로열티 카드 증정!",
+        "guestCreateAccountBtn": "무료 계정 만들고 선물 받기",
+        "redeemNowBannerBtn": "지금 기프트 카드 받기"
       },
       "errors": {
         "genericTitle": "작업을 완료할 수 없습니다",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "선물 코드 취소 및 환불 완료",
           "revokedDesc": "구매자 지갑으로 코인이 환불되었습니다.",
           "copiedTitle": "복사됨",
-          "copiedDesc": "선물 코드 {{code}}가 클립보드에 복사되었습니다."
-        }
+          "copiedDesc": "선물 코드 {{code}}가 클립보드에 복사되었습니다.",
+          "uploadSuccessTitle": "아트워크 업로드 완료",
+          "uploadSuccessDesc": "게시하려면 시즌 저장을 클릭하세요."
+        },
+        "coverArtworkLabel": "사용자 지정 시즌 커버 아트워크(선택)",
+        "coverArtworkHint": "시즌 애니메이션 뒤에 부드럽게 표시되는 선택형 1200×420 PNG / WebP / GIF 배경.",
+        "uploadCoverBtn": "커버 업로드",
+        "clearArtworkBtn": "초기화",
+        "colArtworkUpload": "커스텀 아트",
+        "symbolArtUploadBtn": "업로드",
+        "symbolArtResetBtn": "기본 아이콘 복원",
+        "symbolArtGuideHint": "권장: 투명 PNG, WebP 또는 SVG (256×256 ~ 512×512). 업로드 후 시즌 저장을 클릭하세요."
       }
     }
   },

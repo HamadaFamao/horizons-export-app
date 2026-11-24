@@ -7369,14 +7369,16 @@
         "premiumPoint3": "Hadiahkan terus melalui ID Profil atau cipta kod FAMO-WIN boleh kongsi dengan dedikasi.",
         "premiumShortLabel": "Kad Syiling & VIP",
         "walletCoinsHint": "Perlukan lebih Syiling untuk membuka atau menghadiahkan kad tambahan?",
-        "topUpCoinsLink": "Lihat Syiling di Dompet"
+        "topUpCoinsLink": "Lihat Syiling di Dompet",
+        "premiumPoint3External": "Hantar dalam FAMO atau cipta kupon prabayar untuk rakan di luar FAMO — hingga {{coins}} Syiling + VIP dan bonus Kesetiaan percuma!"
       },
       "hero": {
         "claimDeadlinePill": "Tuntut sehingga {{date}}",
         "earlyBirdTitle": "Akses Awal · Tetingkap 1 Dibuka Dalam",
         "earlyBirdNote": "Tuntut kad Kesetiaan Percuma, beli kad Syiling atau hantar Kod Hadiah awal! Goresan dibuka pada {{date}} ({{tz}}).",
         "liveWindowTitle": "Hari {{day}} daripada {{total}} Aktif",
-        "twoWaysSummary": "Dua Cara Menang: padankan 3 daripada 4 penjuru dalam mana-mana tetingkap untuk ganjaran segera, serta kumpul simbol bermusim."
+        "twoWaysSummary": "Dua Cara Menang: padankan 3 daripada 4 penjuru dalam mana-mana tetingkap untuk ganjaran segera, serta kumpul simbol bermusim.",
+        "topCoinsVipPill": "Menang sehingga {{coins}} Syiling + {{vipDays}}h VIP"
       },
       "staff": {
         "exclusionTitle": "Pengecualian Permainan Adil Kakitangan (Laluan Kesetiaan Percuma)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "Kod Hadiah",
         "giftCodesDesc": "Jana pautan boleh kongsi atau tebus kod hadiah FAMO.",
         "shareBtn": "Kongsi",
-        "redeemBtn": "Tebus"
+        "redeemBtn": "Tebus",
+        "buyDescWinning": "Menang sehingga {{coins}} Syiling Hadiah + Hari VIP! Ganjaran dalam aplikasi (tiada Permata).",
+        "giftFriendDescWinning": "Hantar kad pemenang (sehingga {{coins}} Syiling + VIP) terus melalui ID Profil FAMO.",
+        "giftCodesTitleExternal": "Kupon Hadiah Prabayar",
+        "giftCodesDescExternal": "Cipta kupon prabayar pemenang (sehingga {{coins}} Syiling + VIP) untuk ajak rakan di luar FAMO."
       },
       "win": {
         "bannerTitle": "Tahniah! Ganjaran Hari {{day}} Dibuka",
@@ -7529,7 +7535,12 @@
           "redeemed": "Ditebus",
           "revoked": "Dibatalkan",
           "expired": "Tamat Tempoh"
-        }
+        },
+        "codesModalDescExternal": "Cipta kupon prabayar (sehingga {{coins}} Syiling + VIP) untuk dikongsi di WhatsApp kepada rakan di dalam atau luar FAMO.",
+        "guestBannerTitle": "Kad Hadiah Prabayar · {{title}}",
+        "guestBannerPrizeNote": "Sedia digores — menang sehingga {{coins}} Syiling + {{vipDays}}h VIP dan buka kad Kesetiaan Percuma apabila mendaftar!",
+        "guestCreateAccountBtn": "Daftar Akaun Percuma & Tebus",
+        "redeemNowBannerBtn": "Tebus Kad Hadiah Sekarang"
       },
       "errors": {
         "genericTitle": "Tindakan tidak dapat diselesaikan",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "Kod hadiah dibatalkan & dipulangkan",
           "revokedDesc": "Syiling telah dipulangkan ke dompet pembeli.",
           "copiedTitle": "Disalin",
-          "copiedDesc": "Kod hadiah {{code}} disalin ke papan keratan."
-        }
+          "copiedDesc": "Kod hadiah {{code}} disalin ke papan keratan.",
+          "uploadSuccessTitle": "Seni dimuat naik",
+          "uploadSuccessDesc": "Klik Simpan Musim untuk menerbitkan."
+        },
+        "coverArtworkLabel": "Karya Seni Kulit Musim Tersuai (Pilihan)",
+        "coverArtworkHint": "Latar belakang PNG / WebP / GIF 1200×420 pilihan di belakang animasi musim.",
+        "uploadCoverBtn": "Muat Naik Kulit",
+        "clearArtworkBtn": "Tetap Semula",
+        "colArtworkUpload": "Seni Tersuai",
+        "symbolArtUploadBtn": "Muat Naik",
+        "symbolArtResetBtn": "Kembali ke ikon lalai",
+        "symbolArtGuideHint": "Disyorkan: PNG lutsinar, WebP atau SVG (256×256 hingga 512×512). Klik Simpan Musim selepas muat naik."
       }
     }
   },

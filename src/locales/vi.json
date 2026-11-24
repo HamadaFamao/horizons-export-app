@@ -7369,14 +7369,16 @@
         "premiumPoint3": "Tặng trực tiếp qua ID Hồ Sơ hoặc tạo mã FAMO-WIN chia sẻ kèm lời chúc.",
         "premiumShortLabel": "Thẻ Xu & VIP",
         "walletCoinsHint": "Cần thêm Xu để mở khóa hoặc tặng thêm thẻ theo mùa?",
-        "topUpCoinsLink": "Xem Xu Trong Ví"
+        "topUpCoinsLink": "Xem Xu Trong Ví",
+        "premiumPoint3External": "Gửi trong FAMO hoặc tạo phiếu trả trước cho bạn bè ngoài FAMO — tới {{coins}} Xu + VIP kèm thẻ miễn phí khi tham gia!"
       },
       "hero": {
         "claimDeadlinePill": "Nhận thưởng đến {{date}}",
         "earlyBirdTitle": "Truy Cập Sớm · Ô 1 Mở Sau",
         "earlyBirdNote": "Nhận thẻ Tri Ân Miễn Phí, mua thẻ Xu hoặc gửi Mã Quà Tặng sớm! Bắt đầu cào vào {{date}} ({{tz}}).",
         "liveWindowTitle": "Ngày {{day}} / {{total}} Đang Mở",
-        "twoWaysSummary": "Hai Cách Thắng: ghép 3/4 góc trong bất kỳ ô nào để nhận thưởng ngay và sưu tầm biểu tượng mùa qua các ô."
+        "twoWaysSummary": "Hai Cách Thắng: ghép 3/4 góc trong bất kỳ ô nào để nhận thưởng ngay và sưu tầm biểu tượng mùa qua các ô.",
+        "topCoinsVipPill": "Thắng tới {{coins}} Xu + {{vipDays}} ngày VIP"
       },
       "staff": {
         "exclusionTitle": "Miễn Trừ Công Bằng Cho Nhân Viên (Nhánh Tri Ân Miễn Phí)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "Mã Quà Tặng",
         "giftCodesDesc": "Tạo liên kết chia sẻ hoặc đổi mã quà tặng FAMO.",
         "shareBtn": "Chia sẻ",
-        "redeemBtn": "Đổi mã"
+        "redeemBtn": "Đổi mã",
+        "buyDescWinning": "Thắng tới {{coins}} Xu quà tặng + Ngày VIP! Phần thưởng trong ứng dụng (không gồm Đá quý).",
+        "giftFriendDescWinning": "Gửi thẻ trúng thưởng (tới {{coins}} Xu + VIP) trực tiếp qua ID Hồ sơ FAMO.",
+        "giftCodesTitleExternal": "Phiếu Quà Tặng Trả Trước",
+        "giftCodesDescExternal": "Tạo phiếu quà tặng trả trước (tới {{coins}} Xu + VIP) để mời bạn bè ngoài FAMO hoặc đổi mã."
       },
       "win": {
         "bannerTitle": "Chúc mừng! Đã mở phần thưởng Ngày {{day}}",
@@ -7529,7 +7535,12 @@
           "redeemed": "Đã dùng",
           "revoked": "Đã thu hồi",
           "expired": "Hết hạn"
-        }
+        },
+        "codesModalDescExternal": "Tạo phiếu quà tặng trả trước (tới {{coins}} Xu + VIP) để gửi qua WhatsApp cho bạn bè trong hoặc ngoài FAMO.",
+        "guestBannerTitle": "Thẻ Quà Tặng Trả Trước · {{title}}",
+        "guestBannerPrizeNote": "Sẵn sàng cào thưởng — thắng tới {{coins}} Xu + {{vipDays}} ngày VIP và mở khóa thẻ Khách hàng thân thiết miễn phí!",
+        "guestCreateAccountBtn": "Tạo tài khoản miễn phí & Nhận quà",
+        "redeemNowBannerBtn": "Nhận thẻ quà tặng ngay"
       },
       "errors": {
         "genericTitle": "Không thể hoàn tất thao tác",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "Đã thu hồi mã quà tặng và hoàn Xu",
           "revokedDesc": "Xu đã được hoàn lại vào ví của người mua.",
           "copiedTitle": "Đã sao chép",
-          "copiedDesc": "Đã sao chép mã quà tặng {{code}} vào bộ nhớ tạm."
-        }
+          "copiedDesc": "Đã sao chép mã quà tặng {{code}} vào bộ nhớ tạm.",
+          "uploadSuccessTitle": "Đã tải hình ảnh",
+          "uploadSuccessDesc": "Nhấn Lưu Mùa để xuất bản thiết kế."
+        },
+        "coverArtworkLabel": "Ảnh Bìa Mùa Tùy Chỉnh (Tùy chọn)",
+        "coverArtworkHint": "Ảnh nền tùy chọn 1200×420 PNG / WebP / GIF hiển thị mượt dưới hiệu ứng mùa.",
+        "uploadCoverBtn": "Tải Ảnh Bìa",
+        "clearArtworkBtn": "Đặt lại",
+        "colArtworkUpload": "Hình tùy chỉnh",
+        "symbolArtUploadBtn": "Tải lên",
+        "symbolArtResetBtn": "Về biểu tượng mặc định",
+        "symbolArtGuideHint": "Khuyên dùng: PNG nền trong suốt, WebP hoặc SVG (256×256 – 512×512). Nhấn Lưu Mùa sau khi tải."
       }
     }
   },

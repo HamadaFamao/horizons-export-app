@@ -7369,14 +7369,16 @@
         "premiumPoint3": "Podaruj bezpośrednio przez ID Profilu lub utwórz kod FAMO-WIN z dedykacją.",
         "premiumShortLabel": "Karta Monety & VIP",
         "walletCoinsHint": "Potrzebujesz więcej Monet na kolejne karty lub prezenty?",
-        "topUpCoinsLink": "Zobacz Monety w Portfelu"
+        "topUpCoinsLink": "Zobacz Monety w Portfelu",
+        "premiumPoint3External": "Wysyłaj w FAMO lub twórz kupony prepaid dla znajomych spoza aplikacji — do {{coins}} Monet + VIP oraz darmowa karta Lojalnościowa!"
       },
       "hero": {
         "claimDeadlinePill": "Odbiór do {{date}}",
         "earlyBirdTitle": "Wczesny Dostęp · Okienko 1 otworzy się za",
         "earlyBirdNote": "Odbierz darmową kartę, kup karty za Monety lub wyślij kody wcześniej! Zdrapywanie startuje {{date}} ({{tz}}).",
         "liveWindowTitle": "Dzień {{day}} z {{total}} Aktywny",
-        "twoWaysSummary": "Dwa Sposoby Wygranej: dopasuj 3 z 4 rogów w okienku po natychmiastową nagrodę oraz zbieraj symbole w całym kalendarzu."
+        "twoWaysSummary": "Dwa Sposoby Wygranej: dopasuj 3 z 4 rogów w okienku po natychmiastową nagrodę oraz zbieraj symbole w całym kalendarzu.",
+        "topCoinsVipPill": "Wygraj do {{coins}} Monet + {{vipDays}}d VIP"
       },
       "staff": {
         "exclusionTitle": "Wykluczenie Fair-Play Zespołu (Tor Lojalnościowy)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "Kody Podarunkowe",
         "giftCodesDesc": "Wygeneruj link do udostępnienia lub zrealizuj kod FAMO.",
         "shareBtn": "Udostępnij",
-        "redeemBtn": "Zrealizuj"
+        "redeemBtn": "Zrealizuj",
+        "buyDescWinning": "Wygraj do {{coins}} Monet + dni VIP! Nagrody w aplikacji (bez Klejnotów).",
+        "giftFriendDescWinning": "Wyślij wygrywającą kartę (do {{coins}} Monet + VIP) po ID profilu FAMO.",
+        "giftCodesTitleExternal": "Kupony Prezentowe Prepaid",
+        "giftCodesDescExternal": "Twórz przedpłacone kupony (do {{coins}} Monet + VIP), aby zapraszać znajomych spoza FAMO."
       },
       "win": {
         "bannerTitle": "Gratulacje! Odblokowano nagrodę za Dzień {{day}}",
@@ -7529,7 +7535,12 @@
           "redeemed": "Zrealizowany",
           "revoked": "Cofnięty",
           "expired": "Wygasły"
-        }
+        },
+        "codesModalDescExternal": "Utwórz przedpłacony kupon (do {{coins}} Monet + VIP) do wysłania na WhatsApp znajomym w FAMO i poza nim.",
+        "guestBannerTitle": "Przedpłacona Karta Podarunkowa · {{title}}",
+        "guestBannerPrizeNote": "Gotowa do zdrapania — wygraj do {{coins}} Monet + {{vipDays}}d VIP i odbierz darmową kartę Lojalnościową!",
+        "guestCreateAccountBtn": "Załóż darmowe konto i odbierz",
+        "redeemNowBannerBtn": "Odbierz kartę teraz"
       },
       "errors": {
         "genericTitle": "Nie udało się ukończyć akcji",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "Kod unieważniony i zwrócony",
           "revokedDesc": "Monety zostały zwrócone do portfela kupującego.",
           "copiedTitle": "Skopiowano",
-          "copiedDesc": "Kod podarunkowy {{code}} skopiowany do schowka."
-        }
+          "copiedDesc": "Kod podarunkowy {{code}} skopiowany do schowka.",
+          "uploadSuccessTitle": "Przesłano grafikę",
+          "uploadSuccessDesc": "Kliknij Zapisz sezon, aby opublikować."
+        },
+        "coverArtworkLabel": "Własna okładka sezonu (Opcjonalnie)",
+        "coverArtworkHint": "Opcjonalne tło PNG / WebP / GIF 1200×420 pod animacjami.",
+        "uploadCoverBtn": "Wgraj okładkę",
+        "clearArtworkBtn": "Resetuj",
+        "colArtworkUpload": "Własna grafika",
+        "symbolArtUploadBtn": "Wgraj",
+        "symbolArtResetBtn": "Przywróć domyślną ikonę",
+        "symbolArtGuideHint": "Zalecane: przezroczyste PNG, WebP lub SVG (256×256 do 512×512). Kliknij Zapisz sezon po przesłaniu."
       }
     }
   },

@@ -7369,14 +7369,16 @@
         "premiumPoint3": "Geef direct cadeau via Profiel-ID of maak deelbare FAMO-WIN cadeaucodes met opdracht.",
         "premiumShortLabel": "Munten & VIP-kaart",
         "walletCoinsHint": "Meer Munten nodig om extra seizoenskaarten te openen of cadeau te doen?",
-        "topUpCoinsLink": "Munten in Portemonnee Bekijken"
+        "topUpCoinsLink": "Munten in Portemonnee Bekijken",
+        "premiumPoint3External": "Stuur binnen FAMO of maak prepaid coupons voor vrienden buiten FAMO — tot {{coins}} Munten + VIP en gratis Loyaliteitsbonus!"
       },
       "hero": {
         "claimDeadlinePill": "Claimbaar tot {{date}}",
         "earlyBirdTitle": "Vroege Toegang · Vakje 1 opent over",
         "earlyBirdNote": "Claim je Gratis Loyaliteitskaart, koop Muntenkaarten of stuur vroeg cadeaucodes! Krassen start op {{date}} ({{tz}}).",
         "liveWindowTitle": "Dag {{day}} van {{total}} Actief",
-        "twoWaysSummary": "Twee Manieren om te Winnen: match 3 van 4 hoeken in een vakje voor directe beloning en verzamel seizoenssymbolen."
+        "twoWaysSummary": "Twee Manieren om te Winnen: match 3 van 4 hoeken in een vakje voor directe beloning en verzamel seizoenssymbolen.",
+        "topCoinsVipPill": "Win tot {{coins}} Munten + {{vipDays}}d VIP"
       },
       "staff": {
         "exclusionTitle": "Fair-Play Uitsluiting Personeel (Gratis Loyaliteitsspoor)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "Cadeaucodes",
         "giftCodesDesc": "Genereer een deelbare link of wissel een FAMO cadeaucode in.",
         "shareBtn": "Delen",
-        "redeemBtn": "Inwisselen"
+        "redeemBtn": "Inwisselen",
+        "buyDescWinning": "Win tot {{coins}} Cadeaumunten + VIP-dagen! In-app beloningen (geen edelstenen).",
+        "giftFriendDescWinning": "Stuur een winnende kaart (tot {{coins}} Munten + VIP) rechtstreeks per FAMO Profiel-ID.",
+        "giftCodesTitleExternal": "Prepaid Cadeaucoupons",
+        "giftCodesDescExternal": "Maak prepaid wincoupons (tot {{coins}} Munten + VIP) om vrienden buiten FAMO uit te nodigen of wissel een code in."
       },
       "win": {
         "bannerTitle": "Gefeliciteerd! Beloning van Dag {{day}} Ontgrendeld",
@@ -7529,7 +7535,12 @@
           "redeemed": "Ingewisseld",
           "revoked": "Ingetrokken",
           "expired": "Verlopen"
-        }
+        },
+        "codesModalDescExternal": "Maak een prepaid cadeaucoupon (tot {{coins}} Munten + VIP) voor WhatsApp aan vrienden binnen of buiten FAMO.",
+        "guestBannerTitle": "Prepaid Cadeaukaart · {{title}}",
+        "guestBannerPrizeNote": "Klaar om te krassen — win tot {{coins}} Munten + {{vipDays}}d VIP plus een gratis Loyaliteitskaart bij aanmelding!",
+        "guestCreateAccountBtn": "Gratis account maken & cadeau claimen",
+        "redeemNowBannerBtn": "Cadeaukaart nu inwisselen"
       },
       "errors": {
         "genericTitle": "Actie kon niet worden voltooid",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "Cadeaucode ingetrokken & terugbetaald",
           "revokedDesc": "Munten zijn teruggestort naar de portemonnee van de koper.",
           "copiedTitle": "Gekopieerd",
-          "copiedDesc": "Cadeaucode {{code}} gekopieerd naar klembord."
-        }
+          "copiedDesc": "Cadeaucode {{code}} gekopieerd naar klembord.",
+          "uploadSuccessTitle": "Artwork geüpload",
+          "uploadSuccessDesc": "Klik op Seizoen opslaan om live te zetten."
+        },
+        "coverArtworkLabel": "Aangepaste omslagafbeelding (Optioneel)",
+        "coverArtworkHint": "Optionele 1200×420 PNG / WebP / GIF-achtergrond achter de seizoensanimaties.",
+        "uploadCoverBtn": "Omslag uploaden",
+        "clearArtworkBtn": "Reset",
+        "colArtworkUpload": "Eigen artwork",
+        "symbolArtUploadBtn": "Uploaden",
+        "symbolArtResetBtn": "Standaardpictogram herstellen",
+        "symbolArtGuideHint": "Aanbevolen: transparante PNG, WebP of SVG (256×256 tot 512×512). Klik op Seizoen opslaan na upload."
       }
     }
   },

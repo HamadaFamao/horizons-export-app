@@ -1,3 +1,5 @@
+import React, { useEffect, useState } from 'react';
+
 export const SYMBOL_COLORS = {
   // Winter Advent (10 tiers)
   candy_cane: { primary: '#ef4444', secondary: '#ffffff', accent: '#10b981', bg: '#fef2f2' },
@@ -356,7 +358,36 @@ function renderSymbolPaths(symbolKey) {
   }
 }
 
-export function SeasonalSymbolIcon({ symbolKey, size = 32, className = '' }) {
+export function SeasonalSymbolIcon({
+  symbolKey,
+  imageUrl = null,
+  size = 32,
+  className = '',
+  alt = '',
+}) {
+  const cleanUrl = typeof imageUrl === 'string' ? imageUrl.trim() : '';
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [cleanUrl]);
+
+  if (cleanUrl && !imgFailed) {
+    return (
+      <img
+        src={cleanUrl}
+        alt={alt}
+        width={size}
+        height={size}
+        loading="lazy"
+        decoding="async"
+        onError={() => setImgFailed(true)}
+        className={`object-contain shrink-0 drop-shadow-sm select-none ${className}`.trim()}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+
   return (
     <svg
       viewBox="0 0 48 48"
@@ -368,5 +399,198 @@ export function SeasonalSymbolIcon({ symbolKey, size = 32, className = '' }) {
     >
       {renderSymbolPaths(symbolKey)}
     </svg>
+  );
+}
+
+const WINTER_LIGHT_BULBS = [
+  { x: 42, y: 18, color: '#fb7185', delay: '0s' },
+  { x: 108, y: 31, color: '#fde047', delay: '0.35s' },
+  { x: 182, y: 38, color: '#34d399', delay: '0.7s' },
+  { x: 258, y: 34, color: '#60a5fa', delay: '1.05s' },
+  { x: 334, y: 21, color: '#fbbf24', delay: '0.2s' },
+  { x: 412, y: 14, color: '#f43f5e', delay: '0.55s' },
+  { x: 488, y: 26, color: '#fde047', delay: '0.9s' },
+  { x: 564, y: 37, color: '#34d399', delay: '0.15s' },
+  { x: 642, y: 36, color: '#38bdf8', delay: '0.6s' },
+  { x: 718, y: 24, color: '#fb7185', delay: '1.1s' },
+  { x: 794, y: 16, color: '#fde047', delay: '0.45s' },
+];
+
+export function SeasonalCoverArt({
+  themePreset = 'winter_advent',
+  coverImageUrl = '',
+  compact = false,
+}) {
+  const cleanCover = typeof coverImageUrl === 'string' ? coverImageUrl.trim() : '';
+  const isRamadan = themePreset === 'ramadan_lanterns';
+
+  return (
+    <div
+      className={`seasonal-cover-art ${compact ? 'seasonal-cover-art--compact' : ''}`}
+      aria-hidden="true"
+    >
+      {cleanCover && (
+        <img
+          src={cleanCover}
+          alt=""
+          className="seasonal-hero-custom-img"
+          loading="lazy"
+          decoding="async"
+        />
+      )}
+
+      {isRamadan ? (
+        <>
+          <div className="seasonal-cover-stars">
+            <span className="seasonal-twinkle seasonal-twinkle--1" />
+            <span className="seasonal-twinkle seasonal-twinkle--2" />
+            <span className="seasonal-twinkle seasonal-twinkle--3" />
+            <span className="seasonal-twinkle seasonal-twinkle--4" />
+            <span className="seasonal-twinkle seasonal-twinkle--5" />
+          </div>
+
+          <svg
+            viewBox="0 0 840 240"
+            preserveAspectRatio="xMidYMin slice"
+            className="seasonal-cover-svg"
+          >
+            <defs>
+              <radialGradient id="ramadanLanternGlow" cx="50%" cy="55%" r="50%">
+                <stop offset="0%" stopColor="#fef08a" stopOpacity="0.92" />
+                <stop offset="50%" stopColor="#f59e0b" stopOpacity="0.4" />
+                <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+
+            {/* Delicate Arabesque Arch & Stars */}
+            <path
+              d="M0,18 Q210,58 420,22 Q630,58 840,18"
+              fill="none"
+              stroke="rgba(253,224,71,0.34)"
+              strokeWidth="1.6"
+              strokeDasharray="4 4"
+            />
+            {/* Glowing Golden Crescent */}
+            <g className="seasonal-crescent-pulse" transform="translate(742, 46)">
+              <circle cx="0" cy="0" r="34" fill="url(#ramadanLanternGlow)" />
+              <path
+                d="M10 -18a20 20 0 1 0 18 28 16 16 0 1 1-18-28z"
+                fill="#fde047"
+              />
+              <polygon
+                points="14,-6 16,-1.5 20.5,-1 17,2 18,6.5 14,4 10,6.5 11,2 7.5,-1 12,-1.5"
+                fill="#fef9c3"
+              />
+            </g>
+
+            {/* Swaying Golden Fanous Lanterns */}
+            {[
+              { x: 112, chain: 44, scale: 0.9, className: 'seasonal-sway-a' },
+              { x: 432, chain: 28, scale: 1.05, className: 'seasonal-sway-b' },
+              { x: 642, chain: 52, scale: 0.85, className: 'seasonal-sway-a' },
+            ].map((lantern, idx) => (
+              <g
+                key={idx}
+                transform={`translate(${lantern.x}, 0)`}
+              >
+                <g className={lantern.className}>
+                  <line
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2={lantern.chain}
+                    stroke="#fbbf24"
+                    strokeWidth="1.8"
+                  />
+                  <g transform={`translate(0, ${lantern.chain}) scale(${lantern.scale})`}>
+                    <circle cx="0" cy="26" r="28" fill="url(#ramadanLanternGlow)" />
+                    <path d="M-8,8 L8,8 L0,0 Z" fill="#f59e0b" stroke="#fde68a" strokeWidth="1" />
+                    <rect
+                      x="-10"
+                      y="8"
+                      width="20"
+                      height="26"
+                      rx="4"
+                      fill="rgba(251, 191, 36, 0.25)"
+                      stroke="#fcd34d"
+                      strokeWidth="1.8"
+                    />
+                    <rect x="-4" y="13" width="8" height="16" rx="3" fill="#fef08a" opacity="0.9" />
+                    <polygon points="-12,34 12,34 6,41 -6,41" fill="#d97706" />
+                  </g>
+                </g>
+              </g>
+            ))}
+          </svg>
+        </>
+      ) : (
+        <>
+          <div className="seasonal-cover-stars">
+            <span className="seasonal-twinkle seasonal-twinkle--1" />
+            <span className="seasonal-twinkle seasonal-twinkle--2" />
+            <span className="seasonal-twinkle seasonal-twinkle--3" />
+            <span className="seasonal-twinkle seasonal-twinkle--4" />
+            <span className="seasonal-twinkle seasonal-twinkle--5" />
+          </div>
+
+          <svg
+            viewBox="0 0 840 240"
+            preserveAspectRatio="xMidYMin slice"
+            className="seasonal-cover-svg"
+          >
+            {/* Garland Cord + Twinkling Christmas Fairy Lights */}
+            <path
+              d="M0,12 Q105,40 210,38 T420,16 T630,38 T840,14"
+              fill="none"
+              stroke="rgba(226, 232, 240, 0.45)"
+              strokeWidth="1.8"
+            />
+            {WINTER_LIGHT_BULBS.map((bulb, idx) => (
+              <g key={idx} transform={`translate(${bulb.x}, ${bulb.y})`}>
+                <circle
+                  cx="0"
+                  cy="0"
+                  r="10"
+                  fill={bulb.color}
+                  opacity="0.24"
+                  className="seasonal-bulb-glow"
+                  style={{ animationDelay: bulb.delay }}
+                />
+                <circle
+                  cx="0"
+                  cy="0"
+                  r="4.2"
+                  fill={bulb.color}
+                  className="seasonal-bulb-core"
+                  style={{ animationDelay: bulb.delay }}
+                />
+              </g>
+            ))}
+
+            {/* Swaying Christmas Pine Silhouette & Hanging Ornaments */}
+            <g transform="translate(760, 118)" opacity="0.32">
+              <polygon points="0,-54 -34,-12 34,-12" fill="#22c55e" />
+              <polygon points="0,-32 -44,16 44,16" fill="#16a34a" />
+              <polygon points="0,-8 -54,48 54,48" fill="#15803d" />
+              <polygon
+                points="0,-64 3.5,-55 13,-54.5 5.5,-48 7.5,-39 0,-44 -7.5,-39 -5.5,-48 -13,-54.5 -3.5,-55"
+                fill="#fde047"
+              />
+            </g>
+
+            {/* Decorative Hanging Baubles */}
+            <g transform="translate(650, 36)" className="seasonal-sway-a">
+              <line x1="0" y1="0" x2="0" y2="26" stroke="rgba(255,255,255,0.55)" strokeWidth="1.4" />
+              <circle cx="0" cy="37" r="11" fill="#e11d48" stroke="#fda4af" strokeWidth="1.5" />
+              <circle cx="-3" cy="33" r="3" fill="rgba(255,255,255,0.5)" />
+            </g>
+            <g transform="translate(360, 22)" className="seasonal-sway-b">
+              <line x1="0" y1="0" x2="0" y2="22" stroke="rgba(255,255,255,0.45)" strokeWidth="1.3" />
+              <circle cx="0" cy="31" r="9" fill="#f59e0b" stroke="#fef08a" strokeWidth="1.4" />
+            </g>
+          </svg>
+        </>
+      )}
+    </div>
   );
 }

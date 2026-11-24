@@ -7369,14 +7369,16 @@
         "premiumPoint3": "Offrez directement via ID de Profil ou créez des codes FAMO-WIN avec dédicace.",
         "premiumShortLabel": "Carte Pièces & VIP",
         "walletCoinsHint": "Besoin de plus de Pièces pour débloquer ou offrir d’autres cartes ?",
-        "topUpCoinsLink": "Voir les Pièces du Portefeuille"
+        "topUpCoinsLink": "Voir les Pièces du Portefeuille",
+        "premiumPoint3External": "Envoyez dans FAMO ou créez des coupons prépayés pour vos amis hors FAMO — jusqu’à {{coins}} Pièces + VIP et bonus Fidélité gratuit !"
       },
       "hero": {
         "claimDeadlinePill": "Réclamable jusqu’au {{date}}",
         "earlyBirdTitle": "Accès Anticipé · Fenêtre 1 ouvre dans",
         "earlyBirdNote": "Réclamez votre carte gratuite, achetez des cartes Pièces ou envoyez des codes cadeaux à l’avance ! Grattage dès le {{date}} ({{tz}}).",
         "liveWindowTitle": "Jour {{day}} sur {{total}} Actif",
-        "twoWaysSummary": "Deux Façons de Gagner : 3 coins identiques sur 4 dans n’importe quelle fenêtre + collection de symboles sur l’ensemble du calendrier."
+        "twoWaysSummary": "Deux Façons de Gagner : 3 coins identiques sur 4 dans n’importe quelle fenêtre + collection de symboles sur l’ensemble du calendrier.",
+        "topCoinsVipPill": "Gagnez jusqu’à {{coins}} Pièces + {{vipDays}}j VIP"
       },
       "staff": {
         "exclusionTitle": "Exclusion Fair-Play du Personnel (Voie Fidélité Gratuite)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "Codes Cadeaux",
         "giftCodesDesc": "Générez un lien partageable ou utilisez un code cadeau FAMO.",
         "shareBtn": "Partager",
-        "redeemBtn": "Utiliser"
+        "redeemBtn": "Utiliser",
+        "buyDescWinning": "Gagnez jusqu’à {{coins}} Pièces cadeaux + Jours VIP ! Récompenses in-app (sans Gemmes).",
+        "giftFriendDescWinning": "Envoyez une carte gagnante (jusqu’à {{coins}} Pièces + VIP) par ID de profil FAMO.",
+        "giftCodesTitleExternal": "Coupons Cadeaux Prépayés",
+        "giftCodesDescExternal": "Créez des coupons prépayés gagnants (jusqu’à {{coins}} Pièces + VIP) pour inviter des amis hors FAMO ou utilisez un code."
       },
       "win": {
         "bannerTitle": "Félicitations ! Récompense du Jour {{day}} Débloquée",
@@ -7529,7 +7535,12 @@
           "redeemed": "Utilisé",
           "revoked": "Révoqué",
           "expired": "Expiré"
-        }
+        },
+        "codesModalDescExternal": "Créez un coupon cadeau prépayé (jusqu’à {{coins}} Pièces + VIP) à envoyer sur WhatsApp dans ou hors FAMO.",
+        "guestBannerTitle": "Carte Cadeau Prépayée · {{title}}",
+        "guestBannerPrizeNote": "Prête à gratter — gagnez jusqu’à {{coins}} Pièces + {{vipDays}}j VIP et recevez une carte Fidélité 100% gratuite en rejoignant FAMO !",
+        "guestCreateAccountBtn": "Créer un compte gratuit et réclamer",
+        "redeemNowBannerBtn": "Récupérer la carte maintenant"
       },
       "errors": {
         "genericTitle": "Action impossible",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "Code révoqué et remboursé",
           "revokedDesc": "Les Pièces ont été remboursées au portefeuille de l’acheteur.",
           "copiedTitle": "Copié",
-          "copiedDesc": "Code cadeau {{code}} copié dans le presse-papiers."
-        }
+          "copiedDesc": "Code cadeau {{code}} copié dans le presse-papiers.",
+          "uploadSuccessTitle": "Visuel importé",
+          "uploadSuccessDesc": "Cliquez sur Enregistrer la saison pour publier ce visuel."
+        },
+        "coverArtworkLabel": "Couverture personnalisée (Optionnel)",
+        "coverArtworkHint": "Arrière-plan PNG / WebP / GIF 1200×420 affiché sous les animations saisonnières.",
+        "uploadCoverBtn": "Importer couverture",
+        "clearArtworkBtn": "Réinitialiser",
+        "colArtworkUpload": "Visuel perso",
+        "symbolArtUploadBtn": "Importer",
+        "symbolArtResetBtn": "Rétablir l’icône par défaut",
+        "symbolArtGuideHint": "Format conseillé : PNG transparent, WebP ou SVG (256×256 à 512×512). Cliquez sur Enregistrer la saison après l’envoi."
       }
     }
   },

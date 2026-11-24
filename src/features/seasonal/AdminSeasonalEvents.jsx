@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Gem,
   Gift,
+  Image as ImageIcon,
   Layers,
   Loader2,
   Moon,
@@ -24,9 +25,12 @@ import {
   Snowflake,
   Sparkles,
   Ticket,
+  Trash2,
+  Upload,
   Users,
   X,
 } from 'lucide-react';
+import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -179,6 +183,7 @@ function cloneSymbols(list, fallbackPreset = 'winter_advent') {
     premium_vip_tier: clampInt(sym?.premium_vip_tier ?? 0, 0, 4),
     premium_vip_days: clampInt(sym?.premium_vip_days ?? 0, 0, 365),
     loyalty_gems: clampInt(sym?.loyalty_gems ?? 0, 0),
+    image_url: String(sym?.image_url || '').trim(),
   }));
 }
 
@@ -293,6 +298,7 @@ function seasonToForm(season) {
     id: season?.id || null,
     slug: String(season?.slug || THEME_PRESETS[preset].defaultSlug),
     theme_preset: preset,
+    cover_image_url: String(season?.cover_image_url || '').trim(),
     title_en: String(season?.title_en || ''),
     title_ar: String(season?.title_ar || ''),
     subtitle_en: String(season?.subtitle_en || ''),
@@ -370,6 +376,7 @@ function createStarterDraft(presetKey, existingSeasons = []) {
     id: null,
     slug: createUniqueSlug(THEME_PRESETS[preset].defaultSlug, existingSeasons),
     theme_preset: preset,
+    cover_image_url: '',
     title_en: titleEn,
     title_ar: titleAr,
     subtitle_en: subtitleEn,
@@ -682,6 +689,8 @@ export default function AdminSeasonalEvents() {
   const [togglingStatus, setTogglingStatus] = useState(false);
   const [revokingCodeId, setRevokingCodeId] = useState(null);
   const [confirmRevokeId, setConfirmRevokeId] = useState(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingSymbolKey, setUploadingSymbolKey] = useState(null);
 
   const [recentPayouts, setRecentPayouts] = useState([]);
   const [recentGiftCodes, setRecentGiftCodes] = useState([]);
@@ -997,6 +1006,7 @@ export default function AdminSeasonalEvents() {
       ...(form.id ? { id: form.id } : {}),
       slug: cleanSlug,
       theme_preset: form.theme_preset,
+      cover_image_url: String(form.cover_image_url || '').trim(),
       title_en: titleEn,
       title_ar: titleAr,
       subtitle_en: String(form.subtitle_en || '').trim(),
@@ -1097,6 +1107,72 @@ export default function AdminSeasonalEvents() {
       });
     } catch {
       // Clipboard fallback omitted if blocked by browser
+    }
+  };
+
+  const uploadSeasonalAsset = async (file, assetName) => {
+    const ext =
+      file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+    const safeSlug = sanitizeSlug(form.slug) || 'season';
+    const safeAsset = String(assetName || 'asset')
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '-');
+    const filePath = `seasonal-assets/${safeSlug}/${safeAsset}-${Date.now()}.${ext}`;
+    const { error: uploadErr } = await supabase.storage
+      .from('Gifts')
+      .upload(filePath, file, { upsert: true });
+    if (uploadErr) throw uploadErr;
+    const { data: pub } = supabase.storage.from('Gifts').getPublicUrl(filePath);
+    return pub?.publicUrl || '';
+  };
+
+  const handleUploadCoverAsset = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingCover(true);
+    try {
+      const publicUrl = await uploadSeasonalAsset(file, 'cover');
+      if (publicUrl) {
+        patchForm({ cover_image_url: publicUrl });
+        toast({
+          title: t('s3.seasonal.admin.toasts.uploadSuccessTitle', {
+            defaultValue: 'Artwork uploaded',
+          }),
+          description: t('s3.seasonal.admin.toasts.uploadSuccessDesc', {
+            defaultValue: 'Click Save Season to publish this design live.',
+          }),
+        });
+      }
+    } catch (err) {
+      showErrorToast('s3.seasonal.admin.toasts.actionError', 'Upload failed', err);
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const handleUploadSymbolAsset = async (idx, symKey, e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingSymbolKey(symKey);
+    try {
+      const publicUrl = await uploadSeasonalAsset(file, `sym-${symKey}`);
+      if (publicUrl) {
+        handleUpdateSymbol(idx, { image_url: publicUrl });
+        toast({
+          title: t('s3.seasonal.admin.toasts.uploadSuccessTitle', {
+            defaultValue: 'Artwork uploaded',
+          }),
+          description: t('s3.seasonal.admin.toasts.uploadSuccessDesc', {
+            defaultValue: 'Click Save Season to publish this design live.',
+          }),
+        });
+      }
+    } catch (err) {
+      showErrorToast('s3.seasonal.admin.toasts.actionError', 'Upload failed', err);
+    } finally {
+      setUploadingSymbolKey(null);
     }
   };
 
@@ -1750,6 +1826,69 @@ export default function AdminSeasonalEvents() {
                 />
               </label>
             </div>
+
+            {/* Custom Season Cover Artwork Uploader */}
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950 p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-20 h-12 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-200/70 dark:bg-slate-900 flex items-center justify-center shrink-0">
+                  {form.cover_image_url ? (
+                    <img
+                      src={form.cover_image_url}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <ImageIcon className="w-5 h-5 text-slate-500 dark:text-slate-400" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                    {t('s3.seasonal.admin.coverArtworkLabel', {
+                      defaultValue: 'Custom Season Cover Artwork (Optional)',
+                    })}
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 mb-0">
+                    {t('s3.seasonal.admin.coverArtworkHint', {
+                      defaultValue:
+                        'Optional 1200×420 PNG / WebP / GIF background layered smoothly behind the seasonal animations.',
+                    })}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <label className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800">
+                  {uploadingCover ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                  )}
+                  <span>
+                    {t('s3.seasonal.admin.uploadCoverBtn', {
+                      defaultValue: 'Upload Cover Art',
+                    })}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/webp,image/jpeg,image/gif"
+                    className="sr-only"
+                    disabled={uploadingCover}
+                    onChange={(e) => void handleUploadCoverAsset(e)}
+                  />
+                </label>
+                {form.cover_image_url && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => patchForm({ cover_image_url: '' })}
+                    className="h-8 text-xs text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800 dark:bg-slate-900"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 me-1" />
+                    {t('s3.seasonal.admin.clearArtworkBtn', { defaultValue: 'Reset' })}
+                  </Button>
+                )}
+              </div>
+            </div>
           </section>
 
           {/* Section B: Dual-Track Budgets */}
@@ -2023,6 +2162,12 @@ export default function AdminSeasonalEvents() {
                       'Configure symbol labels, collection counts (3–12), track rewards, and fixed deck slot allocations.',
                   })}
                 </p>
+                <p className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 mt-1 mb-0">
+                  {t('s3.seasonal.admin.symbolArtGuideHint', {
+                    defaultValue:
+                      'Recommended custom symbol artwork: transparent PNG, WebP, or SVG (256×256 to 512×512). Click Save Season after uploading.',
+                  })}
+                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
@@ -2054,6 +2199,9 @@ export default function AdminSeasonalEvents() {
                   <tr>
                     <th className="p-2.5 text-start font-bold">
                       {t('s3.seasonal.admin.colSymbol', { defaultValue: 'Symbol' })}
+                    </th>
+                    <th className="p-2.5 text-start font-bold">
+                      {t('s3.seasonal.admin.colArtworkUpload', { defaultValue: 'Custom Art' })}
                     </th>
                     <th className="p-2.5 text-start font-bold">
                       {t('s3.seasonal.admin.colLabelEn', {
@@ -2120,10 +2268,52 @@ export default function AdminSeasonalEvents() {
                       >
                         <td className="p-2.5 whitespace-nowrap">
                           <div className="flex items-center gap-2">
-                            <SeasonalSymbolIcon symbolKey={sym.key} size={28} />
+                            <SeasonalSymbolIcon
+                              symbolKey={sym.key}
+                              imageUrl={sym.image_url}
+                              size={36}
+                            />
                             <span className="font-mono text-[11px] text-slate-600 dark:text-slate-300">
                               {sym.key}
                             </span>
+                          </div>
+                        </td>
+                        <td className="p-2 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <label className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800">
+                              {uploadingSymbolKey === sym.key ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Upload className="w-3 h-3 text-sky-600 dark:text-sky-400" />
+                              )}
+                              <span>
+                                {t('s3.seasonal.admin.symbolArtUploadBtn', {
+                                  defaultValue: 'Upload',
+                                })}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/png,image/webp,image/svg+xml,image/gif,image/jpeg"
+                                className="sr-only"
+                                disabled={uploadingSymbolKey === sym.key}
+                                onChange={(e) => void handleUploadSymbolAsset(idx, sym.key, e)}
+                              />
+                            </label>
+                            {sym.image_url && (
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateSymbol(idx, { image_url: '' })}
+                                title={t('s3.seasonal.admin.symbolArtResetBtn', {
+                                  defaultValue: 'Revert to default icon',
+                                })}
+                                aria-label={t('s3.seasonal.admin.symbolArtResetBtn', {
+                                  defaultValue: 'Revert to default icon',
+                                })}
+                                className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         </td>
                         <td className="p-2">

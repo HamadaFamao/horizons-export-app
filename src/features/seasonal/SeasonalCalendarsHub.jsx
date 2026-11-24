@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { mapSeasonalErrorKey, seasonalAction, seasonalRead } from './seasonal-api';
+import { SeasonalCoverArt } from './symbols';
 import {
   formatCountdownParts,
   formatSeasonSubtitle,
@@ -201,6 +202,10 @@ export default function SeasonalCalendarsHub() {
 
         {/* Festive Hero */}
         <section className="seasonal-hero" aria-labelledby="seasonal-hub-title">
+          <SeasonalCoverArt
+            themePreset={primarySeason?.theme_preset || 'winter_advent'}
+            coverImageUrl={primarySeason?.cover_image_url || ''}
+          />
           <div className="seasonal-hero-grid">
             <div>
               <span className="seasonal-eyebrow">
@@ -411,9 +416,10 @@ export default function SeasonalCalendarsHub() {
                 <li>
                   <CheckCircle2 size={15} className="text-amber-600 dark:text-amber-400" />
                   <span>
-                    {t('s3.seasonal.tracks.premiumPoint3', {
+                    {t('s3.seasonal.tracks.premiumPoint3External', {
+                      coins: Number(1000000).toLocaleString(locale),
                       defaultValue:
-                        'Gift directly by Profile ID or create shareable FAMO-WIN gift codes with a personal dedication.',
+                        'Send directly inside FAMO OR create prepaid Gift Coupons for friends outside FAMO — worth up to 1,000,000 Coins + VIP plus a 100% Free Loyalty bonus on joining!',
                     })}
                   </span>
                 </li>

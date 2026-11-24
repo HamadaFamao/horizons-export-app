@@ -7369,14 +7369,16 @@
         "premiumPoint3": "Regala directamente por ID de Perfil o crea códigos FAMO-WIN compartibles con dedicatoria.",
         "premiumShortLabel": "Tarjeta Monedas y VIP",
         "walletCoinsHint": "¿Necesitas más Monedas para desbloquear o regalar tarjetas extra?",
-        "topUpCoinsLink": "Ver Monedas en Billetera"
+        "topUpCoinsLink": "Ver Monedas en Billetera",
+        "premiumPoint3External": "Envía dentro de FAMO o crea cupones prepagados para amigos fuera de FAMO — ¡hasta {{coins}} Monedas + VIP y tarjeta de Lealtad gratis!"
       },
       "hero": {
         "claimDeadlinePill": "Reclama hasta {{date}}",
         "earlyBirdTitle": "Acceso Anticipado · La Ventana 1 abre en",
         "earlyBirdNote": "¡Reclama tu tarjeta Gratis, compra tarjetas con Monedas o envía códigos de regalo antes! El raspado abre el {{date}} ({{tz}}).",
         "liveWindowTitle": "Día {{day}} de {{total}} Activo",
-        "twoWaysSummary": "Dos Formas de Ganar: combina 3 de 4 esquinas en cualquier ventana para premio inmediato y acumula símbolos de temporada."
+        "twoWaysSummary": "Dos Formas de Ganar: combina 3 de 4 esquinas en cualquier ventana para premio inmediato y acumula símbolos de temporada.",
+        "topCoinsVipPill": "Gana hasta {{coins}} Monedas + {{vipDays}}d VIP"
       },
       "staff": {
         "exclusionTitle": "Exclusión de Juego Limpio para Staff (Vía Lealtad Gratis)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "Códigos de Regalo",
         "giftCodesDesc": "Genera un enlace compartible o canjea un código de regalo FAMO.",
         "shareBtn": "Compartir",
-        "redeemBtn": "Canjear"
+        "redeemBtn": "Canjear",
+        "buyDescWinning": "¡Gana hasta {{coins}} Monedas de regalo + Días VIP! Premios dentro de la app (sin Gemas).",
+        "giftFriendDescWinning": "Envía una tarjeta ganadora (hasta {{coins}} Monedas + VIP) por ID de perfil FAMO.",
+        "giftCodesTitleExternal": "Cupones de Regalo Prepagados",
+        "giftCodesDescExternal": "Crea cupones prepagados ganadores (hasta {{coins}} Monedas + VIP) para invitar amigos fuera de FAMO o canjea un código."
       },
       "win": {
         "bannerTitle": "¡Felicidades! Premio del Día {{day}} Desbloqueado",
@@ -7529,7 +7535,12 @@
           "redeemed": "Canjeado",
           "revoked": "Revocado",
           "expired": "Expirado"
-        }
+        },
+        "codesModalDescExternal": "Crea un cupón de regalo prepagado (hasta {{coins}} Monedas + VIP) para enviar por WhatsApp dentro o fuera de FAMO.",
+        "guestBannerTitle": "Tarjeta de Regalo Prepagada · {{title}}",
+        "guestBannerPrizeNote": "Lista para rascar — gana hasta {{coins}} Monedas + {{vipDays}}d VIP y desbloquea una tarjeta de Lealtad 100% gratis al unirte.",
+        "guestCreateAccountBtn": "Crear cuenta gratis y reclamar regalo",
+        "redeemNowBannerBtn": "Canjear tarjeta ahora"
       },
       "errors": {
         "genericTitle": "No se pudo completar la acción",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "Código revocado y reembolsado",
           "revokedDesc": "Las Monedas fueron reembolsadas a la billetera del comprador.",
           "copiedTitle": "Copiado",
-          "copiedDesc": "Código {{code}} copiado al portapapeles."
-        }
+          "copiedDesc": "Código {{code}} copiado al portapapeles.",
+          "uploadSuccessTitle": "Diseño subido",
+          "uploadSuccessDesc": "Pulsa Guardar temporada para publicar el diseño."
+        },
+        "coverArtworkLabel": "Portada personalizada (Opcional)",
+        "coverArtworkHint": "Fondo opcional PNG / WebP / GIF de 1200×420 detrás de las animaciones.",
+        "uploadCoverBtn": "Subir portada",
+        "clearArtworkBtn": "Restablecer",
+        "colArtworkUpload": "Arte propio",
+        "symbolArtUploadBtn": "Subir",
+        "symbolArtResetBtn": "Volver al icono predeterminado",
+        "symbolArtGuideHint": "Recomendado: PNG transparente, WebP o SVG (256×256 a 512×512). Pulsa Guardar temporada después de subir."
       }
     }
   },

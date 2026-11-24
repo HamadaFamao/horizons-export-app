@@ -7369,14 +7369,16 @@
         "premiumPoint3": "プロフィールIDで直接贈るか、メッセージ付きFAMO-WIN共有コードを作成。",
         "premiumShortLabel": "コイン＆VIPカード",
         "walletCoinsHint": "追加カードの解放やギフト用にコインがもっと必要ですか？",
-        "topUpCoinsLink": "ウォレットでコインを見る"
+        "topUpCoinsLink": "ウォレットでコインを見る",
+        "premiumPoint3External": "FAMO内で直接贈るか、FAMO外の友人向けプリペイドクーポンを作成 — 最大 {{coins}} コイン + VIP と無料特典付き！"
       },
       "hero": {
         "claimDeadlinePill": "受取期限 {{date}}",
         "earlyBirdTitle": "早期アクセス · ウィンドウ1開始まで",
         "earlyBirdNote": "無料ロイヤルティカードの受取、コインカード購入、ギフトコード送信を先行受付中！スクラッチ開始は {{date}}（{{tz}}）です。",
         "liveWindowTitle": "{{total}}日中 {{day}}日目 開催中",
-        "twoWaysSummary": "2つの獲得方法：各ウィンドウの4隅中3つ一致で即時報酬、さらに全ウィンドウで季節シンボルを集めよう。"
+        "twoWaysSummary": "2つの獲得方法：各ウィンドウの4隅中3つ一致で即時報酬、さらに全ウィンドウで季節シンボルを集めよう。",
+        "topCoinsVipPill": "最大 {{coins}} コイン + {{vipDays}}日 VIP 獲得"
       },
       "staff": {
         "exclusionTitle": "スタッフ公平性除外（無料ロイヤルティトラック）",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "ギフトコード",
         "giftCodesDesc": "共有リンクの作成やFAMOギフトコードの引き換えができます。",
         "shareBtn": "共有",
-        "redeemBtn": "引き換える"
+        "redeemBtn": "引き換える",
+        "buyDescWinning": "最大 {{coins}} ギフトコイン + VIP日数獲得！アプリ内報酬（ジェム対象外）。",
+        "giftFriendDescWinning": "FAMOプロフィールIDで当選カード（最大 {{coins}} コイン + VIP）を贈れます。",
+        "giftCodesTitleExternal": "プリペイドギフトクーポン",
+        "giftCodesDescExternal": "FAMO外の友人を招待できるプリペイドクーポン（最大 {{coins}} コイン + VIP）を作成または引き換え。"
       },
       "win": {
         "bannerTitle": "おめでとうございます！{{day}}日目の報酬を獲得",
@@ -7529,7 +7535,12 @@
           "redeemed": "使用済み",
           "revoked": "取消済み",
           "expired": "期限切れ"
-        }
+        },
+        "codesModalDescExternal": "WhatsApp等でFAMO内外の友人へ贈れるプリペイドクーポン（最大 {{coins}} コイン + VIP）を作成できます。",
+        "guestBannerTitle": "プリペイドギフトカード · {{title}}",
+        "guestBannerPrizeNote": "今すぐ削れます — 最大 {{coins}} コイン + {{vipDays}}日 VIP を獲得、さらに登録で無料ロイヤルティカードも解放！",
+        "guestCreateAccountBtn": "無料アカウントを作成して受け取る",
+        "redeemNowBannerBtn": "今すぐギフトカードを受け取る"
       },
       "errors": {
         "genericTitle": "操作を完了できませんでした",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "ギフトコードを取り消し返金しました",
           "revokedDesc": "購入者のウォレットにコインが返金されました。",
           "copiedTitle": "コピーしました",
-          "copiedDesc": "ギフトコード {{code}} をクリップボードにコピーしました。"
-        }
+          "copiedDesc": "ギフトコード {{code}} をクリップボードにコピーしました。",
+          "uploadSuccessTitle": "画像をアップロードしました",
+          "uploadSuccessDesc": "公開するには「シーズンを保存」をクリックしてください。"
+        },
+        "coverArtworkLabel": "カスタムカバー画像（任意）",
+        "coverArtworkHint": "アニメーション背後に表示する任意の1200×420 PNG / WebP / GIF背景。",
+        "uploadCoverBtn": "カバーをアップロード",
+        "clearArtworkBtn": "リセット",
+        "colArtworkUpload": "カスタム画像",
+        "symbolArtUploadBtn": "アップロード",
+        "symbolArtResetBtn": "既定アイコンに戻す",
+        "symbolArtGuideHint": "推奨: 透過PNG / WebP / SVG（256×256〜512×512）。アップロード後に「シーズンを保存」をクリック。"
       }
     }
   },

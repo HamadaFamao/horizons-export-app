@@ -244,6 +244,7 @@ export default function ScratchWindowCanvas({
   corners = [],
   instantWinAmount = 0,
   symbolKey = 'seasonal_spark',
+  symbolImageUrl = '',
   symbolLabel = '',
   isMuted = false,
   isBusy = false,
@@ -511,7 +512,12 @@ export default function ScratchWindowCanvas({
                 );
               })}
               <div className="seasonal-center-symbol">
-                <SeasonalSymbolIcon symbolKey={symbolKey || 'seasonal_spark'} size={42} />
+                <SeasonalSymbolIcon
+                  symbolKey={symbolKey || 'seasonal_spark'}
+                  imageUrl={symbolImageUrl}
+                  size={44}
+                  alt={symbolLabel || ''}
+                />
                 <span className="seasonal-symbol-label">
                   {symbolLabel || t('s3.seasonal.window.symbolFallback', { defaultValue: 'Spark' })}
                 </span>

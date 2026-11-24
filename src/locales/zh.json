@@ -7369,14 +7369,16 @@
         "premiumPoint3": "可通过个人资料 ID 直接赠送，或生成附带祝福语的 FAMO-WIN 礼品码。",
         "premiumShortLabel": "金币与 VIP 卡",
         "walletCoinsHint": "需要更多金币来解锁或赠送更多季节卡片吗？",
-        "topUpCoinsLink": "在钱包查看金币"
+        "topUpCoinsLink": "在钱包查看金币",
+        "premiumPoint3External": "可在 FAMO 内直赠，或生成预付礼品券邀请站外好友 — 最高 {{coins}} 金币 + VIP 兼享免费忠诚卡！"
       },
       "hero": {
         "claimDeadlinePill": "领取截止 {{date}}",
         "earlyBirdTitle": "早鸟抢先 · 第 1 扇窗开启倒计时",
         "earlyBirdNote": "现在即可提前领取免费回馈卡、购买金币卡或发送礼品码！刮卡将于 {{date}} ({{tz}}) 开启。",
         "liveWindowTitle": "第 {{day}} / {{total}} 天进行中",
-        "twoWaysSummary": "两种赢奖方式：任意窗口 4 角匹配 3 个赢即时奖励，同时收集全套季节符号解锁大奖。"
+        "twoWaysSummary": "两种赢奖方式：任意窗口 4 角匹配 3 个赢即时奖励，同时收集全套季节符号解锁大奖。",
+        "topCoinsVipPill": "最高赢 {{coins}} 金币 + {{vipDays}}天 VIP"
       },
       "staff": {
         "exclusionTitle": "员工公平性排除（免费回馈轨道）",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "礼品码",
         "giftCodesDesc": "生成可分享链接或兑换收到的 FAMO 礼品码。",
         "shareBtn": "分享",
-        "redeemBtn": "兑换"
+        "redeemBtn": "兑换",
+        "buyDescWinning": "最高赢 {{coins}} 礼品金币 + VIP 天数！应用内奖励（不含宝石）。",
+        "giftFriendDescWinning": "通过 FAMO 个人资料 ID 直接赠送中奖卡片（最高 {{coins}} 金币 + VIP）。",
+        "giftCodesTitleExternal": "预付礼品券",
+        "giftCodesDescExternal": "创建预付中奖礼品券（最高 {{coins}} 金币 + VIP）邀请 FAMO 站外好友，或兑换礼品码。"
       },
       "win": {
         "bannerTitle": "恭喜！第 {{day}} 天奖励已解锁",
@@ -7529,7 +7535,12 @@
           "redeemed": "已兑换",
           "revoked": "已撤销",
           "expired": "已过期"
-        }
+        },
+        "codesModalDescExternal": "创建预付礼品券（最高 {{coins}} 金币 + VIP），通过 WhatsApp 发给站内外好友，或兑换礼品码。",
+        "guestBannerTitle": "预付礼品卡 · {{title}}",
+        "guestBannerPrizeNote": "刮开即赢 — 最高可得 {{coins}} 金币 + {{vipDays}}天 VIP，加入还可免费领取忠诚宝石卡！",
+        "guestCreateAccountBtn": "免费注册并领取礼物",
+        "redeemNowBannerBtn": "立即兑换礼品卡"
       },
       "errors": {
         "genericTitle": "操作未能完成",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "礼品码已撤销并退款",
           "revokedDesc": "金币已退回购买者钱包。",
           "copiedTitle": "已复制",
-          "copiedDesc": "礼品码 {{code}} 已复制到剪贴板。"
-        }
+          "copiedDesc": "礼品码 {{code}} 已复制到剪贴板。",
+          "uploadSuccessTitle": "素材上传成功",
+          "uploadSuccessDesc": "点击“保存赛季”即可生效发布。"
+        },
+        "coverArtworkLabel": "自定义赛季封面图（可选）",
+        "coverArtworkHint": "可选 1200×420 PNG / WebP / GIF 背景图，平滑显示在节日动画层之下。",
+        "uploadCoverBtn": "上传封面图",
+        "clearArtworkBtn": "重置",
+        "colArtworkUpload": "自定义图",
+        "symbolArtUploadBtn": "上传",
+        "symbolArtResetBtn": "恢复默认图标",
+        "symbolArtGuideHint": "建议尺寸：透明 PNG / WebP / SVG（256×256 至 512×512）。上传后请点击“保存赛季”。"
       }
     }
   },

@@ -7369,14 +7369,16 @@
         "premiumPoint3": "Direkt per Profil-ID verschenken oder teilbare FAMO-WIN-Geschenkcodes mit Widmung erstellen.",
         "premiumShortLabel": "Münzen- & VIP-Karte",
         "walletCoinsHint": "Du brauchst mehr Münzen für weitere Saisonkarten oder Geschenke?",
-        "topUpCoinsLink": "Münzen im Wallet ansehen"
+        "topUpCoinsLink": "Münzen im Wallet ansehen",
+        "premiumPoint3External": "Direkt in FAMO senden oder vorausbezahlte Gutscheine für Freunde außerhalb von FAMO erstellen — bis zu {{coins}} Coins + VIP und gratis Treuebonus!"
       },
       "hero": {
         "claimDeadlinePill": "Einlösbar bis {{date}}",
         "earlyBirdTitle": "Frühbucher-Zugang · Fenster 1 öffnet in",
         "earlyBirdNote": "Sichere dir deine Gratis-Treuekarte, kaufe Münz-Karten oder sende Geschenkcodes vorab! Das Rubbeln startet am {{date}} ({{tz}}).",
         "liveWindowTitle": "Tag {{day}} von {{total}} aktiv",
-        "twoWaysSummary": "Zwei Gewinnwege: Decke 3 von 4 gleichen Ecken für einen Sofortpreis auf und sammle passende Saisonsymbole über alle Fenster hinweg."
+        "twoWaysSummary": "Zwei Gewinnwege: Decke 3 von 4 gleichen Ecken für einen Sofortpreis auf und sammle passende Saisonsymbole über alle Fenster hinweg.",
+        "topCoinsVipPill": "Gewinne bis zu {{coins}} Coins + {{vipDays}}T VIP"
       },
       "staff": {
         "exclusionTitle": "Fair-Play-Ausschluss für Teamkonten (Gratis-Treuepfad)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "Geschenkcodes",
         "giftCodesDesc": "Erstelle einen teilbaren Link oder löse einen FAMO-Geschenkcode ein.",
         "shareBtn": "Teilen",
-        "redeemBtn": "Einlösen"
+        "redeemBtn": "Einlösen",
+        "buyDescWinning": "Gewinne bis zu {{coins}} Geschenk-Coins + VIP-Tage! App-interne Prämien (keine Edelsteine).",
+        "giftFriendDescWinning": "Sende eine Gewinnkarte (bis zu {{coins}} Coins + VIP) direkt per FAMO-Profil-ID.",
+        "giftCodesTitleExternal": "Prepaid-Geschenkgutscheine",
+        "giftCodesDescExternal": "Erstelle vorausbezahlte Gewinn-Gutscheine (bis zu {{coins}} Coins + VIP) für Freunde außerhalb von FAMO oder löse einen Code ein."
       },
       "win": {
         "bannerTitle": "Glückwunsch! Belohnung für Tag {{day}} freigeschaltet",
@@ -7529,7 +7535,12 @@
           "redeemed": "Eingelöst",
           "revoked": "Widerrufen",
           "expired": "Abgelaufen"
-        }
+        },
+        "codesModalDescExternal": "Erstelle einen vorausbezahlten Geschenkgutschein (bis zu {{coins}} Coins + VIP) für WhatsApp an Freunde in oder außerhalb von FAMO.",
+        "guestBannerTitle": "Prepaid-Geschenkkarte · {{title}}",
+        "guestBannerPrizeNote": "Bereit zum Rubbeln — gewinne bis zu {{coins}} Coins + {{vipDays}}T VIP und erhalte zusätzlich eine kostenlose Treuekarte!",
+        "guestCreateAccountBtn": "Kostenloses Konto erstellen & Geschenk einlösen",
+        "redeemNowBannerBtn": "Geschenkkarte jetzt einlösen"
       },
       "errors": {
         "genericTitle": "Aktion fehlgeschlagen",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "Geschenkcode widerrufen & erstattet",
           "revokedDesc": "Münzen wurden dem Wallet des Käufers erstattet.",
           "copiedTitle": "Kopiert",
-          "copiedDesc": "Geschenkcode {{code}} in die Zwischenablage kopiert."
-        }
+          "copiedDesc": "Geschenkcode {{code}} in die Zwischenablage kopiert.",
+          "uploadSuccessTitle": "Design hochgeladen",
+          "uploadSuccessDesc": "Klicke „Saison speichern“, um das Design zu veröffentlichen."
+        },
+        "coverArtworkLabel": "Benutzerdefiniertes Titelbild (Optional)",
+        "coverArtworkHint": "Optionaler 1200×420 PNG / WebP / GIF-Hintergrund hinter den Saison-Animationen.",
+        "uploadCoverBtn": "Titelbild hochladen",
+        "clearArtworkBtn": "Zurücksetzen",
+        "colArtworkUpload": "Eigenes Design",
+        "symbolArtUploadBtn": "Hochladen",
+        "symbolArtResetBtn": "Standardsymbol wiederherstellen",
+        "symbolArtGuideHint": "Empfohlen: transparentes PNG, WebP oder SVG (256×256 bis 512×512). Danach „Saison speichern“ klicken."
       }
     }
   },

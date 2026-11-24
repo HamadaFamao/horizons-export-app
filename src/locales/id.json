@@ -7369,14 +7369,16 @@
         "premiumPoint3": "Kirim langsung lewat ID Profil atau buat kode hadiah FAMO-WIN dengan dedikasi.",
         "premiumShortLabel": "Kartu Koin & VIP",
         "walletCoinsHint": "Butuh lebih banyak Koin untuk membuka atau menghadiahkan kartu tambahan?",
-        "topUpCoinsLink": "Lihat Koin di Dompet"
+        "topUpCoinsLink": "Lihat Koin di Dompet",
+        "premiumPoint3External": "Kirim di FAMO atau buat kupon prabayar untuk teman di luar FAMO — hingga {{coins}} Koin + VIP dan bonus Loyalitas gratis!"
       },
       "hero": {
         "claimDeadlinePill": "Klaim hingga {{date}}",
         "earlyBirdTitle": "Akses Awal · Jendela 1 Dibuka Dalam",
         "earlyBirdNote": "Klaim kartu Loyalitas Gratis, beli kartu Koin, atau kirim Kode Hadiah lebih awal! Penggosokan dibuka pada {{date}} ({{tz}}).",
         "liveWindowTitle": "Hari {{day}} dari {{total}} Aktif",
-        "twoWaysSummary": "Dua Cara Menang: cocokkan 3 dari 4 sudut di jendela mana saja untuk hadiah instan, plus kumpulkan simbol musiman di seluruh jendela."
+        "twoWaysSummary": "Dua Cara Menang: cocokkan 3 dari 4 sudut di jendela mana saja untuk hadiah instan, plus kumpulkan simbol musiman di seluruh jendela.",
+        "topCoinsVipPill": "Menangkan hingga {{coins}} Koin + {{vipDays}}h VIP"
       },
       "staff": {
         "exclusionTitle": "Pengecualian Fair-Play Staf (Jalur Loyalitas Gratis)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "Kode Hadiah",
         "giftCodesDesc": "Buat tautan untuk dibagikan atau tukarkan kode hadiah FAMO.",
         "shareBtn": "Bagikan",
-        "redeemBtn": "Tukarkan"
+        "redeemBtn": "Tukarkan",
+        "buyDescWinning": "Menangkan hingga {{coins}} Koin Hadiah + Hari VIP! Hadiah dalam aplikasi (tanpa Permata).",
+        "giftFriendDescWinning": "Kirim kartu pemenang (hingga {{coins}} Koin + VIP) langsung ke ID Profil FAMO.",
+        "giftCodesTitleExternal": "Kupon Hadiah Prabayar",
+        "giftCodesDescExternal": "Buat kupon prabayar berhadiah (hingga {{coins}} Koin + VIP) untuk mengundang teman di luar FAMO."
       },
       "win": {
         "bannerTitle": "Selamat! Hadiah Hari {{day}} Terbuka",
@@ -7529,7 +7535,12 @@
           "redeemed": "Ditukar",
           "revoked": "Dicabut",
           "expired": "Kedaluwarsa"
-        }
+        },
+        "codesModalDescExternal": "Buat kupon prabayar (hingga {{coins}} Koin + VIP) untuk dikirim via WhatsApp ke teman di dalam atau luar FAMO.",
+        "guestBannerTitle": "Kartu Hadiah Prabayar · {{title}}",
+        "guestBannerPrizeNote": "Siap digosok — menangkan hingga {{coins}} Koin + {{vipDays}}h VIP serta kartu Loyalitas Gratis saat bergabung!",
+        "guestCreateAccountBtn": "Buat Akun Gratis & Klaim Hadiah",
+        "redeemNowBannerBtn": "Klaim Kartu Hadiah Sekarang"
       },
       "errors": {
         "genericTitle": "Tindakan tidak dapat diselesaikan",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "Kode hadiah dicabut & dikembalikan",
           "revokedDesc": "Koin telah dikembalikan ke dompet pembeli.",
           "copiedTitle": "Disalin",
-          "copiedDesc": "Kode hadiah {{code}} disalin ke papan klip."
-        }
+          "copiedDesc": "Kode hadiah {{code}} disalin ke papan klip.",
+          "uploadSuccessTitle": "Artwork diunggah",
+          "uploadSuccessDesc": "Klik Simpan Musim untuk menerbitkan."
+        },
+        "coverArtworkLabel": "Gambar Sampul Musim Kustom (Opsional)",
+        "coverArtworkHint": "Latar opsional 1200×420 PNG / WebP / GIF di balik animasi musim.",
+        "uploadCoverBtn": "Unggah Sampul",
+        "clearArtworkBtn": "Reset",
+        "colArtworkUpload": "Seni Kustom",
+        "symbolArtUploadBtn": "Unggah",
+        "symbolArtResetBtn": "Kembali ke ikon bawaan",
+        "symbolArtGuideHint": "Disarankan: PNG transparan, WebP, atau SVG (256×256 – 512×512). Klik Simpan Musim setelah mengunggah."
       }
     }
   },

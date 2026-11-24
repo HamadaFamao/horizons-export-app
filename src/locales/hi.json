@@ -7369,14 +7369,16 @@
         "premiumPoint3": "प्रोफ़ाइल ID से सीधे उपहार दें या व्यक्तिगत संदेश के साथ FAMO-WIN कोड बनाएँ।",
         "premiumShortLabel": "कॉइन्स व VIP कार्ड",
         "walletCoinsHint": "अतिरिक्त कार्ड खोलने या उपहार देने के लिए और कॉइन्स चाहिए?",
-        "topUpCoinsLink": "वॉलेट में कॉइन्स देखें"
+        "topUpCoinsLink": "वॉलेट में कॉइन्स देखें",
+        "premiumPoint3External": "FAMO में भेजें या बाहर के दोस्तों के लिए प्रीपेड कूपन बनाएं — {{coins}} कॉइन्स + VIP और मुफ़्त लॉयल्टी बोनस!"
       },
       "hero": {
         "claimDeadlinePill": "{{date}} तक क्लेम करें",
         "earlyBirdTitle": "अर्ली-बर्ड एक्सेस · विंडो 1 खुलेगी",
         "earlyBirdNote": "अपना मुफ़्त लॉयल्टी कार्ड लें, कॉइन्स कार्ड खरीदें या गिफ़्ट कोड पहले भेजें! स्क्रैचिंग {{date}} ({{tz}}) को खुलेगी।",
         "liveWindowTitle": "{{total}} में से दिन {{day}} सक्रिय",
-        "twoWaysSummary": "जीतने के दो तरीके: तुरंत इनाम के लिए किसी भी विंडो में 4 में से 3 कोने मिलाएँ और सभी विंडो से मौसमी प्रतीक इकट्ठा करें।"
+        "twoWaysSummary": "जीतने के दो तरीके: तुरंत इनाम के लिए किसी भी विंडो में 4 में से 3 कोने मिलाएँ और सभी विंडो से मौसमी प्रतीक इकट्ठा करें।",
+        "topCoinsVipPill": "{{coins}} कॉइन्स + {{vipDays}} दिन VIP तक जीतें"
       },
       "staff": {
         "exclusionTitle": "स्टाफ़ फ़ेयर-प्ले अपवर्जन (मुफ़्त लॉयल्टी ट्रैक)",
@@ -7402,7 +7404,11 @@
         "giftCodesTitle": "गिफ़्ट कोड",
         "giftCodesDesc": "साझा करने योग्य लिंक बनाएँ या FAMO गिफ़्ट कोड रिडीम करें।",
         "shareBtn": "साझा करें",
-        "redeemBtn": "रिडीम करें"
+        "redeemBtn": "रिडीम करें",
+        "buyDescWinning": "{{coins}} गिफ्ट कॉइन्स + VIP दिन तक जीतें! इन-ऐप पुरस्कार (रत्न नहीं)।",
+        "giftFriendDescWinning": "FAMO प्रोफ़ाइल ID से मित्र को विजेता कार्ड ({{coins}} कॉइन्स + VIP) भेजें।",
+        "giftCodesTitleExternal": "प्रीपेड गिफ्ट कूपन",
+        "giftCodesDescExternal": "FAMO के बाहर मित्रों को आमंत्रित करने के लिए प्रीपेड कूपन ({{coins}} कॉइन्स + VIP) बनाएं।"
       },
       "win": {
         "bannerTitle": "बधाई हो! दिन {{day}} का इनाम अनलॉक हुआ",
@@ -7529,7 +7535,12 @@
           "redeemed": "रिडीम किया गया",
           "revoked": "निरस्त",
           "expired": "समय समाप्त"
-        }
+        },
+        "codesModalDescExternal": "FAMO के अंदर या बाहर मित्रों को WhatsApp पर भेजने हेतु प्रीपेड कूपन ({{coins}} कॉइन्स + VIP) बनाएं।",
+        "guestBannerTitle": "प्रीपेड गिफ्ट कार्ड · {{title}}",
+        "guestBannerPrizeNote": "स्क्रैच के लिए तैयार — {{coins}} कॉइन्स + {{vipDays}} दिन VIP जीतें और जुड़ने पर मुफ़्त लॉयल्टी कार्ड अनलॉक करें!",
+        "guestCreateAccountBtn": "मुफ़्त खाता बनाएं और उपहार पाएं",
+        "redeemNowBannerBtn": "गिफ्ट कार्ड अभी रिडीम करें"
       },
       "errors": {
         "genericTitle": "कार्रवाई पूरी नहीं हो सकी",
@@ -7701,8 +7712,18 @@
           "revokedTitle": "गिफ़्ट कोड निरस्त व रिफ़ंड हुआ",
           "revokedDesc": "खरीदार के वॉलेट में कॉइन्स वापस कर दिए गए।",
           "copiedTitle": "कॉपी हो गया",
-          "copiedDesc": "गिफ़्ट कोड {{code}} क्लिपबोर्ड पर कॉपी हो गया।"
-        }
+          "copiedDesc": "गिफ़्ट कोड {{code}} क्लिपबोर्ड पर कॉपी हो गया।",
+          "uploadSuccessTitle": "आर्टवर्क अपलोड हुआ",
+          "uploadSuccessDesc": "प्रकाशित करने के लिए सीज़न सहेजें क्लिक करें।"
+        },
+        "coverArtworkLabel": "कस्टम सीज़न कवर आर्टवर्क (वैकल्पिक)",
+        "coverArtworkHint": "सीज़न एनीमेशन के पीछे वैकल्पिक 1200×420 PNG / WebP / GIF पृष्ठभूमि।",
+        "uploadCoverBtn": "कवर अपलोड करें",
+        "clearArtworkBtn": "रीसेट",
+        "colArtworkUpload": "कस्टम आर्ट",
+        "symbolArtUploadBtn": "अपलोड",
+        "symbolArtResetBtn": "डिफ़ॉल्ट आइकन पर लौटें",
+        "symbolArtGuideHint": "सुझाव: पारदर्शी PNG, WebP या SVG (256×256 से 512×512)। अपलोड के बाद सीज़न सहेजें।"
       }
     }
   },
