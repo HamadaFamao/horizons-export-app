@@ -271,7 +271,7 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
             </Link>
             <Link
               to="/inventory"
-              className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-bold text-white"
+              className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-bold !text-white"
             >
               <Backpack size={14} />
               {t('phase7.store.my_inventory')}

@@ -6415,7 +6415,9 @@
         "theCountdown": "카운트다운",
         "countdownWhenAnnounced": "날짜가 발표되면 시작돼요",
         "exploreCta": "챔피언십 둘러보기",
-        "introCardAria": "주간 선물 챔피언십 둘러보기"
+        "introCardAria": "주간 선물 챔피언십 둘러보기",
+        "prizesTriggerLabel": "상품 및 보상",
+        "prizesTriggerAria": "챔피언십 상품 및 보상 보기"
       },
       "preparing": {
         "senderLeaderboard": "보낸 사람 순위표",
@@ -6493,7 +6495,11 @@
         "rankHeading": "{{rank}}위",
         "trialNoRewards": "시범 라운드에서는 이 순위표에 보상이 없어요.",
         "positionsNotConfigured": "우승자 순위가 설정되지 않았어요.",
-        "honorStarsDetail": "+{{stars}} 명예의 별"
+        "honorStarsDetail": "+{{stars}} 명예의 별",
+        "modalTitle": "챔피언십 상품 및 보상",
+        "modalSubtitle": "이번 회차의 모든 순위 구간과 전용 보상을 살펴보세요",
+        "previewVehicleAria": "입장 탈것 미리 보기",
+        "closeModal": "닫기"
       },
       "rules": {
         "title": "모든 선물이 소중해요",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "왕관 쓴 별빛 아이콘",
         "gc-r3-yacht": "사파이어 호라이즌 요트",
         "gc-r3-laurel": "사파이어 왕관 월계수",
-        "gc-r3-luminary": "카리스마의 별"
+        "gc-r3-luminary": "카리스마의 별",
+        "wg-s2-ember-gt": "엠버 플레임 GT",
+        "wg-s3-moon-cruiser": "달빛 실버 크루저",
+        "wg-r1-rose-carriage": "로열 로즈 월계수 마차",
+        "wg-r2-velvet-yacht": "로즈 위스퍼 스카이 요트",
+        "wg-r3-star-chariot": "별의 수호자 아스트랄 전차"
       }
     },
     "inventory": {

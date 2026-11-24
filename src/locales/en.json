@@ -6415,7 +6415,9 @@
         "theCountdown": "THE COUNTDOWN",
         "countdownWhenAnnounced": "Begins when the date is announced",
         "exploreCta": "Explore the championship",
-        "introCardAria": "Explore Weekly Gift Championship"
+        "introCardAria": "Explore Weekly Gift Championship",
+        "prizesTriggerLabel": "Prizes & Rewards",
+        "prizesTriggerAria": "View championship prizes and rewards"
       },
       "preparing": {
         "senderLeaderboard": "Sender leaderboard",
@@ -6493,7 +6495,11 @@
         "rankHeading": "Rank {{rank}}",
         "trialNoRewards": "This leaderboard has no rewards in the trial round.",
         "positionsNotConfigured": "Winner positions have not been configured.",
-        "honorStarsDetail": "+{{stars}} Honor Stars"
+        "honorStarsDetail": "+{{stars}} Honor Stars",
+        "modalTitle": "Championship Prizes & Rewards",
+        "modalSubtitle": "Explore every rank tier and exclusive reward for this cycle",
+        "previewVehicleAria": "Preview entrance vehicle",
+        "closeModal": "Close"
       },
       "rules": {
         "title": "Every Gift counts",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "Radiant Icon",
         "gc-r3-yacht": "Emerald Mirage Yacht",
         "gc-r3-laurel": "Emerald Laurel Aura",
-        "gc-r3-luminary": "Rising Luminary"
+        "gc-r3-luminary": "Rising Luminary",
+        "wg-s2-ember-gt": "Ember Flame GT",
+        "wg-s3-moon-cruiser": "Moonlight Silver Cruiser",
+        "wg-r1-rose-carriage": "Rose Laurel Royal Carriage",
+        "wg-r2-velvet-yacht": "Rose Whisper Sky Yacht",
+        "wg-r3-star-chariot": "Star Keeper Astral Chariot"
       }
     },
     "inventory": {

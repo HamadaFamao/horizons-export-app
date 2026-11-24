@@ -6415,7 +6415,9 @@
         "theCountdown": "شمارش معکوس",
         "countdownWhenAnnounced": "با اعلام تاریخ آغاز می‌شود",
         "exploreCta": "کاوش در مسابقه",
-        "introCardAria": "کاوش در مسابقه هفتگی هدیه"
+        "introCardAria": "کاوش در مسابقه هفتگی هدیه",
+        "prizesTriggerLabel": "جوایز و پاداش‌ها",
+        "prizesTriggerAria": "مشاهده جوایز و پاداش‌های مسابقه"
       },
       "preparing": {
         "senderLeaderboard": "جدول رده‌بندی فرستنده‌ها",
@@ -6493,7 +6495,11 @@
         "rankHeading": "رتبه {{rank}}",
         "trialNoRewards": "این جدول رده‌بندی در دور آزمایشی جایزه‌ای ندارد.",
         "positionsNotConfigured": "جایگاه‌های برنده پیکربندی نشده‌اند.",
-        "honorStarsDetail": "+{{stars}} ستاره افتخار"
+        "honorStarsDetail": "+{{stars}} ستاره افتخار",
+        "modalTitle": "جوایز و پاداش‌های مسابقه",
+        "modalSubtitle": "تمام رتبه‌ها و جوایز انحصاری این دوره را بررسی کنید",
+        "previewVehicleAria": "پیش‌نمایش ورود خودرو",
+        "closeModal": "بستن"
       },
       "rules": {
         "title": "هر هدیه حساب می‌شود",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "نماد تاج‌دار ستارگان",
         "gc-r3-yacht": "قایق تفریحی افق یاقوتی",
         "gc-r3-laurel": "تاج برگ نیلی",
-        "gc-r3-luminary": "ستاره کاریزما"
+        "gc-r3-luminary": "ستاره کاریزما",
+        "wg-s2-ember-gt": "جی‌تی شعله اخگر",
+        "wg-s3-moon-cruiser": "ناو نقره‌ای مهتاب",
+        "wg-r1-rose-carriage": "کالسکه سلطنتی برگ بو و رز",
+        "wg-r2-velvet-yacht": "قایق آسمانی نجوای رز",
+        "wg-r3-star-chariot": "ارابه کیهانی نگهبان ستارگان"
       }
     },
     "inventory": {

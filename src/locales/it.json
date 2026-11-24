@@ -6415,7 +6415,9 @@
         "theCountdown": "IL CONTO ALLA ROVESCIA",
         "countdownWhenAnnounced": "Inizia quando viene annunciata la data",
         "exploreCta": "Esplora il campionato",
-        "introCardAria": "Esplora il Campionato settimanale dei Regali"
+        "introCardAria": "Esplora il Campionato settimanale dei Regali",
+        "prizesTriggerLabel": "Premi e ricompense",
+        "prizesTriggerAria": "Visualizza premi e ricompense del campionato"
       },
       "preparing": {
         "senderLeaderboard": "Classifica mittenti",
@@ -6493,7 +6495,11 @@
         "rankHeading": "Posizione {{rank}}",
         "trialNoRewards": "Questa classifica non prevede premi nel round di prova.",
         "positionsNotConfigured": "Le posizioni dei vincitori non sono state configurate.",
-        "honorStarsDetail": "+{{stars}} Stelle d’Onore"
+        "honorStarsDetail": "+{{stars}} Stelle d’Onore",
+        "modalTitle": "Premi e ricompense del campionato",
+        "modalSubtitle": "Scopri ogni fascia di classifica e ricompensa esclusiva per questo ciclo",
+        "previewVehicleAria": "Anteprima veicolo d’ingresso",
+        "closeModal": "Chiudi"
       },
       "rules": {
         "title": "Ogni Regalo conta",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "Icona Incoronata Stellare",
         "gc-r3-yacht": "Yacht Orizzonte Zaffiro",
         "gc-r3-laurel": "Alloro Corona Zaffiro",
-        "gc-r3-luminary": "Stella del Carisma"
+        "gc-r3-luminary": "Stella del Carisma",
+        "wg-s2-ember-gt": "GT Fiamma di Brace",
+        "wg-s3-moon-cruiser": "Incrociatore d’Argento Chiaro di Luna",
+        "wg-r1-rose-carriage": "Carrozza Reale Alloro di Rosa",
+        "wg-r2-velvet-yacht": "Yacht Celeste Sussurro di Rosa",
+        "wg-r3-star-chariot": "Carro Astrale Custode delle Stelle"
       }
     },
     "inventory": {

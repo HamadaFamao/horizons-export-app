@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" fill="none">
+  <title>Moonlight Silver Cruiser</title>
+  <defs>
+    <radialGradient id="wg_s3_glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E2E8F0" stop-opacity="0.5"/>
+      <stop offset="55%" stop-color="#94A3B8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#1E293B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wg_s3_body" x1="52" y1="162" x2="438" y2="324" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="28%" stop-color="#E2E8F0"/>
+      <stop offset="65%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="wg_s3_silver" x1="80" y1="220" x2="420" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="50%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+    <linearGradient id="wg_s3_glass" x1="158" y1="184" x2="342" y2="238" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="52%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="wg_s3_wake" x1="20" y1="274" x2="124" y2="274" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E2E8F0" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#F8FAFC" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Moonlight aura -->
+  <ellipse cx="242" cy="364" rx="190" ry="26" fill="url(#wg_s3_glow)"/>
+  <ellipse cx="244" cy="356" rx="164" ry="13" fill="#1E293B" opacity="0.38"/>
+
+  <!-- Crescent moon crest floating above -->
+  <path d="M248 92 A26 26 0 1 0 274 126 A20 20 0 1 1 248 92 Z" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.8" opacity="0.9"/>
+
+  <!-- Silvery slipstream trails -->
+  <path d="M18 258 H98 M32 278 H114 M22 298 H88" stroke="url(#wg_s3_wake)" stroke-width="5.5" stroke-linecap="round"/>
+
+  <!-- Swept twin aero tail fins -->
+  <path d="M84 242 L48 186 L124 218 Z" fill="url(#wg_s3_silver)" stroke="#F8FAFC" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Aero-cruiser sculpted hull -->
+  <path d="M56 286 C68 248,104 228,154 224 L204 182 C226 170,262 168,298 176 L354 204 L424 236 C448 248,452 272,440 292 L416 312 H74 Z" fill="url(#wg_s3_body)" stroke="#F8FAFC" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Underbody slate & chrome trim -->
+  <path d="M74 294 L120 284 H386 L432 292 L416 314 H76 Z" fill="#1E293B" stroke="#E2E8F0" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M92 264 C168 248,296 248,402 266" stroke="#F8FAFC" stroke-width="3" stroke-linecap="round" opacity="0.88"/>
+
+  <!-- Panoramic midnight-slate canopy -->
+  <path d="M160 226 L206 186 C228 176,262 174,296 184 L350 212 L364 228 Z" fill="url(#wg_s3_glass)" stroke="#E2E8F0" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M214 190 L248 224 M284 188 L308 224" stroke="#94A3B8" stroke-width="1.6" opacity="0.45"/>
+
+  <!-- Crescent door emblem -->
+  <path d="M248 262 A15 15 0 1 0 264 282 A11.5 11.5 0 1 1 248 262 Z" fill="#1E293B" stroke="#F8FAFC" stroke-width="1.4"/>
+
+  <!-- Luminous silver-ice headlight bar -->
+  <path d="M388 246 L440 262 L418 272 L380 258 Z" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.8"/>
+  <path d="M72 252 L98 258 L92 268 L68 262 Z" fill="#CBD5E1" stroke="#F8FAFC" stroke-width="1.4"/>
+
+  <!-- Aero-disc turbine wheels -->
+  <g>
+    <circle cx="140" cy="312" r="42" fill="#1E293B" stroke="url(#wg_s3_silver)" stroke-width="7"/>
+    <circle cx="140" cy="312" r="27" fill="#0F172A" stroke="#E2E8F0" stroke-width="2"/>
+    <circle cx="140" cy="312" r="16" fill="url(#wg_s3_silver)"/>
+    <path d="M140 285 V339 M113 312 H167" stroke="#F8FAFC" stroke-width="2" opacity="0.7"/>
+    <circle cx="140" cy="312" r="6" fill="#1E293B"/>
+  </g>
+  <g>
+    <circle cx="350" cy="312" r="42" fill="#1E293B" stroke="url(#wg_s3_silver)" stroke-width="7"/>
+    <circle cx="350" cy="312" r="27" fill="#0F172A" stroke="#E2E8F0" stroke-width="2"/>
+    <circle cx="350" cy="312" r="16" fill="url(#wg_s3_silver)"/>
+    <path d="M350 285 V339 M323 312 H377" stroke="#F8FAFC" stroke-width="2" opacity="0.7"/>
+    <circle cx="350" cy="312" r="6" fill="#1E293B"/>
+  </g>
+
+  <!-- Starlight sparkles -->
+  <path d="M104 114 Q104 128 118 128 Q104 128 104 142 Q104 128 90 128 Q104 128 104 114 Z" fill="#F8FAFC" opacity="0.95"/>
+  <path d="M390 116 Q390 128 402 128 Q390 128 390 140 Q390 128 378 128 Q390 128 390 116 Z" fill="#CBD5E1" opacity="0.9"/>
+  <path d="M354 364 Q354 372 362 372 Q354 372 354 380 Q354 372 346 372 Q354 372 354 364 Z" fill="#FFFFFF" opacity="0.85"/>
+</svg>

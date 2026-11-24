@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Save, LockKeyhole, CheckCircle2, Mic } from 'lucide-react';
 import AdminGiftIdentity from './AdminGiftIdentity';
 import { useCompetition } from './CompetitionContext';
+import { useStoreRewardCatalog } from './useStoreRewardCatalog';
 import {
   BROADCASTER_HORIZON_META,
   BroadcasterRewardsSection,
@@ -83,6 +84,7 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
   const { t, i18n } = useTranslation();
   const langOpts = ar && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const liveRewardCatalog = useStoreRewardCatalog(workspace?.reward_catalog || []);
   const normalizedSeriesCode = SERIES_ALIAS_MAP[seriesCode] || seriesCode;
   const settings = workspace.weekly_settings;
   const isGrandGifts = normalizedSeriesCode === 'weekly_all_gifts' || workspace?.series?.competition_type === 'weekly_all_gifts';
@@ -466,7 +468,7 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
                 tiers={c.reward_tiers}
                 horizon={activeHorizon}
                 onChangeTiers={nextTiers => patch({ reward_tiers: nextTiers })}
-                catalog={workspace.reward_catalog}
+                catalog={liveRewardCatalog}
                 disabled={!enabled}
                 resetKey={`${normalizedSeriesCode}:${state.revision}`}
                 addButtonLabel={t('s3.competitions.admin.defaults.addDefaultTier', langOpts)}
@@ -477,7 +479,7 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
                 tiers={c.reward_tiers}
                 horizon={activeHorizon}
                 onChangeTiers={nextTiers => patch({ reward_tiers: nextTiers })}
-                catalog={workspace.reward_catalog}
+                catalog={liveRewardCatalog}
                 disabled={!enabled}
                 resetKey={`${normalizedSeriesCode}:${state.revision}`}
                 addButtonLabel={t('s3.competitions.admin.defaults.addDefaultTier', langOpts)}
@@ -494,7 +496,7 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
                       index={i}
                       kind={kinds[tItem.id] || (isGrandGifts ? 'vehicle' : 'coins')}
                       onKindChange={k => setKinds(v => ({ ...v, [tItem.id]: k }))}
-                      catalog={workspace.reward_catalog}
+                      catalog={liveRewardCatalog}
                       disabled={!enabled}
                       onChange={next => patch({ reward_tiers: c.reward_tiers.map(x => (x.id === tItem.id ? next : x)) })}
                       onRemove={() => patch({ reward_tiers: c.reward_tiers.filter(x => x.id !== tItem.id) })}

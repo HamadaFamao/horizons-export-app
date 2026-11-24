@@ -539,4 +539,22 @@
 }
 @media(prefers-reduced-motion:reduce){.champ-creator-top-video-btn{transition:none}}
 
+/* Vehicle Entrance Preview Button & Portal Host + History Reward Thumbs */
+.champ-reward-vehicle-play{display:inline-grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:999px;border:1px solid rgba(245,158,11,.55);background:linear-gradient(135deg,#fef3c7,#fbbf24);color:#3b1d04;box-shadow:0 4px 10px rgba(245,158,11,.25);cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.champ-reward-vehicle-play:hover{transform:scale(1.07);box-shadow:0 6px 14px rgba(245,158,11,.38)}
+.champ-reward-vehicle-play:focus-visible{outline:2px solid #f59e0b;outline-offset:2px}
+.dark .champ-reward-vehicle-play{background:linear-gradient(135deg,#f59e0b,#d97706);border-color:rgba(253,224,71,.65);color:#1f1103}
+.champ-vehicle-preview-host{position:fixed;inset:0;z-index:250;pointer-events:auto;background:rgba(7,10,24,.84);backdrop-filter:blur(6px);cursor:pointer}
+.champ-vehicle-preview-stage{position:fixed;inset:0;z-index:252;pointer-events:none}
+.champ-vehicle-preview-close{position:fixed;top:18px;inset-inline-end:18px;z-index:260;display:grid;place-items:center;width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(15,23,42,.88);color:#ffffff;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer;pointer-events:auto}
+.champ-vehicle-preview-close:hover{background:rgba(30,41,59,.96)}
+.champ-vehicle-preview-close:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.champ-catalog-grid .famo-avatar-frame--compact{width:64px;height:64px}
+.champ-catalog-grid .famo-avatar-frame__art{width:100%;height:100%}
+.champ-catalog-grid .famo-frame-silhouette{font-size:28px}
+.champ-history-reward-thumb{display:inline-grid;place-items:center;width:22px;height:22px;flex:0 0 22px;border-radius:6px;overflow:hidden;background:rgba(245,158,11,.12)}
+.champ-history-reward-thumb img{width:100%;height:100%;object-fit:contain}
+.champ-history-reward-thumb .famo-avatar-frame--compact{width:20px;height:20px}
+@media(prefers-reduced-motion:reduce){.champ-reward-vehicle-play{transition:none}}
+
 

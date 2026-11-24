@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" fill="none">
+  <title>Star Keeper Astral Chariot</title>
+  <defs>
+    <radialGradient id="wg_r3_glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.52"/>
+      <stop offset="55%" stop-color="#FBBF24" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#312E81" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wg_r3_gold" x1="56" y1="138" x2="432" y2="338" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="32%" stop-color="#FDE68A"/>
+      <stop offset="68%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="wg_r3_sapphire" x1="120" y1="168" x2="366" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="52%" stop-color="#312E81"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <linearGradient id="wg_r3_wing" x1="36" y1="124" x2="210" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="55%" stop-color="#FDE68A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="244" cy="376" rx="188" ry="26" fill="url(#wg_r3_glow)"/>
+  <ellipse cx="244" cy="368" rx="164" ry="14" fill="#312E81" opacity="0.4"/>
+
+  <!-- Sweeping celestial wings -->
+  <path d="M36 144 C94 134,158 152,216 198 C162 184,116 186,62 198 C108 206,154 216,196 240 C138 232,88 236,42 252" stroke="url(#wg_r3_wing)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M52 152 C104 146,154 162,202 198 M70 202 C114 206,152 216,186 236" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- Sapphire & Gold Astral Chariot Hull -->
+  <path d="M76 286 C92 238,134 212,188 208 L234 162 L332 162 L378 208 L426 236 C442 248,442 272,428 292 L392 316 H88 Z" fill="url(#wg_r3_gold)" stroke="#FFFBEB" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Deep indigo-sapphire inlaid flank panel -->
+  <path d="M126 286 C144 250,180 232,232 230 H348 L392 264 L374 294 H136 Z" fill="url(#wg_r3_sapphire)" stroke="#FDE68A" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Celestial sapphire canopy & star crown -->
+  <path d="M226 176 H326 L362 212 H194 Z" fill="url(#wg_r3_sapphire)" stroke="#FDE68A" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M244 160 L258 128 L276 146 L292 122 L308 146 L326 128 L340 160 Z" fill="url(#wg_r3_gold)" stroke="#FFFBEB" stroke-width="2.4" stroke-linejoin="round"/>
+
+  <!-- 8-point Polaris star crest on side -->
+  <path d="M262 240 L268 256 L284 262 L268 268 L262 284 L256 268 L240 262 L256 256 Z" fill="#FDE68A" stroke="#FFFFFF" stroke-width="1.5"/>
+
+  <!-- Luminous solar prow beam -->
+  <path d="M402 258 L446 254" stroke="#FDE68A" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- Astral compass chariot wheels -->
+  <g>
+    <circle cx="164" cy="324" r="46" fill="#1E1B4B" stroke="url(#wg_r3_gold)" stroke-width="8"/>
+    <circle cx="164" cy="324" r="32" stroke="#FDE68A" stroke-width="2" opacity="0.7"/>
+    <path d="M164 282 V366 M122 324 H206 M134 294 L194 354 M194 294 L134 354" stroke="#FDE68A" stroke-width="2.6" opacity="0.88"/>
+    <circle cx="164" cy="324" r="14" fill="url(#wg_r3_gold)" stroke="#FFFBEB" stroke-width="2"/>
+  </g>
+  <g>
+    <circle cx="348" cy="324" r="46" fill="#1E1B4B" stroke="url(#wg_r3_gold)" stroke-width="8"/>
+    <circle cx="348" cy="324" r="32" stroke="#FDE68A" stroke-width="2" opacity="0.7"/>
+    <path d="M348 282 V366 M306 324 H390 M318 294 L378 354 M378 294 L318 354" stroke="#FDE68A" stroke-width="2.6" opacity="0.88"/>
+    <circle cx="348" cy="324" r="14" fill="url(#wg_r3_gold)" stroke="#FFFBEB" stroke-width="2"/>
+  </g>
+
+  <!-- Celestial Sparkles -->
+  <path d="M104 98 Q104 114 120 114 Q104 114 104 130 Q104 114 88 114 Q104 114 104 98 Z" fill="#FFFBEB" opacity="0.95"/>
+  <path d="M396 112 Q396 124 408 124 Q396 124 396 136 Q396 124 384 124 Q396 124 396 112 Z" fill="#FDE68A" opacity="0.95"/>
+  <path d="M386 364 Q386 372 394 372 Q386 372 386 380 Q386 372 378 372 Q386 372 386 364 Z" fill="#FFFFFF" opacity="0.9"/>
+</svg>

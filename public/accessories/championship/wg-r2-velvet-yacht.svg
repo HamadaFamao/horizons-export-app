@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" fill="none">
+  <title>Rose Whisper Sky Yacht</title>
+  <defs>
+    <radialGradient id="wg_r2_glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.46"/>
+      <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#3B0764" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wg_r2_hull" x1="56" y1="224" x2="438" y2="338" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F3FF"/>
+      <stop offset="32%" stop-color="#C084FC"/>
+      <stop offset="72%" stop-color="#7E22CE"/>
+      <stop offset="100%" stop-color="#3B0764"/>
+    </linearGradient>
+    <linearGradient id="wg_r2_deck" x1="112" y1="154" x2="352" y2="262" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#E9D5FF"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <linearGradient id="wg_r2_cyan" x1="48" y1="308" x2="438" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.2"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#E0F2FE"/>
+    </linearGradient>
+    <linearGradient id="wg_r2_bridge" x1="168" y1="184" x2="310" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E053B"/>
+      <stop offset="60%" stop-color="#3B0764"/>
+      <stop offset="100%" stop-color="#0C4A6E"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="242" cy="368" rx="192" ry="26" fill="url(#wg_r2_glow)"/>
+
+  <!-- Sky-wave ribbons -->
+  <path d="M40 344 C92 326,144 358,196 340 C248 322,300 356,352 338 C386 326,416 334,442 344" stroke="url(#wg_r2_cyan)" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M68 362 C122 350,174 374,232 360 C290 346,342 370,414 354" stroke="#C084FC" stroke-width="3.5" stroke-linecap="round" opacity="0.72"/>
+
+  <!-- Upper radar mast & cyan beacon -->
+  <path d="M224 168 L236 122 L252 122 L262 168" stroke="#E0F2FE" stroke-width="3.5" stroke-linejoin="round"/>
+  <line x1="244" y1="122" x2="244" y2="100" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="244" cy="96" r="6" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2"/>
+
+  <!-- Sky lounge upper deck -->
+  <path d="M164 218 L194 170 H282 L322 218 Z" fill="url(#wg_r2_bridge)" stroke="#38BDF8" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M122 264 L154 214 H324 L374 264 Z" fill="url(#wg_r2_deck)" stroke="#F5F3FF" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- Smoked sapphire cabin windows -->
+  <rect x="166" y="230" width="132" height="22" rx="11" fill="#1E053B" stroke="#38BDF8" stroke-width="2.2"/>
+  <path d="M188 236 H224 M238 236 H274" stroke="#E0F2FE" stroke-width="2.5" stroke-linecap="round" opacity="0.65"/>
+
+  <!-- Main sweeping velvet-violet yacht hull -->
+  <path d="M52 264 H392 L446 232 C434 282,394 322,332 322 H104 C76 322,58 302,52 264 Z" fill="url(#wg_r2_hull)" stroke="#F5F3FF" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Glowing cyan waterline & thruster ports -->
+  <path d="M68 292 H384 C408 292,424 278,434 260" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="128" cy="278" r="5" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2"/>
+  <circle cx="154" cy="278" r="5" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2"/>
+  <circle cx="180" cy="278" r="5" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2"/>
+
+  <!-- Sparkles -->
+  <path d="M104 118 Q104 134 120 134 Q104 134 104 150 Q104 134 88 134 Q104 134 104 118 Z" fill="#FFFFFF" opacity="0.95"/>
+  <path d="M388 124 Q388 136 400 136 Q388 136 388 148 Q388 136 376 136 Q388 136 388 124 Z" fill="#38BDF8" opacity="0.92"/>
+  <path d="M352 368 Q352 376 360 376 Q352 376 352 384 Q352 376 344 376 Q352 376 352 368 Z" fill="#C084FC" opacity="0.9"/>
+</svg>

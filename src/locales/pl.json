@@ -6415,7 +6415,9 @@
         "theCountdown": "ODLICZANIE",
         "countdownWhenAnnounced": "Rozpocznie się po ogłoszeniu daty",
         "exploreCta": "Poznaj mistrzostwa",
-        "introCardAria": "Poznaj Tygodniowe Mistrzostwa Prezentów"
+        "introCardAria": "Poznaj Tygodniowe Mistrzostwa Prezentów",
+        "prizesTriggerLabel": "Nagrody i wyróżnienia",
+        "prizesTriggerAria": "Zobacz nagrody i wyróżnienia mistrzostw"
       },
       "preparing": {
         "senderLeaderboard": "Ranking nadawców",
@@ -6493,7 +6495,11 @@
         "rankHeading": "Ranga {{rank}}",
         "trialNoRewards": "Ten ranking nie ma nagród w rundzie próbnej.",
         "positionsNotConfigured": "Pozycje zwycięzców nie zostały skonfigurowane.",
-        "honorStarsDetail": "+{{stars}} Gwiazd Honoru"
+        "honorStarsDetail": "+{{stars}} Gwiazd Honoru",
+        "modalTitle": "Nagrody i wyróżnienia mistrzostw",
+        "modalSubtitle": "Poznaj każdy próg rankingowy i wyjątkową nagrodę w tym cyklu",
+        "previewVehicleAria": "Podgląd pojazdu wejściowego",
+        "closeModal": "Zamknij"
       },
       "rules": {
         "title": "Każdy Prezent się liczy",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "Ukoronowana Ikona Gwiazd",
         "gc-r3-yacht": "Jacht Szafirowy Horyzont",
         "gc-r3-laurel": "Szafirowy Laur Koronny",
-        "gc-r3-luminary": "Gwiazda Charyzmy"
+        "gc-r3-luminary": "Gwiazda Charyzmy",
+        "wg-s2-ember-gt": "GT Żar Płomienia",
+        "wg-s3-moon-cruiser": "Srebrny Krążownik Księżycowy",
+        "wg-r1-rose-carriage": "Królewska Kareta Różanego Lauru",
+        "wg-r2-velvet-yacht": "Podniebny Jacht Szept Róży",
+        "wg-r3-star-chariot": "Astralny Rydwan Strażnika Gwiazd"
       }
     },
     "inventory": {

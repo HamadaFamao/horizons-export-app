@@ -63,6 +63,12 @@ const CATALOG_IDS = {
   'gc-r3-vehicle-v1': '11110001-7401-4a01-9c01-000000000601',
   'gc-r3-frame-v1': '11110001-7401-4a01-9c01-000000000602',
   'gc-r3-badge-v1': '11110001-7401-4a01-9c01-000000000603',
+  // Exclusive Weekly Gift Championship Vehicles (Sender #2/#3 & Receiver #1/#2/#3)
+  'wg-s2-vehicle-v1': '22220001-7402-4a02-9c02-000000000201',
+  'wg-s3-vehicle-v1': '22220001-7402-4a02-9c02-000000000301',
+  'wg-r1-vehicle-v1': '22220001-7402-4a02-9c02-000000000401',
+  'wg-r2-vehicle-v1': '22220001-7402-4a02-9c02-000000000501',
+  'wg-r3-vehicle-v1': '22220001-7402-4a02-9c02-000000000601',
 };
 
 function attachLocalizedNameGetters(baseObj, freeze = true) {
@@ -144,10 +150,15 @@ export const REWARD_SOURCE_BY_CODE = Object.freeze({
   'championship-sovereign-v1': makeRewardSource('weekly_gift', 'sender', 1),
   'famo-rose-roadster-v1': makeRewardSource('weekly_gift', 'sender', 1),
   'championship-ember-v1': makeRewardSource('weekly_gift', 'sender', 2),
+  'wg-s2-vehicle-v1': makeRewardSource('weekly_gift', 'sender', 2),
   'championship-moonlight-v1': makeRewardSource('weekly_gift', 'sender', 3),
+  'wg-s3-vehicle-v1': makeRewardSource('weekly_gift', 'sender', 3),
   'championship-rose-laurel-v1': makeRewardSource('weekly_gift', 'receiver', 1),
+  'wg-r1-vehicle-v1': makeRewardSource('weekly_gift', 'receiver', 1),
   'famo-rose-chat-v1': makeRewardSource('weekly_gift', 'receiver', 2),
+  'wg-r2-vehicle-v1': makeRewardSource('weekly_gift', 'receiver', 2),
   'famo-starkeeper-v1': makeRewardSource('weekly_gift', 'receiver', 3),
+  'wg-r3-vehicle-v1': makeRewardSource('weekly_gift', 'receiver', 3),
 });
 
 export function getRewardSource(item) {
@@ -284,6 +295,11 @@ const RAW_BUBBLES = [
 
 const RAW_VEHICLES = [
   { id: 'famo-rose-roadster-v1', slug: 'rose-roadster', acquisition: 'reward', tone: 'rose', defaultNameEn: 'Rose Roadster', defaultNameAr: 'رودستر الورد الكلاسيكي', style_meta: { motion: 'hyper_drift', accent: '#f472b6' } },
+  { id: 'wg-s2-vehicle-v1', slug: 'wg-s2-ember-gt', dir: 'championship', acquisition: 'reward', tone: 'bronze', defaultNameEn: 'Ember Flame GT', defaultNameAr: 'مركبة الجمر الفائقة GT', style_meta: { motion: 'hyper_drift', accent: '#f97316', blend_mode: 'screen' } },
+  { id: 'wg-s3-vehicle-v1', slug: 'wg-s3-moon-cruiser', dir: 'championship', acquisition: 'reward', tone: 'silver', defaultNameEn: 'Moonlight Silver Cruiser', defaultNameAr: 'طراد ضوء القمر الفضي', style_meta: { motion: 'royal_glide', accent: '#cbd5e1', blend_mode: 'screen' } },
+  { id: 'wg-r1-vehicle-v1', slug: 'wg-r1-rose-carriage', dir: 'championship', acquisition: 'reward', tone: 'rose', defaultNameEn: 'Rose Laurel Royal Carriage', defaultNameAr: 'عربة إكليل الورد الملكية', style_meta: { motion: 'royal_glide', accent: '#f472b6', blend_mode: 'screen' } },
+  { id: 'wg-r2-vehicle-v1', slug: 'wg-r2-velvet-yacht', dir: 'championship', acquisition: 'reward', tone: 'violet', defaultNameEn: 'Rose Whisper Sky Yacht', defaultNameAr: 'يخت همسة الورد السماوي', style_meta: { motion: 'ocean_wave', accent: '#c084fc', blend_mode: 'screen' } },
+  { id: 'wg-r3-vehicle-v1', slug: 'wg-r3-star-chariot', dir: 'championship', acquisition: 'reward', tone: 'gold', defaultNameEn: 'Star Keeper Astral Chariot', defaultNameAr: 'مركبة حارس النجوم السماوية', style_meta: { motion: 'celestial_flight', accent: '#fbbf24', blend_mode: 'screen' } },
   { id: 'famo-aurora-coupe-v1', slug: 'aurora-coupe', acquisition: 'coins', price_coins: 8500, price_usd: 8.5, tone: 'teal', defaultNameEn: 'Aurora Coupe', defaultNameAr: 'كوبيه الشفق', style_meta: { motion: 'hyper_drift', accent: '#2dd4bf' } },
   { id: 'famo-royal-airship-v1', slug: 'royal-airship', acquisition: 'vip', min_vip_tier: 5, tone: 'gold', defaultNameEn: 'Royal Airship', defaultNameAr: 'المنطاد الملكي السماوي', style_meta: { motion: 'sky_descent', accent: '#f59e0b' } },
   { id: 'famo-phantom-gt-v1', slug: 'phantom-gt', acquisition: 'coins', price_coins: 7500, price_usd: 7.5, tone: 'gold', defaultNameEn: 'Phantom Gold GT', defaultNameAr: 'فانتوم الذهبية GT', style_meta: { motion: 'hyper_drift', accent: '#f59e0b' } },
@@ -293,7 +309,7 @@ const RAW_VEHICLES = [
   { id: 'famo-sky-falcon-jet-v1', slug: 'sky-falcon-jet', acquisition: 'coins', price_coins: 15000, price_usd: 15.0, tone: 'silver', defaultNameEn: 'Sky Falcon Jet', defaultNameAr: 'طائرة الصقر الخاصة', style_meta: { motion: 'sky_descent', accent: '#e2e8f0' } },
   { id: 'famo-emerald-carriage-v1', slug: 'emerald-carriage', acquisition: 'vip', min_vip_tier: 3, tone: 'emerald', defaultNameEn: 'Emerald Carriage', defaultNameAr: 'عربة الزمرد الملكية VIP', style_meta: { motion: 'royal_glide', accent: '#10b981' } },
   { id: 'famo-celestial-pegasus-v1', slug: 'celestial-pegasus', acquisition: 'vip', min_vip_tier: 5, tone: 'gold', defaultNameEn: 'Celestial Pegasus', defaultNameAr: 'بيغاسوس السماوي VIP', style_meta: { motion: 'celestial_flight', accent: '#fbbf24' } },
-].map((item) => ({
+].map(({ dir = 'collection', ...item }) => ({
   ...item,
   kind: 'vehicle',
   subtype: 'vehicle',
@@ -301,7 +317,11 @@ const RAW_VEHICLES = [
   min_vip_tier: item.min_vip_tier ?? null,
   price_coins: item.price_coins ?? null,
   price_usd: item.price_usd ?? null,
-  image_url: `/accessories/collection/${item.slug}.svg`,
+  image_url:
+    item.image_url ||
+    (dir === 'championship'
+      ? `/accessories/championship/${item.slug}.svg`
+      : `/accessories/collection/${item.slug}.svg`),
   catalog_status: 'published',
 }));
 
@@ -407,15 +427,21 @@ export const DESIGN_REWARD_CATALOG = RAW_ALL_STORE_ITEMS.map((item) =>
 
 export function mergeStoreCatalogWithDb(staticItems = STORE_COLLECTION, dbRows = []) {
   const byCode = new Map();
+  const byVirtualId = new Map();
   (dbRows || []).forEach((row) => {
     if (row?.item_code) byCode.set(row.item_code, row);
+    if (row?.virtual_item_id) byVirtualId.set(row.virtual_item_id, row);
   });
 
   const seenCodes = new Set();
+  const seenVirtualIds = new Set();
   const merged = (staticItems || []).map((item) => {
-    seenCodes.add(item.id);
-    const dbRow = byCode.get(item.id);
+    if (item?.id) seenCodes.add(item.id);
+    if (item?.catalog_id) seenVirtualIds.add(item.catalog_id);
+    const dbRow = byCode.get(item.id) || (item.catalog_id ? byVirtualId.get(item.catalog_id) : null);
     const code = dbRow?.item_code || item.id;
+    if (code) seenCodes.add(code);
+    if (dbRow?.virtual_item_id) seenVirtualIds.add(dbRow.virtual_item_id);
     const rewardSource = item?.rewardSource || REWARD_SOURCE_BY_CODE[code] || null;
     if (!dbRow) {
       return item?.rewardSource !== undefined ? item : { ...item, rewardSource };
@@ -424,6 +450,8 @@ export function mergeStoreCatalogWithDb(staticItems = STORE_COLLECTION, dbRows =
       ...item,
       catalog_id: dbRow.virtual_item_id || item.catalog_id,
       revision: dbRow.revision ?? item.revision,
+      slot: dbRow.slot || item.slot,
+      subtype: dbRow.subtype || item.subtype,
       acquisition: dbRow.acquisition_mode || item.acquisition,
       price_coins: dbRow.price_coins ?? item.price_coins,
       price_usd: dbRow.price_usd ?? item.price_usd,
@@ -433,6 +461,8 @@ export function mergeStoreCatalogWithDb(staticItems = STORE_COLLECTION, dbRows =
       style_meta: { ...(item.style_meta || {}), ...(dbRow.style_meta || {}) },
       custom_name_en: dbRow.name_en || item.defaultNameEn,
       custom_name_ar: dbRow.name_ar || item.defaultNameAr,
+      sort_order: dbRow.sort_order ?? item.sort_order ?? null,
+      updated_at: dbRow.updated_at || item.updated_at || null,
       rewardSource,
     };
   });
@@ -440,16 +470,26 @@ export function mergeStoreCatalogWithDb(staticItems = STORE_COLLECTION, dbRows =
   // Also include dynamically created DB store items added via Admin Studio!
   (dbRows || []).forEach((dbRow) => {
     if (!dbRow?.item_code || seenCodes.has(dbRow.item_code)) return;
+    if (dbRow.virtual_item_id && seenVirtualIds.has(dbRow.virtual_item_id)) return;
     if (dbRow.is_active === false) return;
+    const subtype = dbRow.subtype || 'avatar_frame';
+    const fallbackSlot =
+      subtype === 'vehicle'
+        ? 'vehicle'
+        : subtype === 'badge'
+          ? 'badge'
+          : subtype === 'chat_bubble'
+            ? 'chat_bubble'
+            : 'frame';
     const slug = dbRow.item_code.replace(/^famo-/, '').replace(/-v\d+$/, '');
     merged.push({
       id: dbRow.item_code,
       slug,
       catalog_id: dbRow.virtual_item_id,
       revision: dbRow.revision || 1,
-      kind: dbRow.subtype === 'vehicle' ? 'vehicle' : dbRow.subtype === 'badge' ? 'title_badge' : 'accessory',
-      subtype: dbRow.subtype || 'avatar_frame',
-      slot: dbRow.slot || 'frame',
+      kind: subtype === 'vehicle' ? 'vehicle' : subtype === 'badge' ? 'title_badge' : 'accessory',
+      subtype,
+      slot: dbRow.slot || fallbackSlot,
       acquisition: dbRow.acquisition_mode || 'coins',
       price_coins: dbRow.price_coins ?? null,
       price_usd: dbRow.price_usd ?? null,
@@ -462,6 +502,8 @@ export function mergeStoreCatalogWithDb(staticItems = STORE_COLLECTION, dbRows =
       name_ar: dbRow.name_ar || dbRow.name_en || dbRow.item_code,
       custom_name_en: dbRow.name_en,
       custom_name_ar: dbRow.name_ar,
+      sort_order: dbRow.sort_order ?? null,
+      updated_at: dbRow.updated_at || null,
       catalog_status: 'published',
       rewardSource: REWARD_SOURCE_BY_CODE[dbRow.item_code] || null,
     });

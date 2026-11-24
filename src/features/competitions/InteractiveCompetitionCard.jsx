@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -35,8 +35,70 @@ import {
 } from './model';
 import { BROADCASTERS_PATH, CREATORS_PATH, VOICE_ROOMS_PATH } from './ChampionshipPresentation';
 import { useCompetition } from './CompetitionContext';
+import { useStoreRewardCatalog } from './useStoreRewardCatalog';
+import { resolveRewardItem } from './RewardCatalogPicker';
+import AvatarFrame from '../accessories/AvatarFrame';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import './championship-carousel.css';
+
+const VISUAL_REWARD_KINDS = new Set(['vehicle', 'profile_frame', 'title_badge', 'accessory']);
+
+function collectCardPrizeThumbs(cycle, liveCatalog) {
+  const tiers = Array.isArray(cycle?.reward_tiers) ? cycle.reward_tiers : [];
+  const sorted = [...tiers].sort((a, b) => {
+    const rankDiff = Number(a?.rank_from || 99) - Number(b?.rank_from || 99);
+    if (rankDiff !== 0) return rankDiff;
+    if (a?.mode === b?.mode) return 0;
+    return a?.mode === 'sender' ? -1 : 1;
+  });
+  const thumbs = [];
+  const seen = new Set();
+  for (const tier of sorted) {
+    for (const r of tier?.rewards || []) {
+      if (!VISUAL_REWARD_KINDS.has(r?.kind)) continue;
+      const item = resolveRewardItem(r, liveCatalog);
+      const src = safeArtwork(item?.image_url);
+      if (!item || !src) continue;
+      const key = String(item.id || r.item_id || src);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const isFrame = r.kind === 'profile_frame' || item.subtype === 'avatar_frame';
+      thumbs.push({ key, item, src, isFrame });
+      if (thumbs.length >= 4) return thumbs;
+    }
+  }
+  return thumbs;
+}
+
+function CardPrizeThumb({ item, src, isFrame }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) return null;
+
+  return (
+    <span
+      className={`champ-card-prize-thumb${isFrame ? ' champ-card-prize-thumb--frame' : ''}`}
+      title={item.localizedName || ''}
+    >
+      {isFrame ? (
+        <AvatarFrame item={{ ...item, image_url: src }} compact>
+          <span className="champ-card-prize-frame-core" aria-hidden="true" />
+        </AvatarFrame>
+      ) : (
+        <img
+          src={src}
+          alt={item.localizedName || ''}
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
+  );
+}
 
 function CreatorsEmblem({ variant = 'hub' }) {
   const compact = variant === 'carousel';
@@ -144,7 +206,7 @@ export function InteractiveCompetitionCard({
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   const isAr = arabic || i18n.language?.startsWith('ar');
   const locale = i18n.resolvedLanguage || i18n.language || (isAr ? 'ar' : 'en');
-  void catalog;
+  const liveCatalog = useStoreRewardCatalog(catalog);
 
   if (!cycle) return null;
 
@@ -152,6 +214,8 @@ export function InteractiveCompetitionCard({
   const broadcaster = !creator && isBroadcaster(cycle);
   const voiceRooms = !creator && !broadcaster && isVoiceRooms(cycle);
   const grand = !creator && !broadcaster && !voiceRooms && isCoinScored(cycle);
+  const isGiftCard = !creator && !broadcaster && !voiceRooms;
+  const prizeThumbs = isGiftCard ? collectCardPrizeThumbs(cycle, liveCatalog) : [];
   const gift = cycle.gift_snapshot || {};
   const giftName = isAr
     ? (gift.name_ar || gift.name_en || '')
@@ -215,7 +279,7 @@ export function InteractiveCompetitionCard({
     return (
       <Link
         to={targetPath}
-        className={`champ-cover-card champ-cover-card--comp champ-cover-card--state-${state}${grand ? ' champ-cover-card--grand' : ''}${voiceRooms ? ' champ-cover-card--voice' : ''}${broadcaster ? ' champ-cover-card--broadcaster champ-showcase--broadcaster' : ''}${creator ? ' champ-card--creator champ-cover-card--creator champ-showcase--creator' : ''}`}
+        className={`champ-cover-card champ-cover-card--comp champ-cover-card--state-${state}${grand ? ' champ-cover-card--grand' : ''}${voiceRooms ? ' champ-cover-card--voice' : ''}${broadcaster ? ' champ-cover-card--broadcaster champ-showcase--broadcaster' : ''}${creator ? ' champ-card--creator champ-cover-card--creator champ-showcase--creator' : ''}${prizeThumbs.length > 0 ? ' champ-cover-card--has-thumbs' : ''}`}
         data-cycle-state={state}
       >
         <span className="champ-cover-sheen" aria-hidden="true" />
@@ -294,6 +358,13 @@ export function InteractiveCompetitionCard({
                 <span className="champ-3d-gold-text">{giftName}</span>
               </p>
             )
+          )}
+          {prizeThumbs.length > 0 && (
+            <div className="champ-card-prize-thumbs champ-card-prize-thumbs--carousel" aria-hidden="true">
+              {prizeThumbs.map(thumb => (
+                <CardPrizeThumb key={thumb.key} item={thumb.item} src={thumb.src} isFrame={thumb.isFrame} />
+              ))}
+            </div>
           )}
           <div className="champ-cover-timer" data-countdown={cd.kind}>
             <span className="champ-cover-timer-label">
@@ -449,6 +520,14 @@ export function InteractiveCompetitionCard({
               ...langOpts,
             })}
           </strong>
+        </div>
+      )}
+
+      {prizeThumbs.length > 0 && (
+        <div className="champ-card-prize-thumbs">
+          {prizeThumbs.map(thumb => (
+            <CardPrizeThumb key={thumb.key} item={thumb.item} src={thumb.src} isFrame={thumb.isFrame} />
+          ))}
         </div>
       )}
 

@@ -443,6 +443,7 @@ export default defineConfig({
 				clientsClaim: true,
 				skipWaiting: true,
 				navigateFallback: null,
+				importScripts: ['/sw-cache-guard.js'],
 				globPatterns: ['manifest.webmanifest', 'favicon*.{ico,png,svg}', 'icons/**/*.{png,svg,ico}'],
 				// Oversized, non-critical assets (marketing branding art, an unoptimized
 				// favicon.svg, and heavy media folders) are excluded from eager precaching
@@ -474,15 +475,35 @@ export default defineConfig({
 						handler: 'NetworkOnly',
 					},
 					{
-						// Content-hashed Vite JS/CSS chunks under /assets/* are immutable
+						// Content-hashed Vite JS/CSS chunks under /assets/* are immutable (never cache HTML fallbacks)
 						urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/'),
 						handler: 'CacheFirst',
 						options: {
-							cacheName: 'hashed-assets',
+							cacheName: 'hashed-assets-v2',
 							expiration: {
 								maxEntries: 120,
 								maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
 							},
+							plugins: [
+								{
+									cacheWillUpdate: async ({ request, response }) => {
+										if (!response || response.status !== 200) return null;
+										const ct = (response.headers.get('content-type') || '').toLowerCase();
+										if (ct.includes('text/html')) return null;
+										if (request.destination === 'script' && !ct.includes('javascript') && !ct.includes('ecmascript') && !ct.includes('wasm')) return null;
+										if (request.destination === 'style' && !ct.includes('text/css')) return null;
+										return response;
+									},
+									cachedResponseWillBeUsed: async ({ request, cachedResponse }) => {
+										if (!cachedResponse || cachedResponse.status !== 200) return null;
+										const ct = (cachedResponse.headers.get('content-type') || '').toLowerCase();
+										if (ct.includes('text/html')) return null;
+										if (request.destination === 'script' && !ct.includes('javascript') && !ct.includes('ecmascript') && !ct.includes('wasm')) return null;
+										if (request.destination === 'style' && !ct.includes('text/css')) return null;
+										return cachedResponse;
+									},
+								},
+							],
 						},
 					},
 					{
@@ -511,14 +532,48 @@ export default defineConfig({
 						urlPattern: ({ request }) => request.destination === 'style',
 						handler: 'NetworkFirst',
 						options: {
-							cacheName: 'css-cache',
+							cacheName: 'css-cache-v2',
+							plugins: [
+								{
+									cacheWillUpdate: async ({ response }) => {
+										if (!response || response.status !== 200) return null;
+										const ct = (response.headers.get('content-type') || '').toLowerCase();
+										if (ct.includes('text/html') || !ct.includes('text/css')) return null;
+										return response;
+									},
+									cachedResponseWillBeUsed: async ({ cachedResponse }) => {
+										if (!cachedResponse || cachedResponse.status !== 200) return null;
+										const ct = (cachedResponse.headers.get('content-type') || '').toLowerCase();
+										if (ct.includes('text/html') || !ct.includes('text/css')) return null;
+										return cachedResponse;
+									},
+								},
+							],
 						},
 					},
 					{
 						urlPattern: ({ request }) => request.destination === 'script',
 						handler: 'NetworkFirst',
 						options: {
-							cacheName: 'js-cache',
+							cacheName: 'js-cache-v2',
+							plugins: [
+								{
+									cacheWillUpdate: async ({ response }) => {
+										if (!response || response.status !== 200) return null;
+										const ct = (response.headers.get('content-type') || '').toLowerCase();
+										if (ct.includes('text/html')) return null;
+										if (!ct.includes('javascript') && !ct.includes('ecmascript') && !ct.includes('wasm')) return null;
+										return response;
+									},
+									cachedResponseWillBeUsed: async ({ cachedResponse }) => {
+										if (!cachedResponse || cachedResponse.status !== 200) return null;
+										const ct = (cachedResponse.headers.get('content-type') || '').toLowerCase();
+										if (ct.includes('text/html')) return null;
+										if (!ct.includes('javascript') && !ct.includes('ecmascript') && !ct.includes('wasm')) return null;
+										return cachedResponse;
+									},
+								},
+							],
 						},
 					},
 				],

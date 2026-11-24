@@ -6415,7 +6415,9 @@
         "theCountdown": "DER COUNTDOWN",
         "countdownWhenAnnounced": "Beginnt, sobald das Datum bekannt gegeben wird",
         "exploreCta": "Meisterschaft entdecken",
-        "introCardAria": "Wöchentliche Geschenk-Meisterschaft entdecken"
+        "introCardAria": "Wöchentliche Geschenk-Meisterschaft entdecken",
+        "prizesTriggerLabel": "Preise & Belohnungen",
+        "prizesTriggerAria": "Meisterschaftspreise und -belohnungen ansehen"
       },
       "preparing": {
         "senderLeaderboard": "Sender-Rangliste",
@@ -6493,7 +6495,11 @@
         "rankHeading": "Rang {{rank}}",
         "trialNoRewards": "Diese Rangliste hat in der Testrunde keine Belohnungen.",
         "positionsNotConfigured": "Gewinnerpositionen wurden nicht konfiguriert.",
-        "honorStarsDetail": "+{{stars}} Ehrensterne"
+        "honorStarsDetail": "+{{stars}} Ehrensterne",
+        "modalTitle": "Meisterschaftspreise & Belohnungen",
+        "modalSubtitle": "Entdecke jede Rangstufe und exklusive Belohnung dieses Zyklus",
+        "previewVehicleAria": "Einfahrtsfahrzeug ansehen",
+        "closeModal": "Schließen"
       },
       "rules": {
         "title": "Jedes Geschenk zählt",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "Gekrönte Sternenikone",
         "gc-r3-yacht": "Saphir-Horizont-Yacht",
         "gc-r3-laurel": "Saphir-Kronenlorbeer",
-        "gc-r3-luminary": "Charisma-Lichtgestalt"
+        "gc-r3-luminary": "Charisma-Lichtgestalt",
+        "wg-s2-ember-gt": "Glutflammen-GT",
+        "wg-s3-moon-cruiser": "Mondlicht-Silberkreuzer",
+        "wg-r1-rose-carriage": "Königliche Rosenlorbeer-Kutsche",
+        "wg-r2-velvet-yacht": "Rosenflüstern-Himmelsyacht",
+        "wg-r3-star-chariot": "Sternenhüter-Astralwagen"
       }
     },
     "inventory": {

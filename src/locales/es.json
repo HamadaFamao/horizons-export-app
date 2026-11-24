@@ -6415,7 +6415,9 @@
         "theCountdown": "LA CUENTA ATRÁS",
         "countdownWhenAnnounced": "Comienza cuando se anuncie la fecha",
         "exploreCta": "Explorar el campeonato",
-        "introCardAria": "Explorar el Campeonato Semanal de Regalos"
+        "introCardAria": "Explorar el Campeonato Semanal de Regalos",
+        "prizesTriggerLabel": "Premios y recompensas",
+        "prizesTriggerAria": "Ver premios y recompensas del campeonato"
       },
       "preparing": {
         "senderLeaderboard": "Clasificación de emisores",
@@ -6493,7 +6495,11 @@
         "rankHeading": "Puesto {{rank}}",
         "trialNoRewards": "Esta clasificación no tiene recompensas en la ronda de prueba.",
         "positionsNotConfigured": "Las posiciones ganadoras no han sido configuradas.",
-        "honorStarsDetail": "+{{stars}} Estrellas de Honor"
+        "honorStarsDetail": "+{{stars}} Estrellas de Honor",
+        "modalTitle": "Premios y recompensas del campeonato",
+        "modalSubtitle": "Explora cada nivel de puesto y recompensa exclusiva de este ciclo",
+        "previewVehicleAria": "Previsualizar vehículo de entrada",
+        "closeModal": "Cerrar"
       },
       "rules": {
         "title": "Cada regalo cuenta",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "Ícono Coronado Estelar",
         "gc-r3-yacht": "Yate Horizonte Zafiro",
         "gc-r3-laurel": "Laurel Corona Zafiro",
-        "gc-r3-luminary": "Luminaria de Carisma"
+        "gc-r3-luminary": "Luminaria de Carisma",
+        "wg-s2-ember-gt": "GT Llama de Brasa",
+        "wg-s3-moon-cruiser": "Crucero Plateado Luz de Luna",
+        "wg-r1-rose-carriage": "Carruaje Real Laurel de Rosa",
+        "wg-r2-velvet-yacht": "Yate Celeste Susurro de Rosa",
+        "wg-r3-star-chariot": "Carroza Astral Guardián Estelar"
       }
     },
     "inventory": {

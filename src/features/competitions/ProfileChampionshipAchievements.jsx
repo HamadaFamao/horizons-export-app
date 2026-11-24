@@ -32,6 +32,46 @@ import {
   safeArtwork,
 } from './model';
 import { BROADCASTERS_PATH, CHAMPIONSHIPS_HUB_PATH, CREATORS_PATH } from './ChampionshipPresentation';
+import { useStoreRewardCatalog } from './useStoreRewardCatalog';
+import { resolveRewardItem } from './RewardCatalogPicker';
+import AvatarFrame from '../accessories/AvatarFrame';
+
+function HistoryRewardBadge({ reward, item, isAr }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const artSrc = safeArtwork(item?.image_url);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [artSrc]);
+
+  const isFrame = reward?.kind === 'profile_frame' || item?.subtype === 'avatar_frame';
+  const label = item?.localizedName || rewardName(reward, isAr);
+  const detail = rewardDetail(reward, isAr);
+
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-zinc-900 px-2 py-0.5 font-semibold text-gray-700 dark:text-gray-200 border border-gray-200/70 dark:border-zinc-700">
+      {artSrc && !imgFailed && (
+        <span className="champ-history-reward-thumb" aria-hidden="true">
+          {isFrame ? (
+            <AvatarFrame item={{ ...item, image_url: artSrc }} compact>
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-300/60 dark:bg-amber-400/50" />
+            </AvatarFrame>
+          ) : (
+            <img
+              src={artSrc}
+              alt=""
+              loading="lazy"
+              onError={() => setImgFailed(true)}
+            />
+          )}
+        </span>
+      )}
+      <span>
+        {label} · {detail}
+      </span>
+    </span>
+  );
+}
 
 function formatCount(n, locale) {
   return Number(n || 0).toLocaleString(locale);
@@ -286,6 +326,7 @@ export default function ProfileChampionshipAchievements({
   const { t, i18n } = useTranslation();
   const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const liveCatalog = useStoreRewardCatalog([]);
 
   const [loading, setLoading] = useState(Boolean(userId) && !hiddenByPrivacy);
   const [data, setData] = useState(null);
@@ -702,12 +743,12 @@ export default function ProfileChampionshipAchievements({
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {(entry.rewards || []).slice(0, 3).map((r, rIdx) => (
-                      <span
+                      <HistoryRewardBadge
                         key={rIdx}
-                        className="rounded-full bg-white dark:bg-zinc-900 px-2 py-0.5 font-semibold text-gray-700 dark:text-gray-200 border border-gray-200/70 dark:border-zinc-700"
-                      >
-                        {rewardName(r, isAr)} · {rewardDetail(r, isAr)}
-                      </span>
+                        reward={r}
+                        item={r?.item_id ? resolveRewardItem(r, liveCatalog) : null}
+                        isAr={isAr}
+                      />
                     ))}
                   </div>
                 </li>

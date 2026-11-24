@@ -1,4 +1,5 @@
 import RewardCatalogPicker from './RewardCatalogPicker';
+import { useStoreRewardCatalog } from './useStoreRewardCatalog';
 import AdminTrialControls from './AdminTrialControls';
 import AdminGiftIdentity, { giftOption } from './AdminGiftIdentity';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -941,6 +942,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
   const isAr = ar || i18n.language?.startsWith('ar');
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const drafts = adapter.draftContinuity;
+  const liveRewardCatalog = useStoreRewardCatalog(workspace?.reward_catalog || []);
 
   const [restored] = useState(() => {
     const saved = workspace.can_edit_drafts ? drafts?.read() : null;
@@ -1863,7 +1865,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                   <CompetitionLeaderboard cycle={draft} mode={activeMode} />
                 </section>
                 {!draft.cancellation_reason && draft.state !== 'cancelled' && (
-                  <RewardsView cycle={draft} mode={activeMode} catalog={workspace.reward_catalog} />
+                  <RewardsView cycle={draft} mode={activeMode} catalog={liveRewardCatalog} />
                 )}
               </div>
             ) : preview ? (
@@ -2019,7 +2021,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                 )}
                 <RulesView cycle={previewCycle} />
                 {effectiveModes.map(m => (
-                  <RewardsView key={m} cycle={previewCycle} mode={m} catalog={workspace.reward_catalog} />
+                  <RewardsView key={m} cycle={previewCycle} mode={m} catalog={liveRewardCatalog} />
                 ))}
                 {(isVoiceRoomsDraft || isBroadcasterDraft || isCreatorDraft) && draft.state !== 'draft' && (
                   <CompetitionLeaderboard
@@ -2335,7 +2337,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                         tiers={draft.reward_tiers}
                         horizon={activeHorizon}
                         onChangeTiers={nextTiers => patch({ reward_tiers: nextTiers })}
-                        catalog={workspace.reward_catalog}
+                        catalog={liveRewardCatalog}
                         disabled={!rewardsEditable || saving || operationBusy}
                         resetKey={`${draft.id ?? 'new'}:${draft.revision}`}
                         addButtonLabel={t('s3.competitions.admin.addWinnerTierBtn', langOpts)}
@@ -2346,7 +2348,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                         tiers={draft.reward_tiers}
                         horizon={activeHorizon}
                         onChangeTiers={nextTiers => patch({ reward_tiers: nextTiers })}
-                        catalog={workspace.reward_catalog}
+                        catalog={liveRewardCatalog}
                         disabled={!rewardsEditable || saving || operationBusy}
                         resetKey={`${draft.id ?? 'new'}:${draft.revision}`}
                         addButtonLabel={t('s3.competitions.admin.addWinnerTierBtn', langOpts)}
@@ -2364,7 +2366,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                               kind={rewardKinds[tItem.id] || (isGrandGifts ? 'vehicle' : 'coins')}
                               onKindChange={kind => setRewardKinds(old => ({ ...old, [tItem.id]: kind }))}
                               disabled={!rewardsEditable || saving || operationBusy}
-                              catalog={workspace.reward_catalog}
+                              catalog={liveRewardCatalog}
                               onChange={next => patch({ reward_tiers: draft.reward_tiers.map(x => (x.id === tItem.id ? next : x)) })}
                               onRemove={() => patch({ reward_tiers: draft.reward_tiers.filter(x => x.id !== tItem.id) })}
                             />

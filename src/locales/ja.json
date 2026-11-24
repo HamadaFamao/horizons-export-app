@@ -6415,7 +6415,9 @@
         "theCountdown": "カウントダウン",
         "countdownWhenAnnounced": "日程が発表され次第スタートします",
         "exploreCta": "チャンピオンシップを見る",
-        "introCardAria": "週間ギフトチャンピオンシップを見る"
+        "introCardAria": "週間ギフトチャンピオンシップを見る",
+        "prizesTriggerLabel": "賞品・報酬",
+        "prizesTriggerAria": "チャンピオンシップの賞品と報酬を見る"
       },
       "preparing": {
         "senderLeaderboard": "送信者リーダーボード",
@@ -6493,7 +6495,11 @@
         "rankHeading": "{{rank}}位",
         "trialNoRewards": "トライアルラウンドでは、このリーダーボードに報酬はありません。",
         "positionsNotConfigured": "入賞順位が設定されていません。",
-        "honorStarsDetail": "+{{stars}} 栄誉スター"
+        "honorStarsDetail": "+{{stars}} 栄誉スター",
+        "modalTitle": "チャンピオンシップ賞品・報酬",
+        "modalSubtitle": "このサイクルの各ランク帯と限定報酬をチェックしましょう",
+        "previewVehicleAria": "入場乗り物をプレビュー",
+        "closeModal": "閉じる"
       },
       "rules": {
         "title": "すべてのギフトが力になる",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "星冠のアイコン",
         "gc-r3-yacht": "サファイア・ホライズン・ヨット",
         "gc-r3-laurel": "サファイア王冠ローレル",
-        "gc-r3-luminary": "カリスマの星"
+        "gc-r3-luminary": "カリスマの星",
+        "wg-s2-ember-gt": "熾火のフレイムGT",
+        "wg-s3-moon-cruiser": "月光シルバークルーザー",
+        "wg-r1-rose-carriage": "ロイヤル・ローズローレル馬車",
+        "wg-r2-velvet-yacht": "ローズウィスパー・スカイヤット",
+        "wg-r3-star-chariot": "星守のアストラル戦車"
       }
     },
     "inventory": {

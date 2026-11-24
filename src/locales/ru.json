@@ -6415,7 +6415,9 @@
         "theCountdown": "ОБРАТНЫЙ ОТСЧЁТ",
         "countdownWhenAnnounced": "Начнётся после объявления даты",
         "exploreCta": "Открыть чемпионат",
-        "introCardAria": "Открыть Еженедельный чемпионат подарков"
+        "introCardAria": "Открыть Еженедельный чемпионат подарков",
+        "prizesTriggerLabel": "Призы и награды",
+        "prizesTriggerAria": "Посмотреть призы и награды чемпионата"
       },
       "preparing": {
         "senderLeaderboard": "Рейтинг отправителей",
@@ -6493,7 +6495,11 @@
         "rankHeading": "Место {{rank}}",
         "trialNoRewards": "В пробном раунде для этого рейтинга наград нет.",
         "positionsNotConfigured": "Призовые места ещё не настроены.",
-        "honorStarsDetail": "+{{stars}} Звёзд почёта"
+        "honorStarsDetail": "+{{stars}} Звёзд почёта",
+        "modalTitle": "Призы и награды чемпионата",
+        "modalSubtitle": "Изучите все призовые места и эксклюзивные награды этого цикла",
+        "previewVehicleAria": "Предпросмотр транспорта входа",
+        "closeModal": "Закрыть"
       },
       "rules": {
         "title": "Каждый подарок имеет значение",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "Коронованная Звёздная Икона",
         "gc-r3-yacht": "Яхта Сапфировый Горизонт",
         "gc-r3-laurel": "Сапфировый Лавр Короны",
-        "gc-r3-luminary": "Светило Харизмы"
+        "gc-r3-luminary": "Светило Харизмы",
+        "wg-s2-ember-gt": "Пылающий GT Искры",
+        "wg-s3-moon-cruiser": "Серебряный Лунный Крейсер",
+        "wg-r1-rose-carriage": "Королевская Карета Розового Лавра",
+        "wg-r2-velvet-yacht": "Небесная Яхта Шёпот Розы",
+        "wg-r3-star-chariot": "Астральная Колесница Хранителя Звёзд"
       }
     },
     "inventory": {

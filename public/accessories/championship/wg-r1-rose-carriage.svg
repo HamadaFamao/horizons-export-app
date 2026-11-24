@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" fill="none">
+  <title>Rose Laurel Royal Carriage</title>
+  <defs>
+    <radialGradient id="wg_r1_glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F472B6" stop-opacity="0.48"/>
+      <stop offset="58%" stop-color="#FBBF24" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#831843" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wg_r1_cabin" x1="112" y1="126" x2="368" y2="316" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF1F2"/>
+      <stop offset="35%" stop-color="#F472B6"/>
+      <stop offset="76%" stop-color="#BE185D"/>
+      <stop offset="100%" stop-color="#831843"/>
+    </linearGradient>
+    <linearGradient id="wg_r1_gold" x1="88" y1="90" x2="392" y2="354" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="40%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="wg_r1_velvet" x1="196" y1="184" x2="284" y2="276" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4C0519"/>
+      <stop offset="100%" stop-color="#831843"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="240" cy="382" rx="180" ry="24" fill="url(#wg_r1_glow)"/>
+  <ellipse cx="240" cy="376" rx="154" ry="13" fill="#831843" opacity="0.32"/>
+
+  <!-- Golden scroll chassis frame -->
+  <path d="M52 276 C68 296,92 316,130 318 H350 C388 316,414 294,428 268" stroke="url(#wg_r1_gold)" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="50" cy="272" r="10" fill="url(#wg_r1_gold)" stroke="#FFF1F2" stroke-width="2"/>
+  <circle cx="430" cy="264" r="10" fill="url(#wg_r1_gold)" stroke="#FFF1F2" stroke-width="2"/>
+
+  <!-- Imperial carriage cabin -->
+  <path d="M116 294 C104 206,154 140,240 140 C326 140,376 206,364 294 C350 310,326 318,240 318 C154 318,130 310,116 294 Z" fill="url(#wg_r1_cabin)" stroke="url(#wg_r1_gold)" stroke-width="5.5" stroke-linejoin="round"/>
+
+  <!-- Filigree gold side arches & laurel accents -->
+  <path d="M140 288 C134 222,174 170,240 170 C306 170,346 222,340 288" stroke="url(#wg_r1_gold)" stroke-width="3.2" opacity="0.88"/>
+  <path d="M148 296 C168 282,190 286,204 298 M332 296 C312 282,290 286,276 298" stroke="#FBBF24" stroke-width="4" stroke-linecap="round"/>
+  <path d="M158 284 C166 270,180 272,188 282 M322 284 C314 270,300 272,292 282" stroke="#FEF3C7" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Royal window with faceted rose diamond -->
+  <circle cx="240" cy="226" r="46" fill="url(#wg_r1_velvet)" stroke="url(#wg_r1_gold)" stroke-width="5.5"/>
+  <circle cx="240" cy="226" r="36" stroke="#FBCFE8" stroke-width="1.6" opacity="0.7"/>
+  <polygon points="240,202 259,226 240,250 221,226" fill="#F472B6" stroke="#FFF1F2" stroke-width="2.2"/>
+  <polygon points="240,202 250,221 240,228 230,221" fill="#FFFFFF" opacity="0.85"/>
+
+  <!-- Imperial crown atop the cabin -->
+  <path d="M196 142 L212 106 L228 124 L240 96 L252 124 L268 106 L284 142 Z" fill="url(#wg_r1_gold)" stroke="#FFF1F2" stroke-width="2.6" stroke-linejoin="round"/>
+  <circle cx="240" cy="92" r="6" fill="#F472B6" stroke="#FFFBEB" stroke-width="2"/>
+  <circle cx="212" cy="103" r="4.5" fill="#FBCFE8" stroke="#FFFBEB" stroke-width="1.5"/>
+  <circle cx="268" cy="103" r="4.5" fill="#FBCFE8" stroke="#FFFBEB" stroke-width="1.5"/>
+
+  <!-- Ornate spoked golden carriage wheels -->
+  <g>
+    <circle cx="146" cy="336" r="46" fill="#500724" stroke="url(#wg_r1_gold)" stroke-width="7"/>
+    <circle cx="146" cy="336" r="34" stroke="#FBCFE8" stroke-width="1.8" opacity="0.65"/>
+    <path d="M146 292 V380 M102 336 H190 M115 305 L177 367 M177 305 L115 367" stroke="url(#wg_r1_gold)" stroke-width="3"/>
+    <circle cx="146" cy="336" r="12" fill="url(#wg_r1_gold)" stroke="#FFF1F2" stroke-width="2"/>
+  </g>
+  <g>
+    <circle cx="334" cy="336" r="46" fill="#500724" stroke="url(#wg_r1_gold)" stroke-width="7"/>
+    <circle cx="334" cy="336" r="34" stroke="#FBCFE8" stroke-width="1.8" opacity="0.65"/>
+    <path d="M334 292 V380 M290 336 H378 M303 305 L365 367 M365 305 L303 367" stroke="url(#wg_r1_gold)" stroke-width="3"/>
+    <circle cx="334" cy="336" r="12" fill="url(#wg_r1_gold)" stroke="#FFF1F2" stroke-width="2"/>
+  </g>
+
+  <!-- Sparkles -->
+  <path d="M96 106 Q96 122 112 122 Q96 122 96 138 Q96 122 80 122 Q96 122 96 106 Z" fill="#FFF1F2" opacity="0.95"/>
+  <path d="M388 118 Q388 130 400 130 Q388 130 388 142 Q388 130 376 130 Q388 130 388 118 Z" fill="#FBBF24" opacity="0.92"/>
+  <path d="M398 342 Q398 350 406 350 Q398 350 398 358 Q398 350 390 350 Q398 350 398 342 Z" fill="#FBCFE8" opacity="0.9"/>
+</svg>

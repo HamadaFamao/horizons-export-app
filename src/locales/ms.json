@@ -6415,7 +6415,9 @@
         "theCountdown": "KIRAAN DETIK",
         "countdownWhenAnnounced": "Bermula apabila tarikh diumumkan",
         "exploreCta": "Teroka kejohanan",
-        "introCardAria": "Teroka Kejohanan Hadiah Mingguan"
+        "introCardAria": "Teroka Kejohanan Hadiah Mingguan",
+        "prizesTriggerLabel": "Hadiah & Ganjaran",
+        "prizesTriggerAria": "Lihat hadiah dan ganjaran kejohanan"
       },
       "preparing": {
         "senderLeaderboard": "Papan pendahulu pengirim",
@@ -6493,7 +6495,11 @@
         "rankHeading": "Kedudukan {{rank}}",
         "trialNoRewards": "Papan pendahulu ini tiada ganjaran dalam pusingan percubaan.",
         "positionsNotConfigured": "Kedudukan pemenang belum dikonfigurasikan.",
-        "honorStarsDetail": "+{{stars}} Bintang Kehormat"
+        "honorStarsDetail": "+{{stars}} Bintang Kehormat",
+        "modalTitle": "Hadiah & Ganjaran Kejohanan",
+        "modalSubtitle": "Teroka setiap peringkat kedudukan dan ganjaran eksklusif untuk kitaran ini",
+        "previewVehicleAria": "Pratonton kenderaan masuk",
+        "closeModal": "Tutup"
       },
       "rules": {
         "title": "Setiap Hadiah dikira",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "Ikon Bermahkota Bintang",
         "gc-r3-yacht": "Kapal Layar Nilam Ufuk",
         "gc-r3-laurel": "Daun Mahkota Nilam",
-        "gc-r3-luminary": "Bintang Karisma"
+        "gc-r3-luminary": "Bintang Karisma",
+        "wg-s2-ember-gt": "GT Api Bara",
+        "wg-s3-moon-cruiser": "Penjelajah Perak Cahaya Bulan",
+        "wg-r1-rose-carriage": "Kereta Diraja Laurel Mawar",
+        "wg-r2-velvet-yacht": "Kapal Layar Langit Bisikan Mawar",
+        "wg-r3-star-chariot": "Kereta Astral Penjaga Bintang"
       }
     },
     "inventory": {

@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" fill="none">
+  <title>Ember Flame GT</title>
+  <defs>
+    <radialGradient id="wg_s2_glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FB923C" stop-opacity="0.52"/>
+      <stop offset="55%" stop-color="#F97316" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#431407" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wg_s2_body" x1="56" y1="168" x2="432" y2="332" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF7ED"/>
+      <stop offset="22%" stop-color="#FBBF24"/>
+      <stop offset="58%" stop-color="#F97316"/>
+      <stop offset="86%" stop-color="#9A3412"/>
+      <stop offset="100%" stop-color="#431407"/>
+    </linearGradient>
+    <linearGradient id="wg_s2_bronze" x1="88" y1="224" x2="424" y2="306" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="45%" stop-color="#EA580C"/>
+      <stop offset="100%" stop-color="#431407"/>
+    </linearGradient>
+    <linearGradient id="wg_s2_glass" x1="172" y1="184" x2="328" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#431407"/>
+      <stop offset="50%" stop-color="#1C0A04"/>
+      <stop offset="100%" stop-color="#7C2D12"/>
+    </linearGradient>
+    <linearGradient id="wg_s2_rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="50%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#431407"/>
+    </linearGradient>
+    <linearGradient id="wg_s2_flame" x1="16" y1="274" x2="104" y2="274" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0"/>
+      <stop offset="65%" stop-color="#F97316" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#FFF7ED"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="244" cy="368" rx="188" ry="26" fill="url(#wg_s2_glow)"/>
+  <ellipse cx="246" cy="360" rx="170" ry="15" fill="#431407" opacity="0.46"/>
+
+  <!-- Molten speed flame streaks -->
+  <path d="M22 262 H92 M38 282 H106 M14 302 H80" stroke="url(#wg_s2_flame)" stroke-width="7" stroke-linecap="round"/>
+  <path d="M48 250 C68 242,88 246,104 256" stroke="#FDE68A" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+
+  <!-- Rear carbon-bronze GT wing -->
+  <path d="M84 234 L54 190 L118 202 L106 238 Z" fill="url(#wg_s2_bronze)" stroke="#FEF3C7" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M46 186 L124 198 L120 208 L44 196 Z" fill="#431407" stroke="#FBBF24" stroke-width="2" stroke-linejoin="round"/>
+
+  <!-- Sculpted hyper-GT chassis -->
+  <path d="M58 296 C66 254,96 232,146 228 L194 182 C210 170,238 166,274 168 L334 188 L374 226 L422 246 C444 256,450 278,442 298 L422 318 H72 Z" fill="url(#wg_s2_body)" stroke="#FFF7ED" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Lower molten bronze splitter and diffuser -->
+  <path d="M70 304 L112 292 H388 L434 300 L424 320 H66 Z" fill="#431407" stroke="#FBBF24" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M404 316 L450 310 L442 322 L396 322 Z" fill="#F97316" stroke="#FEF3C7" stroke-width="1.5"/>
+
+  <!-- Smoked glass canopy & roof highlight -->
+  <path d="M168 226 L208 186 C224 176,250 174,282 178 L338 204 L358 228 Z" fill="url(#wg_s2_glass)" stroke="#FDE68A" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M214 188 L244 224 M276 182 L298 226" stroke="#FBBF24" stroke-width="1.6" opacity="0.35"/>
+  <path d="M212 176 C244 172,276 174,310 186" stroke="#FFF7ED" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+
+  <!-- Sculpted side air intake & ember core -->
+  <path d="M186 266 C220 248,274 246,312 258 L294 288 C258 284,218 286,184 294 Z" fill="#431407" stroke="#FBBF24" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M204 274 C236 262,270 262,296 270" stroke="#F97316" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M216 282 C244 274,268 274,288 280" stroke="#FDE68A" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Glowing LED blade headlight & tail light -->
+  <path d="M388 254 L436 268 L412 276 L382 264 Z" fill="#FEF08A" stroke="#FFF7ED" stroke-width="1.8"/>
+  <path d="M68 254 L94 260 L88 272 L64 266 Z" fill="#F97316" stroke="#FDE68A" stroke-width="1.5"/>
+
+  <!-- Front & Rear Turbine Alloy Wheels -->
+  <g>
+    <circle cx="138" cy="316" r="44" fill="#1C0A04" stroke="url(#wg_s2_rim)" stroke-width="7"/>
+    <circle cx="138" cy="316" r="30" fill="#431407" stroke="#FBBF24" stroke-width="2"/>
+    <path d="M138 288 L144 316 L138 344 L132 316 Z M110 316 L138 310 L166 316 L138 322 Z M118 296 L142 312 L158 336 L134 320 Z M158 296 L142 320 L118 336 L134 312 Z" fill="#FBBF24" opacity="0.9"/>
+    <circle cx="138" cy="316" r="10" fill="#FFF7ED" stroke="#F97316" stroke-width="3"/>
+  </g>
+  <g>
+    <circle cx="352" cy="316" r="44" fill="#1C0A04" stroke="url(#wg_s2_rim)" stroke-width="7"/>
+    <circle cx="352" cy="316" r="30" fill="#431407" stroke="#FBBF24" stroke-width="2"/>
+    <path d="M352 288 L358 316 L352 344 L346 316 Z M324 316 L352 310 L380 316 L352 322 Z M332 296 L356 312 L372 336 L348 320 Z M372 296 L356 320 L332 336 L348 312 Z" fill="#FBBF24" opacity="0.9"/>
+    <circle cx="352" cy="316" r="10" fill="#FFF7ED" stroke="#F97316" stroke-width="3"/>
+  </g>
+
+  <!-- Luxury Sparkles -->
+  <path d="M98 106 Q98 122 114 122 Q98 122 98 138 Q98 122 82 122 Q98 122 98 106 Z" fill="#FFF7ED" opacity="0.95"/>
+  <path d="M392 120 Q392 132 404 132 Q392 132 392 144 Q392 132 380 132 Q392 132 392 120 Z" fill="#FBBF24" opacity="0.9"/>
+  <path d="M362 362 Q362 370 370 370 Q362 370 362 378 Q362 370 354 370 Q362 370 362 362 Z" fill="#FDE68A" opacity="0.85"/>
+</svg>

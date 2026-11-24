@@ -6415,7 +6415,9 @@
         "theCountdown": "ĐẾM NGƯỢC",
         "countdownWhenAnnounced": "Bắt đầu khi ngày diễn ra được công bố",
         "exploreCta": "Khám phá giải vô địch",
-        "introCardAria": "Khám phá Giải vô địch Quà tặng Tuần"
+        "introCardAria": "Khám phá Giải vô địch Quà tặng Tuần",
+        "prizesTriggerLabel": "Giải thưởng & Phần thưởng",
+        "prizesTriggerAria": "Xem giải thưởng và phần thưởng giải vô địch"
       },
       "preparing": {
         "senderLeaderboard": "Bảng xếp hạng Người gửi",
@@ -6493,7 +6495,11 @@
         "rankHeading": "Hạng {{rank}}",
         "trialNoRewards": "Bảng xếp hạng này không có phần thưởng ở vòng thử nghiệm.",
         "positionsNotConfigured": "Chưa cấu hình các vị trí thắng giải.",
-        "honorStarsDetail": "+{{stars}} Sao Danh Dự"
+        "honorStarsDetail": "+{{stars}} Sao Danh Dự",
+        "modalTitle": "Giải thưởng & Phần thưởng Giải vô địch",
+        "modalSubtitle": "Khám phá từng bậc xếp hạng và phần thưởng độc quyền của chu kỳ này",
+        "previewVehicleAria": "Xem trước hiệu ứng phương tiện vào phòng",
+        "closeModal": "Đóng"
       },
       "rules": {
         "title": "Mỗi món Quà đều có giá trị",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "Biểu Tượng Ánh Sao Đội Vương Miện",
         "gc-r3-yacht": "Du Thuyền Chân Trời Lam Ngọc",
         "gc-r3-laurel": "Nguyệt Quế Lam Ngọc",
-        "gc-r3-luminary": "Ngôi Sao Sức Hút"
+        "gc-r3-luminary": "Ngôi Sao Sức Hút",
+        "wg-s2-ember-gt": "Siêu Xe Lửa Hồng GT",
+        "wg-s3-moon-cruiser": "Tuần Dương Bạc Ánh Trăng",
+        "wg-r1-rose-carriage": "Ngự Giá Nguyệt Quế Hồng Hoàng Gia",
+        "wg-r2-velvet-yacht": "Du Thuyền Bầu Trời Thì Thầm Hồng",
+        "wg-r3-star-chariot": "Chiến Xa Tinh Tú Hộ Vệ Sao"
       }
     },
     "inventory": {

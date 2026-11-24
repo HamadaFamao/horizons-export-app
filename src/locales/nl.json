@@ -6415,7 +6415,9 @@
         "theCountdown": "DE AFTELKLOK",
         "countdownWhenAnnounced": "Begint zodra de datum bekend is",
         "exploreCta": "Ontdek het kampioenschap",
-        "introCardAria": "Ontdek Wekelijks Cadeaukampioenschap"
+        "introCardAria": "Ontdek Wekelijks Cadeaukampioenschap",
+        "prizesTriggerLabel": "Prijzen & beloningen",
+        "prizesTriggerAria": "Bekijk prijzen en beloningen van het kampioenschap"
       },
       "preparing": {
         "senderLeaderboard": "Ranglijst verzenders",
@@ -6493,7 +6495,11 @@
         "rankHeading": "Rang {{rank}}",
         "trialNoRewards": "Deze ranglijst heeft geen beloningen in de proefronde.",
         "positionsNotConfigured": "Winnaarsposities zijn niet geconfigureerd.",
-        "honorStarsDetail": "+{{stars}} Eresterren"
+        "honorStarsDetail": "+{{stars}} Eresterren",
+        "modalTitle": "Kampioenschapsprijzen & beloningen",
+        "modalSubtitle": "Ontdek elk rangniveau en exclusieve beloning voor deze cyclus",
+        "previewVehicleAria": "Voorbeeld van entreevoertuig bekijken",
+        "closeModal": "Sluiten"
       },
       "rules": {
         "title": "Elk cadeau telt",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "Gekroond Sterrenicoon",
         "gc-r3-yacht": "Saffier Horizon Jacht",
         "gc-r3-laurel": "Saffier Kroonlaurier",
-        "gc-r3-luminary": "Charisma Ster"
+        "gc-r3-luminary": "Charisma Ster",
+        "wg-s2-ember-gt": "Gloedvlam GT",
+        "wg-s3-moon-cruiser": "Maanlicht Zilveren Kruiser",
+        "wg-r1-rose-carriage": "Koninklijke Rozenlaurier-koets",
+        "wg-r2-velvet-yacht": "Rozenfluistering Luchtjacht",
+        "wg-r3-star-chariot": "Sterrenwachter Astrale Strijdwagen"
       }
     },
     "inventory": {

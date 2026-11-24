@@ -6415,7 +6415,9 @@
         "theCountdown": "العد التنازلي",
         "countdownWhenAnnounced": "يبدأ مع إعلان الموعد",
         "exploreCta": "اكتشف البطولة والترتيب",
-        "introCardAria": "اكتشف بطولة الهدايا الأسبوعية"
+        "introCardAria": "اكتشف بطولة الهدايا الأسبوعية",
+        "prizesTriggerLabel": "الجوائز والمكافآت",
+        "prizesTriggerAria": "عرض جوائز ومكافآت البطولة"
       },
       "preparing": {
         "senderLeaderboard": "ترتيب المُرسلين",
@@ -6493,7 +6495,11 @@
         "rankHeading": "المركز {{rank}}",
         "trialNoRewards": "هذا الترتيب بلا جوائز في دورة التجربة.",
         "positionsNotConfigured": "مراكز الفوز لم تُحدد بعد.",
-        "honorStarsDetail": "+{{stars}} نجمة شرف"
+        "honorStarsDetail": "+{{stars}} نجمة شرف",
+        "modalTitle": "جوائز ومكافآت البطولة",
+        "modalSubtitle": "استعرض تفاصيل المراكز والجوائز الحصرية لهذه الدورة",
+        "previewVehicleAria": "معاينة دخلة المركبة",
+        "closeModal": "إغلاق"
       },
       "rules": {
         "title": "كل هدية لها قيمة",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "أيقونة الأسبوع",
         "gc-r3-yacht": "يخت سراب الزمرد",
         "gc-r3-laurel": "إطار غار الزمرد",
-        "gc-r3-luminary": "نجم الصعود"
+        "gc-r3-luminary": "نجم الصعود",
+        "wg-s2-ember-gt": "مركبة الجمر الفائقة GT",
+        "wg-s3-moon-cruiser": "طراد ضوء القمر الفضي",
+        "wg-r1-rose-carriage": "عربة إكليل الورد الملكية",
+        "wg-r2-velvet-yacht": "يخت همسة الورد السماوي",
+        "wg-r3-star-chariot": "مركبة حارس النجوم السماوية"
       }
     },
     "inventory": {

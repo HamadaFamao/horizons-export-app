@@ -6415,7 +6415,9 @@
         "theCountdown": "GERİ SAYIM",
         "countdownWhenAnnounced": "Tarih duyurulduğunda başlar",
         "exploreCta": "Şampiyonayı keşfet",
-        "introCardAria": "Haftalık Hediye Şampiyonasını Keşfet"
+        "introCardAria": "Haftalık Hediye Şampiyonasını Keşfet",
+        "prizesTriggerLabel": "Ödüller ve Mükafatlar",
+        "prizesTriggerAria": "Şampiyona ödüllerini ve mükafatlarını görüntüle"
       },
       "preparing": {
         "senderLeaderboard": "Gönderen liderlik tablosu",
@@ -6493,7 +6495,11 @@
         "rankHeading": "Sıra {{rank}}",
         "trialNoRewards": "Bu liderlik tablosunda deneme turu için ödül yoktur.",
         "positionsNotConfigured": "Kazanan sıraları henüz yapılandırılmadı.",
-        "honorStarsDetail": "+{{stars}} Onur Yıldızı"
+        "honorStarsDetail": "+{{stars}} Onur Yıldızı",
+        "modalTitle": "Şampiyona Ödülleri ve Mükafatları",
+        "modalSubtitle": "Bu dönemin her sıra kademesini ve özel ödülünü keşfedin",
+        "previewVehicleAria": "Giriş aracını önizle",
+        "closeModal": "Kapat"
       },
       "rules": {
         "title": "Her Hediye sayılır",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "Taçlı Yıldız İkonu",
         "gc-r3-yacht": "Safir Ufuk Yatı",
         "gc-r3-laurel": "Safir Taç Defnesi",
-        "gc-r3-luminary": "Karizma Yıldızı"
+        "gc-r3-luminary": "Karizma Yıldızı",
+        "wg-s2-ember-gt": "Kor Alev GT",
+        "wg-s3-moon-cruiser": "Ay Işığı Gümüş Kruvazör",
+        "wg-r1-rose-carriage": "Kraliyet Gül Defne Arabası",
+        "wg-r2-velvet-yacht": "Gül Fısıltısı Gök Yatı",
+        "wg-r3-star-chariot": "Yıldız Koruyucusu Astral Savaş Arabası"
       }
     },
     "inventory": {

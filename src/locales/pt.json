@@ -6415,7 +6415,9 @@
         "theCountdown": "CONTAGEM REGRESSIVA",
         "countdownWhenAnnounced": "Começa quando a data for anunciada",
         "exploreCta": "Explorar o campeonato",
-        "introCardAria": "Explorar o Campeonato Semanal de Presentes"
+        "introCardAria": "Explorar o Campeonato Semanal de Presentes",
+        "prizesTriggerLabel": "Prêmios e recompensas",
+        "prizesTriggerAria": "Ver prêmios e recompensas do campeonato"
       },
       "preparing": {
         "senderLeaderboard": "Ranking de quem envia",
@@ -6493,7 +6495,11 @@
         "rankHeading": "Posição {{rank}}",
         "trialNoRewards": "Este ranking não possui recompensas na rodada de teste.",
         "positionsNotConfigured": "As posições vencedoras ainda não foram configuradas.",
-        "honorStarsDetail": "+{{stars}} Estrelas de Honra"
+        "honorStarsDetail": "+{{stars}} Estrelas de Honra",
+        "modalTitle": "Prêmios e recompensas do campeonato",
+        "modalSubtitle": "Explore cada faixa de posição e recompensa exclusiva deste ciclo",
+        "previewVehicleAria": "Pré-visualizar veículo de entrada",
+        "closeModal": "Fechar"
       },
       "rules": {
         "title": "Cada Presente conta",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "Ícone Coroado Estelar",
         "gc-r3-yacht": "Iate Horizonte Safira",
         "gc-r3-laurel": "Louro Coroa Safira",
-        "gc-r3-luminary": "Luminar do Carisma"
+        "gc-r3-luminary": "Luminar do Carisma",
+        "wg-s2-ember-gt": "GT Chama de Brasa",
+        "wg-s3-moon-cruiser": "Cruzador Prata Luar",
+        "wg-r1-rose-carriage": "Carruagem Real Louro de Rosa",
+        "wg-r2-velvet-yacht": "Iate Celeste Sussurro de Rosa",
+        "wg-r3-star-chariot": "Carruagem Astral Guardião das Estrelas"
       }
     },
     "inventory": {

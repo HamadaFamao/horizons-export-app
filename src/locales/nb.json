@@ -6415,7 +6415,9 @@
         "theCountdown": "NEDTELLINGEN",
         "countdownWhenAnnounced": "Starter når datoen kunngjøres",
         "exploreCta": "Utforsk mesterskapet",
-        "introCardAria": "Utforsk Ukentlig gavemesterskap"
+        "introCardAria": "Utforsk Ukentlig gavemesterskap",
+        "prizesTriggerLabel": "Premier og belønninger",
+        "prizesTriggerAria": "Se mesterskapets premier og belønninger"
       },
       "preparing": {
         "senderLeaderboard": "Avsender-ledertavle",
@@ -6493,7 +6495,11 @@
         "rankHeading": "Plass {{rank}}",
         "trialNoRewards": "Denne ledertavlen har ingen belønninger i prøverunden.",
         "positionsNotConfigured": "Vinnerplasseringer er ikke konfigurert.",
-        "honorStarsDetail": "+{{stars}} æresstjerner"
+        "honorStarsDetail": "+{{stars}} æresstjerner",
+        "modalTitle": "Mesterskapspremier og belønninger",
+        "modalSubtitle": "Utforsk hvert plasseringsnivå og eksklusiv belønning for denne syklusen",
+        "previewVehicleAria": "Forhåndsvis inngangskjøretøy",
+        "closeModal": "Lukk"
       },
       "rules": {
         "title": "Hver gave teller",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "Kronet Stjerne-Ikon",
         "gc-r3-yacht": "Safir Horisont Yacht",
         "gc-r3-laurel": "Safir Krone-Laurbær",
-        "gc-r3-luminary": "Karismastjerne"
+        "gc-r3-luminary": "Karismastjerne",
+        "wg-s2-ember-gt": "Glødeflamme GT",
+        "wg-s3-moon-cruiser": "Månelys Sølvkrysser",
+        "wg-r1-rose-carriage": "Kongelig Roselaurbær-vogn",
+        "wg-r2-velvet-yacht": "Rosehvisken Himmelyacht",
+        "wg-r3-star-chariot": "Stjernevokter Astralvogn"
       }
     },
     "inventory": {

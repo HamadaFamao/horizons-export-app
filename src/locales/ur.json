@@ -6415,7 +6415,9 @@
         "theCountdown": "الٹی گنتی",
         "countdownWhenAnnounced": "تاریخ کے اعلان کے ساتھ شروع ہوگا",
         "exploreCta": "چیمپئن شپ دیکھیں",
-        "introCardAria": "ہفتہ وار تحفہ چیمپئن شپ دیکھیں"
+        "introCardAria": "ہفتہ وار تحفہ چیمپئن شپ دیکھیں",
+        "prizesTriggerLabel": "انعامات اور تحائف",
+        "prizesTriggerAria": "چیمپئن شپ کے انعامات اور تحائف دیکھیں"
       },
       "preparing": {
         "senderLeaderboard": "بھیجنے والوں کا لیڈر بورڈ",
@@ -6493,7 +6495,11 @@
         "rankHeading": "درجہ {{rank}}",
         "trialNoRewards": "آزمائشی راؤنڈ میں اس لیڈر بورڈ کے لیے کوئی انعام نہیں ہے۔",
         "positionsNotConfigured": "فاتح پوزیشنز ابھی ترتیب نہیں دی گئیں۔",
-        "honorStarsDetail": "+{{stars}} اعزازی ستارے"
+        "honorStarsDetail": "+{{stars}} اعزازی ستارے",
+        "modalTitle": "چیمپئن شپ انعامات اور تحائف",
+        "modalSubtitle": "اس دور کے ہر درجہ بندی کے درجے اور خصوصی انعام کو دیکھیں",
+        "previewVehicleAria": "انٹری سواری کا پیش نظارہ دیکھیں",
+        "closeModal": "بند کریں"
       },
       "rules": {
         "title": "ہر تحفہ شمار ہوتا ہے",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "تاجدار ستارہ آئیکن",
         "gc-r3-yacht": "نیلم افق یاٹ",
         "gc-r3-laurel": "نیلم تاج لاریل",
-        "gc-r3-luminary": "کشش کا ستارہ"
+        "gc-r3-luminary": "کشش کا ستارہ",
+        "wg-s2-ember-gt": "شعلۂ انگارہ GT",
+        "wg-s3-moon-cruiser": "چاندنی نقرئی کروزر",
+        "wg-r1-rose-carriage": "شاہی گلاب لاریل بگھی",
+        "wg-r2-velvet-yacht": "گلِ سرگوشی آسمانی یاٹ",
+        "wg-r3-star-chariot": "محافظِ ستارہ آسمانی رتھ"
       }
     },
     "inventory": {

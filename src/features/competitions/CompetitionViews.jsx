@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -32,6 +33,7 @@ import {
   Heart,
   Bookmark,
   Share2,
+  X,
 } from 'lucide-react';
 import {
   CAREER_HONOR_TIERS,
@@ -60,11 +62,13 @@ import {
   winnerCount,
 } from './model';
 import { resolveRewardItem } from './RewardCatalogPicker';
+import { useStoreRewardCatalog } from './useStoreRewardCatalog';
 import { useCompetition } from './CompetitionContext';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import './competitions.css';
 import CompetitorAvatar from './CompetitorAvatar';
 import AvatarFrame from '../accessories/AvatarFrame';
+import VehicleEntranceOverlay from '@/components/cosmetics/VehicleEntranceOverlay';
 import './championship-stage.css';
 import { competitorProfilePath } from './identities';
 const rewardIcons = {
@@ -159,57 +163,134 @@ export function CompetitionCard({ cycle, now }) {
     <Countdown cycle={cycle} now={now}/><span className="champ-card-cta">{ctaText} <span aria-hidden="true">↗</span></span>
   </Link>;
 }
+function RewardArtworkThumb({ reward, item, src, itemName, isFrame, artVariant, Icon }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [src]);
+
+  return (
+    <span className={`champ-reward-art champ-reward-art--${artVariant}`}>
+      {isFrame && item && src && !imgFailed ? (
+        <AvatarFrame item={{ ...item, image_url: src }} animated compact>
+          <span className="champ-reward-avatar-core" aria-hidden="true">
+            <Crown size={15} />
+          </span>
+        </AvatarFrame>
+      ) : src && !imgFailed ? (
+        <img
+          src={src}
+          alt={itemName || ''}
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+        />
+      ) : reward.kind === 'vip' ? (
+        <span className="champ-reward-vip-emblem" aria-hidden="true">
+          <Crown size={20} />
+          <small>{`V${reward.tier || ''}`}</small>
+        </span>
+      ) : (
+        <Icon size={24} aria-hidden="true" />
+      )}
+    </span>
+  );
+}
+
 export function RewardPackage({ rewards, catalog = [], creatorMode = false }) {
   const { arabic } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
+  const liveCatalog = useStoreRewardCatalog(catalog);
+  const [previewVehicle, setPreviewVehicle] = useState(null);
+  const [previewHost, setPreviewHost] = useState(null);
   if (!rewards?.length) return <p className="champ-muted">{t('s3.competitions.rewards.notConfiguredYet', langOpts)}</p>;
-  return <ul className="champ-reward-list">{rewards.map((r, i) => {
-    const Icon = rewardIcons[r.kind] || Gift;
-    const item = resolveRewardItem(r, catalog);
-    const src = safeArtwork(item?.image_url);
-    const itemName = item?.localizedName || (r.kind === 'honor_stars' && creatorMode ? t('s3.competitions.creators.honorStarsLabel', langOpts) : rewardName(r, arabic));
-    const isFrame = r.kind === 'profile_frame' || item?.subtype === 'avatar_frame';
-    const isVehicle = r.kind === 'vehicle' || item?.subtype === 'vehicle';
-    const artVariant = r.kind === 'coins'
-      ? 'coins'
-      : r.kind === 'vip'
-        ? 'vip'
-        : r.kind === 'honor_stars'
-          ? (creatorMode ? 'honor-creator' : 'honor')
-          : isFrame
-            ? 'frame'
-            : isVehicle
-              ? 'vehicle'
-              : 'cosmetic';
-    return (
-      <li key={i} data-reward-kind={r.kind} data-reward-subtype={item?.subtype || r.kind}>
-        <span className={`champ-reward-art champ-reward-art--${artVariant}`}>
-          {isFrame && item && src ? (
-            <AvatarFrame item={item} animated compact>
-              <span className="champ-reward-avatar-core" aria-hidden="true">
-                <Crown size={15} />
-              </span>
-            </AvatarFrame>
-          ) : src ? (
-            <img src={src} alt={itemName || ''} loading="lazy" onError={e => { e.currentTarget.hidden = true; }}/>
-          ) : r.kind === 'vip' ? (
-            <span className="champ-reward-vip-emblem" aria-hidden="true">
-              <Crown size={20} />
-              <small>{`V${r.tier || ''}`}</small>
+  return (
+    <>
+      <ul className="champ-reward-list">{rewards.map((r, i) => {
+        const Icon = rewardIcons[r.kind] || Gift;
+        const item = resolveRewardItem(r, liveCatalog);
+        const src = safeArtwork(item?.image_url);
+        const itemName = item?.localizedName || (r.kind === 'honor_stars' && creatorMode ? t('s3.competitions.creators.honorStarsLabel', langOpts) : rewardName(r, arabic));
+        const isFrame = r.kind === 'profile_frame' || item?.subtype === 'avatar_frame';
+        const isVehicle = r.kind === 'vehicle' || item?.subtype === 'vehicle';
+        const canPreviewVehicle = isVehicle && Boolean(safeArtwork(item?.style_meta?.video_url));
+        const artVariant = r.kind === 'coins'
+          ? 'coins'
+          : r.kind === 'vip'
+            ? 'vip'
+            : r.kind === 'honor_stars'
+              ? (creatorMode ? 'honor-creator' : 'honor')
+              : isFrame
+                ? 'frame'
+                : isVehicle
+                  ? 'vehicle'
+                  : 'cosmetic';
+        return (
+          <li key={i} data-reward-kind={r.kind} data-reward-subtype={item?.subtype || r.kind}>
+            <RewardArtworkThumb
+              reward={r}
+              item={item}
+              src={src}
+              itemName={itemName}
+              isFrame={isFrame}
+              artVariant={artVariant}
+              Icon={Icon}
+            />
+            <span className="champ-reward-copy">
+              <strong>{itemName}</strong>
+              <small>{rewardDetail(r, arabic)}</small>
+              {!src && !['coins', 'vip', 'honor_stars'].includes(r.kind) && <small>{t('s3.competitions.rewards.artworkPlaceholder', langOpts)}</small>}
             </span>
-          ) : (
-            <Icon size={24} aria-hidden="true"/>
-          )}
-        </span>
-        <span className="champ-reward-copy">
-          <strong>{itemName}</strong>
-          <small>{rewardDetail(r, arabic)}</small>
-          {!src && !['coins', 'vip', 'honor_stars'].includes(r.kind) && <small>{t('s3.competitions.rewards.artworkPlaceholder', langOpts)}</small>}
-        </span>
-      </li>
-    );
-  })}</ul>;
+            {canPreviewVehicle && (
+              <button
+                type="button"
+                className="champ-reward-vehicle-play"
+                aria-label={t('s3.competitions.rewards.previewVehicleAria', langOpts)}
+                onClick={() => setPreviewVehicle(item)}
+              >
+                <Play size={12} fill="currentColor" aria-hidden="true" />
+              </button>
+            )}
+          </li>
+        );
+      })}</ul>
+      {previewVehicle && typeof document !== 'undefined' && createPortal(
+        <div
+          className="champ-vehicle-preview-host"
+          role="dialog"
+          aria-modal="true"
+          aria-label={previewVehicle.localizedName || previewVehicle.name || t('s3.competitions.rewards.previewVehicleAria', langOpts)}
+          onClick={() => setPreviewVehicle(null)}
+        >
+          <button
+            type="button"
+            className="champ-vehicle-preview-close"
+            aria-label={t('s3.competitions.rewards.closeModal', langOpts)}
+            onClick={e => {
+              e.stopPropagation();
+              setPreviewVehicle(null);
+            }}
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+          <div className="champ-vehicle-preview-stage" ref={setPreviewHost}>
+            {previewHost && (
+              <VehicleEntranceOverlay
+                entrance={{
+                  ...previewVehicle,
+                  user_name: previewVehicle.localizedName || previewVehicle.name || previewVehicle.name_ar,
+                }}
+                container={previewHost}
+                onComplete={() => setPreviewVehicle(null)}
+              />
+            )}
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
 }
 
 const ROOM_WINNER_BADGE_KEYS = {
@@ -263,6 +344,7 @@ export function RewardsView({ cycle, mode, catalog = [] }) {
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   const locale = i18n.resolvedLanguage || i18n.language || (arabic ? 'ar' : 'en');
+  const liveCatalog = useStoreRewardCatalog(catalog);
   const creatorMode = isVideoCreator(cycle) || mode === 'creator';
   const broadcasterMode = !creatorMode && (isBroadcaster(cycle) || mode === 'broadcaster');
   const voiceRooms = !creatorMode && !broadcasterMode && (isVoiceRooms(cycle) || mode === 'room');
@@ -346,7 +428,7 @@ export function RewardsView({ cycle, mode, catalog = [] }) {
               <span className="champ-tier-medal" aria-hidden="true">{rankMedal(tier)}</span>
               <span>{t('s3.competitions.rewards.rankHeading', { rank: tier.rank_from === tier.rank_to ? tier.rank_from : tier.rank_from + '–' + tier.rank_to, ...langOpts })}</span>
             </h4>
-            <RewardPackage rewards={tier.rewards} catalog={catalog} creatorMode={creatorMode}/>
+            <RewardPackage rewards={tier.rewards} catalog={liveCatalog} creatorMode={creatorMode}/>
             {badgeInfo && (
               <div className={`champ-tier-room-badge champ-tier-room-badge--${badgeInfo[0]}`}>
                 <Crown size={13} aria-hidden="true" />

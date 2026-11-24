@@ -218,3 +218,66 @@
  .champ-detail-page .champ-hero-creator-crown{width:18px;height:18px;padding:2px}
 }
 @media(prefers-reduced-motion:reduce){.champ-hero-creator-flare i{animation:none}}
+
+/* Hero Prizes Trigger, Rewards Modal & Profile History Thumbnails */
+.champ-showcase-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;max-width:100%}
+.champ-prizes-button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 16px;border-radius:999px;border:1px solid #fef3c7;background:linear-gradient(135deg,#fde68a 0%,#fbbf24 55%,#f59e0b 100%);color:#241405;font-size:12.5px;font-weight:850;line-height:1.2;white-space:nowrap;max-width:100%;cursor:pointer;box-shadow:0 8px 22px rgba(245,158,11,.42),inset 0 1px 0 rgba(255,255,255,.72);transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
+.champ-prizes-button>span{display:inline}
+.champ-prizes-button svg{flex-shrink:0}
+.champ-prizes-button:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(245,158,11,.56),inset 0 1px 0 rgba(255,255,255,.85);filter:brightness(1.03)}
+.champ-prizes-button:focus-visible{outline:3px solid #fde047;outline-offset:3px}
+.champ-showcase--grand .champ-prizes-button{border-color:#f5d0fe;background:linear-gradient(135deg,#f3e8ff 0%,#d8b4fe 45%,#fbbf24 100%);color:#1e0b38;box-shadow:0 8px 22px rgba(192,132,252,.44),inset 0 1px 0 rgba(255,255,255,.75)}
+.champ-showcase--voice .champ-prizes-button{border-color:#d1fae5;background:linear-gradient(135deg,#a7f3d0 0%,#34d399 52%,#fbbf24 100%);color:#04261f;box-shadow:0 8px 22px rgba(16,185,129,.42),inset 0 1px 0 rgba(255,255,255,.72)}
+.champ-showcase--broadcaster .champ-prizes-button{border-color:#fecdd3;background:linear-gradient(135deg,#ffe4e6 0%,#fb7185 52%,#fbbf24 100%);color:#2b0714;box-shadow:0 8px 22px rgba(244,63,94,.44),inset 0 1px 0 rgba(255,255,255,.72)}
+.champ-showcase--creator .champ-prizes-button{border-color:#e9d5ff;background:linear-gradient(135deg,#f3e8ff 0%,#c084fc 48%,#fbbf24 100%);color:#1a0730;box-shadow:0 8px 22px rgba(168,85,247,.46),inset 0 1px 0 rgba(255,255,255,.75)}
+
+.champ-rewards-modal{--champ-ink:#2d1c29;--champ-muted:#71647d;--champ-rose:#a53252;--champ-line:#e9dfe3;--champ-gold:#926514;position:fixed;z-index:101;left:50%;top:50%;transform:translate(-50%,-50%);width:min(780px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;border:1px solid #e6ddef;border-radius:26px;background:#fffcff;color:#30243e;padding:26px;box-shadow:0 28px 90px rgba(23,9,42,.34);outline:0;display:grid;gap:18px;box-sizing:border-box}
+.champ-rewards-modal *{box-sizing:border-box}
+.champ-rewards-modal--grand{border-color:rgba(168,85,247,.38)}
+.champ-rewards-modal--voice{border-color:rgba(16,185,129,.38)}
+.champ-rewards-modal--broadcaster{border-color:rgba(244,63,94,.38)}
+.champ-rewards-modal--creator{border-color:rgba(139,92,246,.42)}
+.champ-rewards-modal-head{position:relative;display:flex;align-items:flex-start;gap:14px;padding-inline-end:44px}
+.champ-rewards-modal-icon{margin-bottom:0;flex-shrink:0}
+.champ-explainer-icon--grand{background:#f3e8ff;color:#7e22ce}
+.champ-rewards-modal-heading{min-width:0;flex:1;display:grid;gap:5px}
+.champ-rewards-modal-title{margin:0;font-size:clamp(19px,2.5vw,24px);line-height:1.3;font-weight:800;color:var(--champ-ink)}
+.champ-rewards-modal-subtitle{margin:0;font-size:13px;line-height:1.55;color:var(--champ-muted)}
+.champ-rewards-modal-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px}
+.champ-rewards-modal-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:750;background:#f4eef8;border:1px solid #e4d8ee;color:#543d6b;max-width:100%;overflow-wrap:anywhere}
+.champ-rewards-modal-pill--horizon{background:#fef3c7;border-color:#fde68a;color:#92400e}
+.champ-rewards-modal-close{top:0;inset-inline-end:0}
+.champ-rewards-modal-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;border-radius:14px;background:#efeaf4;border:1px solid #e3daec}
+.champ-rewards-modal-tab{min-height:40px;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:#6b5f78;font-size:13.5px;font-weight:750;cursor:pointer;transition:background .16s ease,color .16s ease,box-shadow .16s ease}
+.champ-rewards-modal-tab.is-active{background:#ffffff;color:#3f2856;box-shadow:0 2px 8px rgba(45,24,65,.12)}
+.champ-rewards-modal-tab:focus-visible,.champ-rewards-modal button:focus-visible{outline:3px solid #ae89ca;outline-offset:2px}
+.champ-rewards-modal-body{min-width:0}
+.champ-rewards-soon--modal{margin-top:0}
+.champ-rewards-modal-done{margin-top:0}
+
+.dark .champ-rewards-modal{--champ-ink:#f2f3f6;--champ-muted:#a8b0be;--champ-rose:#f472b6;--champ-line:#2e333f;--champ-gold:#fbbf24;background:#181b24;border-color:#343a4b;color:#f3f4f6;box-shadow:0 28px 90px rgba(0,0,0,.65)}
+.dark .champ-explainer-icon--grand{background:#2d1946;color:#d8b4fe}
+.dark .champ-rewards-modal-pill{background:#252936;border-color:#3a4154;color:#e5e7eb}
+.dark .champ-rewards-modal-pill--horizon{background:rgba(245,158,11,.2);border-color:rgba(251,191,36,.45);color:#fde68a}
+.dark .champ-rewards-modal-tabs{background:#212531;border-color:#343b4d}
+.dark .champ-rewards-modal-tab{color:#a8b0be}
+.dark .champ-rewards-modal-tab.is-active{background:#2e3444;color:#ffffff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+
+.champ-history-reward-thumb{display:inline-grid;place-items:center;width:22px;height:22px;flex:0 0 22px;border-radius:6px;overflow:hidden;background:rgba(245,158,11,.12)}
+.champ-history-reward-thumb img{width:100%;height:100%;object-fit:contain}
+.champ-history-reward-thumb .famo-avatar-frame--compact{width:20px;height:20px}
+
+@media(max-width:640px){
+ .champ-showcase-actions{gap:8px}
+ .champ-prizes-button{min-height:40px;padding:8px 13px;font-size:11.5px;gap:6px}
+ .champ-prizes-button>span{display:inline}
+ .champ-rewards-modal{padding:18px 15px;border-radius:22px;gap:14px}
+ .champ-rewards-modal-head{gap:10px;padding-inline-end:40px}
+ .champ-rewards-modal-icon{width:44px;height:44px;border-radius:13px}
+}
+@media(max-width:350px){
+ .champ-prizes-button>span{display:inline}
+}
+@media(prefers-reduced-motion:reduce){
+ .champ-prizes-button,.champ-rewards-modal-tab{transition:none}
+}

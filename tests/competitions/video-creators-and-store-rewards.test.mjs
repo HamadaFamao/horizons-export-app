@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import i18n from '@/i18n';
 import {
@@ -83,6 +83,71 @@ const {
 } = await import(
   'data:text/javascript;base64,' + Buffer.from(compiledSettingsRpc.outputFiles[0].text).toString('base64')
 );
+
+const ROOT_DIR = fileURLToPath(new URL('../../', import.meta.url));
+const SRC_DIR = path.join(ROOT_DIR, 'src');
+const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
+const PKG_URL = pathToFileURL(path.join(ROOT_DIR, 'package.json')).href;
+globalThis.__p15TestI18n = i18n;
+
+async function bundleFeatureModule(relSrcPath) {
+  const entry = path.join(SRC_DIR, relSrcPath);
+  const compiled = await build({
+    entryPoints: [entry],
+    bundle: true,
+    write: false,
+    platform: 'node',
+    format: 'esm',
+    define: {
+      'import.meta.env': '{}',
+      'process.env.NODE_ENV': JSON.stringify('production'),
+    },
+    banner: {
+      js: `import { createRequire as __p15CreateRequire } from 'node:module'; const require = __p15CreateRequire(${JSON.stringify(PKG_URL)});`,
+    },
+    plugins: [
+      {
+        name: 'p15-test-stubs',
+        setup(b) {
+          b.onResolve({ filter: /\.css$/ }, (args) => ({ path: args.path, namespace: 'stub-css' }));
+          b.onLoad({ filter: /.*/, namespace: 'stub-css' }, () => ({ contents: '', loader: 'js' }));
+          b.onResolve({ filter: /^@\/i18n$/ }, () => ({ path: 'i18n', namespace: 'stub-i18n' }));
+          b.onLoad({ filter: /.*/, namespace: 'stub-i18n' }, () => ({
+            contents: 'export default globalThis.__p15TestI18n;',
+            loader: 'js',
+          }));
+          b.onResolve({ filter: /^@\/lib\/economyService$/ }, () => ({
+            path: 'economyService',
+            namespace: 'stub-econ',
+          }));
+          b.onLoad({ filter: /.*/, namespace: 'stub-econ' }, () => ({
+            contents:
+              'export async function fetchStoreCatalogItems(...args) { return globalThis.__p15FetchStoreCatalogItems ? globalThis.__p15FetchStoreCatalogItems(...args) : []; }',
+            loader: 'js',
+          }));
+          b.onResolve({ filter: /^@\// }, (args) => ({
+            path: path.join(SRC_DIR, args.path.slice(2)),
+          }));
+        },
+      },
+    ],
+  });
+  return import(
+    'data:text/javascript;base64,' + Buffer.from(compiled.outputFiles[0].text).toString('base64')
+  );
+}
+
+const {
+  clearStoreRewardCatalogCache,
+  mergeRewardCatalogWithStore,
+  useStoreRewardCatalog,
+} = await bundleFeatureModule('features/competitions/useStoreRewardCatalog.js');
+
+const {
+  catalogPresentation,
+  localizedCatalogPresentation,
+  resolveRewardItem,
+} = await bundleFeatureModule('features/competitions/RewardCatalogPicker.jsx');
 
 const LOCALES_DIR = fileURLToPath(new URL('../../src/locales', import.meta.url));
 const ALL_LOCALES = [
@@ -615,17 +680,22 @@ test('public-rpc-api.js bypasses progressive identity loader for mode === "creat
   assert.deepEqual(rpcCalls[0].input, { competitionId: 'vc-cycle-1', mode: 'creator' });
 });
 
-test('catalog.js assigns valid rewardSource to all 25 reward items, fixes ember/moonlight ranks, and preserves rewardSource on merge', () => {
+test('catalog.js covers all 65 Store items, 30 reward items, 5 new wg-*-vehicle-v1 championship vehicles, and mergeStoreCatalogWithDb', () => {
+  assert.equal(STORE_COLLECTION.length, 65);
+  assert.equal(DESIGN_REWARD_CATALOG.length, 65);
+
   const rewardItems = STORE_COLLECTION.filter((item) => item.acquisition === 'reward');
-  assert.equal(rewardItems.length, 25);
+  assert.equal(rewardItems.length, 30);
 
   const designRewardItems = DESIGN_REWARD_CATALOG.filter((item) => item.acquisition === 'reward');
-  assert.equal(designRewardItems.length, 25);
+  assert.equal(designRewardItems.length, 30);
 
   for (const item of [...rewardItems, ...designRewardItems]) {
     const src = item.rewardSource;
     const code = item.design_id || item.id;
     assert.ok(src, `Missing rewardSource on ${code}`);
+    assert.equal(item.price_coins, null, `Reward item ${code} price_coins must stay null`);
+    assert.equal(item.price_usd, null, `Reward item ${code} price_usd must stay null`);
     assert.deepEqual(getRewardSource(item), src);
     assert.deepEqual(getRewardSource(code), src);
     assert.deepEqual(getRewardSource({ design_id: code }), src);
@@ -635,6 +705,42 @@ test('catalog.js assigns valid rewardSource to all 25 reward items, fixes ember/
     assert.match(src.route, /^\/championships\/(weekly-gift|grand-gifts)\?tab=(sender|receiver)$/);
     assert.ok(src.labelKey.startsWith('s4.store.rewardSources.'));
     assert.ok(i18n.exists(src.labelKey), `Missing i18n key ${src.labelKey}`);
+  }
+
+  // Verify all 5 new Weekly Gift Championship vehicles (Sender #2/#3 & Receiver #1/#2/#3)
+  const expectedWeeklyVehicles = [
+    ['wg-s2-vehicle-v1', '22220001-7402-4a02-9c02-000000000201', 'wg-s2-ember-gt', 'sender', 2, 'Ember Flame GT', 'مركبة الجمر الفائقة GT'],
+    ['wg-s3-vehicle-v1', '22220001-7402-4a02-9c02-000000000301', 'wg-s3-moon-cruiser', 'sender', 3, 'Moonlight Silver Cruiser', 'طراد ضوء القمر الفضي'],
+    ['wg-r1-vehicle-v1', '22220001-7402-4a02-9c02-000000000401', 'wg-r1-rose-carriage', 'receiver', 1, 'Rose Laurel Royal Carriage', 'عربة إكليل الورد الملكية'],
+    ['wg-r2-vehicle-v1', '22220001-7402-4a02-9c02-000000000501', 'wg-r2-velvet-yacht', 'receiver', 2, 'Rose Whisper Sky Yacht', 'يخت همسة الورد السماوي'],
+    ['wg-r3-vehicle-v1', '22220001-7402-4a02-9c02-000000000601', 'wg-r3-star-chariot', 'receiver', 3, 'Star Keeper Astral Chariot', 'مركبة حارس النجوم السماوية'],
+  ];
+
+  for (const [id, uuid, slug, mode, rank, expectedEn, expectedAr] of expectedWeeklyVehicles) {
+    const item = STORE_COLLECTION.find((entry) => entry.id === id);
+    assert.ok(item, `Missing ${id} in STORE_COLLECTION`);
+    assert.equal(item.catalog_id, uuid);
+    assert.equal(item.slug, slug);
+    assert.equal(item.kind, 'vehicle');
+    assert.equal(item.subtype, 'vehicle');
+    assert.equal(item.acquisition, 'reward');
+    assert.equal('dir' in item, false, `${id} must strip dir metadata`);
+    assert.equal(item.image_url, `/accessories/championship/${slug}.svg`);
+    assert.deepEqual(item.rewardSource, {
+      competition: 'weekly_gift',
+      mode,
+      rank,
+      route: `/championships/weekly-gift?tab=${mode}`,
+      labelKey: `s4.store.rewardSources.weekly_gift_${mode}_${rank}`,
+    });
+    assert.equal(item.name, expectedEn);
+    assert.equal(item.name_ar, expectedAr);
+
+    const svgPath = path.join(PUBLIC_DIR, 'accessories', 'championship', `${slug}.svg`);
+    assert.equal(fs.existsSync(svgPath), true, `Missing SVG file ${svgPath}`);
+    const svgSource = fs.readFileSync(svgPath, 'utf8');
+    assert.match(svgSource, /viewBox="0 0 480 480"/);
+    assert.equal(svgSource.includes('<script'), false);
   }
 
   // Non-reward items carry null rewardSource
@@ -687,6 +793,14 @@ test('catalog.js assigns valid rewardSource to all 25 reward items, fixes ember/
       name_ar: 'الجمر المحدّث',
     },
     {
+      item_code: 'wg-s2-vehicle-v1',
+      virtual_item_id: '22220001-7402-4a02-9c02-000000000201',
+      revision: 2,
+      acquisition_mode: 'reward',
+      image_url: 'https://cdn.example.supabase.co/storage/v1/object/public/cosmetics/wg-s2-ember-gt.png',
+      style_meta: { video_url: 'https://cdn.example.supabase.co/storage/v1/object/public/cosmetics/wg-s2-ember-gt.mp4' },
+    },
+    {
       item_code: 'famo-starkeeper-v1',
       virtual_item_id: 'db-uuid-star',
       revision: 2,
@@ -712,6 +826,18 @@ test('catalog.js assigns valid rewardSource to all 25 reward items, fixes ember/
   assert.equal(mergedEmber?.catalog_id, 'db-uuid-ember');
   assert.deepEqual(mergedEmber?.rewardSource, REWARD_SOURCE_BY_CODE['championship-ember-v1']);
 
+  const mergedWgS2 = merged.find((i) => i.id === 'wg-s2-vehicle-v1');
+  assert.equal(
+    mergedWgS2?.image_url,
+    'https://cdn.example.supabase.co/storage/v1/object/public/cosmetics/wg-s2-ember-gt.png'
+  );
+  assert.equal(
+    mergedWgS2?.style_meta?.video_url,
+    'https://cdn.example.supabase.co/storage/v1/object/public/cosmetics/wg-s2-ember-gt.mp4'
+  );
+  assert.equal(mergedWgS2?.style_meta?.motion, 'hyper_drift');
+  assert.deepEqual(mergedWgS2?.rewardSource, REWARD_SOURCE_BY_CODE['wg-s2-vehicle-v1']);
+
   const mergedStar = merged.find((i) => i.id === 'famo-starkeeper-v1');
   assert.deepEqual(mergedStar?.rewardSource, REWARD_SOURCE_BY_CODE['famo-starkeeper-v1']);
 
@@ -727,9 +853,216 @@ test('catalog.js assigns valid rewardSource to all 25 reward items, fixes ember/
   assert.deepEqual(restored[0].rewardSource, REWARD_SOURCE_BY_CODE['famo-starkeeper-v1']);
 });
 
-test('all 21 locale JSON files parse cleanly and have 100% parity + placeholders across every Phase 14 key', () => {
+test('useStoreRewardCatalog.js mergeRewardCatalogWithStore overrides static SVGs with live Store PNGs, preserves video_url, and adds new active rows', () => {
+  assert.equal(typeof useStoreRewardCatalog, 'function');
+  assert.equal(typeof clearStoreRewardCatalogCache, 'function');
+  clearStoreRewardCatalogCache();
+
+  const serverCatalog = [
+    {
+      id: '22220001-7402-4a02-9c02-000000000201',
+      catalog_id: '22220001-7402-4a02-9c02-000000000201',
+      code: 'wg-s2-vehicle-v1',
+      kind: 'vehicle',
+      subtype: 'vehicle',
+      revision: 1,
+      image_url: '/accessories/championship/wg-s2-ember-gt.svg',
+      style_meta: { motion: 'hyper_drift', accent: '#f97316', blend_mode: 'screen' },
+      name: 'Ember Flame GT',
+    },
+    {
+      id: '7f29be12-fbdf-44c9-a08b-8b00f29fbed8',
+      code: 'championship-sovereign-v1',
+      kind: 'accessory',
+      subtype: 'avatar_frame',
+      revision: 1,
+      image_url: '/accessories/championship/sovereign.svg',
+      style_meta: { frame_style: 'classic_minimal' },
+    },
+    {
+      id: 'server-alias-badge-id',
+      item_code: 'famo-starkeeper-v1',
+      kind: 'title_badge',
+      subtype: 'badge',
+      revision: 1,
+      image_url: '/accessories/collection/starkeeper.svg',
+      style_meta: {},
+    },
+  ];
+
+  const liveVehiclePng = 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/store-assets/wg-s2-ember-gt.png';
+  const liveVehicleMp4 = 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/store-assets/wg-s2-ember-gt.mp4';
+  const liveFramePng = 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/store-assets/sovereign-live.png';
+  const liveBadgePng = 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/store-assets/starkeeper-live.png';
+  const liveNewVehiclePng = 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/store-assets/admin-dragon-jet.png';
+  const liveNewVehicleMp4 = 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/store-assets/admin-dragon-jet.mp4';
+
+  const storeRows = [
+    // Matched by virtual_item_id (vehicle)
+    {
+      virtual_item_id: '22220001-7402-4a02-9c02-000000000201',
+      item_code: 'wg-s2-vehicle-v1',
+      subtype: 'vehicle',
+      slot: 'vehicle',
+      tone: 'gold',
+      acquisition_mode: 'reward',
+      image_url: liveVehiclePng,
+      style_meta: { video_url: liveVehicleMp4 },
+      name_en: 'Ember Flame GT Live',
+      name_ar: 'مركبة الجمر المباشرة GT',
+      is_active: true,
+      sort_order: 2,
+      updated_at: '2026-11-24T18:00:00Z',
+    },
+    // Matched by virtual_item_id (frame)
+    {
+      virtual_item_id: '7f29be12-fbdf-44c9-a08b-8b00f29fbed8',
+      item_code: 'championship-sovereign-v1',
+      subtype: 'avatar_frame',
+      image_url: liveFramePng,
+      is_active: true,
+    },
+    // Matched by item_code (badge with differing server id)
+    {
+      virtual_item_id: '9e0d4aa2-9774-487a-a905-ea1120564fb3',
+      item_code: 'famo-starkeeper-v1',
+      subtype: 'badge',
+      image_url: liveBadgePng,
+      name_en: 'Star Keeper Live',
+      name_ar: 'حارس النجوم المحدّث',
+      is_active: true,
+    },
+    // Newly added active Store rows not in serverCatalog
+    {
+      virtual_item_id: '99990001-0000-4000-8000-000000000001',
+      item_code: 'admin-dragon-jet-v1',
+      subtype: 'vehicle',
+      slot: 'vehicle',
+      tone: 'rose',
+      acquisition_mode: 'coins',
+      image_url: liveNewVehiclePng,
+      style_meta: { video_url: liveNewVehicleMp4, motion: 'sky_descent' },
+      name_en: 'Dragon Jet',
+      name_ar: 'طائرة التنين',
+      is_active: true,
+    },
+    {
+      virtual_item_id: '99990001-0000-4000-8000-000000000002',
+      item_code: 'admin-crown-frame-v1',
+      subtype: 'avatar_frame',
+      image_url: 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/store-assets/admin-crown.png',
+      name_en: 'Admin Crown Frame',
+      name_ar: 'إطار التاج',
+      is_active: true,
+    },
+    // Inactive row must be excluded
+    {
+      virtual_item_id: '99990001-0000-4000-8000-000000000099',
+      item_code: 'retired-badge-v1',
+      subtype: 'badge',
+      image_url: 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/store-assets/retired.png',
+      is_active: false,
+    },
+  ];
+
+  const merged = mergeRewardCatalogWithStore(serverCatalog, storeRows);
+
+  const vehicle = merged.find((r) => r.code === 'wg-s2-vehicle-v1');
+  assert.equal(vehicle?.image_url, liveVehiclePng);
+  assert.equal(vehicle?.style_meta?.video_url, liveVehicleMp4);
+  assert.equal(vehicle?.style_meta?.motion, 'hyper_drift');
+  assert.equal(vehicle?.custom_name_en, 'Ember Flame GT Live');
+  assert.equal(vehicle?.custom_name_ar, 'مركبة الجمر المباشرة GT');
+  assert.equal(vehicle?.updated_at, '2026-11-24T18:00:00Z');
+
+  const frame = merged.find((r) => r.code === 'championship-sovereign-v1');
+  assert.equal(frame?.image_url, liveFramePng);
+  assert.equal(frame?.style_meta?.frame_style, 'classic_minimal');
+
+  const badge = merged.find((r) => r.item_code === 'famo-starkeeper-v1');
+  assert.equal(badge?.image_url, liveBadgePng);
+  assert.equal(badge?.catalog_id, '9e0d4aa2-9774-487a-a905-ea1120564fb3');
+  assert.equal(badge?.custom_name_en, 'Star Keeper Live');
+
+  const addedVehicle = merged.find((r) => r.item_code === 'admin-dragon-jet-v1');
+  assert.equal(addedVehicle?.kind, 'vehicle');
+  assert.equal(addedVehicle?.image_url, liveNewVehiclePng);
+  assert.equal(addedVehicle?.style_meta?.video_url, liveNewVehicleMp4);
+
+  const addedFrame = merged.find((r) => r.item_code === 'admin-crown-frame-v1');
+  assert.equal(addedFrame?.kind, 'profile_frame');
+  assert.equal(addedFrame?.subtype, 'avatar_frame');
+
+  assert.equal(merged.some((r) => r.item_code === 'retired-badge-v1'), false);
+});
+
+test('RewardCatalogPicker.jsx catalogPresentation and resolveRewardItem prefer live Store image_url even across revisions', async () => {
+  const wgS2Uuid = '22220001-7402-4a02-9c02-000000000201';
+  const livePng = 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/store-assets/wg-s2-v4.png';
+  const liveMp4 = 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/store-assets/wg-s2-v4.mp4';
+
+  const liveRowDifferentRevision = {
+    id: wgS2Uuid,
+    catalog_id: wgS2Uuid,
+    code: 'wg-s2-vehicle-v1',
+    item_code: 'wg-s2-vehicle-v1',
+    revision: 4,
+    kind: 'vehicle',
+    image_url: livePng,
+    style_meta: { video_url: liveMp4 },
+    name_en: 'Ember GT Studio Edition',
+    name_ar: 'مركبة الجمر إصدار الاستوديو',
+  };
+
+  const presented = catalogPresentation(liveRowDifferentRevision);
+  assert.equal(presented?.slug, 'wg-s2-ember-gt');
+  assert.equal(presented?.subtype, 'vehicle');
+  assert.equal(presented?.image_url, livePng);
+  assert.equal(presented?.style_meta?.video_url, liveMp4);
+  assert.equal(presented?.style_meta?.motion, 'hyper_drift');
+  assert.equal(presented?.custom_name_en, 'Ember GT Studio Edition');
+  assert.equal(presented?.custom_name_ar, 'مركبة الجمر إصدار الاستوديو');
+
+  // When row omits image_url, falls back cleanly to static SVG even when revision differs
+  const fallbackPresented = catalogPresentation({
+    id: wgS2Uuid,
+    code: 'wg-s2-vehicle-v1',
+    revision: 9,
+  });
+  assert.equal(fallbackPresented?.image_url, '/accessories/championship/wg-s2-ember-gt.svg');
+
+  // resolveRewardItem matches reward pinned at revision 1 against live catalog row at revision 4
+  const resolved = resolveRewardItem(
+    { kind: 'vehicle', item_id: wgS2Uuid, revision: 1 },
+    [liveRowDifferentRevision]
+  );
+  assert.equal(resolved?.image_url, livePng);
+  assert.equal(resolved?.style_meta?.video_url, liveMp4);
+
+  // Verify localizedCatalogPresentation respects EN and AR live custom names
+  await i18n.changeLanguage('en');
+  const enLocalized = localizedCatalogPresentation(liveRowDifferentRevision);
+  assert.equal(enLocalized?.localizedName, 'Ember GT Studio Edition');
+
+  await i18n.changeLanguage('ar');
+  const arLocalized = localizedCatalogPresentation(liveRowDifferentRevision);
+  assert.equal(arLocalized?.localizedName, 'مركبة الجمر إصدار الاستوديو');
+
+  // Restore EN and verify static fallback resolution for a new wg-* vehicle when catalog is empty
+  await i18n.changeLanguage('en');
+  const wgR1Resolved = resolveRewardItem(
+    { kind: 'vehicle', item_id: '22220001-7402-4a02-9c02-000000000401', revision: 1 },
+    []
+  );
+  assert.equal(wgR1Resolved?.image_url, '/accessories/championship/wg-r1-rose-carriage.svg');
+  assert.equal(wgR1Resolved?.localizedName, 'Rose Laurel Royal Carriage');
+});
+
+test('all 21 locale JSON files parse cleanly and have 100% parity + placeholders across every Phase 14 and Phase 15 key', () => {
   const enJson = JSON.parse(fs.readFileSync(path.join(LOCALES_DIR, 'en.json'), 'utf8'));
+  const arJson = JSON.parse(fs.readFileSync(path.join(LOCALES_DIR, 'ar.json'), 'utf8'));
   const enFlat = flattenKeys(enJson);
+  const arFlat = flattenKeys(arJson);
   const enKeys = Object.keys(enFlat);
 
   const phase14Prefixes = [
@@ -747,6 +1080,31 @@ test('all 21 locale JSON files parse cleanly and have 100% parity + placeholders
   const phase14Keys = enKeys.filter((k) => phase14Prefixes.some((p) => k.startsWith(p)));
   assert.ok(phase14Keys.length >= 105, `Expected >= 105 Phase 14 keys, got ${phase14Keys.length}`);
 
+  const phase15Expected = {
+    's4.catalog.items.wg-s2-ember-gt': ['Ember Flame GT', 'مركبة الجمر الفائقة GT'],
+    's4.catalog.items.wg-s3-moon-cruiser': ['Moonlight Silver Cruiser', 'طراد ضوء القمر الفضي'],
+    's4.catalog.items.wg-r1-rose-carriage': ['Rose Laurel Royal Carriage', 'عربة إكليل الورد الملكية'],
+    's4.catalog.items.wg-r2-velvet-yacht': ['Rose Whisper Sky Yacht', 'يخت همسة الورد السماوي'],
+    's4.catalog.items.wg-r3-star-chariot': ['Star Keeper Astral Chariot', 'مركبة حارس النجوم السماوية'],
+    's3.competitions.hero.prizesTriggerLabel': ['Prizes & Rewards', 'الجوائز والمكافآت'],
+    's3.competitions.hero.prizesTriggerAria': ['View championship prizes and rewards', 'عرض جوائز ومكافآت البطولة'],
+    's3.competitions.rewards.modalTitle': ['Championship Prizes & Rewards', 'جوائز ومكافآت البطولة'],
+    's3.competitions.rewards.modalSubtitle': [
+      'Explore every rank tier and exclusive reward for this cycle',
+      'استعرض تفاصيل المراكز والجوائز الحصرية لهذه الدورة',
+    ],
+    's3.competitions.rewards.previewVehicleAria': ['Preview entrance vehicle', 'معاينة دخلة المركبة'],
+    's3.competitions.rewards.closeModal': ['Close', 'إغلاق'],
+  };
+  const phase15Keys = Object.keys(phase15Expected);
+  assert.equal(phase15Keys.length, 11);
+
+  for (const [key, [expectedEn, expectedAr]] of Object.entries(phase15Expected)) {
+    assert.equal(enFlat[key], expectedEn, `en.${key} mismatch`);
+    assert.equal(arFlat[key], expectedAr, `ar.${key} mismatch`);
+  }
+
+  const requiredKeys = [...phase14Keys, ...phase15Keys];
   const legitCognates = new Set(['de:s3.competitions.creators.videosStatLabel']);
 
   for (const lang of ALL_LOCALES) {
@@ -759,7 +1117,7 @@ test('all 21 locale JSON files parse cleanly and have 100% parity + placeholders
     assert.deepEqual(missing, [], `${lang}.json missing keys: ${missing.slice(0, 5).join(', ')}`);
     assert.deepEqual(extra, [], `${lang}.json extra keys: ${extra.slice(0, 5).join(', ')}`);
 
-    for (const key of phase14Keys) {
+    for (const key of requiredKeys) {
       const value = flat[key];
       assert.equal(typeof value, 'string', `${lang}.${key} must be string`);
       assert.ok(value.trim().length > 0, `${lang}.${key} must not be empty`);

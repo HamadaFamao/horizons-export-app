@@ -6415,7 +6415,9 @@
         "theCountdown": "倒计时",
         "countdownWhenAnnounced": "日期公布后即刻开启倒计时",
         "exploreCta": "探索锦标赛",
-        "introCardAria": "探索每周礼物锦标赛"
+        "introCardAria": "探索每周礼物锦标赛",
+        "prizesTriggerLabel": "奖品与奖励",
+        "prizesTriggerAria": "查看锦标赛奖品与奖励"
       },
       "preparing": {
         "senderLeaderboard": "送礼排行榜",
@@ -6493,7 +6495,11 @@
         "rankHeading": "第 {{rank}} 名",
         "trialNoRewards": "本排行榜在试行轮中不设奖励。",
         "positionsNotConfigured": "尚未配置获奖名次。",
-        "honorStarsDetail": "+{{stars}} 荣誉星"
+        "honorStarsDetail": "+{{stars}} 荣誉星",
+        "modalTitle": "锦标赛奖品与奖励",
+        "modalSubtitle": "查看本周期各个名次段位与专属奖励",
+        "previewVehicleAria": "预览入场座驾",
+        "closeModal": "关闭"
       },
       "rules": {
         "title": "每一份礼物都算数",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "星冠加冕偶像",
         "gc-r3-yacht": "蓝宝石地平线游艇",
         "gc-r3-laurel": "蓝宝石桂冠框",
-        "gc-r3-luminary": "魅力之星"
+        "gc-r3-luminary": "魅力之星",
+        "wg-s2-ember-gt": "炽焰余烬 GT",
+        "wg-s3-moon-cruiser": "月光银辉巡洋舰",
+        "wg-r1-rose-carriage": "玫瑰月桂皇家马车",
+        "wg-r2-velvet-yacht": "玫瑰轻语云霄游艇",
+        "wg-r3-star-chariot": "星辰守护者星穹战车"
       }
     },
     "inventory": {

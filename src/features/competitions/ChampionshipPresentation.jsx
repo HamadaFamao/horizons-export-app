@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Trophy, Info, Gift, ArrowUpRight, Send, Heart, Crown, Sparkles, Coins, Mic, Radio, Users, Award, X, Film } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useCompetition } from './CompetitionContext';
-import { GiftArtwork, BannerArtwork, Countdown, CycleStatus, RewardsView } from './CompetitionViews';
+import { GiftArtwork, BannerArtwork, Countdown, CycleStatus, RewardsView, HonorLadderSection } from './CompetitionViews';
 import {
   BROADCASTER_HORIZONS,
   CREATOR_HORIZONS,
@@ -96,6 +96,7 @@ const CREATOR_HORIZON_KEYS = {
 };
 
 export function ChampionshipInfo({ cycle = null, mode = 'sender', catalog = [], activeHorizon = null }) {
+  void catalog;
   const { arabic } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
@@ -203,13 +204,197 @@ export function ChampionshipInfo({ cycle = null, mode = 'sender', catalog = [], 
                     ? t('s3.competitions.grand.explainerNote', langOpts)
                     : t('s3.competitions.explainer.note', langOpts)}
           </p>
-          {cycle && <RewardsView cycle={cycle} mode={creator ? 'creator' : broadcaster ? 'broadcaster' : voiceRooms ? 'room' : mode} catalog={catalog} />}
           <Dialog.Close asChild>
             <button className="champ-explainer-done">{t('s3.competitions.explainer.gotIt', langOpts)}</button>
           </Dialog.Close>
           <Dialog.Close asChild>
             <button className="champ-explainer-close" aria-label={t('s3.competitions.explainer.closeAria', langOpts)}>
               <X size={20} />
+            </button>
+          </Dialog.Close>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+export function ChampionshipRewardsDialog({ cycle = null, mode = 'sender', catalog = [], activeHorizon = null }) {
+  const { arabic } = useCompetition();
+  const { t, i18n } = useTranslation();
+  const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
+  const locale = i18n.resolvedLanguage || i18n.language || (arabic ? 'ar' : 'en');
+  const dir = arabic ? 'rtl' : i18n.dir();
+  const creator = isVideoCreator(cycle) || mode === 'creator';
+  const broadcaster = !creator && (isBroadcaster(cycle) || mode === 'broadcaster');
+  const voiceRooms = !creator && !broadcaster && (isVoiceRooms(cycle) || mode === 'room');
+  const grand = !creator && !broadcaster && !voiceRooms && isCoinScored(cycle);
+  const isDualMode = !creator && !broadcaster && !voiceRooms && Boolean(cycle);
+  const defaultTabMode = creator
+    ? 'creator'
+    : broadcaster
+      ? 'broadcaster'
+      : voiceRooms
+        ? 'room'
+        : mode === 'receiver'
+          ? 'receiver'
+          : 'sender';
+  const [open, setOpen] = useState(false);
+  const [activeTabMode, setActiveTabMode] = useState(defaultTabMode);
+
+  useEffect(() => {
+    setActiveTabMode(defaultTabMode);
+  }, [defaultTabMode, open]);
+
+  const bHorizon = broadcasterHorizon(cycle) || activeHorizon || 'daily';
+  const cHorizon = creatorHorizon(cycle) || activeHorizon || 'weekly';
+  const horizonKeys = creator
+    ? (CREATOR_HORIZON_KEYS[cHorizon] || CREATOR_HORIZON_KEYS.weekly)
+    : (HORIZON_KEYS[bHorizon] || HORIZON_KEYS.daily);
+  const cycleLabel = cycle?.title || (
+    creator || broadcaster
+      ? t(horizonKeys.title, langOpts)
+      : voiceRooms
+        ? t('s3.competitions.common.dailyVoiceRoomsChampionship', langOpts)
+        : grand
+          ? t('s3.competitions.common.grandAllGiftsChampionship', langOpts)
+          : t('s3.competitions.common.weeklyGiftChampionship', langOpts)
+  );
+  const horizonLabel = (creator || broadcaster) ? t(horizonKeys.label, langOpts) : null;
+  const themeMod = creator
+    ? ' champ-rewards-modal--creator'
+    : broadcaster
+      ? ' champ-rewards-modal--broadcaster'
+      : voiceRooms
+        ? ' champ-rewards-modal--voice'
+        : grand
+          ? ' champ-rewards-modal--grand'
+          : '';
+  const iconMod = creator
+    ? ' champ-explainer-icon--creator'
+    : broadcaster
+      ? ' champ-explainer-icon--broadcaster'
+      : voiceRooms
+        ? ' champ-explainer-icon--voice'
+        : grand
+          ? ' champ-explainer-icon--grand'
+          : '';
+
+  const keepOpenForVehiclePreview = event => {
+    if (event?.target?.closest?.('.champ-vehicle-preview-host, .famo-vehicle-stage, .famo-vehicle-banner')) {
+      event.preventDefault();
+    }
+  };
+
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger asChild>
+        <button
+          type="button"
+          className="champ-prizes-button"
+          aria-label={t('s3.competitions.hero.prizesTriggerAria', langOpts)}
+        >
+          <Gift size={18} aria-hidden="true" />
+          <span>{t('s3.competitions.hero.prizesTriggerLabel', langOpts)}</span>
+        </button>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="champ-dialog-overlay" />
+        <Dialog.Content
+          className={`champ-rewards-modal${themeMod}`}
+          dir={dir}
+          onPointerDownOutside={keepOpenForVehiclePreview}
+          onInteractOutside={keepOpenForVehiclePreview}
+        >
+          <div className="champ-rewards-modal-head">
+            <div className={`champ-explainer-icon champ-rewards-modal-icon${iconMod}`} aria-hidden="true">
+              {creator ? <Film size={24} /> : broadcaster ? <Radio size={24} /> : voiceRooms ? <Mic size={24} /> : grand ? <Crown size={24} /> : <Trophy size={24} />}
+            </div>
+            <div className="champ-rewards-modal-heading">
+              <Dialog.Title className="champ-rewards-modal-title">
+                {t('s3.competitions.rewards.modalTitle', langOpts)}
+              </Dialog.Title>
+              <Dialog.Description className="champ-rewards-modal-subtitle">
+                {t('s3.competitions.rewards.modalSubtitle', langOpts)}
+              </Dialog.Description>
+              {(cycleLabel || horizonLabel) && (
+                <div className="champ-rewards-modal-meta">
+                  {cycleLabel && <span className="champ-rewards-modal-pill">{cycleLabel}</span>}
+                  {horizonLabel && (
+                    <span className="champ-rewards-modal-pill champ-rewards-modal-pill--horizon">
+                      {horizonLabel}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            <Dialog.Close asChild>
+              <button
+                type="button"
+                className="champ-explainer-close champ-rewards-modal-close"
+                aria-label={t('s3.competitions.rewards.closeModal', langOpts)}
+              >
+                <X size={20} />
+              </button>
+            </Dialog.Close>
+          </div>
+
+          {isDualMode && (
+            <div
+              className="champ-rewards-modal-tabs"
+              role="tablist"
+              aria-label={t('s3.competitions.tabs.ariaLabel', langOpts)}
+            >
+              {['sender', 'receiver'].map(m => {
+                const selected = activeTabMode === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    className={`champ-rewards-modal-tab${selected ? ' is-active' : ''}`}
+                    onClick={() => setActiveTabMode(m)}
+                  >
+                    {m === 'sender'
+                      ? t('s3.competitions.tabs.senders', langOpts)
+                      : t('s3.competitions.tabs.receivers', langOpts)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="champ-rewards-modal-body">
+            {cycle ? (
+              <RewardsView
+                cycle={cycle}
+                mode={isDualMode ? activeTabMode : defaultTabMode}
+                catalog={catalog}
+              />
+            ) : (
+              <div className="champ-rewards-modal-preparing">
+                <div className="champ-rewards-soon champ-rewards-soon--modal">
+                  <div>
+                    <Gift size={24} aria-hidden="true" />
+                    <h3>{t('s3.competitions.detail.rewardsSoonTitle', langOpts)}</h3>
+                    <p>{t('s3.competitions.detail.rewardsSoonBody', langOpts)}</p>
+                  </div>
+                </div>
+                {(creator || broadcaster) && (
+                  <HonorLadderSection
+                    track={creator ? 'video_creator' : 'broadcaster'}
+                    locale={locale}
+                    t={t}
+                    langOpts={langOpts}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+
+          <Dialog.Close asChild>
+            <button type="button" className="champ-explainer-done champ-rewards-modal-done">
+              {t('s3.competitions.rewards.closeModal', langOpts)}
             </button>
           </Dialog.Close>
         </Dialog.Content>
@@ -449,12 +634,20 @@ export function ChampionshipHero({
           )}
         </div>
         {detail && (
-          <ChampionshipInfo
-            cycle={cycle}
-            mode={creator ? 'creator' : broadcaster ? 'broadcaster' : voiceRooms ? 'room' : mode}
-            catalog={catalog}
-            activeHorizon={currentHorizon}
-          />
+          <div className="champ-showcase-actions">
+            <ChampionshipRewardsDialog
+              cycle={cycle}
+              mode={creator ? 'creator' : broadcaster ? 'broadcaster' : voiceRooms ? 'room' : mode}
+              catalog={catalog}
+              activeHorizon={currentHorizon}
+            />
+            <ChampionshipInfo
+              cycle={cycle}
+              mode={creator ? 'creator' : broadcaster ? 'broadcaster' : voiceRooms ? 'room' : mode}
+              catalog={catalog}
+              activeHorizon={currentHorizon}
+            />
+          </div>
         )}
         {compact && (
           <span className="champ-showcase-cta">

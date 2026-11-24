@@ -6415,7 +6415,9 @@
         "theCountdown": "काउंटडाउन",
         "countdownWhenAnnounced": "तिथि की घोषणा होने पर शुरू होगा",
         "exploreCta": "चैंपियनशिप देखें",
-        "introCardAria": "साप्ताहिक गिफ़्ट चैंपियनशिप देखें"
+        "introCardAria": "साप्ताहिक गिफ़्ट चैंपियनशिप देखें",
+        "prizesTriggerLabel": "पुरस्कार और इनाम",
+        "prizesTriggerAria": "चैंपियनशिप के पुरस्कार और इनाम देखें"
       },
       "preparing": {
         "senderLeaderboard": "भेजने वालों का लीडरबोर्ड",
@@ -6493,7 +6495,11 @@
         "rankHeading": "रैंक {{rank}}",
         "trialNoRewards": "ट्रायल राउंड में इस लीडरबोर्ड के लिए कोई पुरस्कार नहीं है।",
         "positionsNotConfigured": "विजेता स्थान कॉन्फ़िगर नहीं किए गए हैं।",
-        "honorStarsDetail": "+{{stars}} सम्मान सितारे"
+        "honorStarsDetail": "+{{stars}} सम्मान सितारे",
+        "modalTitle": "चैंपियनशिप पुरस्कार और इनाम",
+        "modalSubtitle": "इस चक्र के हर रैंक स्तर और विशेष पुरस्कार को देखें",
+        "previewVehicleAria": "प्रवेश वाहन का पूर्वावलोकन करें",
+        "closeModal": "बंद करें"
       },
       "rules": {
         "title": "हर गिफ़्ट मायने रखता है",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "ताजधारी सितारा प्रतीक",
         "gc-r3-yacht": "नीलम क्षितिज यॉट",
         "gc-r3-laurel": "नीलम ताज लॉरेल",
-        "gc-r3-luminary": "करिश्मा ज्योति"
+        "gc-r3-luminary": "करिश्मा ज्योति",
+        "wg-s2-ember-gt": "एम्बर फ़्लेम जीटी",
+        "wg-s3-moon-cruiser": "चाँदनी सिल्वर क्रूज़र",
+        "wg-r1-rose-carriage": "शाही गुलाब-लॉरेल रथ",
+        "wg-r2-velvet-yacht": "रोज़ व्हिस्पर स्काई यॉट",
+        "wg-r3-star-chariot": "स्टार कीपर एस्ट्रल रथ"
       }
     },
     "inventory": {

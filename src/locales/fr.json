@@ -6415,7 +6415,9 @@
         "theCountdown": "LE COMPTE À REBOURS",
         "countdownWhenAnnounced": "Commence lorsque la date est annoncée",
         "exploreCta": "Explorer le championnat",
-        "introCardAria": "Explorer le Championnat hebdomadaire des Cadeaux"
+        "introCardAria": "Explorer le Championnat hebdomadaire des Cadeaux",
+        "prizesTriggerLabel": "Prix et récompenses",
+        "prizesTriggerAria": "Voir les prix et récompenses du championnat"
       },
       "preparing": {
         "senderLeaderboard": "Classement des expéditeurs",
@@ -6493,7 +6495,11 @@
         "rankHeading": "Rang {{rank}}",
         "trialNoRewards": "Ce classement n’a pas de récompenses dans la manche d’essai.",
         "positionsNotConfigured": "Les positions gagnantes n’ont pas été configurées.",
-        "honorStarsDetail": "+{{stars}} Étoiles d’Honneur"
+        "honorStarsDetail": "+{{stars}} Étoiles d’Honneur",
+        "modalTitle": "Prix et récompenses du championnat",
+        "modalSubtitle": "Découvrez chaque palier de classement et ses récompenses exclusives pour ce cycle",
+        "previewVehicleAria": "Aperçu du véhicule d'entrée",
+        "closeModal": "Fermer"
       },
       "rules": {
         "title": "Chaque Cadeau compte",
@@ -8610,7 +8616,12 @@
         "gc-r2-icon": "Icône Couronnée Étoilée",
         "gc-r3-yacht": "Yacht Horizon Saphir",
         "gc-r3-laurel": "Laurier Couronne Saphir",
-        "gc-r3-luminary": "Astre de Charisme"
+        "gc-r3-luminary": "Astre de Charisme",
+        "wg-s2-ember-gt": "GT Flamme de Braise",
+        "wg-s3-moon-cruiser": "Croiseur Argent Clair de Lune",
+        "wg-r1-rose-carriage": "Carrosse Royal Laurier Rose",
+        "wg-r2-velvet-yacht": "Yacht Céleste Murmure de Rose",
+        "wg-r3-star-chariot": "Char Astral Gardien des Étoiles"
       }
     },
     "inventory": {
