@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO ŞAMPİYONALARI",
-        "weeklyGiftChampionship": "Haftalık Hediye Şampiyonası"
+        "weeklyGiftChampionship": "Haftalık Hediye Şampiyonası",
+        "grandAllGiftsChampionship": "Büyük Tüm Hediyeler Şampiyonası"
       },
       "status": {
         "draft": "Taslak",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "Puan = tamamlanan Hediye adedi. Bu listede görünmek seni kazanan yapmaz.",
         "rankedCompetitorsAria": "Sıralanan yarışmacılar",
         "emptyTitle": "Yeni bir başlangıç seni bekliyor",
-        "emptyBody": "Uygun Hediyeler başarıyla tamamlandıktan sonra burada görünür."
+        "emptyBody": "Uygun Hediyeler başarıyla tamamlandıktan sonra burada görünür.",
+        "coinsSent": "Gönderilen jeton",
+        "coinsReceived": "Alınan jeton"
       },
       "target": {
         "title": "Dönem Hedefi",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "Hediye net katkısı pozitif değil; bu ayarların sonlu bir hedefi yok.",
         "noCoinPrizes": "Bu dönemde karşılanacak Jeton ödülü yok.",
         "pricingIncomplete": "Fiyatlandırma verileri eksik; hedef kullanılamıyor.",
-        "footer": "İhtiyatlı tahmin fiyatlar ve kademelerle güncellenir. Kabul edilen her Hediye bir kez sayılır."
+        "footer": "İhtiyatlı tahmin fiyatlar ve kademelerle güncellenir. Kabul edilen her Hediye bir kez sayılır.",
+        "grandSubtitle": "Yayıncı çekimleri ve ajans payı sonrası haftalık jeton hacmini ve net kârı izleyin",
+        "statusProfitCovered": "Net kâr ile karşılandı",
+        "statusExpenseGap": "Başabaş noktasının altında",
+        "statusZeroCoinPrizes": "Jeton ödülü yok (0 maliyet)",
+        "statusNegativeExpense": "Negatif marj (Gider)",
+        "weeklyCirculatedCoins": "Haftalık jeton hacmi",
+        "paidGiftsAccepted": "Kabul edilen ücretli hediyeler",
+        "allPaidGiftsBadge": "Tüm ücretli hediyeler (> 0)",
+        "sentGrossRevenue": "Brüt hediye geliri",
+        "hostWithdrawalsLabel": "Yayıncı çekimleri",
+        "agencyShareLabel": "Ajans komisyon payı",
+        "netPlatformMargin": "Tahmini net platform marjı",
+        "grandZeroLossNote": "Jeton ödülü verilmez; ödüller her hafta İlk 3’e devredilen 18 benzersiz 1-e-1 koleksiyonudur.",
+        "hostWithdrawalPerGift": "Hediye başı yayıncı çekimi",
+        "agencySharePerGift": "Hediye başı ajans payı",
+        "directHostBreakEvenHint": "Ajanssız doğrudan başabaş: {{count}} hediye",
+        "sentSoFarOnly": "Şimdiye kadar gönderilen",
+        "currentNetRevenueLabel": "Mevcut net gelir",
+        "vsPrizeCostLabel": "Ödül maliyetine göre net fark"
       },
       "validation": {
         "titleLength": "1–160 karakterlik bir başlık ekle.",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "Bu haftanın tahtına ilk oturan sen ol",
         "claimCrownCta": "Tahta Geç",
         "challengeLeaderCta": "1. ile Yarış",
-        "giftsScoreCount": "{{count}} hediye"
+        "giftsScoreCount": "{{count}} hediye",
+        "coinsScoreCount": "{{count}} jeton",
+        "weeklyShortTag": "Haftanın Hediyesi"
       },
       "homeStrip": {
         "heading": "Haftalık Hediye Turnuvaları",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "#1 sıradasın! Tacını koru.",
         "enterWithOne": "İlk 10’a girmek için sadece 1 öne çıkan hediye gönder veya al!",
         "enterTopTen": "İlk 10’daki #{{rank}}. sıra için sadece {{count}} kaldı!",
-        "overtakeRank": "#{{rank}}. sırayı geçmek için sadece {{count}} kaldı!"
+        "overtakeRank": "#{{rank}}. sırayı geçmek için sadece {{count}} kaldı!",
+        "leadingByCoins": "{{count}} jeton farkla 1. sıradasınız!",
+        "enterGrandTop3": "İlk 3 yarışına katılmak için herhangi bir ücretli hediye gönderin veya alın!",
+        "enterCutoffCoins": "Ödül sırası #{{rank}} için sadece {{count}} jeton kaldı!",
+        "overtakeRankCoins": "#{{rank}} sırayı geçmek için sadece {{count}} jeton kaldı!"
       },
       "achievements": {
         "privateTitle": "Turnuva Başarıları Gizli",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "Bütçe yetersiz.",
             "competition_reward_configuration_required": "İki tarafı da ayarlayın.",
             "competition_gift_snapshot_stale": "Taslağı kaydedin."
-          }
+          },
+          "metricCoinsCirculated": "Dolaşımdaki jetonlar"
         },
         "defaults": {
           "savedNotice": "Varsayılanlar kaydedildi.",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "Turnuva"
+      },
+      "grand": {
+        "adminTitle": "Büyük Tüm Hediyeler Şampiyonası",
+        "adminSubtitle": "Jeton değerine göre otomatik haftalık İlk 3 Gönderen ve Alıcı — 18 benzersiz 1-e-1 ödül.",
+        "adminCardDesc": "Jeton değerine göre tüm ücretli hediyeler · İlk 3 · Haftalık 1-e-1 ödüller.",
+        "adminCardAction": "Büyük Şampiyonayı Yönet",
+        "kpiScopeLabel": "Hediye kapsamı",
+        "kpiScopeAllPaid": "Tüm ücretli hediyeler",
+        "allPaidScopeTitle": "Otomatik Tüm Ücretli Hediyeler Puanlaması",
+        "allPaidScopeBody": "Odalar ve paylaşımlardaki her ücretli hediye jeton değerine göre otomatik puanlanır.",
+        "eyebrow": "BÜYÜK ŞAMPİYONA · HAFTALIK KRALİYET",
+        "shortTag": "Tüm Hediyeler",
+        "coinsBadge": "Jeton Değeri Sıralaması",
+        "top3Badge": "İlk 3 · 1-e-1",
+        "scoringLabel": "PUANLAMA KURALI",
+        "scoringHint": "Tüm ücretli hediyelerin toplam jetonu (> 0)",
+        "heroSubtitle": "Gönderdiğiniz veya aldığınız her ücretli hediye sizi İlk 3 tahtına yaklaştırır — haftalık 1-e-1 ödüller kazanın.",
+        "exclusive1of1Pill": "{{count}} özel 1-e-1 ödül",
+        "explainerTitle": "Büyük Şampiyona Nasıl Çalışır",
+        "explainerDesc": "Herhangi bir ücretli hediye ile yarışın. İlk 3 Gönderen ve Alıcı haftalık 1-e-1 taçlar kazanır.",
+        "explainerStep1Title": "Ücretli bir hediye gönderin veya alın",
+        "explainerStep1Body": "0 jetondan yüksek her hediye haftalık skorunuza otomatik eklenir.",
+        "explainerStep2Title": "İlk 3 Tahtına Çıkın",
+        "explainerStep2Body": "Sıralamalar Pazartesi 00:00 - Pazar 23:59 (Europe/Oslo) arası paralel çalışır.",
+        "explainerStep3Title": "1-e-1 Özel Ödülleri Alın",
+        "explainerStep3Body": "Her İlk 3 kazananı 7 gün boyunca mağazada satılmayan özel araç, çerçeve ve rozet alır.",
+        "explainerNote": "Jeton ödülü yoktur — zaferler prestij, profil başarımı ve 1-e-1 koleksiyonlar kazandırır.",
+        "rulesPointsDefinition": "Her ücretli hediye jeton değerini skora ekler; eşitlikte ilk ulaşan öne geçer.",
+        "rulesExclusive": "Ödüller yalnızca 1 kişiliktir (7 gün) ve sonraki hafta yeni kazanana aktarılır."
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "Egemen Altın Savaş Arabası",
+        "gc-s1-crown": "İmparatorluk 1. Taç Çerçevesi",
+        "gc-s1-emperor": "Cömertlik İmparatoru",
+        "gc-s2-jet": "Platin Tutulma Jeti",
+        "gc-s2-halo": "Kraliyet Platin Halesi",
+        "gc-s2-prince": "Paylaşım Prensi",
+        "gc-s3-phoenix": "Bronz Anka Kruvazörü",
+        "gc-s3-wreath": "Zafer Çelengi Çerçevesi",
+        "gc-s3-knight": "Cömertlik Şövalyesi",
+        "gc-r1-coach": "Kraliyet Yakut Saltanat Arabası",
+        "gc-r1-tiara": "Yıldız Işığı Taç Çerçevesi",
+        "gc-r1-sovereign": "Kalplerin Hükümdarı",
+        "gc-r2-pegasus": "Göksel Elmas Pegasus",
+        "gc-r2-prism": "Yıldız Prizması Çerçevesi",
+        "gc-r2-icon": "Taçlı Yıldız İkonu",
+        "gc-r3-yacht": "Safir Ufuk Yatı",
+        "gc-r3-laurel": "Safir Taç Defnesi",
+        "gc-r3-luminary": "Karizma Yıldızı"
       }
     },
     "inventory": {

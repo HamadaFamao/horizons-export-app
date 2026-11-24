@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Trophy, Gift, Crown, Coins, Car, Gem, Frame, BadgeCheck, ArrowUpRight, Info, Clock3, Pause, Play } from 'lucide-react';
-import { competitionPath, countdown, durationText, quantityText, rankGapInfo, rewardDetail, rewardName, safeArtwork, scoringContract, GIFT_ACCEPTANCE_V1, rankingPresentation, statusText, tierForRank, winnerCount } from './model';
+import { competitionPath, countdown, durationText, isCoinScored, quantityText, rankGapInfo, rewardDetail, rewardName, safeArtwork, scoringContract, GIFT_ACCEPTANCE_V1, rankingPresentation, statusText, tierForRank, winnerCount } from './model';
 import { resolveRewardItem } from './RewardCatalogPicker';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
@@ -70,15 +70,18 @@ export function CompetitionCard({ cycle, now }) {
   const { arabic } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
-  const giftName = (arabic || i18n.language?.startsWith('ar'))
-    ? (cycle.gift_snapshot.name_ar || cycle.gift_snapshot.name_en)
-    : (cycle.gift_snapshot.name_en || cycle.gift_snapshot.name_ar);
+  const grand = isCoinScored(cycle);
+  const giftName = grand
+    ? t('s3.competitions.grand.scoringHint', langOpts)
+    : (arabic || i18n.language?.startsWith('ar'))
+      ? (cycle.gift_snapshot?.name_ar || cycle.gift_snapshot?.name_en)
+      : (cycle.gift_snapshot?.name_en || cycle.gift_snapshot?.name_ar);
   const ctaText = !cycle.cancellation_reason && ['settled', 'archived'].includes(cycle.state)
     ? t('s3.competitions.card.viewResults', langOpts)
     : t('s3.competitions.card.exploreChampionship', langOpts);
   return <Link className={'champ-card champ-card--' + cycle.state} to={competitionPath(cycle.id)}>
     <div className="champ-card-top"><CycleStatus cycle={cycle}/><ArrowUpRight size={19} aria-hidden="true"/></div>
-    <div className="champ-card-content"><GiftArtwork key={cycle.gift_snapshot.icon_url} gift={cycle.gift_snapshot} small/><div><small>{t('s3.competitions.card.eyebrow', langOpts)}</small><h3>{cycle.title}</h3><p>{giftName}</p></div></div>
+    <div className="champ-card-content">{grand ? <Crown size={34} aria-hidden="true"/> : <GiftArtwork key={cycle.gift_snapshot?.icon_url} gift={cycle.gift_snapshot} small/>}<div><small>{grand ? t('s3.competitions.grand.eyebrow', langOpts) : t('s3.competitions.card.eyebrow', langOpts)}</small><h3>{cycle.title}</h3><p>{giftName}</p></div></div>
     <Countdown cycle={cycle} now={now}/><span className="champ-card-cta">{ctaText} <span aria-hidden="true">↗</span></span>
   </Link>;
 }
@@ -149,15 +152,16 @@ export function RulesView({ cycle }) {
   const { arabic } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
+  const grand = isCoinScored(cycle);
   return <div className="champ-rules"><h3>{t('s3.competitions.rules.title', langOpts)}</h3>
-    <p>{t('s3.competitions.rules.pointsDefinition', langOpts)}</p>
+    <p>{grand ? t('s3.competitions.grand.rulesPointsDefinition', langOpts) : t('s3.competitions.rules.pointsDefinition', langOpts)}</p>
     {scoringContract(cycle) === GIFT_ACCEPTANCE_V1 ? <>
       <p>{t('s3.competitions.rules.acceptanceWindow', langOpts)}</p>
       <p>{t('s3.competitions.rules.acceptanceProvisional', langOpts)}</p>
     </> : scoringContract(cycle) === 'settled_at' ? <p>{t('s3.competitions.rules.settledAtWindow', langOpts)}</p> : <p className="champ-warning">{t('s3.competitions.rules.contractUnavailable', langOpts)}</p>}
 
     <p>{t('s3.competitions.rules.ties', langOpts)}</p>
-    <p>{t('s3.competitions.rules.vip', langOpts)}</p>
+    <p>{grand ? t('s3.competitions.grand.rulesExclusive', langOpts) : t('s3.competitions.rules.vip', langOpts)}</p>
     <p>{t('s3.competitions.rules.staff', langOpts)}</p>
     {cycle.eligibility_text && <p>{cycle.eligibility_text}</p>}
   </div>;
@@ -179,7 +183,10 @@ export function Leaderboard({ result, cycle, mode, tools = null, active = true }
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   const { final, rewards } = rankingPresentation(cycle, result);
-  const label = mode === 'sender' ? t('s3.competitions.board.giftsSent', langOpts) : t('s3.competitions.board.giftsReceived', langOpts);
+  const grand = isCoinScored(cycle);
+  const label = grand
+    ? (mode === 'sender' ? t('s3.competitions.board.coinsSent', langOpts) : t('s3.competitions.board.coinsReceived', langOpts))
+    : (mode === 'sender' ? t('s3.competitions.board.giftsSent', langOpts) : t('s3.competitions.board.giftsReceived', langOpts));
   const count = winnerCount(cycle.reward_tiers, mode);
   const own = result.my_entry;
   const motionLabel = motionPaused ? t('s3.competitions.board.playAnimation', langOpts) : t('s3.competitions.board.pauseAnimation', langOpts);
@@ -198,7 +205,7 @@ export function Leaderboard({ result, cycle, mode, tools = null, active = true }
       {podium && <span className="champ-rank-number champ-rank-number--podium">{r.rank}</span>}
       <span className="champ-person"><strong title={name}><bdi dir="auto">{name}</bdi>{mine && <span> · {t('s3.competitions.board.you', langOpts)}</span>}</strong><small>{placementLabel}</small></span>
       </Person>
-      <span className="champ-score"><strong>{quantityText(r.score, arabic)}</strong><small>{label}</small></span>
+      <span className="champ-score"><strong className={grand ? 'champ-score-coins' : undefined}>{grand && <Coins size={15} aria-hidden="true"/>}{quantityText(r.score, arabic)}</strong><small>{label}</small></span>
     </div>;
   };
   const finalNote = rewards === 'granted'
@@ -206,17 +213,18 @@ export function Leaderboard({ result, cycle, mode, tools = null, active = true }
     : rewards === 'pending'
       ? t('s3.competitions.board.finalPending', langOpts)
       : t('s3.competitions.board.finalUnconfirmed', langOpts);
-  const gap = !final ? rankGapInfo({ mode, rows: result.rows, myEntry: own }) : null;
+  const cutoff = grand ? (count || 3) : (count || 10);
+  const gap = !final ? rankGapInfo({ mode, rows: result.rows, myEntry: own, prizeCutoff: cutoff }) : null;
   const gapMessage = gap
     ? gap.status === 'leader'
       ? (gap.leadOverSecond > 0
-          ? t('s3.competitions.rankGap.leadingBy', { count: quantityText(gap.leadOverSecond, arabic), ...langOpts })
+          ? t(grand ? 's3.competitions.rankGap.leadingByCoins' : 's3.competitions.rankGap.leadingBy', { count: quantityText(gap.leadOverSecond, arabic), ...langOpts })
           : t('s3.competitions.rankGap.leadingSolo', langOpts))
       : gap.status === 'unranked_open_top10'
-        ? t('s3.competitions.rankGap.enterWithOne', langOpts)
+        ? t(grand ? 's3.competitions.rankGap.enterGrandTop3' : 's3.competitions.rankGap.enterWithOne', langOpts)
         : gap.status === 'unranked_top10_cut'
-          ? t('s3.competitions.rankGap.enterTopTen', { count: quantityText(gap.delta, arabic), rank: gap.targetRank, ...langOpts })
-          : t('s3.competitions.rankGap.overtakeRank', { count: quantityText(gap.delta, arabic), rank: gap.targetRank, ...langOpts })
+          ? t(grand ? 's3.competitions.rankGap.enterCutoffCoins' : 's3.competitions.rankGap.enterTopTen', { count: quantityText(gap.delta, arabic), rank: gap.targetRank, ...langOpts })
+          : t(grand ? 's3.competitions.rankGap.overtakeRankCoins' : 's3.competitions.rankGap.overtakeRank', { count: quantityText(gap.delta, arabic), rank: gap.targetRank, ...langOpts })
     : null;
   return <div className="champ-board" data-motion={motionPaused ? 'paused' : 'playing'}>
     <div className="champ-board-heading sr-only"><div><h2>{final ? t('s3.competitions.board.finalLeaderboardHeading', langOpts) : t('s3.competitions.board.leaderboardHeading', langOpts)}</h2><p>{t('s3.competitions.board.visibleSummary', { limit: cycle.leaderboard_display_limit, count, ...langOpts })}</p></div><span className="champ-board-caption"><Trophy size={15}/>{count ? t('s3.competitions.board.prizeZone', langOpts) : t('s3.competitions.board.rankingOnly', langOpts)}</span></div>

@@ -203,21 +203,25 @@ export default function AdminCompetitions() {
       </main>
     );
   }
-  if (new URLSearchParams(search).get('competition') !== 'weekly-gift') {
-    return <AdminChampionshipsHub />;
+  const param = new URLSearchParams(search).get('competition');
+  if (param === 'weekly-gift') {
+    return <WeeklyAdmin key="weekly_gift" seriesCode="weekly_gift" />;
   }
-  return <WeeklyAdmin />;
+  if (param === 'grand-gifts') {
+    return <WeeklyAdmin key="weekly_all_gifts" seriesCode="weekly_all_gifts" />;
+  }
+  return <AdminChampionshipsHub />;
 }
 
-function WeeklyAdmin() {
+function WeeklyAdmin({ seriesCode = 'weekly_gift' }) {
   const { search } = useLocation();
   const { adapter, arabic: ar } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = ar && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   const dir = ar ? 'rtl' : i18n.dir();
 
-  const load = useCallback(signal => adapter.getDraftWorkspace({ signal }), [adapter]);
-  const query = useCompetitionQuery(load, 'admin-workspace', { poll: true });
+  const load = useCallback(signal => adapter.getDraftWorkspace({ signal, seriesCode }), [adapter, seriesCode]);
+  const query = useCompetitionQuery(load, `admin-workspace:${seriesCode}`, { poll: true });
 
   return (
     <main className="champ-page champ-admin" dir={dir}>
@@ -229,7 +233,8 @@ function WeeklyAdmin() {
       <QueryState query={query} admin>
         {query.data?.available && (
           <AdminWorkspace
-            key={String(query.data.can_edit_drafts)}
+            key={`${seriesCode}:${String(query.data.can_edit_drafts)}`}
+            seriesCode={seriesCode}
             workspace={query.data}
             refreshWorkspace={query.refresh}
           />
@@ -239,7 +244,7 @@ function WeeklyAdmin() {
   );
 }
 
-function AdminWorkspace({ workspace, refreshWorkspace }) {
+function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspace }) {
   const { adapter, arabic: ar } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = ar && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
@@ -273,6 +278,8 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
   const [preview, setPreview] = useState(restored?.preview ?? false);
   const [rewardKinds, setRewardKinds] = useState(restored?.rewardKinds ?? {});
 
+  const isGrandGifts = seriesCode === 'weekly_all_gifts' || workspace?.series?.competition_type === 'weekly_all_gifts';
+
   useLayoutEffect(() => {
     if (!workspace.can_edit_drafts) {
       drafts?.discard();
@@ -280,6 +287,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
     }
     drafts?.write({
       ...drafts?.read(),
+      seriesCode,
       draft,
       original,
       expectedPool,
@@ -290,7 +298,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
       createDate,
       createOverride,
     });
-  }, [drafts, workspace.can_edit_drafts, draft, original, expectedPool, mode, preview, rewardKinds, creating, createDate, createOverride]);
+  }, [drafts, seriesCode, workspace.can_edit_drafts, draft, original, expectedPool, mode, preview, rewardKinds, creating, createDate, createOverride]);
 
   const [errors, setErrors] = useState([]);
   const [notice, setNotice] = useState('');
@@ -372,7 +380,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
     setErrors([]);
     setAutoBanner('');
     try {
-      await adapter.toggleLaunch(nextEnabled);
+      await adapter.toggleLaunch(nextEnabled, seriesCode);
       if (nextEnabled && adapter.runAutomation) {
         const res = await adapter.runAutomation();
         const a = res?.automation || {};
@@ -449,12 +457,14 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
       setErrors([]);
       return;
     }
-    const next = newDraft(workspace.server_time, workspace.gift_catalog);
+    const next = newDraft(workspace.server_time, workspace.gift_catalog, ar, seriesCode);
     if (workspace.contract_version != null) next.contract_version = workspace.contract_version;
-    next.gift_pool = clone(workspace.gift_pool);
-    next.featured_gift_id = workspace.gift_pool.find(
-      p => p.enabled && workspace.gift_catalog.some(g => g.id === p.gift_id && g.is_active)
-    )?.gift_id ?? null;
+    next.gift_pool = clone(workspace.gift_pool || []);
+    next.featured_gift_id = isGrandGifts
+      ? null
+      : (workspace.gift_pool.find(
+          p => p.enabled && workspace.gift_catalog.some(g => g.id === p.gift_id && g.is_active)
+        )?.gift_id ?? null);
     setDraft(next);
     setOriginal('');
     setExpectedPool(clone(workspace.gift_pool));
@@ -476,6 +486,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
     setErrors([]);
     try {
       const result = await adapter.saveDraft(clone(draft), {
+        seriesCode,
         expectedRevision: draft.revision,
         expectedPool: clone(expectedPool),
       });
@@ -522,6 +533,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
     setNotice('');
     try {
       const result = await adapter.updateCycleRewards({
+        seriesCode,
         competitionId: draft.id,
         expectedRevision: draft.revision,
         reward_tiers: clone(draft.reward_tiers),
@@ -554,8 +566,9 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
     setErrors([]);
     try {
       const result = await adapter.createWeeklyDraft({
+        seriesCode,
         cycleDate: createDate,
-        overrideId: createOverride ? Number(createOverride) : null,
+        overrideId: !isGrandGifts && createOverride ? Number(createOverride) : null,
       });
       if (!mounted.current) return;
       open(result.draft);
@@ -590,8 +603,8 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
       <header className="champ-admin-heading">
         <div>
           <small className="champ-eyebrow">FAMO / {t('s3.competitions.admin.eyebrow', langOpts)}</small>
-          <h1>{t('s3.competitions.admin.weeklyTitle', langOpts)}</h1>
-          <p>{t('s3.competitions.admin.weeklySubtitle', langOpts)}</p>
+          <h1>{isGrandGifts ? t('s3.competitions.grand.adminTitle', langOpts) : t('s3.competitions.admin.weeklyTitle', langOpts)}</h1>
+          <p>{isGrandGifts ? t('s3.competitions.grand.adminSubtitle', langOpts) : t('s3.competitions.admin.weeklySubtitle', langOpts)}</p>
         </div>
         {workspace?.can_edit_drafts && (
           <button type="button" className="champ-button" onClick={create} disabled={saving || autoBusy}>
@@ -624,15 +637,17 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
                   ? t('s3.competitions.admin.automation.disableSwitch', langOpts)
                   : t('s3.competitions.admin.automation.enableSwitch', langOpts)}
               </button>
-              <button
-                type="button"
-                className="champ-button champ-button--quiet"
-                disabled={autoBusy || !workspace.can_edit_drafts}
-                onClick={handleSyncGeneralPool}
-              >
-                <Sparkles size={15} />
-                {t('s3.competitions.admin.automation.syncPoolBtn', langOpts)}
-              </button>
+              {!isGrandGifts && (
+                <button
+                  type="button"
+                  className="champ-button champ-button--quiet"
+                  disabled={autoBusy || !workspace.can_edit_drafts}
+                  onClick={handleSyncGeneralPool}
+                >
+                  <Sparkles size={15} />
+                  {t('s3.competitions.admin.automation.syncPoolBtn', langOpts)}
+                </button>
+              )}
               <button
                 type="button"
                 className="champ-button champ-button--quiet"
@@ -655,8 +670,10 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
               </strong>
             </div>
             <div>
-              <span>{t('s3.competitions.admin.automation.kpiPoolLabel', langOpts)}</span>
-              <strong dir="ltr">{enabledPoolCount}</strong>
+              <span>{isGrandGifts ? t('s3.competitions.grand.kpiScopeLabel', langOpts) : t('s3.competitions.admin.automation.kpiPoolLabel', langOpts)}</span>
+              <strong dir={isGrandGifts ? (ar ? 'rtl' : i18n.dir()) : 'ltr'}>
+                {isGrandGifts ? t('s3.competitions.grand.kpiScopeAllPaid', langOpts) : enabledPoolCount}
+              </strong>
             </div>
             <div>
               <span>{t('s3.competitions.admin.automation.kpiCyclesLabel', langOpts)}</span>
@@ -691,7 +708,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
       )}
 
       {workspace.weekly_settings && (
-        <WeeklyDefaultsEditor workspace={workspace} sourceDraft={draft} sourceDirty={dirty} onSaved={refreshWorkspace} />
+        <WeeklyDefaultsEditor seriesCode={seriesCode} workspace={workspace} sourceDraft={draft} sourceDirty={dirty} onSaved={refreshWorkspace} />
       )}
 
       {creating && (
@@ -716,26 +733,28 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
                 onChange={e => setCreateDate(e.target.value)}
               />
             </label>
-            <label>
-              {t('s3.competitions.admin.weeklyGiftOverrideLabel', langOpts)}
-              <select
-                aria-label="Creation Gift override"
-                disabled={saving}
-                value={createOverride}
-                onChange={e => setCreateOverride(e.target.value)}
-              >
-                <option value="">{t('s3.competitions.admin.useWeeklyRotation', langOpts)}</option>
-                {workspace.gift_catalog
-                  .filter(g => g.is_active && workspace.gift_pool.some(p => p.enabled && p.gift_id === g.id))
-                  .map(g => (
-                    <option key={g.id} value={g.id}>
-                      {giftOption(g, isAr)}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            {!isGrandGifts && (
+              <label>
+                {t('s3.competitions.admin.weeklyGiftOverrideLabel', langOpts)}
+                <select
+                  aria-label="Creation Gift override"
+                  disabled={saving}
+                  value={createOverride}
+                  onChange={e => setCreateOverride(e.target.value)}
+                >
+                  <option value="">{t('s3.competitions.admin.useWeeklyRotation', langOpts)}</option>
+                  {workspace.gift_catalog
+                    .filter(g => g.is_active && workspace.gift_pool.some(p => p.enabled && p.gift_id === g.id))
+                    .map(g => (
+                      <option key={g.id} value={g.id}>
+                        {giftOption(g, isAr)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
           </div>
-          {createOverride && (
+          {!isGrandGifts && createOverride && (
             <div className="champ-selected-gift">
               <AdminGiftIdentity gift={workspace.gift_catalog.find(g => g.id === Number(createOverride))} />
             </div>
@@ -878,10 +897,10 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
             ) : preview ? (
               <div className="champ-admin-preview">
                 <div className="champ-preview-title">
-                  <GiftArtwork gift={previewCycle.gift_snapshot} small />
+                  {isGrandGifts ? <Trophy size={34} /> : <GiftArtwork gift={previewCycle.gift_snapshot} small />}
                   <div>
                     <h2>{draft.title}</h2>
-                    <p>{isAr ? gift?.name_ar || gift?.name_en : gift?.name_en}</p>
+                    <p>{isGrandGifts ? t('s3.competitions.grand.scoringHint', langOpts) : (isAr ? gift?.name_ar || gift?.name_en : gift?.name_en)}</p>
                   </div>
                 </div>
                 <RulesView cycle={previewCycle} />
@@ -901,8 +920,9 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
                       </label>
                       <label>
                         {t('s3.competitions.admin.competitionTypeLabel', langOpts)}
-                        <select value="weekly_gift" disabled>
+                        <select value={isGrandGifts ? 'weekly_all_gifts' : 'weekly_gift'} disabled>
                           <option value="weekly_gift">{t('s3.competitions.admin.weeklyTitle', langOpts)}</option>
+                          <option value="weekly_all_gifts">{t('s3.competitions.grand.adminTitle', langOpts)}</option>
                         </select>
                       </label>
                       {draft.is_trial ? (
@@ -983,72 +1003,84 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
                     )}
                   </section>
 
-                  <section className="champ-form-section">
-                    <h2>{t('s3.competitions.admin.weeklyGiftPoolTitle', langOpts)}</h2>
-                    <p className="champ-muted">{t('s3.competitions.admin.weeklyGiftPoolHint', langOpts)}</p>
-                    <div className="champ-gift-pool">
-                      {workspace.gift_catalog.map(g => {
-                        const member = draft.gift_pool.find(p => p.gift_id === g.id);
-                        return (
-                          <label className="champ-pool-item" key={g.id}>
-                            <input
-                              type="checkbox"
-                              checked={Boolean(member?.enabled)}
-                              disabled={!g.is_active}
-                              onChange={e =>
-                                patch({
-                                  gift_pool: member
-                                    ? draft.gift_pool.map(p => (p.gift_id === g.id ? { ...p, enabled: e.target.checked } : p))
-                                    : [...draft.gift_pool, { gift_id: g.id, enabled: true, rotation_order: draft.gift_pool.length }],
-                                })
-                              }
-                            />
-                            <AdminGiftIdentity gift={g} />
-                          </label>
-                        );
-                      })}
-                    </div>
-                    <label>
-                      {t('s3.competitions.admin.featuredGiftLabel', langOpts)}
-                      <select
-                        aria-label={t('s3.competitions.admin.featuredGiftLabel', langOpts)}
-                        value={draft.featured_gift_id ?? ''}
-                        onChange={e => patch({ featured_gift_id: Number(e.target.value), gift_override_id: Number(e.target.value) })}
-                      >
-                        <option value="">{t('s3.competitions.admin.selectGift', langOpts)}</option>
-                        {workspace.gift_catalog
-                          .filter(g => g.is_active)
-                          .map(g => (
-                            <option key={g.id} value={g.id}>
-                              {giftOption(g, isAr)}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                    <div className="champ-selected-gift">
-                      <AdminGiftIdentity gift={workspace.gift_catalog.find(g => g.id === draft.featured_gift_id)} />
-                    </div>
-                    <label>
-                      {t('s3.competitions.admin.overrideGiftLabel', langOpts)}
-                      <select
-                        aria-label={t('s3.competitions.admin.overrideGiftLabel', langOpts)}
-                        value={draft.gift_override_id ?? ''}
-                        onChange={e => {
-                          const id = e.target.value ? Number(e.target.value) : null;
-                          patch({ gift_override_id: id, ...(id ? { featured_gift_id: id } : {}) });
-                        }}
-                      >
-                        <option value="">{t('s3.competitions.admin.noOverrideOption', langOpts)}</option>
-                        {workspace.gift_catalog
-                          .filter(g => g.is_active && draft.gift_pool.some(p => p.gift_id === g.id && p.enabled))
-                          .map(g => (
-                            <option key={g.id} value={g.id}>
-                              {giftOption(g, isAr)}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                  </section>
+                  {isGrandGifts ? (
+                    <section className="champ-form-section">
+                      <div className="champ-grand-info-box">
+                        <Trophy size={20} aria-hidden="true" />
+                        <div>
+                          <strong>{t('s3.competitions.grand.allPaidScopeTitle', langOpts)}</strong>
+                          <p>{t('s3.competitions.grand.allPaidScopeBody', langOpts)}</p>
+                        </div>
+                      </div>
+                    </section>
+                  ) : (
+                    <section className="champ-form-section">
+                      <h2>{t('s3.competitions.admin.weeklyGiftPoolTitle', langOpts)}</h2>
+                      <p className="champ-muted">{t('s3.competitions.admin.weeklyGiftPoolHint', langOpts)}</p>
+                      <div className="champ-gift-pool">
+                        {workspace.gift_catalog.map(g => {
+                          const member = draft.gift_pool.find(p => p.gift_id === g.id);
+                          return (
+                            <label className="champ-pool-item" key={g.id}>
+                              <input
+                                type="checkbox"
+                                checked={Boolean(member?.enabled)}
+                                disabled={!g.is_active}
+                                onChange={e =>
+                                  patch({
+                                    gift_pool: member
+                                      ? draft.gift_pool.map(p => (p.gift_id === g.id ? { ...p, enabled: e.target.checked } : p))
+                                      : [...draft.gift_pool, { gift_id: g.id, enabled: true, rotation_order: draft.gift_pool.length }],
+                                  })
+                                }
+                              />
+                              <AdminGiftIdentity gift={g} />
+                            </label>
+                          );
+                        })}
+                      </div>
+                      <label>
+                        {t('s3.competitions.admin.featuredGiftLabel', langOpts)}
+                        <select
+                          aria-label={t('s3.competitions.admin.featuredGiftLabel', langOpts)}
+                          value={draft.featured_gift_id ?? ''}
+                          onChange={e => patch({ featured_gift_id: Number(e.target.value), gift_override_id: Number(e.target.value) })}
+                        >
+                          <option value="">{t('s3.competitions.admin.selectGift', langOpts)}</option>
+                          {workspace.gift_catalog
+                            .filter(g => g.is_active)
+                            .map(g => (
+                              <option key={g.id} value={g.id}>
+                                {giftOption(g, isAr)}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      <div className="champ-selected-gift">
+                        <AdminGiftIdentity gift={workspace.gift_catalog.find(g => g.id === draft.featured_gift_id)} />
+                      </div>
+                      <label>
+                        {t('s3.competitions.admin.overrideGiftLabel', langOpts)}
+                        <select
+                          aria-label={t('s3.competitions.admin.overrideGiftLabel', langOpts)}
+                          value={draft.gift_override_id ?? ''}
+                          onChange={e => {
+                            const id = e.target.value ? Number(e.target.value) : null;
+                            patch({ gift_override_id: id, ...(id ? { featured_gift_id: id } : {}) });
+                          }}
+                        >
+                          <option value="">{t('s3.competitions.admin.noOverrideOption', langOpts)}</option>
+                          {workspace.gift_catalog
+                            .filter(g => g.is_active && draft.gift_pool.some(p => p.gift_id === g.id && p.enabled))
+                            .map(g => (
+                              <option key={g.id} value={g.id}>
+                                {giftOption(g, isAr)}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    </section>
+                  )}
                 </fieldset>
 
                 <fieldset disabled={!rewardsEditable || saving || operationBusy} className="champ-form-body">
@@ -1084,7 +1116,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
                           key={tItem.id}
                           tier={tItem}
                           index={i}
-                          kind={rewardKinds[tItem.id] || 'coins'}
+                          kind={rewardKinds[tItem.id] || (isGrandGifts ? 'vehicle' : 'coins')}
                           onKindChange={kind => setRewardKinds(old => ({ ...old, [tItem.id]: kind }))}
                           disabled={!rewardsEditable || saving || operationBusy}
                           catalog={workspace.reward_catalog}

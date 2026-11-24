@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO MEISTERSCHAFTEN",
-        "weeklyGiftChampionship": "Wöchentliche Geschenk-Meisterschaft"
+        "weeklyGiftChampionship": "Wöchentliche Geschenk-Meisterschaft",
+        "grandAllGiftsChampionship": "Große Alle-Geschenke-Meisterschaft"
       },
       "status": {
         "draft": "Entwurf",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "Punktzahl = Anzahl abgerechneter Geschenke. In dieser Liste zu erscheinen macht dich nicht zum Gewinner.",
         "rankedCompetitorsAria": "Platzierte Teilnehmer",
         "emptyTitle": "Ein frischer Start wartet",
-        "emptyBody": "Berechtigte Geschenke erscheinen hier nach erfolgreicher Abrechnung."
+        "emptyBody": "Berechtigte Geschenke erscheinen hier nach erfolgreicher Abrechnung.",
+        "coinsSent": "Gesendete Münzen",
+        "coinsReceived": "Erhaltene Münzen"
       },
       "target": {
         "title": "Zyklusziel",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "Nettobeitrag des Geschenks ist nicht positiv; diese Einstellungen haben kein endliches Ziel.",
         "noCoinPrizes": "Dieser Zyklus hat keine Coin-Preise zu decken.",
         "pricingIncomplete": "Preisdaten sind unvollständig; das Ziel ist nicht verfügbar.",
-        "footer": "Konservative Schätzung wird mit Preisen und Stufen aktualisiert. Jedes angenommene Geschenk zählt einmal."
+        "footer": "Konservative Schätzung wird mit Preisen und Stufen aktualisiert. Jedes angenommene Geschenk zählt einmal.",
+        "grandSubtitle": "Wöchentliches Münzvolumen und Netto-Plattformmarge nach Auszahlungen & Agenturanteil",
+        "statusProfitCovered": "Durch Nettogewinn gedeckt",
+        "statusExpenseGap": "Unter Gewinnschwelle",
+        "statusZeroCoinPrizes": "Keine Münzpreise (0 Kosten)",
+        "statusNegativeExpense": "Negative Geschenk-Marge (Ausgabe)",
+        "weeklyCirculatedCoins": "Wöchentliche Münzen",
+        "paidGiftsAccepted": "Bezahlte Geschenke akzeptiert",
+        "allPaidGiftsBadge": "Alle bezahlten Geschenke (> 0)",
+        "sentGrossRevenue": "Brutto-Geschenkumsatz",
+        "hostWithdrawalsLabel": "Host-/Empfänger-Auszahlungen",
+        "agencyShareLabel": "Agentur-Provision",
+        "netPlatformMargin": "Geschätzte Netto-Marge",
+        "grandZeroLossNote": "Keine Münzpreise — Belohnungen sind 18 exklusive 1-zu-1-Sammlerstücke wöchentlich für die Top 3.",
+        "hostWithdrawalPerGift": "Host-Auszahlung je Geschenk",
+        "agencySharePerGift": "Agenturanteil je Geschenk",
+        "directHostBreakEvenHint": "Direkter Host-Break-even allein: {{count}} Geschenke",
+        "sentSoFarOnly": "Bisher gesendet",
+        "currentNetRevenueLabel": "Nettoerlös aus bisherigen Geschenken",
+        "vsPrizeCostLabel": "Netto vs. Preiskosten"
       },
       "validation": {
         "titleLength": "Füge einen Titel mit 1–160 Zeichen hinzu.",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "Sei Erster auf dem Thron",
         "claimCrownCta": "Thron sichern",
         "challengeLeaderCta": "#1 herausfordern",
-        "giftsScoreCount": "{{count}} Geschenke"
+        "giftsScoreCount": "{{count}} Geschenke",
+        "coinsScoreCount": "{{count}} Münzen",
+        "weeklyShortTag": "Wochengeschenk"
       },
       "homeStrip": {
         "heading": "Wöchentliche Geschenke-Turniere",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "Du bist Platz #1 in dieser Bestenliste! Verteidige die Krone.",
         "enterWithOne": "Sende oder erhalte nur 1 Geschenk für den Einstieg in die Top 10!",
         "enterTopTen": "Nur noch {{count}} bis Platz #{{rank}} in den Top 10!",
-        "overtakeRank": "Nur noch {{count}} zum Überholen von Platz #{{rank}}!"
+        "overtakeRank": "Nur noch {{count}} zum Überholen von Platz #{{rank}}!",
+        "leadingByCoins": "Sie führen Platz #1 mit {{count}} Münzen Vorsprung!",
+        "enterGrandTop3": "Senden oder erhalten Sie ein beliebiges bezahltes Geschenk für das Top-3-Rennen!",
+        "enterCutoffCoins": "Nur noch {{count}} Münzen bis zum Preisrang #{{rank}}!",
+        "overtakeRankCoins": "Nur noch {{count}} Münzen bis Sie Rang #{{rank}} überholen!"
       },
       "achievements": {
         "privateTitle": "Turnier-Erfolge sind privat",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "Budget deckt Coin-Preise nicht.",
             "competition_reward_configuration_required": "Sender- & Empfängerpreise zuerst konfigurieren.",
             "competition_gift_snapshot_stale": "Geschenkdaten geändert; Entwurf speichern."
-          }
+          },
+          "metricCoinsCirculated": "Umgesetzte Münzen"
         },
         "defaults": {
           "savedNotice": "Standardwerte gespeichert.",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "Turnier"
+      },
+      "grand": {
+        "adminTitle": "Große Alle-Geschenke-Meisterschaft",
+        "adminSubtitle": "Automatische wöchentliche Top 3 Sender & Empfänger nach Münzwert mit 18 exklusiven 1-zu-1-Belohnungen.",
+        "adminCardDesc": "Alle bezahlten Geschenke nach Münzwert · Top 3 Sender & Empfänger · Wöchentliche 1-zu-1-Sammlerstücke.",
+        "adminCardAction": "Große Meisterschaft verwalten",
+        "kpiScopeLabel": "Geschenkbereich",
+        "kpiScopeAllPaid": "Alle bezahlten Geschenke",
+        "allPaidScopeTitle": "Automatische Wertung aller bezahlten Geschenke",
+        "allPaidScopeBody": "Jedes bezahlte Geschenk zählt automatisch mit seinem Münzwert — kein separates Wochengeschenk nötig.",
+        "eyebrow": "ALLE-GESCHENKE · KÖNIGLICH WÖCHENTLICH",
+        "shortTag": "Alle Geschenke",
+        "coinsBadge": "Wertung nach Münzen",
+        "top3Badge": "Top 3 · Unikat 1-zu-1",
+        "scoringLabel": "WERTUNGSREGEL",
+        "scoringHint": "Gesamtmünzen aller bezahlten Geschenke (> 0)",
+        "heroSubtitle": "Jedes bezahlte Geschenk bringt Sie dem königlichen Top-3-Thron näher — gewinnen Sie wöchentliche 1-zu-1-Unikate.",
+        "exclusive1of1Pill": "{{count}} exklusive 1-zu-1-Preise",
+        "explainerTitle": "So funktioniert die Große Meisterschaft",
+        "explainerDesc": "Treten Sie mit jedem bezahlten Geschenk an. Top 3 Sender & Empfänger gewinnen exklusive 1-zu-1-Kronen.",
+        "explainerStep1Title": "Bezahltes Geschenk senden oder erhalten",
+        "explainerStep1Body": "Jedes Geschenk über 0 Münzen zählt automatisch nach seinem Münzwert (kostenlose ausgeschlossen).",
+        "explainerStep2Title": "Top-3-Thron erklimmen",
+        "explainerStep2Body": "Sender- und Empfänger-Ranglisten laufen wöchentlich Montag 00:00 bis Sonntag 23:59 (Europe/Oslo).",
+        "explainerStep3Title": "1-zu-1-Exklusivpreise sichern",
+        "explainerStep3Body": "Jeder Top-3-Sieger erhält für 7 Tage Fahrzeug, Avatar-Rahmen & Titelabzeichen — unverkäuflich und wöchentlich weitergegeben.",
+        "explainerNote": "Hier werden keine Münzpreise vergeben — Siege verleihen Prestige, Profilerfolge und 1-zu-1-Unikate.",
+        "rulesPointsDefinition": "Jedes bezahlte Geschenk addiert seinen Münzwert zur Wochenpunktzahl; bei Gleichstand zählt der frühere Zeitpunkt.",
+        "rulesExclusive": "Alle Belohnungen sind strikt 1-zu-1 (7 Tage aktiv) und wechseln beim nächsten Zyklus automatisch zum neuen Gewinner."
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "Souveräner Goldwagen",
+        "gc-s1-crown": "Imperialer Kronenrahmen I",
+        "gc-s1-emperor": "Kaiser der Großzügigkeit",
+        "gc-s2-jet": "Platin-Eclipse-Jet",
+        "gc-s2-halo": "Königlicher Platin-Halo",
+        "gc-s2-prince": "Prinz des Gebens",
+        "gc-s3-phoenix": "Bronze-Phönix-Kreuzer",
+        "gc-s3-wreath": "Sieger-Lorbeerkranz",
+        "gc-s3-knight": "Ritter der Großzügigkeit",
+        "gc-r1-coach": "Königliche Rubinkutsche",
+        "gc-r1-tiara": "Sternenlicht-Tiara-Rahmen",
+        "gc-r1-sovereign": "Herrscher der Herzen",
+        "gc-r2-pegasus": "Himmlischer Diamant-Pegasus",
+        "gc-r2-prism": "Sternenlicht-Prisma-Rahmen",
+        "gc-r2-icon": "Gekrönte Sternenikone",
+        "gc-r3-yacht": "Saphir-Horizont-Yacht",
+        "gc-r3-laurel": "Saphir-Kronenlorbeer",
+        "gc-r3-luminary": "Charisma-Lichtgestalt"
       }
     },
     "inventory": {

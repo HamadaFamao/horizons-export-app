@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO-MESTERSKAP",
-        "weeklyGiftChampionship": "Ukentlig gavemesterskap"
+        "weeklyGiftChampionship": "Ukentlig gavemesterskap",
+        "grandAllGiftsChampionship": "Stort Alle-Gaver-Mesterskap"
       },
       "status": {
         "draft": "Utkast",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "Poengsum = antall oppgjorte gaver. Å stå på denne listen gjør deg ikke til en vinner.",
         "rankedCompetitorsAria": "Rangerte deltakere",
         "emptyTitle": "En ny start venter",
-        "emptyBody": "Kvalifiserte gaver vises her etter vellykket oppgjør."
+        "emptyBody": "Kvalifiserte gaver vises her etter vellykket oppgjør.",
+        "coinsSent": "Mynter sendt",
+        "coinsReceived": "Mynter mottatt"
       },
       "target": {
         "title": "Syklusmål",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "Nettobidraget per gave er ikke positivt; disse innstillingene har ikke et endelig mål.",
         "noCoinPrizes": "Denne syklusen har ingen myntpremier å dekke.",
         "pricingIncomplete": "Prisdata er ufullstendige; målet er utilgjengelig.",
-        "footer": "Konservativt estimat oppdateres med priser og nivåer. Hver godkjente gave teller én gang."
+        "footer": "Konservativt estimat oppdateres med priser og nivåer. Hver godkjente gave teller én gang.",
+        "grandSubtitle": "Følg ukentlig myntvolum og nettomargin etter uttak til verter og byråandel",
+        "statusProfitCovered": "Dekket av nettoresultat",
+        "statusExpenseGap": "Under nullpunktet",
+        "statusZeroCoinPrizes": "Ingen myntpremier (0 kostnad)",
+        "statusNegativeExpense": "Negativ gavemargin (Utgift)",
+        "weeklyCirculatedCoins": "Ukentlige mynter i omløp",
+        "paidGiftsAccepted": "Betalte gaver godkjent",
+        "allPaidGiftsBadge": "Alle betalte gaver (> 0)",
+        "sentGrossRevenue": "Brutto gaveinntekt",
+        "hostWithdrawalsLabel": "Vert-/mottakeruttak",
+        "agencyShareLabel": "Byråprovisjon",
+        "netPlatformMargin": "Estimert plattformmargin",
+        "grandZeroLossNote": "Ingen myntpremier utbetales; premiene er 18 eksklusive 1-av-1-samlerobjekter som rullerer ukentlig til Topp 3.",
+        "hostWithdrawalPerGift": "Vertsuttak per gave",
+        "agencySharePerGift": "Byråandel per gave",
+        "directHostBreakEvenHint": "Direkte vert uten byrå: {{count}} gaver",
+        "sentSoFarOnly": "Sendt hittil",
+        "currentNetRevenueLabel": "Nettoinntekt så langt",
+        "vsPrizeCostLabel": "Netto mot premiekostnad"
       },
       "validation": {
         "titleLength": "Legg til en tittel på 1–160 tegn.",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "Bli den første på ukens trone",
         "claimCrownCta": "Ta tronen",
         "challengeLeaderCta": "Utfordre #1",
-        "giftsScoreCount": "{{count}} gaver"
+        "giftsScoreCount": "{{count}} gaver",
+        "coinsScoreCount": "{{count}} mynter",
+        "weeklyShortTag": "Ukens gave"
       },
       "homeStrip": {
         "heading": "Ukentlige Gavemesterskap",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "Du ligger på #1! Hold kronen.",
         "enterWithOne": "Send eller motta bare 1 utvalgt gave for å komme inn på Topp 10!",
         "enterTopTen": "Bare {{count}} til for å nå plass #{{rank}} på Topp 10!",
-        "overtakeRank": "Bare {{count}} til for å gå forbi plass #{{rank}}!"
+        "overtakeRank": "Bare {{count}} til for å gå forbi plass #{{rank}}!",
+        "leadingByCoins": "Du leder #1 med {{count}} mynter!",
+        "enterGrandTop3": "Send eller motta en betalt gave for å bli med i kampen om Topp 3!",
+        "enterCutoffCoins": "Bare {{count}} mynter til for å nå premieplass #{{rank}}!",
+        "overtakeRankCoins": "Bare {{count}} mynter til for å gå forbi plass #{{rank}}!"
       },
       "achievements": {
         "privateTitle": "Prestasjoner er Private",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "Utilstrekkelig budsjett.",
             "competition_reward_configuration_required": "Sett opp begge lister først.",
             "competition_gift_snapshot_stale": "Gavedata endret."
-          }
+          },
+          "metricCoinsCirculated": "Omsatte mynter"
         },
         "defaults": {
           "savedNotice": "Standardverdier lagret.",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "Turnering"
+      },
+      "grand": {
+        "adminTitle": "Stort Alle-Gaver-Mesterskap",
+        "adminSubtitle": "Automatiske ukentlige Topp 3 sendere og mottakere rangert etter myntverdi med 18 unike 1-av-1-premier.",
+        "adminCardDesc": "Alle betalte gaver etter myntverdi · Topp 3 Sendere & Mottakere · Ukentlige 1-av-1-objekter.",
+        "adminCardAction": "Administrer Stort Mesterskap",
+        "kpiScopeLabel": "Gaveomfang",
+        "kpiScopeAllPaid": "Alle betalte gaver",
+        "allPaidScopeTitle": "Automatisk poeng for alle betalte gaver",
+        "allPaidScopeBody": "Hver betalt gave i rom og innlegg teller automatisk med sin myntverdi.",
+        "eyebrow": "ALLE GAVER · KONGELIG UKENTLIG",
+        "shortTag": "Alle gaver",
+        "coinsBadge": "Rangert etter Mynter",
+        "top3Badge": "Topp 3 · 1-av-1",
+        "scoringLabel": "POENGREGEL",
+        "scoringHint": "Totalt antall mynter på betalte gaver (> 0)",
+        "heroSubtitle": "Hver betalt gave bringer deg nærmere Topp 3-tronen — vinn eksklusive 1-av-1-samlerobjekter hver uke.",
+        "exclusive1of1Pill": "{{count}} unike 1-av-1-premier",
+        "explainerTitle": "Slik fungerer Stort Alle-Gaver-Mesterskap",
+        "explainerDesc": "Konkurrer med enhver betalt gave på hele plattformen. Topp 3 vinner ukentlige 1-av-1-kroner.",
+        "explainerStep1Title": "Send eller motta en betalt gave",
+        "explainerStep1Body": "Hver gave over 0 mynter teller automatisk mot ukescoren din.",
+        "explainerStep2Title": "Klatre til Topp 3-tronen",
+        "explainerStep2Body": "Sender- og mottakerlister går parallelt hver mandag 00:00 til søndag 23:59 (Europe/Oslo).",
+        "explainerStep3Title": "Motta unike 1-av-1-belønninger",
+        "explainerStep3Body": "Hver Topp 3-vinner får kjøretøy, ramme og tittelmerke i 7 dager — aldri til salgs.",
+        "explainerNote": "Ingen myntpremier — seier gir prestisje, profilmerker og ekte 1-av-1-samlerobjekter.",
+        "rulesPointsDefinition": "Hver betalt gave legger myntverdien til ukescoren; ved likhet vinner den som nådde poengsummen først.",
+        "rulesExclusive": "Premiene er strengt 1-av-1 (7 dager) og overføres automatisk til neste ukes vinnere."
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "Suveren Gullvogn",
+        "gc-s1-crown": "Keiserlig Kroneramme I",
+        "gc-s1-emperor": "Gavmildhetens Keiser",
+        "gc-s2-jet": "Platina Eklipse Jet",
+        "gc-s2-halo": "Kongelig Platina-Glorie",
+        "gc-s2-prince": "Giverglede-Prins",
+        "gc-s3-phoenix": "Bronse Føniks-Krysser",
+        "gc-s3-wreath": "Seierskrans Ramme",
+        "gc-s3-knight": "Gavmildhetens Ridder",
+        "gc-r1-coach": "Kongelig Rubinvogn",
+        "gc-r1-tiara": "Stjernelys Tiara-Ramme",
+        "gc-r1-sovereign": "Hjertenes Suveren",
+        "gc-r2-pegasus": "Himmelsk Diamant-Pegasus",
+        "gc-r2-prism": "Stjernelys Prismeramme",
+        "gc-r2-icon": "Kronet Stjerne-Ikon",
+        "gc-r3-yacht": "Safir Horisont Yacht",
+        "gc-r3-laurel": "Safir Krone-Laurbær",
+        "gc-r3-luminary": "Karismastjerne"
       }
     },
     "inventory": {

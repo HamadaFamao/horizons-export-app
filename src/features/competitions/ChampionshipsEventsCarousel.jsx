@@ -88,7 +88,12 @@ export default function ChampionshipsEventsCarousel({
     }
 
     const priority = { active: 0, scheduled: 1, settlement_pending: 2, settled: 3 };
-    return chosen.sort((a, b) => (priority[a.state] ?? 9) - (priority[b.state] ?? 9));
+    const seriesOrder = { weekly_gift: 0, weekly_all_gifts: 1 };
+    return chosen.sort((a, b) => {
+      const pDiff = (priority[a.state] ?? 9) - (priority[b.state] ?? 9);
+      if (pDiff !== 0) return pDiff;
+      return (seriesOrder[a.competition_type] ?? 9) - (seriesOrder[b.competition_type] ?? 9);
+    });
   }, [query.data, query.error]);
 
   useDeadlineRefresh(competitions[0] || null, now, query.refresh);

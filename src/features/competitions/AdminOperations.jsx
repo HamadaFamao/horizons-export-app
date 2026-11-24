@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Play, ShieldAlert, Archive, RefreshCw } from 'lucide-react';
 import { useCompetition, useCompetitionQuery } from './CompetitionContext';
-import { rewardDetail, rewardName } from './model';
+import { isCoinScored, rewardDetail, rewardName } from './model';
 
 export default function AdminOperations({ cycle, dirty, disabled, onChanged, onBusy, launchPaused = false }) {
   const { adapter, arabic: ar } = useCompetition();
@@ -110,15 +110,22 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
               <span>{t('s3.competitions.admin.ops.metricGiftsAccepted', langOpts)}</span>
               <strong>{Number(s.accepted_gift_quantity || 0).toLocaleString(locale)}</strong>
             </div>
+            {isCoinScored(s) ? (
+              <div>
+                <span>{t('s3.competitions.admin.ops.metricCoinsCirculated', langOpts)}</span>
+                <strong dir="ltr">{Number(s.accepted_coin_volume || 0).toLocaleString(locale)}</strong>
+              </div>
+            ) : (
+              <div>
+                <span>{t('s3.competitions.admin.ops.metricMaxCoins', langOpts)}</span>
+                <strong>{Number(s.configured_maximum || 0).toLocaleString(locale)}</strong>
+              </div>
+            )}
             <div>
               <span>{t('s3.competitions.admin.ops.metricParticipants', langOpts)}</span>
               <strong dir="ltr">
                 {Number(s.unique_senders || 0)} / {Number(s.unique_receivers || 0)}
               </strong>
-            </div>
-            <div>
-              <span>{t('s3.competitions.admin.ops.metricMaxCoins', langOpts)}</span>
-              <strong>{Number(s.configured_maximum || 0).toLocaleString(locale)}</strong>
             </div>
           </div>
 

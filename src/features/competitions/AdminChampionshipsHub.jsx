@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Trophy, ArrowUpRight, Clock3, Lock } from 'lucide-react';
+import { Trophy, Crown, ArrowUpRight, Clock3, Lock } from 'lucide-react';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
 
@@ -40,12 +40,15 @@ export default function AdminChampionshipsHub() {
           </span>
         </Link>
 
-        <article className="champ-admin-hub-card champ-admin-hub-card--soon" aria-disabled="true">
-          <Lock size={28} />
-          <h2>{t('s3.competitions.comingSoonSeries.grand_gifts.title', langOpts)}</h2>
-          <p>{t('s3.competitions.comingSoonSeries.grand_gifts.description', langOpts)}</p>
-          <span>{t('s3.competitions.comingSoonSeries.badge', langOpts)}</span>
-        </article>
+        <Link className="champ-admin-hub-card champ-admin-hub-card--royal" to={championshipAdminLink(search, 'grand-gifts')}>
+          <Crown size={34} />
+          <h2>{t('s3.competitions.grand.adminTitle', langOpts)}</h2>
+          <p>{t('s3.competitions.grand.adminCardDesc', langOpts)}</p>
+          <span>
+            <Clock3 size={16} />
+            {t('s3.competitions.grand.adminCardAction', langOpts)} <ArrowUpRight size={18} />
+          </span>
+        </Link>
 
         <article className="champ-admin-hub-card champ-admin-hub-card--soon" aria-disabled="true">
           <Lock size={28} />

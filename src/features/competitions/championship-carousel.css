@@ -1143,3 +1143,99 @@
     padding: 14px;
   }
 }
+
+/* =====================================================================
+   Royal Theme Extensions for Grand All-Gifts Championship
+   ===================================================================== */
+.champ-cover-card--grand {
+  border-color: rgba(192, 132, 252, 0.52);
+  background: radial-gradient(circle at 50% 34%, rgba(168, 85, 247, 0.34), transparent 58%),
+              linear-gradient(168deg, #2d1447 0%, #1b153c 55%, #09081a 100%);
+}
+.champ-cover-card--grand:hover {
+  border-color: rgba(232, 121, 249, 0.8);
+  box-shadow: 0 16px 32px rgba(147, 51, 234, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.champ-cover-cost--royal {
+  background: rgba(168, 85, 247, 0.28);
+  border-color: rgba(216, 180, 254, 0.55);
+  color: #f3e8ff;
+}
+.champ-cover-cta--royal {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.38), rgba(245, 158, 11, 0.24));
+  border-color: rgba(216, 180, 254, 0.58);
+  color: #faf5ff;
+}
+
+.champ-grand-halo {
+  background: radial-gradient(circle, rgba(192, 132, 252, 0.45) 0%, rgba(245, 158, 11, 0.16) 52%, transparent 74%) !important;
+}
+.champ-grand-ring {
+  border-color: rgba(216, 180, 254, 0.5) !important;
+}
+.champ-grand-crown-core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 25%, #fffbeb 0%, #fbbf24 38%, #a855f7 90%);
+  color: #2e1065;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45), 0 0 18px rgba(192, 132, 252, 0.5);
+  animation: champGiftPopFloat 4s ease-in-out infinite;
+}
+.is-compact .champ-grand-crown-core {
+  width: 52px;
+  height: 52px;
+}
+.champ-grand-coin-accent {
+  position: absolute;
+  bottom: -2px;
+  inset-inline-end: -2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: #1b102f;
+  color: #fde047;
+  border: 1px solid #fbbf24;
+}
+
+.champ-icard--grand {
+  background: linear-gradient(145deg, #fbf7ff 0%, #f5ebff 54%, #fffaf0 100%);
+  border-color: rgba(147, 51, 234, 0.34);
+}
+.dark .champ-icard--grand {
+  background: linear-gradient(145deg, #271a38 0%, #19172e 58%, #221c18 100%);
+  border-color: rgba(192, 132, 252, 0.45);
+}
+.champ-icard--grand .champ-icard-bg-glow {
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.25), transparent 70%);
+}
+.champ-icard--grand .champ-icard-eyebrow {
+  color: #7e22ce;
+}
+.dark .champ-icard--grand .champ-icard-eyebrow {
+  color: #e9d5ff;
+}
+.champ-icard-cost--royal {
+  background: rgba(147, 51, 234, 0.14);
+  color: #6b21a8;
+}
+.dark .champ-icard-cost--royal {
+  background: rgba(192, 132, 252, 0.22);
+  color: #f3e8ff;
+}
+
+.champ-leader-series-tag {
+  font-size: 9px;
+  font-weight: 800;
+  color: rgba(254, 243, 199, 0.85);
+  letter-spacing: 0.02em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.champ-leader-card--grand {
+  box-shadow: 0 12px 28px rgba(109, 40, 217, 0.28), inset 0 1px 0 rgba(233, 213, 255, 0.25);
+}

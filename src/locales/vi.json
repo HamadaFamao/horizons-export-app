@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "GIẢI VÔ ĐỊCH FAMO",
-        "weeklyGiftChampionship": "Giải vô địch Quà tặng Tuần"
+        "weeklyGiftChampionship": "Giải vô địch Quà tặng Tuần",
+        "grandAllGiftsChampionship": "Giải Vô Địch Tổng Hợp Quà Tặng"
       },
       "status": {
         "draft": "Bản nháp",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "Điểm = số lượng Quà tặng đã xử lý thành công. Xuất hiện trong danh sách này không đồng nghĩa với việc bạn là người thắng giải.",
         "rankedCompetitorsAria": "Các thí sinh được xếp hạng",
         "emptyTitle": "Một khởi đầu mới đang chờ",
-        "emptyBody": "Các món Quà hợp lệ sẽ xuất hiện tại đây sau khi xử lý thành công."
+        "emptyBody": "Các món Quà hợp lệ sẽ xuất hiện tại đây sau khi xử lý thành công.",
+        "coinsSent": "Xu đã gửi",
+        "coinsReceived": "Xu đã nhận"
       },
       "target": {
         "title": "Mục tiêu chu kỳ",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "Đóng góp ròng của Quà không dương; các cài đặt này không có mục tiêu hữu hạn.",
         "noCoinPrizes": "Chu kỳ này không có giải thưởng Xu nào cần bù đắp.",
         "pricingIncomplete": "Dữ liệu định giá chưa đầy đủ; mục tiêu không khả dụng.",
-        "footer": "Ước tính thận trọng cập nhật theo giá và các bậc. Mỗi Quà được tiếp nhận tính một lần."
+        "footer": "Ước tính thận trọng cập nhật theo giá và các bậc. Mỗi Quà được tiếp nhận tính một lần.",
+        "grandSubtitle": "Theo dõi lượng xu hàng tuần & biên lợi nhuận ròng sau rút tiền và hoa hồng đại lý",
+        "statusProfitCovered": "Lợi nhuận ròng bù đắp đủ",
+        "statusExpenseGap": "Chưa đạt điểm hòa vốn",
+        "statusZeroCoinPrizes": "Không thưởng xu (Chi phí 0)",
+        "statusNegativeExpense": "Biên âm (Chi phí)",
+        "weeklyCirculatedCoins": "Xu lưu thông trong tuần",
+        "paidGiftsAccepted": "Quà trả phí hợp lệ",
+        "allPaidGiftsBadge": "Mọi quà trả phí (> 0 xu)",
+        "sentGrossRevenue": "Tổng doanh thu quà",
+        "hostWithdrawalsLabel": "Rút tiền host / người nhận",
+        "agencyShareLabel": "Tỷ lệ hoa hồng đại lý",
+        "netPlatformMargin": "Biên ròng nền tảng ước tính",
+        "grandZeroLossNote": "Không trao thưởng xu; phần thưởng là 18 vật phẩm độc quyền 1-of-1 luân chuyển hàng tuần cho Top 3.",
+        "hostWithdrawalPerGift": "Rút tiền host mỗi quà",
+        "agencySharePerGift": "Phần đại lý mỗi quà",
+        "directHostBreakEvenHint": "Hòa vốn trực tiếp không qua đại lý: {{count}} quà",
+        "sentSoFarOnly": "Đã gửi đến nay",
+        "currentNetRevenueLabel": "Doanh thu ròng hiện tại",
+        "vsPrizeCostLabel": "Ròng so với chi phí giải"
       },
       "validation": {
         "titleLength": "Thêm tiêu đề dài 1–160 ký tự.",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "Hãy là người đầu tiên lên ngôi tuần này",
         "claimCrownCta": "Chiếm Ngôi",
         "challengeLeaderCta": "Thách Đấu #1",
-        "giftsScoreCount": "{{count}} quà"
+        "giftsScoreCount": "{{count}} quà",
+        "coinsScoreCount": "{{count}} xu",
+        "weeklyShortTag": "Quà hàng tuần"
       },
       "homeStrip": {
         "heading": "Giải đấu Quà tặng Hàng tuần",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "Bạn đang đứng #1! Hãy giữ vững vương miện.",
         "enterWithOne": "Chỉ cần gửi hoặc nhận 1 quà nổi bật để vào Top 10!",
         "enterTopTen": "Chỉ cần thêm {{count}} để đạt hạng #{{rank}} trong Top 10!",
-        "overtakeRank": "Chỉ cần thêm {{count}} để vượt hạng #{{rank}}!"
+        "overtakeRank": "Chỉ cần thêm {{count}} để vượt hạng #{{rank}}!",
+        "leadingByCoins": "Bạn đang dẫn đầu #1 với cách biệt {{count}} xu!",
+        "enterGrandTop3": "Gửi hoặc nhận bất kỳ quà trả phí nào để vào cuộc đua Top 3!",
+        "enterCutoffCoins": "Chỉ cần thêm {{count}} xu để vào hạng nhận thưởng #{{rank}}!",
+        "overtakeRankCoins": "Chỉ cần thêm {{count}} xu để vượt qua hạng #{{rank}}!"
       },
       "achievements": {
         "privateTitle": "Thành tích Riêng tư",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "Thiếu ngân sách.",
             "competition_reward_configuration_required": "Cấu hình cả 2 bảng.",
             "competition_gift_snapshot_stale": "Lưu nháp trước."
-          }
+          },
+          "metricCoinsCirculated": "Xu lưu thông"
         },
         "defaults": {
           "savedNotice": "Đã lưu.",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "Giải đấu"
+      },
+      "grand": {
+        "adminTitle": "Giải Vô Địch Tổng Hợp Quà Tặng",
+        "adminSubtitle": "Tự động xếp hạng Top 3 Gửi & Nhận hàng tuần theo giá trị xu với 18 vật phẩm độc quyền 1-of-1.",
+        "adminCardDesc": "Mọi quà trả phí tính theo xu · Top 3 Gửi & Nhận · Vật phẩm 1-of-1 hàng tuần.",
+        "adminCardAction": "Quản lý Giải Tổng Hợp",
+        "kpiScopeLabel": "Phạm vi quà",
+        "kpiScopeAllPaid": "Tất cả quà trả phí",
+        "allPaidScopeTitle": "Tự động tính điểm mọi quà trả phí",
+        "allPaidScopeBody": "Mọi quà trả phí trong Phòng và Bài viết tự động cộng điểm theo giá trị xu.",
+        "eyebrow": "GIẢI TỔNG HỢP · HOÀNG GIA HÀNG TUẦN",
+        "shortTag": "Mọi quà tặng",
+        "coinsBadge": "Xếp hạng bằng Xu",
+        "top3Badge": "Top 3 · 1-of-1",
+        "scoringLabel": "QUY TẮC TÍNH ĐIỂM",
+        "scoringHint": "Tổng xu từ tất cả quà trả phí (> 0)",
+        "heroSubtitle": "Mỗi món quà trả phí đưa bạn tiến gần ngai vàng Top 3 — giành vật phẩm 1-of-1 độc quyền mỗi tuần.",
+        "exclusive1of1Pill": "{{count}} phần thưởng 1-of-1",
+        "explainerTitle": "Cách hoạt động của Giải Tổng Hợp",
+        "explainerDesc": "Thi đấu trên toàn nền tảng với mọi quà trả phí. Top 3 Gửi & Nhận giành vương miện 1-of-1.",
+        "explainerStep1Title": "Gửi hoặc nhận quà trả phí bất kỳ",
+        "explainerStep1Body": "Mọi quà có giá > 0 xu tự động tính vào điểm tuần của bạn (trừ quà miễn phí).",
+        "explainerStep2Title": "Leo lên ngai vàng Top 3",
+        "explainerStep2Body": "Bảng Gửi và Nhận chạy song song từ Thứ Hai 00:00 đến Chủ Nhật 23:59 (Europe/Oslo).",
+        "explainerStep3Title": "Nhận vật phẩm độc quyền 1-of-1",
+        "explainerStep3Body": "Mỗi người thắng Top 3 nhận Xe, Khung & Huy hiệu trong 7 ngày — không bán trong cửa hàng.",
+        "explainerNote": "Không thưởng xu — chiến thắng mang lại danh vọng, thành tích hồ sơ và vật phẩm 1-of-1.",
+        "rulesPointsDefinition": "Mỗi quà trả phí cộng giá xu vào điểm tuần; bằng điểm ưu tiên người đạt trước.",
+        "rulesExclusive": "Phần thưởng độc nhất 1-of-1 (7 ngày) và tự động chuyển cho người thắng tuần kế tiếp."
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "Chiến Xa Vàng Tối Thượng",
+        "gc-s1-crown": "Khung Vương Miện Hoàng Đế I",
+        "gc-s1-emperor": "Hoàng Đế Hào Phóng",
+        "gc-s2-jet": "Chuyên Cơ Nhật Thực Bạch Kim",
+        "gc-s2-halo": "Vầng Hào Quang Bạch Kim",
+        "gc-s2-prince": "Hoàng Tử Ban Tặng",
+        "gc-s3-phoenix": "Tuần Dương Hạm Phượng Hoàng Đồng",
+        "gc-s3-wreath": "Vòng Nguyệt Quế Chiến Thắng",
+        "gc-s3-knight": "Hiệp Sĩ Hào Phóng",
+        "gc-r1-coach": "Ngự Giá Hồng Ngọc Hoàng Gia",
+        "gc-r1-tiara": "Khung Vương Miện Ánh Sao",
+        "gc-r1-sovereign": "Chúa Tể Trái Tim",
+        "gc-r2-pegasus": "Thiên Mã Kim Cương",
+        "gc-r2-prism": "Khung Lăng Kính Ánh Sao",
+        "gc-r2-icon": "Biểu Tượng Ánh Sao Đội Vương Miện",
+        "gc-r3-yacht": "Du Thuyền Chân Trời Lam Ngọc",
+        "gc-r3-laurel": "Nguyệt Quế Lam Ngọc",
+        "gc-r3-luminary": "Ngôi Sao Sức Hút"
       }
     },
     "inventory": {

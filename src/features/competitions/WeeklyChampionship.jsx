@@ -5,7 +5,7 @@ import { ArrowLeft, Gift, Trophy } from 'lucide-react';
 import AppHeader from '@/components/AppHeader';
 import { useCompetition, useCompetitionQuery, useDeadlineRefresh, useServerNow } from './CompetitionContext';
 import { ModeTabs, PreviewNotice, QueryState, RewardsView, RulesView } from './CompetitionViews';
-import { ChampionshipHero, PreparingLeaderboard, featuredWeekly } from './ChampionshipPresentation';
+import { ChampionshipHero, PreparingLeaderboard, featuredGrandGifts, featuredWeekly } from './ChampionshipPresentation';
 import CompetitionLeaderboardPanels from './CompetitionLeaderboardPanels';
 import CompetitionIdentitySettings from './CompetitionIdentitySettings';
 import './championship-focus.css';
@@ -25,7 +25,9 @@ export function ChampionshipDetail({ competitionId }) {
   const [mode, setMode] = useState(tabParam === 'receiver' ? 'receiver' : 'sender');
   const [identityRefreshKey, setIdentityRefreshKey] = useState(0);
   const [senderPrefetch, setSenderPrefetch] = useState(null);
-  const series = competitionId === 'weekly-gift';
+  const isWeeklyAlias = competitionId === 'weekly-gift';
+  const isGrandAlias = competitionId === 'grand-gifts';
+  const series = isWeeklyAlias || isGrandAlias;
 
   useEffect(() => {
     if (tabParam === 'sender' || tabParam === 'receiver') {
@@ -73,7 +75,11 @@ export function ChampionshipDetail({ competitionId }) {
   }, [adapter, competitionId, series]);
 
   const activePrefetch = senderPrefetch?.adapter === adapter && senderPrefetch.id === competitionId ? senderPrefetch : null;
-  const cycle = series ? featuredWeekly(query.data?.competitions) : query.data?.competition;
+  const cycle = isGrandAlias
+    ? featuredGrandGifts(query.data?.competitions)
+    : isWeeklyAlias
+      ? featuredWeekly(query.data?.competitions)
+      : query.data?.competition;
   const preparing = series && !query.loading && !query.error && !cycle;
   const cancelled = cycle?.state === 'cancelled' || Boolean(cycle?.cancellation_reason);
   const now = useServerNow(query.data?.server_time, query.receivedAt);

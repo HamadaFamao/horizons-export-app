@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "KEJUARAAN FAMO",
-        "weeklyGiftChampionship": "Kejuaraan Hadiah Mingguan"
+        "weeklyGiftChampionship": "Kejuaraan Hadiah Mingguan",
+        "grandAllGiftsChampionship": "Kejuaraan Agung Semua Hadiah"
       },
       "status": {
         "draft": "Draf",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "Skor = jumlah Hadiah yang selesai diproses. Muncul di daftar ini tidak otomatis menjadikanmu pemenang.",
         "rankedCompetitorsAria": "Peserta berperingkat",
         "emptyTitle": "Awal yang baru menanti",
-        "emptyBody": "Hadiah yang memenuhi syarat muncul di sini setelah berhasil diselesaikan."
+        "emptyBody": "Hadiah yang memenuhi syarat muncul di sini setelah berhasil diselesaikan.",
+        "coinsSent": "Koin dikirim",
+        "coinsReceived": "Koin diterima"
       },
       "target": {
         "title": "Target Siklus",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "Kontribusi bersih Hadiah tidak bernilai positif; pengaturan ini tidak memiliki target terbatas.",
         "noCoinPrizes": "Siklus ini tidak memiliki hadiah Koin yang perlu ditutup.",
         "pricingIncomplete": "Data harga belum lengkap; target tidak tersedia.",
-        "footer": "Estimasi konservatif diperbarui mengikuti harga dan tingkatan. Setiap Hadiah yang diterima dihitung sekali."
+        "footer": "Estimasi konservatif diperbarui mengikuti harga dan tingkatan. Setiap Hadiah yang diterima dihitung sekali.",
+        "grandSubtitle": "Pantau volume koin mingguan & margin bersih platform setelah penarikan & bagian agensi",
+        "statusProfitCovered": "Tertutup laba bersih",
+        "statusExpenseGap": "Di bawah titik impas",
+        "statusZeroCoinPrizes": "Tanpa hadiah koin (Biaya 0)",
+        "statusNegativeExpense": "Margin negatif (Beban)",
+        "weeklyCirculatedCoins": "Koin beredar mingguan",
+        "paidGiftsAccepted": "Hadiah berbayar diterima",
+        "allPaidGiftsBadge": "Semua hadiah berbayar (> 0)",
+        "sentGrossRevenue": "Pendapatan kotor hadiah",
+        "hostWithdrawalsLabel": "Penarikan host / penerima",
+        "agencyShareLabel": "Komisi agensi",
+        "netPlatformMargin": "Estimasi margin bersih",
+        "grandZeroLossNote": "Tanpa hadiah koin; hadiah berupa 18 item eksklusif 1-of-1 mingguan untuk Juara Top 3.",
+        "hostWithdrawalPerGift": "Penarikan host per hadiah",
+        "agencySharePerGift": "Bagian agensi per hadiah",
+        "directHostBreakEvenHint": "Impas host langsung saja: {{count}} hadiah",
+        "sentSoFarOnly": "Terkirim sejauh ini",
+        "currentNetRevenueLabel": "Pendapatan bersih saat ini",
+        "vsPrizeCostLabel": "Bersih vs biaya hadiah"
       },
       "validation": {
         "titleLength": "Tambahkan judul 1–160 karakter.",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "Jadi yang pertama di puncak minggu ini",
         "claimCrownCta": "Rebut Takhta",
         "challengeLeaderCta": "Tantang #1",
-        "giftsScoreCount": "{{count}} hadiah"
+        "giftsScoreCount": "{{count}} hadiah",
+        "coinsScoreCount": "{{count}} koin",
+        "weeklyShortTag": "Hadiah Mingguan"
       },
       "homeStrip": {
         "heading": "Turnamen Hadiah Mingguan",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "Anda peringkat #1! Pertahankan mahkota Anda.",
         "enterWithOne": "Kirim atau terima hanya 1 hadiah unggulan untuk masuk Top 10!",
         "enterTopTen": "Butuh {{count}} lagi untuk mencapai peringkat #{{rank}} di Top 10!",
-        "overtakeRank": "Butuh {{count}} lagi untuk melampaui peringkat #{{rank}}!"
+        "overtakeRank": "Butuh {{count}} lagi untuk melampaui peringkat #{{rank}}!",
+        "leadingByCoins": "Anda unggul #1 sejauh {{count}} koin!",
+        "enterGrandTop3": "Kirim atau terima hadiah berbayar apa saja untuk masuk balapan Top 3!",
+        "enterCutoffCoins": "Butuh {{count}} koin lagi untuk masuk peringkat hadiah #{{rank}}!",
+        "overtakeRankCoins": "Butuh {{count}} koin lagi untuk menyalip peringkat #{{rank}}!"
       },
       "achievements": {
         "privateTitle": "Pencapaian Bersifat Pribadi",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "Anggaran kurang.",
             "competition_reward_configuration_required": "Atur kedua daftar.",
             "competition_gift_snapshot_stale": "Simpan draf dulu."
-          }
+          },
+          "metricCoinsCirculated": "Koin beredar"
         },
         "defaults": {
           "savedNotice": "Tersimpan.",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "Turnamen"
+      },
+      "grand": {
+        "adminTitle": "Kejuaraan Agung Semua Hadiah",
+        "adminSubtitle": "Top 3 Pengirim & Penerima mingguan otomatis berdasarkan nilai koin, berhadiah 18 item 1-of-1.",
+        "adminCardDesc": "Semua hadiah berbayar dihitung nilainya · Top 3 Pengirim & Penerima · Koleksi eksklusif 1-of-1.",
+        "adminCardAction": "Kelola Kejuaraan Agung",
+        "kpiScopeLabel": "Cakupan hadiah",
+        "kpiScopeAllPaid": "Semua hadiah berbayar",
+        "allPaidScopeTitle": "Penilaian Otomatis Semua Hadiah Berbayar",
+        "allPaidScopeBody": "Setiap hadiah berbayar di Ruang & Momen otomatis dihitung sesuai nilai koinnya.",
+        "eyebrow": "KEJUARAAN AGUNG · MINGGUAN",
+        "shortTag": "Semua Hadiah",
+        "coinsBadge": "Nilai Koin",
+        "top3Badge": "Top 3 · 1-of-1",
+        "scoringLabel": "ATURAN SKOR",
+        "scoringHint": "Total koin semua hadiah berbayar (> 0)",
+        "heroSubtitle": "Setiap hadiah berbayar membawa Anda menuju takhta Top 3 — menangkan item eksklusif 1-of-1 setiap minggu.",
+        "exclusive1of1Pill": "{{count}} hadiah eksklusif 1-of-1",
+        "explainerTitle": "Cara Kerja Kejuaraan Agung",
+        "explainerDesc": "Bersaing dengan hadiah berbayar apa pun. Top 3 Pengirim & Penerima meraih mahkota eksklusif 1-of-1.",
+        "explainerStep1Title": "Kirim atau terima hadiah berbayar",
+        "explainerStep1Body": "Setiap hadiah bernilai > 0 koin otomatis menambah skor mingguan Anda.",
+        "explainerStep2Title": "Raih Takhta Top 3",
+        "explainerStep2Body": "Papan Pengirim dan Penerima berlangsung Senin 00:00 hingga Minggu 23:59 (Europe/Oslo).",
+        "explainerStep3Title": "Klaim Hadiah Eksklusif 1-of-1",
+        "explainerStep3Body": "Setiap pemenang Top 3 mendapat Kendaraan, Bingkai, & Lencana 7 hari — tidak dijual di toko.",
+        "explainerNote": "Tidak ada hadiah koin — kemenangan memberi prestise, pencapaian profil, dan koleksi 1-of-1.",
+        "rulesPointsDefinition": "Setiap hadiah berbayar menambah nilai koin ke skor mingguan; seri dimenangkan yang lebih dulu mencapai.",
+        "rulesExclusive": "Hadiah eksklusif 1-of-1 aktif 7 hari dan berpindah otomatis ke pemenang minggu berikutnya."
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "Kereta Emas Berdaulat",
+        "gc-s1-crown": "Bingkai Mahkota Kekaisaran I",
+        "gc-s1-emperor": "Kaisar Kemurahan Hati",
+        "gc-s2-jet": "Jet Gerhana Platinum",
+        "gc-s2-halo": "Halo Platinum Kerajaan",
+        "gc-s2-prince": "Pangeran Pemberi",
+        "gc-s3-phoenix": "Penjelajah Phoenix Perunggu",
+        "gc-s3-wreath": "Karangan Kemenangan Juara",
+        "gc-s3-knight": "Ksatria Dermawan",
+        "gc-r1-coach": "Kereta Rubi Kerajaan",
+        "gc-r1-tiara": "Bingkai Tiara Bintang",
+        "gc-r1-sovereign": "Penguasa Hati",
+        "gc-r2-pegasus": "Pegasus Berlian Surgawi",
+        "gc-r2-prism": "Bingkai Prisma Bintang",
+        "gc-r2-icon": "Ikon Bermahkota Bintang",
+        "gc-r3-yacht": "Yacht Cakrawala Safir",
+        "gc-r3-laurel": "Daurel Mahkota Safir",
+        "gc-r3-luminary": "Bintang Kharisma"
       }
     },
     "inventory": {

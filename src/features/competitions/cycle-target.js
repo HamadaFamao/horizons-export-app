@@ -7,13 +7,77 @@ function integer(value) {
   }
 }
 
+function optionalInteger(value) {
+  return typeof value === 'string' && /^\d+$/.test(value) ? BigInt(value) : null;
+}
+
 // Admin-only aggregate from accepted_gift_entries; never sum a truncated leaderboard.
 export function exactGiftProgress(cycle, target) {
-  const raw = cycle?.accepted_gift_quantity;
-  const sent = typeof raw === 'string' && /^\d+$/.test(raw) ? BigInt(raw) : null;
+  const sent = optionalInteger(cycle?.accepted_gift_quantity ?? cycle?.target_economics?.sent_gifts);
   const remaining = target == null || sent == null ? null : target > sent ? target - sent : 0n;
-  const percent = target && sent != null ? Math.min(100, Number(sent * 1000n / target) / 10) : 0;
+  const percent = target && sent != null ? Math.min(100, Number((sent * 1000n) / target) / 10) : 0;
   return { sent, remaining, percent };
+}
+
+export function parseEconomics(savedCycle, draftCycle) {
+  const q = savedCycle?.target_economics || draftCycle?.target_economics || null;
+  const activeCycle = draftCycle ?? savedCycle;
+  const livePrizeCoins = coinPrizeTotal(activeCycle?.reward_tiers);
+  const giftId = activeCycle?.featured_gift_id != null ? String(activeCycle.featured_gift_id) : null;
+  const isV2 = q?.version === 'economics-v2';
+  const isV1 = q?.version === 'conservative-v1';
+  const unchanged = Boolean(
+    q &&
+    String(livePrizeCoins) === q.prize_coins &&
+    (q.gift_id == null ? giftId == null : giftId === q.gift_id)
+  );
+
+  const target = unchanged && (isV2 || isV1) && q?.status === 'ready'
+    ? optionalInteger(q.target_gifts)
+    : null;
+  const standardTarget = unchanged && isV2 && q?.status === 'ready'
+    ? optionalInteger(q.target_gifts_standard)
+    : null;
+
+  const { sent, remaining, percent } = exactGiftProgress(savedCycle || draftCycle, target);
+  const standardProgress = exactGiftProgress(savedCycle || draftCycle, standardTarget);
+  const circulatedCoins = optionalInteger(
+    savedCycle?.accepted_coin_volume ?? draftCycle?.accepted_coin_volume ?? q?.circulated_coins
+  );
+
+  const prizeValueUsd = q?.prize_value_usd != null ? Number(q.prize_value_usd) : null;
+  const sentNetProfitUsd = q?.sent_net_profit_usd != null
+    ? Number(q.sent_net_profit_usd)
+    : (sent != null && q?.net_usd_per_gift != null ? Number(sent) * Number(q.net_usd_per_gift) : null);
+  const netBalanceUsd = q?.net_balance_usd != null
+    ? Number(q.net_balance_usd)
+    : (sentNetProfitUsd != null && prizeValueUsd != null ? sentNetProfitUsd - prizeValueUsd : null);
+
+  let profitStatus = q?.profit_status || null;
+  if (!profitStatus && unchanged && q) {
+    if (livePrizeCoins === 0n) profitStatus = 'zero_coin_prizes';
+    else if (q.status === 'non_positive_margin') profitStatus = 'negative_margin_expense';
+    else if (netBalanceUsd != null) profitStatus = netBalanceUsd >= 0 ? 'covered_profit' : 'expense_gap';
+  }
+
+  return {
+    q,
+    isV2,
+    isV1,
+    unchanged,
+    livePrizeCoins,
+    target,
+    standardTarget,
+    sent,
+    remaining,
+    percent,
+    standardRemaining: standardProgress.remaining,
+    circulatedCoins,
+    prizeValueUsd,
+    sentNetProfitUsd,
+    netBalanceUsd,
+    profitStatus,
+  };
 }
 
 export function coinPrizeTotal(rewardTiers = []) {

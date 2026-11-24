@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO चैंपियनशिप",
-        "weeklyGiftChampionship": "साप्ताहिक गिफ़्ट चैंपियनशिप"
+        "weeklyGiftChampionship": "साप्ताहिक गिफ़्ट चैंपियनशिप",
+        "grandAllGiftsChampionship": "ग्रैंड ऑल-गिफ्ट्स चैंपियनशिप"
       },
       "status": {
         "draft": "ड्राफ़्ट",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "स्कोर = सेटल हुए गिफ़्ट की संख्या। इस सूची में दिखने से आप विजेता नहीं बन जाते।",
         "rankedCompetitorsAria": "रैंक किए गए प्रतियोगी",
         "emptyTitle": "एक नई शुरुआत इंतज़ार कर रही है",
-        "emptyBody": "सफल सेटलमेंट के बाद पात्र गिफ़्ट यहाँ दिखते हैं।"
+        "emptyBody": "सफल सेटलमेंट के बाद पात्र गिफ़्ट यहाँ दिखते हैं।",
+        "coinsSent": "भेजे गए कॉइन्स",
+        "coinsReceived": "प्राप्त कॉइन्स"
       },
       "target": {
         "title": "चक्र लक्ष्य",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "गिफ़्ट का शुद्ध योगदान धनात्मक नहीं है; इन सेटिंग्स का कोई सीमित लक्ष्य नहीं है।",
         "noCoinPrizes": "इस चक्र में कवर करने के लिए कोई कॉइन पुरस्कार नहीं हैं।",
         "pricingIncomplete": "मूल्य निर्धारण डेटा अधूरा है; लक्ष्य उपलब्ध नहीं है।",
-        "footer": "कीमतों और टियर के साथ अनुमानित आँकड़ा अपडेट होता है। प्रत्येक स्वीकृत गिफ़्ट एक बार गिना जाता है।"
+        "footer": "कीमतों और टियर के साथ अनुमानित आँकड़ा अपडेट होता है। प्रत्येक स्वीकृत गिफ़्ट एक बार गिना जाता है।",
+        "grandSubtitle": "होस्ट निकासी और एजेंसी शेयर के बाद साप्ताहिक कॉइन वॉल्यूम और शुद्ध लाभ ट्रैक करें",
+        "statusProfitCovered": "शुद्ध लाभ से कवर",
+        "statusExpenseGap": "ब्रेक-ईवन से नीचे",
+        "statusZeroCoinPrizes": "कोई कॉइन पुरस्कार नहीं (शून्य लागत)",
+        "statusNegativeExpense": "नकारात्मक मार्जिन (खर्च)",
+        "weeklyCirculatedCoins": "साप्ताहिक कॉइन्स",
+        "paidGiftsAccepted": "स्वीकृत पेड गिफ्ट्स",
+        "allPaidGiftsBadge": "सभी पेड गिफ्ट्स (> 0)",
+        "sentGrossRevenue": "कुल गिफ्ट राजस्व",
+        "hostWithdrawalsLabel": "होस्ट निकासी",
+        "agencyShareLabel": "एजेंसी कमीशन हिस्सा",
+        "netPlatformMargin": "अनुमानित शुद्ध लाभ",
+        "grandZeroLossNote": "इसमें कोई कॉइन पुरस्कार नहीं है; टॉप 3 विजेताओं को साप्ताहिक 18 विशेष 1-ऑफ-1 पुरस्कार मिलते हैं।",
+        "hostWithdrawalPerGift": "प्रति गिफ्ट होस्ट निकासी",
+        "agencySharePerGift": "प्रति गिफ्ट एजेंसी हिस्सा",
+        "directHostBreakEvenHint": "बिना एजेंसी के सीधा ब्रेक-ईवन: {{count}} गिफ्ट्स",
+        "sentSoFarOnly": "अब तक भेजे गए",
+        "currentNetRevenueLabel": "भेजे गए गिफ्ट्स से शुद्ध आय",
+        "vsPrizeCostLabel": "पुरस्कार लागत की तुलना में शुद्ध आय"
       },
       "validation": {
         "titleLength": "1–160 अक्षरों का शीर्षक जोड़ें।",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "इस सप्ताह सबसे पहले ताज जीतें",
         "claimCrownCta": "ताज पाएं",
         "challengeLeaderCta": "#1 को चुनौती दें",
-        "giftsScoreCount": "{{count}} उपहार"
+        "giftsScoreCount": "{{count}} उपहार",
+        "coinsScoreCount": "{{count}} कॉइन्स",
+        "weeklyShortTag": "साप्ताहिक गिफ्ट"
       },
       "homeStrip": {
         "heading": "साप्ताहिक उपहार टूर्नामेंट",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "आप #1 पर हैं! अपना ताज बनाए रखें।",
         "enterWithOne": "शीर्ष 10 में आने के लिए केवल 1 उपहार भेजें या प्राप्त करें!",
         "enterTopTen": "शीर्ष 10 में रैंक #{{rank}} के लिए केवल {{count}} और चाहिए!",
-        "overtakeRank": "रैंक #{{rank}} से आगे निकलने के लिए केवल {{count}} और चाहिए!"
+        "overtakeRank": "रैंक #{{rank}} से आगे निकलने के लिए केवल {{count}} और चाहिए!",
+        "leadingByCoins": "आप {{count}} कॉइन्स से #1 पर आगे हैं!",
+        "enterGrandTop3": "टॉप 3 रेस में शामिल होने के लिए कोई भी पेड गिफ्ट भेजें या प्राप्त करें!",
+        "enterCutoffCoins": "रैंक #{{rank}} पुरस्कार में प्रवेश के लिए केवल {{count}} और कॉइन्स चाहिए!",
+        "overtakeRankCoins": "रैंक #{{rank}} को पीछे छोड़ने के लिए केवल {{count}} और कॉइन्स चाहिए!"
       },
       "achievements": {
         "privateTitle": "उपलब्धियां निजी हैं",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "बजट कम।",
             "competition_reward_configuration_required": "दोनों कॉन्फ़िगर करें।",
             "competition_gift_snapshot_stale": "ड्राफ्ट सहेजें।"
-          }
+          },
+          "metricCoinsCirculated": "कुल कॉइन्स"
         },
         "defaults": {
           "savedNotice": "सहेजा गया।",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "टूर्नामेंट"
+      },
+      "grand": {
+        "adminTitle": "ग्रैंड ऑल-गिफ्ट्स चैंपियनशिप",
+        "adminSubtitle": "कॉइन मूल्य के आधार पर साप्ताहिक टॉप 3 भेजने वाले और प्राप्त करने वाले — 18 विशेष 1-ऑफ-1 पुरस्कार।",
+        "adminCardDesc": "कॉइन मूल्य से सभी पेड गिफ्ट्स · टॉप 3 भेजने और पाने वाले · साप्ताहिक 1-ऑफ-1 पुरस्कार।",
+        "adminCardAction": "ग्रैंड चैंपियनशिप प्रबंधित करें",
+        "kpiScopeLabel": "गिफ्ट दायरा",
+        "kpiScopeAllPaid": "सभी पेड गिफ्ट्स",
+        "allPaidScopeTitle": "सभी पेड गिफ्ट्स की स्वचालित गणना",
+        "allPaidScopeBody": "कमरे और पोस्ट में हर पेड गिफ्ट अपने कॉइन मूल्य से स्वचालित रूप से जुड़ता है।",
+        "eyebrow": "ग्रैंड ऑल-गिफ्ट्स · शाही साप्ताहिक",
+        "shortTag": "सभी गिफ्ट्स",
+        "coinsBadge": "कॉइन मूल्य रैंकिंग",
+        "top3Badge": "टॉप 3 · 1-ऑफ-1",
+        "scoringLabel": "स्कोरिंग नियम",
+        "scoringHint": "सभी पेड गिफ्ट्स के कुल कॉइन्स (> 0)",
+        "heroSubtitle": "हर पेड गिफ्ट आपको टॉप 3 सिंहासन के करीब लाता है — साप्ताहिक 1-ऑफ-1 विशेष पुरस्कार जीतें।",
+        "exclusive1of1Pill": "{{count}} विशेष 1-ऑफ-1 पुरस्कार",
+        "explainerTitle": "ग्रैंड ऑल-गिफ्ट्स कैसे काम करता है",
+        "explainerDesc": "किसी भी पेड गिफ्ट के साथ प्रतिस्पर्धा करें। टॉप 3 को साप्ताहिक 1-ऑफ-1 ताज मिलते हैं।",
+        "explainerStep1Title": "कोई भी पेड गिफ्ट भेजें या पाएं",
+        "explainerStep1Body": "0 से अधिक कॉइन्स वाला हर गिफ्ट स्वतः साप्ताहिक स्कोर में जुड़ता है।",
+        "explainerStep2Title": "टॉप 3 सिंहासन पर चढ़ें",
+        "explainerStep2Body": "सोमवार 00:00 से रविवार 23:59 (Europe/Oslo) तक दोनों लीडरबोर्ड साथ चलते हैं।",
+        "explainerStep3Title": "1-ऑफ-1 विशेष पुरस्कार पाएं",
+        "explainerStep3Body": "प्रत्येक टॉप 3 विजेता को 7 दिनों के लिए विशेष वाहन, फ्रेम और बैज मिलता है — स्टोर में नहीं बिकता।",
+        "explainerNote": "यहाँ कोई कॉइन पुरस्कार नहीं हैं — जीत से प्रतिष्ठा, प्रोफ़ाइल उपलब्धि और 1-ऑफ-1 पुरस्कार मिलते हैं।",
+        "rulesPointsDefinition": "हर पेड गिफ्ट का कॉइन मूल्य सीधे स्कोर में जुड़ता है; बराबरी पर पहले पहुँचने वाला जीतता है।",
+        "rulesExclusive": "पुरस्कार केवल 1 व्यक्ति के लिए (7 दिन) हैं और अगले सप्ताह विजेताओं को स्वतः ट्रांसफर होते हैं।"
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "शाही स्वर्ण रथ",
+        "gc-s1-crown": "प्रथम शाही ताज फ्रेम",
+        "gc-s1-emperor": "उदारता सम्राट",
+        "gc-s2-jet": "प्लैटिनम एक्लिप्स जेट",
+        "gc-s2-halo": "शाही प्लैटिनम हेलो",
+        "gc-s2-prince": "दानवीर राजकुमार",
+        "gc-s3-phoenix": "कांस्य फीनिक्स क्रूजर",
+        "gc-s3-wreath": "विजय माल्यार्पण फ्रेम",
+        "gc-s3-knight": "उदारता शूरवीर",
+        "gc-r1-coach": "शाही रूबी बग्गी",
+        "gc-r1-tiara": "तारामंडल टियारा फ्रेम",
+        "gc-r1-sovereign": "दिलों का सम्राट",
+        "gc-r2-pegasus": "दिव्य हीरा पेगासस",
+        "gc-r2-prism": "स्टारलाइट प्रिज्म फ्रेम",
+        "gc-r2-icon": "ताजधारी सितारा प्रतीक",
+        "gc-r3-yacht": "नीलम क्षितिज यॉट",
+        "gc-r3-laurel": "नीलम ताज लॉरेल",
+        "gc-r3-luminary": "करिश्मा ज्योति"
       }
     },
     "inventory": {

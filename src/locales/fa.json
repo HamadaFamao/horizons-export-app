@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "مسابقات قهرمانی FAMO",
-        "weeklyGiftChampionship": "مسابقه هفتگی هدیه"
+        "weeklyGiftChampionship": "مسابقه هفتگی هدیه",
+        "grandAllGiftsChampionship": "مسابقات بزرگ همه هدایا"
       },
       "status": {
         "draft": "پیش‌نویس",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "امتیاز = تعداد هدایای تسویه‌شده. حضور در این فهرست شما را برنده نمی‌کند.",
         "rankedCompetitorsAria": "شرکت‌کنندگان رتبه‌بندی‌شده",
         "emptyTitle": "شروعی تازه در انتظار است",
-        "emptyBody": "هدایای واجد شرایط پس از تسویه موفق اینجا ظاهر می‌شوند."
+        "emptyBody": "هدایای واجد شرایط پس از تسویه موفق اینجا ظاهر می‌شوند.",
+        "coinsSent": "سکه‌های ارسالی",
+        "coinsReceived": "سکه‌های دریافتی"
       },
       "target": {
         "title": "هدف دوره",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "سهم خالص هدیه مثبت نیست؛ این تنظیمات هدف متناهی ندارند.",
         "noCoinPrizes": "این دوره جایزه سکه‌ای برای پوشش ندارد.",
         "pricingIncomplete": "داده‌های قیمت‌گذاری ناقص است؛ هدف در دسترس نیست.",
-        "footer": "برآورد محافظه‌کارانه با قیمت‌ها و سطوح به‌روزرسانی می‌شود. هر هدیه پذیرفته‌شده یک بار حساب می‌شود."
+        "footer": "برآورد محافظه‌کارانه با قیمت‌ها و سطوح به‌روزرسانی می‌شود. هر هدیه پذیرفته‌شده یک بار حساب می‌شود.",
+        "grandSubtitle": "پیگیری حجم سکه هفتگی و سود خالص پلتفرم پس از برداشت میزبان و سهم آژانس",
+        "statusProfitCovered": "پوشش‌داده‌شده با سود خالص",
+        "statusExpenseGap": "زیر نقطه سر‌به‌سر",
+        "statusZeroCoinPrizes": "بدون جایزه سکه (هزینه ۰)",
+        "statusNegativeExpense": "حاشیه سود منفی (هزینه)",
+        "weeklyCirculatedCoins": "سکه‌های در گردش هفته",
+        "paidGiftsAccepted": "هدایای پولی تأییدشده",
+        "allPaidGiftsBadge": "همه هدایای پولی (> ۰ سکه)",
+        "sentGrossRevenue": "درآمد ناخالص هدایا",
+        "hostWithdrawalsLabel": "برداشت میزبان / گیرنده",
+        "agencyShareLabel": "سهم کمیسیون آژانس",
+        "netPlatformMargin": "حاشیه سود خالص تخمینی",
+        "grandZeroLossNote": "هیچ جایزه سکه‌ای پرداخت نمی‌شود؛ جوایز ۱۸ آیتم انحصاری ۱ از ۱ هفتگی برای ۳ نفر برتر هستند.",
+        "hostWithdrawalPerGift": "برداشت میزبان برای هر هدیه",
+        "agencySharePerGift": "سهم آژانس برای هر هدیه",
+        "directHostBreakEvenHint": "سر‌به‌سر مستقیم بدون آژانس: {{count}} هدیه",
+        "sentSoFarOnly": "ارسال‌شده تاکنون",
+        "currentNetRevenueLabel": "درآمد خالص از هدایای ارسالی",
+        "vsPrizeCostLabel": "خالص در برابر هزینه جوایز"
       },
       "validation": {
         "titleLength": "عنوانی بین ۱ تا ۱۶۰ نویسه اضافه کنید.",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "اولین نفر روی تخت قهرمانی باشید",
         "claimCrownCta": "کسب جایگاه اول",
         "challengeLeaderCta": "رقابت با نفر اول",
-        "giftsScoreCount": "{{count}} هدیه"
+        "giftsScoreCount": "{{count}} هدیه",
+        "coinsScoreCount": "{{count}} سکه",
+        "weeklyShortTag": "هدیه هفته"
       },
       "homeStrip": {
         "heading": "مسابقات هفتگی هدایا",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "شما نفر اول جدول هستید! تاج خود را حفظ کنید.",
         "enterWithOne": "تنها با ارسال یا دریافت ۱ هدیه وارد ۱۰ نفر برتر شوید!",
         "enterTopTen": "فقط {{count}} تا رتبه #{{rank}} در ۱۰ نفر برتر فاصله دارید!",
-        "overtakeRank": "فقط {{count}} برای پیشی گرفتن از رتبه #{{rank}} نیاز دارید!"
+        "overtakeRank": "فقط {{count}} برای پیشی گرفتن از رتبه #{{rank}} نیاز دارید!",
+        "leadingByCoins": "شما با {{count}} سکه در رتبه #1 پیشتاز هستید!",
+        "enterGrandTop3": "برای ورود به رقابت ۳ نفر برتر، هر هدیه پولی بفرستید یا دریافت کنید!",
+        "enterCutoffCoins": "تنها {{count}} سکه دیگر برای ورود به رتبه جایزه #{{rank}} لازم است!",
+        "overtakeRankCoins": "تنها {{count}} سکه دیگر برای عبور از رتبه #{{rank}} لازم است!"
       },
       "achievements": {
         "privateTitle": "دستاوردها خصوصی است",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "بودجه کافی نیست.",
             "competition_reward_configuration_required": "هر دو بخش را تنظیم کنید.",
             "competition_gift_snapshot_stale": "پیش‌نویس را ذخیره کنید."
-          }
+          },
+          "metricCoinsCirculated": "سکه‌های در گردش"
         },
         "defaults": {
           "savedNotice": "ذخیره شد.",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "مسابقه"
+      },
+      "grand": {
+        "adminTitle": "مسابقات بزرگ همه هدایا",
+        "adminSubtitle": "رقابت هفتگی خودکار ۳ فرستنده و ۳ گیرنده برتر بر اساس ارزش سکه با ۱۸ جایزه انحصاری ۱ از ۱.",
+        "adminCardDesc": "همه هدایای پولی بر اساس سکه · ۳ فرستنده و ۳ گیرنده برتر · جوایز هفتگی ۱ از ۱.",
+        "adminCardAction": "مدیریت مسابقات بزرگ",
+        "kpiScopeLabel": "محدوده هدایا",
+        "kpiScopeAllPaid": "همه هدایای پولی",
+        "allPaidScopeTitle": "امتیازدهی خودکار همه هدایای پولی",
+        "allPaidScopeBody": "هر هدیه پولی در اتاق‌ها و پست‌ها به‌طور خودکار با ارزش سکه محاسبه می‌شود.",
+        "eyebrow": "مسابقات بزرگ · سلطنتی هفتگی",
+        "shortTag": "همه هدایا",
+        "coinsBadge": "امتیاز بر اساس سکه",
+        "top3Badge": "۳ نفر برتر · ۱ از ۱",
+        "scoringLabel": "قانون امتیازدهی",
+        "scoringHint": "مجموع سکه‌های همه هدایای پولی (> ۰)",
+        "heroSubtitle": "هر هدیه پولی شما را به تخت سلطنتی ۳ نفر برتر نزدیک‌تر می‌کند — برنده جوایز انحصاری ۱ از ۱ شوید.",
+        "exclusive1of1Pill": "{{count}} جایزه انحصاری ۱ از ۱",
+        "explainerTitle": "نحوه عملکرد مسابقات بزرگ",
+        "explainerDesc": "با هر هدیه پولی در کل پلتفرم رقابت کنید. ۳ فرستنده و ۳ گیرنده برتر تاج‌های انحصاری هفتگی می‌برند.",
+        "explainerStep1Title": "ارسال یا دریافت هر هدیه پولی",
+        "explainerStep1Body": "هر هدیه بالای ۰ سکه به‌طور خودکار در امتیاز هفتگی شما محاسبه می‌شود (هدایای رایگان محسوب نمی‌شوند).",
+        "explainerStep2Title": "صعود به ۳ رتبه برتر",
+        "explainerStep2Body": "جدول فرستندگان و گیرندگان هم‌زمان از دوشنبه 00:00 تا یکشنبه 23:59 (Europe/Oslo) اجرا می‌شود.",
+        "explainerStep3Title": "دریافت جوایز انحصاری ۱ از ۱",
+        "explainerStep3Body": "هر برنده ۳ نفر برتر برای ۷ روز ورودی خودرو، قاب و نشان اختصاصی دریافت می‌کند که در فروشگاه فروخته نمی‌شود.",
+        "explainerNote": "جایزه سکه‌ای وجود ندارد — پیروزی‌ها اعتبار پلتفرم، دستاورد پروفایل و آیتم‌های ۱ از ۱ می‌آورند.",
+        "rulesPointsDefinition": "هر هدیه پولی ارزش سکه خود را به امتیاز هفتگی می‌افزاید؛ در تساوی، رسیدن زودتر برنده می‌شود.",
+        "rulesExclusive": "جوایز کاملاً ۱ از ۱ (معتبر ۷ روز) هستند و در پایان هفته بعدی به برندگان جدید منتقل می‌شوند."
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "ارابه طلایی سلطنتی",
+        "gc-s1-crown": "قاب تاج امپراتوری اول",
+        "gc-s1-emperor": "امپراتور بخشش",
+        "gc-s2-jet": "جت پلاتینی خورشیدگرفتگی",
+        "gc-s2-halo": "هاله سلطنتی پلاتین",
+        "gc-s2-prince": "شاهزاده بخشندگی",
+        "gc-s3-phoenix": "ناو برنزی ققنوس",
+        "gc-s3-wreath": "تاج پیروزی قهرمان",
+        "gc-s3-knight": "شوالیه سخاوت",
+        "gc-r1-coach": "کالسکه یاقوتی سلطنتی",
+        "gc-r1-tiara": "قاب نیم‌تاج ستاره‌باران",
+        "gc-r1-sovereign": "فرمانروای قلب‌ها",
+        "gc-r2-pegasus": "پگاسوس الماس آسمانی",
+        "gc-r2-prism": "قاب منشور ستارگان",
+        "gc-r2-icon": "نماد تاج‌دار ستارگان",
+        "gc-r3-yacht": "قایق تفریحی افق یاقوتی",
+        "gc-r3-laurel": "تاج برگ نیلی",
+        "gc-r3-luminary": "ستاره کاریزما"
       }
     },
     "inventory": {

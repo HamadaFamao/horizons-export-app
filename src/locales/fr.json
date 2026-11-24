@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "CHAMPIONNATS FAMO",
-        "weeklyGiftChampionship": "Championnat hebdomadaire des Cadeaux"
+        "weeklyGiftChampionship": "Championnat hebdomadaire des Cadeaux",
+        "grandAllGiftsChampionship": "Grand Championnat Tous Cadeaux"
       },
       "status": {
         "draft": "Brouillon",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "Score = quantité de Cadeaux réglés. Figurer dans cette liste ne fait pas de vous un gagnant.",
         "rankedCompetitorsAria": "Participants classés",
         "emptyTitle": "Un nouveau départ vous attend",
-        "emptyBody": "Les Cadeaux éligibles apparaîtront ici après un règlement réussi."
+        "emptyBody": "Les Cadeaux éligibles apparaîtront ici après un règlement réussi.",
+        "coinsSent": "Pièces envoyées",
+        "coinsReceived": "Pièces reçues"
       },
       "target": {
         "title": "Objectif du cycle",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "La contribution nette du Cadeau n’est pas positive ; ces paramètres n’ont pas d’objectif fini.",
         "noCoinPrizes": "Ce cycle n’a aucun prix en Coins à couvrir.",
         "pricingIncomplete": "Les données de tarification sont incomplètes ; l’objectif est indisponible.",
-        "footer": "L’estimation prudente est mise à jour avec les prix et les paliers. Chaque Cadeau accepté compte une fois."
+        "footer": "L’estimation prudente est mise à jour avec les prix et les paliers. Chaque Cadeau accepté compte une fois.",
+        "grandSubtitle": "Suivez le volume hebdomadaire et la marge nette après retraits hôtes et part agence",
+        "statusProfitCovered": "Couvert par profit net",
+        "statusExpenseGap": "Sous le seuil de rentabilité",
+        "statusZeroCoinPrizes": "Aucun prix en pièces (Coût 0)",
+        "statusNegativeExpense": "Marge négative (Dépense)",
+        "weeklyCirculatedCoins": "Pièces hebdomadaires",
+        "paidGiftsAccepted": "Cadeaux payants acceptés",
+        "allPaidGiftsBadge": "Tout cadeau payant (> 0)",
+        "sentGrossRevenue": "Revenu brut des cadeaux",
+        "hostWithdrawalsLabel": "Retraits hôtes / receveurs",
+        "agencyShareLabel": "Commission d’agence",
+        "netPlatformMargin": "Marge nette estimée",
+        "grandZeroLossNote": "Aucun prix en pièces — les récompenses sont 18 objets exclusifs 1-sur-1 rotatifs pour le Top 3.",
+        "hostWithdrawalPerGift": "Retrait hôte par cadeau",
+        "agencySharePerGift": "Part d’agence par cadeau",
+        "directHostBreakEvenHint": "Seuil hôte direct seul : {{count}} cadeaux",
+        "sentSoFarOnly": "Envoyés jusqu’ici",
+        "currentNetRevenueLabel": "Revenu net actuel",
+        "vsPrizeCostLabel": "Net vs coût des prix"
       },
       "validation": {
         "titleLength": "Ajoutez un titre de 1 à 160 caractères.",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "Soyez premier sur le trône",
         "claimCrownCta": "Prendre le #1",
         "challengeLeaderCta": "Défier le #1",
-        "giftsScoreCount": "{{count}} cadeaux"
+        "giftsScoreCount": "{{count}} cadeaux",
+        "coinsScoreCount": "{{count}} pièces",
+        "weeklyShortTag": "Cadeau hebdo"
       },
       "homeStrip": {
         "heading": "Tournois Hebdomadaires de Cadeaux",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "Vous êtes #1 ! Gardez la couronne.",
         "enterWithOne": "Envoyez ou recevez 1 seul cadeau vedette pour entrer dans le Top 10 !",
         "enterTopTen": "Plus que {{count}} pour atteindre le rang #{{rank}} du Top 10 !",
-        "overtakeRank": "Plus que {{count}} pour dépasser le rang #{{rank}} !"
+        "overtakeRank": "Plus que {{count}} pour dépasser le rang #{{rank}} !",
+        "leadingByCoins": "Vous menez #1 avec {{count}} pièces d’avance !",
+        "enterGrandTop3": "Envoyez ou recevez un cadeau payant pour entrer dans le Top 3 !",
+        "enterCutoffCoins": "Plus que {{count}} pièces pour atteindre le rang primé #{{rank}} !",
+        "overtakeRankCoins": "Plus que {{count}} pièces pour dépasser le rang #{{rank}} !"
       },
       "achievements": {
         "privateTitle": "Succès Privés",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "Budget insuffisant.",
             "competition_reward_configuration_required": "Configurez expéditeurs & destinataires.",
             "competition_gift_snapshot_stale": "Enregistrez le brouillon."
-          }
+          },
+          "metricCoinsCirculated": "Pièces en circulation"
         },
         "defaults": {
           "savedNotice": "Paramètres enregistrés.",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "Tournoi"
+      },
+      "grand": {
+        "adminTitle": "Grand Championnat Tous Cadeaux",
+        "adminSubtitle": "Top 3 expéditeurs & receveurs hebdomadaire automatique par valeur en pièces avec 18 objets uniques 1-sur-1.",
+        "adminCardDesc": "Tous cadeaux payants par valeur · Top 3 Expéditeurs & Receveurs · Récompenses hebdomadaires 1-sur-1.",
+        "adminCardAction": "Gérer le Grand Championnat",
+        "kpiScopeLabel": "Portée des cadeaux",
+        "kpiScopeAllPaid": "Tous les cadeaux payants",
+        "allPaidScopeTitle": "Score automatique sur tous cadeaux payants",
+        "allPaidScopeBody": "Chaque cadeau payant compte automatiquement pour sa valeur en pièces, sans cadeau vedette fixe.",
+        "eyebrow": "GRAND CHAMPIONNAT · ROYAL HEBDO",
+        "shortTag": "Tous cadeaux",
+        "coinsBadge": "Classé par Pièces",
+        "top3Badge": "Top 3 · 1-sur-1",
+        "scoringLabel": "RÈGLE DE SCORE",
+        "scoringHint": "Total de pièces des cadeaux payants (> 0)",
+        "heroSubtitle": "Chaque cadeau payant vous rapproche du trône Top 3 — remportez des objets exclusifs 1-sur-1 chaque semaine.",
+        "exclusive1of1Pill": "{{count}} récompenses uniques 1-sur-1",
+        "explainerTitle": "Fonctionnement du Grand Championnat",
+        "explainerDesc": "Affrontez toute la plateforme avec tout cadeau payant. Le Top 3 gagne des couronnes 1-sur-1 hebdomadaires.",
+        "explainerStep1Title": "Envoyez ou recevez un cadeau payant",
+        "explainerStep1Body": "Tout cadeau supérieur à 0 pièce s’ajoute automatiquement à votre score hebdomadaire.",
+        "explainerStep2Title": "Montez sur le trône Top 3",
+        "explainerStep2Body": "Les classements Expéditeurs et Receveurs tournent du lundi 00:00 au dimanche 23:59 (Europe/Oslo).",
+        "explainerStep3Title": "Réclamez vos objets 1-sur-1",
+        "explainerStep3Body": "Chaque gagnant Top 3 reçoit véhicule, cadre et badge exclusifs pour 7 jours — hors boutique et transmis la semaine suivante.",
+        "explainerNote": "Aucun prix en pièces ici — les victoires offrent prestige, succès de profil et objets royaux 1-sur-1.",
+        "rulesPointsDefinition": "Chaque cadeau payant ajoute sa valeur en pièces au score ; en cas d’égalité, le premier arrivé l’emporte.",
+        "rulesExclusive": "Les prix sont strictement 1-sur-1 (7 jours) et transmis automatiquement aux gagnants de la semaine suivante."
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "Char Souverain Doré",
+        "gc-s1-crown": "Cadre Couronne Impériale I",
+        "gc-s1-emperor": "Empereur de Générosité",
+        "gc-s2-jet": "Jet Éclipse Platine",
+        "gc-s2-halo": "Halo Platine Royal",
+        "gc-s2-prince": "Prince du Don",
+        "gc-s3-phoenix": "Croiseur Phénix Bronze",
+        "gc-s3-wreath": "Couronne de Victoire",
+        "gc-s3-knight": "Chevalier de Générosité",
+        "gc-r1-coach": "Carrosse Rubis Royal",
+        "gc-r1-tiara": "Cadre Tiare Étoilée",
+        "gc-r1-sovereign": "Souverain des Cœurs",
+        "gc-r2-pegasus": "Pégase Diamant Céleste",
+        "gc-r2-prism": "Cadre Prisme Étoilé",
+        "gc-r2-icon": "Icône Couronnée Étoilée",
+        "gc-r3-yacht": "Yacht Horizon Saphir",
+        "gc-r3-laurel": "Laurier Couronne Saphir",
+        "gc-r3-luminary": "Astre de Charisme"
       }
     },
     "inventory": {

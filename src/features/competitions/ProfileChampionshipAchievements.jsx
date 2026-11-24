@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Trophy, Medal, Crown, Award, Gift, Sparkles, Lock, ArrowUpRight } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
-import { competitionPath, rewardDetail, rewardName, safeArtwork } from './model';
+import { competitionPath, isCoinScored, rewardDetail, rewardName, safeArtwork } from './model';
 import { CHAMPIONSHIPS_HUB_PATH } from './ChampionshipPresentation';
 
 function formatCount(n, locale) {
@@ -172,6 +172,7 @@ export default function ProfileChampionshipAchievements({
           const badgeTitle = isAr ? (item.title_ar || item.title_en) : (item.title_en || item.title_ar);
           const gift = item.last_gift_snapshot || {};
           const giftSrc = safeArtwork(gift.icon_url);
+          const coinScored = isCoinScored(item);
           const roleLabel = item.mode === 'sender'
             ? t('s3.competitions.tabs.senders')
             : t('s3.competitions.tabs.receivers');
@@ -183,9 +184,11 @@ export default function ProfileChampionshipAchievements({
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-100/80 dark:bg-amber-500/15 border border-amber-300/40 p-1.5">
+                  <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border p-1.5 ${coinScored && !giftSrc ? 'bg-purple-100/90 dark:bg-purple-500/15 border-purple-300/50' : 'bg-amber-100/80 dark:bg-amber-500/15 border-amber-300/40'}`}>
                     {giftSrc ? (
                       <img src={giftSrc} alt="" className="h-full w-full object-contain" />
+                    ) : coinScored ? (
+                      <Crown className="h-6 w-6 text-purple-600 dark:text-purple-300" />
                     ) : (
                       <Trophy className="h-6 w-6 text-amber-600 dark:text-amber-400" />
                     )}

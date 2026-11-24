@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "CAMPEONATOS FAMO",
-        "weeklyGiftChampionship": "Campeonato Semanal de Regalos"
+        "weeklyGiftChampionship": "Campeonato Semanal de Regalos",
+        "grandAllGiftsChampionship": "Gran Campeonato de Todos los Regalos"
       },
       "status": {
         "draft": "Borrador",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "Puntuación = cantidad de regalos liquidados. Aparecer en esta lista no te convierte en ganador.",
         "rankedCompetitorsAria": "Competidores clasificados",
         "emptyTitle": "Te espera un nuevo comienzo",
-        "emptyBody": "Los regalos válidos aparecerán aquí tras completarse correctamente."
+        "emptyBody": "Los regalos válidos aparecerán aquí tras completarse correctamente.",
+        "coinsSent": "Monedas enviadas",
+        "coinsReceived": "Monedas recibidas"
       },
       "target": {
         "title": "Objetivo del ciclo",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "La contribución neta del regalo no es positiva; estos ajustes no tienen un objetivo finito.",
         "noCoinPrizes": "Este ciclo no tiene premios en Monedas que cubrir.",
         "pricingIncomplete": "Los datos de precios están incompletos; el objetivo no está disponible.",
-        "footer": "La estimación conservadora se actualiza con los precios y niveles. Cada regalo aceptado cuenta una vez."
+        "footer": "La estimación conservadora se actualiza con los precios y niveles. Cada regalo aceptado cuenta una vez.",
+        "grandSubtitle": "Controla el volumen semanal de monedas y el margen neto tras retiros y comisión de agencia",
+        "statusProfitCovered": "Cubierto con beneficio neto",
+        "statusExpenseGap": "Bajo el punto de equilibrio",
+        "statusZeroCoinPrizes": "Sin premios en monedas (Costo 0)",
+        "statusNegativeExpense": "Margen negativo (Gasto)",
+        "weeklyCirculatedCoins": "Monedas circuladas semanales",
+        "paidGiftsAccepted": "Regalos de pago aceptados",
+        "allPaidGiftsBadge": "Todo regalo de pago (> 0)",
+        "sentGrossRevenue": "Ingresos brutos por regalos",
+        "hostWithdrawalsLabel": "Retiros de anfitriones",
+        "agencyShareLabel": "Comisión de agencia",
+        "netPlatformMargin": "Margen neto estimado",
+        "grandZeroLossNote": "Sin premios en monedas; las recompensas son 18 artículos exclusivos 1 de 1 rotados semanalmente al Top 3.",
+        "hostWithdrawalPerGift": "Retiro anfitrión por regalo",
+        "agencySharePerGift": "Comisión agencia por regalo",
+        "directHostBreakEvenHint": "Equilibrio directo sin agencia: {{count}} regalos",
+        "sentSoFarOnly": "Enviados hasta ahora",
+        "currentNetRevenueLabel": "Ingreso neto actual",
+        "vsPrizeCostLabel": "Neto frente al costo de premios"
       },
       "validation": {
         "titleLength": "Añade un título de entre 1 y 160 caracteres.",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "Sé primero en el trono semanal",
         "claimCrownCta": "Ir por el #1",
         "challengeLeaderCta": "Desafiar al #1",
-        "giftsScoreCount": "{{count}} regalos"
+        "giftsScoreCount": "{{count}} regalos",
+        "coinsScoreCount": "{{count}} monedas",
+        "weeklyShortTag": "Regalo semanal"
       },
       "homeStrip": {
         "heading": "Torneos Semanales de Regalos",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "¡Ocupas el #1! Mantén la corona.",
         "enterWithOne": "¡Envía o recibe solo 1 regalo destacado para entrar al Top 10!",
         "enterTopTen": "¡Solo te faltan {{count}} para alcanzar el puesto #{{rank}} en el Top 10!",
-        "overtakeRank": "¡Solo te faltan {{count}} para superar al puesto #{{rank}}!"
+        "overtakeRank": "¡Solo te faltan {{count}} para superar al puesto #{{rank}}!",
+        "leadingByCoins": "¡Lideras el #1 por {{count}} monedas!",
+        "enterGrandTop3": "¡Envía o recibe cualquier regalo de pago para entrar al Top 3!",
+        "enterCutoffCoins": "¡Solo te faltan {{count}} monedas para entrar al puesto #{{rank}}!",
+        "overtakeRankCoins": "¡Solo te faltan {{count}} monedas para superar el puesto #{{rank}}!"
       },
       "achievements": {
         "privateTitle": "Logros Privados",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "Presupuesto insuficiente.",
             "competition_reward_configuration_required": "Configura emisores y receptores.",
             "competition_gift_snapshot_stale": "Regalo modificado; guarda borrador."
-          }
+          },
+          "metricCoinsCirculated": "Monedas circuladas"
         },
         "defaults": {
           "savedNotice": "Valores predeterminados guardados.",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "Torneo"
+      },
+      "grand": {
+        "adminTitle": "Gran Campeonato de Todos los Regalos",
+        "adminSubtitle": "Top 3 emisores y Top 3 receptores semanales automáticos por valor en monedas, con 18 premios 1 de 1.",
+        "adminCardDesc": "Todos los regalos de pago por monedas · Top 3 Emisores y Receptores · Coleccionables semanales 1 de 1.",
+        "adminCardAction": "Gestionar Gran Campeonato",
+        "kpiScopeLabel": "Alcance de regalos",
+        "kpiScopeAllPaid": "Todos los regalos de pago",
+        "allPaidScopeTitle": "Puntuación automática de regalos de pago",
+        "allPaidScopeBody": "Cada regalo de pago en salas y publicaciones suma automáticamente su valor en monedas.",
+        "eyebrow": "GRAN CAMPEONATO · SEMANAL REAL",
+        "shortTag": "Todos los regalos",
+        "coinsBadge": "Puntuación por Monedas",
+        "top3Badge": "Top 3 · 1 de 1",
+        "scoringLabel": "REGLA DE PUNTUACIÓN",
+        "scoringHint": "Total de monedas en regalos de pago (> 0)",
+        "heroSubtitle": "Cada regalo de pago te acerca al trono del Top 3 — gana coleccionables exclusivos 1 de 1 semanales.",
+        "exclusive1of1Pill": "{{count}} premios exclusivos 1 de 1",
+        "explainerTitle": "Cómo funciona el Gran Campeonato",
+        "explainerDesc": "Compite en toda la plataforma con cualquier regalo de pago. El Top 3 gana coronas 1 de 1 semanales.",
+        "explainerStep1Title": "Envía o recibe cualquier regalo de pago",
+        "explainerStep1Body": "Todo regalo mayor a 0 monedas suma automáticamente su valor semanal (regalos gratis excluidos).",
+        "explainerStep2Title": "Sube al trono del Top 3",
+        "explainerStep2Body": "Las tablas de emisores y receptores corren juntas cada semana de lunes 00:00 a domingo 23:59 (Europe/Oslo).",
+        "explainerStep3Title": "Reclama recompensas exclusivas 1 de 1",
+        "explainerStep3Body": "Cada ganador del Top 3 recibe vehículo, marco e insignia exclusivos por 7 días — nunca en tienda y transferidos semanalmente.",
+        "explainerNote": "Sin premios en monedas — las victorias otorgan prestigio, logros de perfil y coleccionables reales 1 de 1.",
+        "rulesPointsDefinition": "Cada regalo de pago suma su valor en monedas a tu puntuación semanal; empates se resuelven por quien llega antes.",
+        "rulesExclusive": "Las recompensas son estrictamente 1 de 1 (activas 7 días) y pasan automáticamente al ganador de la semana siguiente."
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "Carroza Dorada Soberana",
+        "gc-s1-crown": "Marco Corona Imperial I",
+        "gc-s1-emperor": "Emperador de Generosidad",
+        "gc-s2-jet": "Jet Eclipse Platino",
+        "gc-s2-halo": "Halo Platino Real",
+        "gc-s2-prince": "Príncipe de Generosidad",
+        "gc-s3-phoenix": "Crucero Fénix Bronce",
+        "gc-s3-wreath": "Corona de Victoria",
+        "gc-s3-knight": "Caballero Generoso",
+        "gc-r1-coach": "Carruaje Rubí Soberano",
+        "gc-r1-tiara": "Marco Tiara Estelar",
+        "gc-r1-sovereign": "Soberano de Corazones",
+        "gc-r2-pegasus": "Pegaso Diamante Celestial",
+        "gc-r2-prism": "Marco Prisma Estelar",
+        "gc-r2-icon": "Ícono Coronado Estelar",
+        "gc-r3-yacht": "Yate Horizonte Zafiro",
+        "gc-r3-laurel": "Laurel Corona Zafiro",
+        "gc-r3-luminary": "Luminaria de Carisma"
       }
     },
     "inventory": {

@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO 锦标赛",
-        "weeklyGiftChampionship": "每周礼物锦标赛"
+        "weeklyGiftChampionship": "每周礼物锦标赛",
+        "grandAllGiftsChampionship": "全平台礼物总冠军赛"
       },
       "status": {
         "draft": "草稿",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "分数 = 已结算的礼物数量。出现在此列表中并不代表你已获奖。",
         "rankedCompetitorsAria": "排名参赛者",
         "emptyTitle": "全新开局，等你开启",
-        "emptyBody": "成功结算的符合条件礼物将显示在这里。"
+        "emptyBody": "成功结算的符合条件礼物将显示在这里。",
+        "coinsSent": "送出金币",
+        "coinsReceived": "收到金币"
       },
       "target": {
         "title": "周期目标",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "礼物净贡献非正数，当前设置下没有有限目标。",
         "noCoinPrizes": "本周期没有需要覆盖的金币奖励。",
         "pricingIncomplete": "定价数据不完整，目标不可用。",
-        "footer": "保守估算会随价格和档位更新。每份已受理礼物仅计入一次。"
+        "footer": "保守估算会随价格和档位更新。每份已受理礼物仅计入一次。",
+        "grandSubtitle": "追踪每周金币流通量及扣除主播提现与公会分成后的平台净利润",
+        "statusProfitCovered": "净利润已覆盖成本",
+        "statusExpenseGap": "低于盈亏平衡点",
+        "statusZeroCoinPrizes": "无金币奖金（零成本）",
+        "statusNegativeExpense": "礼物负毛利（计作支出）",
+        "weeklyCirculatedCoins": "每周流通金币",
+        "paidGiftsAccepted": "有效付费礼物数",
+        "allPaidGiftsBadge": "全部付费礼物（> 0 金币）",
+        "sentGrossRevenue": "礼物总流水",
+        "hostWithdrawalsLabel": "主播 / 收礼方提现支出",
+        "agencyShareLabel": "公会分成佣金",
+        "netPlatformMargin": "预计平台净毛利",
+        "grandZeroLossNote": "本赛事不发放金币奖金；奖品为每周轮流授予前三名的 18 件 1-of-1 唯一专属藏品。",
+        "hostWithdrawalPerGift": "每份礼物主播提现",
+        "agencySharePerGift": "每份礼物公会分成",
+        "directHostBreakEvenHint": "仅计主播直提盈亏平衡：{{count}} 份礼物",
+        "sentSoFarOnly": "目前已送出",
+        "currentNetRevenueLabel": "已产生净收益",
+        "vsPrizeCostLabel": "净收益对比奖品成本"
       },
       "validation": {
         "titleLength": "请填写 1–160 个字符的标题。",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "成为本周首位登顶王者",
         "claimCrownCta": "抢占王座",
         "challengeLeaderCta": "挑战榜首",
-        "giftsScoreCount": "{{count}} 份礼物"
+        "giftsScoreCount": "{{count}} 份礼物",
+        "coinsScoreCount": "{{count}} 金币",
+        "weeklyShortTag": "本周礼物"
       },
       "homeStrip": {
         "heading": "每周礼物锦标赛",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "你目前排名第 1！守住冠军宝座。",
         "enterWithOne": "只需送出或收到 1 个精选礼物即可进入前 10！",
         "enterTopTen": "仅差 {{count}} 即可进入前 10 的第 #{{rank}} 名！",
-        "overtakeRank": "仅差 {{count}} 即可超越第 #{{rank}} 名！"
+        "overtakeRank": "仅差 {{count}} 即可超越第 #{{rank}} 名！",
+        "leadingByCoins": "您以领先 {{count}} 金币稳居第 1 名！",
+        "enterGrandTop3": "送出或收到任意付费礼物即可加入前三名王座争夺！",
+        "enterCutoffCoins": "距离进入获奖席位 #{{rank}} 仅差 {{count}} 金币！",
+        "overtakeRankCoins": "距离超越第 #{{rank}} 名仅差 {{count}} 金币！"
       },
       "achievements": {
         "privateTitle": "成就已设为私密",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "预算不足。",
             "competition_reward_configuration_required": "请先配置双榜奖励。",
             "competition_gift_snapshot_stale": "礼物信息已变更，请保存草稿。"
-          }
+          },
+          "metricCoinsCirculated": "流通金币总额"
         },
         "defaults": {
           "savedNotice": "已保存默认配置。",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "锦标赛"
+      },
+      "grand": {
+        "adminTitle": "全平台礼物总冠军赛",
+        "adminSubtitle": "按金币价值自动结算的每周送礼与收礼前三名赛事，颁发 18 件 1-of-1 专属藏品。",
+        "adminCardDesc": "全平台付费礼物按金币计分 · 送礼/收礼前三名 · 每周轮换 1-of-1 藏品。",
+        "adminCardAction": "管理全礼物冠军赛",
+        "kpiScopeLabel": "礼物范围",
+        "kpiScopeAllPaid": "全部付费礼物",
+        "allPaidScopeTitle": "全部付费礼物自动计分",
+        "allPaidScopeBody": "语音房与动态中的每份付费礼物都会自动按其金币价格计入榜单，无需指定单一礼物。",
+        "eyebrow": "全平台总冠军赛 · 每周皇家盛典",
+        "shortTag": "全平台礼物",
+        "coinsBadge": "按金币总额排名",
+        "top3Badge": "前三名 · 1-of-1 唯一",
+        "scoringLabel": "计分规则",
+        "scoringHint": "全部付费礼物累计金币（> 0）",
+        "heroSubtitle": "每一份送出或收到的付费礼物都将助您登上前三宝座——每周赢取全服唯一的 1-of-1 藏品。",
+        "exclusive1of1Pill": "{{count}} 件 1-of-1 独家奖励",
+        "explainerTitle": "全平台礼物总冠军赛规则",
+        "explainerDesc": "使用任意付费礼物即可全平台竞技。送礼与收礼榜前三名每周可获唯一皇室荣耀奖励。",
+        "explainerStep1Title": "送出或收到任意付费礼物",
+        "explainerStep1Body": "任何价值大于 0 金币的礼物都会自动计入本周金币总分（免费礼物除外）。",
+        "explainerStep2Title": "冲刺前三名皇家宝座",
+        "explainerStep2Body": "送礼榜与收礼榜于每周一 00:00 至周日 23:59（Europe/Oslo）同步角逐。",
+        "explainerStep3Title": "赢取 1-of-1 唯一尊享奖励",
+        "explainerStep3Body": "每位前三名得主可获 7 天专属座驾、头像框与称号徽章——永不上架商城，次周自动传承给新胜者。",
+        "explainerNote": "本赛不设金币奖金——胜利授予全服至高声望、主页成就及 1-of-1 专属藏品。",
+        "rulesPointsDefinition": "每份付费礼物按金币价格直接计入周积分；同分时先达成者名次靠前。",
+        "rulesExclusive": "所有奖励严格全服唯一（有效期 7 天），并在下周结算时自动移交给新一届胜者。"
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "至尊黄金战车",
+        "gc-s1-crown": "帝国皇冠头像框 I",
+        "gc-s1-emperor": "慷慨大帝",
+        "gc-s2-jet": "铂金日蚀专机",
+        "gc-s2-halo": "皇家铂金光环",
+        "gc-s2-prince": "赐予王子",
+        "gc-s3-phoenix": "青铜凤凰巡洋艇",
+        "gc-s3-wreath": "冠军凯旋花环",
+        "gc-s3-knight": "慷慨骑士",
+        "gc-r1-coach": "皇家红宝石御辇",
+        "gc-r1-tiara": "星光皇冠头像框",
+        "gc-r1-sovereign": "众心之主",
+        "gc-r2-pegasus": "天界钻石天马",
+        "gc-r2-prism": "星光棱镜头像框",
+        "gc-r2-icon": "星冠加冕偶像",
+        "gc-r3-yacht": "蓝宝石地平线游艇",
+        "gc-r3-laurel": "蓝宝石桂冠框",
+        "gc-r3-luminary": "魅力之星"
       }
     },
     "inventory": {

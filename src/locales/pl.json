@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "MISTRZOSTWA FAMO",
-        "weeklyGiftChampionship": "Tygodniowe Mistrzostwa Prezentów"
+        "weeklyGiftChampionship": "Tygodniowe Mistrzostwa Prezentów",
+        "grandAllGiftsChampionship": "Wielkie Mistrzostwa Wszystkich Prezentów"
       },
       "status": {
         "draft": "Wersja robocza",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "Wynik = liczba rozliczonych Prezentów. Pojawienie się na tej liście nie czyni Cię zwycięzcą.",
         "rankedCompetitorsAria": "Sklasyfikowani uczestnicy",
         "emptyTitle": "Czeka nowy start",
-        "emptyBody": "Kwalifikujące się Prezenty pojawią się tutaj po pomyślnym rozliczeniu."
+        "emptyBody": "Kwalifikujące się Prezenty pojawią się tutaj po pomyślnym rozliczeniu.",
+        "coinsSent": "Wysłane monety",
+        "coinsReceived": "Otrzymane monety"
       },
       "target": {
         "title": "Cel cyklu",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "Wkład netto Prezentu nie jest dodatni; te ustawienia nie mają skończonego celu.",
         "noCoinPrizes": "Ten cykl nie ma nagród Coins do pokrycia.",
         "pricingIncomplete": "Dane cenowe są niekompletne; cel jest niedostępny.",
-        "footer": "Konserwatywny szacunek aktualizuje się wraz z cenami i poziomami. Każdy zaakceptowany Prezent liczy się raz."
+        "footer": "Konserwatywny szacunek aktualizuje się wraz z cenami i poziomami. Każdy zaakceptowany Prezent liczy się raz.",
+        "grandSubtitle": "Śledź tygodniowy obrót monetami i marżę netto po wypłatach i prowizji agencji",
+        "statusProfitCovered": "Pokryte zyskiem netto",
+        "statusExpenseGap": "Poniżej progu rentowności",
+        "statusZeroCoinPrizes": "Brak nagród monetowych (Koszt 0)",
+        "statusNegativeExpense": "Marża ujemna (Koszt)",
+        "weeklyCirculatedCoins": "Monety tygodniowe w obiegu",
+        "paidGiftsAccepted": "Zaakceptowane płatne prezenty",
+        "allPaidGiftsBadge": "Wszystkie płatne prezenty (> 0)",
+        "sentGrossRevenue": "Przychód brutto z prezentów",
+        "hostWithdrawalsLabel": "Wypłaty hostów / odbiorców",
+        "agencyShareLabel": "Prowizja agencji",
+        "netPlatformMargin": "Szacowana marża netto",
+        "grandZeroLossNote": "Brak nagród w monetach; nagrody to 18 unikalnych przedmiotów 1-na-1 dla Top 3 co tydzień.",
+        "hostWithdrawalPerGift": "Wypłata hosta za prezent",
+        "agencySharePerGift": "Udział agencji za prezent",
+        "directHostBreakEvenHint": "Próg bezpośredni bez agencji: {{count}} prezentów",
+        "sentSoFarOnly": "Wysłano dotąd",
+        "currentNetRevenueLabel": "Bieżący przychód netto",
+        "vsPrizeCostLabel": "Netto vs koszt nagród"
       },
       "validation": {
         "titleLength": "Dodaj tytuł o długości 1–160 znaków.",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "Bądź pierwszy na tronie tygodnia",
         "claimCrownCta": "Zdobądź tron",
         "challengeLeaderCta": "Rzuć wyzwanie #1",
-        "giftsScoreCount": "{{count}} prezentów"
+        "giftsScoreCount": "{{count}} prezentów",
+        "coinsScoreCount": "{{count}} monet",
+        "weeklyShortTag": "Prezent tygodnia"
       },
       "homeStrip": {
         "heading": "Cotygodniowe Turnieje Prezentów",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "Jesteś #1 w tym rankingu! Utrzymaj koronę.",
         "enterWithOne": "Wyślij lub odbierz tylko 1 wyróżniony prezent, aby wejść do Top 10!",
         "enterTopTen": "Brakuje tylko {{count}}, aby osiągnąć miejsce #{{rank}} w Top 10!",
-        "overtakeRank": "Brakuje tylko {{count}}, aby wyprzedzić miejsce #{{rank}}!"
+        "overtakeRank": "Brakuje tylko {{count}}, aby wyprzedzić miejsce #{{rank}}!",
+        "leadingByCoins": "Prowadzisz na #1 o {{count}} monet!",
+        "enterGrandTop3": "Wyślij lub odbierz dowolny płatny prezent, aby dołączyć do wyścigu Top 3!",
+        "enterCutoffCoins": "Brakuje tylko {{count}} monet do miejsca z nagrodą #{{rank}}!",
+        "overtakeRankCoins": "Brakuje tylko {{count}} monet, aby wyprzedzić miejsce #{{rank}}!"
       },
       "achievements": {
         "privateTitle": "Osiągnięcia Prywatne",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "Za mały budżet.",
             "competition_reward_configuration_required": "Skonfiguruj obie strony.",
             "competition_gift_snapshot_stale": "Zapisz szkic."
-          }
+          },
+          "metricCoinsCirculated": "Monety w obiegu"
         },
         "defaults": {
           "savedNotice": "Zapisano.",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "Turniej"
+      },
+      "grand": {
+        "adminTitle": "Wielkie Mistrzostwa Wszystkich Prezentów",
+        "adminSubtitle": "Cotygodniowy ranking Top 3 Nadawców i Odbiorców według wartości monet z 18 unikalnymi nagrodami 1-na-1.",
+        "adminCardDesc": "Wszystkie płatne prezenty wg wartości monet · Top 3 Nadawcy & Odbiorcy · Nagrody 1-na-1.",
+        "adminCardAction": "Zarządzaj Wielkimi Mistrzostwami",
+        "kpiScopeLabel": "Zakres prezentów",
+        "kpiScopeAllPaid": "Wszystkie płatne prezenty",
+        "allPaidScopeTitle": "Automatyczne punktowanie wszystkich płatnych prezentów",
+        "allPaidScopeBody": "Każdy płatny prezent w pokojach i postach liczy się automatycznie według wartości w monetach.",
+        "eyebrow": "WIELKIE MISTRZOSTWA · KRÓLEWSKIE TYGODNIOWE",
+        "shortTag": "Wszystkie prezenty",
+        "coinsBadge": "Punktacja w Monetach",
+        "top3Badge": "Top 3 · 1-na-1",
+        "scoringLabel": "ZASADA PUNKTACJI",
+        "scoringHint": "Suma monet za wszystkie płatne prezenty (> 0)",
+        "heroSubtitle": "Każdy płatny prezent przybliża Cię do królewskiego tronu Top 3 — wygrywaj unikalne nagrody 1-na-1 co tydzień.",
+        "exclusive1of1Pill": "{{count}} unikalnych nagród 1-na-1",
+        "explainerTitle": "Jak działają Wielkie Mistrzostwa",
+        "explainerDesc": "Rywalizuj na całej platformie dowolnym płatnym prezentem. Top 3 wygrywa ekskluzywne korony 1-na-1.",
+        "explainerStep1Title": "Wyślij lub odbierz płatny prezent",
+        "explainerStep1Body": "Każdy prezent powyżej 0 monet automatycznie powiększa Twój wynik tygodniowy.",
+        "explainerStep2Title": "Zdobądź tron Top 3",
+        "explainerStep2Body": "Tabele Nadawców i Odbiorców działają od poniedziałku 00:00 do niedzieli 23:59 (Europe/Oslo).",
+        "explainerStep3Title": "Odbierz unikalne nagrody 1-na-1",
+        "explainerStep3Body": "Zwycięzcy Top 3 dostają pojazd, ramkę i odznakę na 7 dni — niedostępne w sklepie.",
+        "explainerNote": "Brak nagród monetowych — wygrane dają prestiż, osiągnięcia w profilu i unikalne zestawy 1-na-1.",
+        "rulesPointsDefinition": "Każdy płatny prezent dodaje swoją wartość w monetach; remisy rozstrzyga wcześniejszy czas osiągnięcia.",
+        "rulesExclusive": "Nagrody są ściśle 1-na-1 (ważne 7 dni) i automatycznie przechodzą na zwycięzców kolejnego tygodnia."
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "Złoty Rydwan Suwerena",
+        "gc-s1-crown": "Ramka Korony Cesarskiej I",
+        "gc-s1-emperor": "Cesarz Hojności",
+        "gc-s2-jet": "Platynowy Odrzutowiec Zaćmienia",
+        "gc-s2-halo": "Królewska Platynowa Aureola",
+        "gc-s2-prince": "Książę Szczodrości",
+        "gc-s3-phoenix": "Brązowy Krążownik Feniks",
+        "gc-s3-wreath": "Wieniec Zwycięzcy",
+        "gc-s3-knight": "Rycerz Hojności",
+        "gc-r1-coach": "Królewska Kareta Rubinowa",
+        "gc-r1-tiara": "Ramka Gwiezdnej Tiary",
+        "gc-r1-sovereign": "Władca Serc",
+        "gc-r2-pegasus": "Niebiański Diamentowy Pegaz",
+        "gc-r2-prism": "Ramka Gwiezdnego Pryzmatu",
+        "gc-r2-icon": "Ukoronowana Ikona Gwiazd",
+        "gc-r3-yacht": "Jacht Szafirowy Horyzont",
+        "gc-r3-laurel": "Szafirowy Laur Koronny",
+        "gc-r3-luminary": "Gwiazda Charyzmy"
       }
     },
     "inventory": {

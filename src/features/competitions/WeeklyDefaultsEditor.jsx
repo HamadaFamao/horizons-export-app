@@ -7,27 +7,36 @@ import { TierEditor } from './AdminCompetitions';
 import { MODES, clone, newDraft, validateDraft } from './model';
 import { recurringConfiguration } from './weekly-calendar';
 
-const canonical = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x)
-  ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
-const poolKey = p => canonical([...p].sort((a, b) => a.gift_id - b.gift_id));
-const withIds = c => ({ ...clone(c), reward_tiers: c.reward_tiers.map(t => ({ ...t, id: crypto.randomUUID() })) });
+const canonical = v =>
+  JSON.stringify(v, (_, x) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]]))
+      : x
+  );
+const poolKey = p => canonical([...(p || [])].sort((a, b) => a.gift_id - b.gift_id));
+const withIds = c => ({
+  ...clone(c),
+  reward_tiers: (c?.reward_tiers || []).map(t => ({ ...t, id: crypto.randomUUID() })),
+});
 
-export default function WeeklyDefaultsEditor({ workspace, sourceDraft, sourceDirty, onSaved }) {
+export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', workspace, sourceDraft, sourceDirty, onSaved }) {
   const { adapter, arabic: ar } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = ar && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   const settings = workspace.weekly_settings;
+  const isGrandGifts = seriesCode === 'weekly_all_gifts' || workspace?.series?.competition_type === 'weekly_all_gifts';
+  const continuityKey = `weeklyDefaults_${seriesCode}`;
 
-  const blank = () => recurringConfiguration(newDraft(workspace.server_time, []));
+  const blank = () => recurringConfiguration(newDraft(workspace.server_time, [], ar, seriesCode));
   const init = () => ({
     configuration: withIds(settings.configuration || blank()),
-    pool: clone(workspace.gift_pool),
+    pool: clone(workspace.gift_pool || []),
     revision: settings.revision,
-    expectedPool: clone(workspace.gift_pool),
+    expectedPool: clone(workspace.gift_pool || []),
   });
 
-  const [state, setState] = useState(() => adapter.draftContinuity?.read()?.weeklyDefaults || init());
-  const [changed, setChanged] = useState(() => Boolean(adapter.draftContinuity?.read()?.weeklyDefaults?.changed));
+  const [state, setState] = useState(() => adapter.draftContinuity?.read()?.[continuityKey] || init());
+  const [changed, setChanged] = useState(() => Boolean(adapter.draftContinuity?.read()?.[continuityKey]?.changed));
   const [mode, setMode] = useState('sender');
   const [kinds, setKinds] = useState({});
   const [busy, setBusy] = useState(false);
@@ -53,7 +62,7 @@ export default function WeeklyDefaultsEditor({ workspace, sourceDraft, sourceDir
     if (
       settings.revision === state.revision + 1 &&
       canonical(settings.configuration) === canonical(recurringConfiguration(state.configuration)) &&
-      poolKey(workspace.gift_pool) === poolKey(state.pool)
+      (isGrandGifts || poolKey(workspace.gift_pool) === poolKey(state.pool))
     ) {
       setState(init());
       setChanged(false);
@@ -63,9 +72,12 @@ export default function WeeklyDefaultsEditor({ workspace, sourceDraft, sourceDir
 
   useEffect(() => {
     if (workspace.can_edit_drafts) {
-      adapter.draftContinuity?.write({ ...adapter.draftContinuity?.read(), weeklyDefaults: { ...state, changed } });
+      adapter.draftContinuity?.write({
+        ...adapter.draftContinuity?.read(),
+        [continuityKey]: { ...state, changed },
+      });
     }
-  }, [adapter, state, changed, workspace.can_edit_drafts]);
+  }, [adapter, continuityKey, state, changed, workspace.can_edit_drafts]);
 
   useEffect(() => {
     const warn = e => { if (changed) { e.preventDefault(); e.returnValue = ''; } };
@@ -83,10 +95,13 @@ export default function WeeklyDefaultsEditor({ workspace, sourceDraft, sourceDir
   const save = async () => {
     if (!enabled || !changed || inFlight.current) return;
     const sample = {
-      ...newDraft(workspace.server_time, []),
+      ...newDraft(workspace.server_time, [], ar, seriesCode),
       ...c,
-      gift_pool: state.pool,
-      featured_gift_id: state.pool.find(p => p.enabled && workspace.gift_catalog.some(g => g.id === p.gift_id && g.is_active))?.gift_id,
+      competition_type: seriesCode,
+      gift_pool: isGrandGifts ? [] : state.pool,
+      featured_gift_id: isGrandGifts
+        ? null
+        : state.pool.find(p => p.enabled && workspace.gift_catalog.some(g => g.id === p.gift_id && g.is_active))?.gift_id,
     };
     const issues = validateDraft(sample, workspace.gift_catalog, ar);
     if (issues.length) {
@@ -99,17 +114,18 @@ export default function WeeklyDefaultsEditor({ workspace, sourceDraft, sourceDir
     setNotice('');
     try {
       const value = await adapter.saveWeeklyDefaults({
+        seriesCode,
         configuration: recurringConfiguration(c),
-        gift_pool: clone(state.pool),
+        gift_pool: isGrandGifts ? [] : clone(state.pool),
         expectedRevision: state.revision,
-        expectedPool: clone(state.expectedPool),
+        expectedPool: isGrandGifts ? [] : clone(state.expectedPool),
         syncLiveCycles,
       });
       if (!active.current) return;
       setState({
         configuration: withIds(value.configuration),
-        pool: clone(value.gift_pool),
-        expectedPool: clone(value.gift_pool),
+        pool: clone(value.gift_pool || []),
+        expectedPool: clone(value.gift_pool || []),
         revision: value.revision,
       });
       setChanged(false);
@@ -182,47 +198,49 @@ export default function WeeklyDefaultsEditor({ workspace, sourceDraft, sourceDir
                 {t('s3.competitions.admin.defaults.bannerUrlLabel', langOpts)}
                 <input
                   aria-label="Default banner URL"
-                  value={c.banner.image_url || ''}
+                  value={c.banner?.image_url || ''}
                   onChange={e => patch({ banner: { ...c.banner, image_url: e.target.value } })}
                 />
               </label>
               <label>
                 {t('s3.competitions.admin.defaults.bannerAltLabel', langOpts)}
                 <input
-                  value={c.banner.alt || ''}
+                  value={c.banner?.alt || ''}
                   onChange={e => patch({ banner: { ...c.banner, alt: e.target.value } })}
                 />
               </label>
             </div>
           </section>
 
-          <section className="champ-form-section">
-            <h2>{t('s3.competitions.admin.defaults.giftCatalogTitle', langOpts)}</h2>
-            <p className="champ-muted">{t('s3.competitions.admin.defaults.giftCatalogHint', langOpts)}</p>
-            <div className="champ-gift-pool">
-              {workspace.gift_catalog.map(g => (
-                <label className="champ-pool-item" key={g.id}>
-                  <input
-                    type="checkbox"
-                    aria-label={'Default Gift ' + g.name_en}
-                    disabled={!g.is_active}
-                    checked={state.pool.some(p => p.gift_id === g.id && p.enabled)}
-                    onChange={e => {
-                      const selected = e.target.checked;
-                      setState(s => ({
-                        ...s,
-                        pool: s.pool.some(p => p.gift_id === g.id)
-                          ? s.pool.map(p => (p.gift_id === g.id ? { ...p, enabled: selected } : p))
-                          : [...s.pool, { gift_id: g.id, enabled: selected, rotation_order: s.pool.length }],
-                      }));
-                      setChanged(true);
-                    }}
-                  />
-                  <AdminGiftIdentity gift={g} />
-                </label>
-              ))}
-            </div>
-          </section>
+          {!isGrandGifts && (
+            <section className="champ-form-section">
+              <h2>{t('s3.competitions.admin.defaults.giftCatalogTitle', langOpts)}</h2>
+              <p className="champ-muted">{t('s3.competitions.admin.defaults.giftCatalogHint', langOpts)}</p>
+              <div className="champ-gift-pool">
+                {workspace.gift_catalog.map(g => (
+                  <label className="champ-pool-item" key={g.id}>
+                    <input
+                      type="checkbox"
+                      aria-label={'Default Gift ' + g.name_en}
+                      disabled={!g.is_active}
+                      checked={state.pool.some(p => p.gift_id === g.id && p.enabled)}
+                      onChange={e => {
+                        const selected = e.target.checked;
+                        setState(s => ({
+                          ...s,
+                          pool: s.pool.some(p => p.gift_id === g.id)
+                            ? s.pool.map(p => (p.gift_id === g.id ? { ...p, enabled: selected } : p))
+                            : [...s.pool, { gift_id: g.id, enabled: selected, rotation_order: s.pool.length }],
+                        }));
+                        setChanged(true);
+                      }}
+                    />
+                    <AdminGiftIdentity gift={g} />
+                  </label>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section className="champ-form-section">
             <h2>{t('s3.competitions.admin.defaults.rewardsPositionsTitle', langOpts)}</h2>
@@ -251,7 +269,7 @@ export default function WeeklyDefaultsEditor({ workspace, sourceDraft, sourceDir
                   key={tItem.id}
                   tier={tItem}
                   index={i}
-                  kind={kinds[tItem.id] || 'coins'}
+                  kind={kinds[tItem.id] || (isGrandGifts ? 'vehicle' : 'coins')}
                   onKindChange={k => setKinds(v => ({ ...v, [tItem.id]: k }))}
                   catalog={workspace.reward_catalog}
                   disabled={!enabled}

@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO چیمپئن شپس",
-        "weeklyGiftChampionship": "ہفتہ وار تحفہ چیمپئن شپ"
+        "weeklyGiftChampionship": "ہفتہ وار تحفہ چیمپئن شپ",
+        "grandAllGiftsChampionship": "گرینڈ آل گفٹس چیمپئن شپ"
       },
       "status": {
         "draft": "مسودہ",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "اسکور = طے شدہ تحفوں کی تعداد۔ اس فہرست میں شامل ہونا آپ کو فاتح نہیں بناتا۔",
         "rankedCompetitorsAria": "درجہ بند مدمقابل",
         "emptyTitle": "ایک نیا آغاز منتظر ہے",
-        "emptyBody": "اہل تحفے کامیاب تصفیے کے بعد یہاں نظر آتے ہیں۔"
+        "emptyBody": "اہل تحفے کامیاب تصفیے کے بعد یہاں نظر آتے ہیں۔",
+        "coinsSent": "بھیجے گئے سکے",
+        "coinsReceived": "موصول شدہ سکے"
       },
       "target": {
         "title": "دور کا ہدف",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "تحفے کا خالص حصہ مثبت نہیں ہے؛ ان سیٹنگز کا کوئی محدود ہدف نہیں ہے۔",
         "noCoinPrizes": "اس دور میں پورا کرنے کے لیے سکوں کا کوئی انعام نہیں ہے۔",
         "pricingIncomplete": "قیمتوں کا ڈیٹا نامکمل ہے؛ ہدف دستیاب نہیں ہے۔",
-        "footer": "قیمتوں اور درجوں کے ساتھ محتاط اندازہ اپ ڈیٹ ہوتا رہتا ہے۔ ہر قبول شدہ تحفہ ایک بار شمار ہوتا ہے۔"
+        "footer": "قیمتوں اور درجوں کے ساتھ محتاط اندازہ اپ ڈیٹ ہوتا رہتا ہے۔ ہر قبول شدہ تحفہ ایک بار شمار ہوتا ہے۔",
+        "grandSubtitle": "میزبان کی نکلوائی اور ایجنسی کے حصے کے بعد ہفتہ وار سکوں اور خالص منافع کی نگرانی کریں",
+        "statusProfitCovered": "خالص منافع سے پورا",
+        "statusExpenseGap": "بریک ایون سے نیچے",
+        "statusZeroCoinPrizes": "کوئی سکہ انعام نہیں (صفر لاگت)",
+        "statusNegativeExpense": "منفی مارجن (خرچ)",
+        "weeklyCirculatedCoins": "ہفتہ وار گردش شدہ سکے",
+        "paidGiftsAccepted": "منظور شدہ پیڈ تحائف",
+        "allPaidGiftsBadge": "تمام پیڈ تحائف (> 0 سکے)",
+        "sentGrossRevenue": "تحائف کی مجموعی آمدنی",
+        "hostWithdrawalsLabel": "میزبان / وصول کنندہ کی نکلوائی",
+        "agencyShareLabel": "ایجنسی کمیشن حصہ",
+        "netPlatformMargin": "تخمینی خالص پلیٹ فارم مارجن",
+        "grandZeroLossNote": "یہاں کوئی سکہ انعام نہیں دیا جاتا؛ ٹاپ 3 فاتحین کو ہفتہ وار 18 خصوصی 1-آف-1 تحائف ملتے ہیں۔",
+        "hostWithdrawalPerGift": "فی تحفہ میزبان نکلوائی",
+        "agencySharePerGift": "فی تحفہ ایجنسی حصہ",
+        "directHostBreakEvenHint": "ایجنسی کے بغیر براہ راست بریک ایون: {{count}} تحائف",
+        "sentSoFarOnly": "اب تک بھیجے گئے",
+        "currentNetRevenueLabel": "بھیجے گئے تحائف سے خالص آمدنی",
+        "vsPrizeCostLabel": "انعام لاگت کے مقابلے میں خالص فرق"
       },
       "validation": {
         "titleLength": "1 سے 160 حروف کا عنوان شامل کریں۔",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "اس ہفتے پہلے تخت سنبھالیں",
         "claimCrownCta": "تخت حاصل کریں",
         "challengeLeaderCta": "نمبر 1 کو چیلنج",
-        "giftsScoreCount": "{{count}} تحائف"
+        "giftsScoreCount": "{{count}} تحائف",
+        "coinsScoreCount": "{{count}} سکے",
+        "weeklyShortTag": "ہفتہ وار تحفہ"
       },
       "homeStrip": {
         "heading": "ہفتہ وار تحفہ مقابلے",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "آپ #1 پر ہیں! اپنا تاج برقرار رکھیں۔",
         "enterWithOne": "ٹاپ 10 میں شامل ہونے کے لیے صرف 1 تحفہ بھیجیں یا وصول کریں!",
         "enterTopTen": "ٹاپ 10 میں #{{rank}} تک پہنچنے کے لیے صرف {{count}} باقی ہیں!",
-        "overtakeRank": "درجہ #{{rank}} سے آگے نکلنے کے لیے صرف {{count}} باقی ہیں!"
+        "overtakeRank": "درجہ #{{rank}} سے آگے نکلنے کے لیے صرف {{count}} باقی ہیں!",
+        "leadingByCoins": "آپ {{count}} سکوں کی برتری کے ساتھ #1 پر ہیں!",
+        "enterGrandTop3": "ٹاپ 3 دوڑ میں شامل ہونے کے لیے کوئی بھی پیڈ تحفہ بھیجیں یا حاصل کریں!",
+        "enterCutoffCoins": "انعام کے درجے #{{rank}} میں داخل ہونے کے لیے صرف {{count}} مزید سکے درکار ہیں!",
+        "overtakeRankCoins": "درجہ #{{rank}} سے آگے نکلنے کے لیے صرف {{count}} مزید سکے درکار ہیں!"
       },
       "achievements": {
         "privateTitle": "کامیابیاں نجی ہیں",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "بجٹ کم ہے۔",
             "competition_reward_configuration_required": "دونوں فہرستیں ترتیب دیں۔",
             "competition_gift_snapshot_stale": "مسودہ محفوظ کریں۔"
-          }
+          },
+          "metricCoinsCirculated": "گردش شدہ سکے"
         },
         "defaults": {
           "savedNotice": "محفوظ۔",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "ٹورنامنٹ"
+      },
+      "grand": {
+        "adminTitle": "گرینڈ آل گفٹس چیمپئن شپ",
+        "adminSubtitle": "سکوں کی قدر کے مطابق خودکار ہفتہ وار ٹاپ 3 بھیجنے اور پانے والے، 18 منفرد 1-آف-1 انعامات کے ساتھ۔",
+        "adminCardDesc": "تمام پیڈ تحائف سکوں کی قدر پر · ٹاپ 3 بھیجنے و پانے والے · ہفتہ وار 1-آف-1 انعامات۔",
+        "adminCardAction": "گرینڈ چیمپئن شپ منظم کریں",
+        "kpiScopeLabel": "تحائف کا دائرہ",
+        "kpiScopeAllPaid": "تمام پیڈ تحائف",
+        "allPaidScopeTitle": "تمام پیڈ تحائف کی خودکار اسکورنگ",
+        "allPaidScopeBody": "کمروں اور پوسٹس میں ہر پیڈ تحفہ اپنی سکوں کی قدر کے مطابق خود بخود شمار ہوتا ہے۔",
+        "eyebrow": "گرینڈ آل گفٹس · شاہی ہفتہ وار",
+        "shortTag": "تمام تحائف",
+        "coinsBadge": "سکوں کی قدر پر اسکور",
+        "top3Badge": "ٹاپ 3 · 1-آف-1",
+        "scoringLabel": "اسکورنگ اصول",
+        "scoringHint": "تمام پیڈ تحائف کے کل سکے (> 0)",
+        "heroSubtitle": "ہر پیڈ تحفہ آپ کو ٹاپ 3 تخت کے قریب لاتا ہے — ہفتہ وار منفرد 1-آف-1 انعامات جیتیں۔",
+        "exclusive1of1Pill": "{{count}} خصوصی 1-آف-1 انعامات",
+        "explainerTitle": "گرینڈ آل گفٹس کیسے کام کرتی ہے",
+        "explainerDesc": "کسی بھی پیڈ تحفے کے ساتھ مقابلہ کریں۔ ٹاپ 3 کو ہفتہ وار خصوصی 1-آف-1 تاج ملتے ہیں۔",
+        "explainerStep1Title": "کوئی بھی پیڈ تحفہ بھیجیں یا پائیں",
+        "explainerStep1Body": "0 سے زائد سکوں کا ہر تحفہ خودکار طور پر آپ کے ہفتہ وار اسکور میں شامل ہوتا ہے۔",
+        "explainerStep2Title": "ٹاپ 3 شاہی تخت پر پہنچیں",
+        "explainerStep2Body": "بھیجنے اور وصول کرنے والوں کی فہرست پیر 00:00 تا اتوار 23:59 (Europe/Oslo) ساتھ چلتی ہے۔",
+        "explainerStep3Title": "خصوصی 1-آف-1 انعامات حاصل کریں",
+        "explainerStep3Body": "ہر ٹاپ 3 فاتح کو 7 دن کے لیے گاڑی، فریم اور بیج ملتا ہے جو اسٹور میں فروخت نہیں ہوتے۔",
+        "explainerNote": "کوئی سکہ انعام نہیں — جیت سے وقار، پروفائل کامیابی اور شاہی 1-آف-1 اشیاء ملتی ہیں۔",
+        "rulesPointsDefinition": "ہر پیڈ تحفہ اپنی سکوں کی قیمت اسکور میں شامل کرتا ہے؛ برابری پر پہلے پہنچنے والا جیتتا ہے۔",
+        "rulesExclusive": "انعامات صرف 1 فرد کے لیے (7 دن) ہیں اور اگلے ہفتے نئے فاتح کو خودکار منتقل ہوتے ہیں۔"
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "خودمختار سنہری رتھ",
+        "gc-s1-crown": "شاہی اول تاج فریم",
+        "gc-s1-emperor": "سخاوت کا شہنشاہ",
+        "gc-s2-jet": "پلاٹینم گرہن جیٹ",
+        "gc-s2-halo": "شاہی پلاٹینم ہالہ",
+        "gc-s2-prince": "عطا کا شہزادہ",
+        "gc-s3-phoenix": "کانسی فینکس کروزر",
+        "gc-s3-wreath": "فتح کا شاہی ہار",
+        "gc-s3-knight": "سخاوت کا نائٹ",
+        "gc-r1-coach": "شاہی یاقوت سواری",
+        "gc-r1-tiara": "ستاروں کا تاج فریم",
+        "gc-r1-sovereign": "دلوں کا سلطان",
+        "gc-r2-pegasus": "آسمانی ہیرا پیگاسس",
+        "gc-r2-prism": "نورانی منشور فریم",
+        "gc-r2-icon": "تاجدار ستارہ آئیکن",
+        "gc-r3-yacht": "نیلم افق یاٹ",
+        "gc-r3-laurel": "نیلم تاج لاریل",
+        "gc-r3-luminary": "کشش کا ستارہ"
       }
     },
     "inventory": {

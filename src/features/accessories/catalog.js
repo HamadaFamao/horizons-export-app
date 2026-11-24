@@ -44,6 +44,25 @@ const CATALOG_IDS = {
   'famo-sky-falcon-jet-v1': '204b4ddb-59e1-458c-8a58-fbdcfb587c3c',
   'famo-emerald-carriage-v1': '450999b9-1eb4-4454-839e-28a1c9a8e3bc',
   'famo-celestial-pegasus-v1': 'd4a2dd64-7356-4fd3-850f-51f8124c77b9',
+  // Exclusive 1-of-1 Grand All-Gifts Championship Cosmetics (Never Purchasable)
+  'gc-s1-vehicle-v1': '11110001-7401-4a01-9c01-000000000101',
+  'gc-s1-frame-v1': '11110001-7401-4a01-9c01-000000000102',
+  'gc-s1-badge-v1': '11110001-7401-4a01-9c01-000000000103',
+  'gc-s2-vehicle-v1': '11110001-7401-4a01-9c01-000000000201',
+  'gc-s2-frame-v1': '11110001-7401-4a01-9c01-000000000202',
+  'gc-s2-badge-v1': '11110001-7401-4a01-9c01-000000000203',
+  'gc-s3-vehicle-v1': '11110001-7401-4a01-9c01-000000000301',
+  'gc-s3-frame-v1': '11110001-7401-4a01-9c01-000000000302',
+  'gc-s3-badge-v1': '11110001-7401-4a01-9c01-000000000303',
+  'gc-r1-vehicle-v1': '11110001-7401-4a01-9c01-000000000401',
+  'gc-r1-frame-v1': '11110001-7401-4a01-9c01-000000000402',
+  'gc-r1-badge-v1': '11110001-7401-4a01-9c01-000000000403',
+  'gc-r2-vehicle-v1': '11110001-7401-4a01-9c01-000000000501',
+  'gc-r2-frame-v1': '11110001-7401-4a01-9c01-000000000502',
+  'gc-r2-badge-v1': '11110001-7401-4a01-9c01-000000000503',
+  'gc-r3-vehicle-v1': '11110001-7401-4a01-9c01-000000000601',
+  'gc-r3-frame-v1': '11110001-7401-4a01-9c01-000000000602',
+  'gc-r3-badge-v1': '11110001-7401-4a01-9c01-000000000603',
 };
 
 function attachLocalizedNameGetters(baseObj, freeze = true) {
@@ -235,11 +254,76 @@ const RAW_VEHICLES = [
   catalog_status: 'published',
 }));
 
+const RAW_GRAND_CHAMPIONSHIP_FRAMES = [
+  { id: 'gc-s1-frame-v1', slug: 'gc-s1-crown', tone: 'gold', defaultNameEn: "Emperor's Solar Crown", defaultNameAr: 'إطار تاج الإمبراطور' },
+  { id: 'gc-s2-frame-v1', slug: 'gc-s2-halo', tone: 'sapphire', defaultNameEn: 'Sapphire Platinum Halo', defaultNameAr: 'إطار هالة الياقوت' },
+  { id: 'gc-s3-frame-v1', slug: 'gc-s3-wreath', tone: 'bronze', defaultNameEn: 'Molten Phoenix Wreath', defaultNameAr: 'إطار إكليل الفينيكس' },
+  { id: 'gc-r1-frame-v1', slug: 'gc-r1-tiara', tone: 'rose', defaultNameEn: 'Sovereign Rose Tiara', defaultNameAr: 'إطار تاج النجم المتوّج' },
+  { id: 'gc-r2-frame-v1', slug: 'gc-r2-prism', tone: 'violet', defaultNameEn: 'Amethyst Crystal Prism', defaultNameAr: 'إطار بلورة الجمشت' },
+  { id: 'gc-r3-frame-v1', slug: 'gc-r3-laurel', tone: 'emerald', defaultNameEn: 'Emerald Laurel Aura', defaultNameAr: 'إطار غار الزمرد' },
+].map((item) => ({
+  ...item,
+  kind: 'accessory',
+  subtype: 'avatar_frame',
+  revision: 1,
+  acquisition: 'reward',
+  price_coins: null,
+  price_usd: null,
+  min_vip_tier: null,
+  image_url: `/accessories/grand-championship/${item.slug}.svg`,
+  style_meta: { frame_style: 'classic_minimal' },
+  catalog_status: 'published',
+}));
+
+const RAW_GRAND_CHAMPIONSHIP_BADGES = [
+  { id: 'gc-s1-badge-v1', slug: 'gc-s1-emperor', tone: 'gold', defaultNameEn: 'Emperor of Generosity', defaultNameAr: 'إمبراطور العطاء' },
+  { id: 'gc-s2-badge-v1', slug: 'gc-s2-prince', tone: 'sapphire', defaultNameEn: 'Prince of Giving', defaultNameAr: 'أمير الكرم' },
+  { id: 'gc-s3-badge-v1', slug: 'gc-s3-knight', tone: 'bronze', defaultNameEn: 'Knight of Gifts', defaultNameAr: 'فارس الهدايا' },
+  { id: 'gc-r1-badge-v1', slug: 'gc-r1-sovereign', tone: 'rose', defaultNameEn: 'Sovereign Star', defaultNameAr: 'نجم فامو المتوّج' },
+  { id: 'gc-r2-badge-v1', slug: 'gc-r2-icon', tone: 'violet', defaultNameEn: 'Radiant Icon', defaultNameAr: 'أيقونة الأسبوع' },
+  { id: 'gc-r3-badge-v1', slug: 'gc-r3-luminary', tone: 'emerald', defaultNameEn: 'Rising Luminary', defaultNameAr: 'نجم الصعود' },
+].map((item) => ({
+  ...item,
+  kind: 'title_badge',
+  subtype: 'badge',
+  revision: 1,
+  acquisition: 'reward',
+  price_coins: null,
+  price_usd: null,
+  min_vip_tier: null,
+  image_url: `/accessories/grand-championship/${item.slug}.svg`,
+  style_meta: {},
+  catalog_status: 'published',
+}));
+
+const RAW_GRAND_CHAMPIONSHIP_VEHICLES = [
+  { id: 'gc-s1-vehicle-v1', slug: 'gc-s1-chariot', tone: 'gold', defaultNameEn: 'Solaris Imperial Chariot', defaultNameAr: 'عربة سولاريس الإمبراطورية', style_meta: { motion: 'celestial_flight', accent: '#f59e0b', blend_mode: 'screen' } },
+  { id: 'gc-s2-vehicle-v1', slug: 'gc-s2-jet', tone: 'sapphire', defaultNameEn: 'Sapphire Sovereign Jet', defaultNameAr: 'طائرة الياقوت الملكية', style_meta: { motion: 'sky_descent', accent: '#38bdf8', blend_mode: 'screen' } },
+  { id: 'gc-s3-vehicle-v1', slug: 'gc-s3-phoenix', tone: 'bronze', defaultNameEn: 'Crimson Phoenix Hypercar', defaultNameAr: 'فينيكس القرمزية الفائقة', style_meta: { motion: 'hyper_drift', accent: '#f97316', blend_mode: 'screen' } },
+  { id: 'gc-r1-vehicle-v1', slug: 'gc-r1-coach', tone: 'rose', defaultNameEn: 'Celestial Swan Coach', defaultNameAr: 'عربة البجعة السماوية', style_meta: { motion: 'royal_glide', accent: '#f472b6', blend_mode: 'screen' } },
+  { id: 'gc-r2-vehicle-v1', slug: 'gc-r2-pegasus', tone: 'violet', defaultNameEn: 'Amethyst Astral Pegasus', defaultNameAr: 'بيغاسوس الجمشت السماوي', style_meta: { motion: 'cyber_warp', accent: '#a855f7', blend_mode: 'screen' } },
+  { id: 'gc-r3-vehicle-v1', slug: 'gc-r3-yacht', tone: 'emerald', defaultNameEn: 'Emerald Mirage Yacht', defaultNameAr: 'يخت سراب الزمرد', style_meta: { motion: 'ocean_wave', accent: '#10b981', blend_mode: 'screen' } },
+].map((item) => ({
+  ...item,
+  kind: 'vehicle',
+  subtype: 'vehicle',
+  revision: 1,
+  acquisition: 'reward',
+  price_coins: null,
+  price_usd: null,
+  min_vip_tier: null,
+  image_url: `/accessories/grand-championship/${item.slug}.svg`,
+  catalog_status: 'published',
+}));
+
 const RAW_ALL_STORE_ITEMS = [
   ...RAW_CHAMPIONSHIP_FRAMES,
+  ...RAW_GRAND_CHAMPIONSHIP_FRAMES,
   ...RAW_FRAMES,
+  ...RAW_GRAND_CHAMPIONSHIP_BADGES,
   ...RAW_BADGES,
   ...RAW_BUBBLES,
+  ...RAW_GRAND_CHAMPIONSHIP_VEHICLES,
   ...RAW_VEHICLES,
 ];
 

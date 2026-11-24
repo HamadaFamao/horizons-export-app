@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "CAMPEONATOS FAMO",
-        "weeklyGiftChampionship": "Campeonato Semanal de Presentes"
+        "weeklyGiftChampionship": "Campeonato Semanal de Presentes",
+        "grandAllGiftsChampionship": "Grande Campeonato de Todos os Presentes"
       },
       "status": {
         "draft": "Rascunho",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "Pontuação = quantidade de Presentes liquidados. Aparecer nesta lista não torna você um vencedor.",
         "rankedCompetitorsAria": "Competidores classificados",
         "emptyTitle": "Um novo começo espera por você",
-        "emptyBody": "Os Presentes elegíveis aparecem aqui após a liquidação bem-sucedida."
+        "emptyBody": "Os Presentes elegíveis aparecem aqui após a liquidação bem-sucedida.",
+        "coinsSent": "Moedas enviadas",
+        "coinsReceived": "Moedas recebidas"
       },
       "target": {
         "title": "Meta do ciclo",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "A contribuição líquida do Presente não é positiva; essas configurações não têm uma meta finita.",
         "noCoinPrizes": "Este ciclo não tem prêmios em Moedas para cobrir.",
         "pricingIncomplete": "Os dados de preço estão incompletos; a meta está indisponível.",
-        "footer": "A estimativa conservadora é atualizada conforme os preços e níveis. Cada Presente aceito conta uma vez."
+        "footer": "A estimativa conservadora é atualizada conforme os preços e níveis. Cada Presente aceito conta uma vez.",
+        "grandSubtitle": "Acompanhe o volume semanal de moedas e a margem líquida após saques e comissão da agência",
+        "statusProfitCovered": "Coberto por lucro líquido",
+        "statusExpenseGap": "Abaixo do ponto de equilíbrio",
+        "statusZeroCoinPrizes": "Sem prêmios em moedas (Custo 0)",
+        "statusNegativeExpense": "Margem negativa (Despesa)",
+        "weeklyCirculatedCoins": "Moedas circuladas na semana",
+        "paidGiftsAccepted": "Presentes pagos aceitos",
+        "allPaidGiftsBadge": "Todos presentes pagos (> 0)",
+        "sentGrossRevenue": "Receita bruta dos presentes",
+        "hostWithdrawalsLabel": "Saques de anfitriões / receptores",
+        "agencyShareLabel": "Comissão da agência",
+        "netPlatformMargin": "Margem líquida estimada",
+        "grandZeroLossNote": "Nenhum prêmio em moedas; recompensas são 18 itens exclusivos 1-de-1 rotacionados semanalmente no Top 3.",
+        "hostWithdrawalPerGift": "Saque do host por presente",
+        "agencySharePerGift": "Cota da agência por presente",
+        "directHostBreakEvenHint": "Equilíbrio direto sem agência: {{count}} presentes",
+        "sentSoFarOnly": "Enviados até agora",
+        "currentNetRevenueLabel": "Receita líquida atual",
+        "vsPrizeCostLabel": "Líquido vs custo dos prêmios"
       },
       "validation": {
         "titleLength": "Adicione um título de 1 a 160 caracteres.",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "Seja o primeiro no trono da semana",
         "claimCrownCta": "Pegar #1",
         "challengeLeaderCta": "Desafiar #1",
-        "giftsScoreCount": "{{count}} presentes"
+        "giftsScoreCount": "{{count}} presentes",
+        "coinsScoreCount": "{{count}} moedas",
+        "weeklyShortTag": "Presente semanal"
       },
       "homeStrip": {
         "heading": "Torneios Semanais de Presentes",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "Você está em #1! Mantenha a coroa.",
         "enterWithOne": "Envie ou receba apenas 1 presente em destaque para entrar no Top 10!",
         "enterTopTen": "Faltam apenas {{count}} para chegar ao posto #{{rank}} no Top 10!",
-        "overtakeRank": "Faltam apenas {{count}} para ultrapassar o posto #{{rank}}!"
+        "overtakeRank": "Faltam apenas {{count}} para ultrapassar o posto #{{rank}}!",
+        "leadingByCoins": "Você lidera o #1 com {{count}} moedas de vantagem!",
+        "enterGrandTop3": "Envie ou receba qualquer presente pago para entrar na corrida do Top 3!",
+        "enterCutoffCoins": "Faltam apenas {{count}} moedas para entrar no posto premiado #{{rank}}!",
+        "overtakeRankCoins": "Faltam apenas {{count}} moedas para ultrapassar o posto #{{rank}}!"
       },
       "achievements": {
         "privateTitle": "Conquistas Privadas",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "Orçamento insuficiente.",
             "competition_reward_configuration_required": "Configure ambos.",
             "competition_gift_snapshot_stale": "Presente mudou."
-          }
+          },
+          "metricCoinsCirculated": "Moedas circuladas"
         },
         "defaults": {
           "savedNotice": "Salvo.",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "Torneio"
+      },
+      "grand": {
+        "adminTitle": "Grande Campeonato de Todos os Presentes",
+        "adminSubtitle": "Top 3 Enviadores & Receptores semanal automático por valor em moedas com 18 itens exclusivos 1-de-1.",
+        "adminCardDesc": "Todos presentes pagos por valor · Top 3 Enviadores & Receptores · Colecionáveis 1-de-1.",
+        "adminCardAction": "Gerenciar Grande Campeonato",
+        "kpiScopeLabel": "Escopo de presentes",
+        "kpiScopeAllPaid": "Todos os presentes pagos",
+        "allPaidScopeTitle": "Pontuação automática em todos presentes pagos",
+        "allPaidScopeBody": "Todo presente pago em salas e publicações soma automaticamente seu valor em moedas.",
+        "eyebrow": "GRANDE CAMPEONATO · REAL SEMANAL",
+        "shortTag": "Todos os presentes",
+        "coinsBadge": "Pontuação em Moedas",
+        "top3Badge": "Top 3 · 1-de-1",
+        "scoringLabel": "REGRA DE PONTUAÇÃO",
+        "scoringHint": "Total de moedas em presentes pagos (> 0)",
+        "heroSubtitle": "Cada presente pago aproxima você do trono Top 3 — conquiste itens exclusivos 1-de-1 toda semana.",
+        "exclusive1of1Pill": "{{count}} recompensas exclusivas 1-de-1",
+        "explainerTitle": "Como funciona o Grande Campeonato",
+        "explainerDesc": "Compita em toda a plataforma com qualquer presente pago. O Top 3 ganha coroas exclusivas 1-de-1.",
+        "explainerStep1Title": "Envie ou receba qualquer presente pago",
+        "explainerStep1Body": "Todo presente acima de 0 moedas conta automaticamente na pontuação semanal.",
+        "explainerStep2Title": "Suba ao trono Top 3",
+        "explainerStep2Body": "Os rankings ocorrem juntos de segunda 00:00 a domingo 23:59 (Europe/Oslo).",
+        "explainerStep3Title": "Resgate prêmios exclusivos 1-de-1",
+        "explainerStep3Body": "Cada vencedor Top 3 ganha veículo, moldura e emblema por 7 dias — nunca vendidos na loja.",
+        "explainerNote": "Sem prêmios em moedas — vitórias concedem prestígio, conquistas no perfil e itens reais 1-de-1.",
+        "rulesPointsDefinition": "Cada presente pago adiciona seu valor em moedas à pontuação; empates favorecem quem chegou primeiro.",
+        "rulesExclusive": "Os prêmios são estritamente 1-de-1 (7 dias) e transferem-se aos vencedores da semana seguinte."
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "Carruagem Dourada Soberana",
+        "gc-s1-crown": "Moldura Coroa Imperial I",
+        "gc-s1-emperor": "Imperador da Generosidade",
+        "gc-s2-jet": "Jato Eclipse Platina",
+        "gc-s2-halo": "Halo Platina Real",
+        "gc-s2-prince": "Príncipe da Doação",
+        "gc-s3-phoenix": "Cruzador Fênix Bronze",
+        "gc-s3-wreath": "Coroa da Vitória",
+        "gc-s3-knight": "Cavaleiro Generoso",
+        "gc-r1-coach": "Carruagem Rubi Real",
+        "gc-r1-tiara": "Moldura Tiara Estelar",
+        "gc-r1-sovereign": "Soberano dos Corações",
+        "gc-r2-pegasus": "Pégaso Diamante Celestial",
+        "gc-r2-prism": "Moldura Prisma Estelar",
+        "gc-r2-icon": "Ícone Coroado Estelar",
+        "gc-r3-yacht": "Iate Horizonte Safira",
+        "gc-r3-laurel": "Louro Coroa Safira",
+        "gc-r3-luminary": "Luminar do Carisma"
       }
     },
     "inventory": {

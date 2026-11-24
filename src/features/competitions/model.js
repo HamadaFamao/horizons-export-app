@@ -1,8 +1,12 @@
 import i18n from '@/i18n';
 import { nextWeeklyDate, weeklyWindow } from './weekly-calendar.js';
 export const MODES = ['sender', 'receiver'];
+export const COMPETITION_TYPES = ['weekly_gift', 'weekly_all_gifts'];
 export const REWARD_KINDS = ['coins', 'vip', 'vehicle', 'accessory', 'profile_frame', 'title_badge'];
 export const CLOSED_STATES = ['settled', 'archived', 'cancelled'];
+export function isCoinScored(cycle) {
+  return cycle?.scoring_unit === 'coins' || cycle?.competition_type === 'weekly_all_gifts';
+}
 
 export const GIFT_ACCEPTANCE_V1 = 'gift_acceptance_v1';
 export function scoringContract(cycle) {
@@ -127,17 +131,25 @@ export function visibleLeaderboard(result, cycle) {
   const limit = Math.min(200, Math.max(50, cycle.leaderboard_display_limit));
   return { ...result, rows: (result?.rows || []).filter(r => r.rank > 0 && r.rank <= limit).sort((a, b) => a.rank - b.rank) };
 }
-export function newDraft(serverTime, catalog = [], ar = false) {
+export function newDraft(serverTime, catalog = [], ar = false, competitionType = 'weekly_gift') {
   const calendar = weeklyWindow(nextWeeklyDate(serverTime));
+  const isAllGifts = competitionType === 'weekly_all_gifts';
+  const defaultTitle = isAllGifts
+    ? i18n.t('s3.competitions.common.grandAllGiftsChampionship', ar === true ? { lng: 'ar' } : undefined)
+    : i18n.t('s3.competitions.common.weeklyGiftChampionship', ar === true ? { lng: 'ar' } : undefined);
   return {
     id: null, revision: 0, state: 'draft',
-    title: i18n.t('s3.competitions.common.weeklyGiftChampionship', ar === true ? { lng: 'ar' } : undefined),
-    competition_type: 'weekly_gift',
+    title: defaultTitle,
+    competition_type: isAllGifts ? 'weekly_all_gifts' : 'weekly_gift',
+    scoring_unit: isAllGifts ? 'coins' : 'gifts',
     ...calendar,
-    featured_gift_id: catalog.find(g => g.is_active)?.id ?? null, gift_override_id: null,
-    gift_pool: catalog.filter(g => g.is_active).map((g, i) => ({ gift_id: g.id, enabled: true, rotation_order: i })),
+    featured_gift_id: isAllGifts ? null : (catalog.find(g => g.is_active)?.id ?? null),
+    gift_override_id: null,
+    gift_pool: isAllGifts ? [] : catalog.filter(g => g.is_active).map((g, i) => ({ gift_id: g.id, enabled: true, rotation_order: i })),
     banner: { image_url: '', alt: '' }, eligibility_text: '', leaderboard_display_limit: 50,
-    reward_tiers: [[1, 1], [2, 2], [3, 3], [4, 10]].map(([from, to], i) => ({ id: 'new-sender-' + i, mode: 'sender', rank_from: from, rank_to: to, rewards: [] })),
+    reward_tiers: isAllGifts
+      ? MODES.flatMap(mode => [[1, 1], [2, 2], [3, 3]].map(([from, to], i) => ({ id: `new-${mode}-${i}`, mode, rank_from: from, rank_to: to, rewards: [] })))
+      : [[1, 1], [2, 2], [3, 3], [4, 10]].map(([from, to], i) => ({ id: 'new-sender-' + i, mode: 'sender', rank_from: from, rank_to: to, rewards: [] })),
   };
 }
 // UI validation only. A future trusted server adapter must independently validate every command.
@@ -147,14 +159,16 @@ export function validateDraft(draft, catalog, ar = false) {
   const errors = [];
   if (!draft.title?.trim() || draft.title.trim().length > 160) errors.push(tr('s3.competitions.validation.titleLength'));
   if (draft.state !== 'draft') errors.push(tr('s3.competitions.validation.draftOnly'));
-  if (draft.competition_type !== 'weekly_gift') errors.push(tr('s3.competitions.validation.weeklyGiftOnly'));
+  if (!COMPETITION_TYPES.includes(draft.competition_type)) errors.push(tr('s3.competitions.validation.weeklyGiftOnly'));
   if (!Number.isFinite(Date.parse(draft.starts_at)) || !Number.isFinite(Date.parse(draft.ends_at)) || Date.parse(draft.ends_at) <= Date.parse(draft.starts_at)) errors.push(tr('s3.competitions.validation.endAfterStart'));
   try { new Intl.DateTimeFormat('en', { timeZone: draft.timezone }).format(); } catch { errors.push(tr('s3.competitions.validation.validTimezone')); }
   if (!Number.isInteger(draft.leaderboard_display_limit) || draft.leaderboard_display_limit < 50 || draft.leaderboard_display_limit > 200) errors.push(tr('s3.competitions.validation.displayLimitRange'));
-  const eligible = (draft.gift_pool || []).filter(p => p.enabled && catalog.some(g => g.id === p.gift_id && g.is_active)).map(p => p.gift_id);
-  if (!eligible.length) errors.push(tr('s3.competitions.validation.selectActiveGift'));
-  if (!eligible.includes(draft.featured_gift_id)) errors.push(tr('s3.competitions.validation.featuredGiftInPool'));
-  if (draft.gift_override_id != null && !eligible.includes(draft.gift_override_id)) errors.push(tr('s3.competitions.validation.overrideInPool'));
+  if (draft.competition_type !== 'weekly_all_gifts') {
+    const eligible = (draft.gift_pool || []).filter(p => p.enabled && catalog.some(g => g.id === p.gift_id && g.is_active)).map(p => p.gift_id);
+    if (!eligible.length) errors.push(tr('s3.competitions.validation.selectActiveGift'));
+    if (!eligible.includes(draft.featured_gift_id)) errors.push(tr('s3.competitions.validation.featuredGiftInPool'));
+    if (draft.gift_override_id != null && !eligible.includes(draft.gift_override_id)) errors.push(tr('s3.competitions.validation.overrideInPool'));
+  }
   if (draft.banner?.image_url && !safeArtwork(draft.banner.image_url)) errors.push(tr('s3.competitions.validation.validBannerUrl'));
   for (const mode of MODES) {
     const tiers = (draft.reward_tiers || []).filter(t => t.mode === mode).sort((a, b) => a.rank_from - b.rank_from);
@@ -195,7 +209,8 @@ export function rewardDetail(reward, ar = false) {
     : i18n.t('s3.competitions.rewards.configuredItem', opts);
 }
 
-export function rankGapInfo({ mode = 'sender', rows = [], myEntry = null } = {}) {
+export function rankGapInfo({ mode = 'sender', rows = [], myEntry = null, prizeCutoff = 10 } = {}) {
+  const cutoff = Math.max(1, Number(prizeCutoff) || 10);
   const sorted = [...(rows || [])]
     .filter(r => Number.isFinite(Number(r?.rank)) && Number.isFinite(Number(r?.score)))
     .sort((a, b) => Number(a.rank) - Number(b.rank));
@@ -215,6 +230,7 @@ export function rankGapInfo({ mode = 'sender', rows = [], myEntry = null } = {})
       targetScore: myScore,
       delta: 0,
       leadOverSecond,
+      prizeCutoff: cutoff,
       rowsCount: sorted.length,
     };
   }
@@ -227,19 +243,20 @@ export function rankGapInfo({ mode = 'sender', rows = [], myEntry = null } = {})
     const delta = Math.max(1, targetScore - myScore + 1);
     return {
       mode,
-      status: myRank <= 3 ? 'top3' : myRank <= 10 ? 'top10' : 'ranked',
+      status: myRank <= 3 ? 'top3' : myRank <= cutoff ? 'top10' : 'ranked',
       myRank,
       myScore,
       targetRank,
       targetScore,
       delta,
       leadOverSecond: 0,
+      prizeCutoff: cutoff,
       rowsCount: sorted.length,
     };
   }
 
   // User has not joined yet
-  if (sorted.length < 10) {
+  if (sorted.length < cutoff) {
     return {
       mode,
       status: 'unranked_open_top10',
@@ -249,21 +266,23 @@ export function rankGapInfo({ mode = 'sender', rows = [], myEntry = null } = {})
       targetScore: 1,
       delta: 1,
       leadOverSecond: 0,
+      prizeCutoff: cutoff,
       rowsCount: sorted.length,
     };
   }
 
-  const tenth = sorted[9] || sorted[sorted.length - 1];
-  const targetScore = Number(tenth?.score || 0);
+  const cutRow = sorted[cutoff - 1] || sorted[sorted.length - 1];
+  const targetScore = Number(cutRow?.score || 0);
   return {
     mode,
     status: 'unranked_top10_cut',
     myRank: null,
     myScore: 0,
-    targetRank: Number(tenth?.rank || 10),
+    targetRank: Number(cutRow?.rank || cutoff),
     targetScore,
     delta: Math.max(1, targetScore + 1),
     leadOverSecond: 0,
+    prizeCutoff: cutoff,
     rowsCount: sorted.length,
   };
 }
@@ -314,6 +333,7 @@ export function topPrizeHighlights(competition) {
 export function competitionVolumeStats(competition) {
   return {
     giftsCount: Number(competition?.accepted_gift_quantity || 0),
+    coinVolume: Number(competition?.accepted_coin_volume || 0),
     participantsCount: Number(competition?.participants_count || 0),
   };
 }

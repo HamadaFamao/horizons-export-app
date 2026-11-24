@@ -1,17 +1,17 @@
 import React, { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Trophy, Sparkles, Crown, Award, Mic } from 'lucide-react';
+import { Trophy, Sparkles, Crown, Award, Mic, Coins } from 'lucide-react';
 import AppHeader from '@/components/AppHeader';
 import { ChampionshipIntroCard } from './ChampionshipPresentation';
 import { useCompetition, useCompetitionQuery, useServerNow } from './CompetitionContext';
 import { PreviewNotice, QueryState } from './CompetitionViews';
 import { InteractiveCompetitionCard, ComingSoonSeriesCard } from './InteractiveCompetitionCard';
-import { competitionPath, groupCompetitions, safeArtwork } from './model';
+import { competitionPath, groupCompetitions, isCoinScored, safeArtwork } from './model';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import './championship-carousel.css';
 
-function PodiumColumn({ title, rows = [], t, langOpts }) {
+function PodiumColumn({ title, rows = [], coinScored = false, t, langOpts }) {
   if (!rows.length) return null;
   return (
     <div className="champ-hof-col">
@@ -31,7 +31,10 @@ function PodiumColumn({ title, rows = [], t, langOpts }) {
                 onError={e => { e.currentTarget.src = DEFAULT_AVATAR; }}
               />
               <span className="champ-hof-name">{name}</span>
-              <strong dir="ltr">{Number(row.score || 0).toLocaleString()}</strong>
+              <strong dir="ltr" className={coinScored ? 'champ-score-coins' : undefined}>
+                {coinScored && <Coins size={13} aria-hidden="true" />}
+                {Number(row.score || 0).toLocaleString()}
+              </strong>
             </>
           );
           return (
@@ -59,6 +62,7 @@ function HallOfFameSection({ hofQuery, isAr, t, langOpts }) {
       {cycles.length > 0 ? (
         <div className="champ-hof-grid">
           {cycles.map(c => {
+            const coinScored = isCoinScored(c);
             const giftName = isAr
               ? (c.gift_snapshot?.name_ar || c.gift_snapshot?.name_en)
               : (c.gift_snapshot?.name_en || c.gift_snapshot?.name_ar);
@@ -67,25 +71,31 @@ function HallOfFameSection({ hofQuery, isAr, t, langOpts }) {
               <article key={c.id} className="champ-hof-card">
                 <div className="champ-hof-card-head">
                   <div className="champ-hof-gift">
-                    {giftSrc ? <img src={giftSrc} alt="" /> : <Award size={20} />}
+                    {giftSrc ? <img src={giftSrc} alt="" /> : coinScored ? <Crown size={22} /> : <Award size={20} />}
                   </div>
                   <div>
                     <Link to={competitionPath(c.id)} className="champ-hof-link">
                       <h3>{c.title}</h3>
                     </Link>
-                    {giftName && <small>{giftName}</small>}
+                    {coinScored ? (
+                      <small>{t('s3.competitions.grand.scoringHint', langOpts)}</small>
+                    ) : (
+                      giftName && <small>{giftName}</small>
+                    )}
                   </div>
                 </div>
                 <div className="champ-hof-columns">
                   <PodiumColumn
                     title={t('s3.competitions.tabs.senders', langOpts)}
                     rows={c.sender_podium}
+                    coinScored={coinScored}
                     t={t}
                     langOpts={langOpts}
                   />
                   <PodiumColumn
                     title={t('s3.competitions.tabs.receivers', langOpts)}
                     rows={c.receiver_podium}
+                    coinScored={coinScored}
                     t={t}
                     langOpts={langOpts}
                   />
@@ -169,7 +179,7 @@ export default function ChampionshipsHub() {
           <Sparkles className="champ-header-spark" size={42} aria-hidden="true" />
         </header>
 
-        {!query.loading && !query.error && !(query.data?.competitions || []).some(c => c.competition_type === 'weekly_gift' && c.state !== 'draft') && (
+        {!query.loading && !query.error && !(query.data?.competitions || []).some(c => c.state !== 'draft') && (
           <ChampionshipIntroCard />
         )}
 
@@ -210,7 +220,6 @@ export default function ChampionshipsHub() {
             <h2>{t('s3.competitions.comingSoonSeries.sectionTitle', langOpts)}</h2>
           </header>
           <div className="champ-soon-grid">
-            <ComingSoonSeriesCard seriesKey="grand_gifts" />
             <ComingSoonSeriesCard seriesKey="voice_rooms" />
           </div>
         </section>

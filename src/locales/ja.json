@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO チャンピオンシップ",
-        "weeklyGiftChampionship": "週間ギフトチャンピオンシップ"
+        "weeklyGiftChampionship": "週間ギフトチャンピオンシップ",
+        "grandAllGiftsChampionship": "グランド・オールギフト選手権"
       },
       "status": {
         "draft": "下書き",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "スコア = 決済完了したギフト数量。このリストに表示されても入賞が確定するわけではありません。",
         "rankedCompetitorsAria": "ランキング参加者",
         "emptyTitle": "新たなスタートが待っています",
-        "emptyBody": "決済が正常に完了すると、対象ギフトがここに表示されます。"
+        "emptyBody": "決済が正常に完了すると、対象ギフトがここに表示されます。",
+        "coinsSent": "送信コイン",
+        "coinsReceived": "受取コイン"
       },
       "target": {
         "title": "サイクル目標",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "ギフトの純貢献額がプラスではないため、この設定では有限の目標を算出できません。",
         "noCoinPrizes": "このサイクルにはカバーすべきコイン賞金がありません。",
         "pricingIncomplete": "価格データが不完全なため、目標を算出できません。",
-        "footer": "保守的な推定値は価格とティアに応じて更新されます。受理されたギフトは1回ずつカウントされます。"
+        "footer": "保守的な推定値は価格とティアに応じて更新されます。受理されたギフトは1回ずつカウントされます。",
+        "grandSubtitle": "ホスト出金・エージェンシー分配後の週間コイン規模と純利益を確認",
+        "statusProfitCovered": "純利益で黒字カバー",
+        "statusExpenseGap": "損益分岐点未満",
+        "statusZeroCoinPrizes": "コイン賞金なし（コスト0）",
+        "statusNegativeExpense": "ギフト純利益がマイナス",
+        "weeklyCirculatedCoins": "週間総コイン額",
+        "paidGiftsAccepted": "承認済み有料ギフト",
+        "allPaidGiftsBadge": "全有料ギフト（> 0 コイン）",
+        "sentGrossRevenue": "ギフト総売上",
+        "hostWithdrawalsLabel": "ホスト・受取人出金額",
+        "agencyShareLabel": "エージェンシー分配",
+        "netPlatformMargin": "推定プラットフォーム純利益",
+        "grandZeroLossNote": "コイン賞金は0で、賞品は毎週Top 3へ交代で授与される1点物限定アイテム18種です。",
+        "hostWithdrawalPerGift": "1ギフトあたりホスト出金",
+        "agencySharePerGift": "1ギフトあたりエージェンシー分",
+        "directHostBreakEvenHint": "エージェンシー除外時の分岐点: {{count}} ギフト",
+        "sentSoFarOnly": "現在の累計数",
+        "currentNetRevenueLabel": "累計ギフト純収益",
+        "vsPrizeCostLabel": "賞品コスト対比純差額"
       },
       "validation": {
         "titleLength": "1〜160文字のタイトルを入力してください。",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "今週最初の王座を手に入れよう",
         "claimCrownCta": "1位を狙う",
         "challengeLeaderCta": "1位に挑む",
-        "giftsScoreCount": "{{count}} ギフト"
+        "giftsScoreCount": "{{count}} ギフト",
+        "coinsScoreCount": "{{count}} コイン",
+        "weeklyShortTag": "今週のギフト"
       },
       "homeStrip": {
         "heading": "週間ギフト大会",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "現在トップ1位！王座を守りましょう。",
         "enterWithOne": "注目ギフトを1つ贈るか受け取るだけでトップ10入り！",
         "enterTopTen": "トップ10の #{{rank}} 位まであと {{count}}！",
-        "overtakeRank": "#{{rank}} 位を抜くまであと {{count}}！"
+        "overtakeRank": "#{{rank}} 位を抜くまであと {{count}}！",
+        "leadingByCoins": "{{count}} コイン差で現在1位を独走中！",
+        "enterGrandTop3": "有料ギフトを贈るか受け取ってTop 3王座レースに参戦しよう！",
+        "enterCutoffCoins": "入賞ライン #{{rank}} まであと {{count}} コイン！",
+        "overtakeRankCoins": "順位 #{{rank}} を追い抜くまであと {{count}} コイン！"
       },
       "achievements": {
         "privateTitle": "実績は非公開です",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "予算不足。",
             "competition_reward_configuration_required": "両側の報酬を設定してください。",
             "competition_gift_snapshot_stale": "下書きを保存してください。"
-          }
+          },
+          "metricCoinsCirculated": "流通コイン数"
         },
         "defaults": {
           "savedNotice": "保存しました。",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "大会"
+      },
+      "grand": {
+        "adminTitle": "グランド・オールギフト選手権",
+        "adminSubtitle": "送信・受取Top 3をコイン額で自動集計し、1点物限定アイテム18種を授与する週間大会。",
+        "adminCardDesc": "全有料ギフトのコイン合計 · 送信/受取Top 3 · 毎週入れ替わる1点物特典",
+        "adminCardAction": "グランド選手権を管理",
+        "kpiScopeLabel": "対象ギフト",
+        "kpiScopeAllPaid": "全有料ギフト",
+        "allPaidScopeTitle": "全有料ギフト自動集計ルール",
+        "allPaidScopeBody": "ルーム・投稿内のすべての有料ギフトがコイン額で自動集計されます。特定ギフト指定は不要です。",
+        "eyebrow": "グランド選手権・週間ロイヤル戦",
+        "shortTag": "全有料ギフト",
+        "coinsBadge": "コイン額ランキング",
+        "top3Badge": "Top 3・1点限定",
+        "scoringLabel": "スコア計算",
+        "scoringHint": "全有料ギフト合計コイン（> 0）",
+        "heroSubtitle": "すべての有料ギフトでTop 3の王座へ。毎週授与される世界に1つだけの限定特典を勝ち取ろう。",
+        "exclusive1of1Pill": "1点物限定特典 {{count}}種",
+        "explainerTitle": "グランド・オールギフト選手権の仕組み",
+        "explainerDesc": "すべての有料ギフトがスコア対象。送信・受取それぞれのTop 3に週間限定王冠アイテムが贈られます。",
+        "explainerStep1Title": "有料ギフトを贈る・受け取る",
+        "explainerStep1Body": "0コイン超の有料ギフトは自動でコイン価値分スコア加算（無料ギフト対象外）。",
+        "explainerStep2Title": "Top 3の王座を目指す",
+        "explainerStep2Body": "月曜00:00〜日曜23:59（Europe/Oslo）で送信・受取ランキングが同時開催されます。",
+        "explainerStep3Title": "1点物限定特典を獲得",
+        "explainerStep3Body": "Top 3勝者には7日間限定の入場演出・フレーム・称号が贈られ（非売品）、翌週勝者へ引き継がれます。",
+        "explainerNote": "コイン賞金はなく、プラットフォームの名誉・実績・限定1点物アイテムが授与されます。",
+        "rulesPointsDefinition": "有料ギフトのコイン価格がそのまま週間スコアに加算され、同点時は先に到達した方が上位となります。",
+        "rulesExclusive": "特典は1名限定（7日間有効）で、次週の確定時に新たな勝者へ自動的に引き継がれます。"
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "至高の黄金馬車",
+        "gc-s1-crown": "皇帝の王冠フレーム I",
+        "gc-s1-emperor": "寛大なる皇帝",
+        "gc-s2-jet": "プラチナ・エクリプス・ジェット",
+        "gc-s2-halo": "ロイヤル・プラチナ・ヘイロー",
+        "gc-s2-prince": "贈与の皇子",
+        "gc-s3-phoenix": "ブロンズ・フェニックス巡洋艇",
+        "gc-s3-wreath": "勝利の栄冠リース",
+        "gc-s3-knight": "寛容の騎士",
+        "gc-r1-coach": "ロイヤル・ルビー馬車",
+        "gc-r1-tiara": "スターライト・ティアラ枠",
+        "gc-r1-sovereign": "心の覇者",
+        "gc-r2-pegasus": "天翔るダイヤ・ペガサス",
+        "gc-r2-prism": "星光プリズムフレーム",
+        "gc-r2-icon": "星冠のアイコン",
+        "gc-r3-yacht": "サファイア・ホライズン・ヨット",
+        "gc-r3-laurel": "サファイア王冠ローレル",
+        "gc-r3-luminary": "カリスマの星"
       }
     },
     "inventory": {

@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO 챔피언십",
-        "weeklyGiftChampionship": "주간 선물 챔피언십"
+        "weeklyGiftChampionship": "주간 선물 챔피언십",
+        "grandAllGiftsChampionship": "그랜드 올 기프트 챔피언십"
       },
       "status": {
         "draft": "초안",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "점수 = 정산된 선물 수량. 이 목록에 오르는 것만으로 우승자가 되는 것은 아니에요.",
         "rankedCompetitorsAria": "순위표 참가자",
         "emptyTitle": "새로운 시작이 기다리고 있어요",
-        "emptyBody": "조건에 맞는 선물이 정상 정산되면 여기에 표시돼요."
+        "emptyBody": "조건에 맞는 선물이 정상 정산되면 여기에 표시돼요.",
+        "coinsSent": "보낸 코인",
+        "coinsReceived": "받은 코인"
       },
       "target": {
         "title": "회차 목표",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "선물의 순 기여액이 0 이하이므로 이 설정에서는 유한한 목표를 계산할 수 없어요.",
         "noCoinPrizes": "이 회차에는 충당할 코인 상금이 없어요.",
         "pricingIncomplete": "가격 데이터가 불완전하여 목표를 이용할 수 없어요.",
-        "footer": "보수적 추정치는 가격 및 등급에 따라 업데이트돼요. 수락된 각 선물은 1회로 집계돼요."
+        "footer": "보수적 추정치는 가격 및 등급에 따라 업데이트돼요. 수락된 각 선물은 1회로 집계돼요.",
+        "grandSubtitle": "호스트 출금 및 에이전시 수수료를 제외한 주간 코인 규모와 순이익 추적",
+        "statusProfitCovered": "순이익 달성",
+        "statusExpenseGap": "손익분기점 미달",
+        "statusZeroCoinPrizes": "코인 상금 없음 (비용 0)",
+        "statusNegativeExpense": "적자 마진 (비용)",
+        "weeklyCirculatedCoins": "주간 거래 코인",
+        "paidGiftsAccepted": "인정된 유료 선물",
+        "allPaidGiftsBadge": "모든 유료 선물 (> 0 코인)",
+        "sentGrossRevenue": "총 선물 매출",
+        "hostWithdrawalsLabel": "호스트 / 수신자 출금",
+        "agencyShareLabel": "에이전시 수수료 지분",
+        "netPlatformMargin": "예상 플랫폼 순이익",
+        "grandZeroLossNote": "코인 상금은 없으며, 매주 Top 3에게 순환 지급되는 18종의 1-of-1 한정 보상만 제공됩니다.",
+        "hostWithdrawalPerGift": "선물당 호스트 출금",
+        "agencySharePerGift": "선물당 에이전시 지분",
+        "directHostBreakEvenHint": "에이전시 제외 직접 손익분기: {{count}}개",
+        "sentSoFarOnly": "현재까지 전송",
+        "currentNetRevenueLabel": "현재 누적 순수익",
+        "vsPrizeCostLabel": "상금 비용 대비 순차익"
       },
       "validation": {
         "titleLength": "1~160자 사이의 제목을 입력하세요.",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "이번 주 첫 왕좌의 주인공이 되세요",
         "claimCrownCta": "왕좌 차지",
         "challengeLeaderCta": "1위 도전",
-        "giftsScoreCount": "{{count}} 선물"
+        "giftsScoreCount": "{{count}} 선물",
+        "coinsScoreCount": "{{count}} 코인",
+        "weeklyShortTag": "주간 선물"
       },
       "homeStrip": {
         "heading": "주간 선물 챔피언십",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "현재 1위입니다! 왕좌를 지키세요.",
         "enterWithOne": "주목 선물 1개만 보내거나 받아도 TOP 10 진입!",
         "enterTopTen": "TOP 10 #{{rank}}위까지 {{count}}만 남았습니다!",
-        "overtakeRank": "#{{rank}}위를 추월하려면 {{count}}만 더 필요합니다!"
+        "overtakeRank": "#{{rank}}위를 추월하려면 {{count}}만 더 필요합니다!",
+        "leadingByCoins": "{{count}} 코인 차이로 1위 선두입니다!",
+        "enterGrandTop3": "유료 선물을 보내거나 받아 Top 3 왕좌 경쟁에 합류하세요!",
+        "enterCutoffCoins": "수상권 #{{rank}}위 진입까지 {{count}} 코인 남았습니다!",
+        "overtakeRankCoins": "#{{rank}}위 추월까지 {{count}} 코인 남았습니다!"
       },
       "achievements": {
         "privateTitle": "비공개 업적",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "예산 부족.",
             "competition_reward_configuration_required": "양쪽 보상을 설정하세요.",
             "competition_gift_snapshot_stale": "초안을 저장하세요."
-          }
+          },
+          "metricCoinsCirculated": "누적 코인 규모"
         },
         "defaults": {
           "savedNotice": "저장됨.",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "대회"
+      },
+      "grand": {
+        "adminTitle": "그랜드 올 기프트 챔피언십",
+        "adminSubtitle": "코인 가치 기준으로 매주 자동 집계되는 발신/수신 Top 3 및 18종 1-of-1 한정 보상.",
+        "adminCardDesc": "모든 유료 선물 코인 합산 · 발신/수신 Top 3 · 매주 순환되는 1-of-1 한정 아이템",
+        "adminCardAction": "그랜드 챔피언십 관리",
+        "kpiScopeLabel": "대상 선물",
+        "kpiScopeAllPaid": "모든 유료 선물",
+        "allPaidScopeTitle": "모든 유료 선물 자동 집계",
+        "allPaidScopeBody": "룸과 포스트의 모든 유료 선물이 코인 가치로 자동 집계됩니다.",
+        "eyebrow": "그랜드 올 기프트 · 로열 주간전",
+        "shortTag": "모든 선물",
+        "coinsBadge": "코인 가치 순위",
+        "top3Badge": "Top 3 · 1-of-1",
+        "scoringLabel": "점수 규칙",
+        "scoringHint": "모든 유료 선물 합산 코인 (> 0)",
+        "heroSubtitle": "보내거나 받는 모든 유료 선물이 Top 3 왕좌로 이끕니다 — 매주 단 한 명만의 1-of-1 보상을 차지하세요.",
+        "exclusive1of1Pill": "{{count}}종 1-of-1 한정 보상",
+        "explainerTitle": "그랜드 올 기프트 진행 방식",
+        "explainerDesc": "어떤 유료 선물로도 참여할 수 있습니다. 발신/수신 Top 3에게 주간 한정 왕관이 수여됩니다.",
+        "explainerStep1Title": "유료 선물 전송 또는 수신",
+        "explainerStep1Body": "0 코인을 초과하는 모든 선물이 주간 코인 점수에 자동 반영됩니다(무료 선물 제외).",
+        "explainerStep2Title": "Top 3 왕좌 등극",
+        "explainerStep2Body": "매주 월요일 00:00 ~ 일요일 23:59 (Europe/Oslo) 발신 및 수신 순위가 동시 진행됩니다.",
+        "explainerStep3Title": "1-of-1 한정 보상 획득",
+        "explainerStep3Body": "Top 3 승자는 7일간 전용 차량·프레임·배지를 받으며(상점 비매품), 다음 주 승자에게 자동 승계됩니다.",
+        "explainerNote": "코인 상금은 없으며 명예, 프로필 업적, 1-of-1 한정 아이템이 부여됩니다.",
+        "rulesPointsDefinition": "모든 유료 선물의 코인 가격이 주간 점수에 누적되며, 동점 시 먼저 도달한 참가자가 우선합니다.",
+        "rulesExclusive": "보상은 1인 전용(7일 유효)이며 다음 주 정산 시 차기 승자에게 자동 이전됩니다."
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "황금 제왕 전차",
+        "gc-s1-crown": "황실 1위 왕관 프레임",
+        "gc-s1-emperor": "관용의 황제",
+        "gc-s2-jet": "플래티넘 이클립스 제트",
+        "gc-s2-halo": "로열 플래티넘 후광",
+        "gc-s2-prince": "나눔의 왕자",
+        "gc-s3-phoenix": "브론즈 피닉스 순양함",
+        "gc-s3-wreath": "챔피언 승리 월계관",
+        "gc-s3-knight": "관용의 기사",
+        "gc-r1-coach": "로열 루비 마차",
+        "gc-r1-tiara": "별빛 티아라 프레임",
+        "gc-r1-sovereign": "마음의 제왕",
+        "gc-r2-pegasus": "천상의 다이아몬드 페가수스",
+        "gc-r2-prism": "별빛 프리즘 프레임",
+        "gc-r2-icon": "왕관 쓴 별빛 아이콘",
+        "gc-r3-yacht": "사파이어 호라이즌 요트",
+        "gc-r3-laurel": "사파이어 왕관 월계수",
+        "gc-r3-luminary": "카리스마의 별"
       }
     },
     "inventory": {

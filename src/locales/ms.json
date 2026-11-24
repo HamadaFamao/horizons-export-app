@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "KEJOHANAN FAMO",
-        "weeklyGiftChampionship": "Kejohanan Hadiah Mingguan"
+        "weeklyGiftChampionship": "Kejohanan Hadiah Mingguan",
+        "grandAllGiftsChampionship": "Kejohanan Agung Semua Hadiah"
       },
       "status": {
         "draft": "Draf",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "Markah = kuantiti Hadiah yang diselesaikan. Muncul dalam senarai ini tidak menjadikan anda pemenang.",
         "rankedCompetitorsAria": "Pesaing mengikut kedudukan",
         "emptyTitle": "Permulaan baharu menanti",
-        "emptyBody": "Hadiah yang layak muncul di sini selepas penyelesaian berjaya."
+        "emptyBody": "Hadiah yang layak muncul di sini selepas penyelesaian berjaya.",
+        "coinsSent": "Syiling dihantar",
+        "coinsReceived": "Syiling diterima"
       },
       "target": {
         "title": "Sasaran Kitaran",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "Sumbangan bersih Hadiah tidak positif; tetapan ini tiada sasaran terhingga.",
         "noCoinPrizes": "Kitaran ini tiada hadiah Syiling untuk ditampung.",
         "pricingIncomplete": "Data harga tidak lengkap; sasaran tidak tersedia.",
-        "footer": "Anggaran konservatif dikemas kini mengikut harga dan peringkat. Setiap Hadiah yang diterima dikira sekali."
+        "footer": "Anggaran konservatif dikemas kini mengikut harga dan peringkat. Setiap Hadiah yang diterima dikira sekali.",
+        "grandSubtitle": "Jejak jumlah syiling mingguan & margin bersih selepas pengeluaran hos & bahagian agensi",
+        "statusProfitCovered": "Dilindungi untung bersih",
+        "statusExpenseGap": "Di bawah pulang modal",
+        "statusZeroCoinPrizes": "Tiada hadiah syiling (Kos 0)",
+        "statusNegativeExpense": "Margin negatif (Perbelanjaan)",
+        "weeklyCirculatedCoins": "Syiling beredar mingguan",
+        "paidGiftsAccepted": "Hadiah berbayar diterima",
+        "allPaidGiftsBadge": "Semua hadiah berbayar (> 0)",
+        "sentGrossRevenue": "Hasil kasar hadiah",
+        "hostWithdrawalsLabel": "Pengeluaran hos / penerima",
+        "agencyShareLabel": "Komisen agensi",
+        "netPlatformMargin": "Anggaran margin bersih",
+        "grandZeroLossNote": "Tiada hadiah syiling; ganjaran ialah 18 item eksklusif 1-of-1 mingguan untuk Pemenang Top 3.",
+        "hostWithdrawalPerGift": "Pengeluaran hos setiap hadiah",
+        "agencySharePerGift": "Bahagian agensi setiap hadiah",
+        "directHostBreakEvenHint": "Pulang modal hos terus sahaja: {{count}} hadiah",
+        "sentSoFarOnly": "Dihantar setakat ini",
+        "currentNetRevenueLabel": "Hasil bersih semasa",
+        "vsPrizeCostLabel": "Bersih berbanding kos hadiah"
       },
       "validation": {
         "titleLength": "Tambah tajuk 1–160 aksara.",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "Jadilah yang pertama di takhta minggu ini",
         "claimCrownCta": "Rebut Takhta",
         "challengeLeaderCta": "Cabar #1",
-        "giftsScoreCount": "{{count}} hadiah"
+        "giftsScoreCount": "{{count}} hadiah",
+        "coinsScoreCount": "{{count}} syiling",
+        "weeklyShortTag": "Hadiah Mingguan"
       },
       "homeStrip": {
         "heading": "Kejohanan Hadiah Mingguan",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "Anda di kedudukan #1! Pertahankan mahkota.",
         "enterWithOne": "Hantar atau terima hanya 1 hadiah pilihan untuk masuk ke Top 10!",
         "enterTopTen": "Hanya perlu {{count}} lagi untuk mencapai kedudukan #{{rank}} dalam Top 10!",
-        "overtakeRank": "Hanya perlu {{count}} lagi untuk memintas kedudukan #{{rank}}!"
+        "overtakeRank": "Hanya perlu {{count}} lagi untuk memintas kedudukan #{{rank}}!",
+        "leadingByCoins": "Anda mendahului #1 dengan {{count}} syiling!",
+        "enterGrandTop3": "Hantar atau terima sebarang hadiah berbayar untuk sertai perlumbaan Top 3!",
+        "enterCutoffCoins": "Hanya perlukan {{count}} syiling lagi untuk masuk kedudukan hadiah #{{rank}}!",
+        "overtakeRankCoins": "Hanya perlukan {{count}} syiling lagi untuk memintas kedudukan #{{rank}}!"
       },
       "achievements": {
         "privateTitle": "Pencapaian Adalah Peribadi",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "Bajet tidak cukup.",
             "competition_reward_configuration_required": "Lengkapkan kedua-dua senarai.",
             "competition_gift_snapshot_stale": "Simpan draf dahulu."
-          }
+          },
+          "metricCoinsCirculated": "Syiling beredar"
         },
         "defaults": {
           "savedNotice": "Disimpan.",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "Kejohanan"
+      },
+      "grand": {
+        "adminTitle": "Kejohanan Agung Semua Hadiah",
+        "adminSubtitle": "Top 3 Pengirim & Penerima mingguan automatik mengikut nilai syiling dengan 18 ganjaran 1-of-1.",
+        "adminCardDesc": "Semua hadiah berbayar mengikut nilai syiling · Top 3 Pengirim & Penerima · Koleksi 1-of-1.",
+        "adminCardAction": "Urus Kejohanan Agung",
+        "kpiScopeLabel": "Skop hadiah",
+        "kpiScopeAllPaid": "Semua hadiah berbayar",
+        "allPaidScopeTitle": "Pemarkahan Automatik Semua Hadiah Berbayar",
+        "allPaidScopeBody": "Setiap hadiah berbayar di Bilik & Detik dikira secara automatik mengikut nilai syilingnya.",
+        "eyebrow": "KEJOHANAN AGUNG · DIRAJA MINGGUAN",
+        "shortTag": "Semua Hadiah",
+        "coinsBadge": "Skor Nilai Syiling",
+        "top3Badge": "Top 3 · 1-of-1",
+        "scoringLabel": "PERATURAN SKOR",
+        "scoringHint": "Jumlah syiling semua hadiah berbayar (> 0)",
+        "heroSubtitle": "Setiap hadiah berbayar membawa anda lebih dekat ke takhta Top 3 — menangi koleksi eksklusif 1-of-1 mingguan.",
+        "exclusive1of1Pill": "{{count}} ganjaran eksklusif 1-of-1",
+        "explainerTitle": "Cara Kejohanan Agung Berfungsi",
+        "explainerDesc": "Bersaing menggunakan mana-mana hadiah berbayar. Top 3 Pengirim & Penerima memenangi mahkota 1-of-1.",
+        "explainerStep1Title": "Hantar atau terima hadiah berbayar",
+        "explainerStep1Body": "Setiap hadiah melebihi 0 syiling dikira automatik dalam skor mingguan anda.",
+        "explainerStep2Title": "Daki Takhta Top 3",
+        "explainerStep2Body": "Carta Pengirim & Penerima berjalan setiap Isnin 00:00 hingga Ahad 23:59 (Europe/Oslo).",
+        "explainerStep3Title": "Tuntut Ganjaran Eksklusif 1-of-1",
+        "explainerStep3Body": "Setiap pemenang Top 3 menerima Kenderaan, Bingkai & Lencana untuk 7 hari — tidak dijual di kedai.",
+        "explainerNote": "Tiada hadiah syiling — kemenangan memberi prestij, pencapaian profil, dan koleksi diraja 1-of-1.",
+        "rulesPointsDefinition": "Setiap hadiah berbayar menambah nilai syilingnya pada skor mingguan; seri ditentukan mengikut masa terpantas.",
+        "rulesExclusive": "Ganjaran adalah eksklusif 1-of-1 (7 hari) dan berpindah automatik kepada pemenang minggu hadapan."
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "Kereta Kuda Emas Berdaulat",
+        "gc-s1-crown": "Bingkai Mahkota Imperial I",
+        "gc-s1-emperor": "Maharaja Kemurahan Hati",
+        "gc-s2-jet": "Jet Gerhana Platinum",
+        "gc-s2-halo": "Halo Platinum Diraja",
+        "gc-s2-prince": "Putera Pemberian",
+        "gc-s3-phoenix": "Kapal Phoenix Gangsa",
+        "gc-s3-wreath": "Kalungan Kemenangan Juara",
+        "gc-s3-knight": "Kesatria Budiman",
+        "gc-r1-coach": "Kereta Delima Diraja",
+        "gc-r1-tiara": "Bingkai Tiara Bintang",
+        "gc-r1-sovereign": "Penguasa Hati",
+        "gc-r2-pegasus": "Pegasus Berlian Syurgawi",
+        "gc-r2-prism": "Bingkai Prisma Bintang",
+        "gc-r2-icon": "Ikon Bermahkota Bintang",
+        "gc-r3-yacht": "Kapal Layar Nilam Ufuk",
+        "gc-r3-laurel": "Daun Mahkota Nilam",
+        "gc-r3-luminary": "Bintang Karisma"
       }
     },
     "inventory": {

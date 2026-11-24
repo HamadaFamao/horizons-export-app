@@ -6341,7 +6341,8 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO CHAMPIONSHIPS",
-        "weeklyGiftChampionship": "Weekly Gift Championship"
+        "weeklyGiftChampionship": "Weekly Gift Championship",
+        "grandAllGiftsChampionship": "Grand All-Gifts Championship"
       },
       "status": {
         "draft": "Draft",
@@ -6527,7 +6528,9 @@
         "scoreSrNote": "Score = settled Gift quantity. Appearing in this list does not make you a winner.",
         "rankedCompetitorsAria": "Ranked competitors",
         "emptyTitle": "A fresh start awaits",
-        "emptyBody": "Eligible Gifts appear here after successful settlement."
+        "emptyBody": "Eligible Gifts appear here after successful settlement.",
+        "coinsSent": "Coins sent",
+        "coinsReceived": "Coins received"
       },
       "target": {
         "title": "Cycle Target",
@@ -6557,7 +6560,26 @@
         "nonPositiveMargin": "Gift net contribution is not positive; these settings have no finite target.",
         "noCoinPrizes": "This cycle has no Coin prizes to cover.",
         "pricingIncomplete": "Pricing data is incomplete; the target is unavailable.",
-        "footer": "Conservative estimate updates with prices and tiers. Each accepted Gift counts once."
+        "footer": "Conservative estimate updates with prices and tiers. Each accepted Gift counts once.",
+        "grandSubtitle": "Track weekly Coin volume and net platform margin after host withdrawals & agency share",
+        "statusProfitCovered": "Net profit covered",
+        "statusExpenseGap": "Below break-even",
+        "statusZeroCoinPrizes": "No Coin prizes (Zero cost)",
+        "statusNegativeExpense": "Negative gift margin (Expense)",
+        "weeklyCirculatedCoins": "Weekly circulated Coins",
+        "paidGiftsAccepted": "Paid gifts accepted",
+        "allPaidGiftsBadge": "Every paid gift (> 0 Coins)",
+        "sentGrossRevenue": "Gross gift revenue",
+        "hostWithdrawalsLabel": "Host / receiver withdrawals",
+        "agencyShareLabel": "Agency commission share",
+        "netPlatformMargin": "Estimated net platform margin",
+        "grandZeroLossNote": "Zero Coin prizes are paid out in Grand All-Gifts; rewards are 18 exclusive 1-of-1 collectibles rotated weekly to Top 3 Winners.",
+        "hostWithdrawalPerGift": "Host withdrawal per gift",
+        "agencySharePerGift": "Agency commission per gift",
+        "directHostBreakEvenHint": "Direct host break-even alone: {{count}} gifts",
+        "sentSoFarOnly": "Sent so far",
+        "currentNetRevenueLabel": "Net revenue from sent gifts",
+        "vsPrizeCostLabel": "Net vs. prize payouts"
       },
       "validation": {
         "titleLength": "Add a title of 1–160 characters.",
@@ -6623,7 +6645,9 @@
         "claimCrownBody": "Be first on this week's throne",
         "claimCrownCta": "Claim Throne",
         "challengeLeaderCta": "Challenge #1",
-        "giftsScoreCount": "{{count}} gifts"
+        "giftsScoreCount": "{{count}} gifts",
+        "coinsScoreCount": "{{count}} coins",
+        "weeklyShortTag": "Weekly Gift"
       },
       "homeStrip": {
         "heading": "Weekly Gift Championships",
@@ -6653,7 +6677,11 @@
         "leadingSolo": "You hold #1 on this leaderboard! Keep the crown.",
         "enterWithOne": "Send or receive just 1 featured gift to claim a spot in the Top 10!",
         "enterTopTen": "Only {{count}} more needed to reach rank #{{rank}} in the Top 10!",
-        "overtakeRank": "Only {{count}} more needed to overtake rank #{{rank}}!"
+        "overtakeRank": "Only {{count}} more needed to overtake rank #{{rank}}!",
+        "leadingByCoins": "You lead #1 by {{count}} coins!",
+        "enterGrandTop3": "Send or receive any paid gift to join the Top 3 Crown Race!",
+        "enterCutoffCoins": "Only {{count}} coins more needed to enter prize rank #{{rank}}!",
+        "overtakeRankCoins": "Only {{count}} coins more needed to overtake rank #{{rank}}!"
       },
       "achievements": {
         "privateTitle": "Championship Achievements Are Private",
@@ -6867,7 +6895,8 @@
             "competition_budget_insufficient": "Budget limit does not cover configured Coin prizes.",
             "competition_reward_configuration_required": "Configure both Sender and Receiver rewards first.",
             "competition_gift_snapshot_stale": "Featured Gift data changed; save draft first."
-          }
+          },
+          "metricCoinsCirculated": "Circulated Coins"
         },
         "defaults": {
           "savedNotice": "Defaults saved for new weekly cycles.",
@@ -6942,6 +6971,35 @@
       },
       "giftPanel": {
         "championshipBadge": "Contest"
+      },
+      "grand": {
+        "adminTitle": "Grand All-Gifts Championship",
+        "adminSubtitle": "Automated weekly Top 3 Senders & Top 3 Receivers ranked by Coin value, awarding 18 exclusive 1-of-1 collectibles.",
+        "adminCardDesc": "All paid gifts counted by Coin value · Top 3 Senders & Top 3 Receivers · 1-of-1 weekly collectibles.",
+        "adminCardAction": "Manage Grand All-Gifts",
+        "kpiScopeLabel": "Gift scope",
+        "kpiScopeAllPaid": "All paid gifts",
+        "allPaidScopeTitle": "Automatic All-Paid-Gifts Scoring",
+        "allPaidScopeBody": "Every paid gift across Rooms & Moments scores automatically by its Coin value — no featured gift selection needed.",
+        "eyebrow": "GRAND ALL-GIFTS · ROYAL WEEKLY",
+        "shortTag": "All Paid Gifts",
+        "coinsBadge": "Scored by Coin Value",
+        "top3Badge": "Top 3 · 1-of-1",
+        "scoringLabel": "SCORING RULE",
+        "scoringHint": "Total Coins across all paid gifts (> 0 Coins)",
+        "heroSubtitle": "Every paid gift you send or receive pushes you toward the royal Top 3 throne — win 1-of-1 exclusive collectibles rotated weekly.",
+        "exclusive1of1Pill": "{{count}} exclusive 1-of-1 rewards",
+        "explainerTitle": "How Grand All-Gifts Works",
+        "explainerDesc": "Compete across the entire platform using any paid gift. Top 3 Senders & Top 3 Receivers win exclusive 1-of-1 weekly crowns.",
+        "explainerStep1Title": "Send or receive any paid gift",
+        "explainerStep1Body": "Every gift costing more than 0 Coins counts automatically toward your weekly score in Coins (free gifts excluded).",
+        "explainerStep2Title": "Climb the Top 3 Royal Throne",
+        "explainerStep2Body": "Sender and Receiver leaderboards run side by side each week from Monday 00:00 to Sunday 23:59 (Europe/Oslo).",
+        "explainerStep3Title": "Claim 1-of-1 Exclusive Rewards",
+        "explainerStep3Body": "Each Top 3 winner receives a bespoke Vehicle, Avatar Frame, and Title Badge for 7 days — never sold in the store and passed to next week’s winner.",
+        "explainerNote": "No Coin prizes are awarded here — victories grant platform prestige, profile achievements, and 1-of-1 royal collectibles.",
+        "rulesPointsDefinition": "Every accepted paid gift adds its Coin price directly to your weekly Sender or Receiver score. Ties break by earliest reaching time.",
+        "rulesExclusive": "Rewards are strictly 1-of-1 (active for 7 days) and transfer automatically to next week’s winners when a new cycle settles."
       }
     }
   },
@@ -8269,7 +8327,25 @@
         "imperial-yacht": "Imperial Yacht",
         "sky-falcon-jet": "Sky Falcon Jet",
         "emerald-carriage": "Emerald Carriage",
-        "celestial-pegasus": "Celestial Pegasus"
+        "celestial-pegasus": "Celestial Pegasus",
+        "gc-s1-chariot": "Solaris Imperial Chariot",
+        "gc-s1-crown": "Emperor's Solar Crown",
+        "gc-s1-emperor": "Emperor of Generosity",
+        "gc-s2-jet": "Sapphire Sovereign Jet",
+        "gc-s2-halo": "Sapphire Platinum Halo",
+        "gc-s2-prince": "Prince of Giving",
+        "gc-s3-phoenix": "Crimson Phoenix Hypercar",
+        "gc-s3-wreath": "Molten Phoenix Wreath",
+        "gc-s3-knight": "Knight of Gifts",
+        "gc-r1-coach": "Celestial Swan Coach",
+        "gc-r1-tiara": "Sovereign Rose Tiara",
+        "gc-r1-sovereign": "Sovereign Star",
+        "gc-r2-pegasus": "Amethyst Astral Pegasus",
+        "gc-r2-prism": "Amethyst Crystal Prism",
+        "gc-r2-icon": "Radiant Icon",
+        "gc-r3-yacht": "Emerald Mirage Yacht",
+        "gc-r3-laurel": "Emerald Laurel Aura",
+        "gc-r3-luminary": "Rising Luminary"
       }
     },
     "inventory": {
