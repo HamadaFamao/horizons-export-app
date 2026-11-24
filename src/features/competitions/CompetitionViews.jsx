@@ -16,18 +16,27 @@ import {
   Pause,
   Play,
   Mic,
+  Radio,
   Flame,
   Eye,
   Users,
   MessageSquare,
+  UserPlus,
+  Swords,
+  Star,
+  Award,
   CheckCircle2,
   AlertCircle,
   Sparkles,
 } from 'lucide-react';
 import {
+  CAREER_HONOR_TIERS,
+  broadcasterHorizon,
   competitionPath,
   countdown,
   durationText,
+  honorTierMeta,
+  isBroadcaster,
   isCoinScored,
   isVoiceRooms,
   quantityText,
@@ -50,7 +59,15 @@ import CompetitorAvatar from './CompetitorAvatar';
 import AvatarFrame from '../accessories/AvatarFrame';
 import './championship-stage.css';
 import { competitorProfilePath } from './identities';
-const rewardIcons = { coins: Coins, vip: Crown, vehicle: Car, accessory: Gem, profile_frame: Frame, title_badge: BadgeCheck };
+const rewardIcons = {
+  coins: Coins,
+  vip: Crown,
+  vehicle: Car,
+  accessory: Gem,
+  profile_frame: Frame,
+  title_badge: BadgeCheck,
+  honor_stars: Star,
+};
 export function PreviewNotice() {
   const { adapter, arabic } = useCompetition();
   const { t, i18n } = useTranslation();
@@ -110,21 +127,24 @@ export function CompetitionCard({ cycle, now }) {
   const { arabic } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
-  const voiceRooms = isVoiceRooms(cycle);
-  const grand = !voiceRooms && isCoinScored(cycle);
-  const giftName = voiceRooms
-    ? t('s3.competitions.voiceRooms.scoringHint', langOpts)
-    : grand
-      ? t('s3.competitions.grand.scoringHint', langOpts)
-      : (arabic || i18n.language?.startsWith('ar'))
-        ? (cycle.gift_snapshot?.name_ar || cycle.gift_snapshot?.name_en)
-        : (cycle.gift_snapshot?.name_en || cycle.gift_snapshot?.name_ar);
+  const broadcaster = isBroadcaster(cycle);
+  const voiceRooms = !broadcaster && isVoiceRooms(cycle);
+  const grand = !broadcaster && !voiceRooms && isCoinScored(cycle);
+  const giftName = broadcaster
+    ? t('s3.competitions.broadcasters.engagementBadge', langOpts)
+    : voiceRooms
+      ? t('s3.competitions.voiceRooms.scoringHint', langOpts)
+      : grand
+        ? t('s3.competitions.grand.scoringHint', langOpts)
+        : (arabic || i18n.language?.startsWith('ar'))
+          ? (cycle.gift_snapshot?.name_ar || cycle.gift_snapshot?.name_en)
+          : (cycle.gift_snapshot?.name_en || cycle.gift_snapshot?.name_ar);
   const ctaText = !cycle.cancellation_reason && ['settled', 'archived'].includes(cycle.state)
     ? t('s3.competitions.card.viewResults', langOpts)
     : t('s3.competitions.card.exploreChampionship', langOpts);
   return <Link className={'champ-card champ-card--' + cycle.state} to={competitionPath(cycle.id)}>
     <div className="champ-card-top"><CycleStatus cycle={cycle}/><ArrowUpRight size={19} aria-hidden="true"/></div>
-    <div className="champ-card-content">{voiceRooms ? <Mic size={34} aria-hidden="true"/> : grand ? <Crown size={34} aria-hidden="true"/> : <GiftArtwork key={cycle.gift_snapshot?.icon_url} gift={cycle.gift_snapshot} small/>}<div><small>{voiceRooms ? t('s3.competitions.voiceRooms.eyebrow', langOpts) : grand ? t('s3.competitions.grand.eyebrow', langOpts) : t('s3.competitions.card.eyebrow', langOpts)}</small><h3>{cycle.title}</h3><p>{giftName}</p></div></div>
+    <div className="champ-card-content">{broadcaster ? <Radio size={34} aria-hidden="true"/> : voiceRooms ? <Mic size={34} aria-hidden="true"/> : grand ? <Crown size={34} aria-hidden="true"/> : <GiftArtwork key={cycle.gift_snapshot?.icon_url} gift={cycle.gift_snapshot} small/>}<div><small>{broadcaster ? t('s3.competitions.broadcasters.eyebrow', langOpts) : voiceRooms ? t('s3.competitions.voiceRooms.eyebrow', langOpts) : grand ? t('s3.competitions.grand.eyebrow', langOpts) : t('s3.competitions.card.eyebrow', langOpts)}</small><h3>{cycle.title}</h3><p>{giftName}</p></div></div>
     <Countdown cycle={cycle} now={now}/><span className="champ-card-cta">{ctaText} <span aria-hidden="true">↗</span></span>
   </Link>;
 }
@@ -144,11 +164,13 @@ export function RewardPackage({ rewards, catalog = [] }) {
       ? 'coins'
       : r.kind === 'vip'
         ? 'vip'
-        : isFrame
-          ? 'frame'
-          : isVehicle
-            ? 'vehicle'
-            : 'cosmetic';
+        : r.kind === 'honor_stars'
+          ? 'honor'
+          : isFrame
+            ? 'frame'
+            : isVehicle
+              ? 'vehicle'
+              : 'cosmetic';
     return (
       <li key={i} data-reward-kind={r.kind} data-reward-subtype={item?.subtype || r.kind}>
         <span className={`champ-reward-art champ-reward-art--${artVariant}`}>
@@ -172,7 +194,7 @@ export function RewardPackage({ rewards, catalog = [] }) {
         <span className="champ-reward-copy">
           <strong>{itemName}</strong>
           <small>{rewardDetail(r, arabic)}</small>
-          {!src && !['coins', 'vip'].includes(r.kind) && <small>{t('s3.competitions.rewards.artworkPlaceholder', langOpts)}</small>}
+          {!src && !['coins', 'vip', 'honor_stars'].includes(r.kind) && <small>{t('s3.competitions.rewards.artworkPlaceholder', langOpts)}</small>}
         </span>
       </li>
     );
@@ -189,19 +211,36 @@ export function RewardsView({ cycle, mode, catalog = [] }) {
   const { arabic } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
-  const voiceRooms = isVoiceRooms(cycle) || mode === 'room';
-  const effectiveMode = voiceRooms ? 'room' : mode;
-  const tiers = (cycle.reward_tiers || []).filter(tier => tier.mode === effectiveMode);
+  const locale = i18n.resolvedLanguage || i18n.language || (arabic ? 'ar' : 'en');
+  const broadcasterMode = isBroadcaster(cycle) || mode === 'broadcaster';
+  const voiceRooms = !broadcasterMode && (isVoiceRooms(cycle) || mode === 'room');
+  const effectiveMode = broadcasterMode ? 'broadcaster' : voiceRooms ? 'room' : mode;
+  const tiers = (cycle?.reward_tiers || []).filter(tier => tier.mode === effectiveMode);
+  const hasBroadcasterCoins = broadcasterMode && tiers.some(tier => (tier.rewards || []).some(r => r.kind === 'coins' && Number(r.amount || 0) > 0));
   const rankBand = tier => (tier.rank_from === 1 ? 'gold' : tier.rank_from === 2 ? 'silver' : tier.rank_from === 3 ? 'bronze' : 'amethyst');
   const rankMedal = tier => (tier.rank_from === 1 ? '🥇' : tier.rank_from === 2 ? '🥈' : tier.rank_from === 3 ? '🥉' : '🏅');
   return <div className="champ-rewards">
     <h3>
-      {voiceRooms
-        ? t('s3.competitions.voiceRooms.rewardsTitle', langOpts)
-        : effectiveMode === 'sender'
-          ? t('s3.competitions.rewards.senderRewards', langOpts)
-          : t('s3.competitions.rewards.receiverRewards', langOpts)}
+      {broadcasterMode
+        ? t('s3.competitions.broadcasters.rewardsTab', langOpts)
+        : voiceRooms
+          ? t('s3.competitions.voiceRooms.rewardsTitle', langOpts)
+          : effectiveMode === 'sender'
+            ? t('s3.competitions.rewards.senderRewards', langOpts)
+            : t('s3.competitions.rewards.receiverRewards', langOpts)}
     </h3>
+    {broadcasterMode && (
+      <div className="champ-bcast-rewards-badges">
+        <span className="champ-bcast-rewards-badge champ-bcast-rewards-badge--cumulative">
+          <Star size={12} aria-hidden="true" />
+          <span>{t('s3.competitions.broadcasters.cumulativeBadge', langOpts)}</span>
+        </span>
+        <span className={`champ-bcast-rewards-badge ${hasBroadcasterCoins ? 'champ-bcast-rewards-badge--coins' : 'champ-bcast-rewards-badge--honors'}`}>
+          <Coins size={12} aria-hidden="true" />
+          <span>{t(hasBroadcasterCoins ? 's3.competitions.target.coinsEnabledBadge' : 's3.competitions.target.honorsOnlyBadge', langOpts)}</span>
+        </span>
+      </div>
+    )}
     {voiceRooms && (
       <>
         <p className="champ-muted champ-rewards-badge-note">{t('s3.competitions.voiceRooms.rewardsBadgeNote', langOpts)}</p>
@@ -242,17 +281,69 @@ export function RewardsView({ cycle, mode, catalog = [] }) {
         );
       })}
     </div>
-    {!tiers.length && <p className="champ-muted">{cycle.is_trial ? t('s3.competitions.rewards.trialNoRewards', langOpts) : t('s3.competitions.rewards.positionsNotConfigured', langOpts)}</p>}
+    {!tiers.length && <p className="champ-muted">{cycle?.is_trial ? t('s3.competitions.rewards.trialNoRewards', langOpts) : t('s3.competitions.rewards.positionsNotConfigured', langOpts)}</p>}
+    {broadcasterMode && (
+      <section className="champ-honor-ladder-section" aria-label={t('s3.competitions.broadcasters.ladderTitle', langOpts)}>
+        <header className="champ-honor-ladder-head">
+          <h4>
+            <Crown size={16} aria-hidden="true" />
+            <span>{t('s3.competitions.broadcasters.ladderTitle', langOpts)}</span>
+          </h4>
+          <p className="champ-muted">{t('s3.competitions.broadcasters.ladderSubtitle', langOpts)}</p>
+        </header>
+        <div className="champ-honor-ladder-grid">
+          {CAREER_HONOR_TIERS.map(tierObj => (
+            <article key={tierObj.tier} className={`champ-honor-tier-card champ-honor-tier-card--${tierObj.tone}`}>
+              <div className="champ-honor-tier-top">
+                <span className="champ-honor-tier-badge">
+                  <Star size={12} aria-hidden="true" />
+                  <span>T{tierObj.tier}</span>
+                </span>
+                <span className="champ-honor-tier-stars" dir="ltr">
+                  {t('s3.competitions.broadcasters.starsRequiredLabel', {
+                    stars: Number(tierObj.minStars).toLocaleString(locale),
+                    ...langOpts,
+                  })}
+                </span>
+              </div>
+              <h5>{t(tierObj.titleKey, langOpts)}</h5>
+              <p>{t(tierObj.perkKey, langOpts)}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
   </div>;
 }
 export function RulesView({ cycle }) {
   const { arabic } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
-  const voiceRooms = isVoiceRooms(cycle);
-  const grand = !voiceRooms && isCoinScored(cycle);
+  const locale = i18n.resolvedLanguage || i18n.language || (arabic ? 'ar' : 'en');
+  const broadcaster = isBroadcaster(cycle);
+  const voiceRooms = !broadcaster && isVoiceRooms(cycle);
+  const grand = !broadcaster && !voiceRooms && isCoinScored(cycle);
   const minSpeakers = Number(cycle?.room_rules?.min_qualified_speakers || 6);
   const minMinutes = Math.max(1, Math.round(Number(cycle?.room_rules?.min_unmuted_seconds || 600) / 60));
+
+  if (broadcaster) {
+    const horizon = broadcasterHorizon(cycle) || 'daily';
+    const defaultMins = horizon === 'yearly' ? 1200 : horizon === 'monthly' ? 240 : horizon === 'weekly' ? 60 : 15;
+    const defaultViewers = horizon === 'yearly' ? 120 : horizon === 'monthly' ? 40 : horizon === 'weekly' ? 15 : 5;
+    const defaultCap = horizon === 'yearly' ? 20000 : horizon === 'monthly' ? 6000 : horizon === 'weekly' ? 2000 : 500;
+    const bMinMins = Number(cycle?.broadcast_rules?.min_broadcast_minutes || defaultMins);
+    const bMinViewers = Number(cycle?.broadcast_rules?.min_unique_viewers || defaultViewers);
+    const giftPct = Number(cycle?.broadcast_rules?.gift_coin_weight_pct ?? 20);
+    const giftCap = Number(cycle?.broadcast_rules?.gift_points_cap_per_cycle ?? defaultCap);
+    return <div className="champ-rules"><h3>{t('s3.competitions.broadcasters.rulesScopeTitle', langOpts)}</h3>
+      <p>{t('s3.competitions.broadcasters.rulesScopeBody', { pct: giftPct, cap: giftCap.toLocaleString(locale), ...langOpts })}</p>
+      <p>{t('s3.competitions.broadcasters.qualificationGateHint', { minutes: bMinMins, viewers: bMinViewers, ...langOpts })}</p>
+      <p>{t('s3.competitions.broadcasters.explainerNote', langOpts)}</p>
+      <p>{t('s3.competitions.rules.ties', langOpts)}</p>
+      <p>{t('s3.competitions.rules.staff', langOpts)}</p>
+      {cycle.eligibility_text && <p>{cycle.eligibility_text}</p>}
+    </div>;
+  }
 
   if (voiceRooms) {
     return <div className="champ-rules"><h3>{t('s3.competitions.rules.title', langOpts)}</h3>
@@ -281,7 +372,7 @@ export function ModeTabs({ mode, onChange, cycle = null }) {
   const { arabic } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
-  if (isVoiceRooms(cycle) || mode === 'room') return null;
+  if (isVoiceRooms(cycle) || isBroadcaster(cycle) || mode === 'room' || mode === 'broadcaster') return null;
   const modes = ['sender', 'receiver'];
   return <div className="champ-tabs" role="tablist" aria-label={t('s3.competitions.tabs.ariaLabel', langOpts)}>
     {modes.map((m, i) => <button key={m} id={'champ-tab-' + m} role="tab" type="button" tabIndex={mode === m ? 0 : -1} aria-selected={mode === m} aria-controls="champ-leaderboard-panel" onClick={() => onChange(m)} onKeyDown={e => {
@@ -483,6 +574,227 @@ function VoiceRoomRow({
   );
 }
 
+function BroadcasterRow({
+  row,
+  cycle,
+  mine,
+  final,
+  minBroadcastMinutes,
+  minBroadcastViewers,
+  arabic,
+  locale,
+  t,
+  langOpts,
+}) {
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const rankNum = Number(row.rank || 0);
+  const tier = row.is_qualified ? tierForRank(cycle.reward_tiers, 'broadcaster', rankNum) : null;
+  const isIdentityVisible = Boolean(!row.profile_hidden && row.display_name);
+  const displayName = isIdentityVisible
+    ? row.display_name
+    : t('s3.competitions.board.competitorFallback', langOpts);
+  const avatarSrc = isIdentityVisible && safeArtwork(row.avatar_url) && !avatarFailed
+    ? row.avatar_url
+    : DEFAULT_AVATAR;
+  const profileTarget = isIdentityVisible
+    ? (row.profile_id ? `/user/${row.profile_id}` : competitorProfilePath(row.user_id))
+    : null;
+  const equippedTierNum = Number(row.equipped_tier || 0);
+  const honorMeta = equippedTierNum >= 1 ? honorTierMeta(equippedTierNum) : null;
+  const winStreak = Number(row.win_streak || 0);
+  const mins = Number(row.broadcast_minutes || 0);
+  const minMins = Number(row.min_broadcast_minutes || minBroadcastMinutes);
+  const viewers = Number(row.unique_viewers || 0);
+  const minViewers = Number(row.min_unique_viewers || minBroadcastViewers);
+  const liveViewers = Number(row.live_viewers || 0);
+  const liveTarget = row.is_live_now
+    ? (row.live_channel_id
+        ? `/live/channel/${row.live_channel_id}`
+        : row.live_broadcast_id
+          ? `/live/${row.live_broadcast_id}`
+          : null)
+    : null;
+  const channelTarget = !row.is_live_now && row.last_channel_id
+    ? `/live/channel/${row.last_channel_id}`
+    : null;
+  const hasSupporter = Boolean(row.mvp_name && Number(row.mvp_coins || 0) > 0);
+  const podiumBand = rankNum === 1 ? 'gold' : rankNum === 2 ? 'silver' : rankNum === 3 ? 'bronze' : undefined;
+  const medal = rankNum === 1 ? '🥇' : rankNum === 2 ? '🥈' : rankNum === 3 ? '🥉' : null;
+  const IdentityWrap = profileTarget ? Link : 'span';
+
+  return (
+    <div
+      className={
+        'champ-room-row champ-bcast-row' +
+        (podiumBand ? ` champ-room-row--${podiumBand}` : '') +
+        (row.is_live_now ? ' champ-bcast-row--live' : '') +
+        (tier ? ' champ-room-row--prize' : '') +
+        (mine ? ' champ-room-row--mine' : '')
+      }
+      data-rank={rankNum}
+      data-qualified={row.is_qualified ? 'true' : 'false'}
+      data-live-now={row.is_live_now ? 'true' : 'false'}
+      data-prize={Boolean(tier)}
+      data-profile-hidden={row.profile_hidden ? 'true' : 'false'}
+    >
+      <div className="champ-room-main">
+        <span className={`champ-room-rank${rankNum <= 3 ? ' champ-room-rank--podium' : ''}`}>
+          {medal ? <span className="champ-room-medal" aria-hidden="true">{medal}</span> : null}
+          <span>{rankNum <= 3 ? `#${rankNum}` : rankNum}</span>
+        </span>
+
+        {profileTarget ? (
+          <Link to={profileTarget} className="champ-bcast-avatar-link" aria-label={displayName}>
+            <span className={`champ-bcast-avatar${row.is_live_now ? ' is-live' : ''}`}>
+              <img src={avatarSrc} alt="" loading="lazy" onError={() => setAvatarFailed(true)} />
+            </span>
+          </Link>
+        ) : (
+          <span className={`champ-bcast-avatar${row.is_live_now ? ' is-live' : ''}`}>
+            <img src={avatarSrc} alt="" loading="lazy" onError={() => setAvatarFailed(true)} />
+          </span>
+        )}
+
+        <div className="champ-room-identity">
+          <div className="champ-room-title-line">
+            <IdentityWrap
+              {...(profileTarget
+                ? { to: profileTarget, className: 'champ-room-title-link' }
+                : { className: 'champ-room-title-link' })}
+            >
+              <strong title={displayName}>
+                <bdi dir="auto">{displayName}</bdi>
+                {mine && <span className="champ-room-you"> · {t('s3.competitions.board.you', langOpts)}</span>}
+              </strong>
+            </IdentityWrap>
+
+            {honorMeta && (
+              <span className={`champ-bcast-chip champ-bcast-chip--tier-${honorMeta.tone}`}>
+                {row.eternal_legend ? <Crown size={11} aria-hidden="true" /> : <Award size={11} aria-hidden="true" />}
+                <span>{t(honorMeta.titleKey, langOpts)}</span>
+              </span>
+            )}
+
+            {winStreak >= 2 && (
+              <span className="champ-bcast-chip champ-bcast-chip--streak">
+                <Flame size={11} aria-hidden="true" />
+                <span>{t('s3.competitions.broadcasters.winStreakBadge', { count: winStreak, ...langOpts })}</span>
+              </span>
+            )}
+          </div>
+
+          <div className="champ-room-meta-badges">
+            <span className={`champ-room-chip ${row.is_qualified ? 'champ-room-chip--qualified' : 'champ-room-chip--unqualified'}`}>
+              {row.is_qualified ? <CheckCircle2 size={11} aria-hidden="true" /> : <AlertCircle size={11} aria-hidden="true" />}
+              <span>
+                {t(
+                  row.is_qualified ? 's3.competitions.broadcasters.qualifiedPill' : 's3.competitions.broadcasters.unqualifiedPill',
+                  { mins, minMins, viewers, minViewers, ...langOpts }
+                )}
+              </span>
+            </span>
+
+            {row.is_live_now && liveViewers > 0 && (
+              <span className="champ-room-chip champ-room-chip--live">
+                <Eye size={11} aria-hidden="true" />
+                <span>{t('s3.competitions.voiceRooms.liveViewersCount', { count: liveViewers.toLocaleString(locale), ...langOpts })}</span>
+              </span>
+            )}
+
+            {tier && (
+              <span className="champ-room-placement">
+                {final ? t('s3.competitions.board.winner', langOpts) : t('s3.competitions.board.prizeProvisional', langOpts)}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="champ-room-actions">
+          <span className="champ-score champ-score--broadcaster">
+            <strong className="champ-score-points champ-score-points--broadcaster" dir="ltr">
+              {t('s3.competitions.carousel.pointsScoreCount', {
+                count: quantityText(row.score, arabic),
+                ...langOpts,
+              })}
+            </strong>
+            <small>{t('s3.competitions.board.activityPoints', langOpts)}</small>
+          </span>
+
+          {liveTarget ? (
+            <Link to={liveTarget} className="champ-bcast-live-cta">
+              <span className="champ-live-dot" aria-hidden="true" />
+              <span>{t('s3.competitions.broadcasters.watchLiveCta', langOpts)}</span>
+              <ArrowUpRight size={14} className="champ-icard-arrow" aria-hidden="true" />
+            </Link>
+          ) : channelTarget ? (
+            <Link to={channelTarget} className="champ-bcast-channel-cta">
+              <Radio size={13} aria-hidden="true" />
+              <span>{t('s3.competitions.broadcasters.viewChannelCta', langOpts)}</span>
+              <ArrowUpRight size={13} className="champ-icard-arrow" aria-hidden="true" />
+            </Link>
+          ) : null}
+        </div>
+      </div>
+
+      {(hasSupporter || (isIdentityVisible && row.last_broadcast_title)) && (
+        <div className="champ-room-subline">
+          {isIdentityVisible && row.last_broadcast_title && (
+            <span className="champ-bcast-stream-title">
+              <Radio size={12} aria-hidden="true" />
+              <bdi dir="auto">{row.last_broadcast_title}</bdi>
+            </span>
+          )}
+          {hasSupporter && (
+            <span className="champ-room-mvp">
+              <Sparkles size={11} aria-hidden="true" />
+              <span>
+                {t('s3.competitions.broadcasters.supporterLabel', {
+                  name: row.mvp_name,
+                  coins: Number(row.mvp_coins || 0).toLocaleString(locale),
+                  ...langOpts,
+                })}
+              </span>
+            </span>
+          )}
+        </div>
+      )}
+
+      <div className="champ-bcast-metrics">
+        <span className="champ-room-stat">
+          <Clock3 size={12} aria-hidden="true" />
+          <strong dir="ltr">{mins.toLocaleString(locale)}</strong>
+          <small>{t('s3.competitions.broadcasters.minutesStatLabel', langOpts)}</small>
+        </span>
+        <span className="champ-room-stat">
+          <Users size={12} aria-hidden="true" />
+          <strong dir="ltr">{viewers.toLocaleString(locale)}</strong>
+          <small>{t('s3.competitions.broadcasters.viewersStatLabel', langOpts)}</small>
+        </span>
+        <span className="champ-room-stat">
+          <MessageSquare size={12} aria-hidden="true" />
+          <strong dir="ltr">{Number(row.chatters_count || 0).toLocaleString(locale)}</strong>
+          <small>{t('s3.competitions.broadcasters.chattersStatLabel', langOpts)}</small>
+        </span>
+        <span className="champ-room-stat">
+          <UserPlus size={12} aria-hidden="true" />
+          <strong dir="ltr">{Number(row.new_followers || 0).toLocaleString(locale)}</strong>
+          <small>{t('s3.competitions.broadcasters.followersStatLabel', langOpts)}</small>
+        </span>
+        <span className="champ-room-stat">
+          <Swords size={12} aria-hidden="true" />
+          <strong dir="ltr">{Number(row.pk_wins || 0).toLocaleString(locale)}</strong>
+          <small>{t('s3.competitions.broadcasters.pkWinsStatLabel', langOpts)}</small>
+        </span>
+        <span className="champ-room-stat champ-room-stat--coins">
+          <Coins size={12} aria-hidden="true" />
+          <strong dir="ltr">{Number(row.gift_coins || 0).toLocaleString(locale)}</strong>
+          <small>{t('s3.competitions.broadcasters.giftsStatLabel', langOpts)}</small>
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function Leaderboard({ result, cycle, mode, tools = null, active = true }) {
   const [motionPaused, setMotionPaused] = useState(false);
   const { arabic } = useCompetition();
@@ -490,18 +802,26 @@ export function Leaderboard({ result, cycle, mode, tools = null, active = true }
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   const locale = i18n.resolvedLanguage || i18n.language || (arabic ? 'ar' : 'en');
   const { final, rewards } = rankingPresentation(cycle, result);
-  const roomMode = mode === 'room' || isVoiceRooms(cycle);
-  const grand = !roomMode && isCoinScored(cycle);
-  const label = roomMode
+  const broadcasterMode = mode === 'broadcaster' || isBroadcaster(cycle);
+  const roomMode = !broadcasterMode && (mode === 'room' || isVoiceRooms(cycle));
+  const pointsMode = roomMode || broadcasterMode;
+  const effectiveMode = broadcasterMode ? 'broadcaster' : roomMode ? 'room' : mode;
+  const grand = !pointsMode && isCoinScored(cycle);
+  const label = pointsMode
     ? t('s3.competitions.board.activityPoints', langOpts)
     : grand
       ? (mode === 'sender' ? t('s3.competitions.board.coinsSent', langOpts) : t('s3.competitions.board.coinsReceived', langOpts))
       : (mode === 'sender' ? t('s3.competitions.board.giftsSent', langOpts) : t('s3.competitions.board.giftsReceived', langOpts));
-  const count = winnerCount(cycle.reward_tiers, roomMode ? 'room' : mode);
+  const count = winnerCount(cycle.reward_tiers, effectiveMode);
   const own = result.my_entry;
   const motionLabel = motionPaused ? t('s3.competitions.board.playAnimation', langOpts) : t('s3.competitions.board.pauseAnimation', langOpts);
   const minSpeakers = Number(cycle?.room_rules?.min_qualified_speakers || result?.rows?.[0]?.min_qualified_speakers || 6);
   const minMinutes = Math.max(1, Math.round(Number(cycle?.room_rules?.min_unmuted_seconds || 600) / 60));
+  const horizon = broadcasterHorizon(cycle) || 'daily';
+  const defaultBMins = horizon === 'yearly' ? 1200 : horizon === 'monthly' ? 240 : horizon === 'weekly' ? 60 : 15;
+  const defaultBViewers = horizon === 'yearly' ? 120 : horizon === 'monthly' ? 40 : horizon === 'weekly' ? 15 : 5;
+  const minBroadcastMinutes = Number(cycle?.broadcast_rules?.min_broadcast_minutes || result?.rows?.[0]?.min_broadcast_minutes || defaultBMins);
+  const minBroadcastViewers = Number(cycle?.broadcast_rules?.min_unique_viewers || result?.rows?.[0]?.min_unique_viewers || defaultBViewers);
 
   const row = (r, mine = false, podium = false) => {
     const tier = tierForRank(cycle.reward_tiers, mode, r.rank), name = r.display_name || t('s3.competitions.board.competitorFallback', langOpts);
@@ -526,13 +846,15 @@ export function Leaderboard({ result, cycle, mode, tools = null, active = true }
     : rewards === 'pending'
       ? t('s3.competitions.board.finalPending', langOpts)
       : t('s3.competitions.board.finalUnconfirmed', langOpts);
-  const cutoff = roomMode ? (count || 3) : grand ? (count || 3) : (count || 10);
-  const gap = !final ? rankGapInfo({ mode: roomMode ? 'room' : mode, rows: result.rows, myEntry: own, prizeCutoff: cutoff }) : null;
-  const gateHint = roomMode
-    ? t('s3.competitions.voiceRooms.qualificationGateHint', { speakers: minSpeakers, minutes: minMinutes, ...langOpts })
-    : null;
+  const cutoff = pointsMode ? (count || 3) : grand ? (count || 3) : (count || 10);
+  const gap = !final ? rankGapInfo({ mode: effectiveMode, rows: result.rows, myEntry: own, prizeCutoff: cutoff }) : null;
+  const gateHint = broadcasterMode
+    ? t('s3.competitions.broadcasters.qualificationGateHint', { minutes: minBroadcastMinutes, viewers: minBroadcastViewers, ...langOpts })
+    : roomMode
+      ? t('s3.competitions.voiceRooms.qualificationGateHint', { speakers: minSpeakers, minutes: minMinutes, ...langOpts })
+      : null;
   const gapMessage = gap
-    ? roomMode
+    ? pointsMode
       ? gap.status === 'leader'
         ? (gap.leadOverSecond > 0
             ? t('s3.competitions.rankGap.leadingBy', {
@@ -557,7 +879,7 @@ export function Leaderboard({ result, cycle, mode, tools = null, active = true }
             ? t(grand ? 's3.competitions.rankGap.enterCutoffCoins' : 's3.competitions.rankGap.enterTopTen', { count: quantityText(gap.delta, arabic), rank: gap.targetRank, ...langOpts })
             : t(grand ? 's3.competitions.rankGap.overtakeRankCoins' : 's3.competitions.rankGap.overtakeRank', { count: quantityText(gap.delta, arabic), rank: gap.targetRank, ...langOpts })
     : null;
-  return <div className={`champ-board${roomMode ? ' champ-board--rooms' : ''}`} data-motion={motionPaused ? 'paused' : 'playing'}>
+  return <div className={`champ-board${roomMode ? ' champ-board--rooms' : ''}${broadcasterMode ? ' champ-board--broadcasters' : ''}`} data-motion={motionPaused ? 'paused' : 'playing'}>
     <div className="champ-board-heading sr-only"><div><h2>{final ? t('s3.competitions.board.finalLeaderboardHeading', langOpts) : t('s3.competitions.board.leaderboardHeading', langOpts)}</h2><p>{t('s3.competitions.board.visibleSummary', { limit: cycle.leaderboard_display_limit, count, ...langOpts })}</p></div><span className="champ-board-caption"><Trophy size={15}/>{count ? t('s3.competitions.board.prizeZone', langOpts) : t('s3.competitions.board.rankingOnly', langOpts)}</span></div>
     {final && <p className="champ-final-note" data-reward-status={rewards}>{finalNote}</p>}
     <div className="champ-place-strip">
@@ -567,7 +889,7 @@ export function Leaderboard({ result, cycle, mode, tools = null, active = true }
           <span className="champ-own-facts">
             <strong>#{own.rank}</strong>
             <span>
-              {roomMode
+              {pointsMode
                 ? t('s3.competitions.carousel.pointsScoreCount', { count: quantityText(own.score, arabic), ...langOpts })
                 : `${quantityText(own.score, arabic)} ${label}`}
             </span>
@@ -579,7 +901,7 @@ export function Leaderboard({ result, cycle, mode, tools = null, active = true }
         )}
       </section>
       <div className="champ-board-actions">
-        {!roomMode && result.rows.some(r => r.rank <= 3) && (
+        {!pointsMode && result.rows.some(r => r.rank <= 3) && (
           <button type="button" className="champ-motion-button" aria-label={motionLabel} title={motionLabel} aria-pressed={motionPaused} onClick={() => setMotionPaused(v => !v)}>
             {motionPaused ? <Play size={15}/> : <Pause size={15}/>}
           </button>
@@ -588,14 +910,33 @@ export function Leaderboard({ result, cycle, mode, tools = null, active = true }
       </div>
     </div>
     {gapMessage && <p className="champ-rank-gap" data-gap-status={gap.status}><Trophy size={15} aria-hidden="true"/><span>{gapMessage}</span></p>}
-    {roomMode && gateHint && gapMessage !== gateHint && (
-      <p className="champ-voice-gate-hint">
-        <Mic size={14} aria-hidden="true" />
+    {pointsMode && gateHint && gapMessage !== gateHint && (
+      <p className={broadcasterMode ? 'champ-voice-gate-hint champ-bcast-gate-hint' : 'champ-voice-gate-hint'}>
+        {broadcasterMode ? <Radio size={14} aria-hidden="true" /> : <Mic size={14} aria-hidden="true" />}
         <span>{gateHint}</span>
       </p>
     )}
     <p className="sr-only">{t('s3.competitions.board.scoreSrNote', langOpts)}</p>
-    {roomMode ? (
+    {broadcasterMode ? (
+      <ol className="champ-room-rank-list" aria-label={t('s3.competitions.board.rankedCompetitorsAria', langOpts)}>
+        {result.rows.map(r => (
+          <li key={r.user_id} value={Number(r.rank)}>
+            <BroadcasterRow
+              row={r}
+              cycle={cycle}
+              mine={own?.user_id === r.user_id}
+              final={final}
+              minBroadcastMinutes={minBroadcastMinutes}
+              minBroadcastViewers={minBroadcastViewers}
+              arabic={arabic}
+              locale={locale}
+              t={t}
+              langOpts={langOpts}
+            />
+          </li>
+        ))}
+      </ol>
+    ) : roomMode ? (
       <ol className="champ-room-rank-list" aria-label={t('s3.competitions.board.rankedCompetitorsAria', langOpts)}>
         {result.rows.map(r => {
           const mine = own?.room_id ? own.room_id === r.room_id : own?.user_id === r.user_id;
@@ -619,6 +960,18 @@ export function Leaderboard({ result, cycle, mode, tools = null, active = true }
     ) : (
       <ol className="champ-rank-list" data-has-podium={result.rows.some(r => r.rank <= 3)} aria-label={t('s3.competitions.board.rankedCompetitorsAria', langOpts)}>{result.rows.map(r => <li key={r.user_id} value={r.rank} className={r.rank <= 3 ? 'champ-podium-entry champ-podium-entry--' + r.rank : 'champ-standing-entry'}>{row(r, own?.user_id === r.user_id, r.rank <= 3)}</li>)}</ol>
     )}
-    {!result.rows.length && <div className="champ-empty">{roomMode ? <Mic size={30}/> : <Gift size={30}/>}<h3>{t('s3.competitions.board.emptyTitle', langOpts)}</h3><p>{roomMode ? t('s3.competitions.voiceRooms.heroSubtitle', langOpts) : t('s3.competitions.board.emptyBody', langOpts)}</p></div>}
+    {!result.rows.length && (
+      <div className="champ-empty">
+        {broadcasterMode ? <Radio size={30} /> : roomMode ? <Mic size={30} /> : <Gift size={30} />}
+        <h3>{t('s3.competitions.board.emptyTitle', langOpts)}</h3>
+        <p>
+          {broadcasterMode
+            ? t('s3.competitions.broadcasters.heroSubtitle', langOpts)
+            : roomMode
+              ? t('s3.competitions.voiceRooms.heroSubtitle', langOpts)
+              : t('s3.competitions.board.emptyBody', langOpts)}
+        </p>
+      </div>
+    )}
   </div>;
 }

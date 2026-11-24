@@ -5,3 +5,40 @@
 .home-live-section{position:relative;isolation:isolate;min-width:0;padding-block:12px}
 .home-live-section h2{font-size:20px;font-weight:700;padding-inline:12px}
 @media(max-width:600px){.live-discovery-grid:has(.live-preview-card){grid-template-columns:minmax(0,1fr)}.live-preview-card .live-discovery-art{min-height:220px}}
+
+/* Phase 13: Broadcaster Career Honor Rings, Title Pills & Win Streak Pills */
+.live-preview-card[class*="live-preview-card--honor-"]{border-radius:22px;border-style:solid;border-width:1.5px;transition:box-shadow .18s ease,border-color .18s ease}
+.live-preview-card.live-preview-card--honor-bronze,.live-preview-card.live-preview-card--honor-bronze:hover{border-color:rgba(180,83,9,.58);box-shadow:0 4px 14px rgba(180,83,9,.14)}
+.live-preview-card.live-preview-card--honor-silver,.live-preview-card.live-preview-card--honor-silver:hover{border-color:rgba(148,163,184,.88);box-shadow:0 0 0 1px rgba(203,213,225,.55),0 8px 22px rgba(100,116,139,.24)}
+.live-preview-card.live-preview-card--honor-emerald,.live-preview-card.live-preview-card--honor-emerald:hover{border-color:rgba(16,185,129,.82);box-shadow:0 0 0 1px rgba(52,211,153,.45),0 8px 24px rgba(16,185,129,.25)}
+.live-preview-card.live-preview-card--honor-sapphire,.live-preview-card.live-preview-card--honor-sapphire:hover{border-color:rgba(59,130,246,.85);box-shadow:0 0 0 1px rgba(96,165,250,.48),0 8px 26px rgba(37,99,235,.28)}
+.live-preview-card.live-preview-card--honor-gold,.live-preview-card.live-preview-card--honor-gold:hover{border-width:2px;border-color:rgba(245,158,11,.92);box-shadow:0 0 0 1px rgba(253,224,71,.58),0 10px 28px rgba(217,119,6,.32)}
+.live-preview-card.live-preview-card--honor-legend,.live-preview-card.live-preview-card--honor-legend:hover{border-width:2px;border-color:rgba(251,191,36,.95);box-shadow:0 0 0 1.5px rgba(192,132,252,.62),0 10px 30px rgba(168,85,247,.32),0 4px 18px rgba(245,158,11,.28)}
+.dark .live-preview-card.live-preview-card--honor-bronze,.dark .live-preview-card.live-preview-card--honor-bronze:hover{border-color:rgba(217,119,6,.64);box-shadow:0 4px 16px rgba(217,119,6,.18)}
+.dark .live-preview-card.live-preview-card--honor-silver,.dark .live-preview-card.live-preview-card--honor-silver:hover{border-color:rgba(203,213,225,.78);box-shadow:0 0 0 1px rgba(226,232,240,.35),0 8px 24px rgba(148,163,184,.22)}
+.dark .live-preview-card.live-preview-card--honor-emerald,.dark .live-preview-card.live-preview-card--honor-emerald:hover{border-color:rgba(52,211,153,.82);box-shadow:0 0 0 1px rgba(110,231,183,.35),0 8px 24px rgba(16,185,129,.28)}
+.dark .live-preview-card.live-preview-card--honor-sapphire,.dark .live-preview-card.live-preview-card--honor-sapphire:hover{border-color:rgba(96,165,250,.85);box-shadow:0 0 0 1px rgba(147,197,253,.38),0 8px 26px rgba(59,130,246,.32)}
+.dark .live-preview-card.live-preview-card--honor-gold,.dark .live-preview-card.live-preview-card--honor-gold:hover{border-color:rgba(251,191,36,.92);box-shadow:0 0 0 1px rgba(253,224,71,.48),0 10px 30px rgba(245,158,11,.34)}
+.dark .live-preview-card.live-preview-card--honor-legend,.dark .live-preview-card.live-preview-card--honor-legend:hover{border-color:rgba(253,224,71,.95);box-shadow:0 0 0 1.5px rgba(216,180,254,.55),0 10px 32px rgba(192,132,252,.36),0 4px 20px rgba(251,191,36,.3)}
+.live-preview-card .live-discovery-copy .live-preview-honor-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px;min-width:0;max-width:100%}
+.live-preview-card .live-discovery-copy .live-preview-honor-pill,.live-preview-card .live-discovery-copy .live-preview-streak-pill{display:inline-flex;align-items:center;gap:4px;margin-top:0;padding:2px 8px;border-radius:999px;border:1px solid transparent;font-size:.68rem;font-weight:750;line-height:1.3;max-width:100%;min-width:0;white-space:nowrap}
+.live-preview-card .live-discovery-copy .live-preview-honor-pill>svg{flex-shrink:0}
+.live-preview-card .live-discovery-copy .live-preview-honor-pill>span{display:inline;margin-top:0;color:inherit;font-size:inherit;line-height:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-preview-card .live-discovery-copy .live-preview-streak-pill{flex-shrink:0;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,#fff7ed,#ffedd5);border-color:rgba(251,146,60,.75);color:#9a3412}
+.live-preview-card .live-discovery-copy .live-preview-streak-pill>span{display:inline;margin-top:0;color:inherit;font-size:inherit;line-height:inherit}
+.dark .live-preview-card .live-discovery-copy .live-preview-streak-pill{background:linear-gradient(135deg,#431407,#7c2d12);border-color:rgba(251,146,60,.65);color:#fed7aa}
+.live-preview-card .live-discovery-copy .live-preview-honor-pill--bronze{background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:rgba(217,119,6,.65);color:#78350f}
+.live-preview-card .live-discovery-copy .live-preview-honor-pill--silver{background:linear-gradient(135deg,#f8fafc,#e2e8f0);border-color:rgba(148,163,184,.85);color:#1e293b}
+.live-preview-card .live-discovery-copy .live-preview-honor-pill--emerald{background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-color:rgba(16,185,129,.72);color:#065f46}
+.live-preview-card .live-discovery-copy .live-preview-honor-pill--sapphire{background:linear-gradient(135deg,#eff6ff,#dbeafe);border-color:rgba(59,130,246,.75);color:#1e40af}
+.live-preview-card .live-discovery-copy .live-preview-honor-pill--gold{background:linear-gradient(135deg,#fef9c3,#fde047);border-color:rgba(202,138,4,.8);color:#713f12}
+.live-preview-card .live-discovery-copy .live-preview-honor-pill--legend{background:linear-gradient(135deg,#fdf4ff,#fef3c7);border-color:rgba(168,85,247,.75);color:#581c87}
+.dark .live-preview-card .live-discovery-copy .live-preview-honor-pill--bronze{background:linear-gradient(135deg,#3a2310,#523015);border-color:rgba(217,119,6,.68);color:#fcd34d}
+.dark .live-preview-card .live-discovery-copy .live-preview-honor-pill--silver{background:linear-gradient(135deg,#1e293b,#334155);border-color:rgba(148,163,184,.72);color:#f1f5f9}
+.dark .live-preview-card .live-discovery-copy .live-preview-honor-pill--emerald{background:linear-gradient(135deg,#064e3b,#065f46);border-color:rgba(52,211,153,.7);color:#a7f3d0}
+.dark .live-preview-card .live-discovery-copy .live-preview-honor-pill--sapphire{background:linear-gradient(135deg,#172554,#1e3a8a);border-color:rgba(96,165,250,.72);color:#bfdbfe}
+.dark .live-preview-card .live-discovery-copy .live-preview-honor-pill--gold{background:linear-gradient(135deg,#422006,#713f12);border-color:rgba(250,204,21,.75);color:#fef08a}
+.dark .live-preview-card .live-discovery-copy .live-preview-honor-pill--legend{background:linear-gradient(135deg,#3b0764,#581c87);border-color:rgba(192,132,252,.78);color:#fde68a}
+@media(max-width:420px){.live-preview-card .live-discovery-copy .live-preview-honor-pill,.live-preview-card .live-discovery-copy .live-preview-streak-pill{font-size:.64rem;padding:2px 7px}}
+@media(prefers-reduced-motion:reduce){.live-preview-card[class*="live-preview-card--honor-"]{transition:none}}
+

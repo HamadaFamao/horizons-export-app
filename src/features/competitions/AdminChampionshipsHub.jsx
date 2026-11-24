@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Trophy, Crown, Mic, ArrowUpRight, Clock3 } from 'lucide-react';
+import { Trophy, Crown, Mic, Radio, ArrowUpRight, Clock3 } from 'lucide-react';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
 import './competition-admin-details.css';
@@ -10,6 +10,9 @@ export function championshipAdminLink(search, selected) {
   const params = new URLSearchParams(search);
   if (selected) params.set('competition', selected);
   else params.delete('competition');
+  if (!selected || (selected !== 'broadcasters' && !String(selected).startsWith('broadcaster'))) {
+    params.delete('horizon');
+  }
   return '/admin/competitions' + (params.size ? '?' + params.toString() : '');
 }
 
@@ -58,6 +61,16 @@ export default function AdminChampionshipsHub() {
           <span>
             <Clock3 size={16} />
             {t('s3.competitions.voiceRooms.adminCardAction', langOpts)} <ArrowUpRight size={18} />
+          </span>
+        </Link>
+
+        <Link className="champ-admin-hub-card champ-admin-hub-card--broadcaster" to={championshipAdminLink(search, 'broadcasters')}>
+          <Radio size={34} />
+          <h2>{t('s3.competitions.broadcasters.adminTitle', langOpts)}</h2>
+          <p>{t('s3.competitions.broadcasters.adminCardDesc', langOpts)}</p>
+          <span>
+            <Clock3 size={16} />
+            {t('s3.competitions.broadcasters.adminCardAction', langOpts)} <ArrowUpRight size={18} />
           </span>
         </Link>
       </div>

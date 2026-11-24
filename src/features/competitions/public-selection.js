@@ -21,3 +21,29 @@ export function featuredVoiceRooms(cycles = []) {
     rooms.filter(c => ['settlement_pending', 'settled', 'archived'].includes(c.state)).sort((a, b) => Date.parse(b.ends_at) - Date.parse(a.ends_at))[0] ||
     null;
 }
+
+function pickCycleBySeriesType(cycles = [], type) {
+  const items = cycles.filter(c => c.competition_type === type && !c.cancellation_reason);
+  return items.find(c => c.state === 'active') ||
+    items.filter(c => c.state === 'scheduled').sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0] ||
+    items.filter(c => ['settlement_pending', 'settled', 'archived'].includes(c.state)).sort((a, b) => Date.parse(b.ends_at) - Date.parse(a.ends_at))[0] ||
+    null;
+}
+
+export function featuredBroadcasterByHorizon(cycles = []) {
+  return {
+    daily: pickCycleBySeriesType(cycles, 'broadcaster_daily'),
+    weekly: pickCycleBySeriesType(cycles, 'broadcaster_weekly'),
+    monthly: pickCycleBySeriesType(cycles, 'broadcaster_monthly'),
+    yearly: pickCycleBySeriesType(cycles, 'broadcaster_yearly'),
+  };
+}
+
+export function featuredBroadcasters(cycles = []) {
+  const byHorizon = featuredBroadcasterByHorizon(cycles);
+  const ordered = [byHorizon.daily, byHorizon.weekly, byHorizon.monthly, byHorizon.yearly].filter(Boolean);
+  return ordered.find(c => c.state === 'active') ||
+    ordered.find(c => c.state === 'scheduled') ||
+    ordered[0] ||
+    null;
+}

@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Room,RoomEvent,Track} from 'livekit-client';
-import {Volume2,VolumeX} from 'lucide-react';
+import {Crown,Volume2,VolumeX} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {broadcast} from '@/lib/broadcast';
 import {useAuth} from '@/contexts/AuthContext';
@@ -9,6 +9,7 @@ import {broadcastMediaSessions as sessions} from '@/lib/broadcastMediaSessions';
 import {livePreviewLease} from '@/lib/livePreviewLease';
 import {livePreviewIdentity} from '@/lib/livePreviewParticipant';
 import {liveArtwork} from '@/lib/broadcastEntry';
+import {honorTierMeta} from '@/features/competitions/model';
 import BroadcastVideo from './BroadcastVideo';
 import { BusinessCategoryChip, PromotedDisclosureChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import './live-preview.css';
@@ -66,8 +67,20 @@ export default function LivePreviewCard({item,allowRetained=false}){
   return()=>{alive=false;unsubscribe();observer.disconnect();visibleCards.delete(key);document.removeEventListener('visibilitychange',choose);choose();};
  },[item.id,allowRetained,user?.id]);
  const toggle=async()=>{if(silent)return;const next=!muted;try{if(!next)await room.current?.startAudio();mutedRef.current=next;for(const el of audio.current.values())el.muted=next;setMuted(next);}catch{mutedRef.current=true;for(const el of audio.current.values())el.muted=true;setMuted(true);}};
- return <article ref={element} className="live-discovery-card live-preview-card" data-preview-silent={silent||undefined}><Link to={item.channel_id?'/live/channel/'+item.channel_id:'/live/'+item.id} onClick={()=>void livePreviewLease.stop()} aria-label={t('s3.previewCard.join_title',{title:item.title})}>
+ const honor=item?.broadcaster_honor||null;
+ const equippedTier=Number(honor?.equipped_tier??0);
+ const currentTier=Number(honor?.current_tier??0);
+ const badgeExpiresMs=honor?.active_badge_expires_at?Date.parse(honor.active_badge_expires_at):NaN;
+ const hasActiveBadge=Boolean(honor?.active_badge_horizon)&&(!Number.isFinite(badgeExpiresMs)||badgeExpiresMs>Date.now());
+ const showHonor=Boolean(honor&&(equippedTier>=1||hasActiveBadge));
+ const tierForMeta=equippedTier>=1?equippedTier:(currentTier>=1?currentTier:(hasActiveBadge?1:0));
+ const tierMeta=showHonor?honorTierMeta(tierForMeta):null;
+ const honorTone=honorTierMeta(equippedTier)?.tone||tierMeta?.tone||'bronze';
+ const maxStreak=Math.max(Number(honor?.current_daily_streak||0),Number(honor?.current_weekly_streak||0));
+ const showStreak=maxStreak>=2;
+ const honorRingClass=showHonor?` live-preview-card--honor-${honorTone}`:'';
+ return <article ref={element} className={`live-discovery-card live-preview-card${honorRingClass}`} data-preview-silent={silent||undefined}><Link to={item.channel_id?'/live/channel/'+item.channel_id:'/live/'+item.id} onClick={()=>void livePreviewLease.stop()} aria-label={t('s3.previewCard.join_title',{title:item.title})}>
  <div className="live-discovery-art">{track?<BroadcastVideo track={track}/>:<img src={liveArtwork(item)} alt="" loading="lazy"/>}<span className="live-discovery-badge">{t('s3.previewCard.live_badge')}</span>{item.is_promoted&&<PromotedDisclosureChip className="absolute bottom-2 start-2"/>}</div>
- <div className="live-discovery-copy"><img src={item.business_page?.logo_url||item.avatar_url||'/default-avatar.svg'} alt="" className="broadcast-avatar"/><div><strong className="flex items-center gap-1">{item.title}{item.business_page?.is_verified&&<VerifiedCheckBadge verified size="sm"/>}</strong><span>{item.business_page?.name||item.name}</span>{item.business_page?.category&&<div className="mt-1"><BusinessCategoryChip category={item.business_page.category} compact/></div>}</div></div></Link>
+ <div className="live-discovery-copy"><img src={item.business_page?.logo_url||item.avatar_url||'/default-avatar.svg'} alt="" className="broadcast-avatar"/><div className="min-w-0 flex-1"><strong className="flex items-center gap-1">{item.title}{item.business_page?.is_verified&&<VerifiedCheckBadge verified size="sm"/>}</strong><span>{item.business_page?.name||item.name}</span>{item.business_page?.category&&<div className="mt-1"><BusinessCategoryChip category={item.business_page.category} compact/></div>}{(tierMeta||showStreak)&&<div className="live-preview-honor-row">{tierMeta&&<span className={`live-preview-honor-pill live-preview-honor-pill--${honorTone}`}><Crown size={11} aria-hidden="true"/><span>{t(tierMeta.titleKey)}</span></span>}{showStreak&&<span className="live-preview-streak-pill" title={t('s3.competitions.broadcasters.winStreakBadge',{count:maxStreak,defaultValue:`×${maxStreak}`})} aria-label={t('s3.competitions.broadcasters.winStreakBadge',{count:maxStreak,defaultValue:`×${maxStreak}`})}><span aria-hidden="true">🔥</span><bdi dir="ltr">×{maxStreak}</bdi></span>}</div>}</div></div></Link>
  {track&&!silent&&<button className="live-preview-sound" aria-label={muted?t('s3.previewCard.unmute_preview'):t('s3.previewCard.mute_preview')} onClick={toggle}>{muted?<VolumeX size={18}/>:<Volume2 size={18}/>}</button>}</article>;
 }

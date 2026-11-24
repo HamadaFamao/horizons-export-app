@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Play, ShieldAlert, Archive, RefreshCw } from 'lucide-react';
 import { useCompetition, useCompetitionQuery } from './CompetitionContext';
-import { isCoinScored, isVoiceRooms, rewardDetail, rewardName } from './model';
+import { isBroadcaster, isCoinScored, isVoiceRooms, rewardDetail, rewardName } from './model';
 import './competition-admin-details.css';
 
 export default function AdminOperations({ cycle, dirty, disabled, onChanged, onBusy, launchPaused = false, onStatusLoaded = null }) {
@@ -28,6 +28,7 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
 
   const s = query.data;
   const voiceRooms = isVoiceRooms(s) || isVoiceRooms(cycle);
+  const broadcasterMode = isBroadcaster(s) || isBroadcaster(cycle);
   const stale = !s || s.revision !== cycle.revision || s.state !== cycle.state;
   const blocked = busy || disabled || dirty || stale || !!query.error || query.refreshing;
 
@@ -112,7 +113,30 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
               <span>{t('s3.competitions.admin.ops.metricState', langOpts)}</span>
               <strong data-testid="operation-state">{s.state}</strong>
             </div>
-            {voiceRooms ? (
+            {broadcasterMode ? (
+              <>
+                <div>
+                  <span>{t('s3.competitions.admin.ops.metricActiveBroadcasters', langOpts)}</span>
+                  <strong data-testid="operation-active-broadcasters">{Number(s.unique_senders || 0).toLocaleString(locale)}</strong>
+                </div>
+                <div>
+                  <span>{t('s3.competitions.admin.ops.metricQualifiedBroadcasters', langOpts)}</span>
+                  <strong data-testid="operation-qualified-broadcasters">{Number(s.unique_receivers || 0).toLocaleString(locale)}</strong>
+                </div>
+                <div>
+                  <span>{t('s3.competitions.admin.ops.metricMaxCoins', langOpts)}</span>
+                  <strong dir="ltr">{Number(s.configured_maximum || 0).toLocaleString(locale)}</strong>
+                </div>
+                <div>
+                  <span>{t('s3.competitions.admin.ops.metricGiftsAccepted', langOpts)}</span>
+                  <strong>{Number(s.accepted_gift_quantity || 0).toLocaleString(locale)}</strong>
+                </div>
+                <div>
+                  <span>{t('s3.competitions.admin.ops.metricCoinsCirculated', langOpts)}</span>
+                  <strong dir="ltr">{Number(s.accepted_coin_volume || 0).toLocaleString(locale)}</strong>
+                </div>
+              </>
+            ) : voiceRooms ? (
               <>
                 <div>
                   <span>{t('s3.competitions.admin.ops.metricActiveRooms', langOpts)}</span>
@@ -225,11 +249,13 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
                   <li key={g.grant_id} data-grant-id={g.grant_id}>
                     <div>
                       <strong>
-                        {g.mode === 'room'
-                          ? t('s3.competitions.voiceRooms.roomRewardsTab', langOpts)
-                          : g.mode === 'sender'
-                            ? t('s3.competitions.tabs.senders', langOpts)
-                            : t('s3.competitions.tabs.receivers', langOpts)} · #{g.rank}
+                        {g.mode === 'broadcaster'
+                          ? t('s3.competitions.broadcasters.rewardsTab', langOpts)
+                          : g.mode === 'room'
+                            ? t('s3.competitions.voiceRooms.roomRewardsTab', langOpts)
+                            : g.mode === 'sender'
+                              ? t('s3.competitions.tabs.senders', langOpts)
+                              : t('s3.competitions.tabs.receivers', langOpts)} · #{g.rank}
                         {g.user_name ? ` · ${g.user_name}` : ''}
                       </strong>
                       <span>

@@ -5,11 +5,22 @@ import { ArrowLeft, Gift, Trophy } from 'lucide-react';
 import AppHeader from '@/components/AppHeader';
 import { useCompetition, useCompetitionQuery, useDeadlineRefresh, useServerNow } from './CompetitionContext';
 import { ModeTabs, PreviewNotice, QueryState, RewardsView, RulesView } from './CompetitionViews';
-import { ChampionshipHero, PreparingLeaderboard, featuredGrandGifts, featuredVoiceRooms, featuredWeekly } from './ChampionshipPresentation';
+import {
+  BROADCASTERS_PATH,
+  ChampionshipHero,
+  PreparingLeaderboard,
+  featuredBroadcasterByHorizon,
+  featuredBroadcasters,
+  featuredGrandGifts,
+  featuredVoiceRooms,
+  featuredWeekly,
+} from './ChampionshipPresentation';
 import CompetitionLeaderboardPanels from './CompetitionLeaderboardPanels';
 import CompetitionIdentitySettings from './CompetitionIdentitySettings';
-import { isVoiceRooms } from './model';
+import { BROADCASTER_HORIZONS, BROADCASTER_TYPES, broadcasterHorizon, isBroadcaster, isVoiceRooms } from './model';
 import './championship-focus.css';
+
+export { BROADCASTERS_PATH };
 
 export default function WeeklyChampionship() {
   const { competitionId } = useParams();
@@ -21,9 +32,10 @@ export function ChampionshipDetail({ competitionId }) {
   const { t, i18n } = useTranslation();
   const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   const dir = arabic ? 'rtl' : i18n.dir();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
   const typeParam = searchParams.get('type');
+  const horizonParam = searchParams.get('horizon');
   const [mode, setMode] = useState(tabParam === 'receiver' ? 'receiver' : 'sender');
   const [identityRefreshKey, setIdentityRefreshKey] = useState(0);
   const [senderPrefetch, setSenderPrefetch] = useState(null);
@@ -34,7 +46,11 @@ export function ChampionshipDetail({ competitionId }) {
     competitionId === 'voice-rooms' ||
     competitionId === 'daily_voice_rooms' ||
     (!isUuid && typeParam === 'daily_voice_rooms');
-  const series = isWeeklyAlias || isGrandAlias || isVoiceRoomsAlias;
+  const isBroadcastersAlias =
+    competitionId === 'broadcasters' ||
+    BROADCASTER_TYPES.includes(competitionId) ||
+    (!isUuid && (typeParam === 'broadcasters' || BROADCASTER_TYPES.includes(typeParam)));
+  const series = isWeeklyAlias || isGrandAlias || isVoiceRoomsAlias || isBroadcastersAlias;
 
   useEffect(() => {
     if (tabParam === 'sender' || tabParam === 'receiver') {
@@ -49,7 +65,14 @@ export function ChampionshipDetail({ competitionId }) {
   const query = useCompetitionQuery(load, 'cycle:' + competitionId);
 
   useEffect(() => {
-    if (series || typeParam === 'daily_voice_rooms' || !adapter.liveIdentities || !isUuid) {
+    if (
+      series ||
+      typeParam === 'daily_voice_rooms' ||
+      typeParam === 'broadcasters' ||
+      BROADCASTER_TYPES.includes(typeParam) ||
+      !adapter.liveIdentities ||
+      !isUuid
+    ) {
       setSenderPrefetch(null);
       return;
     }
@@ -81,17 +104,40 @@ export function ChampionshipDetail({ competitionId }) {
     };
   }, [adapter, competitionId, series, typeParam, isUuid]);
 
+  const handleSelectHorizon = useCallback(
+    nextHorizon => {
+      if (!BROADCASTER_HORIZONS.includes(nextHorizon)) return;
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.set('horizon', nextHorizon);
+      setSearchParams(nextParams, { replace: true });
+    },
+    [searchParams, setSearchParams]
+  );
+
   const activePrefetch = senderPrefetch?.adapter === adapter && senderPrefetch.id === competitionId ? senderPrefetch : null;
-  const cycle = isVoiceRoomsAlias
-    ? featuredVoiceRooms(query.data?.competitions)
-    : isGrandAlias
-      ? featuredGrandGifts(query.data?.competitions)
-      : isWeeklyAlias
-        ? featuredWeekly(query.data?.competitions)
-        : query.data?.competition;
+  const allCompetitions = query.data?.competitions || [];
+  const broadcasterByHorizon = isBroadcastersAlias ? featuredBroadcasterByHorizon(allCompetitions) : null;
+  const defaultBroadcaster = isBroadcastersAlias ? featuredBroadcasters(allCompetitions) : null;
+  const validHorizonParam = BROADCASTER_HORIZONS.includes(horizonParam) ? horizonParam : null;
+  const explicitTypeHorizon =
+    broadcasterHorizon({ competition_type: competitionId }) ||
+    broadcasterHorizon({ competition_type: typeParam });
+  const activeHorizon = validHorizonParam || explicitTypeHorizon || broadcasterHorizon(defaultBroadcaster) || 'daily';
+
+  const cycle = isBroadcastersAlias
+    ? (broadcasterByHorizon?.[activeHorizon] || (!validHorizonParam && !explicitTypeHorizon ? defaultBroadcaster : null))
+    : isVoiceRoomsAlias
+      ? featuredVoiceRooms(allCompetitions)
+      : isGrandAlias
+        ? featuredGrandGifts(allCompetitions)
+        : isWeeklyAlias
+          ? featuredWeekly(allCompetitions)
+          : query.data?.competition;
+
   const preparing = series && !query.loading && !query.error && !cycle;
-  const voiceRooms = isVoiceRooms(cycle) || (preparing && isVoiceRoomsAlias);
-  const effectiveMode = voiceRooms ? 'room' : mode;
+  const broadcasters = isBroadcaster(cycle) || (preparing && isBroadcastersAlias);
+  const voiceRooms = !broadcasters && (isVoiceRooms(cycle) || (preparing && isVoiceRoomsAlias));
+  const effectiveMode = broadcasters ? 'broadcaster' : voiceRooms ? 'room' : mode;
   const cancelled = cycle?.state === 'cancelled' || Boolean(cycle?.cancellation_reason);
   const now = useServerNow(query.data?.server_time, query.receivedAt);
   useDeadlineRefresh(cycle, now, query.refresh);
@@ -105,6 +151,9 @@ export function ChampionshipDetail({ competitionId }) {
           detail
           mode={effectiveMode}
           catalog={query.data?.reward_catalog || []}
+          activeHorizon={broadcasters ? (broadcasterHorizon(cycle) || activeHorizon) : null}
+          onSelectHorizon={isBroadcastersAlias ? handleSelectHorizon : null}
+          broadcasterByHorizon={isBroadcastersAlias ? broadcasterByHorizon : null}
         />
       </header>
 
@@ -113,7 +162,7 @@ export function ChampionshipDetail({ competitionId }) {
       )}
       {cancelled && <p className="champ-warning">{t('s3.competitions.detail.cancelledWarning', langOpts)}</p>}
 
-      {!voiceRooms && <ModeTabs mode={mode} onChange={setMode} cycle={cycle} />}
+      {!voiceRooms && !broadcasters && <ModeTabs mode={mode} onChange={setMode} cycle={cycle} />}
 
       {preparing ? (
         <PreparingLeaderboard mode={effectiveMode} />
@@ -123,12 +172,12 @@ export function ChampionshipDetail({ competitionId }) {
         <CompetitionLeaderboardPanels
           cycle={cycle}
           mode={effectiveMode}
-          senderPrefetch={voiceRooms ? null : activePrefetch}
+          senderPrefetch={(voiceRooms || broadcasters) ? null : activePrefetch}
           identityRefreshKey={identityRefreshKey}
         />
       )}
 
-      {!voiceRooms && <CompetitionIdentitySettings onUpdated={() => setIdentityRefreshKey(n => n + 1)} />}
+      {!voiceRooms && !broadcasters && <CompetitionIdentitySettings onUpdated={() => setIdentityRefreshKey(n => n + 1)} />}
 
       {preparing ? (
         <section className="champ-rewards-soon">
@@ -147,11 +196,13 @@ export function ChampionshipDetail({ competitionId }) {
           <section
             className="champ-info champ-prizes-visible"
             aria-label={
-              voiceRooms
-                ? t('s3.competitions.voiceRooms.rewardsTitle', langOpts)
-                : effectiveMode === 'sender'
-                  ? t('s3.competitions.rewards.senderRewards', langOpts)
-                  : t('s3.competitions.rewards.receiverRewards', langOpts)
+              broadcasters
+                ? t('s3.competitions.broadcasters.rewardsTab', langOpts)
+                : voiceRooms
+                  ? t('s3.competitions.voiceRooms.rewardsTitle', langOpts)
+                  : effectiveMode === 'sender'
+                    ? t('s3.competitions.rewards.senderRewards', langOpts)
+                    : t('s3.competitions.rewards.receiverRewards', langOpts)
             }
           >
             <div className="champ-info-body">

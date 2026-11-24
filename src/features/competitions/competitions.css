@@ -357,3 +357,112 @@
  .champ-room-stat{padding:5px 7px;font-size:.7rem}
 }
 
+/* Live Broadcasters Engagement Board, Honor Stars & 6-Tier Ladder */
+.champ-reward-art--honor,.dark .champ-reward-art--honor{background:linear-gradient(145deg,#fff1f2,#fef3c7);color:#be123c;border:1px solid #fda4af;box-shadow:0 6px 14px rgba(225,29,72,.22),inset 0 1px 0 rgba(255,255,255,.7)}
+.dark .champ-reward-art--honor{background:linear-gradient(145deg,#4c1028,#362112);color:#fde047;border-color:rgba(251,113,133,.5)}
+
+.champ-bcast-rewards-badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.champ-bcast-rewards-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;font-size:.74rem;font-weight:800;border:1px solid transparent}
+.champ-bcast-rewards-badge--cumulative{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
+.champ-bcast-rewards-badge--honors{background:#fef3c7;border-color:#fde68a;color:#92400e}
+.champ-bcast-rewards-badge--coins{background:#dcfce7;border-color:#86efac;color:#166534}
+.dark .champ-bcast-rewards-badge--cumulative{background:rgba(244,63,94,.18);border-color:rgba(253,164,175,.4);color:#fecdd3}
+.dark .champ-bcast-rewards-badge--honors{background:rgba(245,158,11,.18);border-color:rgba(251,191,36,.4);color:#fde68a}
+.dark .champ-bcast-rewards-badge--coins{background:rgba(16,185,129,.18);border-color:rgba(52,211,153,.4);color:#a7f3d0}
+
+.champ-honor-ladder-section{margin-top:22px;padding-top:18px;border-top:1px dashed var(--champ-line)}
+.champ-honor-ladder-head{margin-bottom:14px}
+.champ-honor-ladder-head h4{display:flex;align-items:center;gap:7px;font-size:.98rem;font-weight:850;color:var(--champ-ink);margin-bottom:4px}
+.champ-honor-ladder-head h4 svg{color:#e11d48}
+.dark .champ-honor-ladder-head h4 svg{color:#fda4af}
+.champ-honor-ladder-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+@media(max-width:860px){.champ-honor-ladder-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.champ-honor-ladder-grid{grid-template-columns:1fr}}
+.champ-honor-tier-card{display:grid;gap:6px;padding:13px;border-radius:15px;border:1px solid var(--champ-line);background:#fff;min-width:0}
+.champ-honor-tier-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.champ-honor-tier-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:850}
+.champ-honor-tier-stars{font-size:.7rem;font-weight:800;color:var(--champ-muted)}
+.champ-honor-tier-card h5{margin:0;font-size:.86rem;font-weight:850;color:var(--champ-ink)}
+.champ-honor-tier-card p{margin:0;font-size:.74rem;line-height:1.45;color:var(--champ-muted)}
+.champ-honor-tier-card--bronze{background:linear-gradient(145deg,#fffbf7,#ffedd5);border-color:#fdba74}
+.champ-honor-tier-card--bronze .champ-honor-tier-badge{background:#fed7aa;color:#7c2d12}
+.champ-honor-tier-card--silver{background:linear-gradient(145deg,#ffffff,#f1f5f9);border-color:#cbd5e1}
+.champ-honor-tier-card--silver .champ-honor-tier-badge{background:#e2e8f0;color:#1e293b}
+.champ-honor-tier-card--emerald{background:linear-gradient(145deg,#f7fffb,#dcfce7);border-color:#86efac}
+.champ-honor-tier-card--emerald .champ-honor-tier-badge{background:#bbf7d0;color:#14532d}
+.champ-honor-tier-card--sapphire{background:linear-gradient(145deg,#f6fbff,#e0f2fe);border-color:#7dd3fc}
+.champ-honor-tier-card--sapphire .champ-honor-tier-badge{background:#bae6fd;color:#0c4a6e}
+.champ-honor-tier-card--gold{background:linear-gradient(145deg,#fffdf2,#fef3c7);border-color:#fbbf24}
+.champ-honor-tier-card--gold .champ-honor-tier-badge{background:#fde68a;color:#78350f}
+.champ-honor-tier-card--legend{background:linear-gradient(145deg,#fff5f7,#fef3c7 55%,#f5f3ff 100%);border-color:#fb7185}
+.champ-honor-tier-card--legend .champ-honor-tier-badge{background:linear-gradient(135deg,#f43f5e,#f59e0b);color:#ffffff}
+.dark .champ-honor-tier-card{background:#1d212b;border-color:#323847}
+.dark .champ-honor-tier-card--bronze{background:linear-gradient(145deg,#2a1f18,#1d2029);border-color:rgba(251,146,60,.4)}
+.dark .champ-honor-tier-card--bronze .champ-honor-tier-badge{background:rgba(234,88,12,.28);color:#fdba74}
+.dark .champ-honor-tier-card--silver{background:linear-gradient(145deg,#202634,#1b1f28);border-color:rgba(148,163,184,.42)}
+.dark .champ-honor-tier-card--silver .champ-honor-tier-badge{background:rgba(148,163,184,.25);color:#e2e8f0}
+.dark .champ-honor-tier-card--emerald{background:linear-gradient(145deg,#122922,#1b1f28);border-color:rgba(52,211,153,.4)}
+.dark .champ-honor-tier-card--emerald .champ-honor-tier-badge{background:rgba(16,185,129,.26);color:#6ee7b7}
+.dark .champ-honor-tier-card--sapphire{background:linear-gradient(145deg,#122436,#1b1f28);border-color:rgba(56,189,248,.4)}
+.dark .champ-honor-tier-card--sapphire .champ-honor-tier-badge{background:rgba(14,165,233,.26);color:#bae6fd}
+.dark .champ-honor-tier-card--gold{background:linear-gradient(145deg,#2c2313,#1d1f28);border-color:rgba(251,191,36,.46)}
+.dark .champ-honor-tier-card--gold .champ-honor-tier-badge{background:rgba(245,158,11,.28);color:#fde047}
+.dark .champ-honor-tier-card--legend{background:linear-gradient(145deg,#321527,#251d1a 55%,#1f1930 100%);border-color:rgba(251,113,133,.52)}
+.dark .champ-honor-tier-card--legend .champ-honor-tier-badge{background:linear-gradient(135deg,#e11d48,#d97706);color:#ffffff}
+
+.champ-bcast-gate-hint{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
+.dark .champ-bcast-gate-hint{background:rgba(244,63,94,.14);border-color:rgba(253,164,175,.36);color:#fecdd3}
+
+.champ-bcast-row:hover{border-color:rgba(244,63,94,.42);box-shadow:0 10px 26px rgba(244,63,94,.09)}
+.champ-bcast-row--live{border-color:rgba(225,29,72,.38)}
+.champ-bcast-avatar-link{flex:0 0 auto;display:inline-flex;border-radius:999px}
+.champ-bcast-avatar{display:block;width:48px;height:48px;flex:0 0 48px;border-radius:999px;overflow:hidden;border:2px solid #f1e6eb;background:#fff1f2}
+.champ-bcast-avatar.is-live{border-color:#e11d48;box-shadow:0 0 0 2px rgba(244,63,94,.26)}
+.champ-bcast-avatar img{width:100%;height:100%;object-fit:cover}
+.dark .champ-bcast-avatar{border-color:#3a3e4d;background:#2b1922}
+.dark .champ-bcast-avatar.is-live{border-color:#fb7185;box-shadow:0 0 0 2px rgba(251,113,133,.32)}
+
+.champ-bcast-chip{display:inline-flex;align-items:center;gap:4px;padding:2.5px 8px;border-radius:999px;font-size:.69rem;font-weight:800;line-height:1.2;border:1px solid transparent;white-space:nowrap}
+.champ-bcast-chip--tier-bronze{background:#ffedd5;border-color:#fdba74;color:#9a3412}
+.champ-bcast-chip--tier-silver{background:#f1f5f9;border-color:#cbd5e1;color:#334155}
+.champ-bcast-chip--tier-emerald{background:#dcfce7;border-color:#86efac;color:#166534}
+.champ-bcast-chip--tier-sapphire{background:#e0f2fe;border-color:#7dd3fc;color:#075985}
+.champ-bcast-chip--tier-gold{background:#fef3c7;border-color:#fbbf24;color:#92400e}
+.champ-bcast-chip--tier-legend{background:linear-gradient(135deg,#ffe4e6,#fef3c7);border-color:#fb7185;color:#881337}
+.champ-bcast-chip--streak{background:linear-gradient(135deg,#ffedd5,#fee2e2);border-color:#fb923c;color:#c2410c}
+.dark .champ-bcast-chip--tier-bronze{background:rgba(234,88,12,.22);border-color:rgba(251,146,60,.45);color:#fdba74}
+.dark .champ-bcast-chip--tier-silver{background:rgba(148,163,184,.2);border-color:rgba(203,213,225,.42);color:#e2e8f0}
+.dark .champ-bcast-chip--tier-emerald{background:rgba(16,185,129,.22);border-color:rgba(52,211,153,.45);color:#6ee7b7}
+.dark .champ-bcast-chip--tier-sapphire{background:rgba(14,165,233,.22);border-color:rgba(56,189,248,.45);color:#bae6fd}
+.dark .champ-bcast-chip--tier-gold{background:rgba(245,158,11,.22);border-color:rgba(251,191,36,.48);color:#fde047}
+.dark .champ-bcast-chip--tier-legend{background:linear-gradient(135deg,rgba(244,63,94,.28),rgba(245,158,11,.24));border-color:rgba(253,164,175,.5);color:#ffe4e6}
+.dark .champ-bcast-chip--streak{background:rgba(249,115,22,.22);border-color:rgba(251,146,60,.48);color:#fdba74}
+
+.champ-score--broadcaster{text-align:end}
+.champ-score--broadcaster .champ-score-points--broadcaster{font-size:1.05rem;font-weight:900;font-variant-numeric:tabular-nums;color:#be123c}
+.dark .champ-score--broadcaster .champ-score-points--broadcaster{color:#fda4af}
+
+.champ-page a.champ-bcast-live-cta,.champ-bcast-live-cta{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 14px;border-radius:999px;background:linear-gradient(135deg,#e11d48,#f43f5e);border:1px solid #be123c;color:#ffffff;font-size:.78rem;font-weight:850;white-space:nowrap;box-shadow:0 4px 14px rgba(225,29,72,.32);transition:transform .15s ease,box-shadow .15s ease}
+.champ-page a.champ-bcast-live-cta:hover,.champ-bcast-live-cta:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(225,29,72,.44)}
+.champ-bcast-live-cta .champ-live-dot{width:6px;height:6px;border-radius:50%;background:#ffffff}
+.champ-page a.champ-bcast-channel-cta,.champ-bcast-channel-cta{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:6px 12px;border-radius:999px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:.76rem;font-weight:800;white-space:nowrap;transition:transform .15s ease,background .15s ease}
+.champ-page a.champ-bcast-channel-cta:hover,.champ-bcast-channel-cta:hover{transform:translateY(-1px);background:#ffe4e6}
+.dark .champ-page a.champ-bcast-channel-cta,.dark .champ-bcast-channel-cta{background:#2d1622;border-color:rgba(251,113,133,.4);color:#fecdd3}
+.dark .champ-page a.champ-bcast-channel-cta:hover,.dark .champ-bcast-channel-cta:hover{background:#3c1b2c}
+
+.champ-bcast-stream-title{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;font-weight:650;color:var(--champ-ink)}
+.champ-bcast-stream-title svg{flex-shrink:0;color:#e11d48}
+.dark .champ-bcast-stream-title svg{color:#fda4af}
+
+.champ-bcast-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;padding-top:10px;border-top:1px dashed rgba(25,22,18,.1)}
+.dark .champ-bcast-metrics{border-top-color:rgba(255,255,255,.1)}
+@media(max-width:920px){.champ-bcast-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){
+ .champ-bcast-avatar{width:42px;height:42px;flex-basis:42px}
+ .champ-room-identity{flex-basis:150px}
+ .champ-score--broadcaster{text-align:start}
+ .champ-bcast-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+}
+@media(prefers-reduced-motion:reduce){.champ-bcast-live-cta,.champ-bcast-channel-cta,.champ-reward-tier{transition:none}}
+
+

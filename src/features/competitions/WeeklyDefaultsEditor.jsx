@@ -3,10 +3,28 @@ import { useTranslation } from 'react-i18next';
 import { Save, LockKeyhole, CheckCircle2, Mic } from 'lucide-react';
 import AdminGiftIdentity from './AdminGiftIdentity';
 import { useCompetition } from './CompetitionContext';
-import { TierEditor } from './AdminCompetitions';
-import { isVoiceRooms, MODES, clone, newDraft, validateDraft } from './model';
+import {
+  BROADCASTER_HORIZON_META,
+  BroadcasterRewardsSection,
+  BroadcasterRulesSection,
+  DEFAULT_BROADCAST_RULES_BY_HORIZON,
+  TierEditor,
+  validateBroadcasterRulesInputs,
+} from './AdminCompetitions';
+import { broadcasterHorizon, isBroadcaster, isVoiceRooms, MODES, clone, newDraft, validateDraft } from './model';
 import { recurringConfiguration } from './weekly-calendar';
 import './competition-admin-details.css';
+
+const SERIES_ALIAS_MAP = {
+  'weekly-gift': 'weekly_gift',
+  'grand-gifts': 'weekly_all_gifts',
+  'voice-rooms': 'daily_voice_rooms',
+  broadcasters: 'broadcaster_daily',
+  'broadcaster-daily': 'broadcaster_daily',
+  'broadcaster-weekly': 'broadcaster_weekly',
+  'broadcaster-monthly': 'broadcaster_monthly',
+  'broadcaster-yearly': 'broadcaster_yearly',
+};
 
 const DEFAULT_ROOM_RULES = {
   min_qualified_speakers: 6,
@@ -35,18 +53,17 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
   const { adapter, arabic: ar } = useCompetition();
   const { t, i18n } = useTranslation();
   const langOpts = ar && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
-  const normalizedSeriesCode = seriesCode === 'voice-rooms'
-    ? 'daily_voice_rooms'
-    : seriesCode === 'grand-gifts'
-      ? 'weekly_all_gifts'
-      : seriesCode === 'weekly-gift'
-        ? 'weekly_gift'
-        : seriesCode;
+  const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const normalizedSeriesCode = SERIES_ALIAS_MAP[seriesCode] || seriesCode;
   const settings = workspace.weekly_settings;
   const isGrandGifts = normalizedSeriesCode === 'weekly_all_gifts' || workspace?.series?.competition_type === 'weekly_all_gifts';
   const isVoiceRoomsSeries = isVoiceRooms({ competition_type: normalizedSeriesCode }) || isVoiceRooms(workspace?.series);
-  const isNoGiftPool = isGrandGifts || isVoiceRoomsSeries;
-  const effectiveModes = isVoiceRoomsSeries ? ['room'] : MODES;
+  const isBroadcasterSeries = isBroadcaster({ competition_type: normalizedSeriesCode }) || isBroadcaster(workspace?.series);
+  const activeHorizon = broadcasterHorizon({ competition_type: normalizedSeriesCode }) || broadcasterHorizon(workspace?.series) || 'daily';
+  const horizonMeta = BROADCASTER_HORIZON_META[activeHorizon] || BROADCASTER_HORIZON_META.daily;
+  const defaultBroadcastRules = DEFAULT_BROADCAST_RULES_BY_HORIZON[activeHorizon] || DEFAULT_BROADCAST_RULES_BY_HORIZON.daily;
+  const isNoGiftPool = isGrandGifts || isVoiceRoomsSeries || isBroadcasterSeries;
+  const effectiveModes = isVoiceRoomsSeries ? ['room'] : isBroadcasterSeries ? ['broadcaster'] : MODES;
   const continuityKey = `weeklyDefaults_${normalizedSeriesCode}`;
 
   const blank = () => recurringConfiguration(newDraft(workspace.server_time, [], ar, normalizedSeriesCode));
@@ -54,6 +71,9 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
     const configuration = withIds(settings.configuration || blank());
     if (isVoiceRoomsSeries && !configuration.room_rules) {
       configuration.room_rules = clone(DEFAULT_ROOM_RULES);
+    }
+    if (isBroadcasterSeries && !configuration.broadcast_rules) {
+      configuration.broadcast_rules = clone(defaultBroadcastRules);
     }
     return {
       configuration,
@@ -65,7 +85,7 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
 
   const [state, setState] = useState(() => adapter.draftContinuity?.read()?.[continuityKey] || init());
   const [changed, setChanged] = useState(() => Boolean(adapter.draftContinuity?.read()?.[continuityKey]?.changed));
-  const [mode, setMode] = useState(() => (isVoiceRoomsSeries ? 'room' : 'sender'));
+  const [mode, setMode] = useState(() => (isVoiceRoomsSeries ? 'room' : isBroadcasterSeries ? 'broadcaster' : 'sender'));
   const activeMode = effectiveModes.includes(mode) ? mode : effectiveModes[0];
   const [kinds, setKinds] = useState({});
   const [busy, setBusy] = useState(false);
@@ -123,10 +143,16 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
 
   const roomRules = { ...DEFAULT_ROOM_RULES, ...(c.room_rules || {}) };
   const patchRoomRules = fields => patch({ room_rules: { ...roomRules, ...fields } });
+  const broadcastRules = { ...defaultBroadcastRules, ...(c.broadcast_rules || {}) };
+  const patchBroadcastRules = fields => patch({ broadcast_rules: { ...broadcastRules, ...fields } });
 
   const save = async () => {
     if (!enabled || (!changed && !syncLiveCycles) || inFlight.current) return;
-    const configToSave = isVoiceRoomsSeries ? { ...c, room_rules: roomRules } : c;
+    const configToSave = isVoiceRoomsSeries
+      ? { ...c, room_rules: roomRules }
+      : isBroadcasterSeries
+        ? { ...c, broadcast_rules: broadcastRules }
+        : c;
     const sample = {
       ...newDraft(workspace.server_time, [], ar, normalizedSeriesCode),
       ...configToSave,
@@ -136,7 +162,12 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
         ? null
         : state.pool.find(p => p.enabled && workspace.gift_catalog.some(g => g.id === p.gift_id && g.is_active))?.gift_id,
     };
-    const issues = validateDraft(sample, workspace.gift_catalog, ar);
+    const issues = [
+      ...new Set([
+        ...validateDraft(sample, workspace.gift_catalog, ar),
+        ...validateBroadcasterRulesInputs(configToSave.broadcast_rules, isBroadcasterSeries, t, langOpts),
+      ]),
+    ];
     if (issues.length) {
       setError(issues.join(' '));
       return;
@@ -158,6 +189,9 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
       const savedConfig = withIds(value.configuration);
       if (isVoiceRoomsSeries && !savedConfig.room_rules) {
         savedConfig.room_rules = clone(DEFAULT_ROOM_RULES);
+      }
+      if (isBroadcasterSeries && !savedConfig.broadcast_rules) {
+        savedConfig.broadcast_rules = clone(defaultBroadcastRules);
       }
       setState({
         configuration: savedConfig,
@@ -196,13 +230,18 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
 
       <details className="champ-recurring" open={!settings.configuration || undefined}>
         <summary>
-          {t('s3.competitions.admin.defaults.summaryTitle', langOpts)} · {t('s3.competitions.admin.versionLabel', { version: settings.revision, ...langOpts })}
+          {isBroadcasterSeries
+            ? t('s3.competitions.broadcasters.defaultSettingsHeading', langOpts)
+            : t('s3.competitions.admin.defaults.summaryTitle', langOpts)}{' '}
+          · {t('s3.competitions.admin.versionLabel', { version: settings.revision, ...langOpts })}
           {changed ? ` · ${t('s3.competitions.admin.unsavedSuffix', langOpts)}` : ''}
         </summary>
         <p className="champ-muted">
-          {isVoiceRoomsSeries
-            ? t('s3.competitions.voiceRooms.everyDayOslo', langOpts)
-            : t('s3.competitions.admin.defaults.scheduleNote', langOpts)}
+          {isBroadcasterSeries
+            ? t(horizonMeta.cadenceKey, langOpts)
+            : isVoiceRoomsSeries
+              ? t('s3.competitions.voiceRooms.everyDayOslo', langOpts)
+              : t('s3.competitions.admin.defaults.scheduleNote', langOpts)}
         </p>
         <fieldset className="champ-form-body" disabled={!enabled}>
           <section className="champ-form-section">
@@ -254,7 +293,15 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
             </div>
           </section>
 
-          {isVoiceRoomsSeries ? (
+          {isBroadcasterSeries ? (
+            <BroadcasterRulesSection
+              broadcastRules={broadcastRules}
+              onPatchRules={patchBroadcastRules}
+              disabled={!enabled}
+              locale={locale}
+              langOpts={langOpts}
+            />
+          ) : isVoiceRoomsSeries ? (
             <section className="champ-form-section">
               <div className="champ-voice-info-box">
                 <Mic size={20} aria-hidden="true" />
@@ -341,44 +388,61 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
                   aria-pressed={activeMode === m}
                   onClick={() => setMode(m)}
                 >
-                  {m === 'room'
-                    ? t('s3.competitions.voiceRooms.defaultRoomRewards', langOpts)
-                    : m === 'sender'
-                      ? t('s3.competitions.admin.defaults.defaultSenderRewards', langOpts)
-                      : t('s3.competitions.admin.defaults.defaultReceiverRewards', langOpts)}
+                  {m === 'broadcaster'
+                    ? t('s3.competitions.broadcasters.rewardsTab', langOpts)
+                    : m === 'room'
+                      ? t('s3.competitions.voiceRooms.defaultRoomRewards', langOpts)
+                      : m === 'sender'
+                        ? t('s3.competitions.admin.defaults.defaultSenderRewards', langOpts)
+                        : t('s3.competitions.admin.defaults.defaultReceiverRewards', langOpts)}
                 </button>
               ))}
             </div>
             {activeMode === 'receiver' && (
               <p className="champ-muted">{t('s3.competitions.admin.receiverCoinsNotRequired', langOpts)}</p>
             )}
-            {c.reward_tiers
-              .filter(tItem => tItem.mode === activeMode)
-              .map((tItem, i) => (
-                <TierEditor
-                  key={tItem.id}
-                  tier={tItem}
-                  index={i}
-                  kind={kinds[tItem.id] || (isGrandGifts ? 'vehicle' : 'coins')}
-                  onKindChange={k => setKinds(v => ({ ...v, [tItem.id]: k }))}
-                  catalog={workspace.reward_catalog}
-                  disabled={!enabled}
-                  onChange={next => patch({ reward_tiers: c.reward_tiers.map(x => (x.id === tItem.id ? next : x)) })}
-                  onRemove={() => patch({ reward_tiers: c.reward_tiers.filter(x => x.id !== tItem.id) })}
-                />
-              ))}
-            <button
-              type="button"
-              className="champ-button champ-button--quiet"
-              onClick={() => {
-                const rank = 1 + Math.max(0, ...c.reward_tiers.filter(tItem => tItem.mode === activeMode).map(tItem => tItem.rank_to));
-                patch({
-                  reward_tiers: [...c.reward_tiers, { id: crypto.randomUUID(), mode: activeMode, rank_from: rank, rank_to: rank, rewards: [] }],
-                });
-              }}
-            >
-              {t('s3.competitions.admin.defaults.addDefaultTier', langOpts)}
-            </button>
+            {isBroadcasterSeries ? (
+              <BroadcasterRewardsSection
+                tiers={c.reward_tiers}
+                horizon={activeHorizon}
+                onChangeTiers={nextTiers => patch({ reward_tiers: nextTiers })}
+                catalog={workspace.reward_catalog}
+                disabled={!enabled}
+                resetKey={`${normalizedSeriesCode}:${state.revision}`}
+                addButtonLabel={t('s3.competitions.admin.defaults.addDefaultTier', langOpts)}
+                langOpts={langOpts}
+              />
+            ) : (
+              <>
+                {c.reward_tiers
+                  .filter(tItem => tItem.mode === activeMode)
+                  .map((tItem, i) => (
+                    <TierEditor
+                      key={tItem.id}
+                      tier={tItem}
+                      index={i}
+                      kind={kinds[tItem.id] || (isGrandGifts ? 'vehicle' : 'coins')}
+                      onKindChange={k => setKinds(v => ({ ...v, [tItem.id]: k }))}
+                      catalog={workspace.reward_catalog}
+                      disabled={!enabled}
+                      onChange={next => patch({ reward_tiers: c.reward_tiers.map(x => (x.id === tItem.id ? next : x)) })}
+                      onRemove={() => patch({ reward_tiers: c.reward_tiers.filter(x => x.id !== tItem.id) })}
+                    />
+                  ))}
+                <button
+                  type="button"
+                  className="champ-button champ-button--quiet"
+                  onClick={() => {
+                    const rank = 1 + Math.max(0, ...c.reward_tiers.filter(tItem => tItem.mode === activeMode).map(tItem => tItem.rank_to));
+                    patch({
+                      reward_tiers: [...c.reward_tiers, { id: crypto.randomUUID(), mode: activeMode, rank_from: rank, rank_to: rank, rewards: [] }],
+                    });
+                  }}
+                >
+                  {t('s3.competitions.admin.defaults.addDefaultTier', langOpts)}
+                </button>
+              </>
+            )}
           </section>
         </fieldset>
 

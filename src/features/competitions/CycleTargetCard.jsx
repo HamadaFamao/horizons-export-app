@@ -5,6 +5,7 @@ import {
   Coins,
   Gift,
   Mic,
+  Radio,
   CheckCircle2,
   AlertTriangle,
   Sparkles,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useCompetition } from './CompetitionContext';
 import { parseEconomics } from './cycle-target';
-import { isCoinScored, isVoiceRooms, safeArtwork } from './model';
+import { isBroadcaster, isCoinScored, isVoiceRooms, safeArtwork } from './model';
 import './competition-admin-details.css';
 
 export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] }) {
@@ -38,7 +39,12 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
 
   const grandMode = isCoinScored(cycle);
   const voiceRoomsMode = isVoiceRooms(cycle);
+  const broadcasterMode = isBroadcaster(cycle);
+  const broadcasterCoinsOn = broadcasterMode && (eco.livePrizeCoins > 0n || (eco.unchanged && eco.coinsEnabled));
+  const broadcasterHonorsOnly = broadcasterMode && !broadcasterCoinsOn;
   const qualifiedCount = eco.qualifiedRoomsCount ?? 0;
+  const qualifiedBroadcasters = eco.qualifiedBroadcastersCount ?? 0;
+  const activeBroadcasters = eco.activeBroadcastersCount ?? 0;
   const gift = cycle.gift_snapshot || giftCatalog.find(g => String(g.id) === String(cycle.featured_gift_id)) || {};
   const giftName = isAr ? (gift.name_ar || gift.name_en) : (gift.name_en || gift.name_ar);
   const art = safeArtwork(gift.icon_url);
@@ -83,7 +89,7 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
     <section className="champ-cycle-target" aria-label={title} data-testid="cycle-target">
       <header>
         <span className="champ-cycle-target-icon">
-          {grandMode ? <Crown size={22} /> : voiceRoomsMode ? <Mic size={22} /> : <Target size={23} />}
+          {grandMode ? <Crown size={22} /> : voiceRoomsMode ? <Mic size={22} /> : broadcasterMode ? <Radio size={22} /> : <Target size={23} />}
         </span>
         <div>
           <h3>{title}</h3>
@@ -92,14 +98,36 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
               ? t('s3.competitions.target.grandSubtitle', langOpts)
               : voiceRoomsMode
                 ? t('s3.competitions.target.voiceRoomsSubtitle', langOpts)
-                : t('s3.competitions.target.subtitle', langOpts)}
+                : broadcasterMode
+                  ? t('s3.competitions.target.broadcastersSubtitle', langOpts)
+                  : t('s3.competitions.target.subtitle', langOpts)}
           </p>
         </div>
       </header>
 
       <p className="champ-cycle-target-title">{cycle.title}</p>
 
-      {profitBadge && (
+      {broadcasterMode ? (
+        <>
+          <div
+            className={`champ-target-status-pill ${broadcasterHonorsOnly ? 'is-honors' : 'is-coins-on'}`}
+            data-broadcaster-economy={broadcasterHonorsOnly ? 'honors_only' : 'coins_enabled'}
+          >
+            {broadcasterHonorsOnly ? <Sparkles size={15} aria-hidden="true" /> : <Coins size={15} aria-hidden="true" />}
+            <span>
+              {broadcasterHonorsOnly
+                ? t('s3.competitions.target.honorsOnlyBadge', langOpts)
+                : t('s3.competitions.target.coinsEnabledBadge', langOpts)}
+            </span>
+          </div>
+          {broadcasterCoinsOn && eco.unchanged && profitBadge && eco.profitStatus !== 'zero_coin_prizes' && (
+            <div className={`champ-target-status-pill ${profitBadge.cls}`} data-profit-status={eco.profitStatus}>
+              <profitBadge.Icon size={15} aria-hidden="true" />
+              <span>{profitBadge.text}</span>
+            </div>
+          )}
+        </>
+      ) : profitBadge && (
         <div className={`champ-target-status-pill ${profitBadge.cls}`} data-profit-status={eco.profitStatus}>
           <profitBadge.Icon size={15} aria-hidden="true" />
           <span>{profitBadge.text}</span>
@@ -215,6 +243,93 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
                 <strong dir="ltr">{usd(eco.netBalanceUsd, 2)}</strong>
               </div>
             </div>
+          )}
+
+          {(!eco.unchanged || q?.status === 'unavailable') && (
+            <p className="champ-cycle-target-note" role="status">
+              {!eco.unchanged
+                ? t('s3.competitions.target.saveAndRefresh', langOpts)
+                : t('s3.competitions.target.pricingIncomplete', langOpts)}
+            </p>
+          )}
+        </>
+      ) : broadcasterMode ? (
+        <>
+          <div className="champ-target-stats">
+            <div>
+              <Coins size={20} />
+              <span>{t('s3.competitions.target.totalCoinPrizes', langOpts)}</span>
+              <strong data-testid="target-prizes">
+                <bdi>{fmt(eco.livePrizeCoins)}</bdi> <small>{coinsUnit}</small>
+              </strong>
+              {broadcasterHonorsOnly ? (
+                <small>{t('s3.competitions.target.statusZeroCoinPrizes', langOpts)}</small>
+              ) : (
+                eco.unchanged && q?.prize_value_usd != null && (
+                  <small>{t('s3.competitions.target.referenceValueAmount', { amount: usd(q.prize_value_usd, 2), ...langOpts })}</small>
+                )
+              )}
+            </div>
+            <div>
+              <Radio size={20} />
+              <span>{t('s3.competitions.target.qualifiedBroadcastersLabel', langOpts)}</span>
+              <strong data-testid="target-qualified-broadcasters">
+                <bdi>{qualifiedBroadcasters.toLocaleString(locale)}</bdi>
+              </strong>
+              <small>
+                {t('s3.competitions.target.qualifiedBroadcastersHint', {
+                  qualified: qualifiedBroadcasters.toLocaleString(locale),
+                  active: activeBroadcasters.toLocaleString(locale),
+                  ...langOpts,
+                })}
+              </small>
+            </div>
+          </div>
+
+          {q && q.sent_net_profit_usd != null && (
+            <div className="champ-target-cost-breakdown">
+              <div>
+                <span>{t('s3.competitions.admin.ops.metricCoinsCirculated', langOpts)}</span>
+                <strong data-testid="target-circulated-coins">
+                  <bdi>{fmt(eco.circulatedCoins ?? 0n)}</bdi> <small>{coinsUnit}</small>
+                </strong>
+              </div>
+              <div>
+                <span>{t('s3.competitions.target.sentGrossRevenue', langOpts)}</span>
+                <strong dir="ltr">{usd(q.sent_gross_usd, 2)}</strong>
+              </div>
+              <div>
+                <span>{t('s3.competitions.target.hostWithdrawalsLabel', langOpts)}</span>
+                <strong dir="ltr">− {usd(q.sent_withdrawal_usd, 2)}</strong>
+              </div>
+              <div>
+                <span>{t('s3.competitions.target.agencyShareLabel', langOpts)}</span>
+                <strong dir="ltr">− {usd(q.sent_agency_usd, 2)}</strong>
+              </div>
+              <div className="champ-target-net">
+                <span>{t('s3.competitions.target.netPlatformMargin', langOpts)}</span>
+                <strong data-testid="target-net" dir="ltr">{usd(q.sent_net_profit_usd, 2)}</strong>
+              </div>
+            </div>
+          )}
+
+          {broadcasterCoinsOn && eco.sentNetProfitUsd != null && eco.prizeValueUsd != null && eco.livePrizeCoins > 0n && (
+            <div className={`champ-target-balance ${eco.netBalanceUsd >= 0 ? 'is-profit' : 'is-expense'}`}>
+              <div>
+                <span>{t('s3.competitions.target.currentNetRevenueLabel', langOpts)}</span>
+                <strong dir="ltr">{usd(eco.sentNetProfitUsd, 2)}</strong>
+              </div>
+              <div>
+                <span>{t('s3.competitions.target.vsPrizeCostLabel', langOpts)}</span>
+                <strong dir="ltr">{usd(eco.netBalanceUsd, 2)}</strong>
+              </div>
+            </div>
+          )}
+
+          {broadcasterHonorsOnly && (
+            <p className="champ-cycle-target-note" role="status">
+              {t('s3.competitions.broadcasters.optionalCoinsDisabledHint', langOpts)}
+            </p>
           )}
 
           {(!eco.unchanged || q?.status === 'unavailable') && (

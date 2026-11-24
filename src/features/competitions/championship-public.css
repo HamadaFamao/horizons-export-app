@@ -163,3 +163,34 @@
  .champ-hero-badge{font-size:9.5px;padding:3px 7px}
 }
 @media(prefers-reduced-motion:reduce){.champ-hero-eq-bars i{animation:none}}
+
+/* Live Broadcasters Hero, 4-Horizon Switcher & Explainer Theme */
+.champ-showcase.champ-showcase--broadcaster{background:radial-gradient(ellipse at 82% 30%,rgba(251,113,133,.36),transparent 54%),linear-gradient(115deg,#2a0d22 0%,#45142d 55%,#1b1536 100%)}
+.champ-hero-badge--broadcaster-engagement{background:rgba(244,63,94,.24);border:1px solid rgba(253,164,175,.48);color:#ffe4e6}
+.champ-hero-badge--broadcaster-cumulative{background:rgba(245,158,11,.24);border:1px solid rgba(251,191,36,.48);color:#fef3c7}
+.champ-horizon-switcher{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;max-width:100%}
+.champ-horizon-pill{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.1);color:#fce7f3;font-size:12px;font-weight:750;cursor:pointer;transition:transform .16s ease,background .16s ease,border-color .16s ease}
+.champ-horizon-pill:hover{background:rgba(255,255,255,.18);border-color:rgba(253,224,71,.6)}
+.champ-horizon-pill.is-active{background:linear-gradient(135deg,#fb7185,#f59e0b);border-color:#fde68a;color:#270917;font-weight:850;box-shadow:0 6px 18px rgba(244,63,94,.38)}
+.champ-horizon-pill .champ-live-dot{width:6px;height:6px;border-radius:50%;background:#34d399;flex-shrink:0}
+.champ-horizon-pill.is-active .champ-live-dot{background:#064e3b}
+.champ-horizon-pill:focus-visible{outline:3px solid #fde047;outline-offset:2px}
+.champ-hero-broadcaster-emblem{position:relative;display:grid;place-items:center;width:118px;height:118px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff1f2,#fb7185 46%,#be123c 100%);color:#3b071c;box-shadow:0 16px 34px rgba(25,8,18,.56),0 0 28px rgba(251,113,133,.46)}
+.champ-hero-broadcaster-crown{position:absolute;top:4px;inset-inline-end:4px;padding:4px;border-radius:50%;background:#260817;color:#fde047;border:1px solid #fbbf24;width:28px;height:28px}
+.champ-hero-broadcast-waves{position:absolute;inset:-8px;pointer-events:none;display:grid;place-items:center}
+.champ-hero-broadcast-waves i{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(253,164,175,.5);animation:champBroadcastPulse 2.4s ease-out infinite}
+.champ-hero-broadcast-waves i:nth-child(2){animation-delay:1.2s}
+@keyframes champBroadcastPulse{0%{transform:scale(.92);opacity:.85}100%{transform:scale(1.22);opacity:0}}
+.champ-detail-page .champ-hero-broadcaster-emblem{width:78px;height:78px}
+.champ-detail-page .champ-hero-broadcaster-emblem svg:first-child{width:32px;height:32px}
+.champ-detail-page .champ-hero-broadcaster-crown{width:22px;height:22px;padding:3px;top:0;inset-inline-end:0}
+.champ-explainer-icon--broadcaster{background:#ffe4e6;color:#9f1239}
+.dark .champ-explainer-icon--broadcaster{background:#3b1122;color:#fda4af}
+@media(max-width:640px){
+ .champ-detail-page .champ-hero-broadcaster-emblem{width:58px;height:58px}
+ .champ-detail-page .champ-hero-broadcaster-emblem svg:first-child{width:24px;height:24px}
+ .champ-detail-page .champ-hero-broadcaster-crown{width:18px;height:18px;padding:2px}
+ .champ-horizon-switcher{gap:6px;margin-top:12px}
+ .champ-horizon-pill{min-height:34px;padding:5px 10px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.champ-hero-broadcast-waves i{animation:none}.champ-horizon-pill{transition:none}}

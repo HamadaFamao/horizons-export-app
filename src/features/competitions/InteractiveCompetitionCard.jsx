@@ -13,11 +13,14 @@ import {
   Lock,
   Radio,
   Mic,
+  Award,
 } from 'lucide-react';
 import {
   competitionPath,
   countdown,
   durationText,
+  honorTierMeta,
+  isBroadcaster,
   isCoinScored,
   isVoiceRooms,
   safeArtwork,
@@ -27,10 +30,28 @@ import {
   topPrizeHighlights,
   competitionVolumeStats,
 } from './model';
-import { VOICE_ROOMS_PATH } from './ChampionshipPresentation';
+import { BROADCASTERS_PATH, VOICE_ROOMS_PATH } from './ChampionshipPresentation';
 import { useCompetition } from './CompetitionContext';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import './championship-carousel.css';
+
+function BroadcastersEmblem({ variant = 'hub' }) {
+  const compact = variant === 'carousel';
+  return (
+    <div className={`champ-icard-gift champ-icard-gift--pop champ-broadcaster-emblem${compact ? ' is-compact' : ''}`}>
+      <span className="champ-icard-gift-halo champ-broadcaster-halo" aria-hidden="true" />
+      <span className="champ-icard-gift-ring champ-broadcaster-ring" aria-hidden="true" />
+      <span className="champ-broadcaster-core" aria-hidden="true">
+        <Radio size={compact ? 24 : 32} strokeWidth={2.2} />
+        <Crown size={compact ? 13 : 16} className="champ-broadcaster-crown-accent" />
+        <span className="champ-broadcaster-waves">
+          <i />
+          <i />
+        </span>
+      </span>
+    </div>
+  );
+}
 
 function VoiceRoomsEmblem({ variant = 'hub' }) {
   const compact = variant === 'carousel';
@@ -106,13 +127,14 @@ export function InteractiveCompetitionCard({
 
   if (!cycle) return null;
 
-  const voiceRooms = isVoiceRooms(cycle);
-  const grand = !voiceRooms && isCoinScored(cycle);
+  const broadcaster = isBroadcaster(cycle);
+  const voiceRooms = !broadcaster && isVoiceRooms(cycle);
+  const grand = !broadcaster && !voiceRooms && isCoinScored(cycle);
   const gift = cycle.gift_snapshot || {};
   const giftName = isAr
     ? (gift.name_ar || gift.name_en || '')
     : (gift.name_en || gift.name_ar || '');
-  const giftCost = grand || voiceRooms ? 0 : Number(gift.cost || 0);
+  const giftCost = grand || voiceRooms || broadcaster ? 0 : Number(gift.cost || 0);
   const cd = countdown(cycle, now);
   const state = cycle.cancellation_reason ? 'cancelled' : cycle.state;
 
@@ -141,13 +163,20 @@ export function InteractiveCompetitionCard({
     : cycle.state === 'active'
       ? t('s3.competitions.carousel.competeNow', langOpts)
       : t('s3.competitions.card.exploreChampionship', langOpts);
-  const targetPath = voiceRooms && cycle.state === 'active' ? VOICE_ROOMS_PATH : competitionPath(cycle.id);
+  const targetPath = broadcaster
+    ? (['settled', 'archived', 'settlement_pending'].includes(state) ? competitionPath(cycle.id) : BROADCASTERS_PATH)
+    : voiceRooms && cycle.state === 'active'
+      ? VOICE_ROOMS_PATH
+      : competitionPath(cycle.id);
+  const displayTitle = broadcaster && ['active', 'scheduled'].includes(state)
+    ? t('s3.competitions.common.liveBroadcastersChampionship', langOpts)
+    : cycle.title;
 
   if (variant === 'carousel') {
     return (
       <Link
         to={targetPath}
-        className={`champ-cover-card champ-cover-card--comp champ-cover-card--state-${state}${grand ? ' champ-cover-card--grand' : ''}${voiceRooms ? ' champ-cover-card--voice' : ''}`}
+        className={`champ-cover-card champ-cover-card--comp champ-cover-card--state-${state}${grand ? ' champ-cover-card--grand' : ''}${voiceRooms ? ' champ-cover-card--voice' : ''}${broadcaster ? ' champ-cover-card--broadcaster champ-showcase--broadcaster' : ''}`}
         data-cycle-state={state}
       >
         <span className="champ-cover-sheen" aria-hidden="true" />
@@ -158,7 +187,12 @@ export function InteractiveCompetitionCard({
             {state === 'active' && <span className="champ-live-dot" />}
             <span>{stateLabel}</span>
           </span>
-          {voiceRooms ? (
+          {broadcaster ? (
+            <span className="champ-cover-cost champ-cover-cost--broadcaster">
+              <Radio size={10} aria-hidden="true" />
+              <span>{t('s3.competitions.carousel.fourHorizonsTag', langOpts)}</span>
+            </span>
+          ) : voiceRooms ? (
             <span className="champ-cover-cost champ-cover-cost--voice">
               <Mic size={10} aria-hidden="true" />
               <span>{t('s3.competitions.voiceRooms.top3Badge', langOpts)}</span>
@@ -178,7 +212,9 @@ export function InteractiveCompetitionCard({
           )}
         </div>
 
-        {voiceRooms ? (
+        {broadcaster ? (
+          <BroadcastersEmblem variant="carousel" />
+        ) : voiceRooms ? (
           <VoiceRoomsEmblem variant="carousel" />
         ) : grand ? (
           <RoyalGrandEmblem variant="carousel" />
@@ -188,9 +224,13 @@ export function InteractiveCompetitionCard({
 
         <div className="champ-cover-body">
           <h3 className="champ-cover-title">
-            <span className="champ-3d-metallic-text">{cycle.title}</span>
+            <span className="champ-3d-metallic-text">{displayTitle}</span>
           </h3>
-          {voiceRooms ? (
+          {broadcaster ? (
+            <p className="champ-cover-gift-name" title={t('s3.competitions.broadcasters.engagementBadge', langOpts)}>
+              <span className="champ-3d-gold-text">{t('s3.competitions.broadcasters.engagementBadge', langOpts)}</span>
+            </p>
+          ) : voiceRooms ? (
             <p className="champ-cover-gift-name" title={t('s3.competitions.voiceRooms.scoringHint', langOpts)}>
               <span className="champ-3d-gold-text">{t('s3.competitions.voiceRooms.scoringHint', langOpts)}</span>
             </p>
@@ -218,7 +258,7 @@ export function InteractiveCompetitionCard({
           </div>
         </div>
 
-        <span className={`champ-cover-cta ${voiceRooms ? 'champ-cover-cta--voice' : grand ? 'champ-cover-cta--royal' : 'champ-cover-cta--gold'}`}>
+        <span className={`champ-cover-cta ${broadcaster ? 'champ-cover-cta--broadcaster' : voiceRooms ? 'champ-cover-cta--voice' : grand ? 'champ-cover-cta--royal' : 'champ-cover-cta--gold'}`}>
           <span>{ctaText}</span>
           <ArrowUpRight size={13} className="champ-icard-arrow" aria-hidden="true" />
         </span>
@@ -229,7 +269,7 @@ export function InteractiveCompetitionCard({
   return (
     <Link
       to={targetPath}
-      className={`champ-icard champ-icard--${variant} champ-icard--state-${state}${grand ? ' champ-icard--grand' : ''}${voiceRooms ? ' champ-icard--voice' : ''}`}
+      className={`champ-icard champ-icard--${variant} champ-icard--state-${state}${grand ? ' champ-icard--grand' : ''}${voiceRooms ? ' champ-icard--voice' : ''}${broadcaster ? ' champ-icard--broadcaster champ-showcase--broadcaster' : ''}`}
       data-cycle-state={state}
     >
       <div className="champ-icard-bg-glow" aria-hidden="true" />
@@ -238,7 +278,12 @@ export function InteractiveCompetitionCard({
           {state === 'active' && <span className="champ-live-dot" />}
           {stateLabel}
         </span>
-        {voiceRooms ? (
+        {broadcaster ? (
+          <span className="champ-icard-cost champ-icard-cost--broadcaster">
+            <Radio size={13} aria-hidden="true" />
+            {t('s3.competitions.carousel.fourHorizonsTag', langOpts)}
+          </span>
+        ) : voiceRooms ? (
           <span className="champ-icard-cost champ-icard-cost--voice">
             <Mic size={13} aria-hidden="true" />
             {t('s3.competitions.voiceRooms.top3Badge', langOpts)}
@@ -259,7 +304,9 @@ export function InteractiveCompetitionCard({
       </div>
 
       <div className="champ-icard-body">
-        {voiceRooms ? (
+        {broadcaster ? (
+          <BroadcastersEmblem variant="hub" />
+        ) : voiceRooms ? (
           <VoiceRoomsEmblem variant="hub" />
         ) : grand ? (
           <RoyalGrandEmblem variant="hub" />
@@ -268,21 +315,30 @@ export function InteractiveCompetitionCard({
         )}
         <div className="champ-icard-meta">
           <small className="champ-icard-eyebrow">
-            {voiceRooms ? (
+            {broadcaster ? (
+              <Radio size={12} aria-hidden="true" />
+            ) : voiceRooms ? (
               <Radio size={12} aria-hidden="true" />
             ) : grand ? (
               <Crown size={12} aria-hidden="true" />
             ) : (
               <Trophy size={12} aria-hidden="true" />
             )}
-            {voiceRooms
-              ? t('s3.competitions.voiceRooms.eyebrow', langOpts)
-              : grand
-                ? t('s3.competitions.grand.eyebrow', langOpts)
-                : t('s3.competitions.card.eyebrow', langOpts)}
+            {broadcaster
+              ? t('s3.competitions.broadcasters.eyebrow', langOpts)
+              : voiceRooms
+                ? t('s3.competitions.voiceRooms.eyebrow', langOpts)
+                : grand
+                  ? t('s3.competitions.grand.eyebrow', langOpts)
+                  : t('s3.competitions.card.eyebrow', langOpts)}
           </small>
-          <h3 className="champ-icard-title champ-icard-title--3d">{cycle.title}</h3>
-          {voiceRooms ? (
+          <h3 className="champ-icard-title champ-icard-title--3d">{displayTitle}</h3>
+          {broadcaster ? (
+            <p className="champ-icard-gift-name champ-icard-gift-name--3d">
+              <Sparkles size={13} aria-hidden="true" />
+              <span>{t('s3.competitions.broadcasters.engagementBadge', langOpts)}</span>
+            </p>
+          ) : voiceRooms ? (
             <p className="champ-icard-gift-name champ-icard-gift-name--3d">
               <Sparkles size={13} aria-hidden="true" />
               <span>{t('s3.competitions.voiceRooms.scoringHint', langOpts)}</span>
@@ -304,6 +360,18 @@ export function InteractiveCompetitionCard({
       </div>
 
       <div className="champ-icard-pills">
+        {broadcaster && (
+          <>
+            <span className="champ-icard-pill champ-icard-pill--broadcaster">
+              <Radio size={12} aria-hidden="true" />
+              {t('s3.competitions.carousel.fourHorizonsTag', langOpts)}
+            </span>
+            <span className="champ-icard-pill champ-icard-pill--honor">
+              <Award size={12} aria-hidden="true" />
+              {t('s3.competitions.broadcasters.cumulativeBadge', langOpts)}
+            </span>
+          </>
+        )}
         {highlights.firstPlaceCoins > 0 && (
           <span className="champ-icard-pill champ-icard-pill--gold">
             <Coins size={12} aria-hidden="true" />
@@ -383,19 +451,24 @@ export function CompetitionLeaderCard({ cycle, mode = 'sender', leader = null })
 
   if (!cycle) return null;
 
-  const isRoom = mode === 'room' || isVoiceRooms(cycle);
-  const grand = !isRoom && isCoinScored(cycle);
+  const isBroadcasterMode = mode === 'broadcaster' || isBroadcaster(cycle);
+  const isRoom = !isBroadcasterMode && (mode === 'room' || isVoiceRooms(cycle));
+  const grand = !isBroadcasterMode && !isRoom && isCoinScored(cycle);
   const isSender = mode === 'sender';
-  const modeLabel = isRoom
-    ? t('s3.competitions.carousel.topRoomBadge', langOpts)
-    : isSender
-      ? t('s3.competitions.carousel.topSenderBadge', langOpts)
-      : t('s3.competitions.carousel.topReceiverBadge', langOpts);
-  const seriesShort = isRoom
-    ? t('s3.competitions.carousel.voiceRoomsShortTag', langOpts)
-    : grand
-      ? t('s3.competitions.grand.shortTag', langOpts)
-      : t('s3.competitions.carousel.weeklyShortTag', langOpts);
+  const modeLabel = isBroadcasterMode
+    ? t('s3.competitions.carousel.topBroadcasterBadge', langOpts)
+    : isRoom
+      ? t('s3.competitions.carousel.topRoomBadge', langOpts)
+      : isSender
+        ? t('s3.competitions.carousel.topSenderBadge', langOpts)
+        : t('s3.competitions.carousel.topReceiverBadge', langOpts);
+  const seriesShort = isBroadcasterMode
+    ? t('s3.competitions.carousel.broadcastersShortTag', langOpts)
+    : isRoom
+      ? t('s3.competitions.carousel.voiceRoomsShortTag', langOpts)
+      : grand
+        ? t('s3.competitions.grand.shortTag', langOpts)
+        : t('s3.competitions.carousel.weeklyShortTag', langOpts);
 
   const hasLeader = Boolean(leader && (leader.display_name || leader.score != null));
   const displayName = hasLeader
@@ -406,15 +479,22 @@ export function CompetitionLeaderCard({ cycle, mode = 'sender', leader = null })
   const rawAvatar = hasLeader && leader.visible && leader.avatar_url && !avatarFailed ? leader.avatar_url : null;
   const avatarSrc = isRoom ? rawAvatar : (rawAvatar || DEFAULT_AVATAR);
   const scoreValue = hasLeader ? Number(leader.score || 0).toLocaleString(locale) : null;
-  const targetTo = isRoom
-    ? (cycle.state === 'active' ? VOICE_ROOMS_PATH : competitionPath(cycle.id))
-    : `${competitionPath(cycle.id)}?tab=${mode}`;
+  const targetTo = isBroadcasterMode
+    ? (['settled', 'archived'].includes(cycle.state) ? competitionPath(cycle.id) : BROADCASTERS_PATH)
+    : isRoom
+      ? (cycle.state === 'active' ? VOICE_ROOMS_PATH : competitionPath(cycle.id))
+      : `${competitionPath(cycle.id)}?tab=${mode}`;
+  const isLiveNow = Boolean(isBroadcasterMode && hasLeader && leader.is_live_now);
+  const tierMeta = isBroadcasterMode && hasLeader && leader.visible && !leader.profile_hidden
+    ? honorTierMeta(leader.equipped_tier || leader.honor_tier)
+    : null;
+  const themeVariant = isBroadcasterMode ? 'broadcaster' : isRoom ? 'room' : mode;
 
   return (
     <Link
       to={targetTo}
-      className={`champ-cover-card champ-leader-card champ-leader-card--${isRoom ? 'room' : mode}${grand ? ' champ-leader-card--grand' : ''}${isRoom ? ' champ-leader-card--voice' : ''}`}
-      data-leader-mode={isRoom ? 'room' : mode}
+      className={`champ-cover-card champ-leader-card champ-leader-card--${themeVariant}${grand ? ' champ-leader-card--grand' : ''}${isRoom ? ' champ-leader-card--voice' : ''}${isBroadcasterMode ? ' champ-showcase--broadcaster' : ''}`}
+      data-leader-mode={themeVariant}
     >
       <span className="champ-cover-sheen" aria-hidden="true" />
       <span className="champ-cover-glow" aria-hidden="true" />
@@ -424,7 +504,7 @@ export function CompetitionLeaderCard({ cycle, mode = 'sender', leader = null })
           <Crown size={11} aria-hidden="true" />
           <span className="champ-3d-gold-digits">#1</span>
         </span>
-        <span className={`champ-leader-mode-pill champ-leader-mode-pill--${isRoom ? 'room' : mode}`}>
+        <span className={`champ-leader-mode-pill champ-leader-mode-pill--${themeVariant}`}>
           {modeLabel}
         </span>
       </div>
@@ -438,15 +518,21 @@ export function CompetitionLeaderCard({ cycle, mode = 'sender', leader = null })
               loading="lazy"
               onError={() => setAvatarFailed(true)}
             />
+            {isLiveNow && (
+              <span className="champ-leader-live-badge">
+                <span className="champ-live-dot" aria-hidden="true" />
+                <span>{t('s3.competitions.broadcasters.watchLiveCta', langOpts)}</span>
+              </span>
+            )}
           </div>
         ) : (
-          <div className="champ-leader-throne champ-leader-throne--voice" aria-hidden="true">
-            <Mic size={28} />
+          <div className={`champ-leader-throne${isRoom ? ' champ-leader-throne--voice' : isBroadcasterMode ? ' champ-leader-throne--broadcaster' : ''}`} aria-hidden="true">
+            {isBroadcasterMode ? <Radio size={28} /> : <Mic size={28} />}
           </div>
         )
       ) : (
-        <div className={`champ-leader-throne${isRoom ? ' champ-leader-throne--voice' : ''}`} aria-hidden="true">
-          {isRoom ? <Mic size={28} /> : <Crown size={28} />}
+        <div className={`champ-leader-throne${isRoom ? ' champ-leader-throne--voice' : isBroadcasterMode ? ' champ-leader-throne--broadcaster' : ''}`} aria-hidden="true">
+          {isBroadcasterMode ? <Radio size={28} /> : isRoom ? <Mic size={28} /> : <Crown size={28} />}
         </div>
       )}
 
@@ -458,9 +544,17 @@ export function CompetitionLeaderCard({ cycle, mode = 'sender', leader = null })
         <h3 className="champ-cover-title" title={displayName}>
           <bdi className="champ-3d-metallic-text" dir="auto">{displayName}</bdi>
         </h3>
+        {tierMeta && (
+          <span className={`champ-leader-honor-pill champ-leader-honor-pill--${tierMeta.tone}`}>
+            <Award size={10} aria-hidden="true" />
+            <span>{t(tierMeta.titleKey, langOpts)}</span>
+          </span>
+        )}
         {hasLeader ? (
           <p className="champ-leader-score" dir={isAr ? 'rtl' : 'ltr'}>
-            {isRoom ? (
+            {isBroadcasterMode ? (
+              <Radio size={11} aria-hidden="true" />
+            ) : isRoom ? (
               <Mic size={11} aria-hidden="true" />
             ) : grand ? (
               <Coins size={11} aria-hidden="true" />
@@ -469,7 +563,7 @@ export function CompetitionLeaderCard({ cycle, mode = 'sender', leader = null })
             )}
             <span className="champ-3d-gold-digits">
               {t(
-                isRoom
+                isBroadcasterMode || isRoom
                   ? 's3.competitions.carousel.pointsScoreCount'
                   : grand
                     ? 's3.competitions.carousel.coinsScoreCount'
@@ -488,7 +582,7 @@ export function CompetitionLeaderCard({ cycle, mode = 'sender', leader = null })
         )}
       </div>
 
-      <span className={`champ-cover-cta champ-cover-cta--${isRoom ? 'voice' : mode}`}>
+      <span className={`champ-cover-cta champ-cover-cta--${themeVariant}`}>
         <span>
           {hasLeader
             ? t('s3.competitions.carousel.challengeLeaderCta', langOpts)

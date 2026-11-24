@@ -21,11 +21,43 @@ export function dailyWindow(date) {
  const end=new Date(day.getTime()+86400000).toISOString().slice(0,10);
  return {cycle_date:date,timezone:WEEKLY_TIMEZONE,starts_at:midnight(date),ends_at:midnight(end)};
 }
+export function monthlyWindow(date) {
+ if(!/^\d{4}-\d{2}-01$/.test(date)) throw Error('Choose the first day of a month.');
+ const day=new Date(date+'T00:00:00Z');
+ if(!Number.isFinite(day.getTime())||day.toISOString().slice(0,10)!==date) throw Error('Choose a valid month start.');
+ const nextMonth=new Date(Date.UTC(day.getUTCFullYear(),day.getUTCMonth()+1,1)).toISOString().slice(0,10);
+ return {cycle_date:date,timezone:WEEKLY_TIMEZONE,starts_at:midnight(date),ends_at:midnight(nextMonth)};
+}
+export function yearlyWindow(date) {
+ if(!/^\d{4}-01-01$/.test(date)) throw Error('Choose January 1st of a year.');
+ const year=Number(date.slice(0,4));
+ if(!Number.isInteger(year)||year<2020||year>2100) throw Error('Choose a valid year.');
+ const nextYear=String(year+1).padStart(4,'0')+'-01-01';
+ return {cycle_date:date,timezone:WEEKLY_TIMEZONE,starts_at:midnight(date),ends_at:midnight(nextYear)};
+}
 export function nextWeeklyDate(now) {
  const day=new Date(osloDate(now)+'T00:00:00Z');day.setUTCDate(day.getUTCDate()+((8-day.getUTCDay())%7||7));return day.toISOString().slice(0,10);
 }
 export function nextDailyDate(now) {
  return osloDate(now);
+}
+export function nextMonthlyDate(now) {
+ return osloDate(now).slice(0,8)+'01';
+}
+export function nextYearlyDate(now) {
+ return osloDate(now).slice(0,4)+'-01-01';
+}
+export function nextCycleDateForType(type, now) {
+ if(type==='daily_voice_rooms'||type==='broadcaster_daily') return nextDailyDate(now);
+ if(type==='broadcaster_monthly') return nextMonthlyDate(now);
+ if(type==='broadcaster_yearly') return nextYearlyDate(now);
+ return nextWeeklyDate(now);
+}
+export function windowForCompetitionType(type, date) {
+ if(type==='daily_voice_rooms'||type==='broadcaster_daily') return dailyWindow(date);
+ if(type==='broadcaster_monthly') return monthlyWindow(date);
+ if(type==='broadcaster_yearly') return yearlyWindow(date);
+ return weeklyWindow(date);
 }
 export function recurringConfiguration(draft) {
  return {
@@ -35,5 +67,6 @@ export function recurringConfiguration(draft) {
   leaderboard_display_limit:draft.leaderboard_display_limit,
   reward_tiers:(draft.reward_tiers||[]).map(({mode,rank_from,rank_to,rewards})=>({mode,rank_from,rank_to,rewards:structuredClone(rewards)})),
   ...(draft.room_rules?{room_rules:structuredClone(draft.room_rules)}:{}),
+  ...(draft.broadcast_rules?{broadcast_rules:structuredClone(draft.broadcast_rules)}:{}),
  };
 }

@@ -14,6 +14,7 @@ import LiveAppearance from '@/components/broadcast/LiveAppearance';
 import LivePreviewCard from '@/components/broadcast/LivePreviewCard';
 import BusinessIdentitySelector from '@/components/business/BusinessIdentitySelector';
 import { getBroadcastsBusinessMeta, setBroadcastBusinessPage } from '@/lib/phase6Service';
+import { fetchBroadcasterHonorsMap, honorPriorityScore } from '@/features/competitions/useBroadcasterHonors';
 
 export default function BroadcastDirectory(){
  const {t}=useTranslation();
@@ -42,14 +43,22 @@ function ClassicBroadcastDirectory(){
   try{
    const [a,b]=await Promise.all([broadcast('mine'),broadcast('discover')]);
    const rawPublic=b.broadcasts||[];
-   const metaMap=await getBroadcastsBusinessMeta(rawPublic.map(x=>x.id));
+   const [metaMap,honorsMap]=await Promise.all([
+    getBroadcastsBusinessMeta(rawPublic.map(x=>x.id)),
+    fetchBroadcasterHonorsMap(rawPublic.map(x=>x.host_id)),
+   ]);
    const enrichedPublic=rawPublic
     .map(item=>({
      ...item,
      business_page:metaMap[item.id]?.business_page||null,
      is_promoted:Boolean(metaMap[item.id]?.is_promoted),
+     broadcaster_honor:(item.host_id&&honorsMap[String(item.host_id)])||null,
     }))
-    .sort((x,y)=>Number(y.is_promoted)-Number(x.is_promoted));
+    .sort((x,y)=>{
+     const promoDiff=Number(y.is_promoted)-Number(x.is_promoted);
+     if(promoDiff!==0)return promoDiff;
+     return honorPriorityScore(y.broadcaster_honor)-honorPriorityScore(x.broadcaster_honor);
+    });
    if(ticket===generation.current){setMine(a.broadcasts||[]);setPublic(enrichedPublic);setError('');}
   }
   catch(e){if(ticket===generation.current){setPublic([]);setError(broadcastMessage(e));}}

@@ -1,16 +1,33 @@
 import React, { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Trophy, Sparkles, Crown, Award, Mic, Coins } from 'lucide-react';
+import { Trophy, Sparkles, Crown, Award, Mic, Radio, Coins } from 'lucide-react';
 import AppHeader from '@/components/AppHeader';
 import { ChampionshipIntroCard } from './ChampionshipPresentation';
 import { useCompetition, useCompetitionQuery, useServerNow } from './CompetitionContext';
 import { PreviewNotice, QueryState } from './CompetitionViews';
 import { InteractiveCompetitionCard, ComingSoonSeriesCard } from './InteractiveCompetitionCard';
-import { competitionPath, groupCompetitions, isCoinScored, isPointScored, isVoiceRooms, safeArtwork } from './model';
-import { featuredGrandGifts, featuredVoiceRooms, featuredWeekly } from './public-selection';
+import {
+  broadcasterHorizon,
+  competitionPath,
+  groupCompetitions,
+  honorTierMeta,
+  isBroadcaster,
+  isCoinScored,
+  isPointScored,
+  isVoiceRooms,
+  safeArtwork,
+} from './model';
+import { featuredBroadcasters, featuredGrandGifts, featuredVoiceRooms, featuredWeekly } from './public-selection';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import './championship-carousel.css';
+
+const HOF_HORIZON_KEYS = {
+  daily: 's3.competitions.broadcasters.horizonDaily',
+  weekly: 's3.competitions.broadcasters.horizonWeekly',
+  monthly: 's3.competitions.broadcasters.horizonMonthly',
+  yearly: 's3.competitions.broadcasters.horizonYearly',
+};
 
 function PodiumColumn({
   title,
@@ -18,6 +35,7 @@ function PodiumColumn({
   coinScored = false,
   pointScored = false,
   isRoomPodium = false,
+  isBroadcasterPodium = false,
   locale = 'en',
   t,
   langOpts,
@@ -31,7 +49,12 @@ function PodiumColumn({
           const name = row.display_name || t('s3.competitions.board.competitorFallback', langOpts);
           const profileUrl = isRoomPodium
             ? (row.room_id ? `/rooms/${row.room_id}` : null)
-            : (row.visible && !row.profile_hidden && row.profile_id ? `/user/${row.profile_id}` : null);
+            : (row.visible && !row.profile_hidden && (row.profile_id || row.user_id)
+              ? `/user/${row.profile_id || row.user_id}`
+              : null);
+          const tierMeta = isBroadcasterPodium && row.visible && !row.profile_hidden
+            ? honorTierMeta(row.equipped_tier || row.honor_tier)
+            : null;
           const medal = row.rank === 1 ? '🥇' : row.rank === 2 ? '🥈' : '🥉';
           const scoreFormatted = Number(row.score || 0).toLocaleString(locale);
           const content = (
@@ -54,10 +77,15 @@ function PodiumColumn({
                 {isRoomPodium && row.public_room_id ? (
                   <small className="champ-hof-room-id" dir="ltr"> #{row.public_room_id}</small>
                 ) : null}
+                {tierMeta && (
+                  <small className={`champ-hof-honor-pill champ-hof-honor-pill--${tierMeta.tone}`}>
+                    {t(tierMeta.titleKey, langOpts)}
+                  </small>
+                )}
               </span>
-              <strong dir="ltr" className={coinScored ? 'champ-score-coins' : pointScored ? 'champ-score-points' : undefined}>
+              <strong dir="ltr" className={coinScored ? 'champ-score-coins' : pointScored ? (isBroadcasterPodium ? 'champ-score-points champ-score-points--broadcaster' : 'champ-score-points') : undefined}>
                 {coinScored && <Coins size={13} aria-hidden="true" />}
-                {pointScored && <Mic size={13} aria-hidden="true" />}
+                {pointScored && (isBroadcasterPodium ? <Radio size={13} aria-hidden="true" /> : <Mic size={13} aria-hidden="true" />)}
                 {pointScored
                   ? t('s3.competitions.carousel.pointsScoreCount', { count: scoreFormatted, ...langOpts })
                   : scoreFormatted}
@@ -89,9 +117,11 @@ function HallOfFameSection({ hofQuery, isAr, locale, t, langOpts }) {
       {cycles.length > 0 ? (
         <div className="champ-hof-grid">
           {cycles.map(c => {
-            const voiceRooms = isVoiceRooms(c);
+            const broadcaster = isBroadcaster(c);
+            const voiceRooms = !broadcaster && isVoiceRooms(c);
             const pointScored = isPointScored(c);
-            const coinScored = !voiceRooms && isCoinScored(c);
+            const coinScored = !voiceRooms && !broadcaster && isCoinScored(c);
+            const horizon = broadcaster ? broadcasterHorizon(c) : null;
             const giftName = isAr
               ? (c.gift_snapshot?.name_ar || c.gift_snapshot?.name_en)
               : (c.gift_snapshot?.name_en || c.gift_snapshot?.name_ar);
@@ -99,14 +129,29 @@ function HallOfFameSection({ hofQuery, isAr, locale, t, langOpts }) {
             return (
               <article key={c.id} className="champ-hof-card">
                 <div className="champ-hof-card-head">
-                  <div className={`champ-hof-gift${voiceRooms ? ' champ-hof-gift--voice' : ''}`}>
-                    {giftSrc ? <img src={giftSrc} alt="" /> : voiceRooms ? <Mic size={20} /> : coinScored ? <Crown size={22} /> : <Award size={20} />}
+                  <div className={`champ-hof-gift${voiceRooms ? ' champ-hof-gift--voice' : broadcaster ? ' champ-hof-gift--broadcaster' : ''}`}>
+                    {giftSrc ? (
+                      <img src={giftSrc} alt="" />
+                    ) : broadcaster ? (
+                      <Radio size={20} />
+                    ) : voiceRooms ? (
+                      <Mic size={20} />
+                    ) : coinScored ? (
+                      <Crown size={22} />
+                    ) : (
+                      <Award size={20} />
+                    )}
                   </div>
                   <div>
                     <Link to={competitionPath(c.id)} className="champ-hof-link">
                       <h3>{c.title}</h3>
                     </Link>
-                    {voiceRooms ? (
+                    {broadcaster ? (
+                      <small>
+                        {horizon && HOF_HORIZON_KEYS[horizon] ? `${t(HOF_HORIZON_KEYS[horizon], langOpts)} · ` : ''}
+                        {t('s3.competitions.broadcasters.engagementBadge', langOpts)}
+                      </small>
+                    ) : voiceRooms ? (
                       <small>{t('s3.competitions.voiceRooms.scoringHint', langOpts)}</small>
                     ) : coinScored ? (
                       <small>{t('s3.competitions.grand.scoringHint', langOpts)}</small>
@@ -115,7 +160,19 @@ function HallOfFameSection({ hofQuery, isAr, locale, t, langOpts }) {
                     )}
                   </div>
                 </div>
-                {voiceRooms || (c.room_podium && c.room_podium.length > 0) ? (
+                {broadcaster || (c.broadcaster_podium && c.broadcaster_podium.length > 0) ? (
+                  <div className="champ-hof-columns champ-hof-columns--single">
+                    <PodiumColumn
+                      title={t('s3.competitions.broadcasters.hallOfFameBroadcasters', langOpts)}
+                      rows={c.broadcaster_podium}
+                      pointScored={pointScored}
+                      isBroadcasterPodium
+                      locale={locale}
+                      t={t}
+                      langOpts={langOpts}
+                    />
+                  </div>
+                ) : voiceRooms || (c.room_podium && c.room_podium.length > 0) ? (
                   <div className="champ-hof-columns champ-hof-columns--single">
                     <PodiumColumn
                       title={t('s3.competitions.voiceRooms.hallOfFameRooms', langOpts)}
@@ -184,27 +241,28 @@ export default function ChampionshipsHub() {
   const groups = groupCompetitions(query.data?.competitions || []);
   const catalog = query.data?.reward_catalog || [];
 
+  const featuredBroadcaster = featuredBroadcasters(groups.active);
   const featuredActive = [
     featuredWeekly(groups.active),
     featuredGrandGifts(groups.active),
     featuredVoiceRooms(groups.active),
+    featuredBroadcaster,
   ].filter(Boolean);
   const activeItems = [
     ...featuredActive,
-    ...groups.active.filter(c => !featuredActive.some(f => f.id === c.id)),
+    ...groups.active.filter(c => !featuredActive.some(f => f.id === c.id) && !(featuredBroadcaster && isBroadcaster(c))),
   ];
 
-  const activeSeriesTypes = new Set(
-    activeItems.map(c => c.competition_type || 'weekly_gift')
-  );
-  const seenUpcomingSeries = new Set();
+  const seriesFamily = c => (isBroadcaster(c) ? 'broadcasters' : (c.competition_type || 'weekly_gift'));
+  const activeSeriesFamilies = new Set(activeItems.map(seriesFamily));
+  const seenUpcomingFamilies = new Set();
   const visibleUpcoming = groups.upcoming
     .slice()
     .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
     .filter(c => {
-      const series = c.competition_type || 'weekly_gift';
-      if (activeSeriesTypes.has(series) || seenUpcomingSeries.has(series)) return false;
-      seenUpcomingSeries.add(series);
+      const family = seriesFamily(c);
+      if (activeSeriesFamilies.has(family) || seenUpcomingFamilies.has(family)) return false;
+      seenUpcomingFamilies.add(family);
       return true;
     });
 

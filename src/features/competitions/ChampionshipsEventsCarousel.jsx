@@ -19,7 +19,8 @@ import {
 } from './CompetitionContext';
 import { InteractiveCompetitionCard, CompetitionLeaderCard } from './InteractiveCompetitionCard';
 import { CHAMPIONSHIPS_HUB_PATH } from './ChampionshipPresentation';
-import { isVoiceRooms } from './model';
+import { isBroadcaster, isVoiceRooms } from './model';
+import { featuredBroadcasters } from './public-selection';
 import './championship-carousel.css';
 
 function useReducedMotion() {
@@ -53,21 +54,28 @@ export default function ChampionshipsEventsCarousel({
   const query = useCompetitionQuery(loadList, `carousel-${surface}`);
   const now = useServerNow(query.data?.server_time, query.receivedAt);
 
-  // Deduplicate by competition_type: show ONE card per championship series
+  // Deduplicate by championship series family: show ONE card per series family
   // (Active cycle takes priority; never show future scheduled cycles while an active cycle exists).
-  const competitions = useMemo(() => {
-    if (query.error || !query.data?.available) return [];
+  const { competitions, activeBroadcasterCycles } = useMemo(() => {
+    if (query.error || !query.data?.available) {
+      return { competitions: [], activeBroadcasterCycles: [] };
+    }
     const list = (query.data.competitions || []).filter(c => !c.cancellation_reason);
-    const bySeries = new Map();
+    const byFamily = new Map();
 
     for (const cycle of list) {
-      const series = cycle.competition_type || 'weekly_gift';
-      if (!bySeries.has(series)) bySeries.set(series, []);
-      bySeries.get(series).push(cycle);
+      const family = isBroadcaster(cycle) ? 'broadcasters' : (cycle.competition_type || 'weekly_gift');
+      if (!byFamily.has(family)) byFamily.set(family, []);
+      byFamily.get(family).push(cycle);
     }
 
     const chosen = [];
-    for (const group of bySeries.values()) {
+    for (const [family, group] of byFamily.entries()) {
+      if (family === 'broadcasters') {
+        const picked = featuredBroadcasters(group);
+        if (picked) chosen.push(picked);
+        continue;
+      }
       const active = group.find(c => c.state === 'active');
       if (active) {
         chosen.push(active);
@@ -89,12 +97,24 @@ export default function ChampionshipsEventsCarousel({
     }
 
     const priority = { active: 0, scheduled: 1, settlement_pending: 2, settled: 3 };
-    const seriesOrder = { weekly_gift: 0, weekly_all_gifts: 1, daily_voice_rooms: 2 };
-    return chosen.sort((a, b) => {
+    const seriesOrder = {
+      weekly_gift: 0,
+      weekly_all_gifts: 1,
+      daily_voice_rooms: 2,
+      broadcaster_daily: 3,
+      broadcaster_weekly: 3,
+      broadcaster_monthly: 3,
+      broadcaster_yearly: 3,
+    };
+    const sorted = chosen.sort((a, b) => {
       const pDiff = (priority[a.state] ?? 9) - (priority[b.state] ?? 9);
       if (pDiff !== 0) return pDiff;
       return (seriesOrder[a.competition_type] ?? 9) - (seriesOrder[b.competition_type] ?? 9);
     });
+    return {
+      competitions: sorted,
+      activeBroadcasterCycles: list.filter(c => isBroadcaster(c) && c.state === 'active'),
+    };
   }, [query.data, query.error]);
 
   useDeadlineRefresh(competitions[0] || null, now, query.refresh);
@@ -103,7 +123,20 @@ export default function ChampionshipsEventsCarousel({
     const out = [];
     for (const cycle of competitions) {
       out.push({ id: `comp:${cycle.id}`, kind: 'competition', cycle });
-      if (isVoiceRooms(cycle)) {
+      if (isBroadcaster(cycle)) {
+        const leaderSource = cycle.top_leaders?.broadcaster
+          ? cycle
+          : (activeBroadcasterCycles.find(c => c.top_leaders?.broadcaster) || cycle);
+        if (leaderSource.top_leaders?.broadcaster || cycle.state === 'active') {
+          out.push({
+            id: `leader-broadcaster:${leaderSource.id}`,
+            kind: 'leader',
+            mode: 'broadcaster',
+            cycle: leaderSource,
+            leader: leaderSource.top_leaders?.broadcaster || null,
+          });
+        }
+      } else if (isVoiceRooms(cycle)) {
         if (cycle.top_leaders?.room || cycle.state === 'active') {
           out.push({
             id: `leader-room:${cycle.id}`,
@@ -142,7 +175,7 @@ export default function ChampionshipsEventsCarousel({
     }
     out.push({ id: 'explore:championships-hub', kind: 'hub' });
     return out;
-  }, [competitions, items, renderCard]);
+  }, [competitions, activeBroadcasterCycles, items, renderCard]);
 
   const trackRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);

@@ -7,7 +7,25 @@ const SERIES_CODE_MAP = {
   weekly_all_gifts: 'weekly_all_gifts',
   'voice-rooms': 'daily_voice_rooms',
   daily_voice_rooms: 'daily_voice_rooms',
+  broadcasters: 'broadcaster_daily',
+  'broadcaster-daily': 'broadcaster_daily',
+  broadcaster_daily: 'broadcaster_daily',
+  'broadcaster-weekly': 'broadcaster_weekly',
+  broadcaster_weekly: 'broadcaster_weekly',
+  'broadcaster-monthly': 'broadcaster_monthly',
+  broadcaster_monthly: 'broadcaster_monthly',
+  'broadcaster-yearly': 'broadcaster_yearly',
+  broadcaster_yearly: 'broadcaster_yearly',
 };
+
+const BROADCASTER_HORIZON_BY_SERIES = {
+  broadcaster_daily: 'daily',
+  broadcaster_weekly: 'weekly',
+  broadcaster_monthly: 'monthly',
+  broadcaster_yearly: 'yearly',
+};
+
+const BROADCASTER_SERIES_CODES = Object.keys(BROADCASTER_HORIZON_BY_SERIES);
 
 const ROOM_RULE_NUMERIC_KEYS = [
   'min_qualified_speakers',
@@ -20,6 +38,24 @@ const ROOM_RULE_NUMERIC_KEYS = [
   'chatter_cap',
 ];
 
+const BROADCAST_RULE_NUMERIC_KEYS = [
+  'min_broadcast_minutes',
+  'min_unique_viewers',
+  'min_viewer_seconds',
+  'viewer_points',
+  'viewer_cap_per_broadcast',
+  'chatter_points',
+  'chatter_cap_per_broadcast',
+  'emoji_points',
+  'emoji_cap_per_broadcast',
+  'follower_points',
+  'follower_cap_per_cycle',
+  'pk_win_points',
+  'pk_win_cap_per_cycle',
+  'gift_coin_weight_pct',
+  'gift_points_cap_per_cycle',
+];
+
 export function normalizeSeriesCode(seriesCode) {
   if (!seriesCode) return undefined;
   const raw = String(seriesCode).trim();
@@ -29,20 +65,21 @@ export function normalizeSeriesCode(seriesCode) {
 export function allowedModesForSeries(seriesCode) {
   const normalized = normalizeSeriesCode(seriesCode);
   if (normalized === 'daily_voice_rooms') return ['room'];
+  if (BROADCASTER_SERIES_CODES.includes(normalized)) return ['broadcaster'];
   if (normalized === 'weekly_gift' || normalized === 'weekly_all_gifts') {
     return ['sender', 'receiver'];
   }
-  return ['sender', 'receiver', 'room'];
+  return ['sender', 'receiver', 'room', 'broadcaster'];
 }
 
-export function normalizeRoomRules(roomRules) {
-  if (!roomRules || typeof roomRules !== 'object' || Array.isArray(roomRules)) {
+function normalizeNumericRuleMap(rules, numericKeys) {
+  if (!rules || typeof rules !== 'object' || Array.isArray(rules)) {
     return undefined;
   }
   const normalized = {};
-  for (const [key, value] of Object.entries(roomRules)) {
+  for (const [key, value] of Object.entries(rules)) {
     if (value === undefined) continue;
-    if (ROOM_RULE_NUMERIC_KEYS.includes(key) && value !== null && value !== '') {
+    if (numericKeys.includes(key) && value !== null && value !== '') {
       const parsed = Number(value);
       normalized[key] = Number.isFinite(parsed) ? Math.trunc(parsed) : value;
     } else {
@@ -50,6 +87,40 @@ export function normalizeRoomRules(roomRules) {
     }
   }
   return normalized;
+}
+
+export function normalizeRoomRules(roomRules) {
+  return normalizeNumericRuleMap(roomRules, ROOM_RULE_NUMERIC_KEYS);
+}
+
+export function normalizeBroadcastRules(broadcastRules) {
+  return normalizeNumericRuleMap(broadcastRules, BROADCAST_RULE_NUMERIC_KEYS);
+}
+
+function normalizeRewardItem(reward, normalizedSeries) {
+  if (!reward || typeof reward !== 'object') return reward;
+  if (reward.kind === 'honor_stars') {
+    const parsedStars = Number(reward.stars);
+    const stars =
+      reward.stars !== null && reward.stars !== '' && Number.isFinite(parsedStars)
+        ? Math.trunc(parsedStars)
+        : reward.stars;
+    return {
+      kind: 'honor_stars',
+      stars,
+      horizon: reward.horizon || BROADCASTER_HORIZON_BY_SERIES[normalizedSeries] || 'daily',
+      track: reward.track || 'broadcaster',
+    };
+  }
+  if (reward.kind === 'coins') {
+    const parsedAmount = Number(reward.amount);
+    const amount =
+      reward.amount !== null && reward.amount !== '' && Number.isFinite(parsedAmount)
+        ? Math.trunc(parsedAmount)
+        : reward.amount;
+    return { kind: 'coins', amount };
+  }
+  return structuredClone(reward);
 }
 
 export function normalizeConfiguration(configuration, seriesCode) {
@@ -78,7 +149,9 @@ export function normalizeConfiguration(configuration, seriesCode) {
         mode,
         rank_from,
         rank_to,
-        rewards: structuredClone(rewards || []),
+        rewards: Array.isArray(rewards)
+          ? rewards.map(reward => normalizeRewardItem(reward, normalizedSeries))
+          : [],
       }));
   }
   if (
@@ -88,6 +161,14 @@ export function normalizeConfiguration(configuration, seriesCode) {
     (!normalizedSeries || normalizedSeries === 'daily_voice_rooms')
   ) {
     next.room_rules = normalizeRoomRules(configuration.room_rules);
+  }
+  if (
+    configuration.broadcast_rules &&
+    typeof configuration.broadcast_rules === 'object' &&
+    !Array.isArray(configuration.broadcast_rules) &&
+    (!normalizedSeries || BROADCASTER_SERIES_CODES.includes(normalizedSeries))
+  ) {
+    next.broadcast_rules = normalizeBroadcastRules(configuration.broadcast_rules);
   }
 
   return next;
