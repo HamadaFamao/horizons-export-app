@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "Wielki Skarbiec (5+1)",
         "yourCoinsLabel": "Twoje Monety:",
         "drawPending": "Rozliczenie wkrótce — kliknij Odśwież",
-        "pausedNotice": "Tygodniowy Skarbiec jest chwilowo wstrzymany między rundami."
+        "pausedNotice": "Tygodniowy Skarbiec jest chwilowo wstrzymany między rundami.",
+        "gemsPoolExplain": "Tygodniowy limit Klejnotów dla darmowych udziałów Lojalnościowych (do wypłaty)",
+        "grandPrizeExplain": "Główna nagroda 5+1 dla biletów Premium i prezentowych (tylko Monety + VIP)"
       },
       "picker": {
         "title": "Wybierz Ścieżkę i Liczby 5+1",

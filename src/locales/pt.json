@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "Grande Cofre (5+1)",
         "yourCoinsLabel": "Suas Moedas:",
         "drawPending": "Apurando sorteio em breve — toque em Atualizar",
-        "pausedNotice": "O Cofre Semanal está pausado entre rodadas no momento."
+        "pausedNotice": "O Cofre Semanal está pausado entre rodadas no momento.",
+        "gemsPoolExplain": "Teto semanal de Gemas para entradas gratuitas de Fidelidade (sacáveis)",
+        "grandPrizeExplain": "Prêmio máximo 5+1 para bilhetes Premium e de presente (apenas Moedas + VIP no app)"
       },
       "picker": {
         "title": "Escolha a Trilha e Números 5+1",

@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "Peti Utama (5+1)",
         "yourCoinsLabel": "Syiling Anda:",
         "drawPending": "Cabutan sedang diselesaikan — ketik Segarkan",
-        "pausedNotice": "Peti Mingguan kini dijeda antara pusingan."
+        "pausedNotice": "Peti Mingguan kini dijeda antara pusingan.",
+        "gemsPoolExplain": "Had Permata mingguan untuk penyertaan Kesetiaan Percuma (boleh dikeluarkan)",
+        "grandPrizeExplain": "Hadiah utama 5+1 untuk tiket Premium & Hadiah (Koin + VIP dalam aplikasi sahaja)"
       },
       "picker": {
         "title": "Pilih Laluan & Nombor 5+1",

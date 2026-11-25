@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "Grote Kluis (5+1)",
         "yourCoinsLabel": "Jouw Munten:",
         "drawPending": "Trekking wordt afgerond — tik op Vernieuwen",
-        "pausedNotice": "De Wekelijkse Kluis is momenteel gepauzeerd tussen rondes."
+        "pausedNotice": "De Wekelijkse Kluis is momenteel gepauzeerd tussen rondes.",
+        "gemsPoolExplain": "Wekelijkse Edelstenen-limiet voor gratis loyaliteitsdeelnames (opneembaar)",
+        "grandPrizeExplain": "Hoofdprijs 5+1 voor Premium- & cadeautickets (alleen in-app Munten + VIP)"
       },
       "picker": {
         "title": "Kies Pad & 5+1 Nummers",

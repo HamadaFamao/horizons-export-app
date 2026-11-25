@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "Grande Forziere (5+1)",
         "yourCoinsLabel": "Le tue Monete:",
         "drawPending": "Estrazione in chiusura — tocca Aggiorna",
-        "pausedNotice": "Il Forziere Settimanale è attualmente in pausa tra un turno e l’altro."
+        "pausedNotice": "Il Forziere Settimanale è attualmente in pausa tra un turno e l’altro.",
+        "gemsPoolExplain": "Tetto settimanale di Gemme per partecipazioni Fedeltà gratuite (prelevabili)",
+        "grandPrizeExplain": "Premio massimo 5+1 per biglietti Premium e regalo (solo Monete + VIP in-app)"
       },
       "picker": {
         "title": "Scegli Percorso e Numeri 5+1",

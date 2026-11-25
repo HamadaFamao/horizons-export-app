@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "头奖大金库 (5+1)",
         "yourCoinsLabel": "你的金币：",
         "drawPending": "即将结算开奖 — 点击刷新",
-        "pausedNotice": "每周金库目前在两轮之间暂停开放。"
+        "pausedNotice": "每周金库目前在两轮之间暂停开放。",
+        "gemsPoolExplain": "免费忠诚参与每周宝石上限（可提现奖励池）",
+        "grandPrizeExplain": "尊享与礼品券 5+1 最高奖励（仅限应用内金币 + VIP 天数）"
       },
       "picker": {
         "title": "选择通道与 5+1 号码",

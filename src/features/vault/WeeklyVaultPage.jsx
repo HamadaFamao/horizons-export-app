@@ -276,10 +276,10 @@ function PrizesAndRulesPanel({
     : config?.rules_en || config?.rules_ar;
 
   return (
-    <div className="space-y-4">
-      <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-xs font-semibold flex items-center gap-2">
-        <Sparkles size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-        <span>
+    <div className="space-y-4 min-w-0 max-w-full">
+      <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-xs font-semibold flex items-start gap-2 leading-relaxed">
+        <Sparkles size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+        <span className="min-w-0 break-words">
           {t('s3.vault.prizes.oddsNote', {
             mainMax,
             starMax,
@@ -289,7 +289,87 @@ function PrizesAndRulesPanel({
         </span>
       </div>
 
-      <div className="vault-table-wrap">
+      {/* Mobile stacked tier cards (< 640px, zero horizontal scrolling) */}
+      <div className="vault-prize-cards">
+        {tiers.map((tier) => {
+          const tierGems = Number(tier?.loyalty_gems || 0);
+          const tierUsd = estimateVaultUsdReserve(tierGems, usdPerGem);
+          const tierCoins = Number(tier?.premium_coins || 0);
+          const vipTier = Number(tier?.premium_vip_tier || 0);
+          const vipDays = Number(tier?.premium_vip_days || 0);
+          return (
+            <article key={`m-${tier.key}`} className="vault-prize-card">
+              <div className="vault-prize-card-head">
+                <strong className="text-sm font-black">{formatVaultTierLabel(tier, isAr)}</strong>
+                <span dir="ltr" className="vault-prize-match-pill">
+                  <span>
+                    {tier.main_matches} + {tier.star_match ? '1' : '0'}
+                  </span>
+                  {tier.star_match && (
+                    <Star size={11} className="text-amber-500" aria-hidden="true" />
+                  )}
+                </span>
+              </div>
+
+              <div className="vault-prize-card-grid">
+                <div className="vault-prize-track-box vault-prize-track-box--gems">
+                  <span className="vault-prize-track-label">
+                    {t('s3.vault.tracks.loyaltyTitle', { defaultValue: 'Free Loyalty Track' })}
+                  </span>
+                  <div
+                    dir="ltr"
+                    className="inline-flex items-center gap-1 text-xs font-black text-emerald-700 dark:text-emerald-300 flex-wrap"
+                  >
+                    <Gem size={13} aria-hidden="true" />
+                    <span>
+                      {tierGems.toLocaleString(locale)}{' '}
+                      {t('s3.vault.common.gemsUnit', { defaultValue: 'Gems' })}
+                    </span>
+                  </div>
+                  <span className="text-[10px] opacity-80" dir="ltr">
+                    {t('s3.vault.reserve.approxUsdValue', {
+                      usd: tierUsd.toLocaleString(locale, { maximumFractionDigits: 2 }),
+                      defaultValue: `~$${tierUsd.toLocaleString(locale, {
+                        maximumFractionDigits: 2,
+                      })} USD`,
+                    })}
+                  </span>
+                </div>
+
+                <div className="vault-prize-track-box vault-prize-track-box--coins">
+                  <span className="vault-prize-track-label">
+                    {t('s3.vault.tracks.premiumTitle', {
+                      defaultValue: 'Premium Track (Coins + VIP)',
+                    })}
+                  </span>
+                  <div
+                    dir="ltr"
+                    className="inline-flex items-center gap-1 text-xs font-black text-amber-700 dark:text-amber-300 flex-wrap"
+                  >
+                    <Coins size={13} aria-hidden="true" />
+                    <span>
+                      {tierCoins.toLocaleString(locale)}{' '}
+                      {t('s3.vault.common.coinsUnit', { defaultValue: 'Coins' })}
+                    </span>
+                  </div>
+                  {vipDays > 0 && (
+                    <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300" dir="ltr">
+                      {t('s3.vault.common.vipBadge', {
+                        tier: vipTier,
+                        days: vipDays,
+                        defaultValue: `VIP ${vipTier} · ${vipDays}d`,
+                      })}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {/* Desktop 4-column breakdown table (>= 640px) */}
+      <div className="vault-table-wrap hidden sm:block">
         <table className="vault-table">
           <thead>
             <tr>
@@ -1364,6 +1444,12 @@ export default function WeeklyVaultPage() {
                           })} USD`,
                         })}
                       </span>
+                      <span className="vault-stat-explain">
+                        {t('s3.vault.reserve.gemsPoolExplain', {
+                          defaultValue:
+                            'Weekly Gems cap for Free Loyalty entries (withdrawable)',
+                        })}
+                      </span>
                     </div>
 
                     <div className="vault-stat-card vault-stat-card--coins">
@@ -1386,6 +1472,12 @@ export default function WeeklyVaultPage() {
                           defaultValue: `VIP ${Number(grandTier?.premium_vip_tier || 5)} · ${Number(
                             grandTier?.premium_vip_days || 30
                           )}d`,
+                        })}
+                      </span>
+                      <span className="vault-stat-explain">
+                        {t('s3.vault.reserve.grandPrizeExplain', {
+                          defaultValue:
+                            'Top 5+1 prize for Premium & Gift tickets (in-app Coins + VIP only)',
                         })}
                       </span>
                     </div>
@@ -2938,8 +3030,8 @@ export default function WeeklyVaultPage() {
 
         {/* MODAL 1: Gift Friend & Prepaid External Coupon */}
         <Dialog open={giftModalOpen} onOpenChange={setGiftModalOpen}>
-          <DialogContent dir={dir} className="vault-dialog-content max-w-xl">
-            <DialogHeader>
+          <DialogContent dir={dir} className="vault-dialog-content sm:max-w-xl">
+            <DialogHeader className="text-start ps-6 pe-6 sm:ps-0 sm:pe-8">
               <DialogTitle className="flex items-center gap-2">
                 <Gift size={18} className="text-amber-500" aria-hidden="true" />
                 <span>
@@ -3294,8 +3386,8 @@ export default function WeeklyVaultPage() {
 
         {/* MODAL 2: Prizes, Odds & Safe Hybrid Rules */}
         <Dialog open={rulesModalOpen} onOpenChange={setRulesModalOpen}>
-          <DialogContent dir={dir} className="vault-dialog-content max-w-3xl">
-            <DialogHeader>
+          <DialogContent dir={dir} className="vault-dialog-content sm:max-w-3xl">
+            <DialogHeader className="text-start ps-6 pe-6 sm:ps-0 sm:pe-8">
               <DialogTitle className="flex items-center gap-2">
                 <Award size={18} className="text-emerald-500" aria-hidden="true" />
                 <span>
@@ -3327,8 +3419,8 @@ export default function WeeklyVaultPage() {
 
         {/* MODAL 3: Free Interactive Demo Draw */}
         <Dialog open={demoModalOpen} onOpenChange={setDemoModalOpen}>
-          <DialogContent dir={dir} className="vault-dialog-content max-w-lg">
-            <DialogHeader>
+          <DialogContent dir={dir} className="vault-dialog-content sm:max-w-lg">
+            <DialogHeader className="text-start ps-6 pe-6 sm:ps-0 sm:pe-8">
               <DialogTitle className="flex items-center gap-2">
                 <Sparkles size={18} className="text-amber-500" aria-hidden="true" />
                 <span>

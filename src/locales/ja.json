@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "グランドボールト (5+1)",
         "yourCoinsLabel": "所持コイン:",
         "drawPending": "まもなく抽選確定 — 更新をタップ",
-        "pausedNotice": "週間ボールトはラウンド間で一時停止中です。"
+        "pausedNotice": "週間ボールトはラウンド間で一時停止中です。",
+        "gemsPoolExplain": "無料ロイヤルティ参加向けの週間ジェム上限（出金対象）",
+        "grandPrizeExplain": "プレミアム＆ギフト券の5+1最高報酬（アプリ内コイン＋VIPのみ）"
       },
       "picker": {
         "title": "トラックと5+1の数字を選択",

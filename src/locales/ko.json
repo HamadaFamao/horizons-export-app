@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "그랜드 볼트 (5+1)",
         "yourCoinsLabel": "보유 코인:",
         "drawPending": "추첨 정산 중 — 새로고침을 누르세요",
-        "pausedNotice": "주간 볼트가 라운드 사이에 일시 중지되었습니다."
+        "pausedNotice": "주간 볼트가 라운드 사이에 일시 중지되었습니다.",
+        "gemsPoolExplain": "무료 로열티 참가용 주간 젬 한도(출금 가능)",
+        "grandPrizeExplain": "프리미엄·선물 티켓 5+1 최고 보상(앱 내 코인 + VIP 전용)"
       },
       "picker": {
         "title": "트랙 및 5+1 번호 선택",

@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "Grand Vault (5+1)",
         "yourCoinsLabel": "Your Coins:",
         "drawPending": "Draw settling shortly — tap Refresh",
-        "pausedNotice": "Weekly Vault is currently paused between rounds."
+        "pausedNotice": "Weekly Vault is currently paused between rounds.",
+        "gemsPoolExplain": "Weekly Gems cap for Free Loyalty entries (withdrawable)",
+        "grandPrizeExplain": "Top 5+1 prize for Premium & Gift tickets (in-app Coins + VIP only)"
       },
       "picker": {
         "title": "Select Track & 5+1 Numbers",

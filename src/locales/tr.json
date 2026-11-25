@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "Büyük Kasa (5+1)",
         "yourCoinsLabel": "Jetonların:",
         "drawPending": "Çekiliş sonuçlanıyor — Yenile’ye dokun",
-        "pausedNotice": "Haftalık Kasa turlar arasında geçici olarak duraklatıldı."
+        "pausedNotice": "Haftalık Kasa turlar arasında geçici olarak duraklatıldı.",
+        "gemsPoolExplain": "Ücretsiz Sadakat katılımları için haftalık Elmas üst limiti (çekilebilir)",
+        "grandPrizeExplain": "Premium ve Hediye biletleri için en yüksek 5+1 ödülü (yalnızca uygulama içi Coin + VIP)"
       },
       "picker": {
         "title": "Yolunu ve 5+1 Sayılarını Seç",

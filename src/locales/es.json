@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "Gran Bóveda (5+1)",
         "yourCoinsLabel": "Tus Monedas:",
         "drawPending": "Resolviendo sorteo pronto — pulsa Actualizar",
-        "pausedNotice": "La Bóveda Semanal está en pausa entre rondas."
+        "pausedNotice": "La Bóveda Semanal está en pausa entre rondas.",
+        "gemsPoolExplain": "Tope semanal de Gemas para participaciones de Lealtad gratuitas (retirables)",
+        "grandPrizeExplain": "Premio mayor 5+1 para boletos Premium y de regalo (solo Monedas + VIP en la app)"
       },
       "picker": {
         "title": "Elige Vía y Números 5+1",

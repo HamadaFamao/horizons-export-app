@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "Brankas Utama (5+1)",
         "yourCoinsLabel": "Koin Anda:",
         "drawPending": "Undian segera diselesaikan — ketuk Segarkan",
-        "pausedNotice": "Brankas Mingguan sedang dijeda antar ronde."
+        "pausedNotice": "Brankas Mingguan sedang dijeda antar ronde.",
+        "gemsPoolExplain": "Batas Gems mingguan untuk entri Loyalitas Gratis (dapat ditarik)",
+        "grandPrizeExplain": "Hadiah utama 5+1 untuk tiket Premium & Hadiah (hanya Koin + VIP di aplikasi)"
       },
       "picker": {
         "title": "Pilih Jalur & Angka 5+1",

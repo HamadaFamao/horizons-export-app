@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "Großer Tresor (5+1)",
         "yourCoinsLabel": "Deine Münzen:",
         "drawPending": "Ziehung wird ausgewertet — Aktualisieren tippen",
-        "pausedNotice": "Der Wochen-Tresor pausiert derzeit zwischen zwei Runden."
+        "pausedNotice": "Der Wochen-Tresor pausiert derzeit zwischen zwei Runden.",
+        "gemsPoolExplain": "Wöchentliches Gems-Limit für kostenlose Treue-Teilnahmen (auszahlbar)",
+        "grandPrizeExplain": "Höchstgewinn (5+1) für Premium- & Geschenk-Tickets (nur In-App-Coins + VIP)"
       },
       "picker": {
         "title": "Pfad & 5+1 Zahlen wählen",

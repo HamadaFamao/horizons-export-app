@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "Stort Hvelv (5+1)",
         "yourCoinsLabel": "Dine Mynter:",
         "drawPending": "Trekningen gjøres opp straks — trykk Oppdater",
-        "pausedNotice": "Ukens Hvelv er midlertidig pauset mellom runder."
+        "pausedNotice": "Ukens Hvelv er midlertidig pauset mellom runder.",
+        "gemsPoolExplain": "Ukentlig Gems-tak for gratis lojalitetsbidrag (kan tas ut)",
+        "grandPrizeExplain": "Topppremie 5+1 for Premium- og gavebilletter (kun Coins + VIP i appen)"
       },
       "picker": {
         "title": "Velg Spor & 5+1 Tall",

@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "Grand Coffre (5+1)",
         "yourCoinsLabel": "Vos Pièces :",
         "drawPending": "Règlement en cours — touchez Actualiser",
-        "pausedNotice": "Le Coffre Hebdomadaire est en pause entre deux manches."
+        "pausedNotice": "Le Coffre Hebdomadaire est en pause entre deux manches.",
+        "gemsPoolExplain": "Plafond hebdomadaire de Gemmes pour les entrées Fidélité gratuites (retirables)",
+        "grandPrizeExplain": "Grand prix 5+1 des billets Premium et cadeaux (Pièces + VIP uniquement)"
       },
       "picker": {
         "title": "Choisir Voie et Numéros 5+1",

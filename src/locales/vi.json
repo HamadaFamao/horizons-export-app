@@ -7765,7 +7765,9 @@
         "grandPrizeLabel": "Kho Báu Lớn (5+1)",
         "yourCoinsLabel": "Xu Của Bạn:",
         "drawPending": "Đang tổng kết kỳ quay — chạm Làm mới",
-        "pausedNotice": "Kho Báu Tuần đang tạm nghỉ giữa hai vòng."
+        "pausedNotice": "Kho Báu Tuần đang tạm nghỉ giữa hai vòng.",
+        "gemsPoolExplain": "Hạn mức Đá quý hằng tuần cho vé Khách hàng thân thiết miễn phí (có thể rút)",
+        "grandPrizeExplain": "Giải cao nhất 5+1 cho vé Premium & Quà tặng (chỉ Xu + VIP trong ứng dụng)"
       },
       "picker": {
         "title": "Chọn Lộ Trình & Bộ Số 5+1",
