@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Trophy, Sparkles, Crown, Award, Mic, Radio, Coins, Film, ArrowUpRight, CalendarDays, Gift } from 'lucide-react';
+import { Trophy, Sparkles, Crown, Award, Mic, Radio, Coins, Film, ArrowUpRight, CalendarDays, Gift, KeyRound } from 'lucide-react';
 import AppHeader from '@/components/AppHeader';
 import { ChampionshipIntroCard, CREATORS_PATH } from './ChampionshipPresentation';
 import { useCompetition, useCompetitionQuery, useServerNow } from './CompetitionContext';
@@ -360,11 +360,11 @@ export default function ChampionshipsHub() {
           <Sparkles className="champ-header-spark" size={42} aria-hidden="true" />
         </header>
 
-        <section
-          aria-label={t('s3.seasonal.hubBanner.title', langOpts)}
-          className="mb-6 rounded-2xl border border-amber-300/70 dark:border-amber-500/35 bg-gradient-to-br from-emerald-50 via-amber-50/80 to-sky-50 dark:from-[#132524] dark:via-[#1e1b29] dark:to-[#131d2f] p-4 sm:p-5 shadow-sm overflow-hidden min-w-0 max-w-full"
-        >
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 min-w-0">
+        <div className="mb-6 grid grid-cols-1 lg:grid-cols-2 gap-4 min-w-0 max-w-full">
+          <section
+            aria-label={t('s3.seasonal.hubBanner.title', langOpts)}
+            className="rounded-2xl border border-amber-300/70 dark:border-amber-500/35 bg-gradient-to-br from-emerald-50 via-amber-50/80 to-sky-50 dark:from-[#132524] dark:via-[#1e1b29] dark:to-[#131d2f] p-4 sm:p-5 shadow-sm overflow-hidden min-w-0 max-w-full flex flex-col justify-between gap-4"
+          >
             <div className="flex items-start gap-3 min-w-0">
               <div className="shrink-0 w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 text-white flex items-center justify-center shadow-sm">
                 <CalendarDays size={22} aria-hidden="true" />
@@ -377,7 +377,7 @@ export default function ChampionshipsHub() {
                 <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-amber-50 leading-snug">
                   {t('s3.seasonal.hubBanner.title', langOpts)}
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
                   {t('s3.seasonal.hubBanner.subtitle', langOpts)}
                 </p>
               </div>
@@ -393,13 +393,51 @@ export default function ChampionshipsHub() {
               </Link>
               <Link
                 to="/seasonal"
-                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-500/40 bg-white/90 dark:bg-slate-900/70 hover:bg-amber-50 dark:hover:bg-slate-800 !text-slate-800 dark:!text-amber-100 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-500/40 bg-white/90 dark:bg-slate-900/80 hover:bg-amber-50 dark:hover:bg-slate-800 !text-slate-800 dark:!text-amber-100 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap"
               >
                 <span>{t('s3.seasonal.hubBanner.exploreAllCta', langOpts)}</span>
               </Link>
             </div>
-          </div>
-        </section>
+          </section>
+
+          <section
+            aria-label={t('s3.vault.hubBanner.title', { ...(langOpts || {}), defaultValue: 'FAMO Weekly Vault' })}
+            className="rounded-2xl border border-emerald-300/80 dark:border-amber-400/40 bg-gradient-to-br from-emerald-50 via-teal-50/75 to-amber-50 dark:from-[#0b1f1c] dark:via-[#121a29] dark:to-[#1f190b] p-4 sm:p-5 shadow-sm overflow-hidden min-w-0 max-w-full flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="shrink-0 w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-600 to-amber-500 text-white flex items-center justify-center shadow-sm">
+                <KeyRound size={22} aria-hidden="true" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 dark:text-amber-300">
+                  <Sparkles size={12} aria-hidden="true" />
+                  {t('s3.vault.hubBanner.badge', { ...(langOpts || {}), defaultValue: 'Weekly 5+1 Draw' })}
+                </span>
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-amber-50 leading-snug">
+                  {t('s3.vault.hubBanner.title', { ...(langOpts || {}), defaultValue: 'FAMO Weekly Vault' })}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  {t('s3.vault.hubBanner.subtitle', {
+                    ...(langOpts || {}),
+                    defaultValue: 'Pick 5 numbers + 1 Star for Free Loyalty Gems or Premium Coins + VIP Days.',
+                  })}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link
+                to="/weekly-vault"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-800 hover:to-teal-800 dark:from-emerald-600 dark:to-teal-600 dark:hover:from-emerald-500 dark:hover:to-teal-500 !text-white text-xs sm:text-sm font-bold shadow-sm transition-colors whitespace-nowrap"
+              >
+                <KeyRound size={15} aria-hidden="true" />
+                <span>
+                  {t('s3.vault.hubBanner.cta', { ...(langOpts || {}), defaultValue: 'Enter Weekly Vault' })}
+                </span>
+                <ArrowUpRight size={15} className="rtl:-scale-x-100" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+        </div>
 
         {!query.loading && !query.error && !hasPublishedCompetitions && (
           <ChampionshipIntroCard />

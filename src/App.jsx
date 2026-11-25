@@ -41,6 +41,7 @@ const ChampionshipsHub = lazy(() => import('@/features/competitions/Championship
 const WeeklyChampionship = lazy(() => import('@/features/competitions/WeeklyChampionship'));
 const SeasonalCalendarsHub = lazy(() => import('@/features/seasonal/SeasonalCalendarsHub'));
 const SeasonalCalendarPage = lazy(() => import('@/features/seasonal/SeasonalCalendarPage'));
+const WeeklyVaultPage = lazy(() => import('@/features/vault/WeeklyVaultPage'));
 const HashtagPage = lazy(() => import('@/pages/HashtagPage'));
 
 const UserProfilePage = lazy(() => import('@/pages/UserProfilePage'));
@@ -109,6 +110,7 @@ const AdminPlans = lazy(() => import('@/pages/admin/AdminPlans'));
 const AdminPremiumIds = lazy(() => import('@/pages/admin/AdminPremiumIds'));
 const AdminCompetitions = lazy(() => import('@/features/competitions/AdminCompetitions'));
 const AdminSeasonalEvents = lazy(() => import('@/features/seasonal/AdminSeasonalEvents'));
+const AdminWeeklyVault = lazy(() => import('@/pages/admin/AdminWeeklyVault'));
 const AdminMessages = lazy(() => import('@/pages/admin/AdminMessages'));
 const BusinessPagesHub = lazy(() => import('@/pages/BusinessPagesHub'));
 const AdsCenterPage = lazy(() => import('@/pages/AdsCenterPage'));
@@ -413,6 +415,7 @@ function AppContent() {
               <Route path="/championships/:competitionId" element={<WeeklyChampionship />} />
               <Route path="/seasonal" element={<SeasonalCalendarsHub />} />
               <Route path="/seasonal/:slug" element={<SeasonalCalendarPage />} />
+              <Route path="/weekly-vault" element={<WeeklyVaultPage />} />
               <Route path="/create" element={<CreativeWorldsPage />} />
               <Route path="/creator" element={<CreatorStudioPage />} />
               <Route path="/business" element={<BusinessPagesHub />} />
@@ -786,6 +789,14 @@ function AppContent() {
                 element={
                   <AdminSectionGuard permission="can_manage_rewards">
                     <AdminSeasonalEvents />
+                  </AdminSectionGuard>
+                }
+              />
+              <Route
+                path="weekly-vault"
+                element={
+                  <AdminSectionGuard permission="can_manage_rewards">
+                    <AdminWeeklyVault />
                   </AdminSectionGuard>
                 }
               />

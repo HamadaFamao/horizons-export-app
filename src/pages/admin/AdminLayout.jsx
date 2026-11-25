@@ -29,6 +29,7 @@ import {
   Gamepad2,
   ClipboardList,
   Sparkles,
+  KeyRound,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
@@ -216,6 +217,13 @@ const AdminLayout = () => {
       permission: 'can_manage_rewards',
     },
     {
+      id: 'weeklyVault',
+      label: t('s4.admin.layout.nav.weeklyVault', { defaultValue: 'Weekly Vault' }),
+      href: 'weekly-vault',
+      icon: KeyRound,
+      permission: 'can_manage_rewards',
+    },
+    {
       id: 'games',
       label: t('s4.admin.layout.nav.games'),
       href: 'games',
@@ -391,7 +399,7 @@ const AdminLayout = () => {
   return (
     <div
       dir={i18n.dir()}
-      className="min-h-screen flex bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50"
+      className="min-h-screen flex bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950"
     >
       <ConfirmDialog
         open={showConfirm}
@@ -592,7 +600,7 @@ const AdminLayout = () => {
           </Button>
         </div>
       </aside>
-      <main className="flex-1 p-4 md:p-8 overflow-auto mt-14 md:mt-0">
+      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-auto mt-14 md:mt-0">
         <Outlet />
       </main>
     </div>

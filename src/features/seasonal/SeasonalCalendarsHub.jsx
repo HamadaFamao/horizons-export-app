@@ -9,6 +9,7 @@ import {
   Coins,
   Gem,
   Gift,
+  KeyRound,
   Moon,
   RefreshCw,
   ShieldCheck,
@@ -187,6 +188,13 @@ export default function SeasonalCalendarsHub() {
             <span>{t('s3.seasonal.common.backToChampionships', { defaultValue: 'Championships' })}</span>
           </Link>
           <div className="seasonal-topbar-actions">
+            <Link
+              to="/weekly-vault"
+              className="seasonal-back-link hover:!border-amber-400 dark:hover:!border-amber-400"
+            >
+              <KeyRound size={14} aria-hidden="true" />
+              <span>{t('s3.vault.hubBanner.crossLink', { defaultValue: 'Weekly Vault' })}</span>
+            </Link>
             <Button
               type="button"
               variant="outline"
