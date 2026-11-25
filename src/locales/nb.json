@@ -8066,6 +8066,24 @@
         "imageTooLarge": "Forsidebildet kan maks være 8 MB.",
         "missingTitlesError": "Både engelsk og arabisk tittel er påkrevd.",
         "forbiddenTermsError": "Fjern forbudte ord fra titler, regler eller nivåer."
+      },
+      "guide": {
+        "openBtn": "Slik fungerer det",
+        "modalTitle": "Slik fungerer FAMO Weekly Vault",
+        "modalSubtitle": "Alt du trenger for å delta, sende forhåndsbetalte gavekuponger og verifisere rettferdige trekninger.",
+        "stepPlayTitle": "1. Velg dine 5 + 1 tall (eller Hurtigvalg)",
+        "stepPlayBody": "Velg 5 tall fra 1–{{mainMax}} og 1 Gullstjerne fra 1–{{starMax}}, eller test gratis demotrekning når som helst.",
+        "stepTracksTitle": "2. Forstå de to premiesporene",
+        "stepTracksBody": "Ukentlig Gems-reserve er rammen for gratis lojalitetsbidrag (0 Coins, 18+, kan tas ut). Grand Vault (5+1) er toppremien for Premium- og gavebilletter (kun Coins + VIP i appen).",
+        "stepGiftsTitle": "3. Gi bort til venner i eller utenfor FAMO",
+        "stepGiftsBody": "Send direkte til en FAMO-ID eller lag en forhåndsbetalt ekstern kupong for deling via lenke eller WhatsApp.",
+        "stepCouponsTrackTitle": "4. Kjøpte kuponger lagres alltid trygt",
+        "stepCouponsTrackBody": "Hvis enheten slår seg av før deling, finner du alle koder under «Mine forhåndsbetalte kuponger» med status og automatisk varsel når de brukes.",
+        "stepCommitTitle": "5. Hva er SHA-256 Commit-avtrykket?",
+        "stepCommitBody": "Et kryptografisk segl publisert ved rundestart som garanterer at ingen kan endre vinnertallene. Etter trekning avsløres seedet for verifisering.",
+        "stepPayoutsTitle": "6. Ukentlig oppgjør og umiddelbare premier",
+        "stepPayoutsBody": "Når nedtellingen når null, blir premier godskrevet automatisk med offisiell systemmelding.",
+        "gotItBtn": "Forstått!"
       }
     }
   },

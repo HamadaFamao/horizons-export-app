@@ -8066,6 +8066,24 @@
         "imageTooLarge": "Kapak görseli 8 MB veya daha küçük olmalıdır.",
         "missingTitlesError": "Hem İngilizce hem Arapça kasa başlığı gereklidir.",
         "forbiddenTermsError": "Lütfen başlık, kural veya kademelerden yasaklı terimleri kaldırın."
+      },
+      "guide": {
+        "openBtn": "Nasıl Çalışır?",
+        "modalTitle": "FAMO Haftalık Kasa Nasıl Çalışır?",
+        "modalSubtitle": "Oynama, ön ödemeli hediye kuponu gönderme ve çekiliş doğrulaması hakkında her şey 1 dakikada.",
+        "stepPlayTitle": "1. 5 + 1 Sayını Seç (veya Hızlı Seç)",
+        "stepPlayBody": "1–{{mainMax}} arasından 5 sayı ve 1–{{starMax}} arasından 1 Altın Yıldız seç ya da ücretsiz Demo Çekilişi dene.",
+        "stepTracksTitle": "2. İki Ödül Hattı Arasındaki Fark",
+        "stepTracksBody": "Haftalık Elmas Rezervi, Ücretsiz Sadakat katılımlarının (0 Coin, 18+, çekilebilir Elmas) sınırıdır. Büyük Kasa (5+1) ise Premium ve Hediye biletlerinin en büyük ödülüdür (yalnızca Coin + VIP).",
+        "stepGiftsTitle": "3. FAMO İçi veya Dışındaki Arkadaşlara Hediye",
+        "stepGiftsBody": "FAMO kimliği ile doğrudan gönder veya WhatsApp/bağlantı ile paylaşılacak Ön Ödemeli Harici Kupon oluştur.",
+        "stepCouponsTrackTitle": "4. Aldığın Kuponlar Her Zaman Güvende",
+        "stepCouponsTrackBody": "Paylaşmadan önce telefon kapanırsa aşağıdaki «Ön Ödemeli Kuponlarım» sekmesinden kodu kopyalayabilir, kullanım durumunu ve otomatik bildirimi görebilirsin.",
+        "stepCommitTitle": "5. SHA-256 Commit İzi Nedir?",
+        "stepCommitBody": "Tur açılırken yayımlanan kriptografik mühürdür; hiç kimsenin kazanan sayıları sonradan değiştirememesini sağlar. Çekilişten sonra tohum açıklanıp doğrulanabilir.",
+        "stepPayoutsTitle": "6. Haftalık Sonuç ve Anında Ödül",
+        "stepPayoutsBody": "Sayaç sıfırlandığında ödüller otomatik olarak hesaba geçer ve resmi bildirim gönderilir.",
+        "gotItBtn": "Anladım!"
       }
     }
   },

@@ -8066,6 +8066,24 @@
         "imageTooLarge": "Karya sampul mestilah 8 MB atau kurang.",
         "missingTitlesError": "Kedua-dua tajuk Inggeris dan Arab diperlukan.",
         "forbiddenTermsError": "Sila buang istilah terlarang daripada tajuk, peraturan, atau peringkat."
+      },
+      "guide": {
+        "openBtn": "Cara Main",
+        "modalTitle": "Cara FAMO Weekly Vault Berfungsi",
+        "modalSubtitle": "Semua maklumat untuk bermain, menghantar kupon hadiah prabayar, dan mengesahkan cabutan adil.",
+        "stepPlayTitle": "1. Pilih Nombor 5 + 1 (atau Pilih Pantas)",
+        "stepPlayBody": "Pilih 5 nombor 1–{{mainMax}} dan 1 Bintang Emas 1–{{starMax}}, atau cuba Cabutan Demo percuma bila-bila masa.",
+        "stepTracksTitle": "2. Memahami Dua Laluan Ganjaran",
+        "stepTracksBody": "Simpanan Permata Mingguan ialah had untuk penyertaan Kesetiaan Percuma (0 Koin, 18+, Permata boleh dikeluarkan). Peti Utama (5+1) ialah hadiah tertinggi tiket Premium & Hadiah (Koin + VIP sahaja).",
+        "stepGiftsTitle": "3. Hadiah kepada Rakan Dalam atau Luar FAMO",
+        "stepGiftsBody": "Hantar melalui ID FAMO atau jana Kupon Prabayar Luar untuk dikongsi melalui WhatsApp atau pautan.",
+        "stepCouponsTrackTitle": "4. Kupon Dibeli Sentiasa Disimpan",
+        "stepCouponsTrackBody": "Jika peranti terpadam sebelum dikongsi, buka tab «Kupon Prabayar Saya» di bawah untuk menyalin, berkongsi, dan menyemak status penebusan serta notifikasi automatik.",
+        "stepCommitTitle": "5. Apakah Cap SHA-256 Commit?",
+        "stepCommitBody": "Ia meterai keselamatan kriptografi yang diterbitkan awal supaya tiada sesiapa dapat mengubah nombor kemenangan. Selepas cabutan, benih didedahkan untuk pengesahan.",
+        "stepPayoutsTitle": "6. Penyelesaian Mingguan & Ganjaran Segera",
+        "stepPayoutsBody": "Apabila pemasa tamat, ganjaran dikreditkan secara automatik berserta makluman rasmi.",
+        "gotItBtn": "Faham!"
       }
     }
   },

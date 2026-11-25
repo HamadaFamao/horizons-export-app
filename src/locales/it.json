@@ -8066,6 +8066,24 @@
         "imageTooLarge": "La copertina deve pesare 8 MB o meno.",
         "missingTitlesError": "Sono richiesti i titoli in inglese e arabo.",
         "forbiddenTermsError": "Rimuovi i termini vietati da titoli, regole o livelli."
+      },
+      "guide": {
+        "openBtn": "Come funziona",
+        "modalTitle": "Come funziona FAMO Weekly Vault",
+        "modalSubtitle": "Tutto ciò che serve per giocare, inviare coupon regalo prepagati e verificare l’equità in 1 minuto.",
+        "stepPlayTitle": "1. Scegli 5 + 1 numeri (o Scelta rapida)",
+        "stepPlayBody": "Seleziona 5 numeri da 1 a {{mainMax}} e 1 Stella d’oro da 1 a {{starMax}}, oppure prova la Demo gratuita.",
+        "stepTracksTitle": "2. Differenza tra i due percorsi premio",
+        "stepTracksBody": "La Riserva Gemme Settimanale è il tetto prelevabile per gli ingressi Fedeltà gratuiti (0 Monete, 18+). Grand Vault (5+1) è il premio massimo dei biglietti Premium e regalo (solo Monete + VIP).",
+        "stepGiftsTitle": "3. Regali ad amici dentro o fuori FAMO",
+        "stepGiftsBody": "Invia tramite ID FAMO o crea un Coupon Prepagato Esterno da condividere via WhatsApp o link. Gli invitati sbloccano anche la pista Fedeltà gratuita registrandosi.",
+        "stepCouponsTrackTitle": "4. I coupon acquistati restano sempre salvati",
+        "stepCouponsTrackBody": "Se il dispositivo si chiude prima dell’invio, apri «I miei coupon prepagati» qui sotto per copiarlo, condividerlo e vedere lo stato live e l’avviso automatico di riscatto.",
+        "stepCommitTitle": "5. Cos’è l’impronta SHA-256 Commit?",
+        "stepCommitBody": "Un sigillo crittografico pubblicato all’apertura del turno: impedisce a chiunque di modificare i numeri estratti. Dopo l’estrazione il seed viene rivelato per la verifica.",
+        "stepPayoutsTitle": "6. Chiusura settimanale e accredito istantaneo",
+        "stepPayoutsBody": "Allo scadere del timer i premi vengono accreditati automaticamente con notifica ufficiale.",
+        "gotItBtn": "Ho capito!"
       }
     }
   },

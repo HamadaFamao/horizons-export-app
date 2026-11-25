@@ -8066,6 +8066,24 @@
         "imageTooLarge": "Ảnh bìa phải từ 8 MB trở xuống.",
         "missingTitlesError": "Bắt buộc nhập tiêu đề bằng cả tiếng Anh và tiếng Ả Rập.",
         "forbiddenTermsError": "Vui lòng xóa các từ bị cấm khỏi tiêu đề, thể lệ hoặc tên hạng."
+      },
+      "guide": {
+        "openBtn": "Hướng dẫn",
+        "modalTitle": "Cách hoạt động của FAMO Weekly Vault",
+        "modalSubtitle": "Mọi thông tin để tham gia, gửi mã quà tặng trả trước và kiểm tra công bằng chỉ trong 1 phút.",
+        "stepPlayTitle": "1. Chọn bộ số 5 + 1 (hoặc Chọn nhanh)",
+        "stepPlayBody": "Chọn 5 số từ 1–{{mainMax}} và 1 Ngôi sao vàng từ 1–{{starMax}}, hoặc thử Quay Demo miễn phí bất cứ lúc nào.",
+        "stepTracksTitle": "2. Phân biệt hai nhóm phần thưởng",
+        "stepTracksBody": "Quỹ Đá quý Tuần là hạn mức rút thưởng cho lượt Khách hàng thân thiết miễn phí (0 Xu, 18+). Kho báu Lớn (5+1) là giải cao nhất cho vé Premium & Quà tặng (chỉ Xu + VIP).",
+        "stepGiftsTitle": "3. Tặng bạn bè trong hoặc ngoài FAMO",
+        "stepGiftsBody": "Gửi thẳng qua ID FAMO hoặc tạo Mã quà tặng trả trước để chia sẻ qua WhatsApp/liên kết cho bạn bè ngoài ứng dụng.",
+        "stepCouponsTrackTitle": "4. Mã đã mua luôn được lưu an toàn",
+        "stepCouponsTrackBody": "Nếu thiết bị tắt trước khi gửi, hãy mở tab «Mã trả trước của tôi» bên dưới để sao chép, chia sẻ lại và xem trạng thái cũng như thông báo tự động khi được nhận.",
+        "stepCommitTitle": "5. Dấu vân tay SHA-256 Commit là gì?",
+        "stepCommitBody": "Là niêm phong mật mã được công bố ngay khi mở vòng quay, đảm bảo không ai có thể chỉnh sửa số trúng. Sau khi quay, seed được mở để bạn tự đối chiếu.",
+        "stepPayoutsTitle": "6. Tổng kết hằng tuần & trao thưởng ngay",
+        "stepPayoutsBody": "Khi đồng hồ về 0, phần thưởng tự động cộng vào tài khoản kèm thông báo chính thức.",
+        "gotItBtn": "Đã hiểu!"
       }
     }
   },

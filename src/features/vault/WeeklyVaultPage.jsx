@@ -13,6 +13,7 @@ import {
   Crown,
   Gem,
   Gift,
+  HelpCircle,
   KeyRound,
   Lock,
   Play,
@@ -528,8 +529,9 @@ export default function WeeklyVaultPage() {
   const [creatingCoupon, setCreatingCoupon] = useState(false);
   const [createdCoupon, setCreatedCoupon] = useState(null);
 
-  // Rules & Demo Draw Modals
+  // Rules, Demo Draw & Complete User Guide Modals
   const [rulesModalOpen, setRulesModalOpen] = useState(false);
+  const [guideModalOpen, setGuideModalOpen] = useState(false);
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [demoPickMain, setDemoPickMain] = useState([]);
   const [demoPickStar, setDemoPickStar] = useState(null);
@@ -1372,45 +1374,60 @@ export default function WeeklyVaultPage() {
                 </div>
               </div>
 
-              <div className="vault-hero-grid">
-                <div>
-                  <div className="vault-hero-badges">
-                    <span className="vault-round-pill">
-                      <KeyRound size={14} aria-hidden="true" />
+              <div className="vault-hero-top-row">
+                <div className="vault-hero-badges">
+                  <span className="vault-round-pill">
+                    <KeyRound size={14} aria-hidden="true" />
+                    <span>
+                      {t('s3.vault.header.roundBadge', {
+                        round: activeRound?.round_number || 1,
+                        defaultValue: `Round #${activeRound?.round_number || 1}`,
+                      })}
+                    </span>
+                  </span>
+
+                  {activeRound?.commit_hash && (
+                    <button
+                      type="button"
+                      className="vault-commit-pill"
+                      onClick={() =>
+                        void handleCopy(activeRound.commit_hash, 'hero-commit-hash')
+                      }
+                      title={activeRound.commit_hash}
+                    >
+                      <ShieldCheck size={14} aria-hidden="true" />
                       <span>
-                        {t('s3.vault.header.roundBadge', {
-                          round: activeRound?.round_number || 1,
-                          defaultValue: `Round #${activeRound?.round_number || 1}`,
+                        {t('s3.vault.header.commitVerified', {
+                          defaultValue: 'SHA-256 Commit',
                         })}
                       </span>
-                    </span>
+                      <span dir="ltr" className="vault-commit-hash">
+                        {activeRound.commit_hash.slice(0, 10)}…
+                      </span>
+                      {copiedId === 'hero-commit-hash' ? (
+                        <Check size={12} aria-hidden="true" />
+                      ) : (
+                        <Copy size={12} aria-hidden="true" />
+                      )}
+                    </button>
+                  )}
+                </div>
 
-                    {activeRound?.commit_hash && (
-                      <button
-                        type="button"
-                        className="vault-commit-pill"
-                        onClick={() =>
-                          void handleCopy(activeRound.commit_hash, 'hero-commit-hash')
-                        }
-                        title={activeRound.commit_hash}
-                      >
-                        <ShieldCheck size={14} aria-hidden="true" />
-                        <span>
-                          {t('s3.vault.header.commitVerified', {
-                            defaultValue: 'SHA-256 Commit',
-                          })}
-                        </span>
-                        <span dir="ltr" className="vault-commit-hash">
-                          {activeRound.commit_hash.slice(0, 10)}…
-                        </span>
-                        {copiedId === 'hero-commit-hash' ? (
-                          <Check size={12} aria-hidden="true" />
-                        ) : (
-                          <Copy size={12} aria-hidden="true" />
-                        )}
-                      </button>
-                    )}
-                  </div>
+                <button
+                  type="button"
+                  className="vault-guide-corner-btn"
+                  data-testid="vault-open-guide-btn"
+                  onClick={() => setGuideModalOpen(true)}
+                >
+                  <HelpCircle size={15} aria-hidden="true" />
+                  <span>
+                    {t('s3.vault.guide.openBtn', { defaultValue: 'How It Works' })}
+                  </span>
+                </button>
+              </div>
+
+              <div className="vault-hero-grid">
+                <div>
 
                   <h1 id="vault-hero-title">
                     {formatVaultTitle(config, isAr) || 'FAMO Weekly Vault'}
@@ -3547,6 +3564,169 @@ export default function WeeklyVaultPage() {
                 </div>
               </div>
             )}
+          </DialogContent>
+        </Dialog>
+
+        {/* MODAL 4: Complete User Guide (How It Works) */}
+        <Dialog open={guideModalOpen} onOpenChange={setGuideModalOpen}>
+          <DialogContent
+            dir={dir}
+            className="vault-dialog-content sm:max-w-2xl"
+            data-testid="vault-guide-modal"
+          >
+            <DialogHeader className="text-start ps-6 pe-6 sm:ps-0 sm:pe-8">
+              <DialogTitle className="flex items-center gap-2">
+                <HelpCircle size={18} className="text-amber-500" aria-hidden="true" />
+                <span>
+                  {t('s3.vault.guide.modalTitle', {
+                    defaultValue: 'How FAMO Weekly Vault Works',
+                  })}
+                </span>
+              </DialogTitle>
+              <DialogDescription>
+                {t('s3.vault.guide.modalSubtitle', {
+                  defaultValue:
+                    'Everything you need to play, send prepaid gift coupons, and verify every weekly draw in 1 minute.',
+                })}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="vault-guide-list">
+              <article className="vault-guide-item">
+                <span className="vault-guide-icon bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
+                  <Sparkles size={16} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 space-y-1">
+                  <h3 className="text-sm font-black m-0">
+                    {t('s3.vault.guide.stepPlayTitle', {
+                      defaultValue: '1. Pick Your 5 + 1 Numbers (or Quick Pick)',
+                    })}
+                  </h3>
+                  <p className="text-xs leading-relaxed m-0 opacity-90">
+                    {t('s3.vault.guide.stepPlayBody', {
+                      mainMax,
+                      starMax,
+                      defaultValue: `Choose 5 numbers from 1–${mainMax} and 1 Golden Star from 1–${starMax}, or tap Quick Pick. You can also test the free interactive Demo Draw anytime with zero cost.`,
+                    })}
+                  </p>
+                </div>
+              </article>
+
+              <article className="vault-guide-item">
+                <span className="vault-guide-icon bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">
+                  <Gem size={16} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 space-y-1">
+                  <h3 className="text-sm font-black m-0">
+                    {t('s3.vault.guide.stepTracksTitle', {
+                      defaultValue: '2. Understanding the Two Reward Tracks',
+                    })}
+                  </h3>
+                  <p className="text-xs leading-relaxed m-0 opacity-90">
+                    {t('s3.vault.guide.stepTracksBody', {
+                      defaultValue:
+                        'Weekly Gems Reserve is the total withdrawable Gems budget for Free Loyalty entries (0 Coins, 18+, eligible active accounts). Grand Vault (5+1) shows the top prize for Premium & Prepaid Gift tickets — paying in-app Coins + VIP Days only for global legal compliance.',
+                    })}
+                  </p>
+                </div>
+              </article>
+
+              <article className="vault-guide-item">
+                <span className="vault-guide-icon bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30">
+                  <Gift size={16} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 space-y-1">
+                  <h3 className="text-sm font-black m-0">
+                    {t('s3.vault.guide.stepGiftsTitle', {
+                      defaultValue: '3. Gifting Friends Inside or Outside FAMO',
+                    })}
+                  </h3>
+                  <p className="text-xs leading-relaxed m-0 opacity-90">
+                    {t('s3.vault.guide.stepGiftsBody', {
+                      defaultValue:
+                        'Send a ticket directly by FAMO ID, or generate a Prepaid External Coupon to share via WhatsApp or link with friends outside FAMO. Invited friends redeem their Coins + VIP ticket and can also enter the Free Loyalty Gems track once eligible.',
+                    })}
+                  </p>
+                </div>
+              </article>
+
+              <article className="vault-guide-item">
+                <span className="vault-guide-icon bg-violet-500/15 text-violet-600 dark:text-violet-300 border border-violet-500/30">
+                  <Ticket size={16} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 space-y-1">
+                  <h3 className="text-sm font-black m-0">
+                    {t('s3.vault.guide.stepCouponsTrackTitle', {
+                      defaultValue: '4. Your Purchased Coupons Are Always Saved',
+                    })}
+                  </h3>
+                  <p className="text-xs leading-relaxed m-0 opacity-90">
+                    {t('s3.vault.guide.stepCouponsTrackBody', {
+                      defaultValue:
+                        'If your phone shuts down before sharing, open the My Prepaid Coupons tab below. You will find every code ready to copy or share on WhatsApp, with live status (Unclaimed / Claimed), redeemer name & ID, plus an automatic notification once claimed.',
+                    })}
+                  </p>
+                </div>
+              </article>
+
+              <article className="vault-guide-item">
+                <span className="vault-guide-icon bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">
+                  <ShieldCheck size={16} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 space-y-1">
+                  <h3 className="text-sm font-black m-0">
+                    {t('s3.vault.guide.stepCommitTitle', {
+                      defaultValue: '5. What Is the SHA-256 Commit Hash?',
+                    })}
+                  </h3>
+                  <p className="text-xs leading-relaxed m-0 opacity-90">
+                    {t('s3.vault.guide.stepCommitBody', {
+                      defaultValue:
+                        'Think of it as a locked cryptographic wax seal published when the round opens. Because the winning seed is hashed in advance, nobody — not even admins — can alter the draw numbers. Once drawn, the secret seed is revealed under Past Draws so you can verify it matches.',
+                    })}
+                  </p>
+                </div>
+              </article>
+
+              <article className="vault-guide-item">
+                <span className="vault-guide-icon bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
+                  <Clock size={16} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 space-y-1">
+                  <h3 className="text-sm font-black m-0">
+                    {t('s3.vault.guide.stepPayoutsTitle', {
+                      defaultValue: '6. Weekly Settlement & Instant Rewards',
+                    })}
+                  </h3>
+                  <p className="text-xs leading-relaxed m-0 opacity-90">
+                    {t('s3.vault.guide.stepPayoutsBody', {
+                      defaultValue:
+                        'When the countdown reaches zero, prizes (Coins, VIP Days, or Loyalty Gems) credit automatically to winners with an official system alert, and matched numbers light up in My Tickets.',
+                    })}
+                  </p>
+                </div>
+              </article>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 flex-wrap pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setGuideModalOpen(false);
+                  setRulesModalOpen(true);
+                }}
+              >
+                <Award size={14} className="me-1.5 text-emerald-500" aria-hidden="true" />
+                <span>
+                  {t('s3.vault.header.openRulesModal', { defaultValue: 'Prizes & Rules' })}
+                </span>
+              </Button>
+              <Button type="button" size="sm" onClick={() => setGuideModalOpen(false)}>
+                {t('s3.vault.guide.gotItBtn', { defaultValue: 'Got it' })}
+              </Button>
+            </div>
           </DialogContent>
         </Dialog>
       </main>

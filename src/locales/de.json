@@ -8066,6 +8066,24 @@
         "imageTooLarge": "Das Titelbild darf maximal 8 MB groß sein.",
         "missingTitlesError": "Sowohl englischer als auch arabischer Titel sind erforderlich.",
         "forbiddenTermsError": "Bitte entferne unzulässige Begriffe aus Titeln, Regeln oder Stufen."
+      },
+      "guide": {
+        "openBtn": "Spielanleitung",
+        "modalTitle": "So funktioniert der FAMO Weekly Vault",
+        "modalSubtitle": "Alles zum Spielen, Verschenken von Coupons und Prüfen fairer Ziehungen in 1 Minute.",
+        "stepPlayTitle": "1. 5 + 1 Zahlen wählen (oder Quick Pick)",
+        "stepPlayBody": "Wähle 5 Zahlen von 1–{{mainMax}} und 1 Gold-Stern von 1–{{starMax}} oder nutze Quick Pick. Die kostenlose Demo-Ziehung kannst du jederzeit testen.",
+        "stepTracksTitle": "2. Die zwei Gewinnspuren verstehen",
+        "stepTracksBody": "Die wöchentliche Gems-Reserve ist das Budget für kostenlose Treue-Teilnahmen (0 Coins, 18+, auszahlbare Gems). Grand Vault (5+1) zeigt den Hauptgewinn für Premium- und Geschenk-Tickets (nur In-App-Coins + VIP).",
+        "stepGiftsTitle": "3. Freunde innerhalb oder außerhalb von FAMO beschenken",
+        "stepGiftsBody": "Sende ein Ticket direkt per FAMO-ID oder erstelle einen vorausbezahlten externen Coupon für WhatsApp oder Link. Eingeladene Freunde können danach auch gratis am Treue-Track teilnehmen.",
+        "stepCouponsTrackTitle": "4. Gekaufte Coupons bleiben immer gespeichert",
+        "stepCouponsTrackBody": "Falls dein Gerät abstürzt, öffne unten „Meine Prepaid-Coupons“. Dort siehst du jeden Code mit Copy/WhatsApp-Buttons, Live-Status, Einlöser-ID und automatischer Benachrichtigung.",
+        "stepCommitTitle": "5. Was ist der SHA-256 Commit-Hash?",
+        "stepCommitBody": "Ein kryptografisches Siegel zu Rundenbeginn: Da der Seed vorab gehasht wird, kann niemand die Gewinnzahlen manipulieren. Nach der Ziehung lässt sich der Seed unter „Vergangene Ziehungen“ prüfen.",
+        "stepPayoutsTitle": "6. Wöchentliche Auswertung & Sofortgutschrift",
+        "stepPayoutsBody": "Bei Ablauf des Countdowns werden Gewinne (Coins, VIP-Tage oder Treue-Gems) automatisch gutgeschrieben und Treffer in „Meine Tickets“ markiert.",
+        "gotItBtn": "Verstanden!"
       }
     }
   },

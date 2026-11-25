@@ -8066,6 +8066,24 @@
         "imageTooLarge": "La couverture doit faire 8 Mo maximum.",
         "missingTitlesError": "Les titres en anglais et en arabe sont obligatoires.",
         "forbiddenTermsError": "Veuillez retirer les termes interdits des titres, règles ou paliers."
+      },
+      "guide": {
+        "openBtn": "Mode d’emploi",
+        "modalTitle": "Comment fonctionne FAMO Weekly Vault",
+        "modalSubtitle": "Tout pour jouer, offrir des coupons prépayés et vérifier chaque tirage en 1 minute.",
+        "stepPlayTitle": "1. Choisissez vos 5 + 1 numéros (ou Choix rapide)",
+        "stepPlayBody": "Sélectionnez 5 numéros de 1 à {{mainMax}} et 1 Étoile dorée de 1 à {{starMax}}, ou utilisez le Choix rapide et le tirage démo gratuit.",
+        "stepTracksTitle": "2. Comprendre les deux pistes de récompense",
+        "stepTracksBody": "La Réserve de Gemmes hebdomadaire est le plafond retirable de la piste Fidélité gratuite (0 Pièce, 18+). Grand Vault (5+1) est le prix max des billets Premium et cadeaux (Pièces + VIP uniquement).",
+        "stepGiftsTitle": "3. Offrir à des amis dans ou hors de FAMO",
+        "stepGiftsBody": "Envoyez un billet par ID FAMO ou créez un coupon prépayé externe à partager sur WhatsApp ou par lien. Vos amis accèdent aussi aux Gemmes Fidélité gratuites en rejoignant.",
+        "stepCouponsTrackTitle": "4. Vos coupons achetés sont toujours sauvegardés",
+        "stepCouponsTrackBody": "Si votre appareil s’éteint, ouvrez l’onglet « Mes coupons prépayés » pour copier/partager le code, suivre son statut en direct et recevoir une alerte dès son utilisation.",
+        "stepCommitTitle": "5. Qu’est-ce que l’empreinte SHA-256 Commit ?",
+        "stepCommitBody": "C’est un sceau cryptographique publié à l’ouverture du tour garantissant que personne ne peut modifier les numéros gagnants. Après le tirage, la graine est révélée pour vérification.",
+        "stepPayoutsTitle": "6. Tirage hebdomadaire et gains automatiques",
+        "stepPayoutsBody": "À la fin du compte à rebours, les récompenses sont créditées instantanément avec notification officielle.",
+        "gotItBtn": "Compris !"
       }
     }
   },

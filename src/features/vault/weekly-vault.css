@@ -219,6 +219,67 @@ html.dark .vault-page {
   }
 }
 
+.vault-hero-top-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.vault-guide-corner-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(245, 196, 81, 0.16);
+  border: 1px solid rgba(245, 196, 81, 0.58);
+  color: #fef3c7;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.16s ease;
+}
+
+.vault-guide-corner-btn:hover {
+  background: rgba(245, 196, 81, 0.28);
+  border-color: rgba(251, 191, 36, 0.85);
+}
+
+.vault-guide-list {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.vault-guide-item {
+  border-radius: 14px;
+  border: 1px solid var(--vlt-line);
+  background: var(--vlt-surface-soft);
+  padding: 12px 13px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.vault-guide-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
 .vault-hero-grid {
   position: relative;
   z-index: 1;
@@ -284,7 +345,7 @@ html.dark .vault-page {
 }
 
 .vault-hero h1 {
-  margin: 14px 0 8px;
+  margin: 0 0 8px;
   font-size: clamp(1.65rem, 3.3vw, 2.6rem);
   line-height: 1.16;
   font-weight: 900;

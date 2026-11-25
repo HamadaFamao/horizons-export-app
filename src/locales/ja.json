@@ -8066,6 +8066,24 @@
         "imageTooLarge": "カバー画像は8 MB以下にしてください。",
         "missingTitlesError": "英語とアラビア語の両方のタイトルが必須です。",
         "forbiddenTermsError": "タイトル、ルール、またはティア名から禁止用語を削除してください。"
+      },
+      "guide": {
+        "openBtn": "遊び方ガイド",
+        "modalTitle": "FAMO Weekly Vault の仕組み",
+        "modalSubtitle": "プレイ方法、ギフトクーポンの送信、公平性の検証まで1分でわかります。",
+        "stepPlayTitle": "1. 5 + 1個の数字を選択（またはクイック選択）",
+        "stepPlayBody": "1〜{{mainMax}}から5つと1〜{{starMax}}からゴールデンスター1つを選択、または無料のデモ抽選をお試しください。",
+        "stepTracksTitle": "2. 2つの報酬トラックの違い",
+        "stepTracksBody": "週間ジェムリザーブは無料ロイヤルティ参加（0コイン・18歳以上・出金対象）の上限です。グランドヴォールト(5+1)はプレミアム＆ギフト券の最高報酬（コイン＋VIPのみ）です。",
+        "stepGiftsTitle": "3. アプリ内外の友だちへギフト",
+        "stepGiftsBody": "FAMO IDで直接送るか、外部向けプリペイドクーポンを発行してWhatsApp・リンクで共有できます。",
+        "stepCouponsTrackTitle": "4. 購入したクーポンは常に保存",
+        "stepCouponsTrackBody": "端末が落ちても「保有プリペイドクーポン」タブに保存され、再共有や使用状況の確認・自動通知を受け取れます。",
+        "stepCommitTitle": "5. SHA-256 コミットハッシュとは？",
+        "stepCommitBody": "ラウンド開始時に公開される改ざん防止の暗号封印です。抽選後にシードが公開され、誰でも一致を検証できます。",
+        "stepPayoutsTitle": "6. 毎週自動抽選＆即時付与",
+        "stepPayoutsBody": "カウントダウン終了後に自動で結果が確定し、報酬が付与されます。",
+        "gotItBtn": "わかりました"
       }
     }
   },

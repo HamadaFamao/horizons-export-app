@@ -8066,6 +8066,24 @@
         "imageTooLarge": "封面图片不得超过 8 MB。",
         "missingTitlesError": "必须同时填写英文和阿拉伯语金库标题。",
         "forbiddenTermsError": "请从标题、规则或奖级名称中移除禁用词汇。"
+      },
+      "guide": {
+        "openBtn": "玩法说明",
+        "modalTitle": "FAMO 每周宝库玩法指南",
+        "modalSubtitle": "1 分钟了解选号玩法、预付礼品券赠送以及公平开奖验证方法。",
+        "stepPlayTitle": "1. 选择 5 + 1 号码（或随机快选）",
+        "stepPlayBody": "从 1–{{mainMax}} 中选择 5 个主号码及 1–{{starMax}} 中选择 1 颗金星，也可随时免费体验模拟开奖。",
+        "stepTracksTitle": "2. 两种奖励轨道的区别",
+        "stepTracksBody": "每周宝石储备金是免费忠诚参与轨道的可提现上限（0 金币，需年满 18 岁）。超级宝库（5+1）为尊享票与礼品券最高奖（仅限应用内金币 + VIP 天数）。",
+        "stepGiftsTitle": "3. 向 FAMO 内外好友赠送礼品券",
+        "stepGiftsBody": "可通过 FAMO ID 直赠，或生成外部预付礼品券通过链接/WhatsApp 分享给站外好友；受邀好友注册后也可免费参加宝石轨道。",
+        "stepCouponsTrackTitle": "4. 已购礼品券永久安全保存",
+        "stepCouponsTrackBody": "即使尚未发送设备就关闭，在下方「我的预付礼品券」中仍可随时复制、分享，并实时查看领取状态及自动到账通知。",
+        "stepCommitTitle": "5. 什么是 SHA-256 承诺指纹？",
+        "stepCommitBody": "它是本轮开启时公开的加密封印，确保开奖前无人能篡改结果；开奖后系统公开原始密钥供任何人核验匹配。",
+        "stepPayoutsTitle": "6. 每周自动结算与即时派奖",
+        "stepPayoutsBody": "倒计时结束后系统自动结算并发放奖励，同时发送官方通知并在「我的票券」高亮中奖号码。",
+        "gotItBtn": "明白了！"
       }
     }
   },

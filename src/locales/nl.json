@@ -8066,6 +8066,24 @@
         "imageTooLarge": "Omslagafbeelding mag maximaal 8 MB zijn.",
         "missingTitlesError": "Zowel Engelse als Arabische titel is vereist.",
         "forbiddenTermsError": "Verwijder verboden termen uit titels, regels of niveaus."
+      },
+      "guide": {
+        "openBtn": "Hoe het werkt",
+        "modalTitle": "Zo werkt FAMO Weekly Vault",
+        "modalSubtitle": "Alles wat je moet weten om mee te doen, cadeaucodes te sturen en eerlijke trekkingen te controleren.",
+        "stepPlayTitle": "1. Kies je 5 + 1 nummers (of Snelkeuze)",
+        "stepPlayBody": "Kies 5 nummers van 1–{{mainMax}} en 1 Gouden Ster van 1–{{starMax}}, of probeer de gratis Demotrekking.",
+        "stepTracksTitle": "2. Twee aparte prijzensporen",
+        "stepTracksBody": "De Wekelijkse Edelstenen-reserve is de uitkeerbare grens voor gratis loyaliteit (0 Munten, 18+). Grand Vault (5+1) is de hoofdprijs voor Premium- en cadeautickets (alleen Munten + VIP).",
+        "stepGiftsTitle": "3. Vrienden binnen of buiten FAMO verrassen",
+        "stepGiftsBody": "Stuur rechtstreeks naar een FAMO-ID of maak een prepaid externe coupon voor WhatsApp of link.",
+        "stepCouponsTrackTitle": "4. Je gekochte coupons blijven altijd bewaard",
+        "stepCouponsTrackBody": "Valt je apparaat uit voor het delen? Open onderaan «Mijn prepaid coupons» om te kopiëren, te delen en de status en automatische melding te zien.",
+        "stepCommitTitle": "5. Wat is de SHA-256 Commit-hash?",
+        "stepCommitBody": "Een cryptografisch zegel dat bij de start van de ronde wordt gepubliceerd zodat niemand de winnende nummers kan aanpassen. Na de trekking is de seed publiek te controleren.",
+        "stepPayoutsTitle": "6. Wekelijkse uitslag & directe beloning",
+        "stepPayoutsBody": "Zodra de aftelling stopt, worden prijzen automatisch bijgeschreven met een officieel bericht.",
+        "gotItBtn": "Begrepen!"
       }
     }
   },

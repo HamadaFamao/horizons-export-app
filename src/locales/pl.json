@@ -8066,6 +8066,24 @@
         "imageTooLarge": "Okładka może mieć maksymalnie 8 MB.",
         "missingTitlesError": "Wymagane są tytuły w języku angielskim i arabskim.",
         "forbiddenTermsError": "Usuń zabronione słowa z tytułów, zasad lub nazw poziomów."
+      },
+      "guide": {
+        "openBtn": "Jak to działa",
+        "modalTitle": "Jak działa FAMO Weekly Vault",
+        "modalSubtitle": "Wszystko o grze, kuponach prezentowych i weryfikacji uczciwego losowania w minutę.",
+        "stepPlayTitle": "1. Wybierz 5 + 1 liczb (lub Szybki wybór)",
+        "stepPlayBody": "Zaznacz 5 liczb z 1–{{mainMax}} i 1 Złotą Gwiazdę z 1–{{starMax}}, albo wypróbuj darmowe losowanie demo.",
+        "stepTracksTitle": "2. Dwie ścieżki nagród",
+        "stepTracksBody": "Tygodniowa rezerwa Klejnotów to limit wypłacalnych nagród w darmowym programie lojalnościowym (0 Monet, 18+). Skarbiec Główny (5+1) to nagroda główna biletów Premium i prezentowych (tylko Monety + VIP).",
+        "stepGiftsTitle": "3. Prezenty dla znajomych w FAMO i poza nim",
+        "stepGiftsBody": "Wyślij bilet na ID FAMO albo wygeneruj przedpłacony kupon zewnętrzny do udostępnienia przez WhatsApp lub link.",
+        "stepCouponsTrackTitle": "4. Kupione kupony nigdy nie znikną",
+        "stepCouponsTrackBody": "Gdy urządzenie wyłączy się przed wysłaniem, zajrzyj do zakładki «Moje kupony przedpłacone» poniżej, aby skopiować kod, sprawdzić status odbioru i otrzymać powiadomienie.",
+        "stepCommitTitle": "5. Czym jest skrót SHA-256 Commit?",
+        "stepCommitBody": "To kryptograficzna pieczęć publikowana na starcie rundy, dzięki której nikt nie może zmienić wylosowanych liczb. Po losowaniu ziarno zostaje ujawnione do weryfikacji.",
+        "stepPayoutsTitle": "6. Cotygodniowe rozliczenie i natychmiastowe nagrody",
+        "stepPayoutsBody": "Po zakończeniu odliczania nagrody trafiają automatycznie do zwycięzców z oficjalnym powiadomieniem.",
+        "gotItBtn": "Rozumiem!"
       }
     }
   },

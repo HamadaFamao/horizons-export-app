@@ -8066,6 +8066,24 @@
         "imageTooLarge": "Ukuran sampul maksimal 8 MB.",
         "missingTitlesError": "Judul dalam bahasa Inggris dan Arab wajib diisi.",
         "forbiddenTermsError": "Hapus kata terlarang dari judul, aturan, atau nama tingkat."
+      },
+      "guide": {
+        "openBtn": "Cara Bermain",
+        "modalTitle": "Cara Kerja FAMO Weekly Vault",
+        "modalSubtitle": "Semua hal untuk bermain, mengirim kupon hadiah prabayar, dan memverifikasi keadilan undian.",
+        "stepPlayTitle": "1. Pilih Angka 5 + 1 (atau Pilih Cepat)",
+        "stepPlayBody": "Pilih 5 angka 1–{{mainMax}} dan 1 Bintang Emas 1–{{starMax}}, atau coba Simulasi Demo gratis kapan saja.",
+        "stepTracksTitle": "2. Memahami Dua Jalur Hadiah",
+        "stepTracksBody": "Cadangan Gems Mingguan adalah batas hadiah untuk jalur Loyalitas Gratis (0 Koin, 18+, Gems dapat ditarik). Grand Vault (5+1) adalah hadiah utama tiket Premium & Hadiah (Koin + VIP saja).",
+        "stepGiftsTitle": "3. Hadiah ke Teman di Dalam atau Luar FAMO",
+        "stepGiftsBody": "Kirim tiket langsung lewat ID FAMO atau buat Kupon Eksternal Prabayar untuk dibagikan via WhatsApp/tautan. Teman juga mendapat akses gratis jalur Loyalitas saat bergabung.",
+        "stepCouponsTrackTitle": "4. Kupon Anda Selalu Tersimpan Aman",
+        "stepCouponsTrackBody": "Jika perangkat mati sebelum dikirim, buka tab Kupon Prabayar Saya di bawah untuk menyalin, membagikan, serta memantau status klaim dan notifikasi otomatis.",
+        "stepCommitTitle": "5. Apa Itu Sidik Jari SHA-256 Commit?",
+        "stepCommitBody": "Segel kriptografi yang dipublikasikan sejak awal ronde agar tidak ada pihak yang bisa mengubah angka pemenang. Setelah undian selesai, seed dibuka untuk diverifikasi.",
+        "stepPayoutsTitle": "6. Penutupan Mingguan & Hadiah Otomatis",
+        "stepPayoutsBody": "Saat hitung mundur habis, hadiah langsung masuk ke dompet dengan notifikasi resmi sistem.",
+        "gotItBtn": "Mengerti!"
       }
     }
   },

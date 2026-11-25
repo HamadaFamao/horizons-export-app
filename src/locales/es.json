@@ -8066,6 +8066,24 @@
         "imageTooLarge": "La portada debe pesar 8 MB o menos.",
         "missingTitlesError": "Se requieren los títulos en inglés y árabe.",
         "forbiddenTermsError": "Elimina los términos prohibidos de títulos, reglas o niveles."
+      },
+      "guide": {
+        "openBtn": "Cómo funciona",
+        "modalTitle": "Cómo funciona FAMO Weekly Vault",
+        "modalSubtitle": "Todo lo que necesitas saber para jugar, enviar cupones y verificar sorteos justos en 1 minuto.",
+        "stepPlayTitle": "1. Elige tus números 5 + 1 (o Selección rápida)",
+        "stepPlayBody": "Elige 5 números del 1 al {{mainMax}} y 1 Estrella Dorada del 1 al {{starMax}}, o usa Selección rápida. También puedes probar el sorteo demo gratis.",
+        "stepTracksTitle": "2. Diferencia entre las dos vías de premios",
+        "stepTracksBody": "La Reserva Semanal de Gemas es el límite de premios retirables para Lealtad Gratuita (0 Monedas, 18+). Grand Vault (5+1) es el premio mayor para boletos Premium y de regalo (solo Monedas + VIP).",
+        "stepGiftsTitle": "3. Regala a amigos dentro o fuera de FAMO",
+        "stepGiftsBody": "Envía un boleto por ID de FAMO o crea un cupón prepagado externo para compartir por WhatsApp o enlace. Tu amigo también desbloquea la vía gratuita de Gemas al registrarse.",
+        "stepCouponsTrackTitle": "4. Tus cupones comprados nunca se pierden",
+        "stepCouponsTrackBody": "Si se apaga tu teléfono antes de compartir, abre «Mis cupones prepagados» abajo para copiar, enviar por WhatsApp y ver si ya fue canjeado con aviso automático.",
+        "stepCommitTitle": "5. ¿Qué es la huella criptográfica SHA-256 Commit?",
+        "stepCommitBody": "Es un sello digital publicado al abrir la ronda. Como la semilla secreta se cifra antes, nadie puede cambiar los números ganadores. Luego puedes verificarla en Sorteos anteriores.",
+        "stepPayoutsTitle": "6. Cierre semanal y premios automáticos",
+        "stepPayoutsBody": "Al llegar el contador a cero, los premios (Monedas, días VIP o Gemas) se acreditan al instante con notificación oficial.",
+        "gotItBtn": "¡Entendido!"
       }
     }
   },

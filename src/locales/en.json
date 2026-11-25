@@ -8066,6 +8066,24 @@
         "imageTooLarge": "Cover artwork must be 8 MB or smaller.",
         "missingTitlesError": "Both English and Arabic vault titles are required.",
         "forbiddenTermsError": "Please remove prohibited terms from titles, rules, or tier labels."
+      },
+      "guide": {
+        "openBtn": "How It Works",
+        "modalTitle": "How FAMO Weekly Vault Works",
+        "modalSubtitle": "Everything you need to play, send prepaid gift coupons, and verify every weekly draw in 1 minute.",
+        "stepPlayTitle": "1. Pick Your 5 + 1 Numbers (or Quick Pick)",
+        "stepPlayBody": "Choose 5 numbers from 1–{{mainMax}} and 1 Golden Star from 1–{{starMax}}, or tap Quick Pick. You can also test the free interactive Demo Draw anytime with zero cost.",
+        "stepTracksTitle": "2. Understanding the Two Reward Tracks",
+        "stepTracksBody": "Weekly Gems Reserve is the total withdrawable Gems budget for Free Loyalty entries (0 Coins, 18+, eligible active accounts). Grand Vault (5+1) shows the top prize for Premium & Prepaid Gift tickets — paying in-app Coins + VIP Days only for global legal compliance.",
+        "stepGiftsTitle": "3. Gifting Friends Inside or Outside FAMO",
+        "stepGiftsBody": "Send a ticket directly by FAMO ID, or generate a Prepaid External Coupon to share via WhatsApp or link with friends outside FAMO. Invited friends redeem their Coins + VIP ticket and can also enter the Free Loyalty Gems track once eligible.",
+        "stepCouponsTrackTitle": "4. Your Purchased Coupons Are Always Saved",
+        "stepCouponsTrackBody": "If your phone shuts down before sharing, open the My Prepaid Coupons tab below. You will find every code ready to copy or share on WhatsApp, with live status (Unclaimed / Claimed), redeemer name & ID, plus an automatic notification once claimed.",
+        "stepCommitTitle": "5. What Is the SHA-256 Commit Hash?",
+        "stepCommitBody": "Think of it as a locked cryptographic wax seal published when the round opens. Because the winning seed is hashed in advance, nobody — not even admins — can alter the draw numbers. Once drawn, the secret seed is revealed under Past Draws so you can verify it matches.",
+        "stepPayoutsTitle": "6. Weekly Settlement & Instant Rewards",
+        "stepPayoutsBody": "When the countdown reaches zero, prizes (Coins, VIP Days, or Loyalty Gems) credit automatically to winners with an official system alert, and matched numbers light up in My Tickets.",
+        "gotItBtn": "Got it, Let’s Play!"
       }
     }
   },

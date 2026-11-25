@@ -8066,6 +8066,24 @@
         "imageTooLarge": "A capa deve ter no máximo 8 MB.",
         "missingTitlesError": "Os títulos em inglês e árabe são obrigatórios.",
         "forbiddenTermsError": "Remova termos proibidos dos títulos, regras ou faixas."
+      },
+      "guide": {
+        "openBtn": "Como funciona",
+        "modalTitle": "Como funciona o FAMO Weekly Vault",
+        "modalSubtitle": "Tudo o que você precisa para jogar, presentear cupons e verificar cada sorteio em 1 minuto.",
+        "stepPlayTitle": "1. Escolha seus números 5 + 1 (ou Escolha Rápida)",
+        "stepPlayBody": "Escolha 5 números de 1 a {{mainMax}} e 1 Estrela Dourada de 1 a {{starMax}}, ou teste o Sorteio Demo grátis.",
+        "stepTracksTitle": "2. Entendendo as duas trilhas de prêmios",
+        "stepTracksBody": "A Reserva Semanal de Gemas é o limite sacável para entradas de Fidelidade Gratuita (0 Moedas, 18+). O Cofre Principal (5+1) é o prêmio máximo dos bilhetes Premium e de presente (apenas Moedas + VIP).",
+        "stepGiftsTitle": "3. Presenteie amigos dentro ou fora do FAMO",
+        "stepGiftsBody": "Envie direto pelo ID FAMO ou gere um cupom pré-pago externo para compartilhar no WhatsApp ou por link.",
+        "stepCouponsTrackTitle": "4. Seus cupons comprados ficam sempre salvos",
+        "stepCouponsTrackBody": "Se o aparelho desligar antes do envio, abra a aba «Meus cupons pré-pagos» abaixo para copiar, compartilhar e acompanhar o resgate e a notificação automática.",
+        "stepCommitTitle": "5. O que é o selo SHA-256 Commit?",
+        "stepCommitBody": "Um lacre criptográfico publicado na abertura da rodada para impedir qualquer alteração nos números vencedores. Após o sorteio, a semente é revelada para conferência.",
+        "stepPayoutsTitle": "6. Apuração semanal e entrega instantânea",
+        "stepPayoutsBody": "Quando a contagem zera, os prêmios são creditados automaticamente com aviso oficial.",
+        "gotItBtn": "Entendi!"
       }
     }
   },
