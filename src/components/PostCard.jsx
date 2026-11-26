@@ -38,7 +38,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/contexts/AuthContext';
 import { loadPostEngagement } from '@/lib/postEngagement';
 import { nextViewCount } from '@/lib/postMedia';
 import MediaViewer from '@/components/MediaViewer';
@@ -96,13 +95,6 @@ export default function PostCard({
   hideSeriesBar = false,
 }) {
   const { t, i18n } = useTranslation();
-  const { user: authUser } = useAuth();
-  const isStaff = Boolean(
-    authUser?.isAdminOrManager ||
-      authUser?.isadmin ||
-      authUser?.staff_role ||
-      authUser?.admin_role
-  );
   const activeLocale = i18n.resolvedLanguage || i18n.language || 'en';
   const isArabic = activeLocale.startsWith('ar');
   const isRtl = i18n.dir() === 'rtl';
@@ -640,15 +632,13 @@ export default function PostCard({
     (item) => {
       if (!currentUserId || !item) return false;
       const itemUserId = item.user_id || item.author?.id;
+      const postOwnerId = post?.user_id || post?.author?.id || null;
       return Boolean(
         (itemUserId && String(itemUserId) === String(currentUserId)) ||
-          (post.user_id && String(post.user_id) === String(currentUserId)) ||
-          isStaff ||
-          item.canDelete ||
-          item.can_delete
+          (postOwnerId && String(postOwnerId) === String(currentUserId))
       );
     },
-    [currentUserId, post.user_id, isStaff]
+    [currentUserId, post?.user_id, post?.author?.id]
   );
 
   const handleConfirmDeleteComment = async (item) => {

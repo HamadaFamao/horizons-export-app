@@ -6,6 +6,8 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  Coins,
+  CreditCard,
   DollarSign,
   ExternalLink,
   Eye,
@@ -1244,13 +1246,14 @@ export default function AdminPhase6Hub() {
               overview.ad_campaigns.map((camp) => {
                 const fmtMeta = AD_FORMATS.find((f) => f.id === camp.format);
                 const geoMeta = GEO_SCOPES.find((g) => g.id === camp.geo_scope);
+                const hasDelegationInfo = Boolean(camp.delegated_agency || camp.promo_card_code);
                 return (
-                  <Card key={camp.id} className="border-slate-200">
+                  <Card key={camp.id} className="border-slate-200 dark:border-slate-800 dark:bg-slate-900">
                     <CardContent className="p-4 space-y-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="space-y-1">
+                        <div className="space-y-1 flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-slate-900">{camp.title}</span>
+                            <span className="font-bold text-slate-900 dark:text-slate-100">{camp.title}</span>
                             <Badge variant="outline" className={STATUS_BADGE[camp.status] || ''}>
                               {camp.status}
                             </Badge>
@@ -1261,18 +1264,71 @@ export default function AdminPhase6Hub() {
                               {(isAr ? geoMeta?.labelAr : geoMeta?.labelEn) || camp.geo_scope}
                             </Badge>
                             {camp.disclosure_label && (
-                              <Badge variant="outline" className="bg-amber-50/70 text-amber-800 border-amber-200">
+                              <Badge variant="outline" className="bg-amber-50/70 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800">
                                 {camp.disclosure_label}
                               </Badge>
                             )}
                           </div>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
                             {t('phase6.admin.advertiser', { defaultValue: 'Advertiser' })}: {camp.advertiser?.name || '—'} (#{camp.advertiser?.profile_id || '—'}) •{' '}
                             {camp.duration_days} {t('phase6.admin.days', { defaultValue: 'days' })} •{' '}
                             {Number(camp.total_cost_coins || 0).toLocaleString()} Coins ({camp.escrow_status}) •{' '}
                             {t('phase6.admin.impressions', { defaultValue: 'Impressions' })}: {camp.impressions_count} •{' '}
                             {t('phase6.admin.clicks', { defaultValue: 'Clicks' })}: {camp.clicks_count}
                           </p>
+                          {hasDelegationInfo && (
+                            <div className="mt-1.5 rounded-xl border border-violet-200 bg-violet-50/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs dark:border-violet-800/70 dark:bg-violet-950/40">
+                              <div className="flex items-center gap-1.5 flex-wrap font-semibold text-violet-900 dark:text-violet-100">
+                                <Building2 className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400 shrink-0" />
+                                {camp.promo_card_code && (
+                                  <CreditCard className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400 shrink-0" />
+                                )}
+                                <span>
+                                  {camp.delegated_agency && camp.promo_card_code
+                                    ? t('s4.dualTrack.admin.delegatedCampaignCallout', {
+                                        defaultValue: 'Delegated Agency: {{agency}} · Card #{{code}}',
+                                        agency: camp.delegated_agency.name || '—',
+                                        code: camp.promo_card_code,
+                                      })
+                                    : camp.delegated_agency
+                                      ? t('s4.dualTrack.admin.delegatedAgencyOnlyCallout', {
+                                          defaultValue: 'Delegated Agency: {{agency}}',
+                                          agency: camp.delegated_agency.name || '—',
+                                        })
+                                      : t('s4.dualTrack.admin.delegatedCardOnlyCallout', {
+                                          defaultValue: 'Promo Card #{{code}}',
+                                          code: camp.promo_card_code,
+                                        })}
+                                </span>
+                              </div>
+
+                              {Number(camp.agency_commission_coins || 0) > 0 ? (
+                                <Badge
+                                  variant="outline"
+                                  className="gap-1 border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200"
+                                >
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  {t('s4.dualTrack.admin.famoCommissionPaidBadge', {
+                                    defaultValue: 'FAMO Commission Paid: +{{coins}} Coins',
+                                    coins: Number(camp.agency_commission_coins).toLocaleString(),
+                                  })}
+                                </Badge>
+                              ) : (
+                                Number(camp.estimated_commission_coins || 0) > 0 && (
+                                  <Badge
+                                    variant="outline"
+                                    className="gap-1 border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200"
+                                  >
+                                    <Coins className="w-3 h-3" />
+                                    {t('s4.dualTrack.admin.famoCommissionEstimatedBadge', {
+                                      defaultValue: 'Estimated FAMO Commission on Approval: +{{coins}} Coins',
+                                      coins: Number(camp.estimated_commission_coins).toLocaleString(),
+                                    })}
+                                  </Badge>
+                                )
+                              )}
+                            </div>
+                          )}
                           {camp.cta_target && (
                             <div className="text-xs flex items-center gap-1.5 pt-0.5">
                               <span className="text-slate-500 font-medium">{camp.cta_label || 'CTA'}:</span>

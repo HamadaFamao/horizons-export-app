@@ -310,6 +310,7 @@ function AppContent() {
   const location = useLocation();
   const navigate = useNavigate();
   const pendingSwReloadRef = useRef(false);
+  const initialSearchRef = useRef(typeof window !== 'undefined' ? window.location.search : '');
 
   useEffect(() => {
     const handleOpenSearch = () => {
@@ -366,7 +367,33 @@ function AppContent() {
     }
   }, [user?.id]);
 
-  // تسجيل الـ referral بعد التسجيل
+  // Preserve ?ref=<code> and ?delegate=<token> across auth/signup redirects
+  useEffect(() => {
+    const candidateSearches = [
+      initialSearchRef.current,
+      location.search,
+      location.state?.from?.search,
+    ].filter(Boolean);
+    initialSearchRef.current = '';
+
+    candidateSearches.forEach((searchStr) => {
+      try {
+        const urlParams = new URLSearchParams(searchStr);
+        const refCode = urlParams.get('ref');
+        if (refCode) {
+          localStorage.setItem('pending_referral_code', refCode);
+        }
+        const delegateToken = urlParams.get('delegate');
+        if (delegateToken) {
+          localStorage.setItem('pending_delegation_token', delegateToken);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    });
+  }, [location.search, location.state]);
+
+  // Register agency referral after registration (broadened 60m window for email signup)
   useEffect(() => {
     const handleReferral = async () => {
       if (!user?.id) return;
@@ -374,11 +401,10 @@ function AppContent() {
       const refCode = localStorage.getItem('pending_referral_code');
       if (!refCode) return;
 
-      // تحقق إن المستخدم تسجل حديثاً (خلال آخر 10 دقايق)
       const createdAt = new Date(user?.created_at);
       const diffMinutes = (new Date() - createdAt) / 1000 / 60;
 
-      if (diffMinutes > 10) {
+      if (!Number.isFinite(diffMinutes) || diffMinutes > 60) {
         localStorage.removeItem('pending_referral_code');
         return;
       }
@@ -390,7 +416,7 @@ function AppContent() {
         });
 
         if (data?.success) {
-          console.log('✅ Referral registered');
+          console.log('Referral registered');
         }
       } catch (e) {
         console.error('Referral error:', e);
@@ -402,14 +428,26 @@ function AppContent() {
     handleReferral();
   }, [user?.id, user?.created_at]);
 
-  // كمان احفظ الـ ref code لما يجي في الـ URL قبل التسجيل
+  // Redirect once to Ads Center delegations modal when a pending delegation token exists
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const refCode = urlParams.get('ref');
-    if (refCode) {
-      localStorage.setItem('pending_referral_code', refCode);
+    if (!user?.id) return;
+    if (location.pathname.startsWith('/auth')) return;
+
+    const pendingDelegate = localStorage.getItem('pending_delegation_token');
+    if (!pendingDelegate) return;
+
+    const currentParams = new URLSearchParams(location.search || window.location.search);
+    const alreadyHandling =
+      location.pathname === '/ads' && currentParams.get('delegate') === pendingDelegate;
+
+    localStorage.removeItem('pending_delegation_token');
+
+    if (!alreadyHandling) {
+      navigate(`/ads?tab=delegations&delegate=${encodeURIComponent(pendingDelegate)}`, {
+        replace: true,
+      });
     }
-  }, []);
+  }, [user?.id, location.pathname, location.search, navigate]);
 
   return (
     <div className="flex min-h-[100dvh] flex-col relative overflow-visible">

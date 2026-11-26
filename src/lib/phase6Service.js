@@ -329,12 +329,19 @@ export async function renewVerificationSubscription({
   return data;
 }
 
-export async function submitFamilyCreationRequest({ proposedName, description, countryCode, logoUrl }) {
+export async function submitFamilyCreationRequest({
+  proposedName,
+  description,
+  countryCode,
+  logoUrl,
+  agencyType = 'creator_management',
+}) {
   const { data, error } = await supabase.rpc('submit_family_creation_request', {
     p_proposed_name: proposedName,
     p_description: description || null,
     p_country_code: countryCode || null,
     p_logo_url: logoUrl || null,
+    p_agency_type: agencyType || 'creator_management',
   });
   if (error) throw error;
   if (data && data.success === false) {

@@ -2,15 +2,22 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  Ban,
+  Building2,
   CheckCircle2,
   Coins,
   Edit3,
+  Gem,
   Loader2,
+  Megaphone,
   Plus,
   RefreshCw,
   Search,
   ShieldCheck,
+  Sliders,
   Store,
+  TrendingUp,
+  Unlock,
   Users,
   XCircle,
 } from 'lucide-react';
@@ -20,6 +27,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -29,6 +37,8 @@ import CycleCountdown from '@/components/CycleCountdown';
 import CountrySelect from '@/components/CountrySelect';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
+import AdminDualTrackPanel from '@/components/admin/AdminDualTrackPanel';
+import { AGENCY_TRACKS, adminUpdateAgencyTrack } from '@/lib/dualTrackAgency';
 import {
   adminListFamilyCreationRequests,
   adminListRechargeAgents,
@@ -44,6 +54,7 @@ import {
 } from '@/components/ui/select';
 
 const PAGE_SIZE = 20;
+const VALID_TABS = ['agencies', 'requests', 'recharge_agents', 'dual_track'];
 const DEFAULT_AVATAR =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(`
@@ -54,13 +65,16 @@ const DEFAULT_AVATAR =
   `);
 
 const STATUS_BADGE = {
-  pending: 'bg-amber-50 text-amber-800 border-amber-200',
-  approved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  rejected: 'bg-rose-50 text-rose-700 border-rose-200',
+  pending:
+    'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800/80',
+  approved:
+    'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800/80',
+  rejected:
+    'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-800/80',
 };
 
 export default function AdminAgencies() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const { staffRole } = useAdminPermissions();
   const isManager = staffRole === 'manager';
@@ -68,7 +82,7 @@ export default function AdminAgencies() {
   const [searchParams, setSearchParams] = useSearchParams();
   const paramTab = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState(
-    paramTab && ['agencies', 'requests', 'recharge_agents'].includes(paramTab) ? paramTab : 'agencies'
+    paramTab && VALID_TABS.includes(paramTab) ? paramTab : 'agencies'
   );
 
   // Tab 1: Agencies state
@@ -77,6 +91,7 @@ export default function AdminAgencies() {
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [statusFilter, setStatusFilter] = useState('All');
+  const [trackFilter, setTrackFilter] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
 
   const [managingAgency, setManagingAgency] = useState(null);
@@ -84,11 +99,20 @@ export default function AdminAgencies() {
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [openCycles, setOpenCycles] = useState({});
+  const [dualTrackRefreshKey, setDualTrackRefreshKey] = useState(0);
 
   // Create Agency
   const [showCreateAgency, setShowCreateAgency] = useState(false);
   const [newAgencyOwnerProfileId, setNewAgencyOwnerProfileId] = useState('');
+  const [newAgencyType, setNewAgencyType] = useState(AGENCY_TRACKS.CREATOR_MANAGEMENT);
   const [creatingAgency, setCreatingAgency] = useState(false);
+
+  // Manage Agency Track & Override
+  const [editTrackType, setEditTrackType] = useState(AGENCY_TRACKS.CREATOR_MANAGEMENT);
+  const [editReferralEnabled, setEditReferralEnabled] = useState(true);
+  const [editCustomReferralRate, setEditCustomReferralRate] = useState('');
+  const [editCustomAdRate, setEditCustomAdRate] = useState('');
+  const [savingTrackOverride, setSavingTrackOverride] = useState(false);
 
   // Create Recharge Agent
   const [showCreateAgent, setShowCreateAgent] = useState(false);
@@ -136,7 +160,7 @@ export default function AdminAgencies() {
 
   useEffect(() => {
     const pTab = searchParams.get('tab');
-    if (pTab && ['agencies', 'requests', 'recharge_agents'].includes(pTab)) {
+    if (pTab && VALID_TABS.includes(pTab)) {
       setActiveTab(pTab);
     }
   }, [searchParams]);
@@ -160,6 +184,9 @@ export default function AdminAgencies() {
       }
       if (statusFilter === 'Banned') {
         query = query.eq('is_active', false);
+      }
+      if (trackFilter === AGENCY_TRACKS.CREATOR_MANAGEMENT || trackFilter === AGENCY_TRACKS.AD_AGENCY) {
+        query = query.eq('agency_type', trackFilter);
       }
       if (searchTerm.trim()) {
         query = query.ilike('name', `%${searchTerm.trim()}%`);
@@ -251,9 +278,10 @@ export default function AdminAgencies() {
   }, [t, toast]);
 
   useEffect(() => {
+    setPage(0);
     fetchAgencies(0);
     fetchOpenCycles();
-  }, [statusFilter, searchTerm]);
+  }, [statusFilter, trackFilter, searchTerm]);
 
   useEffect(() => {
     fetchFamilyRequests();
@@ -275,16 +303,18 @@ export default function AdminAgencies() {
       const { data, error } = await supabase.rpc('admin_create_agency_by_profile_id', {
         p_name: newAgencyName.trim(),
         p_owner_profile_id: Number(newAgencyOwnerProfileId.trim()),
+        p_agency_type: newAgencyType || AGENCY_TRACKS.CREATOR_MANAGEMENT,
       });
       if (error) throw error;
       if (data?.success === false) throw new Error(data.error);
       toast({
         title: t('phase6.admin.agency_created', { defaultValue: 'Agency created' }),
-        className: 'bg-green-50 border-green-200 text-green-800',
+        className: 'bg-green-50 border-green-200 text-green-800 dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-200',
       });
       setShowCreateAgency(false);
       setNewAgencyName('');
       setNewAgencyOwnerProfileId('');
+      setNewAgencyType(AGENCY_TRACKS.CREATOR_MANAGEMENT);
       fetchAgencies(0);
     } catch (e) {
       toast({ title: 'Error', description: e.message, variant: 'destructive' });
@@ -497,7 +527,79 @@ export default function AdminAgencies() {
     setNewAgencyName(agency?.name || '');
     setNewOwnerProfileId('');
     setBanReason('');
+    setEditTrackType(
+      agency?.agency_type === AGENCY_TRACKS.AD_AGENCY
+        ? AGENCY_TRACKS.AD_AGENCY
+        : AGENCY_TRACKS.CREATOR_MANAGEMENT
+    );
+    setEditReferralEnabled(agency?.referral_enabled !== false);
+    setEditCustomReferralRate(
+      agency?.custom_referral_rate_pct != null ? String(agency.custom_referral_rate_pct) : ''
+    );
+    setEditCustomAdRate(
+      agency?.custom_ad_commission_pct != null ? String(agency.custom_ad_commission_pct) : ''
+    );
     await fetchMembers(agency.id);
+  };
+
+  const handleSaveTrackOverride = async () => {
+    if (!managingAgency || savingTrackOverride) return;
+    const rawRef = editCustomReferralRate.trim();
+    const rawAd = editCustomAdRate.trim();
+    const parsedRef = rawRef === '' ? null : Number(rawRef);
+    const parsedAd = rawAd === '' ? null : Number(rawAd);
+
+    if (parsedRef !== null && (!Number.isFinite(parsedRef) || parsedRef < 0 || parsedRef > 15)) {
+      toast({
+        title: t('s4.dualTrack.admin.validationOverrideRate', {
+          defaultValue: 'Custom referral rate must be between 0% and 15%.',
+        }),
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (parsedAd !== null && (!Number.isFinite(parsedAd) || parsedAd < 0 || parsedAd > 15)) {
+      toast({
+        title: t('s4.dualTrack.admin.validationOverrideAdRate', {
+          defaultValue: 'Custom ad commission rate must be between 0% and 15%.',
+        }),
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setSavingTrackOverride(true);
+    try {
+      const res = await adminUpdateAgencyTrack({
+        agencyId: managingAgency.id,
+        agencyType: editTrackType,
+        referralEnabled: Boolean(editReferralEnabled),
+        customReferralRatePct: parsedRef,
+        customAdCommissionPct: parsedAd,
+      });
+      toast({
+        title: t('s4.dualTrack.admin.trackSaved', {
+          defaultValue: 'Agency track and commission settings updated',
+        }),
+      });
+      setManagingAgency((prev) =>
+        prev
+          ? {
+              ...prev,
+              agency_type: res?.agency_type || editTrackType,
+              referral_enabled: res?.referral_enabled ?? Boolean(editReferralEnabled),
+              custom_referral_rate_pct: res?.custom_referral_rate_pct ?? parsedRef,
+              custom_ad_commission_pct: res?.custom_ad_commission_pct ?? parsedAd,
+            }
+          : prev
+      );
+      setDualTrackRefreshKey((k) => k + 1);
+      fetchAgencies(page);
+    } catch (e) {
+      toast({ title: 'Error', description: e?.message || 'Failed to update agency track', variant: 'destructive' });
+    } finally {
+      setSavingTrackOverride(false);
+    }
   };
 
   const handleSaveName = async () => {
@@ -516,7 +618,7 @@ export default function AdminAgencies() {
 
       if (error) throw error;
 
-      toast({ title: '✅ Name updated' });
+      toast({ title: 'Name updated' });
       setManagingAgency((prev) => (prev ? { ...prev, name: newAgencyName.trim() } : prev));
       fetchAgencies(page);
     } catch (e) {
@@ -542,7 +644,7 @@ export default function AdminAgencies() {
       });
       if (error) throw error;
       if (!data?.owner_user_id || !data?.owner) throw new Error('Family transfer could not be verified.');
-      toast({ title: '✅ Family Leader changed' });
+      toast({ title: 'Family Leader changed' });
       setManagingAgency((prev) => (prev ? { ...prev, owner_user_id: data.owner_user_id, owner: data.owner } : prev));
       setNewOwnerProfileId('');
       await fetchMembers(managingAgency.id);
@@ -579,7 +681,7 @@ export default function AdminAgencies() {
 
       if (error) throw error;
 
-      toast({ title: '⛔ Agency banned' });
+      toast({ title: 'Agency banned' });
       setManagingAgency((prev) => (prev ? { ...prev, is_active: false } : prev));
       fetchAgencies(page);
     } catch (e) {
@@ -606,7 +708,7 @@ export default function AdminAgencies() {
 
       if (error) throw error;
 
-      toast({ title: '✅ Agency unbanned' });
+      toast({ title: 'Agency unbanned' });
       setManagingAgency((prev) => (prev ? { ...prev, is_active: true } : prev));
       fetchAgencies(page);
     } catch (e) {
@@ -631,7 +733,7 @@ export default function AdminAgencies() {
 
       if (error) throw error;
 
-      toast({ title: '✅ Member removed' });
+      toast({ title: 'Member removed' });
       await fetchMembers(managingAgency.id);
       fetchAgencies(page);
     } catch (e) {
@@ -662,20 +764,45 @@ export default function AdminAgencies() {
   const refreshActiveTab = () => {
     if (activeTab === 'requests') fetchFamilyRequests();
     else if (activeTab === 'recharge_agents') fetchRechargeAgents();
+    else if (activeTab === 'dual_track') setDualTrackRefreshKey((k) => k + 1);
     else {
       fetchAgencies(page);
       fetchOpenCycles();
     }
   };
 
+  const renderTrackBadge = (agencyType) => {
+    const isAdAgency = agencyType === AGENCY_TRACKS.AD_AGENCY;
+    if (isAdAgency) {
+      return (
+        <Badge
+          variant="outline"
+          className="text-[11px] gap-1 border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700/80 dark:bg-amber-950/50 dark:text-amber-200"
+        >
+          <Megaphone className="w-3 h-3" />
+          {t('s4.dualTrack.trackAdAgency', { defaultValue: 'Ad Agency' })}
+        </Badge>
+      );
+    }
+    return (
+      <Badge
+        variant="outline"
+        className="text-[11px] gap-1 border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-700/80 dark:bg-indigo-950/50 dark:text-indigo-200"
+      >
+        <Users className="w-3 h-3" />
+        {t('s4.dualTrack.trackCreatorManagement', { defaultValue: 'Creator Management' })}
+      </Badge>
+    );
+  };
+
   return (
-    <div className="p-4 md:p-6 space-y-5">
+    <div dir={i18n.dir()} className="p-4 md:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
             {t('phase6.admin.agencies_hub_title', { defaultValue: 'Agencies & Families Management' })}
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {t('phase6.admin.agencies_hub_subtitle', {
               defaultValue: 'Manage Famo families, review family creation requests, and administer official recharge agencies.',
             })}
@@ -686,20 +813,30 @@ export default function AdminAgencies() {
             variant="outline"
             size="sm"
             onClick={() => setShowCreateAgent(true)}
-            className="text-purple-700 border-purple-200 hover:bg-purple-50"
+            className="text-purple-700 border-purple-200 hover:bg-purple-50 dark:text-purple-300 dark:border-purple-800 dark:hover:bg-purple-950/50"
           >
             <Plus className="h-4 w-4 me-1" />
             {t('phase6.admin.add_recharge_agent', { defaultValue: 'Add Recharge Agent' })}
           </Button>
           <Button
             size="sm"
-            onClick={() => setShowCreateAgency(true)}
+            onClick={() => {
+              setNewAgencyName('');
+              setNewAgencyOwnerProfileId('');
+              setNewAgencyType(AGENCY_TRACKS.CREATOR_MANAGEMENT);
+              setShowCreateAgency(true);
+            }}
             className="bg-indigo-600 hover:bg-indigo-700 text-white"
           >
             <Plus className="h-4 w-4 me-1" />
             {t('phase6.admin.create_agency', { defaultValue: 'Create Agency' })}
           </Button>
-          <Button variant="outline" size="sm" onClick={refreshActiveTab}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={refreshActiveTab}
+            className="dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
             <RefreshCw className="h-4 w-4 me-1" />
             {t('phase6.admin.refresh', { defaultValue: 'Refresh' })}
           </Button>
@@ -707,7 +844,7 @@ export default function AdminAgencies() {
       </div>
 
       <Tabs value={activeTab} onValueChange={handleTabChange}>
-        <TabsList className="flex flex-wrap h-auto gap-1 bg-slate-100 p-1 rounded-xl">
+        <TabsList className="flex flex-wrap h-auto gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
           <TabsTrigger value="agencies" className="gap-1.5">
             <Users className="w-4 h-4" />
             {t('phase6.admin.tab_agencies', { defaultValue: 'Families / Agencies' })} ({totalCount})
@@ -720,58 +857,95 @@ export default function AdminAgencies() {
             <Store className="w-4 h-4" />
             {t('phase6.admin.tab_recharge_agents', { defaultValue: 'Recharge Agencies' })} ({rechargeAgents.length})
           </TabsTrigger>
+          <TabsTrigger value="dual_track" className="gap-1.5">
+            <TrendingUp className="w-4 h-4" />
+            {t('s4.dualTrack.admin.tabDualTrack', { defaultValue: 'Growth, Commissions & Delegations' })}
+          </TabsTrigger>
         </TabsList>
 
         {/* TAB 1: FAMILIES / AGENCIES */}
         <TabsContent value="agencies" className="space-y-4 mt-4">
-          <div className="flex flex-col md:flex-row gap-4">
+          <div className="flex flex-col lg:flex-row gap-3">
             <form onSubmit={handleSearch} className="flex gap-2 flex-1">
               <Input
                 placeholder={t('phase6.admin.search_agency_placeholder', { defaultValue: 'Search by agency name...' })}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                className="dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100"
               />
               <Button type="submit" disabled={loading}>
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
               </Button>
             </form>
 
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All">{t('phase6.admin.filter_all', { defaultValue: 'All' })}</SelectItem>
-                <SelectItem value="Active">{t('phase6.admin.filter_active', { defaultValue: 'Active' })}</SelectItem>
-                <SelectItem value="Banned">{t('phase6.admin.filter_banned', { defaultValue: 'Banned' })}</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-900">
+                {[
+                  { id: 'All', label: t('s4.dualTrack.admin.filterAllTracks', { defaultValue: 'All Tracks' }) },
+                  {
+                    id: AGENCY_TRACKS.CREATOR_MANAGEMENT,
+                    label: t('s4.dualTrack.trackCreatorManagement', { defaultValue: 'Creator Management' }),
+                  },
+                  {
+                    id: AGENCY_TRACKS.AD_AGENCY,
+                    label: t('s4.dualTrack.trackAdvertisingAgency', { defaultValue: 'Advertising Agency' }),
+                  },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setTrackFilter(opt.id)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                      trackFilter === opt.id
+                        ? 'bg-indigo-600 text-white shadow-sm dark:bg-indigo-500'
+                        : 'text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[160px] dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
+                  <SelectItem value="All">{t('phase6.admin.filter_all', { defaultValue: 'All' })}</SelectItem>
+                  <SelectItem value="Active">{t('phase6.admin.filter_active', { defaultValue: 'Active' })}</SelectItem>
+                  <SelectItem value="Banned">{t('phase6.admin.filter_banned', { defaultValue: 'Banned' })}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {selectedAgencyOwners.size > 0 && (
-            <div className="flex flex-wrap items-center gap-3 p-3 bg-indigo-50 border border-indigo-200 rounded-xl">
-              <span className="text-sm font-semibold text-indigo-800">
+            <div className="flex flex-wrap items-center gap-3 p-3 bg-indigo-50 border border-indigo-200 rounded-xl dark:bg-indigo-950/40 dark:border-indigo-800">
+              <span className="text-sm font-semibold text-indigo-800 dark:text-indigo-200">
                 {selectedAgencyOwners.size} {t('phase6.admin.selected', { defaultValue: 'selected' })}
               </span>
               <Input
                 type="datetime-local"
-                className="h-8 text-xs w-48"
+                className="h-8 text-xs w-48 dark:bg-slate-900 dark:border-slate-700"
                 value={batchCycleDeadline}
                 onChange={(e) => setBatchCycleDeadline(e.target.value)}
                 placeholder="Deadline (optional)"
               />
               <Button
                 size="sm"
-                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5"
                 disabled={openingCycleForAll}
                 onClick={handleOpenCycleForSelected}
               >
                 {openingCycleForAll ? (
                   <>
-                    <Loader2 className="w-4 h-4 me-1 animate-spin" /> Opening...
+                    <Loader2 className="w-4 h-4 animate-spin" /> Opening...
                   </>
                 ) : (
-                  `🔓 Open Cycle for ${selectedAgencyOwners.size}`
+                  <>
+                    <Unlock className="w-4 h-4" />
+                    <span>Open Cycle for {selectedAgencyOwners.size}</span>
+                  </>
                 )}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setSelectedAgencyOwners(new Set())}>
@@ -780,10 +954,10 @@ export default function AdminAgencies() {
             </div>
           )}
 
-          <div className="bg-white rounded-lg shadow-md overflow-x-auto">
+          <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-md overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="dark:border-slate-800">
                   <TableHead className="w-10">
                     <input
                       type="checkbox"
@@ -798,92 +972,152 @@ export default function AdminAgencies() {
                       }}
                     />
                   </TableHead>
-                  <TableHead>{t('phase6.admin.col_name', { defaultValue: 'Name' })}</TableHead>
-                  <TableHead>{t('phase6.admin.col_owner', { defaultValue: 'Owner' })}</TableHead>
-                  <TableHead>{t('phase6.admin.col_members', { defaultValue: 'Members' })}</TableHead>
-                  <TableHead>{t('phase6.admin.col_status', { defaultValue: 'Status' })}</TableHead>
-                  <TableHead>{t('phase6.admin.col_created', { defaultValue: 'Created' })}</TableHead>
-                  <TableHead>{t('phase6.admin.col_cycle', { defaultValue: 'Cycle' })}</TableHead>
-                  <TableHead>{t('phase6.admin.col_actions', { defaultValue: 'Actions' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_name', { defaultValue: 'Name' })}</TableHead>
+                  <TableHead className="text-start">{t('s4.dualTrack.admin.colTrack', { defaultValue: 'Track & Policy' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_owner', { defaultValue: 'Owner' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_members', { defaultValue: 'Members' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_status', { defaultValue: 'Status' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_created', { defaultValue: 'Created' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_cycle', { defaultValue: 'Cycle' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_actions', { defaultValue: 'Actions' })}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8">
+                    <TableCell colSpan={9} className="text-center py-8">
                       <Loader2 className="mx-auto animate-spin" />
                     </TableCell>
                   </TableRow>
                 ) : agencies.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center p-4 text-slate-500">
+                    <TableCell colSpan={9} className="text-center p-4 text-slate-500 dark:text-slate-400">
                       {t('phase6.admin.no_agencies', { defaultValue: 'No agencies found.' })}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  agencies.map((agency) => (
-                    <TableRow key={agency.id} className={!agency.is_active ? 'bg-red-50' : ''}>
-                      <TableCell>
-                        <input
-                          type="checkbox"
-                          className="accent-indigo-600 cursor-pointer"
-                          checked={selectedAgencyOwners.has(agency.owner_user_id)}
-                          onChange={() => toggleAgencySelection(agency.owner_user_id)}
-                          disabled={!agency.owner_user_id}
-                        />
-                      </TableCell>
-                      <TableCell className="font-medium">{agency.name || '—'}</TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          <p className="font-medium">{agency.owner?.name || 'Unknown'}</p>
-                          <p className="text-xs text-slate-400">#{agency.owner?.profile_id || '—'}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm font-semibold">{agency.members_count ?? 0}</TableCell>
-                      <TableCell>
-                        {agency.is_active ? (
-                          <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full">
-                            {t('phase6.admin.active', { defaultValue: 'Active' })}
-                          </span>
-                        ) : (
-                          <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded-full">
-                            {t('phase6.admin.banned', { defaultValue: 'Banned' })}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-xs text-slate-500">
-                        {agency.created_at ? new Date(agency.created_at).toLocaleDateString() : '—'}
-                      </TableCell>
-                      <TableCell>
-                        {openCycles[agency.owner_user_id] ? (
+                  agencies.map((agency) => {
+                    const hasCustomRef = agency.custom_referral_rate_pct != null;
+                    const hasCustomAd = agency.custom_ad_commission_pct != null;
+                    return (
+                      <TableRow
+                        key={agency.id}
+                        className={`dark:border-slate-800 ${!agency.is_active ? 'bg-red-50 dark:bg-rose-950/30' : ''}`}
+                      >
+                        <TableCell>
+                          <input
+                            type="checkbox"
+                            className="accent-indigo-600 cursor-pointer"
+                            checked={selectedAgencyOwners.has(agency.owner_user_id)}
+                            onChange={() => toggleAgencySelection(agency.owner_user_id)}
+                            disabled={!agency.owner_user_id}
+                          />
+                        </TableCell>
+                        <TableCell className="font-medium text-slate-900 dark:text-slate-100">
+                          <div>{agency.name || '—'}</div>
+                          {agency.agency_code && (
+                            <div className="text-[11px] font-mono text-slate-400" dir="ltr">
+                              {agency.agency_code}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell>
                           <div className="flex flex-col gap-1">
-                            <span className="text-xs text-emerald-600 font-semibold">
-                              🔓 Open ({openCycles[agency.owner_user_id].locked_gems?.toLocaleString()} 💎)
-                            </span>
-                            {openCycles[agency.owner_user_id].deadline ? (
-                              <CycleCountdown deadline={openCycles[agency.owner_user_id].deadline} />
-                            ) : (
-                              <span className="text-xs text-gray-400">No deadline</span>
-                            )}
+                            <div className="w-fit">{renderTrackBadge(agency.agency_type)}</div>
+                            <div className="flex flex-wrap items-center gap-1">
+                              {agency.referral_enabled === false ? (
+                                <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                  <Ban className="w-2.5 h-2.5" />
+                                  {t('s4.dualTrack.admin.referralsDisabledBadge', {
+                                    defaultValue: 'Referrals Off',
+                                  })}
+                                </span>
+                              ) : (
+                                <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">
+                                  {t('s4.dualTrack.admin.referralsActiveBadge', {
+                                    defaultValue: 'Referrals On',
+                                  })}
+                                </span>
+                              )}
+                              {(hasCustomRef || hasCustomAd) && (
+                                <Badge
+                                  variant="outline"
+                                  className="text-[10px] px-1.5 py-0 border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-700 dark:bg-violet-950/50 dark:text-violet-200"
+                                >
+                                  {hasCustomRef ? `Ref ${agency.custom_referral_rate_pct}%` : ''}
+                                  {hasCustomRef && hasCustomAd ? ' · ' : ''}
+                                  {hasCustomAd ? `Ad ${agency.custom_ad_commission_pct}%` : ''}
+                                </Badge>
+                              )}
+                            </div>
                           </div>
-                        ) : (
-                          <span className="text-xs text-gray-400">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Button variant="outline" size="sm" onClick={() => handleOpenManage(agency)}>
-                          {t('phase6.admin.manage', { defaultValue: 'Manage' })}
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            <p className="font-medium text-slate-900 dark:text-slate-100">
+                              {agency.owner?.name || 'Unknown'}
+                            </p>
+                            <p className="text-xs text-slate-400" dir="ltr">
+                              #{agency.owner?.profile_id || '—'}
+                            </p>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                          {agency.members_count ?? 0}
+                        </TableCell>
+                        <TableCell>
+                          {agency.is_active ? (
+                            <span className="text-xs font-bold text-green-600 bg-green-50 dark:bg-emerald-950/50 dark:text-emerald-300 px-2 py-1 rounded-full">
+                              {t('phase6.admin.active', { defaultValue: 'Active' })}
+                            </span>
+                          ) : (
+                            <span className="text-xs font-bold text-red-600 bg-red-50 dark:bg-rose-950/50 dark:text-rose-300 px-2 py-1 rounded-full">
+                              {t('phase6.admin.banned', { defaultValue: 'Banned' })}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-xs text-slate-500 dark:text-slate-400">
+                          {agency.created_at ? new Date(agency.created_at).toLocaleDateString() : '—'}
+                        </TableCell>
+                        <TableCell>
+                          {openCycles[agency.owner_user_id] ? (
+                            <div className="flex flex-col gap-1">
+                              <span className="text-xs text-emerald-600 dark:text-emerald-300 font-semibold inline-flex items-center gap-1">
+                                <Unlock className="w-3 h-3" />
+                                <span>Open ({openCycles[agency.owner_user_id].locked_gems?.toLocaleString()}</span>
+                                <Gem className="w-3 h-3" />
+                                <span>)</span>
+                              </span>
+                              {openCycles[agency.owner_user_id].deadline ? (
+                                <CycleCountdown deadline={openCycles[agency.owner_user_id].deadline} />
+                              ) : (
+                                <span className="text-xs text-gray-400">No deadline</span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-gray-400">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleOpenManage(agency)}
+                            className="dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                          >
+                            {t('phase6.admin.manage', { defaultValue: 'Manage' })}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
           </div>
 
           <div className="flex items-center justify-between px-2">
-            <span className="text-sm text-slate-500">
+            <span className="text-sm text-slate-500 dark:text-slate-400">
               Showing {totalCount === 0 ? 0 : Math.min(page * PAGE_SIZE + 1, totalCount)}-
               {Math.min((page + 1) * PAGE_SIZE, totalCount)} of {totalCount} agencies
             </span>
@@ -891,7 +1125,7 @@ export default function AdminAgencies() {
               <Button variant="outline" size="sm" disabled={page === 0 || loading} onClick={() => setPage((p) => Math.max(0, p - 1))}>
                 Prev
               </Button>
-              <span className="text-sm font-medium">
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
                 Page {page + 1} of {totalPages}
               </span>
               <Button
@@ -913,43 +1147,47 @@ export default function AdminAgencies() {
               <Loader2 className="w-7 h-7 animate-spin text-indigo-600" />
             </div>
           ) : familyRequests.length === 0 ? (
-            <div className="bg-white rounded-xl border p-10 text-center text-sm text-slate-500">
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-10 text-center text-sm text-slate-500 dark:text-slate-400">
               {t('phase6.admin.family_req_empty', { defaultValue: 'No family creation requests yet.' })}
             </div>
           ) : (
             <div className="space-y-3">
               {familyRequests.map((req) => (
-                <div key={req.id} className="bg-white rounded-xl border border-slate-200 p-4 space-y-3 shadow-sm">
+                <div
+                  key={req.id}
+                  className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm"
+                >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
                       <img
                         src={req.requester?.avatar_url || DEFAULT_AVATAR}
                         alt={req.requester?.name || 'Requester'}
-                        className="w-11 h-11 rounded-full object-cover border shrink-0"
+                        className="w-11 h-11 rounded-full object-cover border dark:border-slate-700 shrink-0"
                         onError={(e) => {
                           e.currentTarget.src = DEFAULT_AVATAR;
                         }}
                       />
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-slate-900">{req.proposed_name}</span>
+                          <span className="font-bold text-slate-900 dark:text-slate-100">{req.proposed_name}</span>
+                          {renderTrackBadge(req.agency_type)}
                           <Badge variant="outline" className={STATUS_BADGE[req.status] || ''}>
                             {req.status}
                           </Badge>
-                          <span className="text-xs font-semibold text-amber-700">
+                          <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                             {t('phase6.admin.escrow_label', { defaultValue: 'Escrow' })}: {Number(req.fee_coins || 0).toLocaleString()} Coins ({req.escrow_status})
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 flex-wrap">
                           <span>
                             {t('phase6.admin.requester', { defaultValue: 'Requester' })}: {req.requester?.name || '—'} (#{req.requester?.profile_id || '—'})
                           </span>
                           <VerifiedCheckBadge verified={req.requester?.verified} size="sm" />
                           <span>• {t('phase6.admin.country', { defaultValue: 'Country' })}: {req.country_code || '—'}</span>
                         </p>
-                        {req.description && <p className="text-xs text-slate-700">{req.description}</p>}
+                        {req.description && <p className="text-xs text-slate-700 dark:text-slate-300">{req.description}</p>}
                         {req.admin_note && (
-                          <p className="text-xs text-slate-600 bg-slate-50 rounded px-2.5 py-1 inline-block">
+                          <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 rounded px-2.5 py-1 inline-block">
                             {t('phase6.admin.reviewer_note', { defaultValue: 'Note' })}: {req.admin_note}
                           </p>
                         )}
@@ -958,12 +1196,12 @@ export default function AdminAgencies() {
                   </div>
 
                   {req.status === 'pending' && (
-                    <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t">
+                    <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t dark:border-slate-800">
                       <Input
                         placeholder={t('phase6.admin.family_note_placeholder', { defaultValue: 'Admin note or rejection reason (required on reject)...' })}
                         value={requestNotesById[req.id] || ''}
                         onChange={(e) => setRequestNotesById((p) => ({ ...p, [req.id]: e.target.value }))}
-                        className="flex-1"
+                        className="flex-1 dark:bg-slate-950 dark:border-slate-700"
                       />
                       <Button
                         size="sm"
@@ -1003,7 +1241,7 @@ export default function AdminAgencies() {
                 placeholder={t('phase6.admin.search_recharge_placeholder', {
                   defaultValue: 'Search recharge agent, owner name, #ID, or country...',
                 })}
-                className="ps-9"
+                className="ps-9 dark:bg-slate-900 dark:border-slate-700"
               />
             </div>
 
@@ -1017,18 +1255,18 @@ export default function AdminAgencies() {
             </Button>
           </div>
 
-          <div className="bg-white rounded-lg shadow-md overflow-x-auto">
+          <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-md overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>{t('phase6.admin.col_agent', { defaultValue: 'Agent' })}</TableHead>
-                  <TableHead>{t('phase6.admin.col_owner', { defaultValue: 'Owner' })}</TableHead>
-                  <TableHead>{t('phase6.admin.col_country', { defaultValue: 'Country' })}</TableHead>
-                  <TableHead>{t('phase6.admin.col_contact', { defaultValue: 'Contact Info' })}</TableHead>
-                  <TableHead>{t('phase6.admin.col_coins', { defaultValue: 'Available Coins' })}</TableHead>
-                  <TableHead>{t('phase6.admin.col_splits', { defaultValue: 'Pending Splits' })}</TableHead>
-                  <TableHead>{t('phase6.admin.col_status', { defaultValue: 'Status' })}</TableHead>
-                  <TableHead>{t('phase6.admin.col_actions', { defaultValue: 'Actions' })}</TableHead>
+                <TableRow className="dark:border-slate-800">
+                  <TableHead className="text-start">{t('phase6.admin.col_agent', { defaultValue: 'Agent' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_owner', { defaultValue: 'Owner' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_country', { defaultValue: 'Country' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_contact', { defaultValue: 'Contact Info' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_coins', { defaultValue: 'Available Coins' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_splits', { defaultValue: 'Pending Splits' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_status', { defaultValue: 'Status' })}</TableHead>
+                  <TableHead className="text-start">{t('phase6.admin.col_actions', { defaultValue: 'Actions' })}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1040,43 +1278,43 @@ export default function AdminAgencies() {
                   </TableRow>
                 ) : filteredRechargeAgents.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center p-6 text-slate-500">
+                    <TableCell colSpan={8} className="text-center p-6 text-slate-500 dark:text-slate-400">
                       {t('phase6.admin.no_recharge_agents', { defaultValue: 'No recharge agents found.' })}
                     </TableCell>
                   </TableRow>
                 ) : (
                   filteredRechargeAgents.map((ag) => (
-                    <TableRow key={ag.id} className={!ag.is_active ? 'bg-slate-50 opacity-80' : ''}>
-                      <TableCell className="font-semibold text-slate-900">{ag.name}</TableCell>
+                    <TableRow key={ag.id} className={`dark:border-slate-800 ${!ag.is_active ? 'bg-slate-50 dark:bg-slate-950/60 opacity-80' : ''}`}>
+                      <TableCell className="font-semibold text-slate-900 dark:text-slate-100">{ag.name}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <img
                             src={ag.avatar_url || DEFAULT_AVATAR}
                             alt={ag.owner_name || ag.name}
-                            className="w-8 h-8 rounded-full object-cover border shrink-0"
+                            className="w-8 h-8 rounded-full object-cover border dark:border-slate-700 shrink-0"
                             onError={(e) => {
                               e.currentTarget.src = DEFAULT_AVATAR;
                             }}
                           />
                           <div className="text-xs">
-                            <div className="font-medium text-slate-900">{ag.owner_name || '—'}</div>
-                            <div className="text-slate-400">#{ag.profile_id || '—'}</div>
+                            <div className="font-medium text-slate-900 dark:text-slate-100">{ag.owner_name || '—'}</div>
+                            <div className="text-slate-400" dir="ltr">#{ag.profile_id || '—'}</div>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="text-xs font-medium">{ag.country_code || '—'}</TableCell>
-                      <TableCell className="text-xs text-slate-600 max-w-[180px] truncate">{ag.contact_info || '—'}</TableCell>
-                      <TableCell className="text-sm font-bold text-amber-700">
+                      <TableCell className="text-xs font-medium text-slate-700 dark:text-slate-300">{ag.country_code || '—'}</TableCell>
+                      <TableCell className="text-xs text-slate-600 dark:text-slate-400 max-w-[180px] truncate">{ag.contact_info || '—'}</TableCell>
+                      <TableCell className="text-sm font-bold text-amber-700 dark:text-amber-300">
                         {Number(ag.available_coins || 0).toLocaleString()}
                       </TableCell>
-                      <TableCell className="text-xs font-semibold text-slate-700">{ag.pending_splits_count ?? 0}</TableCell>
+                      <TableCell className="text-xs font-semibold text-slate-700 dark:text-slate-300">{ag.pending_splits_count ?? 0}</TableCell>
                       <TableCell>
                         <Badge
                           variant="outline"
                           className={
                             ag.is_active
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-slate-100 text-slate-600 border-slate-200'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+                              : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
                           }
                         >
                           {ag.is_active
@@ -1093,7 +1331,7 @@ export default function AdminAgencies() {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="border-amber-200 text-amber-800 hover:bg-amber-50"
+                            className="border-amber-200 text-amber-800 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950/50"
                             onClick={() => {
                               setCoinAgent(ag);
                               setCoinMode('add');
@@ -1113,15 +1351,68 @@ export default function AdminAgencies() {
             </Table>
           </div>
         </TabsContent>
+
+        {/* TAB 4: DUAL-TRACK GROWTH, COMMISSIONS & DELEGATIONS */}
+        <TabsContent value="dual_track" className="mt-4">
+          <AdminDualTrackPanel
+            refreshSignal={dualTrackRefreshKey}
+            onConfigSaved={() => fetchAgencies(page)}
+          />
+        </TabsContent>
       </Tabs>
 
       {/* Create Agency Dialog */}
       <Dialog open={showCreateAgency} onOpenChange={setShowCreateAgency}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
           <DialogHeader>
             <DialogTitle>{t('phase6.admin.create_agency_modal', { defaultValue: 'Create New Agency' })}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label>{t('s4.dualTrack.admin.agencyTrackLabel', { defaultValue: 'Agency Track' })}</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={creatingAgency}
+                  onClick={() => setNewAgencyType(AGENCY_TRACKS.CREATOR_MANAGEMENT)}
+                  className={`rounded-xl border p-3 text-start transition ${
+                    newAgencyType === AGENCY_TRACKS.CREATOR_MANAGEMENT
+                      ? 'border-indigo-500 bg-indigo-50 text-indigo-900 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-bold">
+                    <Users className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                    {t('s4.dualTrack.trackCreatorManagement', { defaultValue: 'Creator Management' })}
+                  </div>
+                  <p className="text-[11px] opacity-80 mt-1">
+                    {t('s4.dualTrack.admin.trackCreatorShort', {
+                      defaultValue: 'Hosts, families & referrals',
+                    })}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  disabled={creatingAgency}
+                  onClick={() => setNewAgencyType(AGENCY_TRACKS.AD_AGENCY)}
+                  className={`rounded-xl border p-3 text-start transition ${
+                    newAgencyType === AGENCY_TRACKS.AD_AGENCY
+                      ? 'border-amber-500 bg-amber-50 text-amber-900 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-100'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-bold">
+                    <Megaphone className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                    {t('s4.dualTrack.trackAdvertisingAgency', { defaultValue: 'Advertising Agency' })}
+                  </div>
+                  <p className="text-[11px] opacity-80 mt-1">
+                    {t('s4.dualTrack.admin.trackAdShort', {
+                      defaultValue: 'Client delegations & ad cards',
+                    })}
+                  </p>
+                </button>
+              </div>
+            </div>
             <div className="space-y-2">
               <Label>{t('phase6.admin.agency_name', { defaultValue: 'Agency Name' })}</Label>
               <Input
@@ -1129,6 +1420,7 @@ export default function AdminAgencies() {
                 onChange={(e) => setNewAgencyName(e.target.value)}
                 placeholder="Agency name..."
                 disabled={creatingAgency}
+                className="dark:bg-slate-950 dark:border-slate-700"
               />
             </div>
             <AdminUserLookupField
@@ -1147,6 +1439,7 @@ export default function AdminAgencies() {
                 onChange={(e) => setNewAgencyOwnerProfileId(e.target.value)}
                 placeholder="e.g. 200163"
                 disabled={creatingAgency}
+                className="dark:bg-slate-950 dark:border-slate-700"
               />
             </div>
           </div>
@@ -1154,7 +1447,7 @@ export default function AdminAgencies() {
             <Button variant="ghost" onClick={() => setShowCreateAgency(false)} disabled={creatingAgency}>
               {t('phase6.admin.cancel', { defaultValue: 'Cancel' })}
             </Button>
-            <Button onClick={handleCreateAgency} disabled={creatingAgency} className="bg-indigo-600 hover:bg-indigo-700">
+            <Button onClick={handleCreateAgency} disabled={creatingAgency} className="bg-indigo-600 hover:bg-indigo-700 text-white">
               {creatingAgency ? <Loader2 className="w-4 h-4 animate-spin" /> : t('phase6.admin.create_agency', { defaultValue: 'Create Agency' })}
             </Button>
           </DialogFooter>
@@ -1163,7 +1456,7 @@ export default function AdminAgencies() {
 
       {/* Add Recharge Agent Dialog */}
       <Dialog open={showCreateAgent} onOpenChange={setShowCreateAgent}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
           <DialogHeader>
             <DialogTitle>{t('phase6.admin.add_recharge_agent', { defaultValue: 'Add Recharge Agent' })}</DialogTitle>
           </DialogHeader>
@@ -1222,7 +1515,7 @@ export default function AdminAgencies() {
             <Button variant="ghost" onClick={() => setShowCreateAgent(false)} disabled={creatingAgent}>
               {t('phase6.admin.cancel', { defaultValue: 'Cancel' })}
             </Button>
-            <Button onClick={handleCreateRechargeAgent} disabled={creatingAgent} className="bg-purple-600 hover:bg-purple-700">
+            <Button onClick={handleCreateRechargeAgent} disabled={creatingAgent} className="bg-purple-600 hover:bg-purple-700 text-white">
               {creatingAgent ? <Loader2 className="w-4 h-4 animate-spin" /> : t('phase6.admin.add_agent_btn', { defaultValue: 'Add Agent' })}
             </Button>
           </DialogFooter>
@@ -1231,10 +1524,10 @@ export default function AdminAgencies() {
 
       {/* Edit Recharge Agent Dialog */}
       <Dialog open={Boolean(editAgent)} onOpenChange={(o) => !o && setEditAgent(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
           <DialogHeader>
             <DialogTitle>{t('phase6.admin.edit_recharge_agent', { defaultValue: 'Edit Recharge Agent' })}</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="dark:text-slate-400">
               {editAgent?.owner_name || editAgent?.name} (#{editAgent?.profile_id || '—'})
             </DialogDescription>
           </DialogHeader>
@@ -1284,10 +1577,10 @@ export default function AdminAgencies() {
 
       {/* Adjust Recharge Agent Coins Dialog */}
       <Dialog open={Boolean(coinAgent)} onOpenChange={(o) => !o && setCoinAgent(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
           <DialogHeader>
             <DialogTitle>{t('phase6.admin.adjust_agent_coins', { defaultValue: 'Top-Up or Deduct Agent Coins' })}</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="dark:text-slate-400">
               {coinAgent?.name} (#{coinAgent?.profile_id || '—'}) • Current Balance:{' '}
               {Number(coinAgent?.available_coins || 0).toLocaleString()} Coins
             </DialogDescription>
@@ -1298,7 +1591,7 @@ export default function AdminAgencies() {
                 type="button"
                 variant={coinMode === 'add' ? 'default' : 'outline'}
                 onClick={() => setCoinMode('add')}
-                className={coinMode === 'add' ? 'bg-emerald-600 hover:bg-emerald-700' : ''}
+                className={coinMode === 'add' ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''}
               >
                 + {t('phase6.admin.top_up_coins', { defaultValue: 'Top Up Coins' })}
               </Button>
@@ -1346,18 +1639,21 @@ export default function AdminAgencies() {
 
       {/* Manage Agency Dialog */}
       <Dialog open={!!managingAgency} onOpenChange={(open) => !open && setManagingAgency(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
           <DialogHeader>
             <DialogTitle>{t('phase6.admin.manage_agency_modal', { defaultValue: 'Manage Agency' })}</DialogTitle>
           </DialogHeader>
 
           {managingAgency && (
             <div className="space-y-6 py-1">
-              <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">
-                <span className="font-semibold">Agency:</span> {managingAgency.name}
+              <div className="rounded-md bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 text-sm text-slate-700 dark:text-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-semibold">Agency:</span> {managingAgency.name}
+                </div>
+                {renderTrackBadge(managingAgency.agency_type)}
               </div>
 
-              <div className="space-y-3 border rounded-lg p-4">
+              <div className="space-y-3 border border-slate-200 dark:border-slate-800 rounded-lg p-4">
                 <h3 className="font-semibold">1. Change Name</h3>
                 <div className="flex gap-2">
                   <Input
@@ -1365,6 +1661,7 @@ export default function AdminAgencies() {
                     onChange={(e) => setNewAgencyName(e.target.value)}
                     placeholder="Agency name"
                     disabled={updating}
+                    className="dark:bg-slate-950 dark:border-slate-700"
                   />
                   <Button onClick={handleSaveName} disabled={updating || !newAgencyName.trim()}>
                     {updating ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
@@ -1372,9 +1669,125 @@ export default function AdminAgencies() {
                 </div>
               </div>
 
-              <div className="space-y-3 border rounded-lg p-4">
-                <h3 className="font-semibold">2. Change Owner</h3>
-                <div className="text-sm text-slate-500">
+              {/* 2. Track & Commission Override */}
+              <div className="space-y-4 border border-indigo-200/80 bg-indigo-50/30 dark:border-indigo-900/70 dark:bg-indigo-950/20 rounded-lg p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-semibold flex items-center gap-2 text-slate-900 dark:text-slate-100">
+                    <Sliders className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    {t('s4.dualTrack.admin.trackOverrideTitle', {
+                      defaultValue: '2. Track & Commission Override',
+                    })}
+                  </h3>
+                  <Badge variant="outline" className="text-[10px] dark:border-slate-700 dark:text-slate-300">
+                    <Building2 className="w-3 h-3 me-1" />
+                    {managingAgency.agency_code || '—'}
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">
+                      {t('s4.dualTrack.admin.agencyTrackLabel', { defaultValue: 'Agency Track' })}
+                    </Label>
+                    <Select value={editTrackType} onValueChange={setEditTrackType} disabled={savingTrackOverride}>
+                      <SelectTrigger className="bg-white dark:bg-slate-950 dark:border-slate-700">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
+                        <SelectItem value={AGENCY_TRACKS.CREATOR_MANAGEMENT}>
+                          {t('s4.dualTrack.trackCreatorManagement', { defaultValue: 'Creator Management' })}
+                        </SelectItem>
+                        <SelectItem value={AGENCY_TRACKS.AD_AGENCY}>
+                          {t('s4.dualTrack.trackAdvertisingAgency', { defaultValue: 'Advertising Agency' })}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-950">
+                    <div className="space-y-0.5">
+                      <Label className="text-xs font-semibold">
+                        {t('s4.dualTrack.admin.referralEnabledToggle', {
+                          defaultValue: 'Referral Attribution Enabled',
+                        })}
+                      </Label>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {t('s4.dualTrack.admin.referralEnabledHint', {
+                          defaultValue: 'Allow this agency to earn referral commissions.',
+                        })}
+                      </p>
+                    </div>
+                    <Switch
+                      checked={editReferralEnabled}
+                      onCheckedChange={setEditReferralEnabled}
+                      disabled={savingTrackOverride}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">
+                      {t('s4.dualTrack.admin.customReferralRateLabel', {
+                        defaultValue: 'Custom Referral Rate % (0–15, blank = default)',
+                      })}
+                    </Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={15}
+                      step="0.5"
+                      value={editCustomReferralRate}
+                      onChange={(e) => setEditCustomReferralRate(e.target.value)}
+                      placeholder={t('s4.dualTrack.admin.platformDefaultPlaceholder', {
+                        defaultValue: 'Platform default',
+                      })}
+                      disabled={savingTrackOverride}
+                      className="bg-white dark:bg-slate-950 dark:border-slate-700"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">
+                      {t('s4.dualTrack.admin.customAdRateLabel', {
+                        defaultValue: 'Custom Ad Commission % (0–15, blank = default)',
+                      })}
+                    </Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={15}
+                      step="0.5"
+                      value={editCustomAdRate}
+                      onChange={(e) => setEditCustomAdRate(e.target.value)}
+                      placeholder={t('s4.dualTrack.admin.platformDefaultPlaceholder', {
+                        defaultValue: 'Platform default',
+                      })}
+                      disabled={savingTrackOverride}
+                      className="bg-white dark:bg-slate-950 dark:border-slate-700"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleSaveTrackOverride}
+                    disabled={savingTrackOverride || updating}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5"
+                  >
+                    {savingTrackOverride ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                    {t('s4.dualTrack.admin.saveTrackOverrideBtn', {
+                      defaultValue: 'Save Track & Rates',
+                    })}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-3 border border-slate-200 dark:border-slate-800 rounded-lg p-4">
+                <h3 className="font-semibold">3. Change Owner</h3>
+                <div className="text-sm text-slate-500 dark:text-slate-400">
                   Current owner: {managingAgency.owner?.name || 'Unknown'} (#{managingAgency.owner?.profile_id || '—'})
                 </div>
                 <AdminUserLookupField
@@ -1391,18 +1804,19 @@ export default function AdminAgencies() {
                     onChange={(e) => setNewOwnerProfileId(e.target.value)}
                     placeholder="Enter new owner profile #ID"
                     disabled={updating}
+                    className="dark:bg-slate-950 dark:border-slate-700"
                   />
                   <Button onClick={handleChangeOwner} disabled={updating || !newOwnerProfileId.trim() || !isManager}>
                     Change Owner
                   </Button>
                 </div>
                 {!isManager && (
-                  <p className="text-xs text-amber-600">Only manager can change agency owner.</p>
+                  <p className="text-xs text-amber-600 dark:text-amber-400">Only manager can change agency owner.</p>
                 )}
               </div>
 
-              <div className="space-y-3 border rounded-lg p-4">
-                <h3 className="font-semibold">3. Ban / Unban Agency</h3>
+              <div className="space-y-3 border border-slate-200 dark:border-slate-800 rounded-lg p-4">
+                <h3 className="font-semibold">4. Ban / Unban Agency</h3>
                 {managingAgency.is_active ? (
                   <>
                     <Label>Ban Reason</Label>
@@ -1412,17 +1826,18 @@ export default function AdminAgencies() {
                       placeholder="Why are you banning this agency?"
                       disabled={updating}
                       maxLength={500}
+                      className="dark:bg-slate-950 dark:border-slate-700"
                     />
                     <Button
                       variant="outline"
-                      className="text-red-600 border-red-200 hover:bg-red-50"
+                      className="text-red-600 border-red-200 hover:bg-red-50 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-950/50"
                       onClick={handleBanAgency}
                       disabled={updating || !banReason.trim() || !isManager}
                     >
                       Ban Agency
                     </Button>
                     {!isManager && (
-                      <p className="text-xs text-amber-600">Only manager can ban agencies.</p>
+                      <p className="text-xs text-amber-600 dark:text-amber-400">Only manager can ban agencies.</p>
                     )}
                   </>
                 ) : (
@@ -1432,19 +1847,19 @@ export default function AdminAgencies() {
                 )}
               </div>
 
-              <div className="space-y-3 border rounded-lg p-4">
-                <h3 className="font-semibold">4. Members</h3>
+              <div className="space-y-3 border border-slate-200 dark:border-slate-800 rounded-lg p-4">
+                <h3 className="font-semibold">5. Members</h3>
 
                 {loadingMembers ? (
                   <div className="py-6 text-center">
                     <Loader2 className="mx-auto animate-spin" />
                   </div>
                 ) : members.length === 0 ? (
-                  <p className="text-sm text-slate-500">No active members found.</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">No active members found.</p>
                 ) : (
                   <div className="space-y-2">
                     {members.map((m) => (
-                      <div key={m.user_id} className="flex items-center gap-3 border rounded-lg p-3">
+                      <div key={m.user_id} className="flex items-center gap-3 border border-slate-200 dark:border-slate-800 dark:bg-slate-950/60 rounded-lg p-3">
                         <img
                           src={m.avatar_url || DEFAULT_AVATAR}
                           alt={m.name || 'member'}
@@ -1452,22 +1867,22 @@ export default function AdminAgencies() {
                             e.currentTarget.onerror = null;
                             e.currentTarget.src = DEFAULT_AVATAR;
                           }}
-                          className="w-10 h-10 rounded-full object-cover bg-slate-100"
+                          className="w-10 h-10 rounded-full object-cover bg-slate-100 dark:bg-slate-800"
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="font-medium text-sm truncate">{m.name || 'Unknown'}</p>
-                          <p className="text-xs text-slate-500">#{m.profile_id || '—'}</p>
-                          <p className="text-xs text-slate-500">
+                          <p className="font-medium text-sm text-slate-900 dark:text-slate-100 truncate">{m.name || 'Unknown'}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400" dir="ltr">#{m.profile_id || '—'}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
                             Joined: {m.joined_at ? new Date(m.joined_at).toLocaleDateString() : '—'}
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
                             Withdrawal: {m.withdrawal_method || '—'}
                           </p>
                         </div>
                         <Button
                           variant="outline"
                           size="sm"
-                          className="text-red-600 border-red-200 hover:bg-red-50"
+                          className="text-red-600 border-red-200 hover:bg-red-50 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-950/50"
                           onClick={() => handleRemoveMember(m.user_id)}
                           disabled={updating || m.role === 'owner'}
                           title={m.role === 'owner' ? 'Owner cannot be removed' : 'Remove from agency'}

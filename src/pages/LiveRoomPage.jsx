@@ -11317,8 +11317,11 @@ useEffect(() => {
             activeGiftSeats={activeGiftSeats}
           />
 
-          {/* Side action column */}
-          <div className="absolute end-2 sm:end-3 bottom-[calc(env(safe-area-inset-bottom,0px)+5.25rem)] z-30 flex flex-col gap-2">
+          {/* Side action column (raised above gift repeat pill clearance) */}
+          <div
+            data-testid="room-side-actions"
+            className="absolute end-2 sm:end-3 bottom-[calc(env(safe-area-inset-bottom,0px)+8.75rem)] z-30 flex flex-col gap-2"
+          >
             {/* Follow */}
             <button
               onClick={toggleFollowRoom}

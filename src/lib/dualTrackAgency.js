@@ -1,0 +1,303 @@
+import { supabase } from '@/lib/supabaseClient';
+
+export const AGENCY_TRACKS = {
+  CREATOR_MANAGEMENT: 'creator_management',
+  AD_AGENCY: 'ad_agency',
+};
+
+export const DEFAULT_DUAL_TRACK_CONFIG = {
+  creator_referral_rate_pct: 5,
+  creator_referral_window_days: 90,
+  ad_agency_commission_pct: 8,
+  ad_agency_new_client_referral_rate_pct: 5,
+  ad_agency_new_client_window_days: 90,
+  promo_card_presets_coins: [5000, 15000, 30000, 50000, 100000],
+};
+
+export const ALL_AD_FORMATS = [
+  'promoted_post',
+  'promoted_room_live',
+  'banner',
+  'carousel_shelf',
+];
+
+export function normalizeAgencyTrack(value) {
+  return String(value || '').trim().toLowerCase() === AGENCY_TRACKS.AD_AGENCY
+    ? AGENCY_TRACKS.AD_AGENCY
+    : AGENCY_TRACKS.CREATOR_MANAGEMENT;
+}
+
+export function clampRatePct(value, max = 15) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return 0;
+  const upper = Number.isFinite(Number(max)) ? Math.max(0, Number(max)) : 15;
+  return Math.min(upper, Math.max(0, num));
+}
+
+export function clampWindowDays(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return 90;
+  return Math.min(90, Math.max(30, Math.round(num)));
+}
+
+export function computeCommissionCoins(amountCoins, ratePct) {
+  const amount = Math.max(0, Number(amountCoins) || 0);
+  return Math.floor((amount * clampRatePct(ratePct)) / 100);
+}
+
+export function computePromoCardAvailable(card) {
+  const total = Number(card?.total_coins || 0);
+  const spent = Number(card?.spent_coins || 0);
+  const reserved = Number(card?.reserved_coins || 0);
+  const refunded = Number(card?.refunded_coins || 0);
+  if (!Number.isFinite(total)) return 0;
+  return Math.max(
+    0,
+    total -
+      (Number.isFinite(spent) ? spent : 0) -
+      (Number.isFinite(reserved) ? reserved : 0) -
+      (Number.isFinite(refunded) ? refunded : 0)
+  );
+}
+
+function normalizeOrigin(origin) {
+  const fallback =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://getfamo.com';
+  return String(origin || fallback).replace(/\/+$/, '');
+}
+
+export function buildReferralShareUrl(origin, referralCode) {
+  const code = String(referralCode || '').trim();
+  if (!code) return '';
+  return `${normalizeOrigin(origin)}/?ref=${encodeURIComponent(code)}`;
+}
+
+export function buildDelegationShareUrl(origin, inviteToken, referralCode = '') {
+  const token = String(inviteToken || '').trim();
+  if (!token) return '';
+  const ref = String(referralCode || '').trim();
+  return `${normalizeOrigin(origin)}/ads?tab=delegations&delegate=${encodeURIComponent(token)}${
+    ref ? `&ref=${encodeURIComponent(ref)}` : ''
+  }`;
+}
+
+function buildRpcError(code, message, payload = null) {
+  const err = new Error(message || code || 'dual_track_rpc_failed');
+  err.code = code || 'dual_track_rpc_failed';
+  if (payload?.required_coins != null) {
+    err.requiredCoins = Number(payload.required_coins);
+  }
+  if (payload?.available_coins != null) {
+    err.availableCoins = Number(payload.available_coins);
+  }
+  return err;
+}
+
+async function callDualTrackRpc(fnName, params, fallbackCode) {
+  const { data, error } =
+    params === undefined
+      ? await supabase.rpc(fnName)
+      : await supabase.rpc(fnName, params);
+
+  if (error) {
+    throw buildRpcError(error.code || fallbackCode || fnName, error.message);
+  }
+  if (data && data.success === false) {
+    throw buildRpcError(data.error || fallbackCode || fnName, data.message || data.error, data);
+  }
+  return data ?? {};
+}
+
+export async function ensureMyReferralCode() {
+  return callDualTrackRpc('ensure_my_referral_code', undefined, 'ensure_referral_code_failed');
+}
+
+export async function getMyAgencyGrowthHub() {
+  return callDualTrackRpc('get_my_agency_growth_hub', undefined, 'get_agency_growth_hub_failed');
+}
+
+export async function adAgencyCreateDelegationInvite({
+  clientProfileId = null,
+  businessPageId = null,
+  scopes = null,
+  note = null,
+} = {}) {
+  let parsedClientProfileId = null;
+  if (clientProfileId !== null && clientProfileId !== undefined && String(clientProfileId).trim() !== '') {
+    const num = Number(clientProfileId);
+    if (!Number.isFinite(num) || num <= 0) {
+      throw buildRpcError('invalid_client_profile_id', 'Invalid client profile ID');
+    }
+    parsedClientProfileId = Math.trunc(num);
+  }
+
+  return callDualTrackRpc(
+    'ad_agency_create_delegation_invite',
+    {
+      p_client_profile_id: parsedClientProfileId,
+      p_business_page_id: businessPageId || null,
+      p_scopes: scopes || null,
+      p_note: note ? String(note).trim() : null,
+    },
+    'create_delegation_invite_failed'
+  );
+}
+
+export async function getDelegationInvitePreview(inviteToken) {
+  const token = String(inviteToken || '').trim();
+  if (!token) {
+    throw buildRpcError('invalid_token', 'Invite token is required');
+  }
+  return callDualTrackRpc(
+    'get_delegation_invite_preview',
+    { p_invite_token: token },
+    'get_delegation_preview_failed'
+  );
+}
+
+export async function clientRespondDelegation({
+  delegationId = null,
+  inviteToken = null,
+  decision = 'accept',
+  businessPageId = null,
+  scopes = null,
+} = {}) {
+  return callDualTrackRpc(
+    'client_respond_delegation',
+    {
+      p_delegation_id: delegationId || null,
+      p_invite_token: inviteToken ? String(inviteToken).trim() : null,
+      p_decision: decision || 'accept',
+      p_business_page_id: businessPageId || null,
+      p_scopes: scopes || null,
+    },
+    'respond_delegation_failed'
+  );
+}
+
+export async function clientRevokeDelegation(delegationId) {
+  return callDualTrackRpc(
+    'client_revoke_delegation',
+    { p_delegation_id: delegationId },
+    'revoke_delegation_failed'
+  );
+}
+
+export async function clientPurchasePromoCard({
+  delegationId,
+  totalCoins,
+  businessPageId = null,
+  allowedFormats = null,
+  objectiveNote = null,
+}) {
+  return callDualTrackRpc(
+    'client_purchase_promo_card',
+    {
+      p_delegation_id: delegationId,
+      p_total_coins: Math.round(Number(totalCoins || 0)),
+      p_business_page_id: businessPageId || null,
+      p_allowed_formats:
+        Array.isArray(allowedFormats) && allowedFormats.length > 0 ? allowedFormats : null,
+      p_objective_note: objectiveNote ? String(objectiveNote).trim() : null,
+    },
+    'purchase_promo_card_failed'
+  );
+}
+
+export async function clientRefundPromoCard(cardId) {
+  return callDualTrackRpc(
+    'client_refund_promo_card',
+    { p_card_id: cardId },
+    'refund_promo_card_failed'
+  );
+}
+
+export async function agencyCreateDelegatedCampaign(promoCardId, payload) {
+  return callDualTrackRpc(
+    'agency_create_delegated_campaign',
+    {
+      p_promo_card_id: promoCardId,
+      p_payload: payload || {},
+    },
+    'create_delegated_campaign_failed'
+  );
+}
+
+export async function agencyPublishBusinessPagePost({
+  delegationId,
+  businessPageId,
+  caption,
+  visibility = 'public',
+}) {
+  return callDualTrackRpc(
+    'agency_publish_business_page_post',
+    {
+      p_delegation_id: delegationId,
+      p_business_page_id: businessPageId,
+      p_caption: String(caption || ''),
+      p_visibility: visibility || 'public',
+    },
+    'publish_business_page_post_failed'
+  );
+}
+
+export async function getMyClientDelegations() {
+  return callDualTrackRpc('get_my_client_delegations', undefined, 'get_client_delegations_failed');
+}
+
+export async function adminGetDualTrackOverview() {
+  return callDualTrackRpc(
+    'admin_get_dual_track_overview',
+    undefined,
+    'admin_get_dual_track_overview_failed'
+  );
+}
+
+export async function adminUpdateAgencyTrack({
+  agencyId,
+  agencyType,
+  referralEnabled = true,
+  customReferralRatePct = null,
+  customAdCommissionPct = null,
+}) {
+  const parseNullableRate = (val) => {
+    if (val === '' || val === null || val === undefined) return null;
+    return clampRatePct(val);
+  };
+
+  return callDualTrackRpc(
+    'admin_update_agency_track',
+    {
+      p_agency_id: agencyId,
+      p_agency_type: normalizeAgencyTrack(agencyType),
+      p_referral_enabled: Boolean(referralEnabled),
+      p_custom_referral_rate_pct: parseNullableRate(customReferralRatePct),
+      p_custom_ad_commission_pct: parseNullableRate(customAdCommissionPct),
+    },
+    'admin_update_agency_track_failed'
+  );
+}
+
+export async function adminReverseReferralCommission(earningId, reason = null) {
+  return callDualTrackRpc(
+    'admin_reverse_referral_commission',
+    {
+      p_earning_id: Number(earningId),
+      p_reason: reason ? String(reason).trim() : null,
+    },
+    'admin_reverse_referral_commission_failed'
+  );
+}
+
+export async function adminReverseAdAgencyCommission(commissionId, reason = null) {
+  return callDualTrackRpc(
+    'admin_reverse_ad_agency_commission',
+    {
+      p_commission_id: commissionId,
+      p_reason: reason ? String(reason).trim() : null,
+    },
+    'admin_reverse_ad_commission_failed'
+  );
+}

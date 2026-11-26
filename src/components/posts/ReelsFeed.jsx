@@ -497,9 +497,6 @@ export default function ReelsFeed({
   disablePagination = false,
 }) {
   const { user } = useAuth();
-  const isStaff = Boolean(
-    user?.isAdminOrManager || user?.isadmin || user?.staff_role || user?.admin_role
-  );
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -1489,10 +1486,7 @@ export default function ReelsFeed({
                   const canDeleteRoot = Boolean(
                     user?.id &&
                       ((rootUserId && String(rootUserId) === String(user.id)) ||
-                        isCommentPostOwner ||
-                        isStaff ||
-                        c.canDelete ||
-                        c.isMine)
+                        isCommentPostOwner)
                   );
                   const isConfirmingRoot = String(confirmDeleteCommentId) === String(c.id);
                   const isDeletingRoot = String(deletingCommentId) === String(c.id);
@@ -1624,10 +1618,7 @@ export default function ReelsFeed({
                             const canDeleteReply = Boolean(
                               user?.id &&
                                 ((replyUserId && String(replyUserId) === String(user.id)) ||
-                                  isCommentPostOwner ||
-                                  isStaff ||
-                                  r.canDelete ||
-                                  r.isMine)
+                                  isCommentPostOwner)
                             );
                             const isConfirmingReply = String(confirmDeleteCommentId) === String(r.id);
                             const isDeletingReply = String(deletingCommentId) === String(r.id);

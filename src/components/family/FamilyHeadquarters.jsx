@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
-import { ArrowLeft, ArrowDown, ArrowUpRight, Home, Heart, MessageCircle, Palette, FolderOpen, Pin, CalendarDays, FileText, Users, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowDown, ArrowUpRight, Home, Heart, Megaphone, MessageCircle, Palette, FolderOpen, Pin, CalendarDays, FileText, Sparkles, Users, Trophy } from 'lucide-react';
+import { AGENCY_TRACKS, normalizeAgencyTrack } from '@/lib/dualTrackAgency';
 import { headquartersSpaces } from '@/lib/familyHeadquarters';
 import HeadquartersArtwork from './HeadquartersArtwork';
 import FamilyActivityBadge from './FamilyActivityBadge';
@@ -30,6 +31,7 @@ export default function FamilyHeadquarters({ family, children }) {
     }
   }, [hash, family?.id]);
   const familyName = family?.name || t('s4.familyCore.hq.defaultFamilyName');
+  const isAdAgency = normalizeAgencyTrack(family?.agencyType) === AGENCY_TRACKS.AD_AGENCY;
 
   const getRoomStatusLabel = space => {
     if (space.live) {
@@ -72,12 +74,31 @@ export default function FamilyHeadquarters({ family, children }) {
               <span className="family-hq__crest" aria-hidden="true">{Array.from(familyName)[0]}</span>
               <div>
                 <p>{t('s4.familyCore.hq.identityLabel')}</p>
-                <h2 dir="auto">{familyName}</h2>
+                <div className="family-hq__identity-row">
+                  <h2 dir="auto">{familyName}</h2>
+                  <span className={`family-hq__track-pill family-hq__track-pill--${isAdAgency ? 'ad' : 'creator'}`}>
+                    {isAdAgency ? <Megaphone size={13} aria-hidden="true" /> : <Users size={13} aria-hidden="true" />}
+                    {isAdAgency
+                      ? t('s4.dualTrack.tracks.adAgencyTitle', { defaultValue: 'Advertising Agency' })
+                      : t('s4.dualTrack.tracks.creatorManagementTitle', { defaultValue: 'Creator Management' })}
+                  </span>
+                </div>
               </div>
-              <span className="family-hq__belonging">
-                <Heart size={14} aria-hidden="true" />
-                {t('s4.familyCore.hq.belongingTag')}
-              </span>
+              <div className="family-hq__identity-actions">
+                {children && (
+                  <a href="#hq-family" className="family-hq__studio-link">
+                    <Sparkles size={13} aria-hidden="true" />
+                    {isAdAgency
+                      ? t('s4.dualTrack.hq.openClientStudio', { defaultValue: 'Growth & Client Studio' })
+                      : t('s4.dualTrack.hq.openGrowthHub', { defaultValue: 'Growth Hub' })}
+                    <ArrowDown size={13} aria-hidden="true" />
+                  </a>
+                )}
+                <span className="family-hq__belonging">
+                  <Heart size={14} aria-hidden="true" />
+                  {t('s4.familyCore.hq.belongingTag')}
+                </span>
+              </div>
             </div>
 
             <section className="family-hq__welcome" aria-labelledby="hq-welcome">

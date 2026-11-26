@@ -3,9 +3,10 @@ import FamilyActivitySeen from '@/components/family/FamilyActivitySeen.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
+import { AGENCY_TRACKS, normalizeAgencyTrack } from '@/lib/dualTrackAgency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, PlusCircle } from 'lucide-react';
+import { Loader2, Megaphone, PlusCircle, Search, Users } from 'lucide-react';
 import CreateFamilyRequestModal from '@/components/family/CreateFamilyRequestModal';
 
 const TABLE_CANDIDATES = ['agencies', 'families'];
@@ -24,6 +25,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
   const [families, setFamilies] = useState([]);
   const [memberCounts, setMemberCounts] = useState({});
   const [search, setSearch] = useState('');
+  const [trackFilter, setTrackFilter] = useState('all');
   const [requestingId, setRequestingId] = useState(null);
   const [inlineError, setInlineError] = useState('');
 
@@ -111,9 +113,10 @@ export default function AgencySection({ profile, onProfileUpdate }) {
 
       for (const table of TABLE_CANDIDATES) {
         try {
+          const selectCols = table === 'agencies' ? 'id, name, agency_type, agency_code' : 'id, name';
           const { data, error } = await supabase
             .from(table)
-            .select('id, name')
+            .select(selectCols)
             .order('name', { ascending: true });
 
           if (error) throw error;
@@ -147,13 +150,16 @@ export default function AgencySection({ profile, onProfileUpdate }) {
 
   const filtered = useMemo(() => {
     const q = (search || '').trim().toLowerCase();
-    if (!q) return families;
-
     return families.filter((f) => {
+      if (trackFilter !== 'all' && normalizeAgencyTrack(f?.agency_type) !== trackFilter) {
+        return false;
+      }
+      if (!q) return true;
       const n = (f?.name || '').toLowerCase();
-      return n.includes(q);
+      const c = (f?.agency_code || '').toLowerCase();
+      return n.includes(q) || c.includes(q);
     });
-  }, [families, search]);
+  }, [families, search, trackFilter]);
 
   const submitJoinRequestRPC = async ({ agencyId, note = null }) => {
     try {
@@ -336,11 +342,11 @@ export default function AgencySection({ profile, onProfileUpdate }) {
   };
 
   return (
-    <div dir={i18n.dir()} className="agency-layout bg-white rounded-2xl shadow-lg p-8 mb-10">
+    <div dir={i18n.dir()} className="agency-layout bg-white dark:bg-slate-900 dark:border dark:border-slate-800 rounded-2xl shadow-lg p-6 sm:p-8 mb-10">
       <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">{t('s4.agency.familySection.title')}</h2>
-          <p className="text-sm text-gray-600 mt-1">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-slate-100">{t('s4.agency.familySection.title')}</h2>
+          <p className="text-sm text-gray-600 dark:text-slate-400 mt-1">
             {t('s4.agency.familySection.subtitle')}
           </p>
         </div>
@@ -357,7 +363,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
             </Button>
           )}
           {pendingFamilyRequest && !isInFamily && (
-            <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+            <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-500/30">
               {t('s4.agency.familySection.pendingBadge')}
             </span>
           )}
@@ -375,26 +381,26 @@ export default function AgencySection({ profile, onProfileUpdate }) {
       />
 
       {inlineError ? (
-        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 whitespace-pre-line">
+        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-300 whitespace-pre-line">
           {inlineError}
         </div>
       ) : null}
 
       {isInFamily && (
-        <div className="mb-8 rounded-xl border border-gray-200 bg-gray-50 p-5">
+        <div className="mb-8 rounded-xl border border-gray-200 bg-gray-50 p-5 dark:border-slate-800 dark:bg-slate-950/60">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs text-gray-500 mb-1">{t('s4.agency.familySection.yourFamily')}</p>
-              <p className="text-lg font-semibold text-gray-900">{familyName || '—'}</p>
+              <p className="text-xs text-gray-500 dark:text-slate-400 mb-1">{t('s4.agency.familySection.yourFamily')}</p>
+              <p className="text-lg font-semibold text-gray-900 dark:text-slate-100">{familyName || '—'}</p>
               {familyCode ? (
-                <p className="text-sm text-gray-600 mt-1">
+                <p className="text-sm text-gray-600 dark:text-slate-400 mt-1">
                   {t('s4.agency.familySection.codeLabel')}{' '}
                   <span className="font-mono">{familyCode}</span>
                 </p>
               ) : null}
             </div>
 
-            <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
               {t('s4.agency.familySection.joinedBadge')}
             </span>
           </div>
@@ -404,32 +410,32 @@ export default function AgencySection({ profile, onProfileUpdate }) {
       {!isInFamily && (
         <div className="mb-8">
           <div className="flex items-center justify-between gap-3 mb-3">
-            <h3 className="text-sm font-semibold text-gray-700">
+            <h3 className="text-sm font-semibold text-gray-700 dark:text-slate-300">
               {t('s4.agency.familySection.yourInbox')}
             </h3>
-            <Button variant="outline" size="sm" onClick={loadInbox} disabled={inboxLoading}>
+            <Button variant="outline" size="sm" onClick={loadInbox} disabled={inboxLoading} className="dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
               {t('s4.agency.familySection.refresh')}
             </Button>
           </div>
 
           {inboxLoading ? (
-            <div className="flex items-center gap-2 text-gray-600">
+            <div className="flex items-center gap-2 text-gray-600 dark:text-slate-400">
               <Loader2 className="h-4 w-4 animate-spin" />
               <span className="text-sm">{t('s4.agency.familySection.loading')}</span>
             </div>
           ) : inboxError ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 whitespace-pre-line">
+            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-300 whitespace-pre-line">
               {inboxError}
             </div>
           ) : (
             <>
-              <div className="rounded-xl border border-gray-200 p-4 mb-4">
-                <p className="text-sm font-semibold text-gray-900 mb-2">
+              <div className="rounded-xl border border-gray-200 dark:border-slate-800 dark:bg-slate-950/40 p-4 mb-4">
+                <p className="text-sm font-semibold text-gray-900 dark:text-slate-100 mb-2">
                   {t('s4.agency.familySection.invitesTitle')}
                 </p>
 
                 {myInvites.length === 0 ? (
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-500 dark:text-slate-400">
                     {t('s4.agency.familySection.noPendingInvites')}
                   </p>
                 ) : (
@@ -440,11 +446,11 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                         <FamilyActivitySeen
                           activityKey={`invitation:${inv.invite_id}`}
                           key={inv.invite_id}
-                          className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 p-3"
+                          className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 dark:border-slate-800 dark:bg-slate-900 p-3"
                         >
                           <div className="min-w-0">
-                            <p className="font-semibold text-gray-900 truncate">{aName}</p>
-                            <p className="text-xs text-gray-500">
+                            <p className="font-semibold text-gray-900 dark:text-slate-100 truncate">{aName}</p>
+                            <p className="text-xs text-gray-500 dark:text-slate-400">
                               {t('s4.agency.familySection.inviteIdLabel')}{' '}
                               <span className="font-mono">{inv.invite_id}</span>
                             </p>
@@ -455,6 +461,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                               variant="outline"
                               disabled={rejectingInviteId === inv.invite_id}
                               onClick={() => rejectInvite(inv.invite_id)}
+                              className="dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                             >
                               {rejectingInviteId === inv.invite_id ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -481,13 +488,13 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                 )}
               </div>
 
-              <div className="rounded-xl border border-gray-200 p-4">
-                <p className="text-sm font-semibold text-gray-900 mb-2">
+              <div className="rounded-xl border border-gray-200 dark:border-slate-800 dark:bg-slate-950/40 p-4">
+                <p className="text-sm font-semibold text-gray-900 dark:text-slate-100 mb-2">
                   {t('s4.agency.familySection.joinRequestsTitle')}
                 </p>
 
                 {myPendingRequests.length === 0 ? (
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-500 dark:text-slate-400">
                     {t('s4.agency.familySection.noPendingRequests')}
                   </p>
                 ) : (
@@ -495,13 +502,13 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                     {myPendingRequests.map((req) => (
                       <div
                         key={req.id}
-                        className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 p-3"
+                        className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 dark:border-slate-800 dark:bg-slate-900 p-3"
                       >
                         <div className="min-w-0">
-                          <p className="font-semibold text-gray-900 truncate">
+                          <p className="font-semibold text-gray-900 dark:text-slate-100 truncate">
                             {req.agency_name || req.agency_id}
                           </p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-gray-500 dark:text-slate-400">
                             {new Date(req.requested_at).toLocaleDateString(locale)}
                           </p>
                         </div>
@@ -510,6 +517,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                           variant="outline"
                           disabled={cancelingId === req.id}
                           onClick={() => cancelJoinRequest(req.id)}
+                          className="dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                         >
                           {cancelingId === req.id ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
@@ -529,48 +537,120 @@ export default function AgencySection({ profile, onProfileUpdate }) {
 
       {!isInFamily && (
         <>
-          <h3 className="text-sm font-semibold text-gray-700 mb-3">
+          <h3 className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-3">
             {t('s4.agency.familySection.browseActiveFamilies')}
           </h3>
 
-          <div className="mb-4">
+          {/* Track Filter Pills */}
+          <div className="flex flex-wrap items-center gap-2 mb-3">
+            {[
+              {
+                id: 'all',
+                label: t('s4.dualTrack.directory.filterAll', { defaultValue: 'All' }),
+                icon: null,
+              },
+              {
+                id: AGENCY_TRACKS.CREATOR_MANAGEMENT,
+                label: t('s4.dualTrack.tracks.creatorManagementTitle', {
+                  defaultValue: 'Creator Management',
+                }),
+                icon: Users,
+              },
+              {
+                id: AGENCY_TRACKS.AD_AGENCY,
+                label: t('s4.dualTrack.tracks.adAgencyTitle', {
+                  defaultValue: 'Advertising Agency',
+                }),
+                icon: Megaphone,
+              },
+            ].map(({ id, label, icon: FilterIcon }) => {
+              const active = trackFilter === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTrackFilter(id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    active
+                      ? 'border-sky-500 bg-sky-50 text-sky-800 dark:border-sky-400/60 dark:bg-sky-500/20 dark:text-sky-200'
+                      : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {FilterIcon ? <FilterIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mb-4 relative">
+            <Search className="h-4 w-4 text-gray-400 dark:text-slate-500 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('s4.agency.familySection.searchPlaceholder')}
+              className="ps-9 dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100"
             />
           </div>
 
           {loading ? (
-            <div className="flex items-center gap-2 text-gray-600">
+            <div className="flex items-center gap-2 text-gray-600 dark:text-slate-400">
               <Loader2 className="h-4 w-4 animate-spin" />
               <span className="text-sm">{t('s4.agency.familySection.loading')}</span>
             </div>
           ) : filtered.length === 0 ? (
-            <p className="text-sm text-gray-500">{t('s4.agency.familySection.noFamiliesFound')}</p>
+            <p className="text-sm text-gray-500 dark:text-slate-400">{t('s4.agency.familySection.noFamiliesFound')}</p>
           ) : (
             <div className="space-y-3">
               {filtered.map((f) => {
                 const count = memberCounts?.[f.id];
+                const isAdAgency = normalizeAgencyTrack(f.agency_type) === AGENCY_TRACKS.AD_AGENCY;
                 return (
                   <div
                     key={f.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 p-4 hover:bg-gray-50 transition"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-gray-200 p-4 hover:bg-gray-50 dark:border-slate-800 dark:bg-slate-950/40 dark:hover:bg-slate-800/60 transition"
                   >
-                    <div className="min-w-0">
-                      <p className="font-semibold text-gray-900 truncate">{f.name}</p>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold text-gray-900 dark:text-slate-100 truncate">{f.name}</p>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                            isAdAgency
+                              ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200'
+                              : 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-200'
+                          }`}
+                        >
+                          {isAdAgency ? (
+                            <Megaphone className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          )}
+                          {isAdAgency
+                            ? t('s4.dualTrack.tracks.adAgencyTitle', { defaultValue: 'Advertising Agency' })
+                            : t('s4.dualTrack.tracks.creatorManagementTitle', {
+                                defaultValue: 'Creator Management',
+                              })}
+                        </span>
+                      </div>
 
-                      {typeof count === 'number' ? (
-                        <p className="text-xs text-gray-600 mt-1">
-                          {t('s4.agency.familySection.membersCount', { count: count.toLocaleString(locale) })}
-                        </p>
-                      ) : null}
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-slate-400">
+                        {typeof count === 'number' ? (
+                          <span>
+                            {t('s4.agency.familySection.membersCount', { count: count.toLocaleString(locale) })}
+                          </span>
+                        ) : null}
+                        {f.agency_code ? (
+                          <span className="font-mono text-[11px] text-gray-500 dark:text-slate-500">
+                            {f.agency_code}
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
 
                     <Button
                       onClick={() => requestToJoin(f)}
                       disabled={requestingId === f.id || pendingFamilyRequest}
-                      className="min-w-[140px]"
+                      className="min-w-[140px] shrink-0"
                       variant={pendingFamilyRequest ? 'outline' : 'default'}
                     >
                       {requestingId === f.id ? (

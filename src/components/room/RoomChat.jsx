@@ -1286,7 +1286,7 @@ export default function RoomChat({
               {!giftPanelOpen && !showEmojiPanel && !isGlobalMsgMode && floatingRepeat ? (
                 <div
                   data-testid="room-gift-repeat-pill"
-                  className={`absolute bottom-[calc(100%+10px)] left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 bg-slate-900/95 ${
+                  className={`absolute bottom-[calc(100%+10px)] end-0 z-[45] flex items-center gap-1.5 bg-slate-900/95 ${
                     pauseGpuEffects ? "" : "backdrop-blur-md "
                   }rounded-full px-2.5 py-1.5 shadow-2xl border border-amber-500/45 whitespace-nowrap animate-in fade-in duration-200`}
                 >
@@ -1332,7 +1332,7 @@ export default function RoomChat({
               ) : !giftPanelOpen && !showEmojiPanel && !isGlobalMsgMode && lastSentGift && showRepeatButton ? (
                 <div
                   data-testid="room-gift-repeat-pill"
-                  className="absolute bottom-[calc(100%+10px)] left-1/2 -translate-x-1/2 z-40 whitespace-nowrap animate-in fade-in duration-200"
+                  className="absolute bottom-[calc(100%+10px)] end-0 z-[45] whitespace-nowrap animate-in fade-in duration-200"
                 >
                   <button
                     type="button"

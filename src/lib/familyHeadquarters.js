@@ -10,7 +10,8 @@ export function headquartersFamily(profile) {
   const id = profile?.family_id || profile?.agency_id;
   if (!id) return null;
   const name = profile.family_name?.trim() || profile.agency_name?.trim() || '';
-  return { id, name };
+  const agencyType = profile?.family_type || profile?.agency_type || 'creator_management';
+  return { id, name, agencyType };
 }
 
 export const headquartersSpaces = [

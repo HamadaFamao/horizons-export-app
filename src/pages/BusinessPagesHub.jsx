@@ -21,7 +21,7 @@ import {
   Plus,
   Search,
   Share2,
-  Sparkles,
+  ShieldCheck,
   Store,
   UserCheck,
   UserPlus,
@@ -81,7 +81,7 @@ export default function BusinessPagesHub() {
   const { slugOrId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
 
   const [tab, setTab] = useState('all'); // 'all' | 'following' | 'mine'
@@ -528,6 +528,18 @@ export default function BusinessPagesHub() {
                             <Megaphone className="w-3.5 h-3.5 me-1.5" />
                             {isAr ? 'ترويج الصفحة' : 'Promote'}
                           </Button>
+                          {detail.owner_user_id === user?.id && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => navigate(`/ads?tab=delegations&page=${detail.id}`)}
+                              className="border-emerald-400/45 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 hover:text-white font-semibold"
+                            >
+                              <ShieldCheck className="w-3.5 h-3.5 me-1.5" />
+                              {t('s4.dualTrack.delegateToAgencyCta', { defaultValue: 'Delegate to Ad Agency' })}
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             size="sm"

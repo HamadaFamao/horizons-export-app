@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { BadgeCheck, Building2, Camera, Coins, Loader2, ShieldCheck, Users } from 'lucide-react';
+import { BadgeCheck, Building2, Camera, Check, Coins, Loader2, Megaphone, ShieldCheck, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCoins } from '@/contexts/CoinsContext';
 import { supabase } from '@/lib/supabaseClient';
+import { AGENCY_TRACKS } from '@/lib/dualTrackAgency';
 import {
   getMyKycAndFamilyRequests,
   getPhase6Config,
@@ -20,7 +21,7 @@ import { toast } from '@/components/ui/use-toast';
 export default function CreateFamilyRequestModal({ open, onClose, isVerified = false, onSubmitted }) {
   const { user, refreshUserProfile } = useAuth();
   const { balance, fetchWalletData } = useCoins();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
 
   const [config, setConfig] = useState(null);
@@ -29,6 +30,7 @@ export default function CreateFamilyRequestModal({ open, onClose, isVerified = f
   const [verifiedNow, setVerifiedNow] = useState(Boolean(isVerified));
   const [kycOpen, setKycOpen] = useState(false);
 
+  const [agencyType, setAgencyType] = useState(AGENCY_TRACKS.CREATOR_MANAGEMENT);
   const [proposedName, setProposedName] = useState('');
   const [description, setDescription] = useState('');
   const [countryCode, setCountryCode] = useState('SA');
@@ -103,6 +105,7 @@ export default function CreateFamilyRequestModal({ open, onClose, isVerified = f
         description: description.trim(),
         countryCode,
         logoUrl,
+        agencyType,
       });
       toast({
         title: isAr ? 'تم إرسال طلب إنشاء العائلة' : 'Family Creation Request Submitted',
@@ -130,7 +133,7 @@ export default function CreateFamilyRequestModal({ open, onClose, isVerified = f
     <>
       <Dialog open={open} onOpenChange={(v) => { if (!v) onClose?.(); }}>
         <DialogContent
-          dir={isAr ? 'rtl' : 'ltr'}
+          dir={i18n.dir()}
           className="max-w-lg w-[95vw] max-h-[88dvh] overflow-y-auto bg-[#0f111a] border border-white/15 text-white p-4 sm:p-6"
         >
           <DialogHeader>
@@ -183,6 +186,74 @@ export default function CreateFamilyRequestModal({ open, onClose, isVerified = f
                 <strong className="text-amber-300">
                   {feeCoins.toLocaleString()} {isAr ? 'عملة' : 'Coins'}
                 </strong>
+              </div>
+
+              {/* 2-Card Dual-Track Selector */}
+              <div className="space-y-2">
+                <label className="text-white/85 font-semibold block">
+                  {t('s4.dualTrack.createModal.selectTrackLabel', {
+                    defaultValue: 'Choose Agency / Family Track *',
+                  })}
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {[
+                    {
+                      id: AGENCY_TRACKS.CREATOR_MANAGEMENT,
+                      icon: Users,
+                      title: t('s4.dualTrack.tracks.creatorManagementTitle', {
+                        defaultValue: 'Creator Management',
+                      }),
+                      desc: t('s4.dualTrack.createModal.creatorTrackDesc', {
+                        defaultValue:
+                          'Manage creators, voice rooms & events, collect Gem cuts, and earn Coin referral bonuses on recharges.',
+                      }),
+                      activeCls: 'border-sky-400 bg-sky-500/15 ring-1 ring-sky-400/40',
+                      iconCls: 'text-sky-300',
+                    },
+                    {
+                      id: AGENCY_TRACKS.AD_AGENCY,
+                      icon: Megaphone,
+                      title: t('s4.dualTrack.tracks.adAgencyTitle', {
+                        defaultValue: 'Advertising Agency',
+                      }),
+                      desc: t('s4.dualTrack.createModal.adAgencyTrackDesc', {
+                        defaultValue:
+                          'Onboard external clients via Promo Cards, launch ad campaigns, and earn FAMO-funded commissions (0% markup).',
+                      }),
+                      activeCls: 'border-amber-400 bg-amber-500/15 ring-1 ring-amber-400/40',
+                      iconCls: 'text-amber-300',
+                    },
+                  ].map((option) => {
+                    const selected = agencyType === option.id;
+                    const TrackIcon = option.icon;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setAgencyType(option.id)}
+                        aria-pressed={selected}
+                        className={`text-start rounded-xl border p-3 transition space-y-1.5 ${
+                          selected
+                            ? option.activeCls
+                            : 'border-white/15 bg-white/[0.03] hover:bg-white/[0.06]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 font-bold text-white text-xs">
+                            <TrackIcon className={`w-4 h-4 shrink-0 ${option.iconCls}`} aria-hidden="true" />
+                            <span>{option.title}</span>
+                          </span>
+                          {selected ? (
+                            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-white/20 text-white shrink-0">
+                              <Check className="w-3 h-3" />
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="text-[11px] text-white/70 leading-relaxed">{option.desc}</p>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <label className="cursor-pointer rounded-xl border border-dashed border-white/20 bg-white/[0.03] p-3 flex items-center gap-3">

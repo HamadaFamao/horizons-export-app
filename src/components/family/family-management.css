@@ -25,3 +25,59 @@
 .family-report-card summary { cursor: pointer; color: #715335; }
 .family-report-totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .65rem; margin-bottom: 1rem; }
 @media(max-width:600px) { .family-finance-grid,.family-report-grid,.family-report-totals { grid-template-columns: minmax(0,1fr); } .family-management__body { padding: .8rem; } }
+
+.dark .family-management__section {
+  border-color: #26313d;
+  background: #101720;
+  color: #e9eff5;
+}
+.dark .family-management__section h3 > button {
+  color: #e4ebf2;
+}
+.dark .family-management__section h3 > button:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+.dark .family-management__section h3 small {
+  color: #9aa7b6;
+}
+.dark .family-management__section button:focus-visible,
+.dark .family-mode-options button:focus-visible {
+  outline-color: #38bdf8;
+}
+.dark .family-management__body {
+  border-top-color: #232e39;
+  color: #e4ebf2;
+}
+.dark .family-management__body .agency-layout {
+  background: transparent;
+  color: #e4ebf2;
+}
+.dark .family-mode-options button {
+  border-color: #334155;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+.dark .family-mode-options button[aria-pressed=true] {
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+.dark .family-finance-card {
+  border-color: #2a3644;
+  background: #141c27;
+  color: #e6edf5;
+}
+.dark .family-finance-card progress {
+  accent-color: #f59e0b;
+}
+.dark .family-report-card {
+  border-color: #2a3644;
+  background: #141c27;
+  color: #e6edf5;
+}
+.dark .family-report-card dt {
+  color: #9aa7b6;
+}
+.dark .family-report-card summary {
+  color: #fbbf24;
+}

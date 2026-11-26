@@ -1,12 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Info, Users, Wallet, Settings, Landmark } from 'lucide-react';
+import { ChevronDown, Info, Megaphone, Users, Wallet, Settings, Landmark, TrendingUp } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import FamilyBadge, { FamilyLeaderBadge, FamilyModeratorBadge } from './FamilyBadge';
+import AgencyReferralPanel from './AgencyReferralPanel';
+import AdAgencyStudioPanel from './AdAgencyStudioPanel';
 import AgencyMembersSection from '@/components/AgencyMembersSection';
 import AgentDashboard from '@/components/AgentDashboard';
 import useFamilyChatContext from '@/hooks/useFamilyChatContext';
+import { AGENCY_TRACKS, getMyAgencyGrowthHub, normalizeAgencyTrack } from '@/lib/dualTrackAgency';
 import { supabase } from '@/lib/supabaseClient';
 import './family-management.css';
 
@@ -44,12 +47,12 @@ export function FamilyChatMode({ context, refresh }) {
       ) : (
         <p>{modeLabel(context.moderators_only)}</p>
       )}
-      <p className="text-sm text-slate-500 mt-2">
+      <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
         {context.moderators_only
           ? t('s4.familyCore.management.moderatorsOnlyHint')
           : t('s4.familyCore.management.everyoneCanChatHint')}
       </p>
-      {hasError && <p role="alert" className="text-red-700">{t('s4.familyCore.management.chatModeError')}</p>}
+      {hasError && <p role="alert" className="text-red-700 dark:text-red-400">{t('s4.familyCore.management.chatModeError')}</p>}
     </div>
   );
 }
@@ -59,13 +62,70 @@ export default function FamilyManagement({ profile }) {
   const { family } = useAuth();
   const { hash } = useLocation();
   const [open, setOpen] = useState(null);
+  const [hubData, setHubData] = useState(null);
   const requestedSection = hash.startsWith('#family-section-') ? hash.slice('#family-section-'.length) : null;
   useEffect(() => { setOpen(requestedSection); }, [requestedSection]);
   const context = useFamilyChatContext(family?.id);
+
+  const refreshGrowthHub = useCallback(async () => {
+    if (!family?.id) return null;
+    try {
+      const res = await getMyAgencyGrowthHub();
+      setHubData(res);
+      return res;
+    } catch {
+      return null;
+    }
+  }, [family?.id]);
+
+  useEffect(() => {
+    if ((open === 'growth' || open === 'ad_studio') && !hubData && family?.id) {
+      refreshGrowthHub();
+    }
+  }, [open, hubData, family?.id, refreshGrowthHub]);
+
   if (!family) return null;
+  const agencyType = normalizeAgencyTrack(family.agencyType || profile?.family_type || profile?.agency_type);
+  const isAdAgency = agencyType === AGENCY_TRACKS.AD_AGENCY;
+
   const sections = [
     ['information', t('s4.familyCore.management.sections.information.title'), t('s4.familyCore.management.sections.information.description'), Info],
-    ['members', t('s4.familyCore.management.sections.members.title'), t('s4.familyCore.management.sections.members.description'), Users],
+    [
+      'members',
+      isAdAgency
+        ? t('s4.dualTrack.management.teamMembersTitle', { defaultValue: 'Team Members' })
+        : t('s4.familyCore.management.sections.members.title'),
+      isAdAgency
+        ? t('s4.dualTrack.management.teamMembersSubtitle', {
+            defaultValue: 'Designers & campaign managers (distinct from Clients)',
+          })
+        : t('s4.familyCore.management.sections.members.description'),
+      Users,
+    ],
+    ...(family.isLeader
+      ? [
+          [
+            'growth',
+            t('s4.dualTrack.management.growthTitle', { defaultValue: 'Growth & Referrals' }),
+            t('s4.dualTrack.management.growthSubtitle', {
+              defaultValue: 'Invite link, attribution window & Coin referral payouts',
+            }),
+            TrendingUp,
+          ],
+        ]
+      : []),
+    ...(isAdAgency
+      ? [
+          [
+            'ad_studio',
+            t('s4.dualTrack.management.adStudioTitle', { defaultValue: 'Ad Agency Client Studio' }),
+            t('s4.dualTrack.management.adStudioSubtitle', {
+              defaultValue: 'Client delegations, Promo Cards, campaigns & FAMO commissions',
+            }),
+            Megaphone,
+          ],
+        ]
+      : []),
     ...(family.isLeader
       ? [
           ['earnings', t('s4.familyCore.management.sections.earnings.title'), t('s4.familyCore.management.sections.earnings.description'), Wallet],
@@ -100,7 +160,21 @@ export default function FamilyManagement({ profile }) {
                 <div className="family-management__body">
                   {id === 'information' && (
                     <>
-                      <FamilyBadge name={family.name} />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <FamilyBadge name={family.name} />
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                            isAdAgency
+                              ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200'
+                              : 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-200'
+                          }`}
+                        >
+                          {isAdAgency ? <Megaphone size={12} aria-hidden="true" /> : <Users size={12} aria-hidden="true" />}
+                          {isAdAgency
+                            ? t('s4.dualTrack.tracks.adAgencyTitle', { defaultValue: 'Advertising Agency' })
+                            : t('s4.dualTrack.tracks.creatorManagementTitle', { defaultValue: 'Creator Management' })}
+                        </span>
+                      </div>
                       <div className="mt-3">
                         {family.isLeader ? (
                           <FamilyLeaderBadge />
@@ -110,13 +184,29 @@ export default function FamilyManagement({ profile }) {
                           <p>{t('s4.familyCore.management.memberOf', { name: family.name })}</p>
                         )}
                       </div>
-                      <p className="mt-3 text-sm text-slate-500">
+                      <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
                         {t('s4.familyCore.management.familyCodeLabel')}{' '}
                         <bdi>{profile?.family_code || profile?.agency_code || '—'}</bdi>
                       </p>
                     </>
                   )}
-                  {id === 'members' && <AgencyMembersSection profile={profile} agencyId={family.id} />}
+                  {id === 'members' && (
+                    <AgencyMembersSection
+                      profile={profile}
+                      agencyId={family.id}
+                      title={
+                        isAdAgency
+                          ? t('s4.dualTrack.management.teamMembersTitle', { defaultValue: 'Agency Team Members' })
+                          : null
+                      }
+                    />
+                  )}
+                  {id === 'growth' && family.isLeader && (
+                    <AgencyReferralPanel hubData={hubData} onRefresh={refreshGrowthHub} />
+                  )}
+                  {id === 'ad_studio' && isAdAgency && (
+                    <AdAgencyStudioPanel hubData={hubData} onRefresh={refreshGrowthHub} />
+                  )}
                   {(id === 'earnings' || id === 'withdrawals') && <AgentDashboard profile={profile} embedded section={id} />}
                   {id === 'settings' && (
                     context.error ? (

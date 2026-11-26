@@ -1,5 +1,5 @@
 // Family access follows current ownership/membership, never cached profile flags.
-const FAMILY_FIELDS = 'id, name, agency_code, owner_user_id';
+const FAMILY_FIELDS = 'id, name, agency_code, owner_user_id, agency_type, description, logo_url, country_code, referral_enabled';
 
 export async function loadCurrentFamily(client, userId) {
   if (!userId) return null;
@@ -22,11 +22,17 @@ export async function loadCurrentFamily(client, userId) {
   return row ? {
     id: row.id, name: row.name || '', code: row.agency_code || null,
     ownerUserId: row.owner_user_id, isLeader: row.owner_user_id === userId,
+    agencyType: row.agency_type || 'creator_management',
+    description: row.description || null,
+    logoUrl: row.logo_url || null,
+    countryCode: row.country_code || null,
+    referralEnabled: row.referral_enabled !== false,
   } : null;
 }
 
 export function profileWithFamily(profile, family) {
   if (!profile) return null;
+  const agencyType = family?.agencyType ?? null;
   return {
     ...profile,
     family_id: family?.id ?? null, agency_id: family?.id ?? null,
@@ -34,6 +40,8 @@ export function profileWithFamily(profile, family) {
     family_code: family?.code ?? null, agency_code: family?.code ?? null,
     family_owner_user_id: family?.ownerUserId ?? null,
     is_family_leader: family?.isLeader === true,
+    family_type: agencyType,
+    agency_type: agencyType,
   };
 }
 
