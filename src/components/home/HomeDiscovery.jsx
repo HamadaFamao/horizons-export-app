@@ -247,7 +247,7 @@ export function HomeSearch({ open, onOpenChange }) {
             </Dialog.Close>
           </div>
           <label className="home-search__input">
-            <Search size={20} />
+            <Search size={20} className="home-search__input-icon" aria-hidden="true" />
             <input
               ref={searchInput}
               autoComplete="off"
@@ -256,6 +256,21 @@ export function HomeSearch({ open, onOpenChange }) {
               aria-label={t('feed_moments.discovery.search_aria')}
               placeholder={placeholderText}
             />
+            {query ? (
+              <button
+                type="button"
+                className="home-search__clear"
+                onClick={() => {
+                  setQuery('');
+                  searchInput.current?.focus();
+                }}
+                aria-label={t('feed_moments.discovery.clear_search', {
+                  defaultValue: t('s2.roomsLobby.clearSearchAria'),
+                })}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            ) : null}
           </label>
           <div
             style={{ flexWrap: 'wrap' }}
@@ -276,29 +291,13 @@ export function HomeSearch({ open, onOpenChange }) {
           </div>
           {type === 'country' && countries.length > 0 && (
             <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 8,
-                maxHeight: 160,
-                minHeight: 80,
-                flexShrink: 0,
-                overflowY: 'auto',
-                padding: '8px 0',
-              }}
+              className="home-search__countries"
               aria-label={t('feed_moments.discovery.country_suggestions_aria')}
             >
               {countries.map((c) => (
                 <button
                   type="button"
-                  style={{
-                    padding: '8px 12px',
-                    border: '1px solid #91b3b9',
-                    borderRadius: 16,
-                    color: query === c.name ? 'white' : '#174b55',
-                    background: query === c.name ? '#174b55' : '#f0f8f9',
-                    fontSize: 14,
-                  }}
+                  className="home-search__country-chip"
                   key={c.code}
                   onClick={() => setQuery(c.name)}
                   aria-pressed={query === c.name}
@@ -318,7 +317,7 @@ export function HomeSearch({ open, onOpenChange }) {
                 <p>{t('feed_moments.discovery.search_unavailable')}</p>
                 <button
                   type="button"
-                  className="home-icon"
+                  className="home-search__retry"
                   onClick={() => setRetry((v) => v + 1)}
                 >
                   {t('feed_moments.discovery.retry')}
@@ -384,7 +383,11 @@ export function HomeSearch({ open, onOpenChange }) {
             )}
           </div>
           {type === 'rooms' && (
-            <Link className="home-search__more" to="/rooms">
+            <Link
+              className="home-search__more"
+              to="/rooms"
+              onClick={() => onOpenChange(false)}
+            >
               {t('feed_moments.discovery.explore_all_rooms')}
               <ArrowUpRight size={16} />
             </Link>

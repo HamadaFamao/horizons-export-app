@@ -71,7 +71,7 @@ function MomentPreviewCard({ moment, language, creatorHonor = null, onSelect }) 
       aria-label={t('feed_moments.moments_shelf.card_aria', {
         name: authorName,
       })}
-      className="group relative aspect-[9/16] w-[136px] shrink-0 snap-start overflow-hidden rounded-2xl bg-slate-900 text-start shadow-md ring-1 ring-black/5 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 sm:w-[152px]"
+      className="group relative aspect-[9/16] w-[136px] shrink-0 snap-start overflow-hidden rounded-2xl bg-slate-900 text-start shadow-md ring-1 ring-black/5 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:ring-white/15 sm:w-[152px]"
     >
       {mediaUrl && (hovering || !posterUrl) ? (
         <video
@@ -231,7 +231,7 @@ export default function HomeMomentsShelf({
   return (
     <section
       aria-label={t('feed_moments.moments_shelf.aria_label')}
-      className="my-2 rounded-2xl border border-rose-100/80 bg-gradient-to-br from-white via-rose-50/35 to-amber-50/30 p-3.5 shadow-sm sm:p-4"
+      className="my-2 rounded-2xl border border-rose-100/80 bg-gradient-to-br from-white via-rose-50/35 to-amber-50/30 p-3.5 shadow-sm dark:border-slate-700/80 dark:from-slate-900 dark:via-slate-900/95 dark:to-rose-950/35 sm:p-4"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -243,7 +243,7 @@ export default function HomeMomentsShelf({
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <h2 className="truncate text-sm font-extrabold tracking-tight text-slate-900 sm:text-base">
+              <h2 className="truncate text-sm font-extrabold tracking-tight text-slate-900 dark:text-slate-100 sm:text-base">
                 {t('feed_moments.moments_shelf.title')}
               </h2>
               <Sparkles
@@ -251,7 +251,7 @@ export default function HomeMomentsShelf({
                 aria-hidden="true"
               />
             </div>
-            <p className="truncate text-[11px] text-slate-500">
+            <p className="truncate text-[11px] text-slate-500 dark:text-slate-300">
               {t('feed_moments.moments_shelf.subtitle')}
             </p>
           </div>
@@ -262,7 +262,7 @@ export default function HomeMomentsShelf({
             <button
               type="button"
               onClick={onOpenAllMoments}
-              className="rounded-full border border-rose-200 bg-white px-3 py-1 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
+              className="rounded-full border border-rose-200 bg-white px-3 py-1 text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:border-cyan-500/40 dark:bg-slate-800 dark:text-cyan-300 dark:hover:bg-slate-700"
             >
               {t('feed_moments.moments_shelf.watch_all')}
             </button>
@@ -274,7 +274,7 @@ export default function HomeMomentsShelf({
                 disabled={edges.start}
                 onClick={() => scrollRail(-1)}
                 aria-label={t('feed_moments.moments_shelf.prev')}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:opacity-35"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
@@ -283,7 +283,7 @@ export default function HomeMomentsShelf({
                 disabled={edges.end}
                 onClick={() => scrollRail(1)}
                 aria-label={t('feed_moments.moments_shelf.next')}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:opacity-35"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <ArrowRight className="h-4 w-4" />
               </button>
@@ -300,15 +300,15 @@ export default function HomeMomentsShelf({
           <button
             type="button"
             onClick={onCreateMoment}
-            className="group sticky start-0 z-20 flex aspect-[9/16] w-[124px] shrink-0 snap-start flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border-2 border-dashed border-rose-300 bg-gradient-to-b from-rose-50 via-white to-pink-50 p-3 text-center shadow-[8px_0_18px_-6px_rgba(15,23,42,0.16)] transition hover:border-rose-400 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 rtl:shadow-[-8px_0_18px_-6px_rgba(15,23,42,0.16)] sm:w-[140px]"
+            className="group sticky start-0 z-20 flex aspect-[9/16] w-[124px] shrink-0 snap-start flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border-2 border-dashed border-rose-300 bg-gradient-to-b from-rose-50 via-white to-pink-50 p-3 text-center shadow-[8px_0_18px_-6px_rgba(15,23,42,0.16)] transition hover:border-rose-400 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 rtl:shadow-[-8px_0_18px_-6px_rgba(15,23,42,0.16)] dark:border-cyan-500/50 dark:from-slate-900 dark:via-slate-900 dark:to-cyan-950/40 dark:hover:border-cyan-400 dark:shadow-[8px_0_18px_-6px_rgba(0,0,0,0.55)] sm:w-[140px]"
           >
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-pink-500 text-white shadow-md shadow-rose-200 transition group-hover:scale-105">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-pink-500 text-white shadow-md shadow-rose-200 transition group-hover:scale-105 dark:shadow-none">
               <Plus className="h-6 w-6" />
             </span>
-            <span className="text-xs font-extrabold leading-snug text-slate-800">
+            <span className="text-xs font-extrabold leading-snug text-slate-800 dark:text-slate-100">
               {t('feed_moments.moments_shelf.create_card_title')}
             </span>
-            <span className="text-[10px] font-medium leading-tight text-slate-500">
+            <span className="text-[10px] font-medium leading-tight text-slate-500 dark:text-slate-300">
               {t('feed_moments.moments_shelf.create_card_hint')}
             </span>
           </button>

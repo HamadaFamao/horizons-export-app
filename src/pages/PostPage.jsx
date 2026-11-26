@@ -9,6 +9,7 @@ import { loadPostEngagement } from '@/lib/postEngagement';
 import { loadPublicIdentity } from '@/lib/publicIdentity';
 import { getPostById, hydrateMissingPostAudio, normalizePost } from '@/lib/postsService';
 import PostCard from '@/components/PostCard';
+import PostSeriesBar from '@/components/posts/PostSeriesBar';
 
 export default function PostPage() {
   const { t } = useTranslation();
@@ -176,11 +177,11 @@ export default function PostPage() {
 
   return (
     <Layout>
-      <div className="min-h-screen bg-gray-50 px-4 py-4 pb-20">
+      <div className="min-h-screen bg-gray-50 px-4 py-4 pb-20 dark:bg-slate-950">
         <div className="mx-auto max-w-lg">
           <button
             onClick={() => navigate(-1)}
-            className="mb-4 inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900"
+            className="mb-4 inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 dark:text-slate-300 dark:hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" />
             {t('s1.post_page.back')}
@@ -191,19 +192,31 @@ export default function PostPage() {
               <Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-400" />
             </div>
           ) : errorCode ? (
-            <div className="rounded-xl border bg-white p-8 text-center text-gray-500">
+            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-gray-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
               {errorCode === 'unavailable'
                 ? t('s1.post_page.unavailable')
                 : t('s1.post_page.load_failed')}
             </div>
           ) : (
-            <PostCard
-              post={post}
-              currentUserId={user?.id}
-              onUpdate={handleRefreshInPlace}
-              initialOpenComments={Boolean(highlightCommentId)}
-              highlightCommentId={highlightCommentId}
-            />
+            <div className="space-y-3">
+              <PostSeriesBar
+                postId={post.id}
+                seriesPreview={post.series}
+                isOwner={Boolean(user?.id && post?.user_id && String(user.id) === String(post.user_id))}
+                alwaysLoad
+                onSelectPost={(targetId) => navigate(`/post/${targetId}`)}
+                onSeriesUpdated={handleRefreshInPlace}
+                className="rounded-2xl border shadow-sm"
+              />
+              <PostCard
+                post={post}
+                currentUserId={user?.id}
+                onUpdate={handleRefreshInPlace}
+                initialOpenComments={Boolean(highlightCommentId)}
+                highlightCommentId={highlightCommentId}
+                hideSeriesBar
+              />
+            </div>
           )}
         </div>
       </div>

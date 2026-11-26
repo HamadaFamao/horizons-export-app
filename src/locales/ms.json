@@ -950,7 +950,8 @@
       "location_welcome": "Selamat datang",
       "new_post": "Siaran Baharu",
       "search_aria": "Cari di Famo",
-      "unknown_location": "Lokasi permulaan tidak diketahui: {{location}}"
+      "unknown_location": "Lokasi permulaan tidak diketahui: {{location}}",
+      "search_label": "Cari"
     },
     "back_to_top": {
       "button": "Kembali ke atas",
@@ -1025,7 +1026,8 @@
       "search_aria": "Input carian",
       "search_description": "Cari orang, negara, siaran, hashtag dan bilik suara langsung.",
       "search_title": "Cari di Famo",
-      "search_unavailable": "Carian tidak tersedia buat sementara waktu."
+      "search_unavailable": "Carian tidak tersedia buat sementara waktu.",
+      "clear_search": "Kosongkan carian"
     },
     "stories": {
       "add_story": "Cerita Saya +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "Tidak dapat memuatkan foto: {{error}}",
       "unable_to_update_friendship": "Tidak dapat mengemas kini persahabatan",
       "user_blocked_toast": "Pengguna disekat",
-      "view_mutual_friends": "Lihat rakan bersama"
+      "view_mutual_friends": "Lihat rakan bersama",
+      "action_following": "Mengikuti",
+      "unfollow_confirm_action": "Berhenti ikut",
+      "unfollow_confirm_desc": "Adakah anda pasti mahu berhenti mengikuti {{name}}?",
+      "unfollow_confirm_title": "Berhenti mengikuti {{name}}?"
     },
     "wall": {
       "cancel": "Batal",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "Padam komen",
+      "delete_comment_confirm": "Padam komen?"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "Siaran Video Panjang",
+      "choice_long_desc": "Muat naik atau sunting siaran video penuh",
+      "choice_moment": "Momen Pendek",
+      "choice_moment_desc": "Klip video menegak 9:16 pantas",
+      "choice_subtitle": "Rakam Momen pantas atau terbitkan Siaran Video Panjang",
+      "choice_title": "Pilih format video"
+    },
+    "likers": {
+      "empty": "Belum ada tanda suka.",
+      "error": "Tidak dapat memuatkan senarai suka.",
+      "load_more": "Muat lagi",
+      "loading": "Memuatkan senarai suka…",
+      "open_aria": "Lihat orang yang menyukai ini",
+      "retry": "Cuba lagi",
+      "subtitle": "Orang yang menyukai siaran ini",
+      "title": "Suka"
+    },
+    "series": {
+      "append_end": "Hujung siri (Bahagian {{part}})",
+      "create_btn": "Cipta",
+      "create_failed": "Tidak dapat mencipta siri",
+      "current_badge": "Semasa",
+      "desc_placeholder": "Penerangan ringkas (pilihan)…",
+      "episode_fallback": "Episod {{position}}",
+      "move_down_aria": "Alih episod ke bawah",
+      "move_up_aria": "Alih episod ke atas",
+      "new_btn": "Siri Baharu",
+      "next_aria": "Episod seterusnya",
+      "next_short": "Strs",
+      "none_btn": "Tiada",
+      "none_selected": "Siaran tunggal (tiada siri)",
+      "order_label": "Susunan episod dalam siri",
+      "part_number": "Bahagian {{part}}",
+      "part_of": "Bahagian {{position}} daripada {{total}}",
+      "prev_aria": "Episod sebelumnya",
+      "prev_short": "Sblm",
+      "remove_aria": "Keluarkan daripada siri",
+      "title_placeholder": "Tajuk siri (min 2 aksara)…",
+      "uploader_selected_summary": "{{title}} · Bahagian {{part}}",
+      "uploader_title": "Siri Bersambung (Pilihan)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Laman utama Famo",
       "title_moment": "Cipta Momen — Famo",
       "title_story": "Cipta Cerita — Famo",
-      "unavailable": "Alat studio ini tidak tersedia buat masa ini."
+      "unavailable": "Alat studio ini tidak tersedia buat masa ini.",
+      "switch_long_video": "Tukar ke Siaran Video Panjang"
     },
     "new_post": {
       "account_loading": "Menyediakan akaun anda…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "Gunakan draf pelayan",
       "version_history": "Sejarah versi",
       "version_line": "Versi {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "Rakan dalam talian dan orang yang anda ikuti",
+      "level_short": "Thp.{{level}}",
+      "live_aria": "Tonton siaran langsung {{name}}",
+      "live_badge": "LANGSUNG",
+      "offline_count": "Lingkaran terkini",
+      "online_count": "{{count}} dalam talian",
+      "online_dot_aria": "Dalam talian sekarang",
+      "profile_aria": "Lihat profil {{name}}",
+      "room_aria": "Sertai bilik suara aktif {{name}}",
+      "room_badge": "Bilik",
+      "title": "Lingkaran Aktif"
     }
   },
   "s2": {

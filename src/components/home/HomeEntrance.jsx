@@ -71,9 +71,14 @@ export function HomeEntranceView({
           disabled={preview}
           onClick={onSearch}
           aria-label={t('feed_moments.entrance.search_aria')}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white/90 text-slate-700 shadow-sm transition hover:border-cyan-300 hover:bg-cyan-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-full border border-cyan-600/25 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-cyan-500 hover:bg-cyan-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 disabled:opacity-50 dark:border-cyan-400/40 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-cyan-300 dark:hover:bg-slate-700"
         >
-          <Search className="h-4 w-4" aria-hidden="true" />
+          <Search className="h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-300" aria-hidden="true" />
+          <span>
+            {t('feed_moments.entrance.search_label', {
+              defaultValue: isAr ? 'بحث' : 'Search',
+            })}
+          </span>
         </button>
       </div>
 

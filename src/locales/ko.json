@@ -950,7 +950,8 @@
       "location_welcome": "환영",
       "new_post": "새 게시물",
       "search_aria": "Famo 검색",
-      "unknown_location": "알 수 없는 홈 위치: {{location}}"
+      "unknown_location": "알 수 없는 홈 위치: {{location}}",
+      "search_label": "검색"
     },
     "back_to_top": {
       "button": "맨 위로",
@@ -1025,7 +1026,8 @@
       "search_aria": "검색 입력",
       "search_description": "사람, 국가, 게시물, 해시태그 및 라이브 보이스 룸을 찾아보세요.",
       "search_title": "Famo 검색",
-      "search_unavailable": "검색을 일시적으로 사용할 수 없습니다."
+      "search_unavailable": "검색을 일시적으로 사용할 수 없습니다.",
+      "clear_search": "검색 지우기"
     },
     "stories": {
       "add_story": "내 스토리 +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "사진을 불러올 수 없습니다: {{error}}",
       "unable_to_update_friendship": "친구 관계를 업데이트할 수 없습니다",
       "user_blocked_toast": "사용자가 차단되었습니다",
-      "view_mutual_friends": "함께 아는 친구 보기"
+      "view_mutual_friends": "함께 아는 친구 보기",
+      "action_following": "팔로잉",
+      "unfollow_confirm_action": "언팔로우",
+      "unfollow_confirm_desc": "정말 {{name}}님을 언팔로우하시겠습니까?",
+      "unfollow_confirm_title": "{{name}}님 팔로우를 취소할까요?"
     },
     "wall": {
       "cancel": "취소",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "댓글 삭제",
+      "delete_comment_confirm": "댓글을 삭제할까요?"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "긴 동영상 게시물",
+      "choice_long_desc": "전체 동영상 게시물 업로드 또는 편집",
+      "choice_moment": "쇼트 모먼트",
+      "choice_moment_desc": "빠른 세로 9:16 동영상 클립",
+      "choice_subtitle": "짧은 모먼트를 녹화하거나 긴 동영상 게시물을 올리세요",
+      "choice_title": "동영상 형식 선택"
+    },
+    "likers": {
+      "empty": "아직 좋아요가 없습니다.",
+      "error": "좋아요를 불러올 수 없습니다.",
+      "load_more": "더 보기",
+      "loading": "좋아요 불러오는 중…",
+      "open_aria": "좋아요한 사람 보기",
+      "retry": "다시 시도",
+      "subtitle": "이 게시물을 좋아한 사람들",
+      "title": "좋아요"
+    },
+    "series": {
+      "append_end": "시리즈 끝 (파트 {{part}})",
+      "create_btn": "만들기",
+      "create_failed": "시리즈를 만들 수 없습니다",
+      "current_badge": "현재",
+      "desc_placeholder": "간단한 설명 (선택)…",
+      "episode_fallback": "에피소드 {{position}}",
+      "move_down_aria": "에피소드 아래로 이동",
+      "move_up_aria": "에피소드 위로 이동",
+      "new_btn": "새 시리즈",
+      "next_aria": "다음 에피소드",
+      "next_short": "다음",
+      "none_btn": "없음",
+      "none_selected": "단독 게시물 (시리즈 없음)",
+      "order_label": "시리즈 내 에피소드 순서",
+      "part_number": "파트 {{part}}",
+      "part_of": "파트 {{position}} / {{total}}",
+      "prev_aria": "이전 에피소드",
+      "prev_short": "이전",
+      "remove_aria": "시리즈에서 제거",
+      "title_placeholder": "시리즈 제목 (2자 이상)…",
+      "uploader_selected_summary": "{{title}} · 파트 {{part}}",
+      "uploader_title": "연결된 시리즈 (선택)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Famo 홈",
       "title_moment": "모멘트 만들기 — Famo",
       "title_story": "스토리 만들기 — Famo",
-      "unavailable": "이 스튜디오 도구는 현재 사용할 수 없습니다."
+      "unavailable": "이 스튜디오 도구는 현재 사용할 수 없습니다.",
+      "switch_long_video": "긴 동영상 게시물로 전환"
     },
     "new_post": {
       "account_loading": "계정을 준비하는 중…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "서버 초안 사용",
       "version_history": "버전 기록",
       "version_line": "버전 {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "온라인 친구 및 팔로우 중인 사용자",
+      "level_short": "Lv.{{level}}",
+      "live_aria": "{{name}}님의 라이브 방송 보기",
+      "live_badge": "LIVE",
+      "offline_count": "최근 서클",
+      "online_count": "{{count}}명 온라인",
+      "online_dot_aria": "현재 온라인",
+      "profile_aria": "{{name}}님 프로필 보기",
+      "room_aria": "{{name}}님의 활성 음성 룸 참여",
+      "room_badge": "룸",
+      "title": "활동 서클"
     }
   },
   "s2": {

@@ -15,6 +15,7 @@ import {
   clearShareAttempt,
   deliverSharedMessage,
 } from '@/lib/sharedMessageDelivery';
+import { recordShare } from '@/lib/postsService';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
@@ -944,13 +945,14 @@ export default function ChatPage() {
     sendInFlight.current = true;
     setIsSending(true);
     const route = routeParamId;
+    const sharedItemToRecord = pendingContentShare;
     let savedMessage;
     try {
-      if (pendingContentShare) {
+      if (sharedItemToRecord) {
         const attempt = createShareAttempt(
           currentUser.id,
           thread.id,
-          pendingContentShare,
+          sharedItemToRecord,
           trimmedInput
         );
         savedMessage = await deliverSharedMessage(
@@ -975,15 +977,15 @@ export default function ChatPage() {
         savedMessage = data;
       }
     } catch (err) {
-      if (pendingContentShare && !err.deliveryUncertain) {
+      if (sharedItemToRecord && !err.deliveryUncertain) {
         clearShareAttempt(currentUser.id, thread.id);
       }
-      setDeliveryUncertain(Boolean(pendingContentShare && err.deliveryUncertain));
+      setDeliveryUncertain(Boolean(sharedItemToRecord && err.deliveryUncertain));
       toast({
-        title: pendingContentShare
+        title: sharedItemToRecord
           ? t('s2.chatPage.shareStatusTitle')
           : t('s2.chatPage.messageStatusTitle'),
-        description: pendingContentShare
+        description: sharedItemToRecord
           ? err.message || t('s2.chatPage.deliveryUnconfirmedDesc')
           : t('s2.chatPage.deliveryUnconfirmedDesc'),
         variant: 'destructive',
@@ -991,6 +993,28 @@ export default function ChatPage() {
     } finally {
       sendInFlight.current = false;
       setIsSending(false);
+    }
+
+    if (savedMessage && sharedItemToRecord) {
+      if (
+        (sharedItemToRecord.kind === 'post' || sharedItemToRecord.kind === 'moment') &&
+        sharedItemToRecord.id
+      ) {
+        void recordShare(sharedItemToRecord.id).then((res) => {
+          if (
+            res?.success &&
+            res.count != null &&
+            Number.isFinite(Number(res.count)) &&
+            typeof window !== 'undefined'
+          ) {
+            window.dispatchEvent(
+              new CustomEvent('famo-post-shared', {
+                detail: { postId: Number(sharedItemToRecord.id), count: Number(res.count) },
+              })
+            );
+          }
+        });
+      }
     }
 
     if (savedMessage && currentRoute.current === route) {

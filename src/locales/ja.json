@@ -950,7 +950,8 @@
       "location_welcome": "ようこそ",
       "new_post": "新規投稿",
       "search_aria": "Famoを検索",
-      "unknown_location": "不明なホーム入口: {{location}}"
+      "unknown_location": "不明なホーム入口: {{location}}",
+      "search_label": "検索"
     },
     "back_to_top": {
       "button": "トップへ戻る",
@@ -1025,7 +1026,8 @@
       "search_aria": "検索入力",
       "search_description": "ユーザー、国、投稿、ハッシュタグ、ライブボイスルームを見つけましょう。",
       "search_title": "Famoを検索",
-      "search_unavailable": "検索は一時的に利用できません。"
+      "search_unavailable": "検索は一時的に利用できません。",
+      "clear_search": "検索をクリア"
     },
     "stories": {
       "add_story": "マイストーリー +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "写真を読み込めませんでした: {{error}}",
       "unable_to_update_friendship": "友達状態を更新できませんでした",
       "user_blocked_toast": "ユーザーをブロックしました",
-      "view_mutual_friends": "共通の友達を見る"
+      "view_mutual_friends": "共通の友達を見る",
+      "action_following": "フォロー中",
+      "unfollow_confirm_action": "フォロー解除",
+      "unfollow_confirm_desc": "本当に{{name}}のフォローを解除しますか？",
+      "unfollow_confirm_title": "{{name}}のフォローを解除しますか？"
     },
     "wall": {
       "cancel": "キャンセル",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "コメントを削除",
+      "delete_comment_confirm": "コメントを削除しますか？"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "長編動画投稿",
+      "choice_long_desc": "フル動画投稿をアップロードまたは編集",
+      "choice_moment": "ショートモーメント",
+      "choice_moment_desc": "縦型9:16の短い動画クリップ",
+      "choice_subtitle": "短いモーメントを録画するか、長編動画投稿を作成します",
+      "choice_title": "動画形式を選択"
+    },
+    "likers": {
+      "empty": "まだいいねはありません。",
+      "error": "いいねを読み込めませんでした。",
+      "load_more": "もっと見る",
+      "loading": "いいねを読み込み中…",
+      "open_aria": "いいねした人を表示",
+      "retry": "再試行",
+      "subtitle": "この投稿にいいねした人",
+      "title": "いいね"
+    },
+    "series": {
+      "append_end": "シリーズの最後（パート {{part}}）",
+      "create_btn": "作成",
+      "create_failed": "シリーズを作成できませんでした",
+      "current_badge": "現在",
+      "desc_placeholder": "簡単な説明（任意）…",
+      "episode_fallback": "エピソード {{position}}",
+      "move_down_aria": "エピソードを下に移動",
+      "move_up_aria": "エピソードを上に移動",
+      "new_btn": "新規シリーズ",
+      "next_aria": "次のエピソード",
+      "next_short": "次へ",
+      "none_btn": "なし",
+      "none_selected": "単体投稿（シリーズなし）",
+      "order_label": "シリーズ内の順番",
+      "part_number": "パート {{part}}",
+      "part_of": "パート {{position}} / {{total}}",
+      "prev_aria": "前のエピソード",
+      "prev_short": "前へ",
+      "remove_aria": "シリーズから削除",
+      "title_placeholder": "シリーズタイトル（2文字以上）…",
+      "uploader_selected_summary": "{{title}} · パート {{part}}",
+      "uploader_title": "連続シリーズ（任意）"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Famoホーム",
       "title_moment": "モーメントを作成 — Famo",
       "title_story": "ストーリーを作成 — Famo",
-      "unavailable": "このスタジオツールは現在利用できません。"
+      "unavailable": "このスタジオツールは現在利用できません。",
+      "switch_long_video": "長編動画投稿に切り替え"
     },
     "new_post": {
       "account_loading": "アカウントを準備しています…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "サーバーの下書きを使用",
       "version_history": "バージョン履歴",
       "version_line": "バージョン {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "オンラインの友達とフォロー中のユーザー",
+      "level_short": "Lv.{{level}}",
+      "live_aria": "{{name}}のライブ配信を視聴",
+      "live_badge": "LIVE",
+      "offline_count": "最近のサークル",
+      "online_count": "{{count}}人オンライン",
+      "online_dot_aria": "現在オンライン",
+      "profile_aria": "{{name}}のプロフィールを見る",
+      "room_aria": "{{name}}のアクティブボイスルームに参加",
+      "room_badge": "ルーム",
+      "title": "アクティブサークル"
     }
   },
   "s2": {

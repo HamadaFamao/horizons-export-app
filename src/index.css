@@ -155,19 +155,32 @@ button:disabled { cursor: not-allowed; }
 /* Theme the most common shared surfaces while keeping media and status colors intact. */
 .dark .bg-white { background-color: #222528 !important; }
 .dark .bg-white\/80 { background-color: rgb(34 37 40 / 88%) !important; }
+.dark :where(.bg-white\/90) { background-color: rgb(34 37 40 / 92%); }
+.dark :where(.bg-white\/95) { background-color: rgb(34 37 40 / 96%); }
 .dark .bg-gray-50 { background-color: #1c1f21 !important; }
+.dark :where(.bg-gray-50\/50) { background-color: rgb(28 31 33 / 65%); }
 .dark .bg-gray-100 { background-color: #2d3033 !important; }
+.dark :where(.bg-slate-50) { background-color: #1c1f21; }
+.dark :where(.bg-slate-100) { background-color: #2d3033; }
 .dark .text-gray-900 { color: #f4f3ef !important; }
 .dark .text-gray-800,
 .dark .text-gray-700 { color: #e4e5e4 !important; }
 .dark .text-gray-600,
 .dark .text-gray-500 { color: #b8bdc0 !important; }
 .dark .text-gray-400 { color: #9ca3a6 !important; }
+.dark :where(.text-slate-900) { color: #f4f3ef; }
+.dark :where(.text-slate-800),
+.dark :where(.text-slate-700) { color: #e4e5e4; }
+.dark :where(.text-slate-600),
+.dark :where(.text-slate-500) { color: #b8bdc0; }
+.dark :where(.text-slate-400) { color: #9ca3a6; }
 .dark :is(.owner-profile, .visitor-profile) .text-slate-800 { color: #f4f3ef; }
 .dark :is(.owner-profile, .visitor-profile) .text-slate-500 { color: #c3c7cb; }
 .dark .border-gray-100,
 .dark .border-gray-200,
 .dark .border-pink-100 { border-color: #393d40 !important; }
+.dark :where(.border-slate-100),
+.dark :where(.border-slate-200) { border-color: #393d40; }
 .dark input:not([type="checkbox"]),
 .dark textarea,
 .dark select { background-color: #24282a; color: #f4f3ef; border-color: #454b4e; }

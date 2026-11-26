@@ -950,7 +950,8 @@
       "location_welcome": "خوش آمدید",
       "new_post": "نئی پوسٹ",
       "search_aria": "فامو پر تلاش کریں",
-      "unknown_location": "نامعلوم ہوم داخلی مقام: {{location}}"
+      "unknown_location": "نامعلوم ہوم داخلی مقام: {{location}}",
+      "search_label": "تلاش کریں"
     },
     "back_to_top": {
       "button": "اوپر جائیں",
@@ -1025,7 +1026,8 @@
       "search_aria": "تلاش کا خانہ",
       "search_description": "لوگ، ممالک، پوسٹس، ہیش ٹیگز اور لائیو وائس رومز تلاش کریں۔",
       "search_title": "فامو پر تلاش کریں",
-      "search_unavailable": "تلاش عارضی طور پر دستیاب نہیں ہے۔"
+      "search_unavailable": "تلاش عارضی طور پر دستیاب نہیں ہے۔",
+      "clear_search": "تلاش صاف کریں"
     },
     "stories": {
       "add_story": "میری کہانی +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "تصاویر لوڈ نہیں ہو سکیں: {{error}}",
       "unable_to_update_friendship": "دوستی اپ ڈیٹ نہیں ہو سکی",
       "user_blocked_toast": "صارف بلاک ہوگیا",
-      "view_mutual_friends": "مشترکہ دوست دیکھیں"
+      "view_mutual_friends": "مشترکہ دوست دیکھیں",
+      "action_following": "فالو کر رہے ہیں",
+      "unfollow_confirm_action": "ان فالو کریں",
+      "unfollow_confirm_desc": "کیا آپ واقعی {{name}} کو ان فالو کرنا چاہتے ہیں؟",
+      "unfollow_confirm_title": "{{name}} کو ان فالو کریں؟"
     },
     "wall": {
       "cancel": "منسوخ کریں",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "تبصرہ حذف کریں",
+      "delete_comment_confirm": "تبصرہ حذف کریں؟"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "طویل ویڈیو پوسٹ",
+      "choice_long_desc": "مکمل ویڈیو پوسٹ اپ لوڈ یا ترمیم کریں",
+      "choice_moment": "مختصر لمحہ",
+      "choice_moment_desc": "تیز عمودی 9:16 ویڈیو کلپ",
+      "choice_subtitle": "تیز مختصر لمحہ ریکارڈ کریں یا مکمل طویل ویڈیو پوسٹ شائع کریں",
+      "choice_title": "ویڈیو فارمیٹ منتخب کریں"
+    },
+    "likers": {
+      "empty": "ابھی تک کوئی پسند نہیں۔",
+      "error": "پسندیدگیاں لوڈ نہیں ہو سکیں۔",
+      "load_more": "مزید لوڈ کریں",
+      "loading": "پسندیدگیاں لوڈ ہو رہی ہیں…",
+      "open_aria": "پسند کرنے والے لوگوں کو دیکھیں",
+      "retry": "دوبارہ کوشش کریں",
+      "subtitle": "جن لوگوں نے اس پوسٹ کو پسند کیا",
+      "title": "پسندیدگیاں"
+    },
+    "series": {
+      "append_end": "سیریز کا اختتام (حصہ {{part}})",
+      "create_btn": "بنائیں",
+      "create_failed": "سیریز نہیں بن سکی",
+      "current_badge": "موجودہ",
+      "desc_placeholder": "مختصر تفصیل (اختیاری)…",
+      "episode_fallback": "قسط {{position}}",
+      "move_down_aria": "قسط نیچے منتقل کریں",
+      "move_up_aria": "قسط اوپر منتقل کریں",
+      "new_btn": "نئی سیریز",
+      "next_aria": "اگلی قسط",
+      "next_short": "اگلا",
+      "none_btn": "کوئی نہیں",
+      "none_selected": "الگ پوسٹ (بغیر سیریز)",
+      "order_label": "سیریز میں قسط کی ترتیب",
+      "part_number": "حصہ {{part}}",
+      "part_of": "حصہ {{position}} از {{total}}",
+      "prev_aria": "پچھلی قسط",
+      "prev_short": "پچھلا",
+      "remove_aria": "سیریز سے ہٹائیں",
+      "title_placeholder": "سیریز کا عنوان (کم از کم 2 حروف)…",
+      "uploader_selected_summary": "{{title}} · حصہ {{part}}",
+      "uploader_title": "منسلک سیریز (اختیاری)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Famo ہوم",
       "title_moment": "ایک لمحہ بنائیں — Famo",
       "title_story": "ایک اسٹوری بنائیں — Famo",
-      "unavailable": "یہ اسٹوڈیو ٹول فی الحال دستیاب نہیں ہے۔"
+      "unavailable": "یہ اسٹوڈیو ٹول فی الحال دستیاب نہیں ہے۔",
+      "switch_long_video": "طویل ویڈیو پوسٹ پر منتقل ہوں"
     },
     "new_post": {
       "account_loading": "آپ کا اکاؤنٹ تیار کیا جا رہا ہے…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "سرور ڈرافٹ استعمال کریں",
       "version_history": "ورژن کی تاریخ",
       "version_line": "ورژن {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "آن لائن دوست اور فالو کیے گئے افراد",
+      "level_short": "درجہ {{level}}",
+      "live_aria": "{{name}} کی براہ راست نشریات دیکھیں",
+      "live_badge": "لائیو",
+      "offline_count": "حالیہ حلقہ",
+      "online_count": "{{count}} آن لائن",
+      "online_dot_aria": "ابھی آن لائن",
+      "profile_aria": "{{name}} کی پروفائل دیکھیں",
+      "room_aria": "{{name}} کے فعال صوتی کمرے میں شامل ہوں",
+      "room_badge": "کمرہ",
+      "title": "فعال حلقہ"
     }
   },
   "s2": {

@@ -103,7 +103,7 @@ export default function MessagesPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50 flex flex-col">
+      <div className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex flex-col">
         <AppHeader />
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="w-12 h-12 animate-spin text-rose-500" />
@@ -119,14 +119,14 @@ export default function MessagesPage() {
       </Helmet>
       <div
         dir={i18n.dir()}
-        className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50 flex flex-col"
+        className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex flex-col"
       >
         <AppHeader />
 
         <div className="container mx-auto px-4 py-8 flex-1 flex flex-col max-w-3xl">
-          <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-pink-100 flex-1 flex flex-col overflow-hidden">
+          <div className="bg-white/80 dark:bg-slate-900/95 backdrop-blur-sm rounded-2xl shadow-xl border border-pink-100 dark:border-slate-800 flex-1 flex flex-col overflow-hidden">
             {/* Header */}
-            <div className="p-4 border-b border-pink-100 flex items-center justify-between bg-white">
+            <div className="p-4 border-b border-pink-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900">
               <div className="flex items-center gap-2">
                 <Button
                   variant="ghost"
@@ -146,8 +146,8 @@ export default function MessagesPage() {
                 disabled={togglingDND}
                 className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold transition ${
                   doNotDisturb
-                    ? 'bg-red-100 text-red-600 border border-red-200'
-                    : 'bg-gray-100 text-gray-600 border border-gray-200'
+                    ? 'bg-red-100 text-red-600 border border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800/60'
+                    : 'bg-gray-100 text-gray-600 border border-gray-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'
                 }`}
               >
                 {togglingDND ? (
@@ -171,14 +171,14 @@ export default function MessagesPage() {
               ) : (
                 <>
                   {threads.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-gray-500 p-8 text-center">
-                      <div className="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mb-4">
-                        <MessageCircle className="w-8 h-8 text-rose-500" />
+                    <div className="flex flex-col items-center justify-center h-full text-gray-500 dark:text-slate-400 p-8 text-center">
+                      <div className="w-16 h-16 bg-rose-100 dark:bg-rose-950/60 rounded-full flex items-center justify-center mb-4">
+                        <MessageCircle className="w-8 h-8 text-rose-500 dark:text-rose-400" />
                       </div>
-                      <p className="text-lg font-semibold text-gray-700">
+                      <p className="text-lg font-semibold text-gray-700 dark:text-slate-200">
                         {t('s2.messagesPage.noMessagesYet')}
                       </p>
-                      <p className="text-sm text-gray-500 max-w-xs mt-1">
+                      <p className="text-sm text-gray-500 dark:text-slate-400 max-w-xs mt-1">
                         {t('s2.messagesPage.emptySubtitle')}
                       </p>
                       <Button
@@ -189,7 +189,7 @@ export default function MessagesPage() {
                       </Button>
                     </div>
                   ) : (
-                    <div className="divide-y divide-gray-100">
+                    <div className="divide-y divide-gray-100 dark:divide-slate-800">
                       {threads.map((thread) => {
                         const unreadCount = getThreadUnread(thread.id);
                         const previewText = messagePreview(thread.lastMessage);
@@ -199,7 +199,9 @@ export default function MessagesPage() {
                             key={thread.id}
                             onClick={() => handleThreadClick(thread.id)}
                             className={`p-4 cursor-pointer transition-colors duration-200 ${
-                              unreadCount > 0 ? 'bg-rose-50/60' : 'hover:bg-rose-50'
+                              unreadCount > 0
+                                ? 'bg-rose-50/60 dark:bg-rose-950/40 hover:bg-rose-50 dark:hover:bg-rose-950/55'
+                                : 'hover:bg-rose-50 dark:hover:bg-slate-800/70'
                             }`}
                           >
                             <div className="flex gap-4 items-center">
@@ -210,13 +212,13 @@ export default function MessagesPage() {
                                     thread.otherUserProfile?.name ||
                                     t('s2.messagesPage.userFallback')
                                   }
-                                  className="famo-identity-avatar w-14 h-14 rounded-full object-cover border-2 border-white shadow-sm"
+                                  className="famo-identity-avatar w-14 h-14 rounded-full object-cover border-2 border-white dark:border-slate-800 shadow-sm"
                                   onError={(e) => {
                                     e.target.src = DEFAULT_AVATAR;
                                   }}
                                 />
                                 {unreadCount > 0 && (
-                                  <div className="absolute -top-1 -right-1 bg-rose-500 text-white text-xs font-bold h-5 w-5 flex items-center justify-center rounded-full border border-white">
+                                  <div className="absolute -top-1 -right-1 bg-rose-500 text-white text-xs font-bold h-5 w-5 flex items-center justify-center rounded-full border border-white dark:border-slate-800">
                                     {unreadCount > 99 ? '99+' : unreadCount}
                                   </div>
                                 )}
@@ -227,19 +229,19 @@ export default function MessagesPage() {
                                   <h3
                                     className={`text-lg truncate pr-2 ${
                                       unreadCount > 0
-                                        ? 'font-bold text-gray-900'
-                                        : 'font-semibold text-gray-900'
+                                        ? 'font-bold text-gray-900 dark:text-slate-100'
+                                        : 'font-semibold text-gray-900 dark:text-slate-100'
                                     }`}
                                   >
                                     {thread.otherUserProfile?.name ||
                                       t('s2.messagesPage.unknownUser')}
                                     {thread.otherUserProfile?.age && (
-                                      <span className="text-sm font-normal text-gray-500 ml-2">
+                                      <span className="text-sm font-normal text-gray-500 dark:text-slate-400 ml-2">
                                         {thread.otherUserProfile.age}
                                       </span>
                                     )}
                                   </h3>
-                                  <span className="text-xs text-gray-400 whitespace-nowrap mt-1">
+                                  <span className="text-xs text-gray-400 dark:text-slate-400 whitespace-nowrap mt-1">
                                     {formatMessageTime(thread.lastMessageTime, isRtl)}
                                   </span>
                                 </div>
@@ -250,8 +252,8 @@ export default function MessagesPage() {
                                   className={`text-sm truncate ${
                                     unreadCount > 0 ||
                                     thread.lastMessageSenderId === currentUser?.id
-                                      ? 'text-gray-700 font-medium'
-                                      : 'text-gray-500'
+                                      ? 'text-gray-700 dark:text-slate-200 font-medium'
+                                      : 'text-gray-500 dark:text-slate-400'
                                   }`}
                                 >
                                   {thread.lastMessageSenderId === currentUser?.id

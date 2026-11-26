@@ -950,7 +950,8 @@
       "location_welcome": "Главная",
       "new_post": "Новый пост",
       "search_aria": "Поиск в Famo",
-      "unknown_location": "Неизвестная точка входа: {{location}}"
+      "unknown_location": "Неизвестная точка входа: {{location}}",
+      "search_label": "Поиск"
     },
     "back_to_top": {
       "button": "Наверх",
@@ -1025,7 +1026,8 @@
       "search_aria": "Поле поиска",
       "search_description": "Находите людей, страны, посты, хэштеги и голосовые комнаты.",
       "search_title": "Поиск в Famo",
-      "search_unavailable": "Поиск временно недоступен."
+      "search_unavailable": "Поиск временно недоступен.",
+      "clear_search": "Очистить поиск"
     },
     "stories": {
       "add_story": "Моя история +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "Не удалось загрузить фото: {{error}}",
       "unable_to_update_friendship": "Не удалось обновить дружбу",
       "user_blocked_toast": "Пользователь заблокирован",
-      "view_mutual_friends": "Общие друзья"
+      "view_mutual_friends": "Общие друзья",
+      "action_following": "Подписки",
+      "unfollow_confirm_action": "Отписаться",
+      "unfollow_confirm_desc": "Вы уверены, что хотите отписаться от {{name}}?",
+      "unfollow_confirm_title": "Отписаться от {{name}}?"
     },
     "wall": {
       "cancel": "Отмена",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "Удалить комментарий",
+      "delete_comment_confirm": "Удалить комментарий?"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "Длинное видео",
+      "choice_long_desc": "Загрузить или изменить полный видеопост",
+      "choice_moment": "Короткий Момент",
+      "choice_moment_desc": "Быстрый вертикальный клип 9:16",
+      "choice_subtitle": "Запишите короткий Момент или опубликуйте длинное видео",
+      "choice_title": "Выберите формат видео"
+    },
+    "likers": {
+      "empty": "Пока нет отметок «Нравится».",
+      "error": "Не удалось загрузить отметки.",
+      "load_more": "Показать ещё",
+      "loading": "Загрузка отметок…",
+      "open_aria": "Посмотреть, кому понравилось",
+      "retry": "Повторить",
+      "subtitle": "Пользователи, которым понравилась эта публикация",
+      "title": "Отметки «Нравится»"
+    },
+    "series": {
+      "append_end": "Конец серии (Часть {{part}})",
+      "create_btn": "Создать",
+      "create_failed": "Не удалось создать серию",
+      "current_badge": "Текущий",
+      "desc_placeholder": "Краткое описание (необяз.)…",
+      "episode_fallback": "Выпуск {{position}}",
+      "move_down_aria": "Опустить выпуск",
+      "move_up_aria": "Поднять выпуск",
+      "new_btn": "Новая серия",
+      "next_aria": "Следующий выпуск",
+      "next_short": "След.",
+      "none_btn": "Нет",
+      "none_selected": "Отдельный пост (без серии)",
+      "order_label": "Порядок выпуска в серии",
+      "part_number": "Часть {{part}}",
+      "part_of": "Часть {{position}} из {{total}}",
+      "prev_aria": "Предыдущий выпуск",
+      "prev_short": "Пред.",
+      "remove_aria": "Удалить из серии",
+      "title_placeholder": "Название серии (от 2 симв.)…",
+      "uploader_selected_summary": "{{title}} · Часть {{part}}",
+      "uploader_title": "Связанная серия (необязательно)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Главная Famo",
       "title_moment": "Создать Момент — Famo",
       "title_story": "Создать Историю — Famo",
-      "unavailable": "Этот инструмент студии сейчас недоступен."
+      "unavailable": "Этот инструмент студии сейчас недоступен.",
+      "switch_long_video": "Переключить на длинное видео"
     },
     "new_post": {
       "account_loading": "Подготовка вашего аккаунта…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "Использовать серверный черновик",
       "version_history": "История версий",
       "version_line": "Версия {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "Друзья онлайн и ваши подписки",
+      "level_short": "Ур.{{level}}",
+      "live_aria": "Смотреть прямой эфир {{name}}",
+      "live_badge": "ЭФИР",
+      "offline_count": "Недавний круг",
+      "online_count": "{{count}} в сети",
+      "online_dot_aria": "Сейчас в сети",
+      "profile_aria": "Открыть профиль {{name}}",
+      "room_aria": "Войти в активную голосовую комнату {{name}}",
+      "room_badge": "Комната",
+      "title": "Активный круг"
     }
   },
   "s2": {

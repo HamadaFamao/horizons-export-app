@@ -22,7 +22,14 @@ function ProfileIdentityBadges({ profile }) {
     );
   }
   const vip = getVipInfo(profile);
-  const level = profile.xp != null ? getLevelFromXp(profile.xp)?.currentLevel : profile.level;
+  const xpNum = Number(profile?.xp);
+  const levelNum = Number(profile?.level);
+  const level =
+    (profile?.xp != null && Number.isFinite(xpNum) && xpNum > 0
+      ? getLevelFromXp(xpNum)?.currentLevel
+      : Number.isFinite(levelNum) && levelNum > 0
+        ? levelNum
+        : 1) || 1;
   if (!level && !vip.isVip && !isVerified) return null;
   return (
     <div className="inline-flex items-center flex-wrap gap-1.5">

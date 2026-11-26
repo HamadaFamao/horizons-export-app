@@ -950,7 +950,8 @@
       "location_welcome": "Welcome",
       "new_post": "New Post",
       "search_aria": "Search Famo",
-      "unknown_location": "Unknown Home entrance location: {{location}}"
+      "unknown_location": "Unknown Home entrance location: {{location}}",
+      "search_label": "Search"
     },
     "back_to_top": {
       "button": "Back to top",
@@ -1025,7 +1026,8 @@
       "search_aria": "Search input",
       "search_description": "Find people, countries, posts, hashtags, and live voice rooms.",
       "search_title": "Search Famo",
-      "search_unavailable": "Search is temporarily unavailable."
+      "search_unavailable": "Search is temporarily unavailable.",
+      "clear_search": "Clear search"
     },
     "stories": {
       "add_story": "My Story +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "Unable to load photos: {{error}}",
       "unable_to_update_friendship": "Unable to update friendship",
       "user_blocked_toast": "User blocked",
-      "view_mutual_friends": "View mutual friends"
+      "view_mutual_friends": "View mutual friends",
+      "action_following": "Following",
+      "unfollow_confirm_action": "Unfollow",
+      "unfollow_confirm_desc": "Are you sure you want to unfollow {{name}}?",
+      "unfollow_confirm_title": "Unfollow {{name}}?"
     },
     "wall": {
       "cancel": "Cancel",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "Delete comment",
+      "delete_comment_confirm": "Delete comment?"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "Long-Form Video Post",
+      "choice_long_desc": "Upload or edit a full video post",
+      "choice_moment": "Short Moment",
+      "choice_moment_desc": "Quick vertical 9:16 video clip",
+      "choice_subtitle": "Record a quick Moment or publish a full Long-Form Video Post",
+      "choice_title": "Choose video format"
+    },
+    "likers": {
+      "empty": "No likes yet.",
+      "error": "Could not load likes.",
+      "load_more": "Load more",
+      "loading": "Loading likes…",
+      "open_aria": "View people who liked this",
+      "retry": "Try again",
+      "subtitle": "People who liked this post",
+      "title": "Likes"
+    },
+    "series": {
+      "append_end": "End of series (Part {{part}})",
+      "create_btn": "Create",
+      "create_failed": "Could not create series",
+      "current_badge": "Current",
+      "desc_placeholder": "Short description (optional)…",
+      "episode_fallback": "Episode {{position}}",
+      "move_down_aria": "Move episode down",
+      "move_up_aria": "Move episode up",
+      "new_btn": "New Series",
+      "next_aria": "Next episode",
+      "next_short": "Next",
+      "none_btn": "None",
+      "none_selected": "Standalone post (no series)",
+      "order_label": "Episode order in series",
+      "part_number": "Part {{part}}",
+      "part_of": "Part {{position}} of {{total}}",
+      "prev_aria": "Previous episode",
+      "prev_short": "Prev",
+      "remove_aria": "Remove from series",
+      "title_placeholder": "Series title (min 2 chars)…",
+      "uploader_selected_summary": "{{title}} · Part {{part}}",
+      "uploader_title": "Connected Series (Optional)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Famo home",
       "title_moment": "Create a Moment — Famo",
       "title_story": "Create a Story — Famo",
-      "unavailable": "This studio tool is not available right now."
+      "unavailable": "This studio tool is not available right now.",
+      "switch_long_video": "Switch to Long-Form Video Post"
     },
     "new_post": {
       "account_loading": "Getting your account ready…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "Use server draft",
       "version_history": "Version history",
       "version_line": "Version {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "Online friends and people you follow",
+      "level_short": "Lv.{{level}}",
+      "live_aria": "Watch {{name}}'s live broadcast",
+      "live_badge": "LIVE",
+      "offline_count": "Recent circle",
+      "online_count": "{{count}} online",
+      "online_dot_aria": "Online now",
+      "profile_aria": "View {{name}}'s profile",
+      "room_aria": "Join {{name}}'s active voice room",
+      "room_badge": "Room",
+      "title": "Active Circle"
     }
   },
   "s2": {

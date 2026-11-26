@@ -950,7 +950,8 @@
       "location_welcome": "خوش آمدید",
       "new_post": "پست جدید",
       "search_aria": "جستجو در فامو",
-      "unknown_location": "مکان ورودی ناشناخته: {{location}}"
+      "unknown_location": "مکان ورودی ناشناخته: {{location}}",
+      "search_label": "جستجو"
     },
     "back_to_top": {
       "button": "بازگشت به بالا",
@@ -1025,7 +1026,8 @@
       "search_aria": "ورودی جستجو",
       "search_description": "افراد، کشورها، پست‌ها، هشتگ‌ها و اتاق‌های صوتی زنده را پیدا کنید.",
       "search_title": "جستجو در فامو",
-      "search_unavailable": "جستجو موقتاً در دسترس نیست."
+      "search_unavailable": "جستجو موقتاً در دسترس نیست.",
+      "clear_search": "پاک کردن جستجو"
     },
     "stories": {
       "add_story": "داستان من +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "بارگذاری عکس‌ها ممکن نشد: {{error}}",
       "unable_to_update_friendship": "به‌روزرسانی دوستی ممکن نشد",
       "user_blocked_toast": "کاربر مسدود شد",
-      "view_mutual_friends": "مشاهده دوستان مشترک"
+      "view_mutual_friends": "مشاهده دوستان مشترک",
+      "action_following": "دنبال شده",
+      "unfollow_confirm_action": "لغو دنبال کردن",
+      "unfollow_confirm_desc": "آیا مطمئن هستید که می‌خواهید {{name}} را دیگر دنبال نکنید؟",
+      "unfollow_confirm_title": "توقف دنبال کردن {{name}}؟"
     },
     "wall": {
       "cancel": "لغو",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "حذف نظر",
+      "delete_comment_confirm": "نظر حذف شود؟"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "پست ویدیوی بلند",
+      "choice_long_desc": "آپلود یا ویرایش پست ویدیویی کامل",
+      "choice_moment": "لحظه کوتاه",
+      "choice_moment_desc": "کلیپ ویدیویی عمودی سریع 9:16",
+      "choice_subtitle": "یک لحظه کوتاه ضبط کنید یا پست ویدیویی کامل منتشر کنید",
+      "choice_title": "انتخاب قالب ویدیو"
+    },
+    "likers": {
+      "empty": "هنوز پسندی ثبت نشده است.",
+      "error": "بارگذاری پسندها ناموفق بود.",
+      "load_more": "نمایش بیشتر",
+      "loading": "در حال بارگذاری پسندها…",
+      "open_aria": "مشاهده پسندکنندگان",
+      "retry": "تلاش دوباره",
+      "subtitle": "افرادی که این پست را پسندیده‌اند",
+      "title": "پسندها"
+    },
+    "series": {
+      "append_end": "انتهای مجموعه (بخش {{part}})",
+      "create_btn": "ساخت",
+      "create_failed": "ساخت مجموعه ناموفق بود",
+      "current_badge": "فعلی",
+      "desc_placeholder": "توضیح کوتاه (اختیاری)…",
+      "episode_fallback": "قسمت {{position}}",
+      "move_down_aria": "انتقال قسمت به پایین",
+      "move_up_aria": "انتقال قسمت به بالا",
+      "new_btn": "مجموعه جدید",
+      "next_aria": "قسمت بعدی",
+      "next_short": "بعدی",
+      "none_btn": "هیچ‌کدام",
+      "none_selected": "پست مستقل (بدون مجموعه)",
+      "order_label": "ترتیب قسمت در مجموعه",
+      "part_number": "بخش {{part}}",
+      "part_of": "بخش {{position}} از {{total}}",
+      "prev_aria": "قسمت قبلی",
+      "prev_short": "قبلی",
+      "remove_aria": "حذف از مجموعه",
+      "title_placeholder": "عنوان مجموعه (حداقل ۲ نویسه)…",
+      "uploader_selected_summary": "{{title}} · بخش {{part}}",
+      "uploader_title": "مجموعه متصل (اختیاری)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "صفحه اصلی Famo",
       "title_moment": "ساخت یک لحظه — Famo",
       "title_story": "ساخت یک استوری — Famo",
-      "unavailable": "این ابزار استودیو در حال حاضر در دسترس نیست."
+      "unavailable": "این ابزار استودیو در حال حاضر در دسترس نیست.",
+      "switch_long_video": "تغییر به پست ویدیوی بلند"
     },
     "new_post": {
       "account_loading": "در حال آماده‌سازی حساب شما…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "استفاده از پیش‌نویس سرور",
       "version_history": "تاریخچه نسخه‌ها",
       "version_line": "نسخه {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "دوستان و افراد دنبال‌شده آنلاین",
+      "level_short": "سطح {{level}}",
+      "live_aria": "تماشای پخش زنده {{name}}",
+      "live_badge": "زنده",
+      "offline_count": "حلقه اخیر",
+      "online_count": "{{count}} آنلاین",
+      "online_dot_aria": "هم‌اکنون آنلاین",
+      "profile_aria": "مشاهده پروفایل {{name}}",
+      "room_aria": "پیوستن به اتاق صوتی فعال {{name}}",
+      "room_badge": "اتاق",
+      "title": "حلقه فعال"
     }
   },
   "s2": {

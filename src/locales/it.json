@@ -950,7 +950,8 @@
       "location_welcome": "Benvenuto",
       "new_post": "Nuovo post",
       "search_aria": "Cerca su Famo",
-      "unknown_location": "Posizione iniziale sconosciuta: {{location}}"
+      "unknown_location": "Posizione iniziale sconosciuta: {{location}}",
+      "search_label": "Cerca"
     },
     "back_to_top": {
       "button": "Torna su",
@@ -1025,7 +1026,8 @@
       "search_aria": "Campo di ricerca",
       "search_description": "Trova persone, Paesi, post, hashtag e stanze vocali.",
       "search_title": "Cerca su Famo",
-      "search_unavailable": "La ricerca è temporaneamente non disponibile."
+      "search_unavailable": "La ricerca è temporaneamente non disponibile.",
+      "clear_search": "Cancella ricerca"
     },
     "stories": {
       "add_story": "La mia Story +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "Impossibile caricare le foto: {{error}}",
       "unable_to_update_friendship": "Impossibile aggiornare l’amicizia",
       "user_blocked_toast": "Utente bloccato",
-      "view_mutual_friends": "Vedi amici in comune"
+      "view_mutual_friends": "Vedi amici in comune",
+      "action_following": "Seguiti",
+      "unfollow_confirm_action": "Smetti di seguire",
+      "unfollow_confirm_desc": "Sei sicuro di voler smettere di seguire {{name}}?",
+      "unfollow_confirm_title": "Smettere di seguire {{name}}?"
     },
     "wall": {
       "cancel": "Annulla",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "Elimina commento",
+      "delete_comment_confirm": "Eliminare il commento?"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "Post video lungo",
+      "choice_long_desc": "Carica o modifica un post video completo",
+      "choice_moment": "Momento breve",
+      "choice_moment_desc": "Clip video verticale veloce 9:16",
+      "choice_subtitle": "Registra un Momento rapido o pubblica un video lungo completo",
+      "choice_title": "Scegli formato video"
+    },
+    "likers": {
+      "empty": "Ancora nessun Mi piace.",
+      "error": "Impossibile caricare i Mi piace.",
+      "load_more": "Carica altri",
+      "loading": "Caricamento Mi piace…",
+      "open_aria": "Vedi a chi piace questo post",
+      "retry": "Riprova",
+      "subtitle": "Persone a cui piace questo post",
+      "title": "Mi piace"
+    },
+    "series": {
+      "append_end": "Fine della serie (Parte {{part}})",
+      "create_btn": "Crea",
+      "create_failed": "Impossibile creare la serie",
+      "current_badge": "Attuale",
+      "desc_placeholder": "Breve descrizione (opzionale)…",
+      "episode_fallback": "Episodio {{position}}",
+      "move_down_aria": "Sposta episodio giù",
+      "move_up_aria": "Sposta episodio su",
+      "new_btn": "Nuova serie",
+      "next_aria": "Episodio successivo",
+      "next_short": "Succ.",
+      "none_btn": "Nessuna",
+      "none_selected": "Post singolo (nessuna serie)",
+      "order_label": "Ordine episodio nella serie",
+      "part_number": "Parte {{part}}",
+      "part_of": "Parte {{position}} di {{total}}",
+      "prev_aria": "Episodio precedente",
+      "prev_short": "Prec.",
+      "remove_aria": "Rimuovi dalla serie",
+      "title_placeholder": "Titolo serie (min. 2 caratteri)…",
+      "uploader_selected_summary": "{{title}} · Parte {{part}}",
+      "uploader_title": "Serie collegata (Opzionale)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Home di Famo",
       "title_moment": "Crea un Momento — Famo",
       "title_story": "Crea una Storia — Famo",
-      "unavailable": "Questo strumento studio non è disponibile in questo momento."
+      "unavailable": "Questo strumento studio non è disponibile in questo momento.",
+      "switch_long_video": "Passa al post video lungo"
     },
     "new_post": {
       "account_loading": "Preparazione del tuo account…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "Usa bozza del server",
       "version_history": "Cronologia versioni",
       "version_line": "Versione {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "Amici online e persone che segui",
+      "level_short": "Liv.{{level}}",
+      "live_aria": "Guarda la diretta di {{name}}",
+      "live_badge": "LIVE",
+      "offline_count": "Cerchia recente",
+      "online_count": "{{count}} online",
+      "online_dot_aria": "Online ora",
+      "profile_aria": "Vedi il profilo di {{name}}",
+      "room_aria": "Entra nella stanza vocale attiva di {{name}}",
+      "room_badge": "Stanza",
+      "title": "Cerchia attiva"
     }
   },
   "s2": {

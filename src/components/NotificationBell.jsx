@@ -42,27 +42,37 @@ const OFFICIAL_SYSTEM_TYPES = new Set([
   'system_notice',
 ]);
 
+const POST_ENGAGEMENT_TYPES = new Set([
+  'post_like',
+  'post_comment',
+  'comment_reply',
+  'post_save',
+  'post_repost',
+  'post_share',
+  'post_gift',
+]);
+
 const NOTIFICATION_ICONS = {
-  admin_system: { icon: ShieldCheck, color: 'text-sky-600', bg: 'bg-sky-50' },
-  kyc_verified: { icon: BadgeCheck, color: 'text-sky-500', bg: 'bg-sky-50' },
-  kyc_rejected: { icon: XCircle, color: 'text-rose-500', bg: 'bg-rose-50' },
-  ad_approved: { icon: Megaphone, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-  ad_rejected: { icon: XCircle, color: 'text-rose-500', bg: 'bg-rose-50' },
-  family_request_approved: { icon: ShieldCheck, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-  family_request_rejected: { icon: XCircle, color: 'text-rose-500', bg: 'bg-rose-50' },
-  monetization_unlocked: { icon: Gift, color: 'text-amber-500', bg: 'bg-amber-50' },
-  system_notice: { icon: ShieldCheck, color: 'text-sky-600', bg: 'bg-sky-50' },
-  friend_request: { icon: UserPlus, color: 'text-blue-500', bg: 'bg-blue-50' },
-  friend_accepted: { icon: UserCheck, color: 'text-green-500', bg: 'bg-green-50' },
-  follow: { icon: Users, color: 'text-purple-500', bg: 'bg-purple-50' },
-  post_like: { icon: Heart, color: 'text-rose-500', bg: 'bg-rose-50' },
-  post_comment: { icon: MessageCircle, color: 'text-blue-500', bg: 'bg-blue-50' },
-  post_save: { icon: Bookmark, color: 'text-indigo-500', bg: 'bg-indigo-50' },
-  post_repost: { icon: Share2, color: 'text-green-500', bg: 'bg-green-50' },
-  post_share: { icon: Share2, color: 'text-sky-500', bg: 'bg-sky-50' },
-  post_gift: { icon: Gift, color: 'text-purple-500', bg: 'bg-purple-50' },
-  comment_reply: { icon: MessageCircle, color: 'text-green-500', bg: 'bg-green-50' },
-  gift_received: { icon: Gift, color: 'text-amber-500', bg: 'bg-amber-50' },
+  admin_system: { icon: ShieldCheck, color: 'text-sky-600 dark:text-sky-300', bg: 'bg-sky-50 dark:bg-sky-950' },
+  kyc_verified: { icon: BadgeCheck, color: 'text-sky-500 dark:text-sky-300', bg: 'bg-sky-50 dark:bg-sky-950' },
+  kyc_rejected: { icon: XCircle, color: 'text-rose-500 dark:text-rose-300', bg: 'bg-rose-50 dark:bg-rose-950' },
+  ad_approved: { icon: Megaphone, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
+  ad_rejected: { icon: XCircle, color: 'text-rose-500 dark:text-rose-300', bg: 'bg-rose-50 dark:bg-rose-950' },
+  family_request_approved: { icon: ShieldCheck, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
+  family_request_rejected: { icon: XCircle, color: 'text-rose-500 dark:text-rose-300', bg: 'bg-rose-50 dark:bg-rose-950' },
+  monetization_unlocked: { icon: Gift, color: 'text-amber-500 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950' },
+  system_notice: { icon: ShieldCheck, color: 'text-sky-600 dark:text-sky-300', bg: 'bg-sky-50 dark:bg-sky-950' },
+  friend_request: { icon: UserPlus, color: 'text-blue-500 dark:text-blue-300', bg: 'bg-blue-50 dark:bg-blue-950' },
+  friend_accepted: { icon: UserCheck, color: 'text-green-500 dark:text-emerald-300', bg: 'bg-green-50 dark:bg-emerald-950' },
+  follow: { icon: Users, color: 'text-purple-500 dark:text-purple-300', bg: 'bg-purple-50 dark:bg-purple-950' },
+  post_like: { icon: Heart, color: 'text-rose-500 dark:text-rose-300', bg: 'bg-rose-50 dark:bg-rose-950' },
+  post_comment: { icon: MessageCircle, color: 'text-blue-500 dark:text-blue-300', bg: 'bg-blue-50 dark:bg-blue-950' },
+  post_save: { icon: Bookmark, color: 'text-indigo-500 dark:text-indigo-300', bg: 'bg-indigo-50 dark:bg-indigo-950' },
+  post_repost: { icon: Share2, color: 'text-green-500 dark:text-emerald-300', bg: 'bg-green-50 dark:bg-emerald-950' },
+  post_share: { icon: Share2, color: 'text-sky-500 dark:text-sky-300', bg: 'bg-sky-50 dark:bg-sky-950' },
+  post_gift: { icon: Gift, color: 'text-purple-500 dark:text-purple-300', bg: 'bg-purple-50 dark:bg-purple-950' },
+  comment_reply: { icon: MessageCircle, color: 'text-green-500 dark:text-emerald-300', bg: 'bg-green-50 dark:bg-emerald-950' },
+  gift_received: { icon: Gift, color: 'text-amber-500 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950' },
 };
 
 const NOTIFICATION_MESSAGE_KEYS = {
@@ -352,6 +362,15 @@ export default function NotificationBell({ className }) {
       );
       return;
     }
+    if (
+      (notif.entity_type === 'post' ||
+        notif.entity_type === 'moment' ||
+        POST_ENGAGEMENT_TYPES.has(notif.type)) &&
+      notif.entity_id
+    ) {
+      navigate(`/post/${encodeURIComponent(notif.entity_id)}`);
+      return;
+    }
     if (notif.actor_profile_id) {
       navigate(`/user/${notif.actor_profile_id}`);
     }
@@ -365,9 +384,9 @@ export default function NotificationBell({ className }) {
       <button
         onClick={handleOpen}
         aria-label={t('s1.notifications.bell_aria')}
-        className="relative p-2 hover:bg-gray-100 rounded-full transition"
+        className="relative p-2 hover:bg-gray-100 dark:hover:bg-slate-800/80 rounded-full transition"
       >
-        <Bell className="w-6 h-6 text-gray-700" />
+        <Bell className="w-6 h-6 text-gray-700 dark:text-slate-200" />
         {totalBadge > 0 && (
           <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
             {totalBadge > 99 ? '99+' : totalBadge}
@@ -381,12 +400,12 @@ export default function NotificationBell({ className }) {
           <div
             ref={panelContentRef}
             dir={dir}
-            className="fixed inset-x-4 top-16 sm:inset-x-auto sm:end-4 sm:w-80 w-auto max-h-[calc(100dvh-5rem)] bg-white rounded-2xl shadow-xl border border-gray-100 z-[10000] overflow-hidden flex flex-col"
+            className="fixed inset-x-4 top-16 sm:inset-x-auto sm:end-4 sm:w-80 w-auto max-h-[calc(100dvh-5rem)] bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-gray-100 dark:border-slate-700/80 z-[10000] overflow-hidden flex flex-col"
           >
-            <div className="px-4 py-3 border-b flex items-center justify-between">
-              <h3 className="font-bold text-gray-900">{t('s1.notifications.title')}</h3>
+            <div className="px-4 py-3 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
+              <h3 className="font-bold text-gray-900 dark:text-slate-100">{t('s1.notifications.title')}</h3>
               {friendRequests > 0 && (
-                <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">
+                <span className="bg-blue-100 text-blue-700 dark:bg-sky-900/60 dark:text-sky-200 text-xs font-bold px-2 py-0.5 rounded-full">
                   {friendRequests === 1
                     ? t('s1.notifications.friend_request_single', { num: friendRequests })
                     : t('s1.notifications.friend_request_plural', { num: friendRequests })}
@@ -394,9 +413,9 @@ export default function NotificationBell({ className }) {
               )}
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-gray-50">
+            <div className="flex-1 overflow-y-auto divide-y divide-gray-50 dark:divide-slate-800">
               {collaborationInvites.error && (
-                <p className="p-3 text-sm" role="status">
+                <p className="p-3 text-sm text-slate-700 dark:text-slate-200" role="status">
                   {t('s1.notifications.podcast_invites_unavailable')}{' '}
                   <button className="underline" onClick={collaborationInvites.refresh}>
                     {t('s1.common.retry')}
@@ -404,7 +423,7 @@ export default function NotificationBell({ className }) {
                 </p>
               )}
               <button
-                className="w-full text-start p-3 font-semibold"
+                className="w-full text-start p-3 font-semibold text-slate-800 dark:text-slate-100 hover:bg-gray-100 dark:hover:bg-slate-800/80 transition"
                 onClick={() => {
                   setOpen(false);
                   navigate('/invitations');
@@ -419,14 +438,14 @@ export default function NotificationBell({ className }) {
               />
               <FamilyActivityNotifications onNavigate={() => setOpen(false)} />
               {loading ? (
-                <div className="py-8 text-center text-gray-400 text-sm">
+                <div className="py-8 text-center text-gray-400 dark:text-slate-400 text-sm">
                   {t('s1.notifications.loading')}
                 </div>
               ) : notifications.length === 0 ? (
                 familyUnread || collaborationInvites.items.length ? null : (
                   <div className="py-8 text-center">
-                    <Bell className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                    <p className="text-gray-400 text-sm">{t('s1.notifications.empty')}</p>
+                    <Bell className="w-8 h-8 text-gray-300 dark:text-slate-600 mx-auto mb-2" />
+                    <p className="text-gray-400 dark:text-slate-400 text-sm">{t('s1.notifications.empty')}</p>
                   </div>
                 )
               ) : (
@@ -469,8 +488,8 @@ export default function NotificationBell({ className }) {
                     <div
                       key={notif.id}
                       className={cn(
-                        'flex items-start gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer transition',
-                        !notif.is_read && 'bg-blue-50/30'
+                        'flex items-start gap-3 px-4 py-3 hover:bg-gray-100 dark:hover:bg-slate-800/80 cursor-pointer transition',
+                        !notif.is_read && 'bg-blue-50/40 dark:bg-sky-950/45'
                       )}
                       onClick={() => handleNotificationClick(notif)}
                     >
@@ -493,7 +512,7 @@ export default function NotificationBell({ className }) {
                         />
                         <div
                           className={cn(
-                            'absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center',
+                            'absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center border border-white dark:border-slate-900',
                             config.bg
                           )}
                         >
@@ -502,10 +521,10 @@ export default function NotificationBell({ className }) {
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-gray-800 leading-snug">{message}</p>
+                        <p className="text-sm text-gray-800 dark:text-slate-100 leading-snug">{message}</p>
                         {liveInvite && (
                           <>
-                            <small>
+                            <small className="text-xs text-slate-500 dark:text-slate-400">
                               {liveInvite.channel_title} ·{' '}
                               {liveInvite.state === 'ended'
                                 ? t('s1.notifications.live_ended_open')
@@ -541,25 +560,25 @@ export default function NotificationBell({ className }) {
                         {notif.type === 'admin_system' && notif.mediaError && (
                           <p role="alert">{t('s1.notifications.attachment_load_error')}</p>
                         )}
-                        <p className="text-xs text-gray-400 mt-0.5">
+                        <p className="text-xs text-gray-400 dark:text-slate-400 mt-0.5">
                           {formatRelativeTime(notif.created_at, lang)}
                         </p>
 
                         {notif.type === 'friend_request' && (
-                          <p className="text-xs text-indigo-500 mt-1">
+                          <p className="text-xs text-indigo-500 dark:text-indigo-300 mt-1">
                             {t('s1.notifications.tap_view_profile')}
                           </p>
                         )}
 
                         {notif.type === 'follow' && (
-                          <p className="text-xs text-purple-500 mt-1">
+                          <p className="text-xs text-purple-500 dark:text-purple-300 mt-1">
                             {t('s1.notifications.tap_view_profile')}
                           </p>
                         )}
                       </div>
 
                       {!notif.is_read && (
-                        <div className="w-2 h-2 bg-blue-500 rounded-full shrink-0 mt-2" />
+                        <div className="w-2 h-2 bg-blue-500 dark:bg-sky-400 rounded-full shrink-0 mt-2" />
                       )}
                     </div>
                   );

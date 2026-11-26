@@ -950,7 +950,8 @@
       "location_welcome": "Welkom",
       "new_post": "Nieuw bericht",
       "search_aria": "Zoek op Famo",
-      "unknown_location": "Onbekende startlocatie: {{location}}"
+      "unknown_location": "Onbekende startlocatie: {{location}}",
+      "search_label": "Zoeken"
     },
     "back_to_top": {
       "button": "Terug naar boven",
@@ -1025,7 +1026,8 @@
       "search_aria": "Zoekinvoer",
       "search_description": "Vind mensen, landen, berichten, hashtags en live spraakkamers.",
       "search_title": "Zoek op Famo",
-      "search_unavailable": "Zoeken is tijdelijk niet beschikbaar."
+      "search_unavailable": "Zoeken is tijdelijk niet beschikbaar.",
+      "clear_search": "Zoekopdracht wissen"
     },
     "stories": {
       "add_story": "Mijn verhaal +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "Kan foto’s niet laden: {{error}}",
       "unable_to_update_friendship": "Kan vriendschap niet bijwerken",
       "user_blocked_toast": "Gebruiker geblokkeerd",
-      "view_mutual_friends": "Gemeenschappelijke vrienden bekijken"
+      "view_mutual_friends": "Gemeenschappelijke vrienden bekijken",
+      "action_following": "Volgend",
+      "unfollow_confirm_action": "Ontvolgen",
+      "unfollow_confirm_desc": "Weet je zeker dat je {{name}} wilt ontvolgen?",
+      "unfollow_confirm_title": "{{name}} ontvolgen?"
     },
     "wall": {
       "cancel": "Annuleren",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "Reactie verwijderen",
+      "delete_comment_confirm": "Reactie verwijderen?"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "Lange video-post",
+      "choice_long_desc": "Een volledige video uploaden of bewerken",
+      "choice_moment": "Kort Moment",
+      "choice_moment_desc": "Snelle verticale 9:16 videoclip",
+      "choice_subtitle": "Neem een snel Moment op of plaats een lange video",
+      "choice_title": "Kies videoformaat"
+    },
+    "likers": {
+      "empty": "Nog geen likes.",
+      "error": "Kan likes niet laden.",
+      "load_more": "Meer laden",
+      "loading": "Likes laden…",
+      "open_aria": "Bekijk wie dit leuk vond",
+      "retry": "Opnieuw proberen",
+      "subtitle": "Mensen die dit bericht leuk vonden",
+      "title": "Likes"
+    },
+    "series": {
+      "append_end": "Einde van serie (Deel {{part}})",
+      "create_btn": "Maken",
+      "create_failed": "Kan serie niet maken",
+      "current_badge": "Huidig",
+      "desc_placeholder": "Korte beschrijving (optioneel)…",
+      "episode_fallback": "Aflevering {{position}}",
+      "move_down_aria": "Aflevering omlaag verplaatsen",
+      "move_up_aria": "Aflevering omhoog verplaatsen",
+      "new_btn": "Nieuwe serie",
+      "next_aria": "Volgende aflevering",
+      "next_short": "Volgende",
+      "none_btn": "Geen",
+      "none_selected": "Los bericht (geen serie)",
+      "order_label": "Volgorde in de serie",
+      "part_number": "Deel {{part}}",
+      "part_of": "Deel {{position}} van {{total}}",
+      "prev_aria": "Vorige aflevering",
+      "prev_short": "Vorige",
+      "remove_aria": "Uit serie verwijderen",
+      "title_placeholder": "Serietitel (min. 2 tekens)…",
+      "uploader_selected_summary": "{{title}} · Deel {{part}}",
+      "uploader_title": "Gekoppelde serie (Optioneel)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Famo startpagina",
       "title_moment": "Maak een Moment — Famo",
       "title_story": "Maak een Verhaal — Famo",
-      "unavailable": "Deze studiotool is momenteel niet beschikbaar."
+      "unavailable": "Deze studiotool is momenteel niet beschikbaar.",
+      "switch_long_video": "Overschakelen naar lange video-post"
     },
     "new_post": {
       "account_loading": "Je account wordt klaargemaakt…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "Serverconcept gebruiken",
       "version_history": "Versiegeschiedenis",
       "version_line": "Versie {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "Online vrienden en mensen die je volgt",
+      "level_short": "Niv.{{level}}",
+      "live_aria": "Bekijk livestream van {{name}}",
+      "live_badge": "LIVE",
+      "offline_count": "Recente kring",
+      "online_count": "{{count}} online",
+      "online_dot_aria": "Nu online",
+      "profile_aria": "Bekijk profiel van {{name}}",
+      "room_aria": "Deelnemen aan actieve spraakkamer van {{name}}",
+      "room_badge": "Kamer",
+      "title": "Actieve kring"
     }
   },
   "s2": {

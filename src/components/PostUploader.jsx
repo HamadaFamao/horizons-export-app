@@ -23,7 +23,7 @@ import {
   updateMomentCreativeMeta,
   uploadToPostBucket,
 } from '@/lib/studioService';
-import { addComment } from '@/lib/postsService';
+import { addComment, managePostSeries } from '@/lib/postsService';
 import {
   extensionForMime,
   formatDuration,
@@ -57,9 +57,12 @@ import {
   uploadAndRegisterAudioTrack,
 } from '@/lib/audioLibraryClient';
 import {
+  ArrowDown,
+  ArrowUp,
   Camera,
   Check,
   ChevronDown,
+  ChevronUp,
   Crown,
   Film,
   Gauge,
@@ -72,6 +75,7 @@ import {
   Mic,
   Music,
   Palette,
+  Plus,
   RotateCcw,
   Scissors,
   Sparkles,
@@ -198,6 +202,136 @@ export default function PostUploader({
   const [isBusiness, setIsBusiness] = useState(false);
   const [selectedBusinessPageId, setSelectedBusinessPageId] = useState(defaultBusinessPageId || null);
   const [countryCode, setCountryCode] = useState(null);
+
+  const [seriesOpen, setSeriesOpen] = useState(false);
+  const [mySeriesList, setMySeriesList] = useState([]);
+  const [seriesLoading, setSeriesLoading] = useState(false);
+  const [seriesLoaded, setSeriesLoaded] = useState(false);
+  const [selectedSeriesId, setSelectedSeriesId] = useState(() =>
+    draftMode ? localDraft?.selectedSeriesId || '' : ''
+  );
+  const [selectedSeriesPosition, setSelectedSeriesPosition] = useState(() =>
+    draftMode && localDraft?.selectedSeriesPosition ? String(localDraft.selectedSeriesPosition) : ''
+  );
+  const [newSeriesMode, setNewSeriesMode] = useState(false);
+  const [newSeriesTitle, setNewSeriesTitle] = useState('');
+  const [newSeriesDesc, setNewSeriesDesc] = useState('');
+  const [seriesMutating, setSeriesMutating] = useState(false);
+  const pendingSeriesRef = useRef({ seriesId: '', position: '' });
+  pendingSeriesRef.current = { seriesId: selectedSeriesId, position: selectedSeriesPosition };
+
+  const canAttachSeries = Boolean(
+    !adminManagement &&
+      effectiveContentKind !== 'story' &&
+      user?.id &&
+      (!userId || String(userId) === String(user.id))
+  );
+
+  const loadMySeries = useCallback(async () => {
+    if (!canAttachSeries) return;
+    setSeriesLoading(true);
+    try {
+      const res = await managePostSeries('list_mine');
+      if (res?.success && Array.isArray(res.series)) {
+        setMySeriesList(res.series);
+        setSeriesLoaded(true);
+      }
+    } finally {
+      setSeriesLoading(false);
+    }
+  }, [canAttachSeries]);
+
+  useEffect(() => {
+    if (canAttachSeries && (seriesOpen || selectedSeriesId) && !seriesLoaded && !seriesLoading) {
+      void loadMySeries();
+    }
+  }, [canAttachSeries, seriesOpen, selectedSeriesId, seriesLoaded, seriesLoading, loadMySeries]);
+
+  const handleCreateSeries = useCallback(async () => {
+    const title = String(newSeriesTitle || '').trim();
+    if (title.length < 2 || seriesMutating) return;
+    setSeriesMutating(true);
+    try {
+      const res = await managePostSeries('create', {
+        title,
+        description: String(newSeriesDesc || '').trim() || null,
+        is_public: true,
+      });
+      if (res?.success && res.series?.id) {
+        const created = {
+          ...res.series,
+          items_count: 0,
+          items: [],
+        };
+        setMySeriesList((prev) => [created, ...prev.filter((s) => s.id !== created.id)]);
+        setSelectedSeriesId(created.id);
+        setSelectedSeriesPosition('');
+        setNewSeriesTitle('');
+        setNewSeriesDesc('');
+        setNewSeriesMode(false);
+        setSeriesLoaded(true);
+      } else {
+        toast({
+          variant: 'destructive',
+          title: t('feed_moments.series.create_failed', { defaultValue: 'Could not create series' }),
+          description: res?.message || '',
+        });
+      }
+    } finally {
+      setSeriesMutating(false);
+    }
+  }, [newSeriesTitle, newSeriesDesc, seriesMutating, toast, t]);
+
+  const handleReorderSeriesEpisode = useCallback(
+    async (seriesId, items, index, delta) => {
+      const nextIdx = index + delta;
+      if (seriesMutating || !seriesId || !Array.isArray(items) || nextIdx < 0 || nextIdx >= items.length) {
+        return;
+      }
+      const nextItems = [...items];
+      const [moved] = nextItems.splice(index, 1);
+      nextItems.splice(nextIdx, 0, moved);
+      const normalizedItems = nextItems.map((it, posIdx) => ({ ...it, position: posIdx + 1 }));
+      setMySeriesList((prev) =>
+        prev.map((s) => (s.id === seriesId ? { ...s, items: normalizedItems } : s))
+      );
+      setSeriesMutating(true);
+      try {
+        const res = await managePostSeries('reorder', {
+          series_id: seriesId,
+          post_ids: normalizedItems.map((it) => Number(it.post_id)),
+        });
+        if (res?.success && Array.isArray(res.series?.items)) {
+          setMySeriesList((prev) =>
+            prev.map((s) => (s.id === seriesId ? { ...s, items: res.series.items } : s))
+          );
+        }
+      } finally {
+        setSeriesMutating(false);
+      }
+    },
+    [seriesMutating]
+  );
+
+  const attachSelectedSeries = useCallback(
+    async (newPostId) => {
+      const target = pendingSeriesRef.current;
+      if (!newPostId || !target?.seriesId || !canAttachSeries) return;
+      try {
+        const res = await managePostSeries('add_post', {
+          series_id: target.seriesId,
+          post_id: Number(newPostId),
+          ...(target.position ? { position: Number(target.position) } : {}),
+        });
+        if (!res?.success) {
+          console.warn('[PostUploader] manage_post_series add_post warning:', res?.error);
+        }
+      } catch (seriesErr) {
+        console.warn('[PostUploader] Failed to attach post to series:', seriesErr);
+      }
+    },
+    [canAttachSeries]
+  );
 
   useEffect(() => {
     if (defaultBusinessPageId) {
@@ -821,6 +955,11 @@ export default function PostUploader({
       setTagDraft('');
       setTagError('');
       setSubmitError('');
+      setSelectedSeriesId('');
+      setSelectedSeriesPosition('');
+      setNewSeriesMode(false);
+      setNewSeriesTitle('');
+      setNewSeriesDesc('');
       attempt.current = null;
       setAttemptBlocked(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -948,6 +1087,7 @@ export default function PostUploader({
         }).catch(() => {});
       }
       await linkPublishedVideoComment(result.post_id);
+      await attachSelectedSeries(result.post_id);
       if (selectedBusinessPageId) {
         const { data: bpAttach, error: bpAttachErr } = await supabase.rpc('attach_post_business_page', {
           p_post_id: Number(result.post_id),
@@ -981,6 +1121,8 @@ export default function PostUploader({
     setPreview(null);
     setCaption('');
     setTagDraft('');
+    setSelectedSeriesId('');
+    setSelectedSeriesPosition('');
     resetEnhancements();
     setReceiptStatus(
       publicationAdapter?.simulation
@@ -1265,6 +1407,7 @@ export default function PostUploader({
         if (error) throw error;
         if (!result?.success) throw new Error(t('studio_ai.uploader.err_admin_create_failed'));
         createdPostId = result?.post_id ?? null;
+        await attachSelectedSeries(createdPostId);
 
         toast({
           title: t('studio_ai.uploader.toast_admin_created'),
@@ -1299,6 +1442,7 @@ export default function PostUploader({
         }
         createdPostId = createRes.postId;
         await linkPublishedVideoComment(createdPostId);
+        await attachSelectedSeries(createdPostId);
 
         const toastKey =
           effectiveContentKind === 'story'
@@ -1336,6 +1480,8 @@ export default function PostUploader({
       setCaption('');
       setTagDraft('');
       setTagError('');
+      setSelectedSeriesId('');
+      setSelectedSeriesPosition('');
       resetEnhancements();
       published.current = false;
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -3093,6 +3239,241 @@ export default function PostUploader({
             </TagsContainer>
           </>
         )}
+
+        {canAttachSeries && (() => {
+          const selectedSeriesObj = mySeriesList.find((s) => String(s.id) === String(selectedSeriesId)) || null;
+          const existingItems = Array.isArray(selectedSeriesObj?.items) ? selectedSeriesObj.items : [];
+          const nextEpisodeNumber = existingItems.length + 1;
+          return (
+            <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-3 text-slate-900 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100">
+              <button
+                type="button"
+                onClick={() => setSeriesOpen((prev) => !prev)}
+                aria-expanded={seriesOpen}
+                className="flex w-full items-center justify-between gap-2 text-start"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-500/25 dark:text-indigo-200">
+                    <Layers className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold">
+                      {t('feed_moments.series.uploader_title', {
+                        defaultValue: 'Connected Series (Optional)',
+                      })}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500 dark:text-slate-400" dir="auto">
+                      {selectedSeriesObj
+                        ? t('feed_moments.series.uploader_selected_summary', {
+                            title: selectedSeriesObj.title,
+                            part: selectedSeriesPosition || nextEpisodeNumber,
+                            defaultValue: `${selectedSeriesObj.title} · Part ${selectedSeriesPosition || nextEpisodeNumber}`,
+                          })
+                        : t('feed_moments.series.none_selected', {
+                            defaultValue: 'Standalone post (no series)',
+                          })}
+                    </p>
+                  </div>
+                </div>
+                {seriesOpen ? (
+                  <ChevronUp className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                )}
+              </button>
+
+              {seriesOpen && (
+                <div className="mt-3 space-y-2.5 border-t border-slate-200/80 pt-3 dark:border-slate-700/80">
+                  {seriesLoading ? (
+                    <div className="flex items-center gap-2 py-2 text-xs text-slate-500 dark:text-slate-400">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      <span>{t('feed_moments.post_card.loading', { defaultValue: 'Loading…' })}</span>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedSeriesId('');
+                            setSelectedSeriesPosition('');
+                          }}
+                          className={cn(
+                            'rounded-full border px-2.5 py-1 text-xs font-semibold transition',
+                            !selectedSeriesId
+                              ? 'border-indigo-500 bg-indigo-600 text-white'
+                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700'
+                          )}
+                        >
+                          {t('feed_moments.series.none_btn', { defaultValue: 'None' })}
+                        </button>
+                        {mySeriesList.map((series) => {
+                          const active = String(series.id) === String(selectedSeriesId);
+                          return (
+                            <button
+                              key={series.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedSeriesId(series.id);
+                                setSelectedSeriesPosition('');
+                              }}
+                              className={cn(
+                                'inline-flex max-w-[200px] items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition',
+                                active
+                                  ? 'border-indigo-500 bg-indigo-600 text-white'
+                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700'
+                              )}
+                            >
+                              <span className="truncate" dir="auto">{series.title}</span>
+                              <span className="opacity-75 tabular-nums">({series.items_count ?? (series.items?.length || 0)})</span>
+                            </button>
+                          );
+                        })}
+                        <button
+                          type="button"
+                          onClick={() => setNewSeriesMode((v) => !v)}
+                          className="inline-flex items-center gap-1 rounded-full border border-dashed border-indigo-400 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-400/60 dark:text-indigo-300 dark:hover:bg-indigo-950/50"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t('feed_moments.series.new_btn', { defaultValue: 'New Series' })}</span>
+                        </button>
+                      </div>
+
+                      {newSeriesMode && (
+                        <div className="space-y-2 rounded-xl border border-indigo-200 bg-white p-2.5 dark:border-indigo-500/40 dark:bg-slate-900">
+                          <input
+                            type="text"
+                            maxLength={120}
+                            value={newSeriesTitle}
+                            onChange={(e) => setNewSeriesTitle(e.target.value)}
+                            dir="auto"
+                            placeholder={t('feed_moments.series.title_placeholder', {
+                              defaultValue: 'Series title (min 2 chars)…',
+                            })}
+                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                          />
+                          <input
+                            type="text"
+                            maxLength={600}
+                            value={newSeriesDesc}
+                            onChange={(e) => setNewSeriesDesc(e.target.value)}
+                            dir="auto"
+                            placeholder={t('feed_moments.series.desc_placeholder', {
+                              defaultValue: 'Short description (optional)…',
+                            })}
+                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                          />
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNewSeriesMode(false);
+                                setNewSeriesTitle('');
+                                setNewSeriesDesc('');
+                              }}
+                              className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                            >
+                              {t('feed_moments.post_card.cancel', { defaultValue: 'Cancel' })}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={newSeriesTitle.trim().length < 2 || seriesMutating}
+                              onClick={() => void handleCreateSeries()}
+                              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-45"
+                            >
+                              {seriesMutating && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+                              <span>{t('feed_moments.series.create_btn', { defaultValue: 'Create' })}</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {selectedSeriesObj && (
+                        <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                              {t('feed_moments.series.order_label', {
+                                defaultValue: 'Episode order in series',
+                              })}
+                            </label>
+                            <select
+                              value={selectedSeriesPosition}
+                              onChange={(e) => setSelectedSeriesPosition(e.target.value)}
+                              className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-800 outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                            >
+                              <option value="">
+                                {t('feed_moments.series.append_end', {
+                                  part: nextEpisodeNumber,
+                                  defaultValue: `End of series (Part ${nextEpisodeNumber})`,
+                                })}
+                              </option>
+                              {Array.from({ length: nextEpisodeNumber }, (_, idx) => idx + 1).map((pos) => (
+                                <option key={pos} value={String(pos)}>
+                                  {t('feed_moments.series.part_number', {
+                                    part: pos,
+                                    defaultValue: `Part ${pos}`,
+                                  })}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {existingItems.length > 0 && (
+                            <div className="max-h-40 space-y-1 overflow-y-auto pt-1">
+                              {existingItems.map((ep, idx) => (
+                                <div
+                                  key={String(ep.post_id)}
+                                  className="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50 px-2 py-1 text-xs dark:border-slate-800 dark:bg-slate-800/70"
+                                >
+                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/25 dark:text-indigo-200">
+                                    {ep.position || idx + 1}
+                                  </span>
+                                  <span className="min-w-0 flex-1 truncate" dir="auto">
+                                    {ep.caption?.trim() ||
+                                      t('feed_moments.series.episode_fallback', {
+                                        position: ep.position || idx + 1,
+                                        defaultValue: `Episode ${ep.position || idx + 1}`,
+                                      })}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    disabled={seriesMutating || idx === 0}
+                                    onClick={() =>
+                                      void handleReorderSeriesEpisode(selectedSeriesObj.id, existingItems, idx, -1)
+                                    }
+                                    aria-label={t('feed_moments.series.move_up_aria', {
+                                      defaultValue: 'Move episode up',
+                                    })}
+                                    className="rounded p-1 text-slate-600 hover:bg-slate-200 disabled:opacity-30 dark:text-slate-300 dark:hover:bg-slate-700"
+                                  >
+                                    <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={seriesMutating || idx === existingItems.length - 1}
+                                    onClick={() =>
+                                      void handleReorderSeriesEpisode(selectedSeriesObj.id, existingItems, idx, 1)
+                                    }
+                                    aria-label={t('feed_moments.series.move_down_aria', {
+                                      defaultValue: 'Move episode down',
+                                    })}
+                                    className="rounded p-1 text-slate-600 hover:bg-slate-200 disabled:opacity-30 dark:text-slate-300 dark:hover:bg-slate-700"
+                                  >
+                                    <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {!lockBusinessPage && (
           <BusinessIdentitySelector

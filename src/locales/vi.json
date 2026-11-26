@@ -950,7 +950,8 @@
       "location_welcome": "Chào mừng",
       "new_post": "Bài viết mới",
       "search_aria": "Tìm kiếm trên Famo",
-      "unknown_location": "Vị trí trang chủ không xác định: {{location}}"
+      "unknown_location": "Vị trí trang chủ không xác định: {{location}}",
+      "search_label": "Tìm kiếm"
     },
     "back_to_top": {
       "button": "Lên đầu trang",
@@ -1025,7 +1026,8 @@
       "search_aria": "Ô tìm kiếm",
       "search_description": "Tìm mọi người, quốc gia, bài viết, hashtag và phòng thoại trực tiếp.",
       "search_title": "Tìm kiếm trên Famo",
-      "search_unavailable": "Tìm kiếm tạm thời không khả dụng."
+      "search_unavailable": "Tìm kiếm tạm thời không khả dụng.",
+      "clear_search": "Xóa tìm kiếm"
     },
     "stories": {
       "add_story": "Tin của tôi +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "Không thể tải ảnh: {{error}}",
       "unable_to_update_friendship": "Không thể cập nhật kết bạn",
       "user_blocked_toast": "Đã chặn người dùng",
-      "view_mutual_friends": "Xem bạn chung"
+      "view_mutual_friends": "Xem bạn chung",
+      "action_following": "Đang theo dõi",
+      "unfollow_confirm_action": "Bỏ theo dõi",
+      "unfollow_confirm_desc": "Bạn có chắc muốn bỏ theo dõi {{name}} không?",
+      "unfollow_confirm_title": "Bỏ theo dõi {{name}}?"
     },
     "wall": {
       "cancel": "Hủy",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "Xóa bình luận",
+      "delete_comment_confirm": "Xóa bình luận?"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "Bài đăng Video dài",
+      "choice_long_desc": "Tải lên hoặc chỉnh sửa bài đăng video đầy đủ",
+      "choice_moment": "Khoảnh khắc ngắn",
+      "choice_moment_desc": "Video dọc 9:16 nhanh gọn",
+      "choice_subtitle": "Quay Khoảnh khắc ngắn hoặc đăng Video dài đầy đủ",
+      "choice_title": "Chọn định dạng video"
+    },
+    "likers": {
+      "empty": "Chưa có lượt thích nào.",
+      "error": "Không thể tải lượt thích.",
+      "load_more": "Tải thêm",
+      "loading": "Đang tải lượt thích…",
+      "open_aria": "Xem những người đã thích",
+      "retry": "Thử lại",
+      "subtitle": "Những người đã thích bài viết này",
+      "title": "Lượt thích"
+    },
+    "series": {
+      "append_end": "Cuối chuỗi (Phần {{part}})",
+      "create_btn": "Tạo",
+      "create_failed": "Không thể tạo chuỗi bài",
+      "current_badge": "Hiện tại",
+      "desc_placeholder": "Mô tả ngắn (tùy chọn)…",
+      "episode_fallback": "Tập {{position}}",
+      "move_down_aria": "Chuyển tập xuống dưới",
+      "move_up_aria": "Chuyển tập lên trên",
+      "new_btn": "Chuỗi mới",
+      "next_aria": "Tập tiếp theo",
+      "next_short": "Tiếp",
+      "none_btn": "Không có",
+      "none_selected": "Bài đăng độc lập (không thuộc chuỗi)",
+      "order_label": "Thứ tự tập trong chuỗi",
+      "part_number": "Phần {{part}}",
+      "part_of": "Phần {{position}} / {{total}}",
+      "prev_aria": "Tập trước",
+      "prev_short": "Trước",
+      "remove_aria": "Xóa khỏi chuỗi bài",
+      "title_placeholder": "Tiêu đề chuỗi (tối thiểu 2 ký tự)…",
+      "uploader_selected_summary": "{{title}} · Phần {{part}}",
+      "uploader_title": "Chuỗi bài liên kết (Tùy chọn)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Trang chủ Famo",
       "title_moment": "Tạo Khoảnh khắc — Famo",
       "title_story": "Tạo Tin — Famo",
-      "unavailable": "Công cụ studio này hiện không khả dụng."
+      "unavailable": "Công cụ studio này hiện không khả dụng.",
+      "switch_long_video": "Chuyển sang Bài đăng Video dài"
     },
     "new_post": {
       "account_loading": "Đang chuẩn bị tài khoản của bạn…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "Dùng bản nháp máy chủ",
       "version_history": "Lịch sử phiên bản",
       "version_line": "Phiên bản {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "Bạn bè và người bạn theo dõi đang trực tuyến",
+      "level_short": "Cấp {{level}}",
+      "live_aria": "Xem phát trực tiếp của {{name}}",
+      "live_badge": "TRỰC TIẾP",
+      "offline_count": "Vòng kết nối gần đây",
+      "online_count": "{{count}} trực tuyến",
+      "online_dot_aria": "Đang trực tuyến",
+      "profile_aria": "Xem hồ sơ của {{name}}",
+      "room_aria": "Tham gia phòng thoại đang hoạt động của {{name}}",
+      "room_badge": "Phòng",
+      "title": "Vòng kết nối hoạt động"
     }
   },
   "s2": {

@@ -950,7 +950,8 @@
       "location_welcome": "الترحيب",
       "new_post": "منشور جديد",
       "search_aria": "ابحث في فامو",
-      "unknown_location": "موضع غير معروف لمدخل الرئيسية: {{location}}"
+      "unknown_location": "موضع غير معروف لمدخل الرئيسية: {{location}}",
+      "search_label": "بحث"
     },
     "back_to_top": {
       "button": "العودة للأعلى",
@@ -1025,7 +1026,8 @@
       "search_aria": "حقل البحث",
       "search_description": "ابحث عن الأشخاص والدول والمنشورات والوسوم والغرف الصوتية.",
       "search_title": "البحث في فامو",
-      "search_unavailable": "البحث غير متاح مؤقتاً."
+      "search_unavailable": "البحث غير متاح مؤقتاً.",
+      "clear_search": "مسح البحث"
     },
     "stories": {
       "add_story": "قصتي +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "تعذّر تحميل الصور: {{error}}",
       "unable_to_update_friendship": "تعذّر تحديث الصداقة",
       "user_blocked_toast": "تم حظر المستخدم",
-      "view_mutual_friends": "عرض الأصدقاء المشتركين"
+      "view_mutual_friends": "عرض الأصدقاء المشتركين",
+      "action_following": "تتابعه",
+      "unfollow_confirm_action": "إلغاء المتابعة",
+      "unfollow_confirm_desc": "هل أنت متأكد أنك تريد إلغاء متابعة {{name}}؟",
+      "unfollow_confirm_title": "إلغاء متابعة {{name}}؟"
     },
     "wall": {
       "cancel": "إلغاء",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "الرد بفيديو",
       "emoji_picker_aria": "إضافة إيموجي",
       "video_comment_btn": "تعليق بفيديو",
-      "watch_video_reply": "مشاهدة فيديو الرد"
+      "watch_video_reply": "مشاهدة فيديو الرد",
+      "delete_comment_aria": "حذف التعليق",
+      "delete_comment_confirm": "هل تريد حذف التعليق؟"
     },
     "video_reply": {
       "commenting_on_badge": "تعليق بفيديو على @{{author}}",
-      "replying_badge": "رد على تعليق @{{author}}"
+      "replying_badge": "رد على تعليق @{{author}}",
+      "choice_long": "فيديو طويل",
+      "choice_long_desc": "رفع أو تعديل منشور فيديو كامل",
+      "choice_moment": "لحظة قصيرة",
+      "choice_moment_desc": "مقطع فيديو عمودي سريع 9:16",
+      "choice_subtitle": "سجّل لحظة قصيرة سريعة أو انشر فيديو طويل كامل",
+      "choice_title": "اختر صيغة الفيديو"
+    },
+    "likers": {
+      "empty": "لا توجد إعجابات بعد.",
+      "error": "تعذر تحميل الإعجابات.",
+      "load_more": "عرض المزيد",
+      "loading": "جاري تحميل الإعجابات…",
+      "open_aria": "عرض قائمة المعجبين",
+      "retry": "حاول مجدداً",
+      "subtitle": "الأشخاص الذين أعجبوا بهذا المنشور",
+      "title": "الإعجابات"
+    },
+    "series": {
+      "append_end": "نهاية السلسلة (الجزء {{part}})",
+      "create_btn": "إنشاء",
+      "create_failed": "تعذر إنشاء السلسلة",
+      "current_badge": "الحالي",
+      "desc_placeholder": "وصف مختصر (اختياري)…",
+      "episode_fallback": "الحلقة {{position}}",
+      "move_down_aria": "تحريك الحلقة لأسفل",
+      "move_up_aria": "تحريك الحلقة لأعلى",
+      "new_btn": "سلسلة جديدة",
+      "next_aria": "الحلقة التالية",
+      "next_short": "التالي",
+      "none_btn": "بدون",
+      "none_selected": "منشور مستقل (بدون سلسلة)",
+      "order_label": "ترتيب الحلقة في السلسلة",
+      "part_number": "الجزء {{part}}",
+      "part_of": "الجزء {{position}} من {{total}}",
+      "prev_aria": "الحلقة السابقة",
+      "prev_short": "السابق",
+      "remove_aria": "إزالة من السلسلة",
+      "title_placeholder": "عنوان السلسلة (حرفان على الأقل)…",
+      "uploader_selected_summary": "{{title}} · الجزء {{part}}",
+      "uploader_title": "سلسلة منشورات متصلة (اختياري)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "الصفحة الرئيسية لـ Famo",
       "title_moment": "إنشاء لحظة — Famo",
       "title_story": "إنشاء قصة — Famo",
-      "unavailable": "أداة الاستوديو هذه غير متاحة حالياً."
+      "unavailable": "أداة الاستوديو هذه غير متاحة حالياً.",
+      "switch_long_video": "التبديل إلى منشور فيديو طويل"
     },
     "new_post": {
       "account_loading": "جارٍ تجهيز حسابك…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "استخدام مسودة الخادم",
       "version_history": "سجل الإصدارات",
       "version_line": "الإصدار {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "الأصدقاء والمتابَعون المتصلون الآن",
+      "level_short": "م.{{level}}",
+      "live_aria": "مشاهدة البث المباشر لـ {{name}}",
+      "live_badge": "مباشر",
+      "offline_count": "المتابَعون مؤخراً",
+      "online_count": "{{count}} متصل",
+      "online_dot_aria": "متصل الآن",
+      "profile_aria": "عرض ملف {{name}}",
+      "room_aria": "الانضمام إلى غرفة {{name}} الصوتية",
+      "room_badge": "غرفة",
+      "title": "دائرتك النشطة"
     }
   },
   "s2": {

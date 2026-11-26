@@ -18,8 +18,8 @@ export function formatLastSeen(timestamp) {
   const diffHours = Math.floor(diffMinutes / 60);
   const diffDays = Math.floor(diffHours / 24);
 
-  // Online if within last 60 seconds
-  if (diffSeconds < 60) {
+  // Online if within last 180 seconds (3 minutes)
+  if (diffSeconds < 180) {
     return 'Online';
   }
 
@@ -47,7 +47,7 @@ export function formatLastSeen(timestamp) {
 /**
  * Check if user is currently online
  * @param {string|Date} timestamp - ISO timestamp or Date object
- * @returns {boolean} - True if last_seen is within last 60 seconds
+ * @returns {boolean} - True if last_seen is within last 180 seconds (3 minutes)
  */
 export function isUserOnline(timestamp) {
   if (!timestamp) {
@@ -55,11 +55,14 @@ export function isUserOnline(timestamp) {
   }
 
   const lastSeenDate = new Date(timestamp);
-  const now = new Date();
-  const diffMs = now.getTime() - lastSeenDate.getTime();
-  const diffSeconds = Math.floor(diffMs / 1000);
+  const lastSeenMs = lastSeenDate.getTime();
+  if (!Number.isFinite(lastSeenMs)) {
+    return false;
+  }
 
-  return diffSeconds < 60;
+  const diffSeconds = Math.floor((Date.now() - lastSeenMs) / 1000);
+
+  return diffSeconds < 180;
 }
 
 /**

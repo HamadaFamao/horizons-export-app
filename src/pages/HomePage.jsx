@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import HomeBackToTop from '@/components/home/HomeBackToTop';
 import HomeEntrance from '@/components/home/HomeEntrance';
+import ActiveCircleStrip from '@/components/home/ActiveCircleStrip';
 import HomeMomentsShelf from '@/components/home/HomeMomentsShelf';
 import HomeChampionshipsStrip from '@/features/competitions/HomeChampionshipsStrip';
 import AppHeader from '@/components/AppHeader';
@@ -40,6 +41,7 @@ import { stopAllPostPlayback } from '@/components/posts/postPlayback';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { nextViewCount } from '@/lib/postMedia';
+import { getPostsViewCounts } from '@/lib/postsService';
 import {
   loadHomeInvitations,
   loadHomeMoments,
@@ -77,7 +79,7 @@ const IMPRESSION_MIN_VISIBLE_MS = 1_200;
 const IMPRESSION_FLUSH_INTERVAL_MS = 4_000;
 const PULL_REFRESH_THRESHOLD_PX = 68;
 
-// Restored ONLY on browser Back/Forward (`POP`) within 90 seconds; normal navigation always gets a fresh seed.
+// Restored across POP and recent in-app navigation within 90 seconds for instant return.
 let homeSession = null;
 
 export default function HomePage() {
@@ -101,7 +103,6 @@ function HomeExperience() {
   const key = user?.id || 'guest';
 
   const canRestoreSession =
-    navType === 'POP' &&
     homeSession?.key === key &&
     Array.isArray(homeSession?.posts) &&
     homeSession.posts.length > 0 &&
@@ -169,13 +170,123 @@ function HomeExperience() {
 
   const numericSeed = useMemo(() => hashSessionSeed(sessionSeed), [sessionSeed]);
 
+  const applyViewCountsMap = useCallback((countsMap) => {
+    if (!countsMap || typeof countsMap !== 'object') return;
+    const mapObj =
+      countsMap.counts && typeof countsMap.counts === 'object'
+        ? countsMap.counts
+        : countsMap;
+    if (Object.keys(mapObj).length === 0) return;
+
+    const patchList = (list) => {
+      if (!Array.isArray(list) || list.length === 0) return list;
+      let changed = false;
+      const next = list.map((item) => {
+        const raw = mapObj[String(item.id)] ?? mapObj[item.id];
+        const serverCount = Number(raw);
+        if (!Number.isFinite(serverCount) || serverCount < 0) return item;
+        const prevCount = Number(item.view_count ?? item.viewsCount ?? 0);
+        const authoritative = Math.max(prevCount, serverCount);
+        if (authoritative === prevCount && item.view_count === authoritative) {
+          return item;
+        }
+        changed = true;
+        return {
+          ...item,
+          view_count: authoritative,
+          ...(item.viewsCount !== undefined ? { viewsCount: authoritative } : {}),
+        };
+      });
+      return changed ? next : list;
+    };
+
+    setPosts(patchList);
+    setMoments(patchList);
+  }, []);
+
+  const syncPostsViewCounts = useCallback(
+    async (postIds) => {
+      const cleanIds = [
+        ...new Set(
+          (Array.isArray(postIds) ? postIds : [])
+            .map((id) => Number(id))
+            .filter((id) => Number.isInteger(id) && id > 0)
+        ),
+      ];
+      if (cleanIds.length === 0) return;
+      try {
+        const countsMap = await getPostsViewCounts(cleanIds);
+        applyViewCountsMap(countsMap);
+      } catch {
+        /* Keep existing view counts if sync fails */
+      }
+    },
+    [applyViewCountsMap]
+  );
+
   const flushImpressions = useCallback(async () => {
     if (pendingImpressionsRef.current.size === 0) return;
     const batch = Array.from(pendingImpressionsRef.current);
     pendingImpressionsRef.current.clear();
     batch.forEach((id) => flushedImpressionsRef.current.add(id));
     await recordFeedImpressions(batch);
+    await syncPostsViewCounts(batch);
+  }, [syncPostsViewCounts]);
+
+  // Sync `?search=1` and `'famo-open-search'` event to open HomeSearch
+  useEffect(() => {
+    if (searchParams.get('search') === '1') {
+      setSearch(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('search');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
+  useEffect(() => {
+    const handleOpenSearch = () => setSearch(true);
+    window.addEventListener('famo-open-search', handleOpenSearch);
+    return () => window.removeEventListener('famo-open-search', handleOpenSearch);
   }, []);
+
+  // Keep Home feed and moments synced with live view/share mutations from cards, reels & modals
+  useEffect(() => {
+    const handleViewUpdated = (event) => {
+      const postId = event?.detail?.postId;
+      const viewCount = Number(event?.detail?.viewCount);
+      if (!postId || !Number.isFinite(viewCount) || viewCount < 0) return;
+      applyViewCountsMap({ [String(postId)]: viewCount });
+    };
+
+    const handlePostShared = (event) => {
+      const postId = event?.detail?.postId;
+      const shareCount = Number(event?.detail?.count);
+      if (!postId || !Number.isFinite(shareCount) || shareCount < 0) return;
+      const patchShare = (list) =>
+        Array.isArray(list)
+          ? list.map((item) =>
+              String(item.id) === String(postId)
+                ? {
+                    ...item,
+                    share_count: shareCount,
+                    ...(item.sharesCount !== undefined
+                      ? { sharesCount: shareCount }
+                      : {}),
+                  }
+                : item
+            )
+          : list;
+      setPosts(patchShare);
+      setMoments(patchShare);
+    };
+
+    window.addEventListener('famo-post-view-updated', handleViewUpdated);
+    window.addEventListener('famo-post-shared', handlePostShared);
+    return () => {
+      window.removeEventListener('famo-post-view-updated', handleViewUpdated);
+      window.removeEventListener('famo-post-shared', handlePostShared);
+    };
+  }, [applyViewCountsMap]);
 
   // Sync `?feed=moments` URL query parameter
   useEffect(() => {
@@ -196,13 +307,14 @@ function HomeExperience() {
   const closeMomentsViewer = useCallback(() => {
     stopAllPostPlayback();
     setMomentsViewer({ open: false, postId: null });
+    void syncPostsViewCounts(moments.map((m) => m.id));
     if (isMomentsQueryParam(searchParams) || searchParams.has('moment')) {
       const next = new URLSearchParams(searchParams);
       next.delete('feed');
       next.delete('moment');
       setSearchParams(next, { replace: true });
     }
-  }, [searchParams, setSearchParams]);
+  }, [moments, searchParams, setSearchParams, syncPostsViewCounts]);
 
   if (posts.length && invitations && frozenTypes.current === null) {
     frozenTypes.current = ['people', 'crush', 'rooms', 'games'].filter(
@@ -388,13 +500,18 @@ function HomeExperience() {
     [user?.id, navigate, flushImpressions, fetchPosts, fetchMomentsForFeed]
   );
 
-  // Initial load on mount / user switch (skipped only if valid POP cache was restored)
+  // Initial load on mount / user switch (skipped only if valid homeSession cache was restored)
   useEffect(() => {
     const run = ++generation.current;
     busy.current = false;
 
     if (restoredInitialRef.current) {
       restoredInitialRef.current = false;
+      const restoredIds = [
+        ...(initial?.posts || []).map((p) => p.id),
+        ...(initial?.moments || []).map((m) => m.id),
+      ];
+      void syncPostsViewCounts(restoredIds);
       return () => {
         generation.current += 1;
       };
@@ -552,7 +669,11 @@ function HomeExperience() {
   };
 
   useLayoutEffect(() => {
-    if (initial?.scroll) window.scrollTo(0, initial.scroll);
+    if (navType === 'POP' && initial?.scroll) {
+      window.scrollTo(0, initial.scroll);
+    } else if (initial && navType !== 'POP') {
+      window.scrollTo(0, 0);
+    }
     return () => {
       homeSession = latest.current?.posts.length
         ? {
@@ -562,7 +683,7 @@ function HomeExperience() {
           }
         : null;
     };
-    // Restore only on POP route entry, never after feed updates.
+    // Restore only on route entry, never after feed updates.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -627,13 +748,24 @@ function HomeExperience() {
         { p_post_id: id, p_user_id: user.id }
       );
       if (!failed && data?.success) {
+        let resolvedCount = null;
         setPosts((previous) =>
-          previous.map((post) =>
-            post.id === id
-              ? { ...post, view_count: nextViewCount(post.view_count, data) }
-              : post
-          )
+          previous.map((post) => {
+            if (post.id !== id) return post;
+            const nextCount = nextViewCount(post.view_count, data);
+            resolvedCount = nextCount;
+            return { ...post, view_count: nextCount };
+          })
         );
+        if (resolvedCount != null) {
+          window.dispatchEvent(
+            new CustomEvent('famo-post-view-updated', {
+              detail: { postId: id, viewCount: resolvedCount },
+            })
+          );
+        }
+      } else {
+        await syncPostsViewCounts([id]);
       }
     } catch {
       /* Playback remains available if analytics fail. */
@@ -698,7 +830,7 @@ function HomeExperience() {
         <div
           role="status"
           style={{ height: `${pullDistance}px` }}
-          className="flex items-center justify-center overflow-hidden bg-rose-50/80 text-xs font-semibold text-rose-700 transition-all"
+          className="flex items-center justify-center overflow-hidden bg-rose-50/80 text-xs font-semibold text-rose-700 transition-all dark:bg-slate-800/90 dark:text-cyan-300"
         >
           <RefreshCw
             className={cn(
@@ -714,13 +846,14 @@ function HomeExperience() {
       )}
 
       <div className="home-brand-entrance">
-        <AppHeader />
+        <AppHeader onOpenSearch={() => setSearch(true)} />
         <HomeEntrance
           moments={invitations?.moments}
           onSearch={() => setSearch(true)}
           onCreate={handleNewPost}
           onCreateMoment={handleCreateMoment}
         />
+        <ActiveCircleStrip />
       </div>
 
       <main className="home-layout">
@@ -730,9 +863,10 @@ function HomeExperience() {
 
           <Link
             to="/discover/podcasts"
-            className="inline-flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900"
+            className="mx-3 inline-flex items-center gap-2 rounded-xl border border-amber-200/70 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 transition hover:bg-amber-100/80 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/40 sm:mx-0"
           >
-            🎙 {t('feed_moments.home.discover_podcasts')}
+            <Mic className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
+            <span>{t('feed_moments.home.discover_podcasts')}</span>
           </Link>
 
           <div className="home-composer">
@@ -804,8 +938,8 @@ function HomeExperience() {
                       className={cn(
                         'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400',
                         active
-                          ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-                          : 'border-slate-200/90 bg-white/90 text-slate-600 hover:border-slate-300 hover:bg-white'
+                          ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-cyan-400 dark:bg-cyan-400 dark:text-slate-950'
+                          : 'border-slate-200/90 bg-white/90 text-slate-600 hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800'
                       )}
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -819,7 +953,7 @@ function HomeExperience() {
                 type="button"
                 onClick={handleRefreshFeed}
                 disabled={loading || refreshing}
-                className="ms-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/90 px-3.5 py-1.5 text-xs font-bold text-rose-700 shadow-sm transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:opacity-60"
+                className="ms-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/90 px-3.5 py-1.5 text-xs font-bold text-rose-700 shadow-sm transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:opacity-60 dark:border-cyan-500/40 dark:bg-slate-800 dark:text-cyan-300 dark:hover:bg-slate-700"
               >
                 <RefreshCw
                   className={cn(
@@ -1191,6 +1325,7 @@ function HomeExperience() {
         onClose={() => {
           stopAllPostPlayback();
           setVideoReelViewer({ open: false, postId: null });
+          void syncPostsViewCounts(feedVideoPosts.map((p) => p.id));
         }}
       />
     </div>

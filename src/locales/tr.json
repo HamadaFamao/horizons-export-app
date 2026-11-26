@@ -950,7 +950,8 @@
       "location_welcome": "Hoş Geldin",
       "new_post": "Yeni Gönderi",
       "search_aria": "Famo’da Ara",
-      "unknown_location": "Bilinmeyen Ana Sayfa giriş konumu: {{location}}"
+      "unknown_location": "Bilinmeyen Ana Sayfa giriş konumu: {{location}}",
+      "search_label": "Ara"
     },
     "back_to_top": {
       "button": "Yukarı çık",
@@ -1025,7 +1026,8 @@
       "search_aria": "Arama girişi",
       "search_description": "Kişileri, ülkeleri, gönderileri, etiketleri ve canlı sesli odaları bul.",
       "search_title": "Famo’da Ara",
-      "search_unavailable": "Arama geçici olarak kullanılamıyor."
+      "search_unavailable": "Arama geçici olarak kullanılamıyor.",
+      "clear_search": "Aramayı temizle"
     },
     "stories": {
       "add_story": "Hikayem +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "Fotoğraflar yüklenemedi: {{error}}",
       "unable_to_update_friendship": "Arkadaşlık güncellenemedi",
       "user_blocked_toast": "Kullanıcı engellendi",
-      "view_mutual_friends": "Ortak arkadaşları gör"
+      "view_mutual_friends": "Ortak arkadaşları gör",
+      "action_following": "Takip Ediliyor",
+      "unfollow_confirm_action": "Takipten Çık",
+      "unfollow_confirm_desc": "{{name}} adlı kişiyi takipten çıkmak istediğinize emin misiniz?",
+      "unfollow_confirm_title": "{{name}} takipten çıkılsın mı?"
     },
     "wall": {
       "cancel": "İptal",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "Yorumu sil",
+      "delete_comment_confirm": "Yorum silinsin mi?"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "Uzun Video Gönderisi",
+      "choice_long_desc": "Tam video gönderisi yükleyin veya düzenleyin",
+      "choice_moment": "Kısa An",
+      "choice_moment_desc": "Hızlı dikey 9:16 video klip",
+      "choice_subtitle": "Hızlı bir An kaydedin veya tam Uzun Video Gönderisi yayınlayın",
+      "choice_title": "Video biçimini seçin"
+    },
+    "likers": {
+      "empty": "Henüz beğeni yok.",
+      "error": "Beğeniler yüklenemedi.",
+      "load_more": "Daha fazla yükle",
+      "loading": "Beğeniler yükleniyor…",
+      "open_aria": "Beğenen kişileri gör",
+      "retry": "Tekrar dene",
+      "subtitle": "Bu gönderiyi beğenen kişiler",
+      "title": "Beğeniler"
+    },
+    "series": {
+      "append_end": "Serinin sonu (Bölüm {{part}})",
+      "create_btn": "Oluştur",
+      "create_failed": "Seri oluşturulamadı",
+      "current_badge": "Mevcut",
+      "desc_placeholder": "Kısa açıklama (isteğe bağlı)…",
+      "episode_fallback": "Bölüm {{position}}",
+      "move_down_aria": "Bölümü aşağı taşı",
+      "move_up_aria": "Bölümü yukarı taşı",
+      "new_btn": "Yeni Seri",
+      "next_aria": "Sonraki bölüm",
+      "next_short": "Sonraki",
+      "none_btn": "Yok",
+      "none_selected": "Bağımsız gönderi (seri yok)",
+      "order_label": "Serideki bölüm sırası",
+      "part_number": "Bölüm {{part}}",
+      "part_of": "Bölüm {{position}} / {{total}}",
+      "prev_aria": "Önceki bölüm",
+      "prev_short": "Önceki",
+      "remove_aria": "Seriden çıkar",
+      "title_placeholder": "Seri başlığı (en az 2 karakter)…",
+      "uploader_selected_summary": "{{title}} · Bölüm {{part}}",
+      "uploader_title": "Bağlı Seri (İsteğe Bağlı)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Famo ana sayfası",
       "title_moment": "Bir An Oluştur — Famo",
       "title_story": "Bir Hikaye Oluştur — Famo",
-      "unavailable": "Bu stüdyo aracı şu anda kullanılamıyor."
+      "unavailable": "Bu stüdyo aracı şu anda kullanılamıyor.",
+      "switch_long_video": "Uzun Video Gönderisine Geç"
     },
     "new_post": {
       "account_loading": "Hesabınız hazırlanıyor…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "Sunucu taslağını kullan",
       "version_history": "Sürüm geçmişi",
       "version_line": "Sürüm {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "Çevrimiçi arkadaşlar ve takip ettikleriniz",
+      "level_short": "Sv.{{level}}",
+      "live_aria": "{{name}} canlı yayınını izle",
+      "live_badge": "CANLI",
+      "offline_count": "Son çevre",
+      "online_count": "{{count}} çevrimiçi",
+      "online_dot_aria": "Şu an çevrimiçi",
+      "profile_aria": "{{name}} profilini görüntüle",
+      "room_aria": "{{name}} adlı kişinin aktif sesli odasına katıl",
+      "room_badge": "Oda",
+      "title": "Aktif Çevre"
     }
   },
   "s2": {

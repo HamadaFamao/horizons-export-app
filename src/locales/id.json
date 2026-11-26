@@ -950,7 +950,8 @@
       "location_welcome": "Selamat datang",
       "new_post": "Postingan Baru",
       "search_aria": "Cari di Famo",
-      "unknown_location": "Lokasi beranda tidak dikenal: {{location}}"
+      "unknown_location": "Lokasi beranda tidak dikenal: {{location}}",
+      "search_label": "Cari"
     },
     "back_to_top": {
       "button": "Kembali ke atas",
@@ -1025,7 +1026,8 @@
       "search_aria": "Input pencarian",
       "search_description": "Temukan orang, negara, postingan, tagar, dan ruang suara langsung.",
       "search_title": "Cari di Famo",
-      "search_unavailable": "Pencarian sementara tidak tersedia."
+      "search_unavailable": "Pencarian sementara tidak tersedia.",
+      "clear_search": "Hapus pencarian"
     },
     "stories": {
       "add_story": "Ceritaku +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "Tidak dapat memuat foto: {{error}}",
       "unable_to_update_friendship": "Tidak dapat memperbarui pertemanan",
       "user_blocked_toast": "Pengguna diblokir",
-      "view_mutual_friends": "Lihat teman bersama"
+      "view_mutual_friends": "Lihat teman bersama",
+      "action_following": "Mengikuti",
+      "unfollow_confirm_action": "Berhenti mengikuti",
+      "unfollow_confirm_desc": "Yakin ingin berhenti mengikuti {{name}}?",
+      "unfollow_confirm_title": "Berhenti mengikuti {{name}}?"
     },
     "wall": {
       "cancel": "Batal",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "Hapus komentar",
+      "delete_comment_confirm": "Hapus komentar?"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "Postingan Video Panjang",
+      "choice_long_desc": "Unggah atau edit postingan video penuh",
+      "choice_moment": "Momen Singkat",
+      "choice_moment_desc": "Klip video vertikal 9:16 cepat",
+      "choice_subtitle": "Rekam Momen singkat atau terbitkan Postingan Video Panjang",
+      "choice_title": "Pilih format video"
+    },
+    "likers": {
+      "empty": "Belum ada yang menyukai.",
+      "error": "Tidak dapat memuat daftar suka.",
+      "load_more": "Muat lebih banyak",
+      "loading": "Memuat daftar suka…",
+      "open_aria": "Lihat orang yang menyukai ini",
+      "retry": "Coba lagi",
+      "subtitle": "Orang yang menyukai postingan ini",
+      "title": "Suka"
+    },
+    "series": {
+      "append_end": "Akhir seri (Bagian {{part}})",
+      "create_btn": "Buat",
+      "create_failed": "Tidak dapat membuat seri",
+      "current_badge": "Saat ini",
+      "desc_placeholder": "Deskripsi singkat (opsional)…",
+      "episode_fallback": "Episode {{position}}",
+      "move_down_aria": "Pindahkan episode ke bawah",
+      "move_up_aria": "Pindahkan episode ke atas",
+      "new_btn": "Seri Baru",
+      "next_aria": "Episode berikutnya",
+      "next_short": "Brkt",
+      "none_btn": "Tidak ada",
+      "none_selected": "Postingan tunggal (tanpa seri)",
+      "order_label": "Urutan episode dalam seri",
+      "part_number": "Bagian {{part}}",
+      "part_of": "Bagian {{position}} dari {{total}}",
+      "prev_aria": "Episode sebelumnya",
+      "prev_short": "Sblm",
+      "remove_aria": "Hapus dari seri",
+      "title_placeholder": "Judul seri (min. 2 karakter)…",
+      "uploader_selected_summary": "{{title}} · Bagian {{part}}",
+      "uploader_title": "Seri Terhubung (Opsional)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Beranda Famo",
       "title_moment": "Buat Momen — Famo",
       "title_story": "Buat Cerita — Famo",
-      "unavailable": "Alat studio ini tidak tersedia saat ini."
+      "unavailable": "Alat studio ini tidak tersedia saat ini.",
+      "switch_long_video": "Beralih ke Postingan Video Panjang"
     },
     "new_post": {
       "account_loading": "Menyiapkan akun Anda…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "Gunakan draf server",
       "version_history": "Riwayat versi",
       "version_line": "Versi {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "Teman online dan orang yang Anda ikuti",
+      "level_short": "Lv.{{level}}",
+      "live_aria": "Tonton siaran langsung {{name}}",
+      "live_badge": "LANGSUNG",
+      "offline_count": "Lingkaran terbaru",
+      "online_count": "{{count}} online",
+      "online_dot_aria": "Sedang online",
+      "profile_aria": "Lihat profil {{name}}",
+      "room_aria": "Gabung ruang suara aktif {{name}}",
+      "room_badge": "Ruang",
+      "title": "Lingkaran Aktif"
     }
   },
   "s2": {

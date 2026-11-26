@@ -5,8 +5,10 @@
 .social-identity__body { display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; }
 .social-identity__body strong { font-size:14px; color:#17233c; overflow-wrap:anywhere; }
 .social-identity__body small { color:#64748b; font-size:11px; overflow-wrap:anywhere; }
-.dark .social-identity__body strong {color:#f4f3ef;}
-.dark .social-identity__body small {color:#c3c7cb;}
+.dark .social-identity__body strong,
+html.dark .social-identity__body strong { color:#f4f3ef; }
+.dark .social-identity__body small,
+html.dark .social-identity__body small { color:#c3c7cb; }
 .social-identity__actions { display:flex; gap:6px; flex-wrap:wrap; }
 .social-identity__link:focus-visible { outline:2px solid #8b5cf6; outline-offset:4px; }
 .social-page { max-width:900px; margin:auto; padding:24px 16px 100px; }
@@ -24,4 +26,18 @@
 .social-action { min-height:44px; min-width:44px; padding:10px 16px; background:#f1f0fc; color:#5b46b0; border-radius:12px; font-size:13px; font-weight:600; }
 .social-action:disabled { opacity:.5; }
 .social-action:focus-visible { outline:2px solid #8b5cf6; outline-offset:3px; }
+
+html.dark .social-page { color:#f1f5f9; }
+html.dark .social-page__header h1 { color:#f8fafc; }
+html.dark .social-page__header p { color:#cbd5e1; }
+html.dark .social-tabs { background:#0f172a; border-color:#334155; }
+html.dark .social-tabs a { color:#cbd5e1; }
+html.dark .social-tabs a:hover { background:#1e293b; color:#f8fafc; }
+html.dark .social-tabs a[aria-current=page] { color:#ffffff; background:#087e9b; }
+html.dark .social-list > article { background:#0f172a; border-color:#334155; color:#f1f5f9; }
+html.dark .social-state { background:#0f172a; border-color:#334155; color:#cbd5e1; }
+html.dark .social-identity__avatar { border-color:#1e293b; }
+html.dark .social-action { background:#1e293b; color:#67e8f9; border:1px solid #334155; }
+html.dark .social-action:hover:not(:disabled) { background:#334155; }
+
 @media(max-width:380px){ .social-tabs a { font-size:11px; padding:12px 6px; } .social-identity { flex-wrap:wrap; } }

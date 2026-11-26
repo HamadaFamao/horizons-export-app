@@ -11,6 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { getOrCreateThread } from '@/lib/messageUtils';
 import { sendLiveIndividualShare } from '@/lib/liveIndividualShare';
+import { recordShare } from '@/lib/postsService';
 
 export default function ContentShareDialog({
   open,
@@ -72,11 +73,32 @@ export default function ContentShareDialog({
     }
   }
 
+  async function finalizePostShare() {
+    if ((content?.kind !== 'post' && content?.kind !== 'moment') || !content?.id) {
+      onShared?.();
+      return;
+    }
+    const res = await recordShare(content.id);
+    if (
+      res?.success &&
+      res.count != null &&
+      Number.isFinite(Number(res.count)) &&
+      typeof window !== 'undefined'
+    ) {
+      window.dispatchEvent(
+        new CustomEvent('famo-post-shared', {
+          detail: { postId: Number(content.id), count: Number(res.count) },
+        })
+      );
+    }
+    onShared?.(res);
+  }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
       setNoticeState({ key: 's1.share.link_copied' });
-      onShared?.();
+      await finalizePostShare();
     } catch {
       setNoticeState({ key: 's1.share.copy_failed' });
     }
@@ -86,7 +108,7 @@ export default function ContentShareDialog({
     if (!navigator.share) return copy();
     try {
       await navigator.share(payload);
-      onShared?.();
+      await finalizePostShare();
     } catch (e) {
       if (e.name !== 'AbortError') {
         setNoticeState({ key: 's1.share.share_incomplete' });

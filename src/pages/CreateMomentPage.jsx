@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
+import { Video } from 'lucide-react';
 import AccountStudioDraft from '@/components/studio/AccountStudioDraft';
 import { studioReleasePolicy } from '@/lib/audioStudio/releasePolicy.mjs';
 import { getComments, getPostById } from '@/lib/postsService';
@@ -108,6 +109,13 @@ export default function CreateMomentPage() {
     [searchParams, setSearchParams]
   );
 
+  const newPostParams = new URLSearchParams();
+  newPostParams.set('type', 'video');
+  if (commentOnPostParam) newPostParams.set('commentOnPost', commentOnPostParam);
+  if (replyPostParam) newPostParams.set('replyPost', replyPostParam);
+  if (replyCommentParam) newPostParams.set('replyComment', replyCommentParam);
+  const newPostUrl = `/new-post?${newPostParams.toString()}`;
+
   return (
     <main className="create-moment-page" dir={isRtl ? 'rtl' : 'ltr'}>
       <Helmet>
@@ -128,6 +136,20 @@ export default function CreateMomentPage() {
           <strong>FAMO</strong>
         </Link>
       </header>
+      <div className="mb-2 flex justify-end">
+        <Link
+          to={newPostUrl}
+          state={{ sourceVideoPost, replyToComment }}
+          className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50/90 px-3 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-900/70"
+        >
+          <Video className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>
+            {t('studio_ai.moment_page.switch_long_video', {
+              defaultValue: 'Switch to Long-Form Video Post',
+            })}
+          </span>
+        </Link>
+      </div>
       {isVisible ? (
         <AccountStudioDraft
           mode={mode}

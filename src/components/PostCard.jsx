@@ -35,8 +35,10 @@ import {
   Video,
   ExternalLink,
   Megaphone,
+  Trash2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
 import { loadPostEngagement } from '@/lib/postEngagement';
 import { nextViewCount } from '@/lib/postMedia';
 import MediaViewer from '@/components/MediaViewer';
@@ -51,18 +53,20 @@ import useSharedIdentities from '@/hooks/useSharedIdentities';
 import PostPrivacySettings from '@/components/profile/PostPrivacySettings';
 import { ensureStudioSvgFilters, getFilterCss } from '@/lib/postFilters';
 import {
+  deleteComment,
   deleteMyPost,
   formatTimeAgo,
   normalizeAudio,
   normalizePost,
   normalizeTextOverlays,
-  recordShare,
   recordViewProgress,
   updateMyPost,
 } from '@/lib/postsService';
 import PostAudioBadge from '@/components/posts/PostAudioBadge';
 import CommentEmojiPopover, { QUICK_BAR_EMOJIS } from '@/components/posts/CommentEmojiPopover';
 import { InteractiveMediaOverlays } from '@/components/posts/VideoPostPlayer';
+import PostLikersDialog from '@/components/posts/PostLikersDialog';
+import PostSeriesBar from '@/components/posts/PostSeriesBar';
 import ReelsFeed from '@/components/posts/ReelsFeed';
 import ReportPostDialog from '@/components/posts/ReportPostDialog';
 import {
@@ -89,8 +93,16 @@ export default function PostCard({
   previewBlocked = false,
   initialOpenComments = false,
   highlightCommentId = null,
+  hideSeriesBar = false,
 }) {
   const { t, i18n } = useTranslation();
+  const { user: authUser } = useAuth();
+  const isStaff = Boolean(
+    authUser?.isAdminOrManager ||
+      authUser?.isadmin ||
+      authUser?.staff_role ||
+      authUser?.admin_role
+  );
   const activeLocale = i18n.resolvedLanguage || i18n.language || 'en';
   const isArabic = activeLocale.startsWith('ar');
   const isRtl = i18n.dir() === 'rtl';
@@ -104,6 +116,11 @@ export default function PostCard({
   const [setInViewRef, cardInView] = useInView({ threshold: 0.5 });
 
   const [shareOpen, setShareOpen] = useState(false);
+  const [showLikers, setShowLikers] = useState(false);
+  const [confirmDeleteCommentId, setConfirmDeleteCommentId] = useState(null);
+  const [deletingCommentId, setDeletingCommentId] = useState(null);
+  const [videoReplyChoice, setVideoReplyChoice] = useState(null);
+  const videoViewTriggeredRef = useRef(null);
   const [localActionHost, setLocalActionHost] = useState(null);
   const actionHost = mediaActionHost || localActionHost;
   const openFromMedia = (action) => {
@@ -151,9 +168,66 @@ export default function PostCard({
   };
 
   const [viewCount, setViewCount] = useState(Number(post.view_count ?? post.viewsCount ?? 0));
+  const prevViewPostIdRef = useRef(post.id);
   useEffect(() => {
-    setViewCount(Number(post.view_count ?? post.viewsCount ?? 0));
+    const incoming = Math.max(0, Number(post.view_count ?? post.viewsCount ?? 0));
+    if (String(prevViewPostIdRef.current) !== String(post.id)) {
+      prevViewPostIdRef.current = post.id;
+      videoViewTriggeredRef.current = null;
+      setViewCount(incoming);
+    } else if (incoming > 0) {
+      setViewCount((prev) => Math.max(prev, incoming));
+    }
   }, [post.id, post.view_count, post.viewsCount]);
+
+  const applyServerViewCount = useCallback(
+    (res) => {
+      if (!res?.success) return;
+      setViewCount((current) => {
+        const computed = nextViewCount(current, res);
+        const resolved = computed === 0 && current > 0 ? current : Math.max(current, computed);
+        if (
+          resolved !== current ||
+          (res.view_count != null && Number.isFinite(Number(res.view_count)))
+        ) {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(
+              new CustomEvent('famo-post-view-updated', {
+                detail: { postId: post.id, viewCount: resolved },
+              })
+            );
+          }
+        }
+        return resolved;
+      });
+    },
+    [post.id]
+  );
+
+  useEffect(() => {
+    const onViewUpdated = (event) => {
+      const detail = event?.detail;
+      if (!detail || String(detail.postId) !== String(post.id)) return;
+      const next = Number(detail.viewCount);
+      if (Number.isFinite(next) && next >= 0) {
+        setViewCount((prev) => (next === 0 && prev > 0 ? prev : Math.max(prev, next)));
+      }
+    };
+    const onPostShared = (event) => {
+      const detail = event?.detail;
+      if (!detail || String(detail.postId) !== String(post.id)) return;
+      const next = Number(detail.count);
+      if (Number.isFinite(next) && next >= 0) {
+        setShareCount(next);
+      }
+    };
+    window.addEventListener('famo-post-view-updated', onViewUpdated);
+    window.addEventListener('famo-post-shared', onPostShared);
+    return () => {
+      window.removeEventListener('famo-post-view-updated', onViewUpdated);
+      window.removeEventListener('famo-post-shared', onPostShared);
+    };
+  }, [post.id]);
 
   const [showComments, setShowComments] = useState(false);
   const [showPostReport, setShowPostReport] = useState(false);
@@ -284,9 +358,9 @@ export default function PostCard({
         watchMs: state.watched,
         durationMs,
         completed: state.completed,
-      });
+      }).then((res) => applyServerViewCount(res));
     },
-    [currentUserId, post.id, post.duration_seconds, post.durationSeconds, trimEnd, trimStart]
+    [currentUserId, post.id, post.duration_seconds, post.durationSeconds, trimEnd, trimStart, applyServerViewCount]
   );
 
   const flushWatchRef = useRef(flushWatchProgress);
@@ -313,10 +387,12 @@ export default function PostCard({
     }
     const timer = window.setTimeout(() => {
       staticImpressionSent.current = true;
-      void recordViewProgress(post.id, { watchMs: 2500, durationMs: 2500, completed: true });
+      void recordViewProgress(post.id, { watchMs: 2500, durationMs: 2500, completed: true }).then(
+        (res) => applyServerViewCount(res)
+      );
     }, 2500);
     return () => window.clearTimeout(timer);
-  }, [postType, currentUserId, cardInView, post.id]);
+  }, [postType, currentUserId, cardInView, post.id, applyServerViewCount]);
 
   // ---- Voice room active -> mute card & pause licensed audio --------------------------
   useEffect(() => {
@@ -419,6 +495,9 @@ export default function PostCard({
     playbackBridge.current = bridge;
     inline?.pause();
     postAudioPlayer.pause();
+    if (postType === 'video') {
+      void recordVideoView();
+    }
     if (onOpenMedia) {
       onOpenMedia(post.id, bridge, postType);
     } else if (postType === 'video') {
@@ -514,43 +593,94 @@ export default function PostCard({
     }
   };
 
-  const handleShare = async () => {
-    setShareCount((c) => c + 1);
-    void recordShare(post.id, 'sheet');
+  const handleShare = () => {
     if (actionHost) openFromMedia(() => setShareOpen(true));
     else setShareOpen(true);
   };
 
-  const recordVideoView = async () => {
+  const recordVideoView = useCallback(async () => {
+    if (!currentUserId || !post.id) return;
+    if (String(videoViewTriggeredRef.current) === String(post.id)) return;
+    videoViewTriggeredRef.current = post.id;
     try {
       const { data, error: viewErr } = await supabase.rpc('increment_post_view_with_cooldown', {
         p_post_id: post.id,
         p_user_id: currentUserId,
       });
       if (!viewErr && data?.success) {
-        setViewCount((current) => nextViewCount(current, data));
+        applyServerViewCount(data);
       }
     } catch {
       /* ignore analytics error */
     }
-  };
+  }, [currentUserId, post.id, applyServerViewCount]);
 
   const fetchComments = useCallback(async () => {
     setLoadingComments(true);
     try {
       const { data } = await supabase
         .from('post_comments')
-        .select('*, replies:post_comments(id, user_id, content, created_at, video_post_id)')
+        .select('*, replies:post_comments(id, user_id, content, created_at, video_post_id, is_active)')
         .eq('post_id', post.id)
         .eq('is_active', true)
         .is('parent_id', null)
         .order('created_at', { ascending: true })
         .limit(50);
-      setComments(await attachCommentIdentity(supabase, data || []));
+      const filtered = (data || []).map((row) => ({
+        ...row,
+        replies: (row.replies || []).filter((r) => r.is_active !== false),
+      }));
+      setComments(await attachCommentIdentity(supabase, filtered));
     } finally {
       setLoadingComments(false);
     }
   }, [post.id]);
+
+  const canDeleteCommentItem = useCallback(
+    (item) => {
+      if (!currentUserId || !item) return false;
+      const itemUserId = item.user_id || item.author?.id;
+      return Boolean(
+        (itemUserId && String(itemUserId) === String(currentUserId)) ||
+          (post.user_id && String(post.user_id) === String(currentUserId)) ||
+          isStaff ||
+          item.canDelete ||
+          item.can_delete
+      );
+    },
+    [currentUserId, post.user_id, isStaff]
+  );
+
+  const handleConfirmDeleteComment = async (item) => {
+    if (!item?.id || deletingCommentId) return;
+    setDeletingCommentId(item.id);
+    try {
+      const res = await deleteComment(item.id);
+      if (!res?.success) {
+        toast({
+          variant: 'destructive',
+          title: t('feed_moments.post_card.delete_failed_title', {
+            defaultValue: 'Could not delete',
+          }),
+          description: res?.message || t('feed_moments.post_card.try_again'),
+        });
+        return;
+      }
+      const deletedCount = Math.max(1, Number(res.deleted_count ?? res.count ?? 1));
+      setComments((prev) =>
+        prev
+          .filter((root) => String(root.id) !== String(item.id))
+          .map((root) => ({
+            ...root,
+            replies: (root.replies || []).filter((r) => String(r.id) !== String(item.id)),
+          }))
+      );
+      setCommentCount((c) => Math.max(0, c - deletedCount));
+      setConfirmDeleteCommentId(null);
+    } finally {
+      setDeletingCommentId(null);
+    }
+  };
 
   useEffect(() => {
     if (initialOpenComments || highlightCommentId) {
@@ -652,32 +782,48 @@ export default function PostCard({
       navigate('/auth');
       return;
     }
-    setShowComments(false);
     const normalized = normalizePost(post) || post;
-    navigate(`/create-moment?commentOnPost=${encodeURIComponent(post.id)}`, {
-      state: { sourceVideoPost: normalized },
-    });
+    setVideoReplyChoice({ mode: 'comment', sourcePost: normalized });
   };
 
   const handleStartVideoReplyToComment = (commentItem, parentCommentId = null) => {
     if (!isPostOwner) return;
     const prof = identityFor({ ...commentItem.profiles, id: commentItem.user_id });
+    setVideoReplyChoice({
+      mode: 'reply',
+      postId: post.id,
+      commentId: String(commentItem.id),
+      replyToComment: {
+        postId: post.id,
+        commentId: String(commentItem.id),
+        parentId: Number(parentCommentId || commentItem.id),
+        authorName: prof?.name || t('feed_moments.common.famo_member'),
+        authorAvatar: prof?.avatar_url || '',
+        commentText: commentItem.content || '',
+      },
+    });
+  };
+
+  const handleNavigateVideoReplyChoice = (targetKind) => {
+    if (!videoReplyChoice) return;
+    const choice = videoReplyChoice;
+    setVideoReplyChoice(null);
     setShowComments(false);
-    navigate(
-      `/create-moment?replyPost=${encodeURIComponent(post.id)}&replyComment=${encodeURIComponent(commentItem.id)}`,
-      {
-        state: {
-          replyToComment: {
-            postId: post.id,
-            commentId: String(commentItem.id),
-            parentId: Number(parentCommentId || commentItem.id),
-            authorName: prof?.name || t('feed_moments.common.famo_member'),
-            authorAvatar: prof?.avatar_url || '',
-            commentText: commentItem.content || '',
-          },
-        },
-      }
-    );
+    const basePath = targetKind === 'long' ? '/new-post' : '/create-moment';
+    const params = new URLSearchParams();
+    if (targetKind === 'long') params.set('type', 'video');
+    if (choice.mode === 'comment') {
+      params.set('commentOnPost', String(post.id));
+      navigate(`${basePath}?${params.toString()}`, {
+        state: { sourceVideoPost: choice.sourcePost },
+      });
+    } else {
+      params.set('replyPost', String(choice.postId));
+      params.set('replyComment', String(choice.commentId));
+      navigate(`${basePath}?${params.toString()}`, {
+        state: { replyToComment: choice.replyToComment },
+      });
+    }
   };
 
   const overlayBoxWidth = mediaSize.width || 360;
@@ -704,7 +850,99 @@ export default function PostCard({
         open={shareOpen}
         onOpenChange={setShareOpen}
         content={{ kind: 'post', id: post.id }}
+        onShared={(res) => {
+          if (res?.success && res.count != null && Number.isFinite(Number(res.count))) {
+            setShareCount(Number(res.count));
+          }
+        }}
       />
+
+      <PostLikersDialog
+        postId={post.id}
+        open={showLikers}
+        onOpenChange={setShowLikers}
+        initialCount={likeCount}
+      />
+
+      <Dialog.Root
+        open={Boolean(videoReplyChoice)}
+        onOpenChange={(next) => {
+          if (!next) setVideoReplyChoice(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[124] bg-black/60 backdrop-blur-xs" />
+          <Dialog.Content
+            dir={isRtl ? 'rtl' : 'ltr'}
+            className="fixed left-1/2 top-1/2 z-[125] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          >
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <Dialog.Title className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  {t('feed_moments.video_reply.choice_title', {
+                    defaultValue: 'Choose video format',
+                  })}
+                </Dialog.Title>
+                <Dialog.Description className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  {t('feed_moments.video_reply.choice_subtitle', {
+                    defaultValue: 'Record a quick Moment or publish a full Long-Form Video Post',
+                  })}
+                </Dialog.Description>
+              </div>
+              <Dialog.Close
+                aria-label={t('feed_moments.post_card.cancel', { defaultValue: 'Close' })}
+                className="rounded-full p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </Dialog.Close>
+            </div>
+            <div className="grid gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleNavigateVideoReplyChoice('moment')}
+                className="flex items-center gap-3 rounded-xl border border-fuchsia-200 bg-fuchsia-50 px-4 py-3 text-start transition hover:bg-fuchsia-100 dark:border-fuchsia-500/40 dark:bg-fuchsia-950/50 dark:hover:bg-fuchsia-900/60"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-fuchsia-600 to-rose-500 text-white">
+                  <Clapperboard className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    {t('feed_moments.video_reply.choice_moment', {
+                      defaultValue: 'Short Moment',
+                    })}
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    {t('feed_moments.video_reply.choice_moment_desc', {
+                      defaultValue: 'Quick vertical 9:16 video clip',
+                    })}
+                  </p>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavigateVideoReplyChoice('long')}
+                className="flex items-center gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-start transition hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white">
+                  <Video className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    {t('feed_moments.video_reply.choice_long', {
+                      defaultValue: 'Long-Form Video Post',
+                    })}
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    {t('feed_moments.video_reply.choice_long_desc', {
+                      defaultValue: 'Upload or edit a full video post',
+                    })}
+                  </p>
+                </div>
+              </button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {actionHost?.node &&
         createPortal(
@@ -1171,6 +1409,7 @@ export default function PostCard({
                 onPlay={() => {
                   setVideoFrameReady(true);
                   setPlaying(true);
+                  void recordVideoView();
                 }}
                 onPause={(event) => {
                   if (!silentPreview) savePlayback(mediaUrl, playbackState(event.currentTarget));
@@ -1237,8 +1476,8 @@ export default function PostCard({
               )}
 
               {/* View count */}
-              <div className="pointer-events-none absolute start-3 top-3 flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 text-xs text-white">
-                <Eye className="h-3 w-3" />
+              <div className="pointer-events-none absolute start-3 top-3 z-10 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold tabular-nums text-white backdrop-blur-sm">
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{viewCount.toLocaleString(activeLocale)}</span>
               </div>
             </div>
@@ -1370,30 +1609,68 @@ export default function PostCard({
         </div>
       )}
 
+      {/* Connected Post/Video Series Strip */}
+      {!hideSeriesBar && post.series?.id && (
+        <PostSeriesBar
+          postId={post.id}
+          seriesPreview={post.series}
+          isOwner={isPostOwner}
+          tone={isDark ? 'dark' : 'light'}
+          onSeriesUpdated={onUpdate}
+        />
+      )}
+
       {/* Actions Toolbar — unified crisp pill bar across Business Pages, Profiles, and Home Feed */}
       <div className={cn('px-3 sm:px-4 py-2.5 border-t', isDark ? 'border-white/10 bg-white/[0.02]' : 'border-gray-100 bg-gray-50/40')}>
         <div className="flex items-center justify-between gap-1.5">
           <div className="flex items-center flex-wrap gap-1 sm:gap-1.5">
-            {/* Like */}
-            <button
-              type="button"
-              aria-label={liked ? t('feed_moments.post_card.unlike') : t('feed_moments.post_card.like')}
-              aria-pressed={liked}
-              onClick={handleLike}
-              className={cn(
-                'group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition',
-                liked
-                  ? isDark
-                    ? 'bg-rose-500/20 text-rose-300'
-                    : 'bg-rose-50 text-rose-600'
-                  : isDark
-                    ? 'text-white/75 hover:bg-white/10 hover:text-rose-300'
-                    : 'text-gray-600 hover:bg-rose-50/70 hover:text-rose-500'
+            {/* Like + Clickable Likers Count */}
+            <div className="inline-flex items-center">
+              <button
+                type="button"
+                aria-label={liked ? t('feed_moments.post_card.unlike') : t('feed_moments.post_card.like')}
+                aria-pressed={liked}
+                onClick={handleLike}
+                className={cn(
+                  'group inline-flex items-center gap-1.5 py-1.5 text-xs font-semibold transition',
+                  likeCount > 0 ? 'rounded-s-full ps-2.5 pe-1.5' : 'rounded-full px-2.5',
+                  liked
+                    ? isDark
+                      ? 'bg-rose-500/20 text-rose-300'
+                      : 'bg-rose-50 text-rose-600'
+                    : isDark
+                      ? 'text-white/75 hover:bg-white/10 hover:text-rose-300'
+                      : 'text-gray-600 hover:bg-rose-50/70 hover:text-rose-500'
+                )}
+              >
+                <Heart className={cn('h-[18px] w-[18px] transition-transform', liked && 'scale-110 fill-rose-500 text-rose-500')} />
+              </button>
+              {likeCount > 0 && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowLikers(true);
+                  }}
+                  aria-label={t('feed_moments.likers.open_aria', {
+                    count: likeCount,
+                    defaultValue: 'View people who liked this',
+                  })}
+                  className={cn(
+                    'rounded-e-full py-1.5 ps-1 pe-2.5 text-xs font-semibold tabular-nums transition hover:underline',
+                    liked
+                      ? isDark
+                        ? 'bg-rose-500/20 text-rose-200 hover:text-white'
+                        : 'bg-rose-50 text-rose-700 hover:text-rose-800'
+                      : isDark
+                        ? 'text-white/80 hover:bg-white/10 hover:text-white'
+                        : 'text-gray-700 hover:bg-rose-50/70 hover:text-rose-600'
+                  )}
+                >
+                  {likeCount.toLocaleString(activeLocale)}
+                </button>
               )}
-            >
-              <Heart className={cn('h-[18px] w-[18px] transition-transform', liked && 'scale-110 fill-rose-500 text-rose-500')} />
-              {likeCount > 0 && <span>{likeCount.toLocaleString(activeLocale)}</span>}
-            </button>
+            </div>
 
             {/* Comment */}
             <button
@@ -1575,6 +1852,9 @@ export default function PostCard({
                     const isHighlighted =
                       highlightCommentId && String(highlightCommentId) === String(c.id);
                     const linkedVideoId = c.video_post_id || c.videoPostId || null;
+                    const canDeleteRoot = canDeleteCommentItem(c);
+                    const isConfirmingRoot = String(confirmDeleteCommentId) === String(c.id);
+                    const isDeletingRoot = String(deletingCommentId) === String(c.id);
                     return (
                       <div
                         key={c.id}
@@ -1586,12 +1866,12 @@ export default function PostCard({
                             className={cn(
                               'rounded-2xl px-3 py-2 transition',
                               isHighlighted
-                                ? 'bg-rose-50 ring-2 ring-rose-400'
-                                : 'bg-gray-50'
+                                ? 'bg-rose-50 ring-2 ring-rose-400 dark:bg-rose-950/50'
+                                : 'bg-gray-50 dark:bg-slate-800/80'
                             )}
                           >
                             <ProfileIdentity compact profile={identityFor({ ...c.profiles, id: c.user_id })} />
-                            <p className="text-sm text-gray-700" dir="auto">
+                            <p className="text-sm text-gray-700 dark:text-slate-200" dir="auto">
                               <PostCaption text={c.content || ''} />
                             </p>
                             {linkedVideoId && (
@@ -1601,7 +1881,7 @@ export default function PostCard({
                                   setShowComments(false);
                                   navigate(`/post/${linkedVideoId}`);
                                 }}
-                                className="mt-1.5 inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-200 bg-fuchsia-50 px-2.5 py-1 text-xs font-bold text-fuchsia-700 transition hover:bg-fuchsia-100"
+                                className="mt-1.5 inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-200 bg-fuchsia-50 px-2.5 py-1 text-xs font-bold text-fuchsia-700 transition hover:bg-fuchsia-100 dark:border-fuchsia-500/40 dark:bg-fuchsia-950/50 dark:text-fuchsia-200 dark:hover:bg-fuchsia-900/60"
                               >
                                 <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>
@@ -1625,7 +1905,7 @@ export default function PostCard({
                                 commentInput.current?.focus({ preventScroll: true });
                               }}
                               disabled={submittingComment}
-                              className="text-xs font-medium text-gray-400 transition hover:text-indigo-500"
+                              className="text-xs font-medium text-gray-400 transition hover:text-indigo-500 dark:text-slate-400 dark:hover:text-indigo-300"
                             >
                               {t('feed_moments.post_card.reply')}
                             </button>
@@ -1634,7 +1914,7 @@ export default function PostCard({
                               <button
                                 type="button"
                                 onClick={() => handleStartVideoReplyToComment(c, c.id)}
-                                className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 transition hover:text-rose-700"
+                                className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 transition hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
                               >
                                 <Video className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>
@@ -1644,6 +1924,52 @@ export default function PostCard({
                                 </span>
                               </button>
                             )}
+
+                            {canDeleteRoot && !isConfirmingRoot && (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteCommentId(c.id)}
+                                aria-label={t('feed_moments.comments_ui.delete_comment_aria', {
+                                  defaultValue: 'Delete comment',
+                                })}
+                                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>
+                                  {t('feed_moments.post_card.delete', { defaultValue: 'Delete' })}
+                                </span>
+                              </button>
+                            )}
+
+                            {canDeleteRoot && isConfirmingRoot && (
+                              <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 dark:border-rose-500/40 dark:bg-rose-950/50">
+                                <span className="text-[11px] font-semibold text-rose-700 dark:text-rose-200">
+                                  {t('feed_moments.comments_ui.delete_comment_confirm', {
+                                    defaultValue: 'Delete comment?',
+                                  })}
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={isDeletingRoot}
+                                  onClick={() => void handleConfirmDeleteComment(c)}
+                                  className="rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                                >
+                                  {isDeletingRoot ? (
+                                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                                  ) : (
+                                    t('feed_moments.post_card.delete', { defaultValue: 'Delete' })
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isDeletingRoot}
+                                  onClick={() => setConfirmDeleteCommentId(null)}
+                                  className="text-[11px] font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                                >
+                                  {t('feed_moments.post_card.cancel', { defaultValue: 'Cancel' })}
+                                </button>
+                              </div>
+                            )}
                           </div>
 
                           {c.replies && c.replies.length > 0 && (
@@ -1652,6 +1978,9 @@ export default function PostCard({
                                 const replyHighlighted =
                                   highlightCommentId && String(highlightCommentId) === String(r.id);
                                 const replyVideoId = r.video_post_id || r.videoPostId || null;
+                                const canDeleteReply = canDeleteCommentItem(r);
+                                const isConfirmingReply = String(confirmDeleteCommentId) === String(r.id);
+                                const isDeletingReply = String(deletingCommentId) === String(r.id);
                                 return (
                                   <div
                                     key={r.id}
@@ -1662,12 +1991,12 @@ export default function PostCard({
                                       className={cn(
                                         'flex-1 rounded-2xl px-3 py-1.5 transition',
                                         replyHighlighted
-                                          ? 'bg-rose-50 ring-2 ring-rose-400'
-                                          : 'bg-indigo-50'
+                                          ? 'bg-rose-50 ring-2 ring-rose-400 dark:bg-rose-950/50'
+                                          : 'bg-indigo-50 dark:bg-indigo-950/45'
                                       )}
                                     >
                                       <ProfileIdentity compact profile={identityFor(r.profiles)} />
-                                      <p className="text-xs text-gray-700" dir="auto">
+                                      <p className="text-xs text-gray-700 dark:text-slate-200" dir="auto">
                                         <PostCaption text={r.content || ''} />
                                       </p>
                                       {replyVideoId && (
@@ -1677,7 +2006,7 @@ export default function PostCard({
                                             setShowComments(false);
                                             navigate(`/post/${replyVideoId}`);
                                           }}
-                                          className="mt-1 inline-flex items-center gap-1 rounded-lg border border-fuchsia-200 bg-white px-2 py-0.5 text-[11px] font-bold text-fuchsia-700 hover:bg-fuchsia-50"
+                                          className="mt-1 inline-flex items-center gap-1 rounded-lg border border-fuchsia-200 bg-white px-2 py-0.5 text-[11px] font-bold text-fuchsia-700 hover:bg-fuchsia-50 dark:border-fuchsia-500/40 dark:bg-fuchsia-950/60 dark:text-fuchsia-200"
                                         >
                                           <Clapperboard className="h-3 w-3" aria-hidden="true" />
                                           <span>
@@ -1687,12 +2016,12 @@ export default function PostCard({
                                           </span>
                                         </button>
                                       )}
-                                      {isPostOwner && postType === 'video' && (
-                                        <div className="mt-1">
+                                      <div className="mt-1 flex flex-wrap items-center gap-3">
+                                        {isPostOwner && postType === 'video' && (
                                           <button
                                             type="button"
                                             onClick={() => handleStartVideoReplyToComment(r, c.id)}
-                                            className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-700"
+                                            className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400"
                                           >
                                             <Video className="h-3 w-3" aria-hidden="true" />
                                             <span>
@@ -1701,8 +2030,52 @@ export default function PostCard({
                                               })}
                                             </span>
                                           </button>
-                                        </div>
-                                      )}
+                                        )}
+                                        {canDeleteReply && !isConfirmingReply && (
+                                          <button
+                                            type="button"
+                                            onClick={() => setConfirmDeleteCommentId(r.id)}
+                                            aria-label={t('feed_moments.comments_ui.delete_comment_aria', {
+                                              defaultValue: 'Delete comment',
+                                            })}
+                                            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 transition hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
+                                          >
+                                            <Trash2 className="h-3 w-3" aria-hidden="true" />
+                                            <span>
+                                              {t('feed_moments.post_card.delete', { defaultValue: 'Delete' })}
+                                            </span>
+                                          </button>
+                                        )}
+                                        {canDeleteReply && isConfirmingReply && (
+                                          <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 dark:border-rose-500/40 dark:bg-rose-950/50">
+                                            <span className="text-[10px] font-semibold text-rose-700 dark:text-rose-200">
+                                              {t('feed_moments.comments_ui.delete_comment_confirm', {
+                                                defaultValue: 'Delete comment?',
+                                              })}
+                                            </span>
+                                            <button
+                                              type="button"
+                                              disabled={isDeletingReply}
+                                              onClick={() => void handleConfirmDeleteComment(r)}
+                                              className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                                            >
+                                              {isDeletingReply ? (
+                                                <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden="true" />
+                                              ) : (
+                                                t('feed_moments.post_card.delete', { defaultValue: 'Delete' })
+                                              )}
+                                            </button>
+                                            <button
+                                              type="button"
+                                              disabled={isDeletingReply}
+                                              onClick={() => setConfirmDeleteCommentId(null)}
+                                              className="text-[10px] font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                                            >
+                                              {t('feed_moments.post_card.cancel', { defaultValue: 'Cancel' })}
+                                            </button>
+                                          </div>
+                                        )}
+                                      </div>
                                     </div>
                                   </div>
                                 );

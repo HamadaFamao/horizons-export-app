@@ -4,7 +4,25 @@ import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Loader2, Mic, Lock, Unlock, Plus, Sparkles, RefreshCw, Heart, Users, Crown, Medal } from 'lucide-react';
+import {
+  Loader2,
+  Mic,
+  Lock,
+  Unlock,
+  Plus,
+  Sparkles,
+  RefreshCw,
+  Heart,
+  Users,
+  Crown,
+  Medal,
+  Search,
+  X,
+  Home,
+  Pin,
+  Swords,
+  Gamepad2,
+} from 'lucide-react';
 import DisplayLocation from '@/components/visual/DisplayLocation';
 import CreateRoomModal from '@/components/CreateRoomModal';
 import { BusinessCategoryChip, PromotedDisclosureChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
@@ -21,12 +39,43 @@ function renderActiveGameIcon(activeGameMeta) {
   if (activeGameMeta?.key === 'race') return <RaceGameIcon className="w-3 h-3" />;
   if (activeGameMeta?.key === 'ludo') return <LudoGameIcon className="w-3 h-3" />;
   if (activeGameMeta?.key === 'trivia') return <TriviaGameIcon className="w-3 h-3" />;
-  return <span>{activeGameMeta?.emoji}</span>;
+  if (activeGameMeta?.key === 'pk') return <Swords className="w-3 h-3" aria-hidden="true" />;
+  return <Gamepad2 className="w-3 h-3" aria-hidden="true" />;
 }
 
 const DEFAULT_ROOMS_ERROR = '__DEFAULT_ROOMS_LOAD_ERROR__';
 const ROOM_SELECT_FIELDS =
   'id,title,topic,description,category,visibility,mic_mode,avatar_url,is_locked,lock_expires_at,max_mics,is_active,status,created_at,owner_user_id,public_room_id,business_page_id';
+const ROOMS_CACHE_TTL_MS = 15_000;
+
+let roomsLobbyCache = null;
+
+function readFreshRoomsCache(userId) {
+  const userKey = userId ? String(userId) : 'guest';
+  if (
+    !roomsLobbyCache ||
+    roomsLobbyCache.userKey !== userKey ||
+    !Array.isArray(roomsLobbyCache.rooms) ||
+    Date.now() - Number(roomsLobbyCache.fetchedAt || 0) >= ROOMS_CACHE_TTL_MS
+  ) {
+    return null;
+  }
+  return roomsLobbyCache;
+}
+
+function writeRoomsCache(userId, rooms, followedIds = null) {
+  const userKey = userId ? String(userId) : 'guest';
+  const prevFollowed =
+    roomsLobbyCache?.userKey === userKey && Array.isArray(roomsLobbyCache.followedIds)
+      ? roomsLobbyCache.followedIds
+      : [];
+  roomsLobbyCache = {
+    userKey,
+    rooms: Array.isArray(rooms) ? rooms : [],
+    followedIds: Array.isArray(followedIds) ? followedIds : prevFollowed,
+    fetchedAt: Date.now(),
+  };
+}
 
 const ROOM_WINNER_BADGE_META = {
   1: {
@@ -79,15 +128,21 @@ function isVideoMediaUrl(url) {
 
 export default function RoomsLobby() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const { t, i18n } = useTranslation();
+  const currentUserId = user?.id || session?.user?.id || null;
 
-  const [rooms, setRooms] = useState([]);
+  const [rooms, setRooms] = useState(
+    () => readFreshRoomsCache(currentUserId)?.rooms || []
+  );
   const [recentRoomIds, setRecentRoomIds] = useState([]);
-  const [followedRoomIds, setFollowedRoomIds] = useState(new Set());
+  const [followedRoomIds, setFollowedRoomIds] = useState(
+    () => new Set(readFreshRoomsCache(currentUserId)?.followedIds || [])
+  );
   const [failedCoverIds, setFailedCoverIds] = useState(() => new Set());
   const [activeTab, setActiveTab] = useState('popular');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !readFreshRoomsCache(currentUserId));
+  const [revalidating, setRevalidating] = useState(false);
   const [err, setErr] = useState('');
   const [openCreate, setOpenCreate] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -96,6 +151,8 @@ export default function RoomsLobby() {
   const nextGameParam = searchParams.get('nextGame') || '';
   const autoCreateHandledRef = useRef(false);
   const fetchVersionRef = useRef(0);
+  const roomsRef = useRef(rooms);
+  roomsRef.current = rooms;
 
   const markCoverFailed = useCallback((roomId) => {
     const key = String(roomId || '');
@@ -108,195 +165,238 @@ export default function RoomsLobby() {
     });
   }, []);
 
-  const fetchRooms = useCallback(async () => {
-    const requestVersion = ++fetchVersionRef.current;
-    setErr('');
-    setLoading(true);
-    try {
-      if (user?.id) {
-        try {
-          await supabase.rpc('cleanup_stale_live_room_participants', {
-            p_room_id: null,
-            p_idle_seconds: 90,
-          });
-        } catch {
-          // Non-blocking stale cleanup
-        }
-      }
-
-      let roomsQuery = supabase
-        .from('live_rooms')
-        .select(ROOM_SELECT_FIELDS)
-        .eq('is_active', true)
-        .order('created_at', { ascending: false })
-        .limit(500);
-
-      if (user?.id) {
-        roomsQuery = roomsQuery.or(`visibility.eq.public,owner_user_id.eq.${user.id}`);
+  const fetchRooms = useCallback(
+    async ({ silent = false } = {}) => {
+      const requestVersion = ++fetchVersionRef.current;
+      const hasExistingRooms = roomsRef.current.length > 0;
+      const blocking = !silent && !hasExistingRooms;
+      setErr('');
+      if (blocking) {
+        setLoading(true);
       } else {
-        roomsQuery = roomsQuery.eq('visibility', 'public');
+        setRevalidating(true);
       }
 
-      const ownRoomPromise = user?.id
-        ? supabase
-            .from('live_rooms')
-            .select(ROOM_SELECT_FIELDS)
-            .eq('owner_user_id', user.id)
-            .eq('is_active', true)
-            .maybeSingle()
-        : Promise.resolve({ data: null });
+      try {
+        if (currentUserId) {
+          void Promise.resolve(
+            supabase.rpc('cleanup_stale_live_room_participants', {
+              p_room_id: null,
+              p_idle_seconds: 90,
+            })
+          ).catch(() => {});
+        }
 
-      const [{ data, error }, ownRes] = await Promise.all([roomsQuery, ownRoomPromise]);
-      if (error) throw error;
-      if (requestVersion !== fetchVersionRef.current) return;
+        let roomsQuery = supabase
+          .from('live_rooms')
+          .select(ROOM_SELECT_FIELDS)
+          .eq('is_active', true)
+          .order('created_at', { ascending: false })
+          .limit(500);
 
-      const rawRooms = Array.isArray(data) ? [...data] : [];
-      if (ownRes?.data?.id && !rawRooms.some((r) => String(r.id) === String(ownRes.data.id))) {
-        rawRooms.unshift(ownRes.data);
-      }
+        if (currentUserId) {
+          roomsQuery = roomsQuery.or(
+            `visibility.eq.public,owner_user_id.eq.${currentUserId}`
+          );
+        } else {
+          roomsQuery = roomsQuery.eq('visibility', 'public');
+        }
 
-      const baseRooms = rawRooms.filter(
-        (r) =>
-          r.is_active !== false &&
-          (r.visibility !== 'hidden' || (user?.id && String(r.owner_user_id) === String(user.id)))
-      );
+        const ownRoomPromise = currentUserId
+          ? supabase
+              .from('live_rooms')
+              .select(ROOM_SELECT_FIELDS)
+              .eq('owner_user_id', currentUserId)
+              .eq('is_active', true)
+              .maybeSingle()
+          : Promise.resolve({ data: null });
 
-      if (baseRooms.length === 0) {
-        setRooms([]);
-        setFailedCoverIds(new Set());
-        return;
-      }
+        const [{ data, error }, ownRes] = await Promise.all([
+          roomsQuery,
+          ownRoomPromise,
+        ]);
+        if (error) throw error;
+        if (requestVersion !== fetchVersionRef.current) return;
 
-      const roomIds = baseRooms.map((r) => r.id).filter(Boolean);
-      const chunks = chunkArray(roomIds, 40);
-      const freshCutoff = new Date(Date.now() - 120 * 1000).toISOString();
+        const rawRooms = Array.isArray(data) ? [...data] : [];
+        if (
+          ownRes?.data?.id &&
+          !rawRooms.some((r) => String(r.id) === String(ownRes.data.id))
+        ) {
+          rawRooms.unshift(ownRes.data);
+        }
 
-      const participantResults = await Promise.all(
-        chunks.map((chunk) =>
-          supabase
-            .from('live_room_participants')
-            .select('room_id, user_id')
-            .in('room_id', chunk)
-            .is('left_at', null)
-            .not('is_banned', 'is', true)
-            .or(`last_seen_at.is.null,last_seen_at.gt.${freshCutoff}`)
-            .limit(1000)
-        )
-      );
+        const baseRooms = rawRooms.filter(
+          (r) =>
+            r.is_active !== false &&
+            (r.visibility !== 'hidden' ||
+              (currentUserId && String(r.owner_user_id) === String(currentUserId)))
+        );
 
-      const followsResults = await Promise.all(
-        chunks.map((chunk) =>
-          supabase
-            .from('live_room_follows')
-            .select('room_id')
-            .in('room_id', chunk)
-            .limit(1000)
-        )
-      );
+        if (baseRooms.length === 0) {
+          setRooms([]);
+          setFailedCoverIds(new Set());
+          writeRoomsCache(currentUserId, []);
+          return;
+        }
 
-      const [metaMap, demoCountsMap, activeGamesMap, winnerBadgesList] = await Promise.all([
-        getRoomsBusinessMeta(roomIds).catch(() => ({})),
-        user?.id
-          ? fetchActiveDemoVisitorCounts('voice_room').catch(() => ({}))
-          : Promise.resolve({}),
-        fetchActiveRoomGamesSummary(roomIds).catch(() => ({})),
-        Promise.resolve(supabase.rpc('get_active_room_winner_badges'))
-          .then(({ data: badgeData, error: badgeErr }) =>
-            badgeErr || !Array.isArray(badgeData) ? [] : badgeData
-          )
-          .catch(() => []),
-      ]);
+        const roomIds = baseRooms.map((r) => r.id).filter(Boolean);
+        const chunks = chunkArray(roomIds, 40);
+        const freshCutoff = new Date(Date.now() - 120 * 1000).toISOString();
 
-      if (requestVersion !== fetchVersionRef.current) return;
+        const [
+          participantResults,
+          followsResults,
+          metaMap,
+          demoCountsMap,
+          activeGamesMap,
+          winnerBadgesList,
+        ] = await Promise.all([
+          Promise.all(
+            chunks.map((chunk) =>
+              supabase
+                .from('live_room_participants')
+                .select('room_id, user_id')
+                .in('room_id', chunk)
+                .is('left_at', null)
+                .not('is_banned', 'is', true)
+                .or(`last_seen_at.is.null,last_seen_at.gt.${freshCutoff}`)
+                .limit(1000)
+            )
+          ),
+          Promise.all(
+            chunks.map((chunk) =>
+              supabase
+                .from('live_room_follows')
+                .select('room_id')
+                .in('room_id', chunk)
+                .limit(1000)
+            )
+          ),
+          getRoomsBusinessMeta(roomIds).catch(() => ({})),
+          currentUserId
+            ? fetchActiveDemoVisitorCounts('voice_room').catch(() => ({}))
+            : Promise.resolve({}),
+          fetchActiveRoomGamesSummary(roomIds).catch(() => ({})),
+          Promise.resolve(supabase.rpc('get_active_room_winner_badges'))
+            .then(({ data: badgeData, error: badgeErr }) =>
+              badgeErr || !Array.isArray(badgeData) ? [] : badgeData
+            )
+            .catch(() => []),
+        ]);
 
-      const winnerBadgeByRoomId = {};
-      for (const badge of Array.isArray(winnerBadgesList) ? winnerBadgesList : []) {
-        const rid = String(badge?.room_id || '');
-        const rankNum = Number(badge?.rank);
-        if (!rid || ![1, 2, 3].includes(rankNum)) continue;
-        const existing = winnerBadgeByRoomId[rid];
-        if (!existing || rankNum < existing.rank) {
-          winnerBadgeByRoomId[rid] = {
-            competition_id: badge.competition_id || null,
-            room_id: rid,
-            owner_user_id: badge.owner_user_id || null,
-            rank: rankNum,
-            score: badge.score != null ? String(badge.score) : null,
-            cycle_date: badge.cycle_date || null,
-            awarded_at: badge.awarded_at || null,
-            expires_at: badge.expires_at || null,
+        if (requestVersion !== fetchVersionRef.current) return;
+
+        const winnerBadgeByRoomId = {};
+        for (const badge of Array.isArray(winnerBadgesList)
+          ? winnerBadgesList
+          : []) {
+          const rid = String(badge?.room_id || '');
+          const rankNum = Number(badge?.rank);
+          if (!rid || ![1, 2, 3].includes(rankNum)) continue;
+          const existing = winnerBadgeByRoomId[rid];
+          if (!existing || rankNum < existing.rank) {
+            winnerBadgeByRoomId[rid] = {
+              competition_id: badge.competition_id || null,
+              room_id: rid,
+              owner_user_id: badge.owner_user_id || null,
+              rank: rankNum,
+              score: badge.score != null ? String(badge.score) : null,
+              cycle_date: badge.cycle_date || null,
+              awarded_at: badge.awarded_at || null,
+              expires_at: badge.expires_at || null,
+            };
+          }
+        }
+
+        const participantSetsByRoom = {};
+        for (const res of participantResults) {
+          for (const row of res?.data || []) {
+            const rid = String(row.room_id || '');
+            const uid = String(row.user_id || '');
+            if (!rid || !uid) continue;
+            if (!participantSetsByRoom[rid])
+              participantSetsByRoom[rid] = new Set();
+            participantSetsByRoom[rid].add(uid);
+          }
+        }
+
+        const followsByRoomId = {};
+        for (const res of followsResults) {
+          for (const row of res?.data || []) {
+            const rid = String(row.room_id || '');
+            if (!rid) continue;
+            followsByRoomId[rid] = (followsByRoomId[rid] || 0) + 1;
+          }
+        }
+
+        const mergedRooms = baseRooms.map((room) => {
+          const rid = String(room.id);
+          const realSet = participantSetsByRoom[rid] || new Set();
+          const demoCount = Math.max(0, Number(demoCountsMap?.[rid] || 0));
+          const totalParticipants = realSet.size + demoCount;
+          const meta = metaMap[room.id] || metaMap[rid] || null;
+          const gameSummary = activeGamesMap[rid] || null;
+          const winnerBadge = winnerBadgeByRoomId[rid] || null;
+          return {
+            ...room,
+            participant_count: totalParticipants,
+            follows_count: followsByRoomId[rid] || 0,
+            business_page: meta?.business_page || null,
+            business_name:
+              meta?.business_name || meta?.business_page?.name || null,
+            is_promoted: Boolean(meta?.is_promoted),
+            active_game_summary: gameSummary,
+            active_games: gameSummary?.active_games || [],
+            daily_winner_rank: winnerBadge?.rank ?? null,
+            daily_winner_badge: winnerBadge,
           };
+        });
+
+        setFailedCoverIds(new Set());
+        setRooms(mergedRooms);
+        writeRoomsCache(currentUserId, mergedRooms);
+      } catch (e) {
+        if (requestVersion !== fetchVersionRef.current) return;
+        console.error(e);
+        setErr(e?.message || DEFAULT_ROOMS_ERROR);
+        if (!hasExistingRooms) {
+          setRooms([]);
+        }
+      } finally {
+        if (requestVersion === fetchVersionRef.current) {
+          setLoading(false);
+          setRevalidating(false);
         }
       }
-
-      const participantSetsByRoom = {};
-      for (const res of participantResults) {
-        for (const row of res?.data || []) {
-          const rid = String(row.room_id || '');
-          const uid = String(row.user_id || '');
-          if (!rid || !uid) continue;
-          if (!participantSetsByRoom[rid]) participantSetsByRoom[rid] = new Set();
-          participantSetsByRoom[rid].add(uid);
-        }
-      }
-
-      const followsByRoomId = {};
-      for (const res of followsResults) {
-        for (const row of res?.data || []) {
-          const rid = String(row.room_id || '');
-          if (!rid) continue;
-          followsByRoomId[rid] = (followsByRoomId[rid] || 0) + 1;
-        }
-      }
-
-      const mergedRooms = baseRooms.map((room) => {
-        const rid = String(room.id);
-        const realSet = participantSetsByRoom[rid] || new Set();
-        const demoCount = Math.max(0, Number(demoCountsMap?.[rid] || 0));
-        const totalParticipants = realSet.size + demoCount;
-        const meta = metaMap[room.id] || metaMap[rid] || null;
-        const gameSummary = activeGamesMap[rid] || null;
-        const winnerBadge = winnerBadgeByRoomId[rid] || null;
-        return {
-          ...room,
-          participant_count: totalParticipants,
-          follows_count: followsByRoomId[rid] || 0,
-          business_page: meta?.business_page || null,
-          business_name: meta?.business_name || meta?.business_page?.name || null,
-          is_promoted: Boolean(meta?.is_promoted),
-          active_game_summary: gameSummary,
-          active_games: gameSummary?.active_games || [],
-          daily_winner_rank: winnerBadge?.rank ?? null,
-          daily_winner_badge: winnerBadge,
-        };
-      });
-
-      setFailedCoverIds(new Set());
-      setRooms(mergedRooms);
-    } catch (e) {
-      if (requestVersion !== fetchVersionRef.current) return;
-      console.error(e);
-      setErr(e?.message || DEFAULT_ROOMS_ERROR);
-      setRooms([]);
-    } finally {
-      if (requestVersion === fetchVersionRef.current) {
-        setLoading(false);
-      }
-    }
-  }, [user?.id]);
+    },
+    [currentUserId]
+  );
 
   const fetchUserFollows = useCallback(async () => {
-    if (!user?.id) return;
+    if (!currentUserId) return;
     const { data } = await supabase
       .from('live_room_follows')
       .select('room_id')
-      .eq('user_id', user.id);
-    setFollowedRoomIds(new Set((data || []).map((r) => String(r.room_id))));
-  }, [user?.id]);
+      .eq('user_id', currentUserId);
+    const ids = (data || []).map((r) => String(r.room_id));
+    setFollowedRoomIds(new Set(ids));
+    if (roomsLobbyCache && roomsLobbyCache.userKey === String(currentUserId)) {
+      roomsLobbyCache.followedIds = ids;
+    }
+  }, [currentUserId]);
 
   useEffect(() => {
-    fetchRooms();
-  }, [fetchRooms]);
+    const fresh = readFreshRoomsCache(currentUserId);
+    if (fresh) {
+      setRooms(fresh.rooms);
+      setFollowedRoomIds(new Set(fresh.followedIds || []));
+      setLoading(false);
+      void fetchRooms({ silent: true });
+    } else {
+      void fetchRooms({ silent: false });
+    }
+  }, [currentUserId, fetchRooms]);
 
   useEffect(() => {
     let refreshTimer = null;
@@ -400,7 +500,11 @@ export default function RoomsLobby() {
           if (payload.eventType === 'DELETE') {
             const removedId = String(payload.old?.id || '');
             if (!removedId) return;
-            setRooms((prev) => prev.filter((r) => String(r.id) !== removedId));
+            setRooms((prev) => {
+              const next = prev.filter((r) => String(r.id) !== removedId);
+              writeRoomsCache(currentUserId, next);
+              return next;
+            });
             return;
           }
           if (payload.eventType === 'UPDATE' && payload.new?.id) {
@@ -408,17 +512,19 @@ export default function RoomsLobby() {
             const visible =
               updated.is_active !== false &&
               (updated.visibility !== 'hidden' ||
-                (user?.id && String(updated.owner_user_id) === String(user.id)));
+                (currentUserId && String(updated.owner_user_id) === String(currentUserId)));
             setRooms((prev) => {
               const exists = prev.some((r) => String(r.id) === String(updated.id));
               if (!visible) {
-                return prev.filter((r) => String(r.id) !== String(updated.id));
+                const next = prev.filter((r) => String(r.id) !== String(updated.id));
+                writeRoomsCache(currentUserId, next);
+                return next;
               }
               if (!exists) {
                 scheduleRefresh();
                 return prev;
               }
-              return prev.map((r) =>
+              const next = prev.map((r) =>
                 String(r.id) === String(updated.id)
                   ? {
                       ...r,
@@ -437,6 +543,8 @@ export default function RoomsLobby() {
                     }
                   : r
               );
+              writeRoomsCache(currentUserId, next);
+              return next;
             });
           }
         }
@@ -454,7 +562,7 @@ export default function RoomsLobby() {
       supabase.removeChannel(lockChannel);
       supabase.removeChannel(pgChannel);
     };
-  }, [fetchRooms, user?.id]);
+  }, [fetchRooms, currentUserId]);
 
   useEffect(() => {
     try {
@@ -471,12 +579,12 @@ export default function RoomsLobby() {
   }, []);
 
   useEffect(() => {
-    if (!user?.id) {
+    if (!currentUserId) {
       setFollowedRoomIds(new Set());
       return;
     }
     fetchUserFollows();
-  }, [user?.id, fetchUserFollows]);
+  }, [currentUserId, fetchUserFollows]);
 
   const saveRecentRoomIds = (ids) => {
     try {
@@ -518,7 +626,7 @@ export default function RoomsLobby() {
     return (
       <div
         key={room.id}
-        className={`bg-white border rounded-3xl overflow-hidden hover:shadow-xl transition cursor-pointer flex flex-col ${
+        className={`bg-white border border-slate-200 dark:bg-slate-900 dark:border-slate-700/80 rounded-3xl overflow-hidden hover:shadow-xl transition cursor-pointer flex flex-col ${
           gridMode ? 'w-full' : 'min-w-[220px] sm:min-w-[240px] flex-none'
         } ${winnerBadgeMeta ? winnerBadgeMeta.cardClass : ''}`}
         onClick={() => handleOpenRoom(room.id)}
@@ -531,7 +639,7 @@ export default function RoomsLobby() {
           }
         }}
       >
-        <div className="relative w-full aspect-square bg-slate-100 flex items-center justify-center overflow-hidden">
+        <div className="relative w-full aspect-square bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden">
           {hasValidCover ? (
             isVideoAvatar ? (
               <video
@@ -554,7 +662,7 @@ export default function RoomsLobby() {
               />
             )
           ) : (
-            <Mic className="w-8 h-8 text-slate-400" />
+            <Mic className="w-8 h-8 text-slate-400 dark:text-slate-500" />
           )}
           {room.is_promoted && (
             <div className="absolute top-2 start-2 z-10">
@@ -589,7 +697,7 @@ export default function RoomsLobby() {
         <div className="p-2.5 flex flex-col flex-1">
           <div className="mb-1.5 flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <h3 className="font-semibold text-slate-900 line-clamp-1 text-xs flex items-center gap-1">
+              <h3 className="font-semibold text-slate-900 dark:text-slate-100 line-clamp-1 text-xs sm:text-sm flex items-center gap-1">
                 <span className="truncate">{room.title}</span>
                 {room.business_page?.is_verified && (
                   <VerifiedCheckBadge verified size="sm" tone="light" />
@@ -597,7 +705,7 @@ export default function RoomsLobby() {
               </h3>
               {room.business_page ? (
                 <div className="mt-0.5 flex items-center gap-1 flex-wrap">
-                  <span className="text-[10px] font-medium text-amber-700 truncate max-w-[110px]">
+                  <span className="text-[10px] font-medium text-amber-700 dark:text-amber-300 truncate max-w-[110px]">
                     {room.business_page.name || room.business_name}
                   </span>
                   <BusinessCategoryChip category={room.business_page.category} compact />
@@ -614,8 +722,9 @@ export default function RoomsLobby() {
               ) : room.topic || activeGameMeta ? (
                 <div className="mt-0.5 flex items-center gap-1.5 min-w-0 flex-wrap">
                   {room.topic ? (
-                    <p className="text-[10px] text-slate-500 line-clamp-1 truncate min-w-0">
-                      📌 {room.topic}
+                    <p className="inline-flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-300 line-clamp-1 truncate min-w-0">
+                      <Pin className="w-3 h-3 shrink-0 text-amber-500 dark:text-amber-400" aria-hidden="true" />
+                      <span className="truncate">{room.topic}</span>
                     </p>
                   ) : null}
                   {activeGameMeta ? (
@@ -629,7 +738,7 @@ export default function RoomsLobby() {
                   ) : null}
                 </div>
               ) : room.category ? (
-                <span className="inline-block mt-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                <span className="inline-block mt-0.5 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
                   {t(`s2.roomsLobby.category_${room.category}`, {
                     defaultValue: t(`s2.roomModals.category_${room.category}`, {
                       defaultValue: room.category,
@@ -639,12 +748,12 @@ export default function RoomsLobby() {
               ) : null}
             </div>
             {isLocked ? (
-              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/70 shrink-0">
                 <Lock className="w-3 h-3" />
                 {t('s2.roomsLobby.locked')}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700/70 shrink-0">
                 <Unlock className="w-3 h-3" />
                 {t('s2.roomsLobby.open')}
               </span>
@@ -654,13 +763,15 @@ export default function RoomsLobby() {
           <div className="mb-1.5 flex items-center gap-3 text-xs font-medium">
             <span
               className={`flex items-center gap-1 ${
-                room.participant_count > 0 ? 'text-emerald-600' : 'text-slate-400'
+                room.participant_count > 0
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-slate-400 dark:text-slate-400'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
               {room.participant_count || 0}
             </span>
-            <span className="flex items-center gap-1 text-rose-400">
+            <span className="flex items-center gap-1 text-rose-500 dark:text-rose-400">
               <Heart className="w-3.5 h-3.5" fill="currentColor" />
               {room.follows_count || 0}
             </span>
@@ -670,6 +781,7 @@ export default function RoomsLobby() {
             <Button
               size="sm"
               variant={actionVariant}
+              className="dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
               onClick={(e) => {
                 e.stopPropagation();
                 handleOpenRoom(room.id);
@@ -678,7 +790,7 @@ export default function RoomsLobby() {
               {resolvedActionLabel}
             </Button>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] text-slate-500 font-mono" dir="ltr">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono" dir="ltr">
                 {room.public_room_id
                   ? `#${room.public_room_id}`
                   : `#${String(room.id).slice(0, 8)}`}
@@ -693,9 +805,9 @@ export default function RoomsLobby() {
   const myRoom = useMemo(
     () =>
       rooms.find(
-        (room) => user?.id && String(room.owner_user_id) === String(user.id)
+        (room) => currentUserId && String(room.owner_user_id) === String(currentUserId)
       ),
-    [rooms, user?.id]
+    [rooms, currentUserId]
   );
 
   const popularRooms = useMemo(
@@ -770,10 +882,10 @@ export default function RoomsLobby() {
 
   const hasOwnActiveRoom = useMemo(
     () =>
-      Boolean(user?.id) &&
+      Boolean(currentUserId) &&
       Array.isArray(rooms) &&
-      rooms.some((room) => String(room.owner_user_id) === String(user.id)),
-    [rooms, user?.id]
+      rooms.some((room) => String(room.owner_user_id) === String(currentUserId)),
+    [rooms, currentUserId]
   );
 
   useEffect(() => {
@@ -793,23 +905,24 @@ export default function RoomsLobby() {
   }, [createParam, nextGameParam, loading, myRoom?.id, hasOwnActiveRoom, navigate]);
 
   const errorText = err === DEFAULT_ROOMS_ERROR ? t('s2.roomsLobby.loadFailed') : err;
+  const isRefreshing = loading || revalidating;
 
   return (
-    <div dir={i18n.dir()} className="p-4 sm:p-6 max-w-5xl mx-auto">
+    <div dir={i18n.dir()} className="p-4 sm:p-6 max-w-5xl mx-auto text-slate-900 dark:text-slate-100">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">
             {t('s2.roomsLobby.heading')}
           </h1>
           <button
             type="button"
-            onClick={fetchRooms}
-            disabled={loading}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => fetchRooms({ silent: rooms.length > 0 })}
+            disabled={isRefreshing}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             aria-label={t('s2.roomsLobby.refreshRoomsAria')}
           >
-            {loading ? (
+            {isRefreshing ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <RefreshCw className="w-4 h-4" />
@@ -818,18 +931,27 @@ export default function RoomsLobby() {
         </div>
 
         <div className="flex items-center gap-2">
+          {loading && rooms.length === 0 ? (
+            <div
+              aria-hidden="true"
+              className="h-9 w-28 sm:w-32 animate-pulse rounded-full bg-slate-200 dark:bg-slate-800"
+            />
+          ) : null}
           {myRoom ? (
             <button
               type="button"
               onClick={() => handleOpenRoom(myRoom.id)}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200"
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200 dark:border-slate-700/80 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
-              <span>🏠</span>
+              <Home className="w-4 h-4 shrink-0 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
               <span>{t('s2.roomsLobby.myRoom')}</span>
             </button>
           ) : null}
-          {!hasOwnActiveRoom ? (
-            <Button onClick={() => setOpenCreate(true)} className="hidden sm:inline-flex gap-2">
+          {!loading && !hasOwnActiveRoom ? (
+            <Button
+              onClick={() => setOpenCreate(true)}
+              className="hidden sm:inline-flex gap-2 rounded-full dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400"
+            >
               <Plus className="w-4 h-4" />
               {t('s2.roomsLobby.createRoom')}
             </Button>
@@ -839,7 +961,7 @@ export default function RoomsLobby() {
 
       <DisplayLocation locationKey="rooms.lobby.banner" />
 
-      <div className="mb-6 flex flex-wrap items-center gap-2 border border-slate-200 rounded-full bg-white p-1 shadow-sm">
+      <div className="mb-6 flex flex-wrap items-center gap-2 border border-slate-200 rounded-full bg-white p-1 shadow-sm dark:border-slate-700/80 dark:bg-slate-900">
         {[
           { id: 'popular', label: t('s2.roomsLobby.tabPopular') },
           { id: 'favorites', label: t('s2.roomsLobby.tabFavorites') },
@@ -851,8 +973,8 @@ export default function RoomsLobby() {
             onClick={() => setActiveTab(tab.id)}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
               activeTab === tab.id
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'bg-slate-900 text-white shadow-sm dark:bg-amber-500 dark:text-slate-950'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
             }`}
           >
             {tab.label}
@@ -861,59 +983,67 @@ export default function RoomsLobby() {
       </div>
 
       {/* Search */}
-      <div className="mb-4 relative">
+      <div className="mb-5 relative flex items-center">
+        <Search
+          className="pointer-events-none absolute start-4 h-5 w-5 text-slate-500 dark:text-slate-400"
+          aria-hidden="true"
+        />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
+          aria-label={t('s2.roomsLobby.searchPlaceholderExtended', {
+            defaultValue: t('s2.roomsLobby.searchPlaceholder'),
+          })}
           placeholder={t('s2.roomsLobby.searchPlaceholderExtended', {
             defaultValue: t('s2.roomsLobby.searchPlaceholder'),
           })}
-          className="w-full border border-slate-200 rounded-full ps-4 pe-10 py-2.5 text-sm bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-300"
+          className="w-full min-h-[46px] rounded-full border border-slate-200 bg-white ps-11 pe-11 py-2.5 text-base font-medium text-slate-900 placeholder:text-slate-500 shadow-sm transition focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-cyan-400 dark:focus:ring-cyan-400/25"
         />
         {searchQuery ? (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
             aria-label={t('s2.roomsLobby.clearSearchAria')}
-            className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg"
+            className="absolute end-2 inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
           >
-            ×
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
-        ) : (
-          <span className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">
-            🔍
-          </span>
-        )}
+        ) : null}
       </div>
 
       {/* Error */}
       {errorText ? (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">
+        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 rounded-xl p-3 text-sm dark:bg-red-950/40 dark:border-red-800/70 dark:text-red-300">
           {errorText}
         </div>
       ) : null}
 
       {/* Content */}
       {loading ? (
-        <div className="bg-white border rounded-xl p-10 flex items-center justify-center gap-3">
-          <Loader2 className="w-5 h-5 animate-spin" />
-          <span className="text-slate-600">{t('s2.roomsLobby.loadingRooms')}</span>
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 flex items-center justify-center gap-3 dark:bg-slate-900 dark:border-slate-700/80">
+          <Loader2 className="w-5 h-5 animate-spin text-cyan-600 dark:text-cyan-400" />
+          <span className="text-slate-600 dark:text-slate-300">{t('s2.roomsLobby.loadingRooms')}</span>
         </div>
       ) : !hasRooms ? (
-        <div className="bg-white border rounded-xl p-10 text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 mb-3">
-            <Mic className="w-6 h-6 text-slate-700" />
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center dark:bg-slate-900 dark:border-slate-700/80">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 mb-3">
+            <Mic className="w-6 h-6 text-slate-700 dark:text-slate-200" />
           </div>
-          <h2 className="text-lg font-semibold text-slate-900">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
             {t('s2.roomsLobby.noActiveRooms')}
           </h2>
-          <p className="text-slate-600 mt-1 text-sm">
+          <p className="text-slate-600 dark:text-slate-300 mt-1 text-sm">
             {t('s2.roomsLobby.beFirstToStart')}
           </p>
 
           <div className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2">
-            <Button variant="outline" onClick={fetchRooms} disabled={loading}>
+            <Button
+              variant="outline"
+              className="dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              onClick={() => fetchRooms({ silent: false })}
+              disabled={isRefreshing}
+            >
               {t('s2.roomsLobby.refresh')}
             </Button>
           </div>
@@ -922,14 +1052,14 @@ export default function RoomsLobby() {
         <div className="mb-6">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                 {activeTab === 'popular'
                   ? t('s2.roomsLobby.popularRoomsHeading')
                   : activeTab === 'favorites'
                   ? t('s2.roomsLobby.favoriteRoomsHeading')
                   : t('s2.roomsLobby.recentRoomsHeading')}
               </h2>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-500 dark:text-slate-300">
                 {activeTab === 'popular'
                   ? t('s2.roomsLobby.popularRoomsDesc')
                   : activeTab === 'favorites'
@@ -937,7 +1067,7 @@ export default function RoomsLobby() {
                   : t('s2.roomsLobby.recentRoomsDesc')}
               </p>
             </div>
-            <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+            <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 dark:border dark:border-slate-700/80 dark:bg-slate-800 dark:text-slate-300">
               {t('s2.roomsLobby.roomsCount', { count: activeTabRooms.length })}
             </span>
           </div>
@@ -949,8 +1079,8 @@ export default function RoomsLobby() {
               )}
             </div>
           ) : (
-            <div className="rounded-3xl border border-dashed border-slate-200 bg-slate-50 px-6 py-12 text-center text-slate-600">
-              <p className="text-sm font-semibold text-slate-900 mb-2">
+            <div className="rounded-3xl border border-dashed border-slate-200 bg-slate-50 px-6 py-12 text-center text-slate-600 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-slate-300">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2">
                 {t('s2.roomsLobby.noRoomsInTab')}
               </p>
               <p className="text-sm">{t('s2.roomsLobby.noRoomsInTabHint')}</p>
@@ -959,7 +1089,7 @@ export default function RoomsLobby() {
         </div>
       )}
 
-      {!hasOwnActiveRoom ? (
+      {!loading && !hasOwnActiveRoom ? (
         <button
           type="button"
           onClick={() => setOpenCreate(true)}
@@ -985,7 +1115,8 @@ export default function RoomsLobby() {
         }}
         onCreated={(room) => {
           setOpenCreate(false);
-          fetchRooms();
+          roomsLobbyCache = null;
+          void fetchRooms({ silent: true });
           const roomId = room?.id || room;
           if (roomId) {
             handleOpenRoom(

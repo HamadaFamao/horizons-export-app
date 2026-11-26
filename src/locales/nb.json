@@ -950,7 +950,8 @@
       "location_welcome": "Velkommen",
       "new_post": "Nytt innlegg",
       "search_aria": "Søk på Famo",
-      "unknown_location": "Ukjent plassering for Hjem-inngang: {{location}}"
+      "unknown_location": "Ukjent plassering for Hjem-inngang: {{location}}",
+      "search_label": "Søk"
     },
     "back_to_top": {
       "button": "Til toppen",
@@ -1025,7 +1026,8 @@
       "search_aria": "Søkefelt",
       "search_description": "Finn personer, land, innlegg, emneknagger og stemmerom.",
       "search_title": "Søk på Famo",
-      "search_unavailable": "Søk er midlertidig utilgjengelig."
+      "search_unavailable": "Søk er midlertidig utilgjengelig.",
+      "clear_search": "Tøm søk"
     },
     "stories": {
       "add_story": "Min Story +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "Kunne ikke laste bilder: {{error}}",
       "unable_to_update_friendship": "Kunne ikke oppdatere vennskap",
       "user_blocked_toast": "Bruker blokkert",
-      "view_mutual_friends": "Se felles venner"
+      "view_mutual_friends": "Se felles venner",
+      "action_following": "Følger",
+      "unfollow_confirm_action": "Slutt å følge",
+      "unfollow_confirm_desc": "Er du sikker på at du vil slutte å følge {{name}}?",
+      "unfollow_confirm_title": "Slutte å følge {{name}}?"
     },
     "wall": {
       "cancel": "Avbryt",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Svar med video",
       "emoji_picker_aria": "Legg til emoji",
       "video_comment_btn": "Videokommentar",
-      "watch_video_reply": "Se videosvar"
+      "watch_video_reply": "Se videosvar",
+      "delete_comment_aria": "Slett kommentar",
+      "delete_comment_confirm": "Slette kommentar?"
     },
     "video_reply": {
       "commenting_on_badge": "Videokommentar til @{{author}}",
-      "replying_badge": "Svarer @{{author}}"
+      "replying_badge": "Svarer @{{author}}",
+      "choice_long": "Langt videoinnlegg",
+      "choice_long_desc": "Last opp eller rediger et fullt videoinnlegg",
+      "choice_moment": "Kort Øyeblikk",
+      "choice_moment_desc": "Raskt vertikalt 9:16-videoklipp",
+      "choice_subtitle": "Ta opp et raskt Øyeblikk eller publiser en lang video",
+      "choice_title": "Velg videoformat"
+    },
+    "likers": {
+      "empty": "Ingen likerklikk ennå.",
+      "error": "Kunne ikke laste likerklikk.",
+      "load_more": "Last inn flere",
+      "loading": "Laster likerklikk…",
+      "open_aria": "Se hvem som likte dette",
+      "retry": "Prøv igjen",
+      "subtitle": "Personer som likte dette innlegget",
+      "title": "Likerklikk"
+    },
+    "series": {
+      "append_end": "Slutten av serien (Del {{part}})",
+      "create_btn": "Opprett",
+      "create_failed": "Kunne ikke opprette serie",
+      "current_badge": "Nåværende",
+      "desc_placeholder": "Kort beskrivelse (valgfritt)…",
+      "episode_fallback": "Episode {{position}}",
+      "move_down_aria": "Flytt episode ned",
+      "move_up_aria": "Flytt episode opp",
+      "new_btn": "Ny serie",
+      "next_aria": "Neste episode",
+      "next_short": "Neste",
+      "none_btn": "Ingen",
+      "none_selected": "Frittstående innlegg (ingen serie)",
+      "order_label": "Rekkefølge i serien",
+      "part_number": "Del {{part}}",
+      "part_of": "Del {{position}} av {{total}}",
+      "prev_aria": "Forrige episode",
+      "prev_short": "Forrige",
+      "remove_aria": "Fjern fra serie",
+      "title_placeholder": "Serietittel (min. 2 tegn)…",
+      "uploader_selected_summary": "{{title}} · Del {{part}}",
+      "uploader_title": "Tilkoblet serie (Valgfritt)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Famo hjem",
       "title_moment": "Opprett et Øyeblikk — Famo",
       "title_story": "Opprett en historie — Famo",
-      "unavailable": "Dette studioverktøyet er ikke tilgjengelig akkurat nå."
+      "unavailable": "Dette studioverktøyet er ikke tilgjengelig akkurat nå.",
+      "switch_long_video": "Bytt til langt videoinnlegg"
     },
     "new_post": {
       "account_loading": "Klargjør kontoen din…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "Bruk serverutkast",
       "version_history": "Versjonshistorikk",
       "version_line": "Versjon {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "Venner på nett og personer du følger",
+      "level_short": "Niv.{{level}}",
+      "live_aria": "Se direktesendingen til {{name}}",
+      "live_badge": "DIREKTE",
+      "offline_count": "Nylig sirkel",
+      "online_count": "{{count}} på nett",
+      "online_dot_aria": "På nett nå",
+      "profile_aria": "Se profilen til {{name}}",
+      "room_aria": "Bli med i det aktive talerommet til {{name}}",
+      "room_badge": "Rom",
+      "title": "Aktiv sirkel"
     }
   },
   "s2": {

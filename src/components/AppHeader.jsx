@@ -27,6 +27,7 @@ import {
   PlusSquare,
   Clapperboard,
   Trophy,
+  Search,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import WalletBadge from '@/components/WalletBadge';
@@ -55,12 +56,12 @@ const FALLBACK_AVATAR_SVG =
 
 const UserHeaderSkeleton = () => (
   <div className="flex items-center gap-3 min-w-[140px] justify-end opacity-60">
-    <div className="h-8 w-16 bg-gray-200 rounded-full" />
-    <div className="h-10 w-10 rounded-full bg-gray-200 border-2 border-gray-50" />
+    <div className="h-8 w-16 bg-gray-200 dark:bg-slate-700 rounded-full" />
+    <div className="h-10 w-10 rounded-full bg-gray-200 dark:bg-slate-700 border-2 border-gray-50 dark:border-slate-800" />
   </div>
 );
 
-const AppHeader = () => {
+const AppHeader = ({ onOpenSearch } = {}) => {
   const {
     signOut,
     session,
@@ -212,6 +213,18 @@ const AppHeader = () => {
     navigate('/auth', { replace: true });
   };
 
+  const handleOpenSearch = () => {
+    if (typeof onOpenSearch === 'function') {
+      onOpenSearch();
+      return;
+    }
+    if (location.pathname === '/' || location.pathname === '/home') {
+      window.dispatchEvent(new CustomEvent('famo-open-search'));
+      return;
+    }
+    navigate('/?search=1');
+  };
+
   const navLinks = [
     { name: t('s1.header.home'), href: '/', icon: Home },
     { name: t('s1.header.rooms'), href: '/rooms', icon: Mic },
@@ -239,7 +252,7 @@ const AppHeader = () => {
   };
 
   return (
-    <header className="famo-app-header sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-pink-100 h-16">
+    <header className="famo-app-header sticky top-0 z-50 bg-white/85 dark:bg-slate-900/90 backdrop-blur-md border-b border-pink-100 dark:border-slate-800 h-16">
       <div className="container mx-auto px-3 sm:px-4 h-full">
         <div className="flex items-center justify-between h-full gap-2">
           {/* LEFT */}
@@ -260,8 +273,8 @@ const AppHeader = () => {
                   className={({ isActive }) =>
                     `relative text-sm lg:text-base font-medium transition-colors flex items-center gap-1 whitespace-nowrap ${
                       isActive
-                        ? 'text-[color:var(--famo-cyan-deep)]'
-                        : 'text-gray-600 hover:text-[color:var(--famo-cyan-deep)]'
+                        ? 'text-[color:var(--famo-cyan-deep)] dark:text-cyan-300'
+                        : 'text-gray-600 dark:text-slate-300 hover:text-[color:var(--famo-cyan-deep)] dark:hover:text-cyan-300'
                     }`
                   }
                 >
@@ -278,6 +291,17 @@ const AppHeader = () => {
 
           {/* RIGHT */}
           <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 min-w-0 flex-shrink-0">
+            <button
+              type="button"
+              onClick={handleOpenSearch}
+              aria-label={t('s1.header.search')}
+              title={t('s1.header.search')}
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-cyan-500/60 dark:hover:bg-slate-700 dark:hover:text-cyan-300 sm:px-3.5"
+            >
+              <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">{t('s1.header.search')}</span>
+            </button>
+
             {loading ? (
               <UserHeaderSkeleton />
             ) : isAuthed ? (
@@ -291,7 +315,7 @@ const AppHeader = () => {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="relative h-10 w-10 rounded-full p-0 overflow-hidden">
-                      <Avatar className="h-10 w-10 border-2 border-rose-100">
+                      <Avatar className="h-10 w-10 border-2 border-rose-100 dark:border-slate-700">
                         <AvatarImage
                           src={avatarSrc}
                           alt={displayName}
@@ -317,7 +341,7 @@ const AppHeader = () => {
                           </p>
                           {getBadge()}
                         </div>
-                        <p className="text-xs leading-none text-muted-foreground truncate font-mono bg-gray-50 p-1 rounded">
+                        <p className="text-xs leading-none text-muted-foreground truncate font-mono bg-gray-50 dark:bg-slate-800 dark:text-slate-300 p-1.5 rounded">
                           {displayEmail}
                         </p>
                       </div>
@@ -327,11 +351,11 @@ const AppHeader = () => {
 
                     <DropdownMenuItem
                       onClick={() => navigate('/create-moment')}
-                      className="cursor-pointer font-medium text-teal-700 focus:text-teal-800 focus:bg-teal-50"
+                      className="cursor-pointer font-medium text-teal-700 focus:text-teal-800 focus:bg-teal-50 dark:text-teal-300 dark:focus:text-teal-200 dark:focus:bg-teal-950/60"
                     >
                       <Clapperboard className="me-2 h-4 w-4" />
                       <span>{t('s1.header.create_moment')}</span>
-                      <span className="ms-auto text-[10px] font-semibold uppercase tracking-wide text-teal-600">
+                      <span className="ms-auto text-[10px] font-semibold uppercase tracking-wide text-teal-600 dark:text-teal-300">
                         {t('s1.header.moments')}
                       </span>
                     </DropdownMenuItem>
@@ -417,7 +441,7 @@ const AppHeader = () => {
 
                     <DropdownMenuItem
                       onClick={handleLogout}
-                      className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50 dark:focus:bg-red-950/40"
+                      className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50 dark:text-red-400 dark:focus:text-red-300 dark:focus:bg-red-950/40"
                     >
                       <LogOut className="me-2 h-4 w-4" />
                       <span>{t('s1.header.logout')}</span>

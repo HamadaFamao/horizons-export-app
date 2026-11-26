@@ -342,6 +342,7 @@ export function normalizePost(input) {
   const userId = pickFirst(raw.user_id, author.id, rawProfiles.id) ?? null;
 
   const rawType = String(pickFirst(raw.type, raw.post_type, raw.content_kind) || '').toLowerCase();
+  const contentKind = pickFirst(raw.content_kind, raw.contentKind) ?? null;
   const mediaUrl = pickFirst(raw.media_url, raw.mediaUrl) ?? null;
   // Keep `type` in Postgres-compatible `'photo' | 'video' | 'text'` so `RepostDialog`,
   // `PostCard`, `MediaViewer` and direct writes work seamlessly; expose `mediaKind` too.
@@ -365,6 +366,17 @@ export function normalizePost(input) {
   const originalAudioRaw = pickFirst(raw.original_audio, raw.originalAudio);
   const originalAudio = originalAudioRaw === undefined ? true : asBool(originalAudioRaw, true);
   const audio = normalizeAudio(raw.audio || raw.audio_track);
+  const rawSeries = asObject(raw.series);
+  const series =
+    rawSeries && rawSeries.id
+      ? {
+          id: String(rawSeries.id),
+          title: String(rawSeries.title || ''),
+          position: toInt(rawSeries.position, 1),
+          total_items: toInt(pickFirst(rawSeries.total_items, rawSeries.totalItems), 1),
+          totalItems: toInt(pickFirst(rawSeries.total_items, rawSeries.totalItems), 1),
+        }
+      : null;
 
   const likeCount = toInt(
     pickFirst(raw.like_count, raw.likes_count, raw.post_likes?.[0]?.count, counts.likes, counts.like_count)
@@ -404,6 +416,8 @@ export function normalizePost(input) {
     user_id: userId,
     type,
     mediaKind,
+    contentKind,
+    content_kind: contentKind,
     caption: String(pickFirst(raw.caption, raw.content) ?? ''),
 
     // Dual camelCase + snake_case media & studio fields
@@ -487,6 +501,7 @@ export function normalizePost(input) {
     promotion: asObject(raw.promotion) || null,
     author,
     audio,
+    series,
     score: toNumOrNull(raw.score),
   };
 }
@@ -707,9 +722,21 @@ export async function toggleSave(postId) {
 }
 
 export async function recordShare(postId) {
-  const res = await callRpc('record_post_share', { p_post_id: toInt(postId) });
+  const id = toInt(postId, 0);
+  if (!id) return { success: false, error: 'invalid_post_id', message: 'invalid_post_id' };
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData?.session?.user) return { success: false, error: 'not_authenticated', skipped: true };
+  const res = await callRpc('record_post_share', { p_post_id: id });
   if (!res.ok) return fail(res);
-  return { success: true };
+  const obj = asObject(Array.isArray(res.data) ? res.data[0] : res.data) || {};
+  const rawCount = pickFirst(obj.count, obj.share_count, obj.shares_count);
+  const count =
+    rawCount != null && Number.isFinite(Number(rawCount)) ? Math.max(0, toInt(rawCount)) : undefined;
+  return {
+    success: true,
+    counted: asBool(obj.counted, false),
+    count,
+  };
 }
 
 export async function recordViewProgress(postId, { watchMs = 0, durationMs = 0, completed = false } = {}) {
@@ -722,7 +749,17 @@ export async function recordViewProgress(postId, { watchMs = 0, durationMs = 0, 
     p_completed: Boolean(completed),
   });
   if (!res.ok) return fail(res);
-  return { success: true };
+  const obj = asObject(Array.isArray(res.data) ? res.data[0] : res.data) || {};
+  const rawViewCount = pickFirst(obj.view_count, obj.viewCount);
+  const viewCount =
+    rawViewCount != null && Number.isFinite(Number(rawViewCount))
+      ? Math.max(0, toInt(rawViewCount))
+      : undefined;
+  return {
+    success: true,
+    counted: asBool(obj.counted, false),
+    view_count: viewCount,
+  };
 }
 
 export async function toggleFollow(userId) {
@@ -810,7 +847,16 @@ export async function addComment(postId, content, parentId = null, videoPostId =
 export async function deleteComment(commentId) {
   const res = await callRpc('delete_post_comment', { p_comment_id: toInt(commentId) });
   if (!res.ok) return fail(res);
-  return { success: true };
+  const obj = asObject(Array.isArray(res.data) ? res.data[0] : res.data) || {};
+  const rawCount = pickFirst(obj.deleted_count, obj.deletedCount, obj.count);
+  const count =
+    rawCount != null && Number.isFinite(Number(rawCount)) ? Math.max(1, toInt(rawCount)) : 1;
+  return {
+    success: true,
+    counted: true,
+    count,
+    deleted_count: count,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -920,4 +966,81 @@ export async function sharePostToThread(threadId, post, text = '') {
   });
   if (!res.ok) return fail(res);
   return { success: true };
+}
+
+// ---------------------------------------------------------------------------
+// Phase 18: Likers, batch view counts & connected post series
+// ---------------------------------------------------------------------------
+
+export async function getPostLikers(postId, limit = 40, offset = 0) {
+  const id = toInt(postId, 0);
+  if (!id) return { success: false, error: 'invalid_post_id', total_count: 0, likers: [] };
+  const res = await callRpc('get_post_likers', {
+    p_post_id: id,
+    p_limit: Math.min(Math.max(toInt(limit, 40), 1), 100),
+    p_offset: Math.max(toInt(offset, 0), 0),
+  });
+  if (!res.ok) return { ...fail(res), total_count: 0, likers: [] };
+  const obj = asObject(res.data) || {};
+  return {
+    success: true,
+    post_id: id,
+    total_count: toInt(pickFirst(obj.total_count, obj.totalCount), 0),
+    likers: asArray(obj.likers),
+  };
+}
+
+export async function getPostsViewCounts(postIds) {
+  const cleanIds = Array.isArray(postIds)
+    ? [...new Set(postIds.map((id) => toInt(id, 0)).filter((id) => id > 0))].slice(0, 100)
+    : [];
+  if (cleanIds.length === 0) return {};
+  const res = await callRpc('get_posts_view_counts', { p_post_ids: cleanIds });
+  if (!res.ok) return {};
+  const obj = asObject(res.data);
+  if (!obj) return {};
+  const result = {};
+  for (const [key, value] of Object.entries(obj)) {
+    const n = toInt(value, -1);
+    if (n >= 0) result[String(key)] = n;
+  }
+  return result;
+}
+
+export async function getPostSeriesContext(postId) {
+  const id = toInt(postId, 0);
+  if (!id) return { success: false, error: 'invalid_post_id', found: false, series: null };
+  const res = await callRpc('get_post_series_context', { p_post_id: id });
+  if (!res.ok) return { ...fail(res), found: false, series: null };
+  const obj = asObject(res.data) || {};
+  return {
+    success: true,
+    found: asBool(obj.found, false),
+    series: asObject(obj.series) || null,
+  };
+}
+
+export async function getSeriesDetail(seriesId) {
+  if (!seriesId) return { success: false, error: 'invalid_series_id', found: false, series: null };
+  const res = await callRpc('get_series_detail', { p_series_id: String(seriesId) });
+  if (!res.ok) return { ...fail(res), found: false, series: null };
+  const obj = asObject(res.data) || {};
+  return {
+    success: true,
+    found: asBool(obj.found, false),
+    series: asObject(obj.series) || null,
+  };
+}
+
+export async function managePostSeries(op, input = {}) {
+  const res = await callRpc('manage_post_series', {
+    p_op: String(op || 'list_mine'),
+    p_input: input && typeof input === 'object' ? input : {},
+  });
+  if (!res.ok) return fail(res);
+  const obj = asObject(res.data) || {};
+  return {
+    success: true,
+    ...obj,
+  };
 }

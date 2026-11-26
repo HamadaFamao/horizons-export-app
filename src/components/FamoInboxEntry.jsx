@@ -73,7 +73,7 @@ export default function FamoInboxEntry() {
     <Link
       to="/messages/system"
       dir={i18n.dir()}
-      className="flex items-center gap-4 p-4 border-b bg-white hover:bg-rose-50"
+      className="flex items-center gap-4 p-4 border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-slate-800/70 transition-colors"
     >
       <img
         src={FAMO_SYSTEM_LOGO}
@@ -82,10 +82,10 @@ export default function FamoInboxEntry() {
       />
       <div className="flex-1 min-w-0">
         <div className="flex justify-between items-center">
-          <h3 className="text-lg font-bold text-gray-900">{t('s2.inbox.famoBrandTitle')}</h3>
-          <span className="text-xs text-gray-400">{t('s2.inbox.pinned')}</span>
+          <h3 className="text-lg font-bold text-gray-900 dark:text-slate-100">{t('s2.inbox.famoBrandTitle')}</h3>
+          <span className="text-xs text-gray-400 dark:text-slate-400">{t('s2.inbox.pinned')}</span>
         </div>
-        <p className="text-sm truncate text-gray-600">{previewText}</p>
+        <p className="text-sm truncate text-gray-600 dark:text-slate-300">{previewText}</p>
       </div>
       {summary.unread > 0 && (
         <span

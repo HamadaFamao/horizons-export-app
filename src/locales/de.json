@@ -950,7 +950,8 @@
       "location_welcome": "Willkommen",
       "new_post": "Neuer Beitrag",
       "search_aria": "Auf Famo suchen",
-      "unknown_location": "Unbekannter Startbereich: {{location}}"
+      "unknown_location": "Unbekannter Startbereich: {{location}}",
+      "search_label": "Suchen"
     },
     "back_to_top": {
       "button": "Nach oben",
@@ -1025,7 +1026,8 @@
       "search_aria": "Sucheingabe",
       "search_description": "Finde Personen, Länder, Beiträge, Hashtags und Sprachräume.",
       "search_title": "Auf Famo suchen",
-      "search_unavailable": "Die Suche ist vorübergehend nicht verfügbar."
+      "search_unavailable": "Die Suche ist vorübergehend nicht verfügbar.",
+      "clear_search": "Suche löschen"
     },
     "stories": {
       "add_story": "Meine Story +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "Fotos konnten nicht geladen werden: {{error}}",
       "unable_to_update_friendship": "Freundschaft konnte nicht aktualisiert werden",
       "user_blocked_toast": "Nutzer blockiert",
-      "view_mutual_friends": "Gemeinsame Freunde ansehen"
+      "view_mutual_friends": "Gemeinsame Freunde ansehen",
+      "action_following": "Folge ich",
+      "unfollow_confirm_action": "Entfolgen",
+      "unfollow_confirm_desc": "Möchtest du {{name}} wirklich entfolgen?",
+      "unfollow_confirm_title": "{{name}} entfolgen?"
     },
     "wall": {
       "cancel": "Abbrechen",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "Kommentar löschen",
+      "delete_comment_confirm": "Kommentar löschen?"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "Langer Videobeitrag",
+      "choice_long_desc": "Vollständiges Video hochladen oder bearbeiten",
+      "choice_moment": "Kurzer Moment",
+      "choice_moment_desc": "Schneller vertikaler 9:16-Videoclip",
+      "choice_subtitle": "Schnellen Moment aufnehmen oder langes Video veröffentlichen",
+      "choice_title": "Videoformat wählen"
+    },
+    "likers": {
+      "empty": "Noch keine Likes.",
+      "error": "Likes konnten nicht geladen werden.",
+      "load_more": "Mehr laden",
+      "loading": "Likes werden geladen…",
+      "open_aria": "Personen ansehen, denen das gefällt",
+      "retry": "Erneut versuchen",
+      "subtitle": "Personen, denen dieser Beitrag gefällt",
+      "title": "Gefällt mir"
+    },
+    "series": {
+      "append_end": "Ende der Serie (Teil {{part}})",
+      "create_btn": "Erstellen",
+      "create_failed": "Serie konnte nicht erstellt werden",
+      "current_badge": "Aktuell",
+      "desc_placeholder": "Kurze Beschreibung (optional)…",
+      "episode_fallback": "Folge {{position}}",
+      "move_down_aria": "Folge nach unten verschieben",
+      "move_up_aria": "Folge nach oben verschieben",
+      "new_btn": "Neue Serie",
+      "next_aria": "Nächste Folge",
+      "next_short": "Weiter",
+      "none_btn": "Keine",
+      "none_selected": "Eigenständiger Beitrag (keine Serie)",
+      "order_label": "Reihenfolge in der Serie",
+      "part_number": "Teil {{part}}",
+      "part_of": "Teil {{position}} von {{total}}",
+      "prev_aria": "Vorherige Folge",
+      "prev_short": "Zurück",
+      "remove_aria": "Aus Serie entfernen",
+      "title_placeholder": "Serientitel (mind. 2 Zeichen)…",
+      "uploader_selected_summary": "{{title}} · Teil {{part}}",
+      "uploader_title": "Verbundene Serie (Optional)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Famo Startseite",
       "title_moment": "Moment erstellen — Famo",
       "title_story": "Story erstellen — Famo",
-      "unavailable": "Dieses Studio-Tool ist derzeit nicht verfügbar."
+      "unavailable": "Dieses Studio-Tool ist derzeit nicht verfügbar.",
+      "switch_long_video": "Zu langem Videobeitrag wechseln"
     },
     "new_post": {
       "account_loading": "Dein Konto wird vorbereitet…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "Server-Entwurf verwenden",
       "version_history": "Versionsverlauf",
       "version_line": "Version {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "Online-Freunde und Personen, denen du folgst",
+      "level_short": "Lv.{{level}}",
+      "live_aria": "Livestream von {{name}} ansehen",
+      "live_badge": "LIVE",
+      "offline_count": "Letzter Kreis",
+      "online_count": "{{count}} online",
+      "online_dot_aria": "Jetzt online",
+      "profile_aria": "Profil von {{name}} ansehen",
+      "room_aria": "Aktivem Sprachraum von {{name}} beitreten",
+      "room_badge": "Raum",
+      "title": "Aktiver Kreis"
     }
   },
   "s2": {

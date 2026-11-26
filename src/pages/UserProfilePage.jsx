@@ -34,7 +34,20 @@ import {
   Navigation,
   Shield,
   ShieldCheck,
+  Flag,
+  Ban,
+  Briefcase,
 } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { getLevelFromXp } from '@/lib/xpLevelUtils';
 import LevelBadge from '@/components/LevelBadge';
@@ -115,6 +128,7 @@ export default function UserProfilePage() {
 
   const [followLoading, setFollowLoading] = useState(false);
   const [friendLoading, setFriendLoading] = useState(false);
+  const [showUnfollowConfirm, setShowUnfollowConfirm] = useState(false);
 
   // Room state
   const [activeRoom, setActiveRoom] = useState(null);
@@ -297,9 +311,14 @@ export default function UserProfilePage() {
   const staffPresentation = getStaffPresentation(profile);
   const vipInfo = staffPresentation ? { isVip: false } : getVipInfo(profile);
   const vipStyle = getVipStyle(staffPresentation ? null : profile?.vip_number);
-  const displayLevel = profile?.xp
-    ? getLevelFromXp(profile.xp)?.currentLevel
-    : profile?.level;
+  const xpNum = Number(profile?.xp);
+  const levelNum = Number(profile?.level);
+  const displayLevel =
+    (profile?.xp != null && Number.isFinite(xpNum) && xpNum > 0
+      ? getLevelFromXp(xpNum)?.currentLevel
+      : Number.isFinite(levelNum) && levelNum > 0
+        ? levelNum
+        : 1) || 1;
   const onlineStatus = profile ? getOnlineStatus(profile) : null;
 
   const getAdminBadge = () => {
@@ -309,21 +328,21 @@ export default function UserProfilePage() {
       return {
         label: t('feed_moments.profile_visitor.role_manager'),
         icon: ShieldCheck,
-        className: 'bg-purple-100 text-purple-800 border-purple-200',
+        className: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950/70 dark:text-purple-200 dark:border-purple-800',
       };
     }
     if (role === 'admin') {
       return {
         label: t('feed_moments.profile_visitor.role_admin'),
         icon: Shield,
-        className: 'bg-red-100 text-red-800 border-red-200',
+        className: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950/70 dark:text-red-200 dark:border-red-800',
       };
     }
     if (role === 'moderator') {
       return {
         label: t('feed_moments.profile_visitor.role_mod'),
         icon: Shield,
-        className: 'bg-blue-100 text-blue-800 border-blue-200',
+        className: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/70 dark:text-blue-200 dark:border-blue-800',
       };
     }
     return null;
@@ -381,11 +400,11 @@ export default function UserProfilePage() {
     }
   };
 
-  const handleFollow = async () => {
+  const executeFollowChange = async (nextFollowing) => {
     if (!currentUser?.id || !profile?.id) return;
     setFollowLoading(true);
     try {
-      const data = await setConnectionFollow(profile.id, !isFollowing);
+      const data = await setConnectionFollow(profile.id, nextFollowing);
       if (!data?.success) {
         throw new Error(
           data?.error || t('feed_moments.profile_visitor.err_follow_update')
@@ -404,6 +423,15 @@ export default function UserProfilePage() {
     } finally {
       setFollowLoading(false);
     }
+  };
+
+  const handleFollow = () => {
+    if (!currentUser?.id || !profile?.id || followLoading) return;
+    if (isFollowing) {
+      setShowUnfollowConfirm(true);
+      return;
+    }
+    void executeFollowChange(true);
   };
 
   const handleFriendAction = async (action) => {
@@ -532,14 +560,14 @@ export default function UserProfilePage() {
           dir={isRtl ? 'rtl' : 'ltr'}
           className="flex min-h-[60vh] flex-col items-center justify-center gap-4"
         >
-          <p className="text-lg text-gray-500">
+          <p className="text-lg text-gray-500 dark:text-slate-400">
             {error || t('feed_moments.profile_visitor.err_profile_not_found')}
           </p>
           <button
             type="button"
             aria-label={t('feed_moments.profile_visitor.go_back')}
             onClick={() => navigate(-1)}
-            className="font-semibold text-rose-500 transition hover:text-rose-600"
+            className="font-semibold text-rose-500 transition hover:text-rose-600 dark:text-cyan-400 dark:hover:text-cyan-300"
           >
             {t('feed_moments.profile_visitor.go_back')}
           </button>
@@ -559,7 +587,7 @@ export default function UserProfilePage() {
     <Layout>
       <div
         dir={isRtl ? 'rtl' : 'ltr'}
-        className="visitor-profile min-h-screen bg-slate-50 pb-20"
+        className="visitor-profile min-h-screen bg-slate-50 pb-20 dark:bg-slate-950 dark:text-slate-100"
       >
         {/* Cover + Back */}
         <div className="visitor-header relative">
@@ -596,24 +624,26 @@ export default function UserProfilePage() {
                 <MoreVertical className="h-5 w-5" />
               </button>
               {showMoreMenu && (
-                <div className="absolute end-0 top-14 z-50 w-44 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl animate-in fade-in slide-in-from-top-2">
+                <div className="absolute end-0 top-14 z-50 w-44 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl animate-in fade-in slide-in-from-top-2 dark:border-slate-700 dark:bg-slate-900">
                   <button
                     type="button"
                     onClick={() => {
                       setShowMoreMenu(false);
                       setShowReport(true);
                     }}
-                    className="flex w-full items-center gap-2 px-4 py-3.5 text-start text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                    className="flex w-full items-center gap-2 px-4 py-3.5 text-start text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    <span>🚩</span> {t('feed_moments.profile_visitor.report')}
+                    <Flag className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+                    <span>{t('feed_moments.profile_visitor.report')}</span>
                   </button>
-                  <div className="h-px w-full bg-gray-100" />
+                  <div className="h-px w-full bg-gray-100 dark:bg-slate-800" />
                   <button
                     type="button"
                     onClick={handleBlock}
-                    className="flex w-full items-center gap-2 px-4 py-3.5 text-start text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+                    className="flex w-full items-center gap-2 px-4 py-3.5 text-start text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50"
                   >
-                    <span>🚫</span> {t('feed_moments.profile_visitor.block')}
+                    <Ban className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('feed_moments.profile_visitor.block')}</span>
                   </button>
                 </div>
               )}
@@ -622,7 +652,7 @@ export default function UserProfilePage() {
 
           {/* Profile Card */}
           <div className="visitor-summary relative z-10 mx-auto -mt-20 px-4">
-            <div className="visitor-summary-card rounded-[2rem] border border-white bg-white/95 p-6 shadow-xl backdrop-blur-xl">
+            <div className="visitor-summary-card rounded-[2rem] border border-white bg-white/95 p-6 shadow-xl backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/95">
               {/* Avatar + Info */}
               <div className="visitor-identity flex items-start gap-5">
                 <div className="relative shrink-0">
@@ -638,7 +668,7 @@ export default function UserProfilePage() {
                         alt={profile.name}
                         data-vip-tier={vipInfo.isVip ? vipInfo.tier : undefined}
                         className={cn(
-                          'famo-identity-avatar h-24 w-24 rounded-full border-4 border-white object-cover shadow-lg',
+                          'famo-identity-avatar h-24 w-24 rounded-full border-4 border-white object-cover shadow-lg dark:border-slate-900',
                           vipStyle.avatarRingClassName
                         )}
                         onError={(e) => {
@@ -648,18 +678,18 @@ export default function UserProfilePage() {
                     </PublicProfilePhoto>
                   </CosmeticAvatar>
                   {onlineStatus?.isOnline && (
-                    <div className="absolute bottom-1.5 end-1.5 h-4 w-4 rounded-full border-2 border-white bg-green-500 shadow-sm">
+                    <div className="absolute bottom-1.5 end-1.5 h-4 w-4 rounded-full border-2 border-white bg-green-500 shadow-sm dark:border-slate-900">
                       <div className="absolute inset-0 animate-ping rounded-full bg-green-500 opacity-75" />
                     </div>
                   )}
                 </div>
 
                 <div className="min-w-0 flex-1 pt-1">
-                  <h1 className="truncate text-2xl font-extrabold tracking-tight text-gray-900 flex flex-wrap items-center gap-2">
+                  <h1 className="truncate text-2xl font-extrabold tracking-tight text-gray-900 flex flex-wrap items-center gap-2 dark:text-slate-100">
                     <span className="truncate">
                       {profile.name}
                       {profile.age ? (
-                        <span className="text-xl font-medium text-gray-500">
+                        <span className="text-xl font-medium text-gray-500 dark:text-slate-400">
                           , {profile.age}
                         </span>
                       ) : (
@@ -673,12 +703,12 @@ export default function UserProfilePage() {
                   {/* Badges Row */}
                   <div className="mt-2 flex flex-wrap gap-2">
                     {profile.verified && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700 shadow-sm">
-                        <ShieldCheck className="h-3.5 w-3.5 text-sky-500" />
+                      <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700 shadow-sm dark:border-sky-800/80 dark:bg-sky-950/70 dark:text-sky-300">
+                        <ShieldCheck className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
                         {t('phase6.kyc.verified_badge_label', { defaultValue: 'Verified Account' })}
                       </span>
                     )}
-                    {!staffPresentation && displayLevel > 0 && (
+                    {!staffPresentation && (
                       <div className="rounded-full shadow-sm">
                         <LevelBadge
                           level={displayLevel}
@@ -736,7 +766,7 @@ export default function UserProfilePage() {
               )}
 
               {socialStats && (
-                <div className="mt-6 flex items-center gap-2 border-t border-gray-100 pt-5">
+                <div className="mt-6 flex items-center gap-2 border-t border-gray-100 pt-5 dark:border-slate-800">
                   {['followers', 'following', 'friends']
                     .filter(
                       (kind) => sectionDisplay(sectionAccess, kind) !== 'hidden'
@@ -750,14 +780,14 @@ export default function UserProfilePage() {
                         }
                         className="min-h-[44px] flex-1 text-center"
                       >
-                        <strong className="block text-xl font-black text-slate-800">
+                        <strong className="block text-xl font-black text-slate-800 dark:text-slate-100">
                           {socialStats[kind] == null
                             ? t('feed_moments.profile_visitor.stat_private')
                             : Number(socialStats[kind]).toLocaleString(
                                 activeLocale
                               )}
                         </strong>
-                        <span className="text-[11px] font-semibold text-slate-500">
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                           {statLabels[kind]}
                         </span>
                       </button>
@@ -779,30 +809,44 @@ export default function UserProfilePage() {
               )}
 
               {profile.bio && (
-                <div className="mt-5 border-t border-gray-100/80 pt-5">
+                <div className="mt-5 border-t border-gray-100/80 pt-5 dark:border-slate-800">
                   <p
                     dir="auto"
-                    className="rounded-xl border border-gray-100 bg-gray-50/50 p-3 text-sm font-medium leading-relaxed text-gray-600"
+                    className="rounded-xl border border-gray-100 bg-gray-50/50 p-3 text-sm font-medium leading-relaxed text-gray-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300"
                   >
                     {profile.bio}
                   </p>
                 </div>
               )}
 
-              {/* Action Buttons - Icon Style */}
+              {/* Action Buttons */}
               {!isOwnProfile && currentUser && (
-                <div className="visitor-actions mt-6 border-t border-gray-100/80 pt-5">
-                  <div className="flex flex-wrap items-center justify-center gap-5">
+                <div className="visitor-actions mt-5 border-t border-gray-100/80 pt-4 dark:border-slate-800">
+                  <div className="visitor-actions-primary-row">
+                    {/* Follow / Following */}
                     <button
                       type="button"
-                      onClick={() => setShowRoomInvite(true)}
-                      className="group flex flex-col items-center gap-1.5"
+                      onClick={handleFollow}
+                      disabled={followLoading || !connection.stats}
+                      aria-pressed={isFollowing}
+                      className={cn(
+                        'visitor-action-primary',
+                        isFollowing && 'is-following'
+                      )}
                     >
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
-                        <Home size={24} />
-                      </span>
-                      <span className="text-[11px] font-bold text-gray-500">
-                        {t('feed_moments.profile_visitor.action_invite')}
+                      {followLoading ? (
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                      ) : isFollowing ? (
+                        <UserCheck className="h-4 w-4 shrink-0" />
+                      ) : (
+                        <Users className="h-4 w-4 shrink-0" />
+                      )}
+                      <span>
+                        {isFollowing
+                          ? t('feed_moments.profile_visitor.action_following', {
+                              defaultValue: 'Following',
+                            })
+                          : t('feed_moments.profile_visitor.action_follow')}
                       </span>
                     </button>
 
@@ -811,17 +855,30 @@ export default function UserProfilePage() {
                       type="button"
                       onClick={handleMessage}
                       disabled={creatingThread}
-                      className="visitor-action-primary visitor-action-message group flex flex-col items-center gap-1.5"
+                      className="visitor-action-primary visitor-action-message"
                     >
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg shadow-indigo-200 transition-all duration-300 group-hover:scale-110 group-hover:shadow-indigo-300">
-                        {creatingThread ? (
-                          <Loader2 className="h-6 w-6 animate-spin text-white" />
-                        ) : (
-                          <MessageCircle className="h-6 w-6 text-white" />
-                        )}
-                      </div>
-                      <span className="text-[11px] font-bold text-gray-500 transition-colors group-hover:text-indigo-600">
+                      {creatingThread ? (
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                      ) : (
+                        <MessageCircle className="h-4 w-4 shrink-0" />
+                      )}
+                      <span>
                         {t('feed_moments.profile_visitor.action_message')}
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="visitor-actions-secondary-grid">
+                    <button
+                      type="button"
+                      onClick={() => setShowRoomInvite(true)}
+                      className="group flex flex-col items-center gap-1.5"
+                    >
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 transition group-hover:bg-indigo-100 dark:bg-indigo-950/70 dark:text-indigo-300 dark:group-hover:bg-indigo-900/70">
+                        <Home size={20} />
+                      </span>
+                      <span className="text-[11px] font-bold text-gray-600 dark:text-slate-300">
+                        {t('feed_moments.profile_visitor.action_invite')}
                       </span>
                     </button>
 
@@ -832,63 +889,21 @@ export default function UserProfilePage() {
                         onClick={() => setShowGiftPanel(true)}
                         className="group flex flex-col items-center gap-1.5"
                       >
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-pink-600 shadow-lg shadow-rose-200 transition-all duration-300 group-hover:scale-110 group-hover:shadow-rose-300">
-                          <Gift className="h-6 w-6 text-white" />
+                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-pink-600 shadow-md shadow-rose-200 transition-all duration-200 group-hover:scale-105 dark:shadow-none">
+                          <Gift className="h-5 w-5 text-white" />
                         </div>
-                        <span className="text-[11px] font-bold text-gray-500 transition-colors group-hover:text-rose-500">
+                        <span className="text-[11px] font-bold text-gray-600 transition-colors group-hover:text-rose-500 dark:text-slate-300 dark:group-hover:text-cyan-300">
                           {t('feed_moments.profile_visitor.action_gift')}
                         </span>
                       </button>
                     )}
 
-                    {/* Follow */}
-                    <button
-                      type="button"
-                      onClick={handleFollow}
-                      disabled={followLoading || !connection.stats}
-                      className="visitor-action-primary group flex flex-col items-center gap-1.5"
-                    >
-                      <div
-                        className={cn(
-                          'flex h-12 w-12 items-center justify-center rounded-full shadow-lg transition-all duration-300',
-                          isFollowing
-                            ? 'bg-gray-100 shadow-inner group-hover:bg-gray-200'
-                            : 'bg-gradient-to-br from-violet-500 to-fuchsia-600 shadow-violet-200 group-hover:scale-110 group-hover:shadow-violet-300'
-                        )}
-                      >
-                        {followLoading ? (
-                          <Loader2
-                            className={cn(
-                              'h-6 w-6 animate-spin',
-                              isFollowing ? 'text-gray-500' : 'text-white'
-                            )}
-                          />
-                        ) : isFollowing ? (
-                          <UserMinus className="h-6 w-6 text-gray-500" />
-                        ) : (
-                          <Users className="h-6 w-6 text-white" />
-                        )}
-                      </div>
-                      <span
-                        className={cn(
-                          'text-[11px] font-bold transition-colors',
-                          isFollowing
-                            ? 'text-gray-500'
-                            : 'text-gray-500 group-hover:text-violet-600'
-                        )}
-                      >
-                        {isFollowing
-                          ? t('feed_moments.profile_visitor.action_unfollow')
-                          : t('feed_moments.profile_visitor.action_follow')}
-                      </span>
-                    </button>
-
                     {friendStatus === 'friends' && (
                       <div className="flex flex-col items-center gap-1.5">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
-                          <UserCheck />
+                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
+                          <UserCheck className="h-5 w-5" />
                         </div>
-                        <span className="text-[11px] font-bold">
+                        <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                           {t('feed_moments.profile_visitor.status_friends')}
                         </span>
                       </div>
@@ -930,12 +945,12 @@ export default function UserProfilePage() {
                       <button
                         type="button"
                         onClick={() => navigate(`/rooms/${userOwnRoomId}`)}
-                        className="group flex flex-col items-center gap-1"
+                        className="group flex flex-col items-center gap-1.5"
                       >
                         <div className="flex h-11 w-11 items-center justify-center rounded-full bg-amber-500 shadow-sm transition group-hover:bg-amber-600">
                           <Home className="h-5 w-5 text-white" />
                         </div>
-                        <span className="text-[10px] text-gray-500">
+                        <span className="text-[11px] font-bold text-gray-600 dark:text-slate-300">
                           {t('feed_moments.profile_visitor.action_room')}
                         </span>
                       </button>
@@ -960,19 +975,19 @@ export default function UserProfilePage() {
                           }
                         }}
                         disabled={!activeRoom?.success}
-                        className="group flex flex-col items-center gap-1 disabled:cursor-not-allowed"
+                        className="group flex flex-col items-center gap-1.5 disabled:cursor-not-allowed"
                       >
                         <div
                           className={cn(
                             'flex h-11 w-11 items-center justify-center rounded-full shadow-sm transition',
                             activeRoom?.success
                               ? 'animate-pulse bg-cyan-600 group-hover:bg-cyan-700'
-                              : 'bg-gray-300'
+                              : 'bg-gray-300 dark:bg-slate-700'
                           )}
                         >
                           <Navigation className="h-5 w-5 text-white" />
                         </div>
-                        <span className="text-[10px] text-gray-500">
+                        <span className="text-[11px] font-bold text-gray-600 dark:text-slate-300">
                           {t('feed_moments.profile_visitor.action_track')}
                         </span>
                       </button>
@@ -987,24 +1002,25 @@ export default function UserProfilePage() {
         {/* Details */}
         <div className="visitor-content mx-auto mt-6 px-4">
           {(profile.occupation || profile.gender) && (
-            <div className="mb-5 rounded-3xl border border-gray-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+            <div className="mb-5 rounded-3xl border border-gray-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
               <div className="grid grid-cols-2 gap-4">
                 {profile.occupation && (
-                  <div className="rounded-2xl border border-gray-100 bg-gray-50/50 p-3">
-                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                  <div className="rounded-2xl border border-gray-100 bg-gray-50/50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
+                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-slate-400">
                       {t('feed_moments.profile_visitor.occupation_label')}
                     </p>
-                    <p className="flex items-center gap-2 text-sm font-bold text-gray-800">
-                      <span className="text-lg">💼</span> {profile.occupation}
+                    <p className="flex items-center gap-2 text-sm font-bold text-gray-800 dark:text-slate-100">
+                      <Briefcase className="h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
+                      <span>{profile.occupation}</span>
                     </p>
                   </div>
                 )}
                 {profile.gender && (
-                  <div className="rounded-2xl border border-gray-100 bg-gray-50/50 p-3">
-                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                  <div className="rounded-2xl border border-gray-100 bg-gray-50/50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
+                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-slate-400">
                       {t('feed_moments.profile_visitor.gender_label')}
                     </p>
-                    <p className="flex items-center gap-2 text-sm font-bold text-gray-800">
+                    <p className="flex items-center gap-2 text-sm font-bold text-gray-800 dark:text-slate-100">
                       <span
                         className={cn(
                           'inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white',
@@ -1031,15 +1047,15 @@ export default function UserProfilePage() {
 
           {/* Interests */}
           {Array.isArray(profile.interests) && profile.interests.length > 0 && (
-            <div className="mb-5 rounded-3xl border border-gray-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
-              <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+            <div className="mb-5 rounded-3xl border border-gray-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-slate-400">
                 {t('feed_moments.profile_visitor.interests_label')}
               </p>
               <div className="flex flex-wrap gap-2.5">
                 {profile.interests.map((interest, i) => (
                   <span
                     key={i}
-                    className="cursor-default rounded-full border border-indigo-100/50 bg-gradient-to-r from-indigo-50 to-purple-50 px-4 py-1.5 text-xs font-bold text-indigo-700 shadow-sm transition-all hover:scale-105 hover:shadow"
+                    className="cursor-default rounded-full border border-indigo-100/50 bg-gradient-to-r from-indigo-50 to-purple-50 px-4 py-1.5 text-xs font-bold text-indigo-700 shadow-sm transition-all hover:scale-105 hover:shadow dark:border-indigo-800/70 dark:from-indigo-950/70 dark:to-purple-950/70 dark:text-indigo-200"
                   >
                     {interest}
                   </span>
@@ -1050,7 +1066,7 @@ export default function UserProfilePage() {
 
           {/* Tabs */}
           <div
-            className="visitor-profile-tabs mb-5 flex gap-2 overflow-x-auto rounded-2xl border border-gray-100 bg-white p-1.5 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="visitor-profile-tabs mb-5 flex gap-2 overflow-x-auto rounded-2xl border border-gray-100 bg-white p-1.5 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-slate-800 dark:bg-slate-900"
             aria-label={t('feed_moments.profile_visitor.profile_sections_aria')}
           >
             {tabs
@@ -1072,8 +1088,8 @@ export default function UserProfilePage() {
                   className={cn(
                     'shrink-0 flex-1 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all duration-300',
                     activeTab === tab.key
-                      ? 'scale-[1.02] bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-md shadow-rose-200'
-                      : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800'
+                      ? 'scale-[1.02] bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-md shadow-rose-200 dark:shadow-none'
+                      : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                   )}
                 >
                   {tab.label}
@@ -1094,7 +1110,7 @@ export default function UserProfilePage() {
               ))}
 
             {activeTab === 'moments' && (
-              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <ProfileStoryVideos
                   profileId={profile.profile_id}
                   userId={profile.id}
@@ -1105,7 +1121,7 @@ export default function UserProfilePage() {
             )}
 
             {activeTab === 'stories' && (
-              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <ProfileStoryVideos
                   profileId={profile.profile_id}
                   userId={profile.id}
@@ -1116,7 +1132,7 @@ export default function UserProfilePage() {
             )}
 
             {activeTab === 'photos' && (
-              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 {socialApiEnabled ? (
                   <ProfileSection
                     profileId={profile.profile_id}
@@ -1149,7 +1165,7 @@ export default function UserProfilePage() {
                   section="videos"
                 />
               ) : (
-                <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
+                <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                   <UserWall
                     profileId={profile.profile_id}
                     isOwner={false}
@@ -1181,7 +1197,7 @@ export default function UserProfilePage() {
         {/* Gift Panel */}
         {showGiftPanel && profile && (
           <div className="fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-            <div className="max-h-[75vh] w-full overflow-y-auto rounded-t-[2.5rem] bg-white shadow-2xl animate-in slide-in-from-bottom-full duration-300">
+            <div className="max-h-[75vh] w-full overflow-y-auto rounded-t-[2.5rem] bg-white shadow-2xl animate-in slide-in-from-bottom-full duration-300 dark:bg-slate-900">
               <GiftPanel
                 recipientId={profile.id}
                 recipientName={profile.name}
@@ -1191,6 +1207,48 @@ export default function UserProfilePage() {
             </div>
           </div>
         )}
+
+        {/* Unfollow Confirmation Dialog */}
+        <AlertDialog open={showUnfollowConfirm} onOpenChange={setShowUnfollowConfirm}>
+          <AlertDialogContent
+            dir={isRtl ? 'rtl' : 'ltr'}
+            className="max-w-sm rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
+          >
+            <AlertDialogHeader className="text-start">
+              <AlertDialogTitle className="text-slate-900 dark:text-slate-100">
+                {t('feed_moments.profile_visitor.unfollow_confirm_title', {
+                  defaultValue: 'Unfollow {{name}}?',
+                  name: profile.name,
+                })}
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-slate-600 dark:text-slate-300">
+                {t('feed_moments.profile_visitor.unfollow_confirm_desc', {
+                  defaultValue: 'Are you sure you want to unfollow {{name}}?',
+                  name: profile.name,
+                })}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="gap-2 sm:justify-end">
+              <AlertDialogCancel className="border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
+                {t('s1.common.cancel')}
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  setShowUnfollowConfirm(false);
+                  void executeFollowChange(false);
+                }}
+                className="inline-flex items-center gap-1.5 bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:text-white dark:hover:bg-red-500"
+              >
+                <UserMinus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {t('feed_moments.profile_visitor.unfollow_confirm_action', {
+                    defaultValue: 'Unfollow',
+                  })}
+                </span>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {/* Report & Invite Modals */}
         <InviteToRoomDialog

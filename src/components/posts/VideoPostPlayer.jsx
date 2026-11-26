@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Loader2, MessageSquare, Play, Volume2, VolumeX } from 'lucide-react';
+import { ExternalLink, Eye, Loader2, MessageSquare, Play, Volume2, VolumeX } from 'lucide-react';
 import { ensureStudioSvgFilters, getFilterCss } from '@/lib/postFilters';
 import { getTextOverlayDomStyle } from '@/lib/studioLayersEngine';
-import { recordViewProgress, safeMediaUrl } from '@/lib/postsService';
+import { formatCount, recordViewProgress, safeMediaUrl } from '@/lib/postsService';
+import { nextViewCount } from '@/lib/postMedia';
+import { supabase } from '@/lib/supabaseClient';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   claimPlayback,
   releasePlayback,
@@ -218,8 +221,12 @@ export default function VideoPostPlayer({
   fit,
   className,
   onBeforeNavigate,
+  onViewCountChange = null,
+  showViewCount = true,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const activeLocale = i18n.resolvedLanguage || i18n.language || 'en';
   const videoRef = useRef(null);
   const progressRef = useRef(null);
   const [soundOn, setSoundOn] = useFeedSound();
@@ -233,6 +240,37 @@ export default function VideoPostPlayer({
   const [scrubTime, setScrubTime] = useState({ current: 0, duration: 0 });
   const [isScrubbing, setIsScrubbing] = useState(false);
   const lastClockSyncRef = useRef(0);
+  const [viewCount, setViewCount] = useState(() =>
+    Math.max(0, Number(post.view_count ?? post.viewCount ?? post.viewsCount ?? 0))
+  );
+  const prevPostIdRef = useRef(post.id);
+  const viewTriggeredForRef = useRef(null);
+  const onViewCountChangeRef = useRef(onViewCountChange);
+  onViewCountChangeRef.current = onViewCountChange;
+
+  useEffect(() => {
+    const incoming = Math.max(0, Number(post.view_count ?? post.viewCount ?? post.viewsCount ?? 0));
+    if (String(prevPostIdRef.current) !== String(post.id)) {
+      prevPostIdRef.current = post.id;
+      viewTriggeredForRef.current = null;
+      setViewCount(incoming);
+    } else if (incoming > 0) {
+      setViewCount((prev) => Math.max(prev, incoming));
+    }
+  }, [post.id, post.view_count, post.viewCount, post.viewsCount]);
+
+  useEffect(() => {
+    const onViewUpdated = (event) => {
+      const detail = event?.detail;
+      if (!detail || String(detail.postId) !== String(post.id)) return;
+      const next = Number(detail.viewCount);
+      if (Number.isFinite(next) && next >= 0) {
+        setViewCount((prev) => (next === 0 && prev > 0 ? prev : Math.max(prev, next)));
+      }
+    };
+    window.addEventListener('famo-post-view-updated', onViewUpdated);
+    return () => window.removeEventListener('famo-post-view-updated', onViewUpdated);
+  }, [post.id]);
 
   useEffect(() => {
     ensureStudioSvgFilters();
@@ -258,6 +296,43 @@ export default function VideoPostPlayer({
   const watchRef = useRef({ watched: 0, lastTime: null, sent: 0, lastSentAt: 0, loops: 0, completed: false });
   const postIdRef = useRef(post.id);
   postIdRef.current = post.id;
+
+  const applyServerViewResult = useCallback((res) => {
+    if (!res?.success) return;
+    setViewCount((current) => {
+      const computed = nextViewCount(current, res);
+      const resolved = computed === 0 && current > 0 ? current : Math.max(current, computed);
+      if (resolved !== current || (res.view_count != null && Number.isFinite(Number(res.view_count)))) {
+        onViewCountChangeRef.current?.(postIdRef.current, resolved);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('famo-post-view-updated', {
+              detail: { postId: postIdRef.current, viewCount: resolved },
+            })
+          );
+        }
+      }
+      return resolved;
+    });
+  }, []);
+
+  const triggerVideoViewCount = useCallback(async () => {
+    const targetId = postIdRef.current;
+    if (!user?.id || !targetId) return;
+    if (String(viewTriggeredForRef.current) === String(targetId)) return;
+    viewTriggeredForRef.current = targetId;
+    try {
+      const { data, error: viewErr } = await supabase.rpc('increment_post_view_with_cooldown', {
+        p_post_id: targetId,
+        p_user_id: user.id,
+      });
+      if (!viewErr && data?.success) {
+        applyServerViewResult(data);
+      }
+    } catch {
+      /* ignore view telemetry errors */
+    }
+  }, [user?.id, applyServerViewResult]);
 
   const flushWatch = useCallback(
     (force) => {
@@ -497,6 +572,9 @@ export default function VideoPostPlayer({
             disablePictureInPicture
             controlsList="nodownload noremoteplayback"
             onLoadedMetadata={handleLoadedMetadata}
+            onPlay={() => {
+              void triggerVideoViewCount();
+            }}
             onTimeUpdate={handleTimeUpdate}
             onEnded={handleEnded}
             onWaiting={() => setBuffering(true)}
@@ -545,6 +623,18 @@ export default function VideoPostPlayer({
           <VolumeX className="h-5 w-5" aria-hidden="true" />
         )}
       </button>
+
+      {showViewCount && (
+        <div
+          className={cn(
+            'pointer-events-none absolute z-10 flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-xs font-semibold tabular-nums text-white backdrop-blur-sm',
+            isReel ? 'end-14 top-[4.15rem]' : 'end-14 top-3'
+          )}
+        >
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{formatCount(viewCount, activeLocale)}</span>
+        </div>
+      )}
 
       {!effectiveSoundOn && active && !failed && (
         <span

@@ -950,7 +950,8 @@
       "location_welcome": "Boas-vindas",
       "new_post": "Nova publicação",
       "search_aria": "Pesquisar no Famo",
-      "unknown_location": "Local de entrada desconhecido: {{location}}"
+      "unknown_location": "Local de entrada desconhecido: {{location}}",
+      "search_label": "Pesquisar"
     },
     "back_to_top": {
       "button": "Voltar ao topo",
@@ -1025,7 +1026,8 @@
       "search_aria": "Campo de pesquisa",
       "search_description": "Encontre pessoas, países, publicações, hashtags e salas de voz.",
       "search_title": "Pesquisar no Famo",
-      "search_unavailable": "A pesquisa está temporariamente indisponível."
+      "search_unavailable": "A pesquisa está temporariamente indisponível.",
+      "clear_search": "Limpar pesquisa"
     },
     "stories": {
       "add_story": "Minha Story +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "Não foi possível carregar as fotos: {{error}}",
       "unable_to_update_friendship": "Não foi possível atualizar a amizade",
       "user_blocked_toast": "Usuário bloqueado",
-      "view_mutual_friends": "Ver amigos em comum"
+      "view_mutual_friends": "Ver amigos em comum",
+      "action_following": "Seguindo",
+      "unfollow_confirm_action": "Deixar de seguir",
+      "unfollow_confirm_desc": "Tem certeza de que deseja deixar de seguir {{name}}?",
+      "unfollow_confirm_title": "Deixar de seguir {{name}}?"
     },
     "wall": {
       "cancel": "Cancelar",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "Excluir comentário",
+      "delete_comment_confirm": "Excluir comentário?"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "Publicação de Vídeo Longo",
+      "choice_long_desc": "Enviar ou editar uma publicação de vídeo completa",
+      "choice_moment": "Momento Curto",
+      "choice_moment_desc": "Clipe de vídeo vertical rápido 9:16",
+      "choice_subtitle": "Grave um Momento rápido ou publique um vídeo longo completo",
+      "choice_title": "Escolha o formato de vídeo"
+    },
+    "likers": {
+      "empty": "Nenhuma curtida ainda.",
+      "error": "Não foi possível carregar as curtidas.",
+      "load_more": "Carregar mais",
+      "loading": "Carregando curtidas…",
+      "open_aria": "Ver quem curtiu",
+      "retry": "Tentar novamente",
+      "subtitle": "Pessoas que curtiram esta publicação",
+      "title": "Curtidas"
+    },
+    "series": {
+      "append_end": "Fim da série (Parte {{part}})",
+      "create_btn": "Criar",
+      "create_failed": "Não foi possível criar a série",
+      "current_badge": "Atual",
+      "desc_placeholder": "Descrição curta (opcional)…",
+      "episode_fallback": "Episódio {{position}}",
+      "move_down_aria": "Mover episódio para baixo",
+      "move_up_aria": "Mover episódio para cima",
+      "new_btn": "Nova série",
+      "next_aria": "Próximo episódio",
+      "next_short": "Próx.",
+      "none_btn": "Nenhuma",
+      "none_selected": "Publicação avulsa (sem série)",
+      "order_label": "Ordem do episódio na série",
+      "part_number": "Parte {{part}}",
+      "part_of": "Parte {{position}} de {{total}}",
+      "prev_aria": "Episódio anterior",
+      "prev_short": "Ant.",
+      "remove_aria": "Remover da série",
+      "title_placeholder": "Título da série (mín. 2 caracteres)…",
+      "uploader_selected_summary": "{{title}} · Parte {{part}}",
+      "uploader_title": "Série conectada (Opcional)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Início do Famo",
       "title_moment": "Criar um Momento — Famo",
       "title_story": "Criar um Story — Famo",
-      "unavailable": "Esta ferramenta de estúdio não está disponível no momento."
+      "unavailable": "Esta ferramenta de estúdio não está disponível no momento.",
+      "switch_long_video": "Mudar para Publicação de Vídeo Longo"
     },
     "new_post": {
       "account_loading": "Preparando sua conta…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "Usar rascunho do servidor",
       "version_history": "Histórico de versões",
       "version_line": "Versão {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "Amigos online e pessoas que você segue",
+      "level_short": "Nv.{{level}}",
+      "live_aria": "Assistir à transmissão ao vivo de {{name}}",
+      "live_badge": "AO VIVO",
+      "offline_count": "Círculo recente",
+      "online_count": "{{count}} online",
+      "online_dot_aria": "Online agora",
+      "profile_aria": "Ver perfil de {{name}}",
+      "room_aria": "Entrar na sala de voz ativa de {{name}}",
+      "room_badge": "Sala",
+      "title": "Círculo ativo"
     }
   },
   "s2": {

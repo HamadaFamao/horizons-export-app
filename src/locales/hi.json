@@ -950,7 +950,8 @@
       "location_welcome": "स्वागत है",
       "new_post": "नई पोस्ट",
       "search_aria": "Famo खोजें",
-      "unknown_location": "अज्ञात होम प्रवेश स्थान: {{location}}"
+      "unknown_location": "अज्ञात होम प्रवेश स्थान: {{location}}",
+      "search_label": "खोजें"
     },
     "back_to_top": {
       "button": "ऊपर जाएं",
@@ -1025,7 +1026,8 @@
       "search_aria": "खोज इनपुट",
       "search_description": "लोग, देश, पोस्ट, हैशटैग और लाइव वॉइस रूम्स खोजें।",
       "search_title": "Famo खोजें",
-      "search_unavailable": "खोज अस्थायी रूप से उपलब्ध नहीं है।"
+      "search_unavailable": "खोज अस्थायी रूप से उपलब्ध नहीं है।",
+      "clear_search": "खोज साफ़ करें"
     },
     "stories": {
       "add_story": "मेरी स्टोरी +",
@@ -1348,7 +1350,11 @@
       "unable_to_load_photos": "फ़ोटो लोड करने में असमर्थ: {{error}}",
       "unable_to_update_friendship": "मित्रता अपडेट करने में असमर्थ",
       "user_blocked_toast": "उपयोगकर्ता ब्लॉक किया गया",
-      "view_mutual_friends": "आपसी मित्र देखें"
+      "view_mutual_friends": "आपसी मित्र देखें",
+      "action_following": "फ़ॉलो कर रहे हैं",
+      "unfollow_confirm_action": "अनफ़ॉलो करें",
+      "unfollow_confirm_desc": "क्या आप वाकई {{name}} को अनफ़ॉलो करना चाहते हैं?",
+      "unfollow_confirm_title": "{{name}} को अनफ़ॉलो करें?"
     },
     "wall": {
       "cancel": "रद्द करें",
@@ -1371,11 +1377,53 @@
       "creator_reply_video_btn": "Reply with video",
       "emoji_picker_aria": "Add emoji",
       "video_comment_btn": "Video comment",
-      "watch_video_reply": "Watch video reply"
+      "watch_video_reply": "Watch video reply",
+      "delete_comment_aria": "टिप्पणी हटाएँ",
+      "delete_comment_confirm": "टिप्पणी हटाएँ?"
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
-      "replying_badge": "Replying to @{{author}}"
+      "replying_badge": "Replying to @{{author}}",
+      "choice_long": "लॉन्ग-फ़ॉर्म वीडियो पोस्ट",
+      "choice_long_desc": "पूरा वीडियो पोस्ट अपलोड या संपादित करें",
+      "choice_moment": "शॉर्ट मोमेंट",
+      "choice_moment_desc": "तेज़ वर्टिकल 9:16 वीडियो क्लिप",
+      "choice_subtitle": "त्वरित मोमेंट रिकॉर्ड करें या पूरा लंबा वीडियो पोस्ट करें",
+      "choice_title": "वीडियो फ़ॉर्मैट चुनें"
+    },
+    "likers": {
+      "empty": "अभी तक कोई पसंद नहीं।",
+      "error": "पसंद लोड नहीं हो सके।",
+      "load_more": "और लोड करें",
+      "loading": "पसंद लोड हो रहे हैं…",
+      "open_aria": "पसंद करने वाले लोगों को देखें",
+      "retry": "पुनः प्रयास करें",
+      "subtitle": "जिन लोगों ने इस पोस्ट को पसंद किया",
+      "title": "पसंद"
+    },
+    "series": {
+      "append_end": "सीरीज़ का अंत (भाग {{part}})",
+      "create_btn": "बनाएँ",
+      "create_failed": "सीरीज़ नहीं बनाई जा सकी",
+      "current_badge": "वर्तमान",
+      "desc_placeholder": "संक्षिप्त विवरण (वैकल्पिक)…",
+      "episode_fallback": "एपिसोड {{position}}",
+      "move_down_aria": "एपिसोड नीचे ले जाएँ",
+      "move_up_aria": "एपिसोड ऊपर ले जाएँ",
+      "new_btn": "नई सीरीज़",
+      "next_aria": "अगला एपिसोड",
+      "next_short": "अगला",
+      "none_btn": "कोई नहीं",
+      "none_selected": "स्वतंत्र पोस्ट (कोई सीरीज़ नहीं)",
+      "order_label": "सीरीज़ में एपिसोड क्रम",
+      "part_number": "भाग {{part}}",
+      "part_of": "भाग {{position}} / {{total}}",
+      "prev_aria": "पिछला एपिसोड",
+      "prev_short": "पिछला",
+      "remove_aria": "सीरीज़ से हटाएँ",
+      "title_placeholder": "सीरीज़ शीर्षक (कम से कम 2 अक्षर)…",
+      "uploader_selected_summary": "{{title}} · भाग {{part}}",
+      "uploader_title": "जुड़ी हुई सीरीज़ (वैकल्पिक)"
     }
   },
   "studio_ai": {
@@ -1741,7 +1789,8 @@
       "home_aria": "Famo होम",
       "title_moment": "एक पल बनाएँ — Famo",
       "title_story": "एक स्टोरी बनाएँ — Famo",
-      "unavailable": "यह स्टूडियो टूल अभी उपलब्ध नहीं है।"
+      "unavailable": "यह स्टूडियो टूल अभी उपलब्ध नहीं है।",
+      "switch_long_video": "लॉन्ग-फ़ॉर्म वीडियो पोस्ट पर स्विच करें"
     },
     "new_post": {
       "account_loading": "आपका खाता तैयार किया जा रहा है…",
@@ -3055,6 +3104,19 @@
       "use_server_draft": "सर्वर ड्राफ़्ट उपयोग करें",
       "version_history": "संस्करण इतिहास",
       "version_line": "संस्करण {{number}} · {{date}}"
+    },
+    "active_circle": {
+      "aria_label": "ऑनलाइन मित्र और जिन्हें आप फ़ॉलो करते हैं",
+      "level_short": "स्तर {{level}}",
+      "live_aria": "{{name}} का लाइव प्रसारण देखें",
+      "live_badge": "लाइव",
+      "offline_count": "हालिया सर्कल",
+      "online_count": "{{count}} ऑनलाइन",
+      "online_dot_aria": "अभी ऑनलाइन",
+      "profile_aria": "{{name}} की प्रोफ़ाइल देखें",
+      "room_aria": "{{name}} के सक्रिय वॉइस रूम में शामिल हों",
+      "room_badge": "रूम",
+      "title": "सक्रिय सर्कल"
     }
   },
   "s2": {

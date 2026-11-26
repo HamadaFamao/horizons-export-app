@@ -28,6 +28,16 @@ export default function NewPostPage() {
   const replyPostParam = searchParams.get('replyPost');
   const replyCommentParam = searchParams.get('replyComment');
 
+  const momentShortcutParams = new URLSearchParams();
+  if (commentOnPostParam) momentShortcutParams.set('commentOnPost', commentOnPostParam);
+  if (replyPostParam) momentShortcutParams.set('replyPost', replyPostParam);
+  if (replyCommentParam) momentShortcutParams.set('replyComment', replyCommentParam);
+  const momentShortcutQuery = momentShortcutParams.toString();
+  const momentShortcutUrl = momentShortcutQuery ? `/create-moment?${momentShortcutQuery}` : '/create-moment';
+  const storyShortcutParams = new URLSearchParams(momentShortcutParams);
+  storyShortcutParams.set('mode', 'story');
+  const storyShortcutUrl = `/create-moment?${storyShortcutParams.toString()}`;
+
   const [sourceVideoPost, setSourceVideoPost] = useState(
     () => location.state?.sourceVideoPost || null
   );
@@ -98,15 +108,17 @@ export default function NewPostPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            to="/create-moment"
-            className="inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-semibold text-purple-800 transition hover:bg-purple-100"
+            to={momentShortcutUrl}
+            state={{ sourceVideoPost, replyToComment }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-semibold text-purple-800 transition hover:bg-purple-100 dark:border-purple-500/40 dark:bg-purple-950/50 dark:text-purple-200 dark:hover:bg-purple-900/60"
           >
             <Film size={14} aria-hidden="true" />
             {t('studio_ai.new_post.create_moment_shortcut')}
           </Link>
           <Link
-            to="/create-moment?mode=story"
-            className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+            to={storyShortcutUrl}
+            state={{ sourceVideoPost, replyToComment }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200 dark:hover:bg-rose-900/60"
           >
             <Sparkles size={14} aria-hidden="true" />
             {t('studio_ai.new_post.create_story_shortcut')}

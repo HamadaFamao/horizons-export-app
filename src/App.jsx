@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate, matchPath } from 'react-router-dom';
+import { CheckCircle2 } from 'lucide-react';
 import { Toaster } from '@/components/ui/toaster';
 
 import { createHostedIdentitySource } from '@/features/competitions/hosted-identity-source';
@@ -30,7 +31,6 @@ import { AdminPermissionsProvider } from '@/contexts/AdminPermissionsContext';
 
 import { useUpdateLastSeen } from '@/hooks/useUpdateLastSeen';
 import { usePageVisibility } from '@/hooks/usePageVisibility';
-import { updateLastSeen } from '@/lib/lastSeenUtils';
 import { fetchUserWallet } from '@/lib/walletUtils';
 
 // Lazy-loaded non-landing routes (isolated under RouteLoadingFallback Suspense inside AppContent)
@@ -144,27 +144,40 @@ const isHorizonsPreview =
 
 function HorizonsPreviewBlocked() {
   return (
-    <div className="min-h-[100dvh] flex items-center justify-center bg-slate-50 p-6 overflow-visible">
-      <div className="max-w-md w-full bg-white border rounded-xl p-6 text-center shadow-sm">
-        <h2 className="text-xl font-bold text-slate-900">Preview Disabled</h2>
-        <p className="text-slate-600 mt-2 text-sm leading-relaxed">
+    <div className="min-h-[100dvh] flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6 overflow-visible">
+      <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl p-6 text-center shadow-sm">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Preview Disabled</h2>
+        <p className="text-slate-600 dark:text-slate-300 mt-2 text-sm leading-relaxed">
           Hostinger Horizons preview runs inside an iframe, which can break Supabase auth
           and block publishing.
         </p>
 
         <div className="mt-4 text-sm">
-          <div className="text-slate-700 font-medium">✅ Test the app from:</div>
-          <div className="mt-1 font-mono text-xs bg-slate-100 rounded p-2">
+          <div className="inline-flex items-center justify-center gap-1.5 text-slate-700 dark:text-slate-200 font-medium">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <span>Test the app from:</span>
+          </div>
+          <div className="mt-1 font-mono text-xs bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded p-2">
             https://getfamo.com
           </div>
         </div>
 
-        <p className="text-xs text-slate-500 mt-4">
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-4">
           You can still publish safely — this page is only for Horizons preview.
         </p>
       </div>
     </div>
   );
+}
+
+function RedirectToHome({ forceSearch = false }) {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search || '');
+  if (forceSearch) {
+    params.set('search', '1');
+  }
+  const nextSearch = params.toString();
+  return <Navigate to={nextSearch ? `/?${nextSearch}` : '/'} replace />;
 }
 
 function normalizeMatchedRoomId(rawId) {
@@ -295,7 +308,18 @@ function AppContent() {
   const { user } = useAuth();
   const { activeRoomId } = useMiniRoom();
   const location = useLocation();
+  const navigate = useNavigate();
   const pendingSwReloadRef = useRef(false);
+
+  useEffect(() => {
+    const handleOpenSearch = () => {
+      if (location.pathname !== '/' && location.pathname !== '/home') {
+        navigate('/?search=1');
+      }
+    };
+    window.addEventListener('famo-open-search', handleOpenSearch);
+    return () => window.removeEventListener('famo-open-search', handleOpenSearch);
+  }, [location.pathname, navigate]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !import.meta.env.PROD || !('serviceWorker' in navigator)) {
@@ -334,24 +358,12 @@ function AppContent() {
   }, [location.pathname, activeRoomId]);
 
   useEffect(() => {
-    const initUser = async () => {
-      if (user?.id) {
-        try {
-          updateLastSeen(user.id);
-          fetchUserWallet(user.id);
-        } catch (err) {
-          console.error('Data sync error:', err);
-        }
-      }
-    };
-
-    if (user?.id) initUser();
-
-    const interval = setInterval(() => {
-      if (user?.id) updateLastSeen(user.id);
-    }, 5 * 60 * 1000);
-
-    return () => clearInterval(interval);
+    if (!user?.id) return;
+    try {
+      fetchUserWallet(user.id);
+    } catch (err) {
+      console.error('Data sync error:', err);
+    }
   }, [user?.id]);
 
   // تسجيل الـ referral بعد التسجيل
@@ -492,12 +504,12 @@ function AppContent() {
               <Route path="/privacy" element={<PrivacyPolicy />} />
 
               {/* Redirects */}
-              <Route path="/discover" element={<Navigate to="/" replace />} />
+              <Route path="/discover" element={<RedirectToHome />} />
               <Route path="/login" element={<Navigate to="/auth" replace />} />
               <Route path="/signup" element={<Navigate to="/auth" replace />} />
               <Route path="/landing" element={<Navigate to="/" replace />} />
               <Route path="/dashboard" element={<Navigate to="/profile" replace />} />
-              <Route path="/home" element={<Navigate to="/" replace />} />
+              <Route path="/home" element={<RedirectToHome />} />
 
               {/* Semi-Protected / Public accessible */}
               <Route
@@ -525,7 +537,7 @@ function AppContent() {
                 }
               />
               <Route path="/plans" element={<PlansPage />} />
-              <Route path="/search" element={<Navigate to="/" replace />} />
+              <Route path="/search" element={<RedirectToHome forceSearch />} />
               <Route path="/hashtags/:tag" element={<HashtagPage />} />
               <Route path="/user/:profileId" element={<UserProfilePage />} />
               <Route path="/user/:profileId/connections/:kind" element={<SocialConnectionsPage />} />
