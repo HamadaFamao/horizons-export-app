@@ -40,7 +40,9 @@ import {
   CREATOR_TYPES,
   creatorHorizon,
   clone,
+  getSeriesHorizonKind,
   isBroadcaster,
+  isHonorOnlySeries,
   isVideoCreator,
   isVoiceRooms,
   MODES,
@@ -414,6 +416,7 @@ function RewardEditor({ reward, onChange, onRemove, catalog, disabled, label }) 
               type="number"
               min="1"
               max="9999"
+              placeholder={t('s3.competitions.rewards.permanentItem', langOpts)}
               value={reward.duration_days ?? ''}
               onChange={e => {
                 const next = { ...reward };
@@ -422,6 +425,7 @@ function RewardEditor({ reward, onChange, onRemove, catalog, disabled, label }) 
                 onChange(next);
               }}
             />
+            <small className="champ-muted">{t('s3.competitions.admin.blankMeansPermanent', langOpts)}</small>
           </label>
         </div>
       )}
@@ -961,6 +965,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
   const isBroadcasterSeries = isBroadcaster({ competition_type: seriesCode }) || isBroadcaster(workspace?.series);
   const isCreatorSeries = isVideoCreator({ competition_type: seriesCode }) || isVideoCreator(workspace?.series);
   const isGiftSeries = !isGrandGifts && !isVoiceRoomsSeries && !isBroadcasterSeries && !isCreatorSeries;
+  const horizonKind = getSeriesHorizonKind(workspace?.series?.competition_type || seriesCode);
 
   const [results, setResults] = useState(false);
   const [operationBusy, setOperationBusy] = useState(false);
@@ -982,6 +987,10 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
   const isVoiceRoomsDraft = isVoiceRooms(draft) || isVoiceRoomsSeries;
   const isBroadcasterDraft = isBroadcaster(draft) || isBroadcasterSeries;
   const isCreatorDraft = isVideoCreator(draft) || isCreatorSeries;
+  const isHonorTrackDraft =
+    isHonorOnlySeries(draft?.competition_type || workspace?.series?.competition_type || seriesCode) ||
+    isBroadcasterDraft ||
+    isCreatorDraft;
   const activeHorizon = isCreatorDraft
     ? (creatorHorizon(draft) || creatorHorizon({ competition_type: seriesCode }) || 'daily')
     : (broadcasterHorizon(draft) || broadcasterHorizon({ competition_type: seriesCode }) || 'daily');
@@ -1088,7 +1097,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
     const nextEnabled = !(workspace.weekly_settings?.launch_enabled === true);
     if (
       nextEnabled &&
-      !window.confirm(t('s3.competitions.admin.automation.confirmEnable', langOpts))
+      !window.confirm(t(`s3.competitions.horizonAudit.confirmEnable_${horizonKind}`, langOpts))
     ) {
       return;
     }
@@ -1112,8 +1121,8 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
       } else {
         setAutoBanner(
           nextEnabled
-            ? t('s3.competitions.admin.automation.enabledNotice', langOpts)
-            : t('s3.competitions.admin.automation.pausedNotice', langOpts)
+            ? t(`s3.competitions.horizonAudit.autoEnabledNotice_${horizonKind}`, langOpts)
+            : t(`s3.competitions.horizonAudit.autoPausedNotice_${horizonKind}`, langOpts)
         );
       }
       refreshWorkspace();
@@ -1351,7 +1360,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
       setExpectedPool(clone(updated.gift_pool));
       setNotice(
         applyToUpcomingAndDefaults
-          ? t('s3.competitions.admin.rewardsSavedAndSyncedNotice', { count: result.synced_upcoming || 0, ...langOpts })
+          ? t(`s3.competitions.horizonAudit.rewardsSavedAndSynced_${horizonKind}`, { count: result.synced_upcoming || 0, ...langOpts })
           : t('s3.competitions.admin.rewardsSavedNotice', langOpts)
       );
       refreshWorkspace();
@@ -1503,14 +1512,14 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
 
       {/* Production Automation & KPI Command Panel */}
       {adapter.toggleLaunch && (
-        <section className="champ-form-section champ-auto-panel" aria-label={t('s3.competitions.admin.automation.title', langOpts)}>
+        <section className="champ-form-section champ-auto-panel" aria-label={t(`s3.competitions.horizonAudit.automationTitle_${horizonKind}`, langOpts)}>
           <div className="champ-auto-head">
             <div>
               <small className="champ-eyebrow">
                 <Zap size={13} aria-hidden="true" />
                 {t('s3.competitions.admin.automation.eyebrow', langOpts)}
               </small>
-              <h2>{t('s3.competitions.admin.automation.title', langOpts)}</h2>
+              <h2>{t(`s3.competitions.horizonAudit.automationTitle_${horizonKind}`, langOpts)}</h2>
             </div>
             <div className="champ-auto-actions">
               <button
@@ -1552,7 +1561,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
               <span>{t('s3.competitions.admin.automation.kpiModeLabel', langOpts)}</span>
               <strong>
                 {launchEnabled
-                  ? t('s3.competitions.admin.automation.kpiModeActive', langOpts)
+                  ? t(`s3.competitions.horizonAudit.kpiModeActive_${horizonKind}`, langOpts)
                   : t('s3.competitions.admin.automation.kpiModePaused', langOpts)}
               </strong>
             </div>
@@ -1615,8 +1624,12 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
       )}
 
       {creating && (
-        <form className="champ-form-section" onSubmit={createOnServer} aria-label="Create weekly draft">
-          <h2>{t('s3.competitions.admin.createFormTitle', langOpts)}</h2>
+        <form
+          className="champ-form-section"
+          onSubmit={createOnServer}
+          aria-label={t(`s3.competitions.horizonAudit.createFormTitle_${horizonKind}`, langOpts)}
+        >
+          <h2>{t(`s3.competitions.horizonAudit.createFormTitle_${horizonKind}`, langOpts)}</h2>
           <p className="champ-muted">
             {isCreatorSeries || isBroadcasterSeries
               ? t(horizonMeta.cadenceKey, langOpts)
@@ -1633,10 +1646,10 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
           )}
           <div className="champ-form-grid">
             <label>
-              {t('s3.competitions.admin.weekStartDateLabel', langOpts)}
+              {t(`s3.competitions.horizonAudit.cycleStartDateLabel_${horizonKind}`, langOpts)}
               <input
                 type="date"
-                aria-label="Week start date"
+                aria-label={t(`s3.competitions.horizonAudit.cycleStartDateLabel_${horizonKind}`, langOpts)}
                 required
                 value={createDate}
                 disabled={saving}
@@ -1671,7 +1684,7 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
           )}
           {!draft && errors.length > 0 && <p role="alert">{errors.join(' ')}</p>}
           <button type="submit" className="champ-button" disabled={saving}>
-            {t('s3.competitions.admin.createDraftSubmit', langOpts)}
+            {t(`s3.competitions.horizonAudit.createDraftSubmit_${horizonKind}`, langOpts)}
           </button>{' '}
           <button
             type="button"
@@ -1722,7 +1735,12 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
             </strong>
             <p>
               {workspace.operations_available
-                ? t('s3.competitions.admin.authorityProductionBody', langOpts)
+                ? t(
+                    isHonorTrackDraft
+                      ? 's3.competitions.admin.authorityProductionBodyHonorTrack'
+                      : 's3.competitions.admin.authorityProductionBody',
+                    langOpts
+                  )
                 : workspace.trial_operations_available
                   ? t('s3.competitions.admin.authorityTrialBody', langOpts)
                   : workspace.settings_only
@@ -1785,7 +1803,12 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                 {draft.state === 'draft'
                   ? t('s3.competitions.admin.draftReadOnlyPermission', langOpts)
                   : rewardsEditable
-                    ? t('s3.competitions.admin.rewardsEditableNotice', langOpts)
+                    ? t(
+                        isHonorTrackDraft
+                          ? 's3.competitions.admin.rewardsEditableNoticeHonorTrack'
+                          : 's3.competitions.admin.rewardsEditableNotice',
+                        langOpts
+                      )
                     : t('s3.competitions.admin.cycleFrozenNotice', langOpts)}
               </p>
             )}
@@ -2388,7 +2411,12 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
                     )}
                     <p className="champ-vip-contract">
                       <Trophy size={17} />
-                      {t('s3.competitions.admin.vipContractNote', langOpts)}
+                      {t(
+                        isHonorTrackDraft
+                          ? 's3.competitions.admin.honorContractNote'
+                          : 's3.competitions.admin.vipContractNote',
+                        langOpts
+                      )}
                     </p>
                     {draft.state !== 'draft' && rewardsEditable && adapter.updateCycleRewards && (
                       <div className="champ-default-actions">

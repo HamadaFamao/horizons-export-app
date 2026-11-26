@@ -12,9 +12,11 @@ export default function ProfileInventory() {
   );
 
   return (
-    <Inventory
-      key={(user?.id || 'signed-out') + ':' + (session?.access_token || '')}
-      adapter={adapter}
-    />
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-4">
+      <Inventory
+        key={(user?.id || 'signed-out') + ':' + (session?.access_token || '')}
+        adapter={adapter}
+      />
+    </div>
   );
 }

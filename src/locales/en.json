@@ -6561,7 +6561,8 @@
         "modalTitle": "Championship Prizes & Rewards",
         "modalSubtitle": "Explore every rank tier and exclusive reward for this cycle",
         "previewVehicleAria": "Preview entrance vehicle",
-        "closeModal": "Close"
+        "closeModal": "Close",
+        "permanentItem": "Permanent"
       },
       "rules": {
         "title": "Every Gift counts",
@@ -6669,7 +6670,10 @@
         "qualifiedBroadcastersHint": "{{qualified}} qualified of {{active}} active broadcasters",
         "creatorsSubtitle": "Track video creator engagement, qualification gates, and optional Coin bonuses",
         "qualifiedCreatorsLabel": "Qualified creators",
-        "qualifiedCreatorsHint": "{{qualified}} qualified of {{active}} active creators"
+        "qualifiedCreatorsHint": "{{qualified}} qualified of {{active}} active creators",
+        "dailyCirculatedCoins": "Daily circulated Coins",
+        "monthlyCirculatedCoins": "Monthly circulated Coins",
+        "yearlyCirculatedCoins": "Yearly circulated Coins"
       },
       "validation": {
         "titleLength": "Add a title of 1–160 characters.",
@@ -7001,7 +7005,8 @@
           "metricActiveBroadcasters": "Active broadcasters",
           "metricQualifiedBroadcasters": "Qualified broadcasters",
           "metricActiveCreators": "Active creators",
-          "metricQualifiedCreators": "Qualified creators"
+          "metricQualifiedCreators": "Qualified creators",
+          "confirmSettleHonorTrack": "Freeze rankings right now, grant all eligible Honor Stars and optional Coin bonuses, notify winners, and update career honor tiers?"
         },
         "defaults": {
           "savedNotice": "Defaults saved for new weekly cycles.",
@@ -7072,7 +7077,11 @@
         "saveCycleRewardsBtn": "Save rewards for this cycle",
         "saveAndApplyAllRewardsBtn": "Save & apply to upcoming cycles & defaults",
         "rewardsSavedNotice": "Cycle rewards saved successfully.",
-        "rewardsSavedAndSyncedNotice": "Rewards saved and synced to weekly defaults and {{count}} upcoming scheduled cycle(s)."
+        "rewardsSavedAndSyncedNotice": "Rewards saved and synced to weekly defaults and {{count}} upcoming scheduled cycle(s).",
+        "authorityProductionBodyHonorTrack": "Authorized production operations: publish cycles, freeze and grant Honor Stars & optional Coin bonuses, emit winner notifications, and update career honor tiers.",
+        "blankMeansPermanent": "Leave blank for a permanent item.",
+        "honorContractNote": "Winners earn Honor Stars toward their career honor tier automatically upon settlement, plus optional Coin bonuses when enabled.",
+        "rewardsEditableNoticeHonorTrack": "Schedule and scoring rules are locked after launch, but you can edit Honor Stars and optional Coin bonuses anytime before settlement."
       },
       "giftPanel": {
         "championshipBadge": "Contest"
@@ -7333,6 +7342,60 @@
         "titleSavedToast": "Equipped honor title updated",
         "streakSummary": "Daily streak: {{daily}} · Weekly streak: {{weekly}}",
         "winsBreakdown": "Wins — D: {{daily}} · W: {{weekly}} · M: {{monthly}} · Y: {{yearly}}"
+      },
+      "horizonAudit": {
+        "autoEnabledNotice_daily": "Automatic daily launch enabled.",
+        "autoEnabledNotice_monthly": "Automatic monthly launch enabled.",
+        "autoEnabledNotice_weekly": "Automatic weekly launch enabled.",
+        "autoEnabledNotice_yearly": "Automatic yearly launch enabled.",
+        "autoPausedNotice_daily": "Automatic daily launch paused.",
+        "autoPausedNotice_monthly": "Automatic monthly launch paused.",
+        "autoPausedNotice_weekly": "Automatic weekly launch paused.",
+        "autoPausedNotice_yearly": "Automatic yearly launch paused.",
+        "automationTitle_daily": "Daily Automation & Cycle Control",
+        "automationTitle_monthly": "Monthly Automation & Cycle Control",
+        "automationTitle_weekly": "Weekly Automation & Cycle Control",
+        "automationTitle_yearly": "Yearly Automation & Cycle Control",
+        "confirmEnable_daily": "Enable automatic daily launches at 00:00 Europe/Oslo and automatic end-of-cycle settlement?",
+        "confirmEnable_monthly": "Enable automatic monthly launches on the 1st at 00:00 Europe/Oslo and automatic end-of-cycle settlement?",
+        "confirmEnable_weekly": "Enable automatic Monday launches and automatic end-of-cycle settlement?",
+        "confirmEnable_yearly": "Enable automatic yearly launches on January 1st at 00:00 Europe/Oslo and automatic end-of-cycle settlement?",
+        "createDraftSubmit_daily": "Create daily draft",
+        "createDraftSubmit_monthly": "Create monthly draft",
+        "createDraftSubmit_weekly": "Create weekly draft",
+        "createDraftSubmit_yearly": "Create yearly draft",
+        "createFormTitle_daily": "Choose the competition day",
+        "createFormTitle_monthly": "Choose the competition month",
+        "createFormTitle_weekly": "Choose the competition week",
+        "createFormTitle_yearly": "Choose the competition year",
+        "cycleStartDateLabel_daily": "Cycle day date",
+        "cycleStartDateLabel_monthly": "Month start date (1st)",
+        "cycleStartDateLabel_weekly": "Week start date",
+        "cycleStartDateLabel_yearly": "Year start date (Jan 1)",
+        "defaultsSaved_daily": "Defaults saved for new daily cycles.",
+        "defaultsSaved_monthly": "Defaults saved for new monthly cycles.",
+        "defaultsSaved_weekly": "Defaults saved for new weekly cycles.",
+        "defaultsSaved_yearly": "Defaults saved for new yearly cycles.",
+        "kpiModeActive_daily": "Active (Auto Daily)",
+        "kpiModeActive_monthly": "Active (Auto Monthly)",
+        "kpiModeActive_weekly": "Active (Auto Monday)",
+        "kpiModeActive_yearly": "Active (Auto Yearly)",
+        "launchActive_daily": "Automated Daily Launch is ACTIVE. Upcoming daily cycles create, publish, and settle automatically at 00:00 Oslo.",
+        "launchActive_monthly": "Automated Monthly Launch is ACTIVE. Upcoming monthly cycles create, publish, and settle automatically on the 1st.",
+        "launchActive_weekly": "Automated Weekly Launch is ACTIVE. Upcoming Monday cycles create, publish, and settle automatically.",
+        "launchActive_yearly": "Automated Yearly Launch is ACTIVE. Upcoming yearly cycles create, publish, and settle automatically on January 1st.",
+        "launchPaused_daily": "Automated Daily Launch is PAUSED. New days wait until you turn the switch ON.",
+        "launchPaused_monthly": "Automated Monthly Launch is PAUSED. New months wait until you turn the switch ON.",
+        "launchPaused_weekly": "Automated Weekly Launch is PAUSED. New weeks wait until you turn the switch ON.",
+        "launchPaused_yearly": "Automated Yearly Launch is PAUSED. New years wait until you turn the switch ON.",
+        "rewardsSavedAndSynced_daily": "Rewards saved and synced to daily defaults and {{count}} upcoming scheduled cycle(s).",
+        "rewardsSavedAndSynced_monthly": "Rewards saved and synced to monthly defaults and {{count}} upcoming scheduled cycle(s).",
+        "rewardsSavedAndSynced_weekly": "Rewards saved and synced to weekly defaults and {{count}} upcoming scheduled cycle(s).",
+        "rewardsSavedAndSynced_yearly": "Rewards saved and synced to yearly defaults and {{count}} upcoming scheduled cycle(s).",
+        "trialDescription_daily": "Starts immediately for internal QA; ends at next midnight (00:00 Oslo) or when stopped manually.",
+        "trialDescription_monthly": "Starts immediately for internal QA; ends on the 1st of next month (00:00 Oslo) or when stopped manually.",
+        "trialDescription_weekly": "Starts immediately for internal QA; ends next Monday 00:00 Oslo or when stopped manually.",
+        "trialDescription_yearly": "Starts immediately for internal QA; ends on January 1st (00:00 Oslo) or when stopped manually."
       }
     },
     "seasonal": {
@@ -9565,7 +9628,7 @@
       "groups": {
         "reward": "Rewards",
         "vip": "VIP exclusive",
-        "coins": "For sale · prices coming soon"
+        "coins": "Available for purchase"
       },
       "previewAria": "Preview {{name}}",
       "edition": {
@@ -11851,6 +11914,111 @@
       "permanently_deleted": "Permanently deleted",
       "comment_added": "Added comment",
       "attachment_added": "Uploaded attachment"
+    }
+  },
+  "phase19": {
+    "admin_store": {
+      "add_standard_tiers_btn": "Add Standard Tiers (7d / 30d / Permanent)",
+      "add_tier_btn": "Add Tier",
+      "default_duration_hint": "Leave blank for Permanent ownership, or enter 1–3650 days.",
+      "default_duration_label": "Default Usage Duration (Days)",
+      "default_duration_placeholder": "Blank = Permanent",
+      "duration_days_badge": "{{days}}d",
+      "duration_permanent_badge": "Permanent",
+      "duration_section_title": "Usage Duration & Multi-Tier Pricing",
+      "is_seasonal_label": "Seasonal item (shown only during active window)",
+      "no_tiers_hint": "No custom tiers yet — item will use the single base price and default duration above.",
+      "pin_priority_label": "Top-Row Pin Priority",
+      "season_ends_at": "Season Ends At",
+      "season_label_ar": "Season Ribbon (Arabic)",
+      "season_label_en": "Season Ribbon (English)",
+      "season_manual_active_label": "Manual Force Active (for floating holidays like Ramadan / Eid)",
+      "season_starts_at": "Season Starts At",
+      "seasonal_active_badge": "Season Live",
+      "seasonal_badge": "Seasonal",
+      "seasonal_off_badge": "Off-Season",
+      "seasonal_section_title": "Seasonal Availability & Top-Row Pinning",
+      "tier_coins_label": "Coins",
+      "tier_days_label": "Days (blank = Permanent)",
+      "tier_permanent_placeholder": "Permanent",
+      "tier_remove_aria": "Remove duration tier",
+      "tier_usd_label": "USD",
+      "tiers_count_badge": "{{count}} duration tiers",
+      "tiers_title": "Duration Pricing Tiers",
+      "toggle_season_off": "Pause Season",
+      "toggle_season_on": "Activate Season"
+    },
+    "checkout": {
+      "duration_label": "Validity: {{duration}}",
+      "equip_immediately_label": "Equip / Activate immediately after purchase",
+      "equip_now_btn": "Equip / Activate Now",
+      "equip_success_desc": "Your new item is now equipped.",
+      "equip_success_title": "Cosmetic Activated!",
+      "equipped_active": "Equipped & Active!"
+    },
+    "gifts": {
+      "bag_validity_custom": "Custom",
+      "bag_validity_custom_days": "Custom Days (1–3650)",
+      "bag_validity_custom_invalid": "Please enter a valid number of days between 1 and 3650.",
+      "bag_validity_label": "Bag Validity Duration",
+      "bag_validity_permanent": "Permanent",
+      "clear_date": "Clear",
+      "exclusive_badge": "Exclusive",
+      "exclusive_panel_title": "Custom / Exclusive Gift Validity & Recipient",
+      "exclusive_preset_days": "{{days}}d",
+      "exclusive_recipient_hint": "Leave empty to allow any eligible sender while active; select a user to restrict this custom gift to them.",
+      "exclusive_recipient_label": "Exclusive Recipient (Optional)",
+      "exclusive_unlimited": "Unlimited",
+      "exclusive_valid_until": "Valid Until",
+      "exclusive_validity_label": "Exclusive Validity Duration",
+      "pin_priority": "Top-Row Pin Priority",
+      "pin_priority_hint": "Higher numbers appear first within pinned seasonal rows.",
+      "quick_season_disable": "Deactivate Season",
+      "quick_season_enable": "Activate Season",
+      "season_ends_at": "Season Ends At",
+      "season_label_ar": "Season Badge Label (Arabic)",
+      "season_label_en": "Season Badge Label (English)",
+      "season_manual_active": "Manual Season Override (Activate Now)",
+      "season_manual_disabled_toast": "Manual season override turned off",
+      "season_manual_enabled_toast": "Seasonal gift activated immediately",
+      "season_manual_hint": "Recommended for floating holidays like Ramadan or Eid so you can turn the season on or off with 1 click.",
+      "season_starts_at": "Season Starts At",
+      "seasonal_enable": "Mark as seasonal gift (auto-hide off-season & pin to top rows)",
+      "seasonal_panel_title": "Seasonal Gift Display & Schedule"
+    },
+    "seasonal": {
+      "active_pill": "Live Season",
+      "badge_default": "Seasonal",
+      "off_season_pill": "Off-Season"
+    },
+    "store": {
+      "buy_for_coins_duration": "Buy ({{duration}}) for {{coins}} Coins",
+      "choose_duration": "Choose Validity Duration",
+      "days_badge": "{{days}} days",
+      "duration_days": "{{days}} Days",
+      "duration_permanent": "Permanent",
+      "equip_now_btn": "Equip / Activate Now",
+      "equip_success_desc": "Your cosmetic is now equipped and active.",
+      "equip_success_title": "Activated on Your Profile!",
+      "equipped_active": "Equipped & Active!",
+      "equipped_badge": "EQUIPPED",
+      "equipping_btn": "Activating...",
+      "extend_or_upgrade_hint": "Buy another duration below to extend or upgrade to permanent.",
+      "gift_for_coins_duration": "Gift ({{duration}}) for {{coins}} Coins",
+      "multi_duration_badge": "Flexible duration",
+      "open_inventory": "Open Inventory",
+      "owned_permanent_note": "You already own this item permanently.",
+      "permanent_badge": "Permanent",
+      "remaining_less_hour": "Active copy · Less than 1h left",
+      "remaining_validity": "Active copy · {{days}}d {{hours}}h left",
+      "seasonal_badge": "Seasonal"
+    },
+    "validity": {
+      "days_left": "{{days}}d left",
+      "duration_days": "{{days}}d",
+      "expired": "Expired",
+      "hours_left": "{{hours}}h left",
+      "unlimited": "Unlimited"
     }
   }
 }

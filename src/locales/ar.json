@@ -6561,7 +6561,8 @@
         "modalTitle": "جوائز ومكافآت البطولة",
         "modalSubtitle": "استعرض تفاصيل المراكز والجوائز الحصرية لهذه الدورة",
         "previewVehicleAria": "معاينة دخلة المركبة",
-        "closeModal": "إغلاق"
+        "closeModal": "إغلاق",
+        "permanentItem": "دائم"
       },
       "rules": {
         "title": "كل هدية لها قيمة",
@@ -6669,7 +6670,10 @@
         "qualifiedBroadcastersHint": "{{qualified}} مؤهلون من أصل {{active}} مذيعًا نشطًا",
         "creatorsSubtitle": "متابعة تفاعل صُنّاع الفيديو، شروط التأهل، ومكافآت العملات الاختيارية",
         "qualifiedCreatorsLabel": "صُنّاع المحتوى المؤهلون",
-        "qualifiedCreatorsHint": "{{qualified}} مؤهلون من أصل {{active}} صانع فيديو نشط"
+        "qualifiedCreatorsHint": "{{qualified}} مؤهلون من أصل {{active}} صانع فيديو نشط",
+        "dailyCirculatedCoins": "العملات المتداولة اليوم",
+        "monthlyCirculatedCoins": "العملات المتداولة هذا الشهر",
+        "yearlyCirculatedCoins": "العملات المتداولة هذا العام"
       },
       "validation": {
         "titleLength": "أضف عنوانًا من 1 إلى 160 حرفًا.",
@@ -7001,7 +7005,8 @@
           "metricActiveBroadcasters": "المذيعون النشطون",
           "metricQualifiedBroadcasters": "المذيعون المؤهلون",
           "metricActiveCreators": "صُنّاع المحتوى النشطون",
-          "metricQualifiedCreators": "صُنّاع المحتوى المؤهلون"
+          "metricQualifiedCreators": "صُنّاع المحتوى المؤهلون",
+          "confirmSettleHonorTrack": "هل تريد تجميد الترتيب الآن ومنح نجوم الشرف المستحقة ومكافآت العملات الاختيارية وإشعار الفائزين وتحديث مستويات الشرف؟"
         },
         "defaults": {
           "savedNotice": "تم حفظ الإعدادات الافتراضية للدورات الجديدة.",
@@ -7072,7 +7077,11 @@
         "saveCycleRewardsBtn": "حفظ جوائز هذه الدورة",
         "saveAndApplyAllRewardsBtn": "حفظ وتطبيق على الدورات القادمة والافتراضية",
         "rewardsSavedNotice": "تم حفظ جوائز هذه الدورة بنجاح.",
-        "rewardsSavedAndSyncedNotice": "تم حفظ الجوائز وتطبيقها على الإعدادات الافتراضية و{{count}} دورات مجدولة قادمة."
+        "rewardsSavedAndSyncedNotice": "تم حفظ الجوائز وتطبيقها على الإعدادات الافتراضية و{{count}} دورات مجدولة قادمة.",
+        "authorityProductionBodyHonorTrack": "عمليات الإنتاج الموثقة: نشر الدورات، تجميد النتائج ومنح نجوم الشرف ومكافآت العملات الاختيارية، وإشعار الفائزين وتحديث مستويات الشرف.",
+        "blankMeansPermanent": "اتركه فارغًا لمنح العنصر بشكل دائم.",
+        "honorContractNote": "يكتسب الفائزون نجوم الشرف تلقائيًا في مسيرتهم عند التسوية، مع مكافآت العملات الاختيارية عند تفعيلها.",
+        "rewardsEditableNoticeHonorTrack": "الجدول الزمني وقواعد النقاط مقفلة بعد النشر، لكن يمكنك تعديل نجوم الشرف ومكافآت العملات الاختيارية في أي وقت قبل التسوية."
       },
       "giftPanel": {
         "championshipBadge": "البطولة"
@@ -7333,6 +7342,60 @@
         "titleSavedToast": "تم تحديث لقب الشرف المجهّز",
         "streakSummary": "سلسلة يومية: {{daily}} · سلسلة أسبوعية: {{weekly}}",
         "winsBreakdown": "الانتصارات — يومي: {{daily}} · أسبوعي: {{weekly}} · شهري: {{monthly}} · سنوي: {{yearly}}"
+      },
+      "horizonAudit": {
+        "autoEnabledNotice_daily": "تم تفعيل التشغيل اليومي التلقائي.",
+        "autoEnabledNotice_monthly": "تم تفعيل التشغيل الشهري التلقائي.",
+        "autoEnabledNotice_weekly": "تم تفعيل التشغيل الأسبوعي التلقائي.",
+        "autoEnabledNotice_yearly": "تم تفعيل التشغيل السنوي التلقائي.",
+        "autoPausedNotice_daily": "تم إيقاف التشغيل اليومي التلقائي مؤقتًا.",
+        "autoPausedNotice_monthly": "تم إيقاف التشغيل الشهري التلقائي مؤقتًا.",
+        "autoPausedNotice_weekly": "تم إيقاف التشغيل الأسبوعي التلقائي مؤقتًا.",
+        "autoPausedNotice_yearly": "تم إيقاف التشغيل السنوي التلقائي مؤقتًا.",
+        "automationTitle_daily": "التحكم بالتشغيل اليومي والدورات",
+        "automationTitle_monthly": "التحكم بالتشغيل الشهري والدورات",
+        "automationTitle_weekly": "التحكم بالتشغيل الأسبوعي والدورات",
+        "automationTitle_yearly": "التحكم بالتشغيل السنوي والدورات",
+        "confirmEnable_daily": "هل تريد تفعيل الإطلاق اليومي التلقائي عند منتصف الليل بتوقيت أوسلو والتسوية التلقائية عند انتهاء كل دورة؟",
+        "confirmEnable_monthly": "هل تريد تفعيل الإطلاق الشهري التلقائي في اليوم الأول من كل شهر بتوقيت أوسلو والتسوية التلقائية عند انتهاء كل دورة؟",
+        "confirmEnable_weekly": "هل تريد تفعيل الإطلاق الأسبوعي التلقائي كل يوم اثنين والتسوية التلقائية عند انتهاء كل دورة؟",
+        "confirmEnable_yearly": "هل تريد تفعيل الإطلاق السنوي التلقائي في 1 يناير من كل عام بتوقيت أوسلو والتسوية التلقائية عند انتهاء كل دورة؟",
+        "createDraftSubmit_daily": "إنشاء مسودة يومية",
+        "createDraftSubmit_monthly": "إنشاء مسودة شهرية",
+        "createDraftSubmit_weekly": "إنشاء مسودة أسبوعية",
+        "createDraftSubmit_yearly": "إنشاء مسودة سنوية",
+        "createFormTitle_daily": "اختيار يوم جديد",
+        "createFormTitle_monthly": "اختيار شهر جديد",
+        "createFormTitle_weekly": "اختيار أسبوع جديد",
+        "createFormTitle_yearly": "اختيار سنة جديدة",
+        "cycleStartDateLabel_daily": "تاريخ يوم الدورة",
+        "cycleStartDateLabel_monthly": "تاريخ بداية الشهر (اليوم الأول)",
+        "cycleStartDateLabel_weekly": "تاريخ بداية الأسبوع",
+        "cycleStartDateLabel_yearly": "تاريخ بداية السنة (1 يناير)",
+        "defaultsSaved_daily": "تم حفظ الإعدادات الافتراضية للدورات اليومية الجديدة.",
+        "defaultsSaved_monthly": "تم حفظ الإعدادات الافتراضية للدورات الشهرية الجديدة.",
+        "defaultsSaved_weekly": "تم حفظ الإعدادات الافتراضية للدورات الأسبوعية الجديدة.",
+        "defaultsSaved_yearly": "تم حفظ الإعدادات الافتراضية للدورات السنوية الجديدة.",
+        "kpiModeActive_daily": "مُفعّل (تلقائي يوميًا)",
+        "kpiModeActive_monthly": "مُفعّل (تلقائي أول الشهر)",
+        "kpiModeActive_weekly": "مُفعّل (تلقائي كل اثنين)",
+        "kpiModeActive_yearly": "مُفعّل (تلقائي أول السنة)",
+        "launchActive_daily": "التشغيل اليومي التلقائي مُفعّل: الدورات اليومية تُنشأ وتُنشر وتُسوّى تلقائيًا عند منتصف الليل بتوقيت أوسلو.",
+        "launchActive_monthly": "التشغيل الشهري التلقائي مُفعّل: الدورات الشهرية تُنشأ وتُنشر وتُسوّى تلقائيًا في اليوم الأول من كل شهر.",
+        "launchActive_weekly": "التشغيل الأسبوعي التلقائي مُفعّل: الدورات الأسبوعية تُنشأ وتُنشر وتُسوّى تلقائيًا كل اثنين.",
+        "launchActive_yearly": "التشغيل السنوي التلقائي مُفعّل: الدورات السنوية تُنشأ وتُنشر وتُسوّى تلقائيًا في 1 يناير من كل عام.",
+        "launchPaused_daily": "التشغيل اليومي التلقائي متوقف حاليًا حتى تقوم بتشغيل المفتاح.",
+        "launchPaused_monthly": "التشغيل الشهري التلقائي متوقف حاليًا حتى تقوم بتشغيل المفتاح.",
+        "launchPaused_weekly": "التشغيل الأسبوعي التلقائي متوقف حاليًا حتى تقوم بتشغيل المفتاح.",
+        "launchPaused_yearly": "التشغيل السنوي التلقائي متوقف حاليًا حتى تقوم بتشغيل المفتاح.",
+        "rewardsSavedAndSynced_daily": "تم حفظ الجوائز وتطبيقها على الإعدادات اليومية الافتراضية و{{count}} دورات مجدولة قادمة.",
+        "rewardsSavedAndSynced_monthly": "تم حفظ الجوائز وتطبيقها على الإعدادات الشهرية الافتراضية و{{count}} دورات مجدولة قادمة.",
+        "rewardsSavedAndSynced_weekly": "تم حفظ الجوائز وتطبيقها على الإعدادات الأسبوعية الافتراضية و{{count}} دورات مجدولة قادمة.",
+        "rewardsSavedAndSynced_yearly": "تم حفظ الجوائز وتطبيقها على الإعدادات السنوية الافتراضية و{{count}} دورات مجدولة قادمة.",
+        "trialDescription_daily": "تبدأ فورًا للاختبار الداخلي وتنتهي عند منتصف الليل القادم بتوقيت أوسلو أو عند إيقافها يدويًا.",
+        "trialDescription_monthly": "تبدأ فورًا للاختبار الداخلي وتنتهي في اليوم الأول من الشهر القادم بتوقيت أوسلو أو عند إيقافها يدويًا.",
+        "trialDescription_weekly": "تبدأ فورًا للاختبار الداخلي وتنتهي الإثنين القادم بتوقيت أوسلو أو عند إيقافها يدويًا.",
+        "trialDescription_yearly": "تبدأ فورًا للاختبار الداخلي وتنتهي في 1 يناير القادم بتوقيت أوسلو أو عند إيقافها يدويًا."
       }
     },
     "seasonal": {
@@ -9565,7 +9628,7 @@
       "groups": {
         "reward": "الجوائز",
         "vip": "حصري VIP",
-        "coins": "للبيع · الأسعار قريبًا"
+        "coins": "متاح للشراء المباشر"
       },
       "previewAria": "معاينة {{name}}",
       "edition": {
@@ -11851,6 +11914,111 @@
       "permanently_deleted": "حذف نهائي",
       "comment_added": "إضافة تعليق",
       "attachment_added": "رفع مرفق"
+    }
+  },
+  "phase19": {
+    "admin_store": {
+      "add_standard_tiers_btn": "إضافة الباقات القياسية (7 أيام / 30 يومًا / دائم)",
+      "add_tier_btn": "إضافة باقة",
+      "default_duration_hint": "اتركه فارغًا للملكية الدائمة، أو أدخل من 1 إلى 3650 يومًا.",
+      "default_duration_label": "مدة الصلاحية الافتراضية (بالأيام)",
+      "default_duration_placeholder": "فارغ = دائم",
+      "duration_days_badge": "{{days}} يوم",
+      "duration_permanent_badge": "دائم",
+      "duration_section_title": "مدة الصلاحية وتسعير الباقات المتعددة",
+      "is_seasonal_label": "عنصر موسمي (يظهر فقط خلال الفترة النشطة)",
+      "no_tiers_hint": "لا توجد باقات مخصصة بعد — سيستخدم العنصر السعر الأساسي والمدة الافتراضية أعلاه.",
+      "pin_priority_label": "أولوية التثبيت في الصف الأول",
+      "season_ends_at": "نهاية الموسم",
+      "season_label_ar": "وسم الموسم (بالعربية)",
+      "season_label_en": "وسم الموسم (بالإنجليزية)",
+      "season_manual_active_label": "تفعيل يدوي فوري (للمناسبات المتغيرة مثل رمضان والعيد)",
+      "season_starts_at": "بداية الموسم",
+      "seasonal_active_badge": "الموسم نشط",
+      "seasonal_badge": "موسمي",
+      "seasonal_off_badge": "خارج الموسم",
+      "seasonal_section_title": "الجدولة الموسمية والتثبيت في الصفوف الأولى",
+      "tier_coins_label": "العملات",
+      "tier_days_label": "الأيام (فارغ = دائم)",
+      "tier_permanent_placeholder": "دائم",
+      "tier_remove_aria": "حذف باقة المدة",
+      "tier_usd_label": "دولار",
+      "tiers_count_badge": "{{count}} باقات مدد",
+      "tiers_title": "مستويات التسعير حسب المدة",
+      "toggle_season_off": "إيقاف الموسم",
+      "toggle_season_on": "تفعيل الموسم"
+    },
+    "checkout": {
+      "duration_label": "الصلاحية: {{duration}}",
+      "equip_immediately_label": "تفعيل / ارتداء العنصر فور إتمام الشراء",
+      "equip_now_btn": "تفعيل / ارتداء الآن",
+      "equip_success_desc": "أصبح العنصر الجديد مفعّلًا على حسابك الآن.",
+      "equip_success_title": "تم تفعيل العنصر!",
+      "equipped_active": "مُفعّل ونشط الآن!"
+    },
+    "gifts": {
+      "bag_validity_custom": "مخصصة",
+      "bag_validity_custom_days": "عدد الأيام المخصص (1–3650)",
+      "bag_validity_custom_invalid": "يرجى إدخال عدد أيام صحيح بين 1 و3650.",
+      "bag_validity_label": "مدة صلاحية هدية الحقيبة",
+      "bag_validity_permanent": "دائمة",
+      "clear_date": "مسح",
+      "exclusive_badge": "حصري",
+      "exclusive_panel_title": "صلاحية الهدية المخصصة والمستلم",
+      "exclusive_preset_days": "{{days}} يوم",
+      "exclusive_recipient_hint": "اتركه فارغًا للسماح لأي مرسل مؤهل أثناء التفعيل، أو اختر مستخدمًا لتخصيص هذه الهدية له فقط.",
+      "exclusive_recipient_label": "المستلم الحصري (اختياري)",
+      "exclusive_unlimited": "غير محدود",
+      "exclusive_valid_until": "ساري حتى",
+      "exclusive_validity_label": "مدة صلاحية الهدية الحصرية",
+      "pin_priority": "أولوية التثبيت في الصف الأول",
+      "pin_priority_hint": "الأرقام الأعلى تظهر أولًا ضمن الصفوف الموسمية المثبتة.",
+      "quick_season_disable": "إيقاف الموسم",
+      "quick_season_enable": "تفعيل الموسم",
+      "season_ends_at": "نهاية الموسم",
+      "season_label_ar": "شارة الموسم (بالعربية)",
+      "season_label_en": "شارة الموسم (بالإنجليزية)",
+      "season_manual_active": "تفعيل يدوي للموسم (تشغيل فوري)",
+      "season_manual_disabled_toast": "تم إيقاف التفعيل اليدوي للموسم",
+      "season_manual_enabled_toast": "تم تفعيل الهدية الموسمية فورًا",
+      "season_manual_hint": "موصى به للمناسبات المتغيرة مثل رمضان أو العيد لتفعيل الموسم أو إيقافه بضغطة واحدة.",
+      "season_starts_at": "بداية الموسم",
+      "seasonal_enable": "تعيين كهدية موسمية (تُخفى تلقائيًا خارج الموسم وتُثبت في الصفوف الأولى)",
+      "seasonal_panel_title": "عرض وجدولة الهدية الموسمية"
+    },
+    "seasonal": {
+      "active_pill": "موسم نشط",
+      "badge_default": "موسمي",
+      "off_season_pill": "خارج الموسم"
+    },
+    "store": {
+      "buy_for_coins_duration": "شراء ({{duration}}) مقابل {{coins}} عملة",
+      "choose_duration": "اختر مدة الصلاحية",
+      "days_badge": "{{days}} يوم",
+      "duration_days": "{{days}} أيام",
+      "duration_permanent": "دائم",
+      "equip_now_btn": "تفعيل / ارتداء الآن",
+      "equip_success_desc": "أصبح العنصر مُفعّلًا ونشطًا على حسابك الآن.",
+      "equip_success_title": "تم التفعيل بنجاح!",
+      "equipped_active": "مُفعّل ونشط الآن!",
+      "equipped_badge": "مُفعّل",
+      "equipping_btn": "جارٍ التفعيل...",
+      "extend_or_upgrade_hint": "يمكنك شراء مدة إضافية أدناه لتمديد الصلاحية أو الترقية إلى الدائم.",
+      "gift_for_coins_duration": "إهداء ({{duration}}) مقابل {{coins}} عملة",
+      "multi_duration_badge": "مدد متعددة",
+      "open_inventory": "فتح الحقيبة",
+      "owned_permanent_note": "أنت تمتلك هذا العنصر بشكل دائم بالفعل.",
+      "permanent_badge": "دائم",
+      "remaining_less_hour": "نسخة نشطة · متبقي أقل من ساعة",
+      "remaining_validity": "نسخة نشطة · متبقي {{days}} يوم و{{hours}} ساعة",
+      "seasonal_badge": "موسمي"
+    },
+    "validity": {
+      "days_left": "متبقي {{days}} يوم",
+      "duration_days": "{{days}} يوم",
+      "expired": "منتهي الصلاحية",
+      "hours_left": "متبقي {{hours}} ساعة",
+      "unlimited": "غير محدود"
     }
   }
 }

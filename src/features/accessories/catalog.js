@@ -1,4 +1,5 @@
 import i18n from '@/i18n';
+import { resolveStoreDurationOptions } from '../../lib/seasonalCatalog.js';
 
 // Original reusable artwork & pricing presentation registry synchronized with DB store_catalog_items.
 const CATALOG_IDS = {
@@ -209,17 +210,31 @@ export function accessoryOffer(item) {
     return { kind: 'vip', price: null, minVipTier: item.min_vip_tier || 2 };
   }
   if (item.acquisition === 'reward') return { kind: 'reward', price: null };
-  const rawPrice = Number(item.price_coins);
-  if (
-    item.acquisition === 'coins' &&
-    Number.isInteger(rawPrice) &&
-    rawPrice > 0
-  ) {
-    return {
-      kind: 'coins',
-      price: rawPrice,
-      priceUsd: Number(item.price_usd || rawPrice / 1000),
-    };
+  if (item.acquisition === 'coins') {
+    const options = resolveStoreDurationOptions(item);
+    if (options.length > 0) {
+      const lowestOpt = options.reduce(
+        (min, opt) => (opt.price_coins < min.price_coins ? opt : min),
+        options[0]
+      );
+      return {
+        kind: 'coins',
+        price: lowestOpt.price_coins,
+        priceUsd: lowestOpt.price_usd,
+        durationDays: lowestOpt.days ?? null,
+        hasMultipleDurations: options.length > 1,
+      };
+    }
+    const rawPrice = Number(item.price_coins);
+    if (Number.isInteger(rawPrice) && rawPrice > 0) {
+      return {
+        kind: 'coins',
+        price: rawPrice,
+        priceUsd: Number(item.price_usd || rawPrice / 1000),
+        durationDays: item.default_duration_days ?? null,
+        hasMultipleDurations: false,
+      };
+    }
   }
   return { kind: 'unpriced', price: null };
 }
@@ -463,6 +478,20 @@ export function mergeStoreCatalogWithDb(staticItems = STORE_COLLECTION, dbRows =
       custom_name_ar: dbRow.name_ar || item.defaultNameAr,
       sort_order: dbRow.sort_order ?? item.sort_order ?? null,
       updated_at: dbRow.updated_at || item.updated_at || null,
+      default_duration_days: dbRow.default_duration_days ?? item.default_duration_days ?? null,
+      duration_options: Array.isArray(dbRow.duration_options)
+        ? dbRow.duration_options
+        : Array.isArray(item.duration_options)
+          ? item.duration_options
+          : [],
+      is_seasonal: Boolean(dbRow.is_seasonal ?? item.is_seasonal ?? false),
+      season_label_en: dbRow.season_label_en ?? item.season_label_en ?? null,
+      season_label_ar: dbRow.season_label_ar ?? item.season_label_ar ?? null,
+      season_starts_at: dbRow.season_starts_at ?? item.season_starts_at ?? null,
+      season_ends_at: dbRow.season_ends_at ?? item.season_ends_at ?? null,
+      season_manual_active: Boolean(dbRow.season_manual_active ?? item.season_manual_active ?? false),
+      pin_priority: Number(dbRow.pin_priority ?? item.pin_priority ?? 0),
+      is_active: dbRow.is_active !== false,
       rewardSource,
     };
   });
@@ -504,6 +533,16 @@ export function mergeStoreCatalogWithDb(staticItems = STORE_COLLECTION, dbRows =
       custom_name_ar: dbRow.name_ar,
       sort_order: dbRow.sort_order ?? null,
       updated_at: dbRow.updated_at || null,
+      default_duration_days: dbRow.default_duration_days ?? null,
+      duration_options: Array.isArray(dbRow.duration_options) ? dbRow.duration_options : [],
+      is_seasonal: Boolean(dbRow.is_seasonal),
+      season_label_en: dbRow.season_label_en ?? null,
+      season_label_ar: dbRow.season_label_ar ?? null,
+      season_starts_at: dbRow.season_starts_at ?? null,
+      season_ends_at: dbRow.season_ends_at ?? null,
+      season_manual_active: Boolean(dbRow.season_manual_active),
+      pin_priority: Number(dbRow.pin_priority || 0),
+      is_active: dbRow.is_active !== false,
       catalog_status: 'published',
       rewardSource: REWARD_SOURCE_BY_CODE[dbRow.item_code] || null,
     });

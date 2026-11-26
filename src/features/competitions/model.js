@@ -44,6 +44,46 @@ export function isBroadcaster(cycle) {
 export function isVideoCreator(cycle) {
   return CREATOR_TYPES.includes(cycle?.competition_type);
 }
+export function getSeriesHorizonKind(seriesCode) {
+  const raw = typeof seriesCode === 'string' ? seriesCode : (seriesCode?.competition_type || '');
+  const code = String(raw || '').trim().toLowerCase();
+  if (
+    code === 'daily_voice_rooms' ||
+    code === 'voice-rooms' ||
+    code === 'broadcasters' ||
+    code === 'creators' ||
+    code === 'video-creators' ||
+    code.endsWith('_daily') ||
+    code.endsWith('-daily')
+  ) {
+    return 'daily';
+  }
+  if (code.endsWith('_monthly') || code.endsWith('-monthly')) {
+    return 'monthly';
+  }
+  if (code.endsWith('_yearly') || code.endsWith('-yearly')) {
+    return 'yearly';
+  }
+  return 'weekly';
+}
+export function isHonorOnlySeries(seriesCode) {
+  if (!seriesCode) return false;
+  if (typeof seriesCode === 'object') {
+    return isBroadcaster(seriesCode) || isVideoCreator(seriesCode);
+  }
+  const code = String(seriesCode).trim().toLowerCase();
+  if (isBroadcaster({ competition_type: code }) || isVideoCreator({ competition_type: code })) {
+    return true;
+  }
+  return (
+    code === 'broadcasters' ||
+    code === 'creators' ||
+    code === 'video-creators' ||
+    code.startsWith('broadcaster-') ||
+    code.startsWith('creator-') ||
+    code.startsWith('video-creator-')
+  );
+}
 export function broadcasterHorizon(cycle) {
   if (BROADCASTER_HORIZONS.includes(cycle?.horizon)) return cycle.horizon;
   const type = cycle?.competition_type;
@@ -522,9 +562,9 @@ export function rewardDetail(reward, ar = false) {
     const locale = ar === true ? 'ar' : (i18n.resolvedLanguage || i18n.language || 'en');
     return i18n.t('s3.competitions.rewards.honorStarsDetail', { stars: Number(reward.stars || 0).toLocaleString(locale), ...opts });
   }
-  return reward.duration_days
+  return reward?.duration_days
     ? i18n.t('s3.competitions.rewards.durationDays', { days: reward.duration_days, ...opts })
-    : i18n.t('s3.competitions.rewards.configuredItem', opts);
+    : i18n.t('s3.competitions.rewards.permanentItem', opts);
 }
 
 export function rankGapInfo({ mode = 'sender', rows = [], myEntry = null, prizeCutoff = 10 } = {}) {

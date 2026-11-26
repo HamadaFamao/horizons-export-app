@@ -17,6 +17,19 @@ function cleanStr(val: unknown): string {
   return String(val ?? '').trim();
 }
 
+function isSeasonalWindowOpen(item: Record<string, unknown>, nowMs = Date.now()): boolean {
+  if (!item?.is_seasonal) return true;
+  if (item?.season_manual_active) return true;
+  const startMs = item?.season_starts_at ? Date.parse(String(item.season_starts_at)) : null;
+  const endMs = item?.season_ends_at ? Date.parse(String(item.season_ends_at)) : null;
+  if (startMs != null && Number.isFinite(startMs) && endMs != null && Number.isFinite(endMs)) {
+    return nowMs >= startMs && nowMs <= endMs;
+  }
+  if (startMs != null && Number.isFinite(startMs)) return nowMs >= startMs;
+  if (endMs != null && Number.isFinite(endMs)) return nowMs <= endMs;
+  return false;
+}
+
 function isAllowedRedirectUrl(rawUrl: string): boolean {
   if (!rawUrl) return false;
   try {
@@ -278,6 +291,7 @@ Deno.serve(async (req: Request) => {
       let vipDays: number | null = null;
       let virtualItemId: string | null = null;
       let agentPackageId: number | null = null;
+      let storeDurationDays: number | null = null;
 
       if (orderKind === 'coin_pack') {
         if (itemKey === 'custom') {
@@ -317,9 +331,54 @@ Deno.serve(async (req: Request) => {
       } else if (orderKind === 'store_item') {
         const item = (itemRes as { data: Record<string, unknown> | null })?.data;
         if (!item) return jsonResponse({ ok: false, error: 'store_item_not_found' }, 404);
-        amountUsd = Number(item.price_usd || Number(item.price_coins) / 1000);
+        if (!isSeasonalWindowOpen(item)) {
+          return jsonResponse({ ok: false, error: 'store_item_season_closed' }, 400);
+        }
+
+        const rawReqDays = body?.storeDurationDays;
+        const reqDays =
+          rawReqDays === null || rawReqDays === undefined || cleanStr(rawReqDays) === ''
+            ? null
+            : Math.trunc(Number(rawReqDays));
+
+        if (reqDays !== null && (!Number.isFinite(reqDays) || reqDays <= 0)) {
+          return jsonResponse({ ok: false, error: 'invalid_store_duration_option' }, 400);
+        }
+
+        const durationOpts = Array.isArray(item.duration_options)
+          ? (item.duration_options as Array<Record<string, unknown>>)
+          : [];
+
+        if (durationOpts.length > 0) {
+          let matched = durationOpts.find((opt) => {
+            const optDays =
+              opt?.days === null || opt?.days === undefined || cleanStr(opt.days) === ''
+                ? null
+                : Math.trunc(Number(opt.days));
+            return reqDays === null ? optDays === null : optDays === reqDays;
+          });
+          if (!matched && reqDays === null) {
+            matched = durationOpts[0];
+          }
+          if (!matched) {
+            return jsonResponse({ ok: false, error: 'invalid_store_duration_option' }, 400);
+          }
+          storeDurationDays =
+            matched.days === null || matched.days === undefined || cleanStr(matched.days) === ''
+              ? null
+              : Math.trunc(Number(matched.days));
+          const tierCoins = Number(matched.price_coins || item.price_coins || 0);
+          amountUsd = Number(matched.price_usd || (tierCoins > 0 ? tierCoins / 1000 : 0));
+        } else {
+          storeDurationDays =
+            item.default_duration_days != null && Number(item.default_duration_days) > 0
+              ? Math.trunc(Number(item.default_duration_days))
+              : null;
+          amountUsd = Number(item.price_usd || Number(item.price_coins) / 1000);
+        }
+
         virtualItemId = String(item.virtual_item_id);
-        description = `Famo Store: ${item.name_en}`;
+        description = `Famo Store: ${item.name_en}${storeDurationDays ? ` (${storeDurationDays}d)` : ''}`;
       } else if (orderKind === 'agent_package') {
         if (recipientUserId !== user.id) {
           return jsonResponse({ ok: false, error: 'agent_packages_self_only' }, 400);
@@ -361,7 +420,9 @@ Deno.serve(async (req: Request) => {
           vip_days: vipDays,
           virtual_item_id: virtualItemId,
           agent_package_id: agentPackageId,
+          store_duration_days: storeDurationDays,
           gift_message: giftMessage,
+          metadata: orderKind === 'store_item' ? { store_duration_resolved: true } : {},
           provider: 'paypal',
           status: 'created',
         })
@@ -460,6 +521,7 @@ Deno.serve(async (req: Request) => {
       }
 
       if (orderRow.status === 'completed') {
+        const meta = (orderRow.metadata || {}) as Record<string, unknown>;
         return jsonResponse({
           ok: true,
           alreadyCompleted: true,
@@ -470,6 +532,11 @@ Deno.serve(async (req: Request) => {
             order_kind: orderRow.order_kind,
             coins_credited: orderRow.coins_to_credit,
             vip_tier: orderRow.vip_tier,
+            recipient_user_id: orderRow.recipient_user_id,
+            award_id: meta?.award_id || null,
+            slot: meta?.slot || null,
+            expires_at: meta?.expires_at || null,
+            duration_days: orderRow.store_duration_days ?? null,
           },
         });
       }

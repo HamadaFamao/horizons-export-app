@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   CheckCircle2,
+  Clock,
   Coins,
   CreditCard,
   ExternalLink,
@@ -14,6 +15,7 @@ import {
   Lock,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Wallet,
   X,
 } from 'lucide-react';
@@ -22,6 +24,7 @@ import { useToast } from '@/components/ui/use-toast';
 import {
   capturePayPalOrder,
   createPayPalOrder,
+  equipStoreAwardNow,
   getFastPayPalPublicConfig,
   loadPayPalSdkScript,
 } from '@/lib/economyService';
@@ -38,6 +41,11 @@ export default function PayPalCheckoutModal({
   customCoins = null,
   customUsd = null,
   amountCoins = null,
+  storeDurationDays = null,
+  durationLabel = '',
+  showEquipToggle = false,
+  equipNow = true,
+  onToggleEquipNow = null,
   walletCoinsBalance = 0,
   onPayWithCoins = null,
   recipient = null,
@@ -63,20 +71,29 @@ export default function PayPalCheckoutModal({
   const [sdkReady, setSdkReady] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [confirmCoinSpend, setConfirmCoinSpend] = useState(false);
+  const [localEquipNow, setLocalEquipNow] = useState(Boolean(equipNow));
   const [processingCoinPay, setProcessingCoinPay] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [completedInfo, setCompletedInfo] = useState(null);
+  const [equippingNow, setEquippingNow] = useState(false);
+  const [equippedAfterPay, setEquippedAfterPay] = useState(false);
+
+  const effectiveEquipNow = onToggleEquipNow ? Boolean(equipNow) : localEquipNow;
+  const handleEquipCheckboxChange = (checked) => {
+    setLocalEquipNow(checked);
+    onToggleEquipNow?.(checked);
+  };
 
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && !capturing && !processingCoinPay) {
+      if (e.key === 'Escape' && !capturing && !processingCoinPay && !equippingNow) {
         onOpenChange(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, capturing, processingCoinPay, onOpenChange]);
+  }, [open, capturing, processingCoinPay, equippingNow, onOpenChange]);
 
   useEffect(() => {
     if (!open) {
@@ -85,11 +102,16 @@ export default function PayPalCheckoutModal({
       setConfirmCoinSpend(false);
       setProcessingCoinPay(false);
       setRedirecting(false);
+      setEquippingNow(false);
+      setEquippedAfterPay(false);
       return;
     }
 
     setConfirmCoinSpend(false);
     setCompletedInfo(null);
+    setEquippingNow(false);
+    setEquippedAfterPay(false);
+    setLocalEquipNow(Boolean(equipNow));
 
     if (isCoinsMode) {
       setConfigState((prev) => ({ ...prev, loading: false, error: null }));
@@ -128,7 +150,7 @@ export default function PayPalCheckoutModal({
     return () => {
       cancelled = true;
     };
-  }, [open, isCoinsMode, orderKind, itemKey]);
+  }, [open, isCoinsMode, orderKind, itemKey, equipNow]);
 
   useEffect(() => {
     if (
@@ -169,6 +191,7 @@ export default function PayPalCheckoutModal({
               giftMessage,
               customCoins,
               customUsd,
+              storeDurationDays: orderKind === 'store_item' ? storeDurationDays : undefined,
             });
             if (!res?.orderId) {
               throw new Error('Could not initialize PayPal order');
@@ -243,6 +266,7 @@ export default function PayPalCheckoutModal({
     itemKey,
     customCoins,
     customUsd,
+    storeDurationDays,
     recipient?.profile_id,
     giftMessage,
     completedInfo,
@@ -267,6 +291,7 @@ export default function PayPalCheckoutModal({
         cancelUrl,
         customCoins,
         customUsd,
+        storeDurationDays: orderKind === 'store_item' ? storeDurationDays : undefined,
       });
       if (!res?.approveUrl) {
         throw new Error('PayPal redirect URL unavailable');
@@ -309,7 +334,38 @@ export default function PayPalCheckoutModal({
     }
   };
 
+  const handleEquipCompletedNow = async () => {
+    if (!completedInfo?.slot || !completedInfo?.award_id) return;
+    setEquippingNow(true);
+    try {
+      await equipStoreAwardNow(completedInfo.slot, completedInfo.award_id);
+      setEquippedAfterPay(true);
+      toast({
+        title: t('phase19.checkout.equip_success_title'),
+        description: t('phase19.checkout.equip_success_desc'),
+      });
+      onSuccess?.(completedInfo);
+    } catch (err) {
+      toast({
+        title: t('phase7.paypal.error_title'),
+        description: err?.message || t('phase7.paypal.checkout_error'),
+        variant: 'destructive',
+      });
+    } finally {
+      setEquippingNow(false);
+    }
+  };
+
   if (!open || typeof document === 'undefined') return null;
+
+  const showSuccessEquipAction = Boolean(
+    completedInfo &&
+      orderKind === 'store_item' &&
+      !recipient &&
+      completedInfo?.award_id &&
+      completedInfo?.slot
+  );
+  const isCompletedEquipped = Boolean(completedInfo?.equipped || equippedAfterPay);
 
   // Lightweight zero-focus-trap portal: never locks document.body pointer-events or hijacks PayPal overlay iframe focus!
   return createPortal(
@@ -319,12 +375,12 @@ export default function PayPalCheckoutModal({
       aria-modal="true"
       className="fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !capturing && !processingCoinPay) {
+        if (e.target === e.currentTarget && !capturing && !processingCoinPay && !equippingNow) {
           onOpenChange(false);
         }
       }}
     >
-      <div className="relative w-full max-w-md rounded-3xl overflow-hidden bg-white shadow-2xl border border-slate-200/80 max-h-[calc(100dvh-24px)] overflow-y-auto">
+      <div className="relative w-full max-w-md rounded-3xl overflow-hidden bg-white shadow-2xl border border-slate-200/80 max-h-[calc(100dvh-24px)] overflow-y-auto dark:bg-slate-900 dark:border-slate-700">
         {/* Obsidian Luxury Checkout Header */}
         <div className="relative bg-gradient-to-br from-[#090d16] via-[#131b32] to-[#1e1238] px-6 py-5 text-white">
           <button
@@ -358,19 +414,47 @@ export default function PayPalCheckoutModal({
         <div className="p-6 space-y-5">
           {completedInfo ? (
             <div className="py-5 text-center space-y-4">
-              <div className="mx-auto w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center ring-8 ring-emerald-50">
-                <CheckCircle2 className="w-9 h-9 text-emerald-600" />
+              <div className="mx-auto w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center ring-8 ring-emerald-50 dark:bg-emerald-950 dark:ring-emerald-900/40">
+                <CheckCircle2 className="w-9 h-9 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-xl font-black text-slate-900">
+                <h3 className="text-xl font-black text-slate-900 dark:text-white">
                   {t('phase7.paypal.success_title')}
                 </h3>
-                <p className="text-sm text-slate-600">{t('phase7.paypal.success_desc')}</p>
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  {t('phase7.paypal.success_desc')}
+                </p>
               </div>
+
+              {showSuccessEquipAction && (
+                <div className="pt-1">
+                  {isCompletedEquipped ? (
+                    <div className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-800 dark:border-emerald-700/60 dark:bg-emerald-950/70 dark:text-emerald-200">
+                      <CheckCircle2 className="w-4 h-4" />
+                      {t('phase19.checkout.equipped_active')}
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      disabled={equippingNow}
+                      onClick={handleEquipCompletedNow}
+                      className="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                    >
+                      {equippingNow ? (
+                        <Loader2 className="w-4 h-4 animate-spin me-2" />
+                      ) : (
+                        <Sparkles className="w-4 h-4 me-2" />
+                      )}
+                      {t('phase19.checkout.equip_now_btn')}
+                    </Button>
+                  )}
+                </div>
+              )}
+
               <Button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold"
+                className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold dark:bg-slate-800 dark:hover:bg-slate-700"
               >
                 {t('phase7.paypal.done')}
               </Button>
@@ -378,27 +462,35 @@ export default function PayPalCheckoutModal({
           ) : (
             <>
               {/* Itemized Invoice Card */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/90 p-4 space-y-3">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/90 p-4 space-y-3 dark:border-slate-700 dark:bg-slate-800/70">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
                       {t('phase7.checkout.order_summary')}
                     </div>
-                    <div className="font-black text-base text-slate-900 mt-0.5 truncate">
+                    <div className="font-black text-base text-slate-900 mt-0.5 truncate dark:text-white">
                       {title}
                     </div>
                     {subtitle && (
-                      <div className="text-xs text-slate-500 mt-0.5">{subtitle}</div>
+                      <div className="text-xs text-slate-500 mt-0.5 dark:text-slate-300">
+                        {subtitle}
+                      </div>
+                    )}
+                    {durationLabel && (
+                      <div className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800 dark:bg-indigo-950/70 dark:border-indigo-700/60 dark:text-indigo-200">
+                        <Clock className="w-3 h-3" />
+                        <span>{t('phase19.checkout.duration_label', { duration: durationLabel })}</span>
+                      </div>
                     )}
                   </div>
                   <div className="text-end shrink-0" dir="ltr">
                     {isCoinsMode ? (
-                      <div className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 border border-amber-200 px-3 py-1.5 text-amber-900 font-black text-base">
-                        <Coins className="w-4 h-4 text-amber-600" />
+                      <div className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 border border-amber-200 px-3 py-1.5 text-amber-900 font-black text-base dark:bg-amber-950/70 dark:border-amber-700/60 dark:text-amber-200">
+                        <Coins className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                         {requiredCoins.toLocaleString(locale)}
                       </div>
                     ) : (
-                      <div className="inline-flex items-center rounded-xl bg-slate-900 px-3 py-1.5 text-white font-black text-base">
+                      <div className="inline-flex items-center rounded-xl bg-slate-900 px-3 py-1.5 text-white font-black text-base dark:bg-indigo-600">
                         ${Number(amountUsd || 0).toFixed(2)} USD
                       </div>
                     )}
@@ -406,7 +498,7 @@ export default function PayPalCheckoutModal({
                 </div>
 
                 {recipient && (
-                  <div className="flex items-center gap-2 pt-2.5 border-t border-slate-200 text-xs text-rose-700 font-bold">
+                  <div className="flex items-center gap-2 pt-2.5 border-t border-slate-200 text-xs text-rose-700 font-bold dark:border-slate-700 dark:text-rose-300">
                     <Gift className="w-4 h-4 shrink-0" />
                     <span>
                       {t('phase7.paypal.gifting_to', {
@@ -421,30 +513,30 @@ export default function PayPalCheckoutModal({
               {/* MODE A: DEDICATED WALLET COINS CONFIRMATION */}
               {isCoinsMode && (
                 <div className="space-y-4">
-                  <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/90 to-orange-50/60 p-4 space-y-2.5 text-xs">
-                    <div className="flex items-center justify-between text-slate-700">
+                  <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/90 to-orange-50/60 p-4 space-y-2.5 text-xs dark:border-amber-700/50 dark:from-amber-950/40 dark:to-orange-950/30">
+                    <div className="flex items-center justify-between text-slate-700 dark:text-slate-200">
                       <span className="flex items-center gap-1.5 font-semibold">
-                        <Wallet className="w-4 h-4 text-amber-600" />
+                        <Wallet className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                         {t('phase7.checkout.current_wallet')}
                       </span>
-                      <span className="font-bold text-slate-900" dir="ltr">
+                      <span className="font-bold text-slate-900 dark:text-white" dir="ltr">
                         {currentCoins.toLocaleString(locale)} {t('phase7.common.coins')}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-rose-700">
+                    <div className="flex items-center justify-between text-rose-700 dark:text-rose-300">
                       <span className="font-semibold">{t('phase7.checkout.deduct_amount')}</span>
                       <span className="font-bold" dir="ltr">
                         -{requiredCoins.toLocaleString(locale)} {t('phase7.common.coins')}
                       </span>
                     </div>
-                    <div className="h-px bg-amber-200/80" />
+                    <div className="h-px bg-amber-200/80 dark:bg-amber-700/40" />
                     <div className="flex items-center justify-between text-sm">
-                      <span className="font-bold text-slate-900">
+                      <span className="font-bold text-slate-900 dark:text-white">
                         {t('phase7.checkout.balance_after')}
                       </span>
                       <span
                         className={`font-black ${
-                          hasEnoughCoins ? 'text-emerald-700' : 'text-rose-600'
+                          hasEnoughCoins ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
                         }`}
                         dir="ltr"
                       >
@@ -456,9 +548,9 @@ export default function PayPalCheckoutModal({
                   </div>
 
                   {!hasEnoughCoins ? (
-                    <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-3 text-xs text-rose-800">
+                    <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-3 text-xs text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-200">
                       <div className="flex items-start gap-2">
-                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
                         <p className="font-semibold">
                           {t('phase7.checkout.insufficient_strict', {
                             missing: Math.abs(remainingCoins).toLocaleString(locale),
@@ -472,21 +564,35 @@ export default function PayPalCheckoutModal({
                           onOpenChange(false);
                           navigate('/wallet?tab=coins');
                         }}
-                        className="w-full border-rose-300 bg-white text-rose-700 hover:bg-rose-100 font-bold"
+                        className="w-full border-rose-300 bg-white text-rose-700 hover:bg-rose-100 font-bold dark:border-rose-700 dark:bg-slate-900 dark:text-rose-200 dark:hover:bg-rose-900/50"
                       >
                         {t('phase7.checkout.go_recharge_wallet')}
                       </Button>
                     </div>
                   ) : (
                     <>
-                      <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 cursor-pointer select-none hover:border-amber-300 transition-colors">
+                      {showEquipToggle && (
+                        <label className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 cursor-pointer select-none hover:border-emerald-300 transition-colors dark:border-emerald-800/60 dark:bg-emerald-950/40">
+                          <input
+                            type="checkbox"
+                            checked={effectiveEquipNow}
+                            onChange={(e) => handleEquipCheckboxChange(e.target.checked)}
+                            className="mt-0.5 h-4 w-4 rounded border-emerald-300 accent-emerald-600 shrink-0"
+                          />
+                          <span className="text-xs font-semibold text-emerald-900 leading-relaxed dark:text-emerald-200">
+                            {t('phase19.checkout.equip_immediately_label')}
+                          </span>
+                        </label>
+                      )}
+
+                      <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 cursor-pointer select-none hover:border-amber-300 transition-colors dark:border-slate-700 dark:bg-slate-800/70">
                         <input
                           type="checkbox"
                           checked={confirmCoinSpend}
                           onChange={(e) => setConfirmCoinSpend(e.target.checked)}
                           className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-amber-600 shrink-0"
                         />
-                        <span className="text-xs font-semibold text-slate-700 leading-relaxed">
+                        <span className="text-xs font-semibold text-slate-700 leading-relaxed dark:text-slate-200">
                           {t('phase7.checkout.confirm_wallet_checkbox', {
                             amount: requiredCoins.toLocaleString(locale),
                           })}
@@ -498,7 +604,7 @@ export default function PayPalCheckoutModal({
                           type="button"
                           variant="outline"
                           onClick={() => onOpenChange(false)}
-                          className="flex-1 h-11 rounded-xl font-bold"
+                          className="flex-1 h-11 rounded-xl font-bold dark:border-slate-700 dark:text-slate-100"
                         >
                           {t('phase7.checkout.cancel')}
                         </Button>
@@ -526,24 +632,24 @@ export default function PayPalCheckoutModal({
               {/* MODE B: STRICT FAIL-CLOSED ELECTRONIC PAYPAL / CARD */}
               {!isCoinsMode && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
                     <span className="flex items-center gap-1.5">
-                      <CreditCard className="w-4 h-4 text-blue-600" />
+                      <CreditCard className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                       {t('phase7.paypal.electronic_checkout')}
                     </span>
                     <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider">
-                      <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                      <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-800">
                         PayPal
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
                         VISA / MC
                       </span>
                     </div>
                   </div>
 
                   {configState.loading || capturing ? (
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-7 flex flex-col items-center justify-center gap-2.5 text-sm text-slate-600">
-                      <Loader2 className="w-7 h-7 animate-spin text-indigo-600" />
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-7 flex flex-col items-center justify-center gap-2.5 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200">
+                      <Loader2 className="w-7 h-7 animate-spin text-indigo-600 dark:text-indigo-400" />
                       <span className="font-semibold">
                         {capturing
                           ? t('phase7.paypal.verifying_payment')
@@ -552,7 +658,7 @@ export default function PayPalCheckoutModal({
                     </div>
                   ) : configState.enabled && !configState.error ? (
                     <div className="space-y-3">
-                      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-inner">
+                      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-inner dark:border-slate-700">
                         {!sdkReady && (
                           <div className="py-5 flex items-center justify-center gap-2 text-xs text-slate-500">
                             <Loader2 className="w-4 h-4 animate-spin" />
@@ -563,22 +669,22 @@ export default function PayPalCheckoutModal({
                       </div>
 
                       {/* Full-Page Redirect Checkout Fallback for Fast Mobile Typing / Autofill */}
-                      <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3 space-y-2">
+                      <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3 space-y-2 dark:border-blue-800/60 dark:bg-blue-950/40">
                         <Button
                           type="button"
                           variant="outline"
                           disabled={redirecting || capturing}
                           onClick={handleOpenFullPagePayPal}
-                          className="w-full h-11 rounded-xl border-blue-300 bg-white hover:bg-blue-50 text-blue-900 font-bold text-xs sm:text-sm"
+                          className="w-full h-11 rounded-xl border-blue-300 bg-white hover:bg-blue-50 text-blue-900 font-bold text-xs sm:text-sm dark:border-blue-700 dark:bg-slate-900 dark:text-blue-200 dark:hover:bg-blue-900/50"
                         >
                           {redirecting ? (
                             <Loader2 className="w-4 h-4 animate-spin me-2" />
                           ) : (
-                            <ExternalLink className="w-4 h-4 me-2 text-blue-600" />
+                            <ExternalLink className="w-4 h-4 me-2 text-blue-600 dark:text-blue-400" />
                           )}
                           {t('phase7.checkout.open_full_page')}
                         </Button>
-                        <p className="text-[11px] text-center text-blue-800/80">
+                        <p className="text-[11px] text-center text-blue-800/80 dark:text-blue-200/80">
                           {t('phase7.checkout.full_page_hint')}
                         </p>
                       </div>

@@ -15,8 +15,15 @@ import {
 } from 'lucide-react';
 import { useCompetition } from './CompetitionContext';
 import { parseEconomics } from './cycle-target';
-import { isBroadcaster, isCoinScored, isVideoCreator, isVoiceRooms, safeArtwork } from './model';
+import { getSeriesHorizonKind, isBroadcaster, isCoinScored, isVideoCreator, isVoiceRooms, safeArtwork } from './model';
 import './competition-admin-details.css';
+
+const CIRCULATED_COINS_KEY_BY_HORIZON = {
+  daily: 's3.competitions.target.dailyCirculatedCoins',
+  weekly: 's3.competitions.target.weeklyCirculatedCoins',
+  monthly: 's3.competitions.target.monthlyCirculatedCoins',
+  yearly: 's3.competitions.target.yearlyCirculatedCoins',
+};
 
 export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] }) {
   const { arabic } = useCompetition();
@@ -43,6 +50,10 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
   const broadcasterMode = isBroadcaster(cycle);
   const creatorMode = isVideoCreator(cycle);
   const honorsTrackMode = broadcasterMode || creatorMode;
+  const horizonKind = getSeriesHorizonKind(cycle?.competition_type);
+  const circulatedCoinsKey = voiceRoomsMode
+    ? 's3.competitions.target.dailyCirculatedCoins'
+    : (CIRCULATED_COINS_KEY_BY_HORIZON[horizonKind] || 's3.competitions.target.weeklyCirculatedCoins');
   const trackCoinsOn = honorsTrackMode && (eco.livePrizeCoins > 0n || (eco.unchanged && eco.coinsEnabled));
   const trackHonorsOnly = honorsTrackMode && !trackCoinsOn;
   const qualifiedCount = eco.qualifiedRoomsCount ?? 0;
@@ -149,7 +160,7 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
           <div className="champ-target-stats">
             <div>
               <Coins size={20} />
-              <span>{t('s3.competitions.target.weeklyCirculatedCoins', langOpts)}</span>
+              <span>{t(circulatedCoinsKey, langOpts)}</span>
               <strong data-testid="target-circulated-coins">
                 <bdi>{fmt(eco.circulatedCoins ?? 0n)}</bdi> <small>{coinsUnit}</small>
               </strong>
@@ -218,7 +229,7 @@ export default function CycleTargetCard({ cycle, savedCycle, giftCatalog = [] })
           {q && q.sent_net_profit_usd != null && (
             <div className="champ-target-cost-breakdown">
               <div>
-                <span>{t('s3.competitions.target.weeklyCirculatedCoins', langOpts)}</span>
+                <span>{t(circulatedCoinsKey, langOpts)}</span>
                 <strong data-testid="target-circulated-coins">
                   <bdi>{fmt(eco.circulatedCoins ?? 0n)}</bdi> <small>{coinsUnit}</small>
                 </strong>

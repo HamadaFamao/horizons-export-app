@@ -2,3 +2,19 @@
 .bag-portrait{flex-shrink:0}.bag-portrait .famo-avatar-frame{width:100%}.bag-preview>div:last-child{min-width:0;flex:1}.bag-portrait .famo-avatar-frame__portrait .bag-monogram{width:100%;height:100%;font-size:clamp(24px,5vw,40px)}
 
 .bag-art{display:flex;align-items:center;justify-content:center;overflow:hidden}.bag-art img{min-width:0;min-height:0;max-width:100%;max-height:100%}
+html.dark .famo-bag{--bag-ink:#f8fafc;color:var(--bag-ink);background:linear-gradient(135deg,#0f172a,#1e1b4b);border:1px solid #334155}
+html.dark .famo-bag p{color:#cbd5e1}
+html.dark .bag-eyebrow{color:#f9a8d4}
+html.dark .famo-bag button:not(.bag-equip-btn){background:#1e293b;border-color:#475569;color:#f8fafc}
+html.dark .famo-bag button[aria-selected=true]{background:#9d4a70;border-color:#f472b6;color:#ffffff}
+html.dark .bag-item{background:#0f172a;border-color:#334155}
+html.dark .bag-item--equipped{border-color:#f472b6}
+html.dark .bag-art{background:radial-gradient(ellipse,rgba(244,114,182,0.16),rgba(15,23,42,0.96))}
+html.dark .bag-item h2{color:#f8fafc}
+html.dark .bag-item button{background:#1e293b;border-color:#475569;color:#f8fafc}
+html.dark .bag-item button:hover:not(:disabled){background:#334155}
+html.dark .famo-bag footer{border-top-color:#334155}
+html.dark .famo-bag a:not(.bag-store-cta){color:#f9a8d4}
+.famo-bag a.bag-store-cta{color:#ffffff!important;text-decoration:none!important}
+html.dark .bag-dialog{background:#0f172a;border:1px solid #334155}
+html.dark .bag-close{background:#1e293b;border-color:#475569;color:#f8fafc}

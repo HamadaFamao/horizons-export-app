@@ -4,6 +4,7 @@ import { useCompetition } from './CompetitionContext';
 import AdminGiftIdentity, { giftOption } from './AdminGiftIdentity';
 import AdminTrialStopChoice from './AdminTrialStopChoice';
 import { RewardsView } from './CompetitionViews';
+import { getSeriesHorizonKind } from './model';
 
 export default function AdminTrialControls({ workspace, onChanged }) {
   const { adapter, arabic: ar } = useCompetition();
@@ -16,6 +17,7 @@ export default function AdminTrialControls({ workspace, onChanged }) {
   const current = workspace.competitions.find(
     c => c.is_trial && !c.cancellation_reason && ['active', 'scheduled', 'settlement_pending'].includes(c.state)
   );
+  const horizonKind = getSeriesHorizonKind(current?.competition_type || workspace?.series?.competition_type);
   const [giftId, setGiftId] = useState(() => adapter.draftContinuity?.read()?.trialGiftId || '');
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -62,7 +64,7 @@ export default function AdminTrialControls({ workspace, onChanged }) {
   return (
     <section className="champ-form-section champ-trial-controls" aria-label={t('s3.competitions.admin.trial.ariaLabel', langOpts)}>
       <h2>{t('s3.competitions.admin.trial.title', langOpts)}</h2>
-      <p>{t('s3.competitions.admin.trial.description', langOpts)}</p>
+      <p>{t(`s3.competitions.horizonAudit.trialDescription_${horizonKind}`, langOpts)}</p>
       {current ? (
         <>
           <strong>{current.title}</strong>

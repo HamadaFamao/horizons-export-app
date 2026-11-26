@@ -20,6 +20,7 @@ import {
 import {
   broadcasterHorizon,
   creatorHorizon,
+  getSeriesHorizonKind,
   isBroadcaster,
   isVideoCreator,
   isVoiceRooms,
@@ -86,6 +87,7 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const liveRewardCatalog = useStoreRewardCatalog(workspace?.reward_catalog || []);
   const normalizedSeriesCode = SERIES_ALIAS_MAP[seriesCode] || seriesCode;
+  const horizonKind = getSeriesHorizonKind(normalizedSeriesCode);
   const settings = workspace.weekly_settings;
   const isGrandGifts = normalizedSeriesCode === 'weekly_all_gifts' || workspace?.series?.competition_type === 'weekly_all_gifts';
   const isVoiceRoomsSeries = isVoiceRooms({ competition_type: normalizedSeriesCode }) || isVoiceRooms(workspace?.series);
@@ -157,7 +159,7 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
     ) {
       setState(init());
       setChanged(false);
-      setNotice(t('s3.competitions.admin.defaults.savedNotice', langOpts));
+      setNotice(t(`s3.competitions.horizonAudit.defaultsSaved_${horizonKind}`, langOpts));
     }
   }, [settings.revision, JSON.stringify(workspace.gift_pool)]);
 
@@ -251,7 +253,7 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
       });
       setChanged(false);
       setSyncLiveCycles(false);
-      setNotice(t('s3.competitions.admin.defaults.savedNotice', langOpts));
+      setNotice(t(`s3.competitions.horizonAudit.defaultsSaved_${horizonKind}`, langOpts));
       onSaved();
     } catch (e) {
       if (active.current) {
@@ -274,8 +276,8 @@ export default function WeeklyDefaultsEditor({ seriesCode = 'weekly_gift', works
       <p className={launchEnabled ? 'champ-launch-active' : 'champ-launch-paused'}>
         {launchEnabled ? <CheckCircle2 size={20} /> : <LockKeyhole size={20} />}
         {launchEnabled
-          ? t('s3.competitions.admin.defaults.launchActiveBanner', langOpts)
-          : t('s3.competitions.admin.defaults.launchPausedBanner', langOpts)}
+          ? t(`s3.competitions.horizonAudit.launchActive_${horizonKind}`, langOpts)
+          : t(`s3.competitions.horizonAudit.launchPaused_${horizonKind}`, langOpts)}
       </p>
 
       <details className="champ-recurring" open={!settings.configuration || undefined}>

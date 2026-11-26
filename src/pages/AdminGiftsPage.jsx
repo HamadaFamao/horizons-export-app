@@ -25,9 +25,16 @@ import {
   giftToFormState,
   buildGiftCreatePayload,
   buildGiftUpdatePatch,
+  toDateTimeLocalValue,
+  fromDateTimeLocalValue,
 } from '@/lib/adminGiftPayload';
+import {
+  isSeasonalItemActiveNow,
+  getSeasonalBadgeLabel,
+  formatRemainingValidity,
+} from '@/lib/seasonalCatalog';
 import { GIFT_SOUND_PRESETS, playGiftSound } from '@/lib/giftSoundEngine';
-import { Pencil, Trash2, Plus, Loader2, Upload, Gift, Sparkles, ArrowUpRight, Play, Volume2 } from 'lucide-react';
+import { Pencil, Trash2, Plus, Loader2, Upload, Gift, Sparkles, ArrowUpRight, Play, Volume2, Calendar, Clock, Gem, Power } from 'lucide-react';
 
 const TAB_RULES = {
   small: {
@@ -181,6 +188,9 @@ export default function AdminGiftsPage() {
   const [previewGift, setPreviewGift] = useState(null);
   const [previewSeq, setPreviewSeq] = useState(0);
   const [form, setForm] = useState(getEmptyFormData);
+  const [exclusiveTargetUser, setExclusiveTargetUser] = useState(null);
+  const exclusiveLookupSeqRef = React.useRef(0);
+  const [quickTogglingId, setQuickTogglingId] = useState(null);
   const testSoundRef = React.useRef(null);
 
   const playTestSound = (soundKey) => {
@@ -206,6 +216,8 @@ export default function AdminGiftsPage() {
   const [bagGiftId, setBagGiftId] = useState('');
   const [bagQty, setBagQty] = useState(1);
   const [bagReason, setBagReason] = useState('');
+  const [bagDurationPreset, setBagDurationPreset] = useState('permanent');
+  const [bagCustomDays, setBagCustomDays] = useState('');
   const [bagGrantBusy, setBagGrantBusy] = useState(false);
 
   const { toast } = useToast();
@@ -219,6 +231,8 @@ export default function AdminGiftsPage() {
       is_vip_only: false,
       is_lucky: false,
       is_exclusive: false,
+      exclusive_user_id: null,
+      exclusive_valid_until: null,
       bag_only: false,
       cost: 50,
       gems_awarded: 50,
@@ -241,6 +255,13 @@ export default function AdminGiftsPage() {
       is_active: true,
       sort_order: 0,
       chat_unlock_hours: 0,
+      is_seasonal: false,
+      season_label_en: '',
+      season_label_ar: '',
+      season_starts_at: null,
+      season_ends_at: null,
+      season_manual_active: false,
+      pin_priority: 0,
       live_ar_enabled: false,
       live_ar_preset: 'royal_crown',
       live_ar_duration_ms: 8000,
@@ -323,6 +344,8 @@ export default function AdminGiftsPage() {
   }
 
   const handleOpenCreate = () => {
+    exclusiveLookupSeqRef.current += 1;
+    setExclusiveTargetUser(null);
     const rules = TAB_RULES[activeTab];
     const defaultCost =
       activeTab === 'bag' ? 0 : activeTab === 'small' ? 50 : activeTab === 'medium' ? 350 : activeTab === 'grand' ? 2500 : activeTab === 'live_ar' ? 350 : 50;
@@ -362,6 +385,7 @@ export default function AdminGiftsPage() {
       if (error) throw error;
       toast({ title: t('phase8.admin_gifts.created_success'), className: 'bg-green-50 border-green-200 text-green-800' });
       setIsCreateModalOpen(false);
+      setExclusiveTargetUser(null);
       setForm(getEmptyFormData());
       await fetchGifts();
     } catch (err) {
@@ -386,6 +410,7 @@ export default function AdminGiftsPage() {
       toast({ title: t('phase8.admin_gifts.updated_success'), className: 'bg-green-50 border-green-200 text-green-800' });
       setIsEditModalOpen(false);
       setSelectedGift(null);
+      setExclusiveTargetUser(null);
       setForm(getEmptyFormData());
       await fetchGifts();
     } catch (err) {
@@ -399,6 +424,66 @@ export default function AdminGiftsPage() {
     setSelectedGift(gift);
     setForm(giftToFormState(gift));
     setIsEditModalOpen(true);
+
+    const lookupSeq = ++exclusiveLookupSeqRef.current;
+    setExclusiveTargetUser(null);
+    if (gift?.exclusive_user_id) {
+      supabase
+        .from('profiles')
+        .select('id, name, avatar_url, verified, profile_id')
+        .eq('id', gift.exclusive_user_id)
+        .maybeSingle()
+        .then(({ data: profileRow }) => {
+          if (lookupSeq !== exclusiveLookupSeqRef.current) return;
+          setExclusiveTargetUser(
+            profileRow || {
+              id: gift.exclusive_user_id,
+              name: gift.exclusive_user_id,
+              profile_id: null,
+              avatar_url: null,
+              verified: false,
+            }
+          );
+        })
+        .catch(() => {
+          if (lookupSeq !== exclusiveLookupSeqRef.current) return;
+          setExclusiveTargetUser({
+            id: gift.exclusive_user_id,
+            name: gift.exclusive_user_id,
+            profile_id: null,
+            avatar_url: null,
+            verified: false,
+          });
+        });
+    }
+  };
+
+  const handleToggleQuickSeason = async (gift) => {
+    if (!gift?.id || quickTogglingId) return;
+    setQuickTogglingId(gift.id);
+    try {
+      const nextManualActive = !gift.season_manual_active;
+      const { error } = await supabase
+        .from('gift_catalog')
+        .update({ season_manual_active: nextManualActive })
+        .eq('id', gift.id);
+      if (error) throw error;
+      setGifts((prev) =>
+        prev.map((item) =>
+          item.id === gift.id ? { ...item, season_manual_active: nextManualActive } : item
+        )
+      );
+      toast({
+        title: nextManualActive
+          ? t('phase19.gifts.season_manual_enabled_toast')
+          : t('phase19.gifts.season_manual_disabled_toast'),
+        className: 'bg-green-50 border-green-200 text-green-800',
+      });
+    } catch (err) {
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
+    } finally {
+      setQuickTogglingId(null);
+    }
   };
 
   const handleUploadFile = async (file, bucket, folder, onSuccess, setLoadingState) => {
@@ -441,10 +526,31 @@ export default function AdminGiftsPage() {
     }
   };
 
+  const resolvedBagDurationDays = (() => {
+    if (bagDurationPreset === 'permanent') return null;
+    if (bagDurationPreset === 'custom') {
+      const parsed = parseInt(bagCustomDays, 10);
+      return Number.isFinite(parsed) && parsed > 0 ? Math.min(3650, parsed) : null;
+    }
+    const presetDays = Number(bagDurationPreset);
+    return Number.isFinite(presetDays) && presetDays > 0 ? presetDays : null;
+  })();
+
   const handleGrantBagGift = async () => {
     if (!bagTargetUser?.id || !bagGiftId) {
       toast({ title: t('common.error'), description: t('phase8.admin_store.select_user_item'), variant: 'destructive' });
       return;
+    }
+    if (bagDurationPreset === 'custom') {
+      const parsed = parseInt(bagCustomDays, 10);
+      if (!Number.isFinite(parsed) || parsed < 1 || parsed > 3650) {
+        toast({
+          title: t('common.error'),
+          description: t('phase19.gifts.bag_validity_custom_invalid'),
+          variant: 'destructive',
+        });
+        return;
+      }
     }
     setBagGrantBusy(true);
     try {
@@ -453,6 +559,7 @@ export default function AdminGiftsPage() {
         giftId: Number(bagGiftId),
         quantity: Number(bagQty || 1),
         reason: bagReason.trim() || 'admin_bag_grant',
+        durationDays: resolvedBagDurationDays,
       });
       toast({
         title: t('phase8.admin_gifts.bag_grant_success'),
@@ -461,11 +568,30 @@ export default function AdminGiftsPage() {
       setBagGrantOpen(false);
       setBagReason('');
       setBagQty(1);
+      setBagDurationPreset('permanent');
+      setBagCustomDays('');
     } catch (e) {
       toast({ title: t('common.error'), description: e.message, variant: 'destructive' });
     } finally {
       setBagGrantBusy(false);
     }
+  };
+
+  const applyExclusiveDurationPreset = (days) => {
+    if (!days) {
+      setForm((f) => ({ ...f, exclusive_valid_until: null }));
+      return;
+    }
+    const targetIso = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+    setForm((f) => ({ ...f, exclusive_valid_until: targetIso }));
+  };
+
+  const formatValidityBadgeText = (expiresAt) => {
+    const status = formatRemainingValidity(expiresAt);
+    if (status.isPermanent) return t('phase19.validity.unlimited');
+    if (status.expired) return t('phase19.validity.expired');
+    if (status.days >= 1) return t('phase19.validity.days_left', { days: status.days });
+    return t('phase19.validity.hours_left', { hours: Math.max(1, status.hours) });
   };
 
   const isBagGift = isBagGiftRecord(form) || isBagGiftRecord(selectedGift);
@@ -513,35 +639,256 @@ export default function AdminGiftsPage() {
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        <label className="flex items-center gap-2 text-sm cursor-pointer p-2 border rounded-lg hover:bg-gray-50">
+        <label className="flex items-center gap-2 text-sm cursor-pointer p-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800">
           <input
             type="checkbox"
             checked={!!form.is_vip_only}
             onChange={(e) => setForm({ ...form, is_vip_only: e.target.checked, is_lucky: false, is_exclusive: false })}
           />
-          👑 {t('phase8.admin_gifts.flag_vip')}
+          {t('phase8.admin_gifts.flag_vip')}
         </label>
-        <label className="flex items-center gap-2 text-sm cursor-pointer p-2 border rounded-lg hover:bg-gray-50">
+        <label className="flex items-center gap-2 text-sm cursor-pointer p-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800">
           <input
             type="checkbox"
             checked={!!form.is_lucky}
             onChange={(e) => setForm({ ...form, is_lucky: e.target.checked, is_vip_only: false, is_exclusive: false })}
           />
-          🍀 {t('phase8.admin_gifts.flag_lucky')}
+          {t('phase8.admin_gifts.flag_lucky')}
         </label>
-        <label className="flex items-center gap-2 text-sm cursor-pointer p-2 border rounded-lg hover:bg-gray-50">
+        <label className="flex items-center gap-2 text-sm cursor-pointer p-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800">
           <input
             type="checkbox"
             checked={!!form.is_exclusive}
             onChange={(e) => setForm({ ...form, is_exclusive: e.target.checked, is_vip_only: false, is_lucky: false })}
           />
-          💎 {t('phase8.admin_gifts.flag_exclusive')}
+          {t('phase8.admin_gifts.flag_exclusive')}
         </label>
       </div>
 
+      {/* Custom / Exclusive Gift Validity & Recipient */}
+      {form.is_exclusive && (
+        <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/35 text-slate-900 dark:text-slate-100 p-3.5 space-y-3">
+          <div className="flex items-center gap-2 text-sm font-bold text-amber-950 dark:text-amber-200">
+            <Gem className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span>{t('phase19.gifts.exclusive_panel_title')}</span>
+          </div>
+
+          <div className="space-y-1.5">
+            <AdminUserLookupField
+              label={t('phase19.gifts.exclusive_recipient_label')}
+              valueUser={exclusiveTargetUser}
+              disabled={saving}
+              onSelect={(selectedUser) => {
+                setExclusiveTargetUser(selectedUser);
+                setForm((prev) => ({ ...prev, exclusive_user_id: selectedUser?.id || null }));
+              }}
+            />
+            <p className="text-[11px] text-amber-900/75 dark:text-amber-200/80">
+              {t('phase19.gifts.exclusive_recipient_hint')}
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-xs font-semibold text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              {t('phase19.gifts.exclusive_validity_label')}
+            </Label>
+            <div className="flex flex-wrap gap-1.5">
+              {[7, 15, 30, 90].map((days) => (
+                <Button
+                  key={days}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => applyExclusiveDurationPreset(days)}
+                  className="h-7 px-2.5 text-xs bg-white dark:bg-slate-900 border-amber-200 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-100"
+                >
+                  {t('phase19.gifts.exclusive_preset_days', { days })}
+                </Button>
+              ))}
+              <Button
+                key="unlimited"
+                type="button"
+                size="sm"
+                variant={!form.exclusive_valid_until ? 'default' : 'outline'}
+                onClick={() => applyExclusiveDurationPreset(null)}
+                className={cn(
+                  'h-7 px-2.5 text-xs',
+                  !form.exclusive_valid_until
+                    ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                    : 'bg-white dark:bg-slate-900 border-amber-200 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-100'
+                )}
+              >
+                {t('phase19.gifts.exclusive_unlimited')}
+              </Button>
+            </div>
+            <div>
+              <Label htmlFor="exclusive_valid_until" className="text-xs text-amber-950 dark:text-amber-200">
+                {t('phase19.gifts.exclusive_valid_until')}
+              </Label>
+              <Input
+                id="exclusive_valid_until"
+                type="datetime-local"
+                value={toDateTimeLocalValue(form.exclusive_valid_until)}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    exclusive_valid_until: fromDateTimeLocalValue(e.target.value),
+                  }))
+                }
+                className="mt-1 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Seasonal Gift Display & Schedule */}
+      <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/60 dark:bg-emerald-950/30 text-slate-900 dark:text-slate-100 p-3.5 space-y-3">
+        <label className="flex items-center gap-2 text-sm font-bold text-emerald-950 dark:text-emerald-200 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={!!form.is_seasonal}
+            onChange={(e) => setForm({ ...form, is_seasonal: e.target.checked })}
+          />
+          <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <span>{t('phase19.gifts.seasonal_panel_title')}</span>
+        </label>
+        <p className="text-[11px] text-emerald-900/75 dark:text-emerald-200/80">
+          {t('phase19.gifts.seasonal_enable')}
+        </p>
+
+        {form.is_seasonal && (
+          <div className="space-y-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="season_label_en" className="text-xs text-slate-700 dark:text-slate-200">
+                  {t('phase19.gifts.season_label_en')}
+                </Label>
+                <Input
+                  id="season_label_en"
+                  value={form.season_label_en || ''}
+                  onChange={(e) => setForm({ ...form, season_label_en: e.target.value })}
+                  placeholder="Ramadan"
+                  className="mt-1 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div>
+                <Label htmlFor="season_label_ar" className="text-xs text-slate-700 dark:text-slate-200">
+                  {t('phase19.gifts.season_label_ar')}
+                </Label>
+                <Input
+                  id="season_label_ar"
+                  value={form.season_label_ar || ''}
+                  onChange={(e) => setForm({ ...form, season_label_ar: e.target.value })}
+                  placeholder="رمضان"
+                  className="mt-1 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="season_starts_at" className="text-xs text-slate-700 dark:text-slate-200">
+                    {t('phase19.gifts.season_starts_at')}
+                  </Label>
+                  {form.season_starts_at && (
+                    <button
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, season_starts_at: null }))}
+                      className="text-[11px] text-emerald-700 dark:text-emerald-300 hover:underline"
+                    >
+                      {t('phase19.gifts.clear_date')}
+                    </button>
+                  )}
+                </div>
+                <Input
+                  id="season_starts_at"
+                  type="datetime-local"
+                  value={toDateTimeLocalValue(form.season_starts_at)}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      season_starts_at: fromDateTimeLocalValue(e.target.value),
+                    }))
+                  }
+                  className="mt-1 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="season_ends_at" className="text-xs text-slate-700 dark:text-slate-200">
+                    {t('phase19.gifts.season_ends_at')}
+                  </Label>
+                  {form.season_ends_at && (
+                    <button
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, season_ends_at: null }))}
+                      className="text-[11px] text-emerald-700 dark:text-emerald-300 hover:underline"
+                    >
+                      {t('phase19.gifts.clear_date')}
+                    </button>
+                  )}
+                </div>
+                <Input
+                  id="season_ends_at"
+                  type="datetime-local"
+                  value={toDateTimeLocalValue(form.season_ends_at)}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      season_ends_at: fromDateTimeLocalValue(e.target.value),
+                    }))
+                  }
+                  className="mt-1 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+              <div className="sm:col-span-2 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 p-2.5 space-y-1">
+                <label className="flex items-center gap-2 text-xs font-semibold text-emerald-950 dark:text-emerald-200 cursor-pointer">
+                  <Checkbox
+                    checked={Boolean(form.season_manual_active)}
+                    onCheckedChange={(checked) =>
+                      setForm((prev) => ({ ...prev, season_manual_active: Boolean(checked) }))
+                    }
+                  />
+                  <span>{t('phase19.gifts.season_manual_active')}</span>
+                </label>
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
+                  {t('phase19.gifts.season_manual_hint')}
+                </p>
+              </div>
+              <div>
+                <Label htmlFor="pin_priority" className="text-xs text-slate-700 dark:text-slate-200">
+                  {t('phase19.gifts.pin_priority')}
+                </Label>
+                <Input
+                  id="pin_priority"
+                  type="number"
+                  value={form.pin_priority ?? 0}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      pin_priority: parseInt(e.target.value, 10) || 0,
+                    }))
+                  }
+                  className="mt-1 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                />
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                  {t('phase19.gifts.pin_priority_hint')}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Interactive Live AR Face/Person Effect Settings */}
-      <div className="rounded-xl border border-fuchsia-200 bg-fuchsia-50/60 p-3.5 space-y-3">
-        <label className="flex items-center gap-2 text-sm font-bold text-fuchsia-950 cursor-pointer">
+      <div className="rounded-xl border border-fuchsia-200 dark:border-fuchsia-800/60 bg-fuchsia-50/60 dark:bg-fuchsia-950/30 p-3.5 space-y-3">
+        <label className="flex items-center gap-2 text-sm font-bold text-fuchsia-950 dark:text-fuchsia-200 cursor-pointer">
           <input
             type="checkbox"
             checked={!!form.live_ar_enabled}
@@ -1070,23 +1417,88 @@ export default function AdminGiftsPage() {
                         <span className="block text-[10px] text-slate-400">Lv.{gift.reward_level ?? 0}</span>
                       </TableCell>
                       <TableCell>
-                        {gift.metadata?.live_ar?.enabled ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-fuchsia-100 text-fuchsia-800">
-                            🎭 AR
-                          </span>
-                        ) : gift.is_vip_only ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">
-                            👑 VIP
-                          </span>
-                        ) : gift.is_lucky ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                            🍀 Lucky
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-                            {gift.effect_level}
-                          </span>
-                        )}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {gift.metadata?.live_ar?.enabled ? (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-fuchsia-100 text-fuchsia-800">
+                              🎭 AR
+                            </span>
+                          ) : gift.is_vip_only ? (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">
+                              👑 VIP
+                            </span>
+                          ) : gift.is_lucky ? (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                              🍀 Lucky
+                            </span>
+                          ) : gift.is_exclusive ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                              <Gem className="w-2.5 h-2.5" />
+                              {t('phase19.gifts.exclusive_badge')}
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                              {gift.effect_level}
+                            </span>
+                          )}
+
+                          {gift.is_exclusive && gift.exclusive_valid_until && (
+                            <span
+                              className={cn(
+                                'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold',
+                                formatRemainingValidity(gift.exclusive_valid_until).expired
+                                  ? 'bg-red-100 text-red-700'
+                                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+                              )}
+                            >
+                              <Clock className="w-2.5 h-2.5" />
+                              {formatValidityBadgeText(gift.exclusive_valid_until)}
+                            </span>
+                          )}
+
+                          {gift.is_seasonal && (
+                            <>
+                              <span
+                                className={cn(
+                                  'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold',
+                                  isSeasonalItemActiveNow(gift)
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                    : 'bg-slate-100 text-slate-600 border border-slate-200'
+                                )}
+                              >
+                                <Calendar className="w-2.5 h-2.5" />
+                                {getSeasonalBadgeLabel(gift, isAr) || t('phase19.seasonal.badge_default')}
+                                {' · '}
+                                {isSeasonalItemActiveNow(gift)
+                                  ? t('phase19.seasonal.active_pill')
+                                  : t('phase19.seasonal.off_season_pill')}
+                              </span>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={quickTogglingId === gift.id}
+                                onClick={() => handleToggleQuickSeason(gift)}
+                                className={cn(
+                                  'h-6 px-2 text-[10px] font-bold',
+                                  gift.season_manual_active
+                                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                                )}
+                              >
+                                {quickTogglingId === gift.id ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  <>
+                                    <Power className="w-2.5 h-2.5 me-1" />
+                                    {gift.season_manual_active
+                                      ? t('phase19.gifts.quick_season_disable')
+                                      : t('phase19.gifts.quick_season_enable')}
+                                  </>
+                                )}
+                              </Button>
+                            </>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>
                         <span
@@ -1179,14 +1591,14 @@ export default function AdminGiftsPage() {
             <div>
               <Label>{t('phase8.admin_gifts.select_gift')}</Label>
               <select
-                className="w-full border rounded-lg px-3 py-2 text-sm bg-white mt-1"
+                className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 mt-1"
                 value={bagGiftId}
                 onChange={(e) => setBagGiftId(e.target.value)}
                 disabled={bagGrantBusy}
               >
                 {gifts.map((g) => (
                   <option key={g.id} value={g.id}>
-                    {isAr ? g.name_ar || g.name_en : g.name_en} ({g.cost} 🪙)
+                    {isAr ? g.name_ar || g.name_en : g.name_en} ({g.cost} {t('phase7.common.coins')})
                   </option>
                 ))}
               </select>
@@ -1199,7 +1611,60 @@ export default function AdminGiftsPage() {
                 max="500"
                 value={bagQty}
                 onChange={(e) => setBagQty(parseInt(e.target.value) || 1)}
+                disabled={bagGrantBusy}
               />
+            </div>
+            <div className="space-y-2">
+              <Label className="flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                {t('phase19.gifts.bag_validity_label')}
+              </Label>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { key: 'permanent', label: t('phase19.gifts.bag_validity_permanent') },
+                  { key: '1', label: t('phase19.validity.duration_days', { days: 1 }) },
+                  { key: '7', label: t('phase19.validity.duration_days', { days: 7 }) },
+                  { key: '15', label: t('phase19.validity.duration_days', { days: 15 }) },
+                  { key: '30', label: t('phase19.validity.duration_days', { days: 30 }) },
+                  { key: '90', label: t('phase19.validity.duration_days', { days: 90 }) },
+                  { key: 'custom', label: t('phase19.gifts.bag_validity_custom') },
+                ].map((opt) => (
+                  <Button
+                    key={opt.key}
+                    type="button"
+                    size="sm"
+                    variant={bagDurationPreset === opt.key ? 'default' : 'outline'}
+                    disabled={bagGrantBusy}
+                    onClick={() => setBagDurationPreset(opt.key)}
+                    className={cn(
+                      'h-7 px-2.5 text-xs',
+                      bagDurationPreset === opt.key
+                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                        : 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    )}
+                  >
+                    {opt.label}
+                  </Button>
+                ))}
+              </div>
+              {bagDurationPreset === 'custom' && (
+                <div>
+                  <Label htmlFor="bag_custom_days" className="text-xs text-slate-600 dark:text-slate-300">
+                    {t('phase19.gifts.bag_validity_custom_days')}
+                  </Label>
+                  <Input
+                    id="bag_custom_days"
+                    type="number"
+                    min="1"
+                    max="3650"
+                    value={bagCustomDays}
+                    disabled={bagGrantBusy}
+                    onChange={(e) => setBagCustomDays(e.target.value)}
+                    placeholder="14"
+                    className="mt-1"
+                  />
+                </div>
+              )}
             </div>
             <div>
               <Label>{t('phase8.admin_store.grant_reason')}</Label>
@@ -1207,6 +1672,7 @@ export default function AdminGiftsPage() {
                 value={bagReason}
                 onChange={(e) => setBagReason(e.target.value)}
                 placeholder={t('phase8.admin_store.reason_placeholder')}
+                disabled={bagGrantBusy}
               />
             </div>
           </div>

@@ -5,15 +5,20 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Coins, Plus } from 'lucide-react';
+import { Loader2, Coins, Plus, Sparkles } from 'lucide-react';
 import CoinsBadge from '@/components/CoinsBadge';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchUserWallet } from '@/lib/walletUtils';
 import {
   useFeaturedCompetitionGift,
-  sortWithFeaturedGiftFirst,
   isFeaturedCompetitionGift,
 } from '@/features/competitions/useFeaturedCompetitionGift';
+import {
+  isSeasonalItemVisible,
+  isSeasonalItemActiveNow,
+  getSeasonalBadgeLabel,
+  sortSeasonalFirst,
+} from '@/lib/seasonalCatalog';
 
 export default function ChatGiftModal({
   isOpen,
@@ -32,6 +37,7 @@ export default function ChatGiftModal({
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
+  const isAr = String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar');
 
   const [walletCoins, setWalletCoins] = useState(0);
 
@@ -66,7 +72,9 @@ export default function ChatGiftModal({
         setLoadingGifts(true);
         const { data, error } = await supabase
           .from('gift_catalog')
-          .select('id, name_en, name_ar, icon_url, cost, category, is_vip_only, is_lucky, sort_order')
+          .select(
+            'id, name_en, name_ar, icon_url, cost, category, is_vip_only, is_lucky, sort_order, is_seasonal, season_label_en, season_label_ar, season_starts_at, season_ends_at, season_manual_active, pin_priority'
+          )
           .eq('is_active', true)
           .order('sort_order', { ascending: true });
 
@@ -97,9 +105,11 @@ export default function ChatGiftModal({
   }, [isOpen, toast, t]);
 
   const { featuredGiftId } = useFeaturedCompetitionGift();
-  const filteredGifts = sortWithFeaturedGiftFirst(
-    gifts.filter((g) => g.category === 'general' && !g.is_vip_only && !g.is_lucky),
-    featuredGiftId
+  const filteredGifts = sortSeasonalFirst(
+    gifts
+      .filter((g) => isSeasonalItemVisible(g))
+      .filter((g) => g.category === 'general' && !g.is_vip_only && !g.is_lucky),
+    { featuredGiftId }
   );
 
   const handleSendGift = async () => {
@@ -251,16 +261,19 @@ export default function ChatGiftModal({
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-3 gap-3 mb-6 pt-2.5">
+              <div className="grid grid-cols-3 gap-3 mb-6 pt-3">
                 {filteredGifts.map((gift) => {
                   const giftName = getGiftDisplayName(gift);
                   const isFeatured = isFeaturedCompetitionGift(gift, featuredGiftId);
+                  const isSeasonal = isSeasonalItemActiveNow(gift);
+                  const seasonLabel = isSeasonal ? getSeasonalBadgeLabel(gift, isAr) : null;
                   const isSelected = selectedGift?.id === gift.id;
                   return (
                     <button
                       key={gift.id}
                       type="button"
                       data-championship-gift={isFeatured ? 'true' : undefined}
+                      data-seasonal-gift={isSeasonal ? 'true' : undefined}
                       onClick={() => setSelectedGift(gift)}
                       disabled={isSending}
                       className={`relative p-3 rounded-xl border-2 transition-all flex flex-col items-center gap-2 group ${
@@ -270,13 +283,25 @@ export default function ChatGiftModal({
                             : 'border-amber-400 bg-gradient-to-b from-amber-50 via-yellow-50/85 to-amber-100/70 shadow-[0_0_16px_rgba(245,158,11,0.34)] ring-1 ring-amber-300/80 hover:border-amber-500'
                           : isSelected
                             ? 'border-rose-500 bg-rose-50 shadow-md transform scale-105'
-                            : 'border-gray-100 bg-white hover:border-rose-200 hover:shadow-sm'
+                            : isSeasonal
+                              ? 'border-emerald-300 bg-gradient-to-b from-emerald-50/90 via-teal-50/60 to-white hover:border-emerald-400 hover:shadow-sm'
+                              : 'border-gray-100 bg-white hover:border-rose-200 hover:shadow-sm'
                       } ${isSending ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                       {isFeatured && (
                         <span className="absolute -top-2.5 inset-x-1 flex items-center justify-center pointer-events-none z-10">
                           <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-amber-950 text-[9px] font-black shadow-sm whitespace-nowrap">
                             🏆 {t('s3.competitions.giftPanel.championshipBadge')}
+                          </span>
+                        </span>
+                      )}
+                      {isSeasonal && !isFeatured && (
+                        <span className="absolute -top-2.5 inset-x-1 flex items-center justify-center pointer-events-none z-10">
+                          <span className="inline-flex items-center gap-0.5 max-w-full px-1.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[9px] font-bold shadow-sm">
+                            <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                            <span className="truncate">
+                              {seasonLabel || t('phase19.seasonal.badge_default')}
+                            </span>
                           </span>
                         </span>
                       )}
@@ -295,6 +320,14 @@ export default function ChatGiftModal({
                         <p className="text-xs font-semibold text-gray-900 truncate w-full">
                           {giftName}
                         </p>
+                        {isSeasonal && isFeatured && (
+                          <span className="mt-0.5 inline-flex items-center gap-0.5 max-w-full px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold">
+                            <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                            <span className="truncate">
+                              {seasonLabel || t('phase19.seasonal.badge_default')}
+                            </span>
+                          </span>
+                        )}
                         <p className="text-[10px] text-amber-600 font-bold mt-0.5 flex items-center justify-center gap-0.5">
                           <Coins className="w-3 h-3" />
                           {gift.cost}

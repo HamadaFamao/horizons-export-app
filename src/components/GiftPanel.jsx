@@ -6,12 +6,17 @@ import { fetchUserWallet } from '@/lib/walletUtils';
 import { useToast } from '@/components/ui/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
-import { Loader2, Coins, Lock, ChevronUp, ChevronDown } from 'lucide-react';
+import { Loader2, Coins, Lock, ChevronUp, ChevronDown, Sparkles } from 'lucide-react';
 import {
   useFeaturedCompetitionGift,
-  sortWithFeaturedGiftFirst,
   isFeaturedCompetitionGift,
 } from '@/features/competitions/useFeaturedCompetitionGift';
+import {
+  isSeasonalItemVisible,
+  isSeasonalItemActiveNow,
+  getSeasonalBadgeLabel,
+  sortSeasonalFirst,
+} from '@/lib/seasonalCatalog';
 
 export default function GiftPanel({
   recipientId,
@@ -43,11 +48,12 @@ export default function GiftPanel({
   const { featuredGiftId } = useFeaturedCompetitionGift();
   const showRecipientSelector = roomUsers && roomUsers.length > 0;
 
-  const filteredGifts = sortWithFeaturedGiftFirst(
-    showRecipientSelector
+  const filteredGifts = sortSeasonalFirst(
+    (showRecipientSelector
       ? gifts
-      : gifts.filter((g) => g.category === 'general' && !g.is_vip_only && !g.is_lucky),
-    featuredGiftId
+      : gifts.filter((g) => g.category === 'general' && !g.is_vip_only && !g.is_lucky)
+    ).filter((g) => isSeasonalItemVisible(g)),
+    { featuredGiftId }
   );
 
   const [localQuantity, setLocalQuantity] = useState(1);
@@ -56,6 +62,7 @@ export default function GiftPanel({
 
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
+  const isAr = String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar');
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -398,6 +405,8 @@ export default function GiftPanel({
                   : false;
                 const giftName = getGiftDisplayName(gift);
                 const isFeatured = isFeaturedCompetitionGift(gift, featuredGiftId);
+                const isSeasonal = isSeasonalItemActiveNow(gift);
+                const seasonLabel = isSeasonal ? getSeasonalBadgeLabel(gift, isAr) : null;
                 const isSelected = selectedGift?.id === gift.id;
 
                 return (
@@ -405,6 +414,7 @@ export default function GiftPanel({
                     key={gift.id}
                     type="button"
                     data-championship-gift={isFeatured ? 'true' : undefined}
+                    data-seasonal-gift={isSeasonal ? 'true' : undefined}
                     onClick={() => setSelectedGift(gift)}
                     className={`relative flex flex-col items-center p-3 rounded-xl border-2 transition-all duration-200 group cursor-pointer ${
                       isFeatured
@@ -413,7 +423,9 @@ export default function GiftPanel({
                           : 'border-amber-400 bg-gradient-to-b from-amber-50 via-yellow-50/85 to-amber-100/70 shadow-[0_0_16px_rgba(245,158,11,0.34)] ring-1 ring-amber-300/80 hover:border-amber-500'
                         : isSelected
                           ? 'border-rose-500 bg-rose-50 shadow-sm transform scale-105'
-                          : 'border-gray-100 bg-white hover:border-rose-200 hover:shadow-sm'
+                          : isSeasonal
+                            ? 'border-emerald-300 bg-gradient-to-b from-emerald-50/90 via-teal-50/60 to-white hover:border-emerald-400 hover:shadow-sm'
+                            : 'border-gray-100 bg-white hover:border-rose-200 hover:shadow-sm'
                     } ${!canAfford ? 'opacity-60 grayscale' : ''}`}
                     disabled={sending}
                   >
@@ -421,6 +433,16 @@ export default function GiftPanel({
                       <span className="absolute -top-2.5 inset-x-1 flex items-center justify-center pointer-events-none z-10">
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-amber-950 text-[9px] font-black shadow-sm whitespace-nowrap">
                           🏆 {t('s3.competitions.giftPanel.championshipBadge')}
+                        </span>
+                      </span>
+                    )}
+                    {isSeasonal && !isFeatured && (
+                      <span className="absolute -top-2.5 inset-x-1 flex items-center justify-center pointer-events-none z-10">
+                        <span className="inline-flex items-center gap-0.5 max-w-full px-1.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[9px] font-bold shadow-sm">
+                          <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">
+                            {seasonLabel || t('phase19.seasonal.badge_default')}
+                          </span>
                         </span>
                       </span>
                     )}
@@ -442,6 +464,14 @@ export default function GiftPanel({
                     <p className="text-xs font-medium text-gray-700 text-center line-clamp-1 w-full cursor-pointer">
                       {giftName}
                     </p>
+                    {isSeasonal && isFeatured && (
+                      <span className="mt-0.5 inline-flex items-center gap-0.5 max-w-full px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold">
+                        <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                        <span className="truncate">
+                          {seasonLabel || t('phase19.seasonal.badge_default')}
+                        </span>
+                      </span>
+                    )}
                     <p
                       className={`text-xs font-bold mt-1 flex items-center gap-0.5 ${
                         canAfford ? 'text-amber-600' : 'text-gray-500'

@@ -103,7 +103,7 @@ export function InventoryView({ state, onRefresh, onEquip, arabic = false, local
         <div className="flex items-center gap-2">
           <Link
             to="/store"
-            className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition-colors"
+            className="bag-store-cta inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-bold !text-white !no-underline hover:bg-rose-700 transition-colors"
           >
             <ShoppingBag size={15} />
             {t('phase7.inventory.open_store')}

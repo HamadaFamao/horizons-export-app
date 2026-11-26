@@ -4,15 +4,21 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { GIFT_CATEGORIES } from '@/lib/giftCategories';
-import { Loader2, X } from 'lucide-react';
+import { Loader2, X, Sparkles, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { roomGiftErrorMessage } from '@/lib/roomGiftErrors';
 import LegacyGiftMedia from '@/components/gifts/LegacyGiftMedia';
 import {
   useFeaturedCompetitionGift,
-  sortWithFeaturedGiftFirst,
   isFeaturedCompetitionGift,
 } from '@/features/competitions/useFeaturedCompetitionGift';
+import {
+  isSeasonalItemVisible,
+  isSeasonalItemActiveNow,
+  getSeasonalBadgeLabel,
+  sortSeasonalFirst,
+  formatRemainingValidity,
+} from '@/lib/seasonalCatalog';
 
 const QUANTITY_PRESETS = [5, 10, 15, 20, 50, 100, 150, 250, 500, 1000];
 const FALLBACK_AVATAR = '/default-avatar.svg';
@@ -113,8 +119,18 @@ export default function GiftPanel({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || undefined;
+  const isAr = String(locale || '').toLowerCase().startsWith('ar');
   const getGiftDisplayName = (gift) =>
-    (i18n.language?.startsWith('ar') ? (gift?.name_ar || gift?.name_en) : (gift?.name_en || gift?.name_ar)) || '';
+    (isAr ? (gift?.name_ar || gift?.name_en) : (gift?.name_en || gift?.name_ar)) || '';
+
+  const formatValidityBadgeText = (expiresAt) => {
+    if (!expiresAt) return null;
+    const status = formatRemainingValidity(expiresAt);
+    if (status.isPermanent) return null;
+    if (status.expired) return t('phase19.validity.expired');
+    if (status.days >= 1) return t('phase19.validity.days_left', { days: status.days });
+    return t('phase19.validity.hours_left', { hours: Math.max(1, status.hours) });
+  };
 
   const [activeCategory, setActiveCategory] = useState('general');
   const [tierFilter, setTierFilter] = useState('all'); // 'all' | 'small' | 'medium' | 'grand'
@@ -247,7 +263,7 @@ export default function GiftPanel({
               const { data: catalogRows } = await supabase
                 .from('gift_catalog')
                 .select(
-                  'id, code, display_size, effect_level, animation_type, animation_asset_url, animation_asset_type, animation_duration_ms, show_in_room_overlay, show_in_room_chat, show_in_global_ticker, metadata'
+                  'id, code, display_size, effect_level, animation_type, animation_asset_url, animation_asset_type, animation_duration_ms, show_in_room_overlay, show_in_room_chat, show_in_global_ticker, metadata, is_seasonal, season_label_en, season_label_ar, season_starts_at, season_ends_at, season_manual_active, pin_priority'
                 )
                 .in('id', giftIds);
               (catalogRows || []).forEach((row) => {
@@ -279,9 +295,17 @@ export default function GiftPanel({
                 show_in_room_chat: meta?.show_in_room_chat ?? true,
                 show_in_global_ticker: Boolean(meta?.show_in_global_ticker),
                 metadata: meta?.metadata || null,
+                is_seasonal: Boolean(meta?.is_seasonal),
+                season_label_en: meta?.season_label_en ?? null,
+                season_label_ar: meta?.season_label_ar ?? null,
+                season_starts_at: meta?.season_starts_at ?? null,
+                season_ends_at: meta?.season_ends_at ?? null,
+                season_manual_active: Boolean(meta?.season_manual_active),
+                pin_priority: meta?.pin_priority ?? 0,
                 gems_awarded: item.gems_awarded,
                 cost: 0,
                 quantity: Number(item.quantity || 0),
+                expires_at: item.expires_at || null,
                 bag_only: true,
                 is_bag_gift: true,
               };
@@ -309,8 +333,10 @@ export default function GiftPanel({
         const { data } = await loadStageGiftCatalog(supabase);
         if (!active) return;
 
+        const visibleCatalog = (data || []).filter((g) => isSeasonalItemVisible(g));
+
         const grouped = {
-          general: (data || []).filter(
+          general: visibleCatalog.filter(
             (g) =>
               g.category === 'general' &&
               !g.is_vip_only &&
@@ -319,17 +345,17 @@ export default function GiftPanel({
               !g.is_exclusive &&
               !g.metadata?.live_ar?.enabled
           ),
-          live_ar: (data || []).filter((g) => g.metadata?.live_ar?.enabled === true),
-          vip: (data || []).filter((g) => g.is_vip_only && !g.is_exclusive),
-          lucky: (data || []).filter((g) => g.is_lucky),
-          exclusive: (data || []).filter(
+          live_ar: visibleCatalog.filter((g) => g.metadata?.live_ar?.enabled === true),
+          vip: visibleCatalog.filter((g) => g.is_vip_only && !g.is_exclusive),
+          lucky: visibleCatalog.filter((g) => g.is_lucky),
+          exclusive: visibleCatalog.filter(
             (g) =>
               g.is_exclusive === true &&
               g.is_active === true &&
               (!g.exclusive_user_id || String(g.exclusive_user_id) === String(user?.id)) &&
               (!g.exclusive_valid_until || new Date(g.exclusive_valid_until) > new Date())
           ),
-          store: (data || []).filter((g) => g.category === 'store'),
+          store: visibleCatalog.filter((g) => g.category === 'store'),
         };
         setCatalogGifts(grouped);
       } finally {
@@ -973,7 +999,7 @@ export default function GiftPanel({
               </div>
             )}
             <div className="grid grid-cols-4 gap-2 pt-2">
-              {sortWithFeaturedGiftFirst(
+              {sortSeasonalFirst(
                 (gifts[activeCategory] || []).filter((gift) => {
                   if (activeCategory !== 'general' || tierFilter === 'all') return true;
                   const c = Number(gift.cost || 0);
@@ -981,17 +1007,29 @@ export default function GiftPanel({
                   if (tierFilter === 'medium') return c >= 100 && c < 1000;
                   return c >= 1000;
                 }),
-                featuredGiftId
+                { featuredGiftId }
               )
                 .map((gift) => {
                   const giftName = getGiftDisplayName(gift);
                   const isFeatured = isFeaturedCompetitionGift(gift, featuredGiftId);
+                  const isSeasonal = isSeasonalItemActiveNow(gift);
+                  const seasonLabel = isSeasonal ? getSeasonalBadgeLabel(gift, isAr) : null;
+                  const validityExpiresAt =
+                    gift.is_bag_gift || gift.bag_only
+                      ? gift.expires_at
+                      : gift.is_exclusive
+                        ? gift.exclusive_valid_until
+                        : null;
+                  const validityLabel = validityExpiresAt
+                    ? formatValidityBadgeText(validityExpiresAt)
+                    : null;
                   const isSelected = selectedGift?.id === gift.id;
                   return (
                     <button
                       key={gift.id}
                       type="button"
                       data-championship-gift={isFeatured ? 'true' : undefined}
+                      data-seasonal-gift={isSeasonal ? 'true' : undefined}
                       onClick={() => {
                         setSelectedGift(isSelected ? null : gift);
                         setDeliveryError('');
@@ -1003,15 +1041,25 @@ export default function GiftPanel({
                             : 'bg-gradient-to-b from-amber-500/30 via-amber-400/15 to-amber-950/35 border-2 border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.45)] ring-1 ring-amber-300/60 hover:from-amber-500/40'
                           : isSelected
                             ? 'bg-amber-500/30 border border-amber-500/60'
-                            : gift.is_exclusive
-                              ? 'bg-amber-900/20 hover:bg-amber-900/30 border border-amber-500/30'
-                              : 'bg-white/5 hover:bg-white/10 border border-transparent'
+                            : isSeasonal
+                              ? 'bg-gradient-to-b from-emerald-500/20 via-teal-500/10 to-slate-900/35 border border-emerald-400/50 hover:border-emerald-300'
+                              : gift.is_exclusive
+                                ? 'bg-amber-900/20 hover:bg-amber-900/30 border border-amber-500/30'
+                                : 'bg-white/5 hover:bg-white/10 border border-transparent'
                       }`}
                     >
                       {isFeatured && (
                         <span className="absolute -top-2 inset-x-1 flex items-center justify-center pointer-events-none z-10">
                           <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 text-amber-950 text-[8.5px] font-black shadow-md whitespace-nowrap">
                             🏆 {t('s3.competitions.giftPanel.championshipBadge')}
+                          </span>
+                        </span>
+                      )}
+                      {isSeasonal && !isFeatured && (
+                        <span className="inline-flex items-center gap-0.5 max-w-full px-1.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 text-emerald-950 text-[8.5px] font-black shadow-sm">
+                          <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">
+                            {seasonLabel || t('phase19.seasonal.badge_default')}
                           </span>
                         </span>
                       )}
@@ -1027,6 +1075,15 @@ export default function GiftPanel({
                       <p className="text-[10px] text-white/70 font-medium truncate w-full text-center leading-tight">
                         {giftName}
                       </p>
+
+                      {isSeasonal && isFeatured && (
+                        <span className="inline-flex items-center gap-0.5 max-w-full px-1.5 py-0.5 rounded-full bg-emerald-400/25 border border-emerald-300/40 text-emerald-200 text-[8.5px] font-bold">
+                          <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">
+                            {seasonLabel || t('phase19.seasonal.badge_default')}
+                          </span>
+                        </span>
+                      )}
 
                       <div className="flex items-center gap-0.5">
                         {gift.is_bag_gift ? (
@@ -1045,6 +1102,13 @@ export default function GiftPanel({
                           </>
                         )}
                       </div>
+
+                      {validityLabel && (
+                        <div className="inline-flex items-center gap-0.5 text-[8.5px] bg-sky-500/25 border border-sky-400/35 text-sky-200 rounded-full px-1.5 py-0.5 font-semibold max-w-full">
+                          <Clock className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">{validityLabel}</span>
+                        </div>
+                      )}
 
                       {gift.metadata?.live_ar?.enabled && (
                         <div className="text-[9px] bg-fuchsia-500/40 text-fuchsia-200 rounded-full px-1.5 py-0.5 font-bold">

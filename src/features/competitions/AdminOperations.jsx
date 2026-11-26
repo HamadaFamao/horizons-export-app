@@ -7,6 +7,7 @@ import {
   creatorHorizon,
   isBroadcaster,
   isCoinScored,
+  isHonorOnlySeries,
   isVideoCreator,
   isVoiceRooms,
   rewardDetail,
@@ -75,6 +76,7 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
   const voiceRooms = isVoiceRooms(s) || isVoiceRooms(cycle);
   const broadcasterMode = isBroadcaster(s) || isBroadcaster(cycle);
   const creatorMode = isVideoCreator(s) || isVideoCreator(cycle);
+  const honorOnlyTrack = isHonorOnlySeries(s?.competition_type ? s : cycle) || broadcasterMode || creatorMode;
   const seriesLabel = resolveSeriesLabel(s, cycle, t, langOpts);
   const stale = !s || s.revision !== cycle.revision || s.state !== cycle.state;
   const blocked = busy || disabled || dirty || stale || !!query.error || query.refreshing;
@@ -86,7 +88,17 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
   const execute = async (operation) => {
     if (blocked || inFlight.current) return;
 
-    if (operation === 'settle' && !window.confirm(t('s3.competitions.admin.ops.confirmSettle', langOpts))) {
+    if (
+      operation === 'settle' &&
+      !window.confirm(
+        t(
+          honorOnlyTrack
+            ? 's3.competitions.admin.ops.confirmSettleHonorTrack'
+            : 's3.competitions.admin.ops.confirmSettle',
+          langOpts
+        )
+      )
+    ) {
       return;
     }
     if (operation === 'cancel' && !window.confirm(t('s3.competitions.admin.ops.confirmCancel', langOpts))) {

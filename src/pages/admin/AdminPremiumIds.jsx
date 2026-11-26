@@ -25,7 +25,33 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import VehicleEntranceOverlay from '@/components/cosmetics/VehicleEntranceOverlay';
 import { GIFT_SOUND_PRESETS, playGiftSound } from '@/lib/giftSoundEngine';
-import { Car, CheckCircle2, Coins, Crown, Gem, Gift, Hash, Loader2, Pencil, Play, Plus, RefreshCw, Sparkles, Trash2, Upload, Volume2 } from 'lucide-react';
+import {
+  getSeasonalBadgeLabel,
+  isSeasonalItemActiveNow,
+  resolveStoreDurationOptions,
+} from '@/lib/seasonalCatalog';
+import {
+  Calendar,
+  Clock,
+  Coins,
+  Crown,
+  Gem,
+  Gift,
+  Hash,
+  Infinity as InfinityIcon,
+  Loader2,
+  Pencil,
+  Play,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  ToggleLeft,
+  ToggleRight,
+  Trash2,
+  Trophy,
+  Upload,
+  Volume2,
+} from 'lucide-react';
 import '../premium-id.css';
 
 const SUBTYPES = [
@@ -38,6 +64,21 @@ const SUBTYPES = [
 
 const TONES = ['gold', 'silver', 'bronze', 'rose', 'teal', 'violet', 'emerald', 'sapphire', 'neon', 'obsidian', 'pearl'];
 const MOTION_PRESETS = ['hyper_drift', 'cyber_warp', 'ocean_wave', 'sky_descent', 'royal_glide', 'celestial_flight'];
+
+function toDatetimeLocalValue(isoVal) {
+  if (!isoVal) return '';
+  const d = new Date(isoVal);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fromDatetimeLocalValue(localVal) {
+  const clean = String(localVal || '').trim();
+  if (!clean) return null;
+  const d = new Date(clean);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
 
 function emptyCosmeticForm() {
   return {
@@ -61,6 +102,15 @@ function emptyCosmeticForm() {
     bubble_text: '#78350f',
     is_active: true,
     sort_order: 30,
+    default_duration_days: '',
+    duration_options: [],
+    is_seasonal: false,
+    season_label_en: '',
+    season_label_ar: '',
+    season_starts_at: '',
+    season_ends_at: '',
+    season_manual_active: false,
+    pin_priority: 0,
     existingStyleMeta: {},
   };
 }
@@ -174,6 +224,18 @@ function StoreCosmeticsStudio() {
   const openEdit = (item) => {
     setEditingCode(item.item_code);
     const meta = item.style_meta || {};
+    const existingOpts = Array.isArray(item.duration_options)
+      ? item.duration_options.map((opt) => ({
+          days:
+            opt?.days !== null && opt?.days !== undefined && Number(opt.days) > 0
+              ? String(opt.days)
+              : '',
+          price_coins: opt?.price_coins ?? '',
+          price_usd: opt?.price_usd ?? '',
+          label_en: opt?.label_en || '',
+          label_ar: opt?.label_ar || '',
+        }))
+      : [];
     setForm({
       item_code: item.item_code,
       subtype: item.subtype || 'avatar_frame',
@@ -195,9 +257,73 @@ function StoreCosmeticsStudio() {
       bubble_text: meta.text || '#78350f',
       is_active: item.is_active !== false,
       sort_order: item.sort_order ?? 30,
+      default_duration_days:
+        item.default_duration_days != null && Number(item.default_duration_days) > 0
+          ? String(item.default_duration_days)
+          : '',
+      duration_options: existingOpts,
+      is_seasonal: Boolean(item.is_seasonal),
+      season_label_en: item.season_label_en || '',
+      season_label_ar: item.season_label_ar || '',
+      season_starts_at: toDatetimeLocalValue(item.season_starts_at),
+      season_ends_at: toDatetimeLocalValue(item.season_ends_at),
+      season_manual_active: Boolean(item.season_manual_active),
+      pin_priority: Number(item.pin_priority || 0),
       existingStyleMeta: meta,
     });
     setModalOpen(true);
+  };
+
+  const addDurationTier = () => {
+    const baseCoins = Math.max(100, Number(form.price_coins || 2000));
+    setForm((prev) => ({
+      ...prev,
+      duration_options: [
+        ...(prev.duration_options || []),
+        {
+          days: '30',
+          price_coins: baseCoins,
+          price_usd: (baseCoins / 1000).toFixed(2),
+        },
+      ],
+    }));
+  };
+
+  const addStandardDurationTiers = () => {
+    const baseCoins = Math.max(100, Number(form.price_coins || 2000));
+    const coins7d = Math.max(100, Math.round((baseCoins * 0.35) / 50) * 50);
+    const coins30d = Math.max(100, Math.round((baseCoins * 0.65) / 50) * 50);
+    setForm((prev) => ({
+      ...prev,
+      duration_options: [
+        { days: '7', price_coins: coins7d, price_usd: (coins7d / 1000).toFixed(2) },
+        { days: '30', price_coins: coins30d, price_usd: (coins30d / 1000).toFixed(2) },
+        { days: '', price_coins: baseCoins, price_usd: (baseCoins / 1000).toFixed(2) },
+      ],
+    }));
+  };
+
+  const updateDurationTier = (index, field, value) => {
+    setForm((prev) => {
+      const next = [...(prev.duration_options || [])];
+      const current = { ...(next[index] || {}) };
+      current[field] = value;
+      if (field === 'price_coins') {
+        const c = Number(value || 0);
+        if (Number.isFinite(c) && c > 0) {
+          current.price_usd = (c / 1000).toFixed(2);
+        }
+      }
+      next[index] = current;
+      return { ...prev, duration_options: next };
+    });
+  };
+
+  const removeDurationTier = (index) => {
+    setForm((prev) => ({
+      ...prev,
+      duration_options: (prev.duration_options || []).filter((_, i) => i !== index),
+    }));
   };
 
   const handleUploadAsset = async (e) => {
@@ -319,6 +445,25 @@ function StoreCosmeticsStudio() {
               ? { ...(form.existingStyleMeta || {}), frame_style: form.existingStyleMeta?.frame_style || 'classic_minimal' }
               : { ...(form.existingStyleMeta || {}) };
 
+      const defaultDurationDays =
+        form.acquisition_mode === 'coins' &&
+        form.default_duration_days !== '' &&
+        Number(form.default_duration_days) > 0
+          ? Math.min(3650, Math.trunc(Number(form.default_duration_days)))
+          : null;
+
+      const normalizedTiers =
+        form.acquisition_mode === 'coins' &&
+        Array.isArray(form.duration_options) &&
+        form.duration_options.length > 0
+          ? resolveStoreDurationOptions({
+              acquisition: 'coins',
+              duration_options: form.duration_options,
+            })
+          : [];
+
+      const isSeasonal = Boolean(form.is_seasonal);
+
       await adminUpsertStoreCatalogItem({
         item_code: code,
         subtype: form.subtype,
@@ -333,6 +478,15 @@ function StoreCosmeticsStudio() {
         style_meta: styleMeta,
         is_active: form.is_active,
         sort_order: Number(form.sort_order || 0),
+        default_duration_days: defaultDurationDays,
+        duration_options: normalizedTiers,
+        is_seasonal: isSeasonal,
+        season_label_en: isSeasonal ? form.season_label_en.trim() || null : null,
+        season_label_ar: isSeasonal ? form.season_label_ar.trim() || null : null,
+        season_starts_at: isSeasonal ? fromDatetimeLocalValue(form.season_starts_at) : null,
+        season_ends_at: isSeasonal ? fromDatetimeLocalValue(form.season_ends_at) : null,
+        season_manual_active: isSeasonal ? Boolean(form.season_manual_active) : false,
+        pin_priority: Number(form.pin_priority || 0),
       });
       toast({
         title: t('phase8.admin_store.saved_success'),
@@ -352,6 +506,19 @@ function StoreCosmeticsStudio() {
       await adminUpsertStoreCatalogItem({
         ...item,
         is_active: item.is_active === false,
+      });
+      await loadCatalog();
+    } catch (e) {
+      toast({ title: t('common.error'), description: e.message, variant: 'destructive' });
+    }
+  };
+
+  const toggleSeasonManual = async (item) => {
+    try {
+      await adminUpsertStoreCatalogItem({
+        ...item,
+        is_seasonal: true,
+        season_manual_active: !item.season_manual_active,
       });
       await loadCatalog();
     } catch (e) {
@@ -457,16 +624,57 @@ function StoreCosmeticsStudio() {
                       </Badge>
                     ) : null}
                     {item.acquisition_mode === 'coins' ? (
-                      <Badge className="bg-amber-100 text-amber-800 text-[10px]" dir="ltr">
-                        🪙 {item.price_coins} · ${Number(item.price_usd || 0).toFixed(2)}
+                      <Badge className="bg-amber-100 text-amber-800 text-[10px] inline-flex items-center gap-1" dir="ltr">
+                        <Coins className="w-3 h-3" />
+                        {item.price_coins} · ${Number(item.price_usd || 0).toFixed(2)}
                       </Badge>
                     ) : item.acquisition_mode === 'vip' ? (
-                      <Badge className="bg-purple-100 text-purple-800 text-[10px]">
-                        👑 VIP {item.min_vip_tier || 2}+
+                      <Badge className="bg-purple-100 text-purple-800 text-[10px] inline-flex items-center gap-1">
+                        <Crown className="w-3 h-3" />
+                        VIP {item.min_vip_tier || 2}+
                       </Badge>
                     ) : (
-                      <Badge className="bg-sky-100 text-sky-800 text-[10px]">
-                        🏆 {t('s4.store.price.rewards')}
+                      <Badge className="bg-sky-100 text-sky-800 text-[10px] inline-flex items-center gap-1">
+                        <Trophy className="w-3 h-3" />
+                        {t('s4.store.price.rewards')}
+                      </Badge>
+                    )}
+                    {item.acquisition_mode === 'coins' && (
+                      Array.isArray(item.duration_options) && item.duration_options.length > 0 ? (
+                        <Badge className="bg-sky-100 text-sky-800 text-[10px] inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {t('phase19.admin_store.tiers_count_badge', {
+                            count: item.duration_options.length,
+                          })}
+                        </Badge>
+                      ) : item.default_duration_days != null && Number(item.default_duration_days) > 0 ? (
+                        <Badge className="bg-sky-100 text-sky-800 text-[10px] inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {t('phase19.admin_store.duration_days_badge', {
+                            days: item.default_duration_days,
+                          })}
+                        </Badge>
+                      ) : (
+                        <Badge className="bg-slate-100 text-slate-700 text-[10px] inline-flex items-center gap-1">
+                          <InfinityIcon className="w-3 h-3" />
+                          {t('phase19.admin_store.duration_permanent_badge')}
+                        </Badge>
+                      )
+                    )}
+                    {item.is_seasonal && (
+                      <Badge
+                        className={
+                          isSeasonalItemActiveNow(item)
+                            ? 'bg-emerald-100 text-emerald-800 text-[10px] inline-flex items-center gap-1'
+                            : 'bg-amber-100 text-amber-800 text-[10px] inline-flex items-center gap-1'
+                        }
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        {getSeasonalBadgeLabel(item, isAr) || t('phase19.admin_store.seasonal_badge')}
+                        {' · '}
+                        {isSeasonalItemActiveNow(item)
+                          ? t('phase19.admin_store.seasonal_active_badge')
+                          : t('phase19.admin_store.seasonal_off_badge')}
                       </Badge>
                     )}
                   </div>
@@ -489,6 +697,28 @@ function StoreCosmeticsStudio() {
                   >
                     <Play className="w-3.5 h-3.5 me-1" />
                     {t('phase8.vehicle.preview_entrance')}
+                  </Button>
+                )}
+                {item.is_seasonal && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => toggleSeasonManual(item)}
+                    className={
+                      item.season_manual_active
+                        ? 'text-xs border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                        : 'text-xs border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                    }
+                  >
+                    {item.season_manual_active ? (
+                      <ToggleRight className="w-3.5 h-3.5 me-1" />
+                    ) : (
+                      <ToggleLeft className="w-3.5 h-3.5 me-1" />
+                    )}
+                    {item.season_manual_active
+                      ? t('phase19.admin_store.toggle_season_off')
+                      : t('phase19.admin_store.toggle_season_on')}
                   </Button>
                 )}
                 <Button
@@ -516,7 +746,7 @@ function StoreCosmeticsStudio() {
       )}
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" dir={i18n.dir()}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir={i18n.dir()}>
           <DialogHeader>
             <DialogTitle>
               {editingCode ? t('phase8.admin_store.edit_item') : t('phase8.admin_store.add_item')}
@@ -624,28 +854,158 @@ function StoreCosmeticsStudio() {
             </div>
 
             {form.acquisition_mode === 'coins' && (
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>{t('phase8.admin_store.price_coins')}</Label>
-                  <Input
-                    type="number"
-                    min="1"
-                    value={form.price_coins}
-                    onChange={(e) => {
-                      const c = Number(e.target.value || 0);
-                      setForm({ ...form, price_coins: e.target.value, price_usd: (c / 1000).toFixed(2) });
-                    }}
-                  />
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>{t('phase8.admin_store.price_coins')}</Label>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={form.price_coins}
+                      onChange={(e) => {
+                        const c = Number(e.target.value || 0);
+                        setForm({ ...form, price_coins: e.target.value, price_usd: (c / 1000).toFixed(2) });
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <Label>{t('phase8.admin_store.price_usd')}</Label>
+                    <Input
+                      type="number"
+                      min="0.1"
+                      step="0.1"
+                      value={form.price_usd}
+                      onChange={(e) => setForm({ ...form, price_usd: e.target.value })}
+                    />
+                  </div>
                 </div>
-                <div>
-                  <Label>{t('phase8.admin_store.price_usd')}</Label>
-                  <Input
-                    type="number"
-                    min="0.1"
-                    step="0.1"
-                    value={form.price_usd}
-                    onChange={(e) => setForm({ ...form, price_usd: e.target.value })}
-                  />
+
+                <div className="rounded-xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/50 dark:bg-slate-900/90 p-3 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-900 dark:text-sky-200">
+                      <Clock className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                      {t('phase19.admin_store.duration_section_title')}
+                    </span>
+                  </div>
+
+                  <div>
+                    <Label className="text-xs text-slate-700 dark:text-slate-200">{t('phase19.admin_store.default_duration_label')}</Label>
+                    <Input
+                      type="number"
+                      min="1"
+                      max="3650"
+                      value={form.default_duration_days}
+                      onChange={(e) =>
+                        setForm({ ...form, default_duration_days: e.target.value })
+                      }
+                      placeholder={t('phase19.admin_store.default_duration_placeholder')}
+                      className="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700 mt-1"
+                    />
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                      {t('phase19.admin_store.default_duration_hint')}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2 pt-1 border-t border-sky-200/80 dark:border-slate-700">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                        {t('phase19.admin_store.tiers_title')}
+                      </Label>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={addStandardDurationTiers}
+                          className="h-7 text-[11px] bg-white dark:bg-slate-800 border-sky-300 dark:border-sky-700 text-sky-800 dark:text-sky-200 hover:bg-sky-100 dark:hover:bg-sky-900/50"
+                        >
+                          <Sparkles className="w-3 h-3 me-1" />
+                          {t('phase19.admin_store.add_standard_tiers_btn')}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={addDurationTier}
+                          className="h-7 text-[11px] bg-white dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700"
+                        >
+                          <Plus className="w-3 h-3 me-1" />
+                          {t('phase19.admin_store.add_tier_btn')}
+                        </Button>
+                      </div>
+                    </div>
+
+                    {(!form.duration_options || form.duration_options.length === 0) ? (
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {t('phase19.admin_store.no_tiers_hint')}
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {form.duration_options.map((tier, idx) => (
+                          <div
+                            key={idx}
+                            className="grid grid-cols-12 gap-2 items-end bg-white dark:bg-slate-950/70 p-2 rounded-lg border border-sky-100 dark:border-slate-700"
+                          >
+                            <div className="col-span-4">
+                              <Label className="text-[10px] text-slate-500 dark:text-slate-400">
+                                {t('phase19.admin_store.tier_days_label')}
+                              </Label>
+                              <Input
+                                type="number"
+                                min="1"
+                                max="3650"
+                                value={tier.days}
+                                onChange={(e) => updateDurationTier(idx, 'days', e.target.value)}
+                                placeholder={t('phase19.admin_store.tier_permanent_placeholder')}
+                                className="h-8 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                              />
+                            </div>
+                            <div className="col-span-4">
+                              <Label className="text-[10px] text-slate-500 dark:text-slate-400">
+                                {t('phase19.admin_store.tier_coins_label')}
+                              </Label>
+                              <Input
+                                type="number"
+                                min="1"
+                                value={tier.price_coins}
+                                onChange={(e) =>
+                                  updateDurationTier(idx, 'price_coins', e.target.value)
+                                }
+                                className="h-8 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                              />
+                            </div>
+                            <div className="col-span-3">
+                              <Label className="text-[10px] text-slate-500 dark:text-slate-400">
+                                {t('phase19.admin_store.tier_usd_label')}
+                              </Label>
+                              <Input
+                                type="number"
+                                min="0.1"
+                                step="0.1"
+                                value={tier.price_usd}
+                                onChange={(e) =>
+                                  updateDurationTier(idx, 'price_usd', e.target.value)
+                                }
+                                className="h-8 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                              />
+                            </div>
+                            <div className="col-span-1 flex justify-end">
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                aria-label={t('phase19.admin_store.tier_remove_aria')}
+                                onClick={() => removeDurationTier(idx)}
+                                className="h-8 w-8 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -852,6 +1212,101 @@ function StoreCosmeticsStudio() {
               </div>
             )}
 
+            <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-slate-900/90 p-3 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                  <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  {t('phase19.admin_store.seasonal_section_title')}
+                </span>
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-100 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.is_seasonal)}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      is_seasonal: e.target.checked,
+                      season_manual_active: e.target.checked ? form.season_manual_active : false,
+                    })
+                  }
+                />
+                {t('phase19.admin_store.is_seasonal_label')}
+              </label>
+
+              {form.is_seasonal && (
+                <div className="space-y-3 pt-2 border-t border-emerald-200/70 dark:border-slate-700">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-xs text-slate-700 dark:text-slate-200">{t('phase19.admin_store.season_label_en')}</Label>
+                      <Input
+                        value={form.season_label_en}
+                        onChange={(e) => setForm({ ...form, season_label_en: e.target.value })}
+                        placeholder="Ramadan Special"
+                        className="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700 mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs text-slate-700 dark:text-slate-200">{t('phase19.admin_store.season_label_ar')}</Label>
+                      <Input
+                        value={form.season_label_ar}
+                        onChange={(e) => setForm({ ...form, season_label_ar: e.target.value })}
+                        placeholder="إصدار رمضان"
+                        className="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700 mt-1"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-xs text-slate-700 dark:text-slate-200">{t('phase19.admin_store.season_starts_at')}</Label>
+                      <Input
+                        type="datetime-local"
+                        value={form.season_starts_at}
+                        onChange={(e) => setForm({ ...form, season_starts_at: e.target.value })}
+                        className="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700 mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs text-slate-700 dark:text-slate-200">{t('phase19.admin_store.season_ends_at')}</Label>
+                      <Input
+                        type="datetime-local"
+                        value={form.season_ends_at}
+                        onChange={(e) => setForm({ ...form, season_ends_at: e.target.value })}
+                        className="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700 mt-1"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <label className="flex items-start gap-2 text-xs font-medium text-emerald-900 dark:text-emerald-200 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(form.season_manual_active)}
+                        onChange={(e) =>
+                          setForm({ ...form, season_manual_active: e.target.checked })
+                        }
+                        className="mt-0.5"
+                      />
+                      <span>{t('phase19.admin_store.season_manual_active_label')}</span>
+                    </label>
+                    <div>
+                      <Label className="text-xs text-slate-700 dark:text-slate-200">{t('phase19.admin_store.pin_priority_label')}</Label>
+                      <Input
+                        type="number"
+                        value={form.pin_priority}
+                        onChange={(e) =>
+                          setForm({ ...form, pin_priority: Number(e.target.value || 0) })
+                        }
+                        className="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700 mt-1"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="grid grid-cols-2 gap-3 items-center">
               <div>
                 <Label>{t('phase8.admin_store.sort_order')}</Label>
@@ -932,7 +1387,7 @@ function StoreManualGrantsTab() {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const loadAll = useCallback(async (q = search) => {
+  const loadAll = useCallback(async (q = '') => {
     setLoading(true);
     try {
       const [cat, gr] = await Promise.all([
@@ -940,18 +1395,18 @@ function StoreManualGrantsTab() {
         adminListStoreCosmeticGrants(q, 80),
       ]);
       setItems(cat);
-      if (!selectedCode && cat.length > 0) setSelectedCode(cat[0].item_code);
+      setSelectedCode((prev) => prev || (cat.length > 0 ? cat[0].item_code : ''));
       setGrants(gr);
     } catch (e) {
       toast({ title: t('common.error'), description: e.message, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
-  }, [toast, t, search, selectedCode]);
+  }, [toast, t]);
 
   useEffect(() => {
     loadAll('');
-  }, []);
+  }, [loadAll]);
 
   const handleGrant = async () => {
     if (!targetUser?.id || !selectedCode) {

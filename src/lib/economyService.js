@@ -130,16 +130,49 @@ export async function purchaseOrGiftStoreCosmetic({
   recipientProfileId = null,
   message = null,
   expectedCoins = null,
+  durationDays = null,
+  equipNow = false,
 }) {
   const { data, error } = await supabase.rpc('purchase_or_gift_store_cosmetic', {
     p_item_code: itemCode,
     p_recipient_profile_id: recipientProfileId ? Number(recipientProfileId) : null,
     p_message: message || null,
     p_expected_coins: expectedCoins != null ? Number(expectedCoins) : null,
+    p_duration_days: durationDays != null && Number(durationDays) > 0 ? Number(durationDays) : null,
+    p_equip_now: Boolean(equipNow),
   });
   if (error) throw error;
   emitWalletUpdated();
   return data;
+}
+
+export async function equipStoreAwardNow(slot, awardId) {
+  if (!slot || !awardId) {
+    throw new Error('Missing cosmetic slot or award ID');
+  }
+  const readRes = await supabase.rpc('cosmetic_inventory_read');
+  if (readRes.error) throw readRes.error;
+  const revision = readRes.data?.revision ?? 0;
+
+  let equipRes = await supabase.rpc('cosmetic_inventory_equip', {
+    p_slot: slot,
+    p_award: awardId,
+    p_expected_revision: String(revision),
+  });
+
+  if (equipRes.error?.code === 'PT409' || equipRes.error?.message?.includes('cosmetic_loadout_conflict')) {
+    const retryRead = await supabase.rpc('cosmetic_inventory_read');
+    if (retryRead.error) throw retryRead.error;
+    equipRes = await supabase.rpc('cosmetic_inventory_equip', {
+      p_slot: slot,
+      p_award: awardId,
+      p_expected_revision: String(retryRead.data?.revision ?? 0),
+    });
+  }
+
+  if (equipRes.error) throw equipRes.error;
+  emitWalletUpdated();
+  return equipRes.data;
 }
 
 export async function fetchWalletActivityList(userId) {
@@ -306,6 +339,7 @@ export async function createPayPalOrder({
   cancelUrl = '',
   customCoins = null,
   customUsd = null,
+  storeDurationDays = undefined,
 }) {
   const payload = {
     action: 'create-order',
@@ -318,6 +352,10 @@ export async function createPayPalOrder({
   };
   if (customCoins != null) payload.customCoins = Number(customCoins);
   if (customUsd != null) payload.customUsd = Number(customUsd);
+  if (storeDurationDays !== undefined) {
+    payload.storeDurationDays =
+      storeDurationDays != null && Number(storeDurationDays) > 0 ? Number(storeDurationDays) : null;
+  }
   return invokePayPalFunction(payload);
 }
 
@@ -413,6 +451,12 @@ export async function adminListPaymentOrders(limit = 100) {
 }
 
 export async function adminUpsertStoreCatalogItem(item) {
+  const defaultDurationDays =
+    item.default_duration_days != null && Number(item.default_duration_days) > 0
+      ? Number(item.default_duration_days)
+      : null;
+  const durationOptions = Array.isArray(item.duration_options) ? item.duration_options : [];
+  const isSeasonal = Boolean(item.is_seasonal);
   const { data, error } = await supabase.rpc('admin_upsert_store_catalog_item', {
     p_item_code: item.item_code,
     p_subtype: item.subtype,
@@ -434,6 +478,15 @@ export async function adminUpsertStoreCatalogItem(item) {
     p_style_meta: item.style_meta || {},
     p_is_active: item.is_active !== false,
     p_sort_order: Number(item.sort_order || 0),
+    p_default_duration_days: defaultDurationDays,
+    p_duration_options: item.acquisition_mode === 'coins' ? durationOptions : [],
+    p_is_seasonal: isSeasonal,
+    p_season_label_en: item.season_label_en ? String(item.season_label_en).trim() || null : null,
+    p_season_label_ar: item.season_label_ar ? String(item.season_label_ar).trim() || null : null,
+    p_season_starts_at: item.season_starts_at || null,
+    p_season_ends_at: item.season_ends_at || null,
+    p_season_manual_active: Boolean(isSeasonal && item.season_manual_active),
+    p_pin_priority: Number(item.pin_priority || 0),
   });
   if (error) throw error;
   emitWalletUpdated();
@@ -472,12 +525,14 @@ export async function adminGrantGiftToUserBag({
   giftId,
   quantity = 1,
   reason = null,
+  durationDays = null,
 }) {
   const { data, error } = await supabase.rpc('admin_grant_gift_to_user_bag', {
     p_target_user_id: targetUserId,
     p_gift_id: Number(giftId),
     p_quantity: Number(quantity || 1),
     p_reason: reason || null,
+    p_duration_days: durationDays != null && Number(durationDays) > 0 ? Number(durationDays) : null,
   });
   if (error) throw error;
   return data;

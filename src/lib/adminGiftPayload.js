@@ -56,6 +56,36 @@ function normalizeInt(value, fallback = 0) {
   return Number.isFinite(n) ? Math.trunc(n) : fallback;
 }
 
+function parseTimestampMs(value) {
+  if (value == null) return null;
+  const trimmed = String(value).trim();
+  if (!trimmed) return null;
+  const ms = Date.parse(trimmed);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function normalizeIsoTimestamp(value) {
+  const ms = parseTimestampMs(value);
+  return ms === null ? null : new Date(ms).toISOString();
+}
+
+function timestampsEqual(a, b) {
+  return parseTimestampMs(a) === parseTimestampMs(b);
+}
+
+export function toDateTimeLocalValue(value) {
+  const ms = parseTimestampMs(value);
+  if (ms === null) return '';
+  const d = new Date(ms);
+  const year = String(d.getFullYear()).padStart(4, '0');
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${year}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function fromDateTimeLocalValue(value) {
+  return normalizeIsoTimestamp(value);
+}
+
 export function giftToFormState(gift = {}) {
   const liveAr = gift.metadata?.live_ar || {};
   return {
@@ -66,6 +96,8 @@ export function giftToFormState(gift = {}) {
     is_vip_only: Boolean(gift.is_vip_only),
     is_lucky: Boolean(gift.is_lucky),
     is_exclusive: Boolean(gift.is_exclusive),
+    exclusive_user_id: gift.exclusive_user_id ?? null,
+    exclusive_valid_until: gift.exclusive_valid_until ?? null,
     bag_only: Boolean(gift.bag_only),
     cost: gift.cost ?? 0,
     gems_awarded: gift.gems_awarded ?? 0,
@@ -88,6 +120,13 @@ export function giftToFormState(gift = {}) {
     is_active: gift.is_active !== false,
     sort_order: gift.sort_order ?? 0,
     chat_unlock_hours: gift.chat_unlock_hours ?? 0,
+    is_seasonal: Boolean(gift.is_seasonal),
+    season_label_en: gift.season_label_en ?? '',
+    season_label_ar: gift.season_label_ar ?? '',
+    season_starts_at: gift.season_starts_at ?? null,
+    season_ends_at: gift.season_ends_at ?? null,
+    season_manual_active: Boolean(gift.season_manual_active),
+    pin_priority: gift.pin_priority ?? 0,
     live_ar_enabled: Boolean(liveAr.enabled),
     live_ar_preset: liveAr.preset || 'royal_crown',
     live_ar_duration_ms: liveAr.durationMs ?? gift.animation_duration_ms ?? 8000,
@@ -102,6 +141,8 @@ export function buildGiftCreatePayload(form = {}) {
   const gems_awarded = Math.max(0, normalizeInt(form.gems_awarded, cost));
   const defaultRewardLevel = isBag && cost === 0 ? 0 : calculateRewardLevel(cost);
   const reward_level = Math.max(0, normalizeInt(form.reward_level, defaultRewardLevel));
+  const isExclusive = Boolean(form.is_exclusive);
+  const isSeasonal = Boolean(form.is_seasonal);
 
   const baseMeta = cloneJsonObject(form.existingMetadata);
   baseMeta.presentation = {
@@ -153,9 +194,18 @@ export function buildGiftCreatePayload(form = {}) {
     category: form.category || 'general',
     is_vip_only: Boolean(form.is_vip_only),
     is_lucky: Boolean(form.is_lucky),
-    is_exclusive: Boolean(form.is_exclusive),
+    is_exclusive: isExclusive,
+    exclusive_user_id: isExclusive ? normalizeNullableText(form.exclusive_user_id) : null,
+    exclusive_valid_until: isExclusive ? normalizeIsoTimestamp(form.exclusive_valid_until) : null,
     bag_only: Boolean(form.bag_only),
     chat_unlock_hours: Math.max(0, normalizeInt(form.chat_unlock_hours, 0)),
+    is_seasonal: isSeasonal,
+    season_label_en: isSeasonal ? normalizeNullableText(form.season_label_en) : null,
+    season_label_ar: isSeasonal ? normalizeNullableText(form.season_label_ar) : null,
+    season_starts_at: isSeasonal ? normalizeIsoTimestamp(form.season_starts_at) : null,
+    season_ends_at: isSeasonal ? normalizeIsoTimestamp(form.season_ends_at) : null,
+    season_manual_active: Boolean(isSeasonal && form.season_manual_active),
+    pin_priority: normalizeInt(form.pin_priority, 0),
     metadata: baseMeta,
   };
 }
@@ -248,11 +298,59 @@ export function buildGiftUpdatePatch(originalGift = {}, form = {}) {
     'is_lucky',
     'is_exclusive',
     'bag_only',
+    'is_seasonal',
   ];
   for (const field of defaultFalseBooleans) {
     const origVal = Boolean(originalGift[field]);
     const nextVal = Boolean(form[field]);
     if (nextVal !== origVal) patch[field] = nextVal;
+  }
+
+  const nextIsExclusive = Boolean(form.is_exclusive);
+  const origExclusiveUserId = normalizeNullableText(originalGift.exclusive_user_id);
+  const nextExclusiveUserId = nextIsExclusive ? normalizeNullableText(form.exclusive_user_id) : null;
+  if (nextExclusiveUserId !== origExclusiveUserId) {
+    patch.exclusive_user_id = nextExclusiveUserId;
+  }
+
+  const nextExclusiveValidUntil = nextIsExclusive ? normalizeIsoTimestamp(form.exclusive_valid_until) : null;
+  if (!timestampsEqual(originalGift.exclusive_valid_until, nextExclusiveValidUntil)) {
+    patch.exclusive_valid_until = nextExclusiveValidUntil;
+  }
+
+  const nextIsSeasonal = Boolean(form.is_seasonal);
+  const origSeasonLabelEn = normalizeNullableText(originalGift.season_label_en);
+  const nextSeasonLabelEn = nextIsSeasonal ? normalizeNullableText(form.season_label_en) : null;
+  if (nextSeasonLabelEn !== origSeasonLabelEn) {
+    patch.season_label_en = nextSeasonLabelEn;
+  }
+
+  const origSeasonLabelAr = normalizeNullableText(originalGift.season_label_ar);
+  const nextSeasonLabelAr = nextIsSeasonal ? normalizeNullableText(form.season_label_ar) : null;
+  if (nextSeasonLabelAr !== origSeasonLabelAr) {
+    patch.season_label_ar = nextSeasonLabelAr;
+  }
+
+  const nextSeasonStartsAt = nextIsSeasonal ? normalizeIsoTimestamp(form.season_starts_at) : null;
+  if (!timestampsEqual(originalGift.season_starts_at, nextSeasonStartsAt)) {
+    patch.season_starts_at = nextSeasonStartsAt;
+  }
+
+  const nextSeasonEndsAt = nextIsSeasonal ? normalizeIsoTimestamp(form.season_ends_at) : null;
+  if (!timestampsEqual(originalGift.season_ends_at, nextSeasonEndsAt)) {
+    patch.season_ends_at = nextSeasonEndsAt;
+  }
+
+  const origSeasonManualActive = Boolean(originalGift.season_manual_active);
+  const nextSeasonManualActive = Boolean(nextIsSeasonal && form.season_manual_active);
+  if (nextSeasonManualActive !== origSeasonManualActive) {
+    patch.season_manual_active = nextSeasonManualActive;
+  }
+
+  const origPinPriority = normalizeInt(originalGift.pin_priority, 0);
+  const nextPinPriority = normalizeInt(form.pin_priority, origPinPriority);
+  if (nextPinPriority !== origPinPriority) {
+    patch.pin_priority = nextPinPriority;
   }
 
   const origMeta = cloneJsonObject(originalGift.metadata);
