@@ -19,7 +19,7 @@ export function useCompetitionQuery(load, key, { poll = true, enabled = true, ac
       if (!alive || busy || document.visibilityState === 'hidden') return;
       busy = true; clearTimeout(timer); controller = new AbortController();
       setState(old => old.key === key && old.owner === load
-        ? { ...old, refreshing: true }
+        ? (old.data ? { ...old, refreshing: true } : { ...old, error: null, loading: true, refreshing: true })
         : { key, owner: load, data: null, error: null, loading: true, refreshing: true, receivedAt: null });
       try {
         const data = await load(controller.signal, partial => {

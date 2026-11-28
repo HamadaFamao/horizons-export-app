@@ -23,3 +23,20 @@ test('read deadline is a surfaced failure instead of leaving the UI indefinitely
  t.mock.timers.enable({apis:['setTimeout']});t.mock.method(globalThis,'fetch',async(u,o)=>new Promise((_,reject)=>o.signal.addEventListener('abort',()=>reject(o.signal.reason),{once:true})));
  const promise=factory().listCompetitions();const rejected=assert.rejects(promise,{status:503});t.mock.timers.tick(15000);await rejected;
 });
+test('transient lock conflict, 57014 statement timeout, and non-JSON 502 gateway errors recover on retry',async t=>{
+ for(const makeFail of [
+  ()=>Response.json({code:'PT409',message:'competition_busy_retry'},{status:409}),
+  ()=>Response.json({code:'57014',message:'statement timeout'},{status:500}),
+  ()=>new Response('<html>Bad Gateway</html>',{status:502,headers:{'content-type':'text/html'}}),
+ ]){
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async()=>{calls++;return calls===1?makeFail():Response.json({available:true,user_id:'viewer',competitions:[]});});
+  const res=await factory().listCompetitions();
+  assert.equal(res.available,true);
+  assert.equal(calls,2);
+ }
+ let calls=0;
+ t.mock.method(globalThis,'fetch',async()=>{calls++;return Response.json({code:'57014',message:'statement timeout'},{status:500});});
+ await assert.rejects(factory().listCompetitions(),{status:500});
+ assert.equal(calls,2);
+});

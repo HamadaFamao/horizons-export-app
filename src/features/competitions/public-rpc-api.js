@@ -14,18 +14,19 @@ export function createPublicCompetitionRPC({accessToken=null,userId=null,onDenie
   });
   try{
    for(let attempt=0;attempt<2;attempt++){
-    let r,value;
+    let r,value={};
     try{
      r=await fetch(target.origin+'/rest/v1/rpc/competition_public_read',{method:'POST',headers:{apikey:key,...(accessToken?{Authorization:'Bearer '+accessToken}:{}),'Content-Type':'application/json'},body:JSON.stringify({p_op:op,p_input:input}),cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
-     value=await r.json();
+     try{value=await r.json();}catch{value={};if(r.ok)throw Object.assign(Error('Competition read unavailable.'),{status:503});}
     }catch(error){
-     if(attempt===0&&!controller.signal.aborted&&error instanceof TypeError){await backoff();continue;}
+     if(attempt===0&&!controller.signal.aborted&&(error instanceof TypeError||[502,503,504].includes(error?.status))){await backoff();continue;}
      throw error;
     }
-    const status=value.code==='28000'?401:value.code==='42501'?403:r.status;
+    const status=value?.code==='28000'?401:value?.code==='42501'?403:r.status;
     if([401,403].includes(status)){onDenied(status);throw Object.assign(Error('Competition read unavailable.'),{status});}
     if(!r.ok){
-     if(attempt===0&&[502,503,504].includes(status)){await backoff();continue;}
+     const transientPg=['57014','55P03','40001','40P01','53300','PT409'].includes(value?.code);
+     if(attempt===0&&([409,429,502,503,504].includes(status)||(status===500&&transientPg))){await backoff();continue;}
      throw Object.assign(Error('Competition read unavailable.'),{status});
     }
     if((value.user_id||null)!==userId){onDenied(401);throw Error('Competition session identity changed.');}
