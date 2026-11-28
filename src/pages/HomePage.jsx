@@ -30,6 +30,7 @@ import {
 import HomeBackToTop from '@/components/home/HomeBackToTop';
 import HomeEntrance from '@/components/home/HomeEntrance';
 import ActiveCircleStrip from '@/components/home/ActiveCircleStrip';
+import SuggestedAccountsStrip from '@/components/home/SuggestedAccountsStrip';
 import HomeMomentsShelf from '@/components/home/HomeMomentsShelf';
 import HomeChampionshipsStrip from '@/features/competitions/HomeChampionshipsStrip';
 import AppHeader from '@/components/AppHeader';
@@ -854,6 +855,7 @@ function HomeExperience() {
           onCreateMoment={handleCreateMoment}
         />
         <ActiveCircleStrip />
+        <SuggestedAccountsStrip />
       </div>
 
       <main className="home-layout">

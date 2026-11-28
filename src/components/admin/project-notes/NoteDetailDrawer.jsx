@@ -69,6 +69,10 @@ import {
   uploadProjectNoteAttachment,
 } from '@/lib/projectNotesService';
 import { copyTextToClipboard } from '@/components/admin/project-notes/CopyBatchModal';
+import {
+  useVisualViewportKeyboard,
+  useKeepFocusedInputVisible,
+} from '@/hooks/useVisualViewportKeyboard';
 
 function formatDateTime(iso, locale) {
   if (!iso) return '—';
@@ -201,6 +205,16 @@ export default function NoteDetailDrawer({
 
   const dupSearchSeqRef = useRef(0);
   const copyCodeTimerRef = useRef(null);
+  const drawerScrollRef = useRef(null);
+  const commentFieldRef = useRef(null);
+  const {
+    isMobileViewport,
+    viewportHeight,
+    offsetTop,
+    isKeyboardOpen,
+    isTextInputFocused,
+  } = useVisualViewportKeyboard();
+  useKeepFocusedInputVisible(drawerScrollRef, { enabled: open, extraOffset: 28 });
 
   useEffect(() => {
     return () => {
@@ -762,7 +776,16 @@ export default function NoteDetailDrawer({
           aria-modal="true"
           aria-label={note?.code || t('adminProjectNotes.title', { defaultValue: 'Project Note' })}
           onClick={(e) => e.stopPropagation()}
-          className={`fixed inset-y-0 ${
+          style={
+            isMobileViewport
+              ? {
+                  top: `${offsetTop}px`,
+                  height: `${viewportHeight}px`,
+                  maxHeight: 'calc(100dvh - env(keyboard-inset-height, 0px))',
+                }
+              : undefined
+          }
+          className={`fixed ${isMobileViewport ? 'inset-x-0' : 'inset-y-0'} ${
             isRtl ? 'left-0 border-r' : 'right-0 border-l'
           } w-full sm:max-w-2xl lg:max-w-3xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col`}
         >
@@ -876,7 +899,12 @@ export default function NoteDetailDrawer({
           </div>
 
           {/* Scrollable Body */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 space-y-5">
+          <div
+            ref={drawerScrollRef}
+            className={`flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 space-y-5 ${
+              isMobileViewport && (isKeyboardOpen || isTextInputFocused) ? 'pb-36' : 'pb-6'
+            }`}
+          >
             {loading ? (
               <div className="flex items-center justify-center py-20">
                 <Loader2 className="w-7 h-7 animate-spin text-rose-500" />
@@ -1963,17 +1991,25 @@ export default function NoteDetailDrawer({
                   )}
 
                   {!note.deleted_at && (
-                    <form onSubmit={handlePostComment} className="space-y-2">
+                    <form ref={commentFieldRef} onSubmit={handlePostComment} className="space-y-2 scroll-mb-24">
                       <Textarea
                         value={commentBody}
                         onChange={(e) => setCommentBody(e.target.value)}
+                        onFocus={() => {
+                          setTimeout(() => {
+                            commentFieldRef.current?.scrollIntoView({
+                              block: 'end',
+                              behavior: 'smooth',
+                            });
+                          }, 220);
+                        }}
                         disabled={postingComment}
                         rows={2}
                         maxLength={4000}
                         placeholder={t('adminProjectNotes.detail.commentPlaceholder', {
                           defaultValue: 'Write a comment or update...',
                         })}
-                        className="text-xs bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700"
+                        className="text-base sm:text-xs bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-700"
                       />
                       <div className="flex justify-end">
                         <Button

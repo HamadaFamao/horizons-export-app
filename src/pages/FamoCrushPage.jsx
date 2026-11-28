@@ -158,10 +158,10 @@ export default function FamoCrushPage() {
 
   if (loading) {
     return (
-      <div className="flex h-[100dvh] items-center justify-center bg-gradient-to-b from-rose-50/70 via-white to-white">
+      <div className="flex h-[100dvh] items-center justify-center bg-gradient-to-b from-rose-50/70 via-white to-white dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
         <div className="text-center space-y-3">
           <Loader2 className="mx-auto h-10 w-10 animate-spin text-rose-500" />
-          <p className="text-sm font-medium text-gray-500">{t('crush.discover.loading')}</p>
+          <p className="text-sm font-medium text-gray-500 dark:text-slate-400">{t('crush.discover.loading')}</p>
         </div>
       </div>
     );
@@ -209,14 +209,14 @@ export default function FamoCrushPage() {
             }
           : undefined
       }
-      className={`fixed inset-x-0 z-30 md:static md:z-auto md:h-[100dvh] overflow-hidden flex flex-col bg-gradient-to-b from-rose-50/80 via-white to-amber-50/30 ${
+      className={`fixed inset-x-0 z-30 md:static md:z-auto md:h-[100dvh] overflow-hidden flex flex-col bg-gradient-to-b from-rose-50/80 via-white to-amber-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 ${
         keyboardActive ? 'pb-0' : 'pb-16 md:pb-0'
       }`}
     >
       <div className="mx-auto w-full max-w-5xl flex-1 min-h-0 flex flex-col px-2.5 sm:px-4 pt-2 pb-1.5">
         {/* Compact Single-Bar Brand + Tabs + VIP Header */}
         <header
-          className={`shrink-0 rounded-2xl border border-rose-100 bg-white/95 px-2.5 py-2 shadow-sm ${
+          className={`shrink-0 rounded-2xl border border-rose-100 bg-white/95 px-2.5 py-2 shadow-sm dark:border-slate-800 dark:bg-slate-900/95 ${
             keyboardActive && ((activeTab === 'matches' && selectedMatchId) || viewportHeight < 460)
               ? 'hidden'
               : ''
@@ -228,7 +228,7 @@ export default function FamoCrushPage() {
                 type="button"
                 onClick={() => navigate('/')}
                 aria-label={t('nav.home', 'Home')}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-rose-100 bg-rose-50/70 text-rose-600 hover:bg-rose-100 transition"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-rose-100 bg-rose-50/70 text-rose-600 hover:bg-rose-100 dark:border-slate-700 dark:bg-slate-800 dark:text-rose-400 dark:hover:bg-slate-700 transition"
               >
                 <Home className="h-4 w-4" />
               </button>
@@ -238,15 +238,15 @@ export default function FamoCrushPage() {
               </div>
 
               <div className="min-w-0 flex items-center gap-1.5">
-                <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-gray-900 truncate">
+                <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-gray-900 dark:text-slate-100 whitespace-nowrap">
                   {t('crush.brand_name')}
                 </h1>
                 <span
                   title={t('crush.privacy_badge')}
-                  className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200 shrink-0"
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300 shrink-0"
                 >
                   <ShieldCheck className="h-3 w-3" />
-                  <span className="hidden lg:inline">{t('crush.privacy_badge')}</span>
+                  <span className="hidden xl:inline">{t('crush.privacy_badge')}</span>
                 </span>
               </div>
             </div>
@@ -255,7 +255,7 @@ export default function FamoCrushPage() {
             {state?.enrolled && (
               <nav
                 aria-label={t('crush.brand_name')}
-                className="hidden md:grid grid-cols-4 gap-1 rounded-xl border border-rose-100 bg-rose-50/50 p-1 min-w-[400px]"
+                className="hidden md:flex items-center gap-1 rounded-xl border border-rose-100 bg-rose-50/50 p-1 shrink-0 dark:border-slate-800 dark:bg-slate-800/70"
               >
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
@@ -265,10 +265,10 @@ export default function FamoCrushPage() {
                       key={tab.key}
                       type="button"
                       onClick={() => handleTabChange(tab.key)}
-                      className={`relative flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold transition ${
+                      className={`relative flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold whitespace-nowrap transition ${
                         active
                           ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-xs'
-                          : 'text-gray-600 hover:bg-white hover:text-rose-700'
+                          : 'text-gray-600 hover:bg-white hover:text-rose-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-rose-300'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -296,8 +296,8 @@ export default function FamoCrushPage() {
                 isUnlimited
                   ? 'bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 text-white'
                   : vipTier > 0
-                    ? 'bg-purple-100 text-purple-800 border border-purple-200 hover:bg-purple-200'
-                    : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
+                    ? 'bg-purple-100 text-purple-800 border border-purple-200 hover:bg-purple-200 dark:bg-purple-950/60 dark:text-purple-200 dark:border-purple-800/60 dark:hover:bg-purple-900/60'
+                    : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800/60 dark:hover:bg-rose-900/60'
               }`}
             >
               {isUnlimited || vipTier > 0 ? (
@@ -319,7 +319,7 @@ export default function FamoCrushPage() {
           {state?.enrolled && !keyboardActive && (
             <nav
               aria-label={t('crush.brand_name')}
-              className="md:hidden grid grid-cols-4 gap-1 rounded-xl border border-rose-100 bg-rose-50/50 p-1 mt-1.5"
+              className="md:hidden grid grid-cols-4 gap-1 rounded-xl border border-rose-100 bg-rose-50/50 p-1 mt-1.5 dark:border-slate-800 dark:bg-slate-800/70"
             >
               {tabs.map((tab) => {
                 const Icon = tab.icon;
@@ -332,7 +332,7 @@ export default function FamoCrushPage() {
                     className={`relative flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] sm:text-xs font-bold transition min-w-0 ${
                       active
                         ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-xs'
-                        : 'text-gray-600 hover:bg-white hover:text-rose-700'
+                        : 'text-gray-600 hover:bg-white hover:text-rose-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-rose-300'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -388,6 +388,7 @@ export default function FamoCrushPage() {
                 onMatchCreated={refreshSilent}
                 onOpenMatch={handleOpenMatchFromDiscover}
                 onOpenMyCardTab={handleOpenMyCardTab}
+                onOpenBrowseTab={() => handleTabChange('browse')}
               />
             )}
 

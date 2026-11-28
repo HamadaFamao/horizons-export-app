@@ -179,6 +179,64 @@ export function resolveStoreDurationOptions(item) {
 }
 
 /**
+ * Builds the standard 3 duration tiers (7d week, 30d month, 365d year)
+ * with progressively lower daily cost for longer durations.
+ */
+export function buildStandardDurationOptions(monthlyCoins) {
+  const parsed = Number(monthlyCoins);
+  const base30 = Math.max(100, Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : 2000);
+  const coins7d = Math.max(50, Math.round((base30 * 0.35) / 50) * 50);
+  const coins365d = Math.max(base30, Math.round((base30 * 6) / 100) * 100);
+  return [
+    {
+      days: 7,
+      label_ar: 'أسبوع',
+      label_en: '1 Week',
+      price_coins: coins7d,
+      price_usd: Number((coins7d / 1000).toFixed(2)),
+    },
+    {
+      days: 30,
+      label_ar: 'شهر',
+      label_en: '1 Month',
+      price_coins: base30,
+      price_usd: Number((base30 / 1000).toFixed(2)),
+    },
+    {
+      days: 365,
+      label_ar: 'سنة',
+      label_en: '1 Year',
+      price_coins: coins365d,
+      price_usd: Number((coins365d / 1000).toFixed(2)),
+    },
+  ];
+}
+
+/**
+ * Computes percentage saved per day compared to the shortest priced tier.
+ */
+export function computeDurationSavingsPct(option, allOptions = []) {
+  const days = Number(option?.days);
+  const coins = Number(option?.price_coins);
+  if (!Number.isFinite(days) || days <= 0 || !Number.isFinite(coins) || coins <= 0) return 0;
+
+  let maxDaily = 0;
+  for (const tier of Array.isArray(allOptions) ? allOptions : []) {
+    const tDays = Number(tier?.days);
+    const tCoins = Number(tier?.price_coins);
+    if (Number.isFinite(tDays) && tDays > 0 && Number.isFinite(tCoins) && tCoins > 0) {
+      maxDaily = Math.max(maxDaily, tCoins / tDays);
+    }
+  }
+  if (maxDaily <= 0) return 0;
+
+  const myDaily = coins / days;
+  if (myDaily >= maxDaily) return 0;
+  const pct = Math.round((1 - myDaily / maxDaily) * 100);
+  return pct >= 5 ? pct : 0;
+}
+
+/**
  * Computes remaining validity breakdown for an award or bag gift expiration timestamp.
  */
 export function formatRemainingValidity(expiresAt, nowMs = Date.now()) {

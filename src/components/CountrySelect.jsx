@@ -350,11 +350,11 @@ export default function CountrySelect({
               isSmallViewport
                 ? 'fixed inset-x-2.5 z-[220] flex flex-col rounded-2xl border shadow-2xl overflow-hidden'
                 : 'absolute start-0 end-0 top-full z-[90] mt-1.5 rounded-2xl border shadow-2xl overflow-hidden'
-            } ${dark ? 'border-white/15 bg-[#141724] text-white' : 'border-gray-200 bg-white'}`}
+            } ${dark ? 'border-white/15 bg-[#141724] text-white' : 'border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'}`}
           >
             <div
               className={`p-2 border-b flex items-center gap-2 shrink-0 ${
-                dark ? 'border-white/10 bg-white/[0.04]' : 'border-gray-100 bg-gray-50/80'
+                dark ? 'border-white/10 bg-white/[0.04]' : 'border-gray-100 bg-gray-50/80 dark:border-slate-800 dark:bg-slate-950/60'
               }`}
             >
               <div className="relative flex-1 min-w-0">
@@ -369,7 +369,7 @@ export default function CountrySelect({
                   className={`w-full rounded-xl border ps-9 pe-8 py-2 text-base sm:text-sm focus:outline-none ${
                     dark
                       ? 'border-white/15 bg-white/5 text-white placeholder:text-white/40 focus:border-amber-400'
-                      : 'border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 focus:border-rose-400'
+                      : 'border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 focus:border-rose-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400'
                   }`}
                 />
                 {query && (

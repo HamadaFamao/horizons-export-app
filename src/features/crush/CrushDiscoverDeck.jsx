@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Coins,
+  Compass,
   Crown,
   Flame,
   Heart,
@@ -97,6 +98,7 @@ export default function CrushDiscoverDeck({
   onMatchCreated,
   onOpenMatch,
   onOpenMyCardTab,
+  onOpenBrowseTab,
 }) {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
@@ -110,6 +112,8 @@ export default function CrushDiscoverDeck({
   const [loading, setLoading] = useState(true);
   const [smartMode, setSmartMode] = useState(true);
   const [recycledPassed, setRecycledPassed] = useState(false);
+  const [recycledLiked, setRecycledLiked] = useState(false);
+  const [fallbackMode, setFallbackMode] = useState('unswiped');
   const [totalMatchingCount, setTotalMatchingCount] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [pricingGuideOpen, setPricingGuideOpen] = useState(false);
@@ -168,6 +172,8 @@ export default function CrushDiscoverDeck({
       setCards(nextCards);
       setSmartMode(res?.smart_mode !== false);
       setRecycledPassed(Boolean(res?.recycled_passed));
+      setRecycledLiked(Boolean(res?.recycled_liked));
+      setFallbackMode(res?.fallback_mode || 'unswiped');
       setTotalMatchingCount(Number(res?.total_matching_count ?? nextCards.length));
       hasMoreCardsRef.current = nextCards.length > 0;
       setPhotoIdx(0);
@@ -218,6 +224,12 @@ export default function CrushDiscoverDeck({
 
       if (res?.recycled_passed) {
         setRecycledPassed(true);
+      }
+      if (res?.recycled_liked) {
+        setRecycledLiked(true);
+      }
+      if (res?.fallback_mode) {
+        setFallbackMode(res.fallback_mode);
       }
       if (res?.total_matching_count != null) {
         setTotalMatchingCount(Number(res.total_matching_count));
@@ -323,6 +335,36 @@ export default function CrushDiscoverDeck({
 
   const handleSwipe = async (direction) => {
     if (!currentCard || busyAction) return;
+    const isRecycledLike = Boolean(currentCard.already_liked);
+    const alreadySuperLiked = currentCard.my_swipe_direction === 'super_like';
+
+    if (
+      isRecycledLike &&
+      (direction === 'pass' ||
+        direction === 'like' ||
+        (direction === 'super_like' && alreadySuperLiked))
+    ) {
+      setBusyAction(true);
+      setSwipingDir(direction === 'pass' ? 'pass' : 'like');
+      setCardDetailOpen(false);
+      if (direction === 'like' || (direction === 'super_like' && alreadySuperLiked)) {
+        toast({
+          title: t('phase21.crush.discover.already_liked_toast', {
+            defaultValue: 'Already liked! Showing next profile',
+          }),
+        });
+      }
+      hasMoreCardsRef.current = true;
+      setTimeout(() => {
+        setCards((prev) => prev.slice(1));
+        setPhotoIdx(0);
+        setSwipingDir(null);
+        setDragOffset({ x: 0, y: 0, active: false });
+        setBusyAction(false);
+      }, 210);
+      return;
+    }
+
     setBusyAction(true);
     setSwipingDir(direction);
     setCardDetailOpen(false);
@@ -357,9 +399,7 @@ export default function CrushDiscoverDeck({
       if (direction === 'super_like') {
         fetchWalletData?.();
       }
-      if (direction === 'pass') {
-        hasMoreCardsRef.current = true;
-      }
+      hasMoreCardsRef.current = true;
 
       setTimeout(() => {
         setCards((prev) => prev.slice(1));
@@ -494,7 +534,7 @@ export default function CrushDiscoverDeck({
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-1.5">
       {/* Compact Status, Filter & Quota Strip */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-rose-100 bg-white/95 px-2.5 py-1.5 shadow-xs">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-rose-100 bg-white/95 px-2.5 py-1.5 shadow-xs dark:border-slate-800 dark:bg-slate-900/95">
         <div className="flex items-center gap-1.5">
           <Button
             type="button"
@@ -504,7 +544,7 @@ export default function CrushDiscoverDeck({
             className={`h-7 rounded-full px-2.5 text-xs gap-1 ${
               activeFilterCount > 0
                 ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                : 'border-rose-200 text-rose-700 hover:bg-rose-50'
+                : 'border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-slate-700 dark:bg-slate-800 dark:text-rose-300 dark:hover:bg-slate-700'
             }`}
           >
             <SlidersHorizontal className="h-3 w-3" />
@@ -517,7 +557,7 @@ export default function CrushDiscoverDeck({
           </Button>
 
           {smartMode ? (
-            <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 border border-emerald-200">
+            <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 border border-emerald-200 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300">
               <Sparkles className="h-3 w-3" />
               {t('crush.discover.smart_auto_badge')}
             </span>
@@ -525,7 +565,7 @@ export default function CrushDiscoverDeck({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 border border-amber-200 hover:bg-amber-100"
+              className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 border border-amber-200 hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-200 dark:hover:bg-amber-900/50"
             >
               <X className="h-3 w-3" />
               <span className="hidden sm:inline">{t('crush.discover.reset_smart_btn')}</span>
@@ -583,8 +623,8 @@ export default function CrushDiscoverDeck({
             disabled={unlockingFeature}
             className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold border transition ${
               isBoostedNow
-                ? 'bg-amber-100 border-amber-300 text-amber-900'
-                : 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100'
+                ? 'bg-amber-100 border-amber-300 text-amber-900 dark:bg-amber-900/60 dark:border-amber-600 dark:text-amber-100'
+                : 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/50 dark:border-amber-800/60 dark:text-amber-200 dark:hover:bg-amber-900/50'
             }`}
           >
             <Zap className="h-3 w-3 fill-amber-500 text-amber-500" />
@@ -601,7 +641,7 @@ export default function CrushDiscoverDeck({
           <button
             type="button"
             onClick={() => navigate('/plans')}
-            className="inline-flex items-center gap-1 rounded-full bg-gray-900 px-2 py-1 text-[11px] font-semibold text-amber-300 hover:bg-gray-800"
+            className="inline-flex items-center gap-1 rounded-full bg-gray-900 px-2 py-1 text-[11px] font-semibold text-amber-300 hover:bg-gray-800 dark:bg-slate-800 dark:border dark:border-slate-700 dark:hover:bg-slate-700"
             title={t('crush.vip.wallet_hint')}
           >
             <Coins className="h-3 w-3" />
@@ -610,30 +650,48 @@ export default function CrushDiscoverDeck({
         </div>
       </div>
 
-      {/* Recycled Passed Notice Pill */}
-      {recycledPassed && currentCard && (
+      {/* Recycled Passed / Liked Notice Pill */}
+      {(recycledPassed || recycledLiked) && currentCard && (
         <div className="shrink-0 flex items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50/90 px-3 py-1 text-sky-900 dark:border-sky-800/60 dark:bg-sky-950/50 dark:text-sky-200">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium truncate">
-            <RotateCcw className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+            {recycledLiked ? (
+              <Heart className="h-3.5 w-3.5 shrink-0 text-rose-500 dark:text-rose-400" aria-hidden="true" />
+            ) : (
+              <RotateCcw className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+            )}
             <span className="truncate">
-              {t('phase21.crush.discover.recycled_passed_notice', {
-                defaultValue: 'Showing previously passed profiles so discovery keeps moving',
-              })}
+              {recycledLiked || fallbackMode === 'already_liked'
+                ? t('phase21.crush.discover.recycled_liked_notice', {
+                    defaultValue: 'Showing profiles you already liked so Discover keeps moving',
+                  })
+                : t('phase21.crush.discover.recycled_passed_notice', {
+                    defaultValue: 'Showing previously passed profiles so discovery keeps moving',
+                  })}
             </span>
           </span>
+          {onOpenBrowseTab && (
+            <button
+              type="button"
+              onClick={onOpenBrowseTab}
+              className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-sky-800 border border-sky-200 hover:bg-sky-100 dark:bg-slate-800 dark:text-sky-200 dark:border-sky-700 dark:hover:bg-slate-700"
+            >
+              <Compass className="h-3 w-3" />
+              <span>{t('phase21.crush.tabs.browse', { defaultValue: 'Browse All' })}</span>
+            </button>
+          )}
         </div>
       )}
 
       {/* Paused card compact banner */}
       {myCard?.is_paused && (
-        <div className="shrink-0 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-900">
+        <div className="shrink-0 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-200">
           <span className="text-xs font-medium truncate">{t('crush.discover.paused_banner')}</span>
           <Button
             type="button"
             size="sm"
             variant="outline"
             onClick={onOpenMyCardTab}
-            className="h-7 rounded-full border-amber-400 bg-white px-2.5 text-xs text-amber-900 hover:bg-amber-100 shrink-0"
+            className="h-7 rounded-full border-amber-400 bg-white px-2.5 text-xs text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-800 dark:text-amber-200 dark:hover:bg-slate-700 shrink-0"
           >
             {t('crush.discover.resume_card_btn')}
           </Button>
@@ -643,22 +701,22 @@ export default function CrushDiscoverDeck({
       {/* Main Viewport-Fitted Card Stage (Zero Vertical Page Scroll) */}
       <div className="flex-1 min-h-0 flex items-center justify-center pb-0.5">
         {loading ? (
-          <div className="flex h-full max-h-[560px] w-full max-w-md flex-col items-center justify-center rounded-[26px] border border-rose-100 bg-white/95 shadow-md">
+          <div className="flex h-full max-h-[560px] w-full max-w-md flex-col items-center justify-center rounded-[26px] border border-rose-100 bg-white/95 shadow-md dark:border-slate-800 dark:bg-slate-900">
             <Loader2 className="h-9 w-9 animate-spin text-rose-500" />
-            <p className="mt-3 text-sm font-medium text-gray-500">{t('crush.discover.loading')}</p>
+            <p className="mt-3 text-sm font-medium text-gray-500 dark:text-slate-400">{t('crush.discover.loading')}</p>
           </div>
         ) : !currentCard ? (
-          <div className="flex h-full max-h-[520px] w-full max-w-md flex-col items-center justify-center rounded-[26px] border border-rose-100 bg-white p-6 text-center shadow-md space-y-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-rose-500">
+          <div className="flex h-full max-h-[520px] w-full max-w-md flex-col items-center justify-center rounded-[26px] border border-rose-100 bg-white p-6 text-center shadow-md space-y-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-rose-500 dark:bg-rose-950/60 dark:text-rose-400">
               <Flame className="h-7 w-7" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-base font-bold text-gray-900">
+              <h3 className="text-base font-bold text-gray-900 dark:text-slate-100">
                 {activeFilterCount > 0
                   ? t('crush.discover.empty_filtered_title')
                   : t('crush.discover.empty_all_title')}
               </h3>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 dark:text-slate-400">
                 {activeFilterCount > 0
                   ? t('crush.discover.empty_filtered_desc')
                   : t('crush.discover.empty_all_desc')}
@@ -671,7 +729,7 @@ export default function CrushDiscoverDeck({
                   variant="outline"
                   size="sm"
                   onClick={handleResetFilters}
-                  className="rounded-full border-rose-200 text-rose-700"
+                  className="rounded-full border-rose-200 text-rose-700 dark:border-rose-800/60 dark:text-rose-300"
                 >
                   {t('crush.discover.reset_smart_btn')}
                 </Button>
@@ -690,6 +748,18 @@ export default function CrushDiscoverDeck({
                 )}
                 {t('crush.discover.review_passed_btn')}
               </Button>
+              {onOpenBrowseTab && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onOpenBrowseTab}
+                  className="rounded-full border-slate-200 text-slate-700 gap-1.5 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  <Compass className="h-4 w-4" />
+                  {t('phase21.crush.tabs.browse', { defaultValue: 'Browse All' })}
+                </Button>
+              )}
             </div>
           </div>
         ) : (
@@ -706,7 +776,7 @@ export default function CrushDiscoverDeck({
                   }
                 : undefined
             }
-            className={`relative flex flex-col w-full max-w-md h-full max-h-[680px] overflow-hidden rounded-[26px] border border-rose-100 bg-white shadow-xl transition-all duration-200 select-none ${cardSwipeTransform}`}
+            className={`relative flex flex-col w-full max-w-md h-full max-h-[680px] overflow-hidden rounded-[26px] border border-rose-100 bg-white shadow-xl transition-all duration-200 select-none dark:border-slate-800 dark:bg-slate-900 ${cardSwipeTransform}`}
           >
             {/* Swipe directional feedback stamp */}
             {dragOffset.active && Math.abs(dragOffset.x) > 40 && (
@@ -800,18 +870,26 @@ export default function CrushDiscoverDeck({
                 </>
               )}
 
-              {/* Top badges: Geo & Boosted */}
+              {/* Top badges: Geo, Already Liked & Boosted */}
               <div className="absolute inset-x-3 top-5 z-10 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur">
                   <MapPin className="h-3 w-3 text-rose-300" />
                   {t(geoBadgeKey(currentCard.geo_tier))}
                 </span>
-                {currentCard.is_boosted && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/90 px-2.5 py-0.5 text-[11px] font-bold text-gray-950 shadow">
-                    <Zap className="h-3 w-3 fill-gray-950" />
-                    {t('crush.discover.featured_badge')}
-                  </span>
-                )}
+                <div className="flex items-center gap-1.5">
+                  {currentCard.already_liked && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-600/90 px-2.5 py-0.5 text-[11px] font-bold text-white shadow">
+                      <Heart className="h-3 w-3 fill-white" />
+                      {t('phase21.crush.discover.already_liked_badge', { defaultValue: 'Liked' })}
+                    </span>
+                  )}
+                  {currentCard.is_boosted && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/90 px-2.5 py-0.5 text-[11px] font-bold text-gray-950 shadow">
+                      <Zap className="h-3 w-3 fill-gray-950" />
+                      {t('crush.discover.featured_badge')}
+                    </span>
+                  )}
+                </div>
               </div>
 
               {/* Compact Identity + Details Trigger overlaid over bottom gradient */}
@@ -875,7 +953,7 @@ export default function CrushDiscoverDeck({
             </div>
 
             {/* Pinned Compact Action Controls Footer (Always Visible Without Scroll) */}
-            <div className="shrink-0 flex items-center justify-center gap-3.5 border-t border-rose-50 bg-white px-4 py-2.5">
+            <div className="shrink-0 flex items-center justify-center gap-3.5 border-t border-rose-50 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900">
               <button
                 type="button"
                 onClick={handleRewind}
@@ -885,7 +963,7 @@ export default function CrushDiscoverDeck({
                     ? t('crush.discover.rewind_free')
                     : t('crush.discover.rewind_coins', { coins: prices.rewind_coins || 10 })
                 }
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-600 shadow-xs transition hover:scale-105 hover:bg-amber-100 disabled:opacity-50"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-600 shadow-xs transition hover:scale-105 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-900/50"
               >
                 <Undo2 className="h-4 w-4" />
               </button>
@@ -895,7 +973,7 @@ export default function CrushDiscoverDeck({
                 onClick={() => handleSwipe('pass')}
                 disabled={busyAction}
                 aria-label={t('crush.discover.pass_btn')}
-                className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-md transition hover:scale-105 hover:border-rose-200 hover:text-rose-600 disabled:opacity-50"
+                className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-md transition hover:scale-105 hover:border-rose-200 hover:text-rose-600 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-rose-600 dark:hover:text-rose-400"
               >
                 <X className="h-6 w-6" />
               </button>
@@ -912,11 +990,11 @@ export default function CrushDiscoverDeck({
                       })
                 }
                 aria-label={t('crush.discover.super_like_btn')}
-                className="relative flex h-10 w-10 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-sky-600 shadow-xs transition hover:scale-105 hover:bg-sky-100 disabled:opacity-50"
+                className="relative flex h-10 w-10 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-sky-600 shadow-xs transition hover:scale-105 hover:bg-sky-100 disabled:opacity-50 dark:border-sky-800/60 dark:bg-sky-950/50 dark:text-sky-300 dark:hover:bg-sky-900/50"
               >
                 <Star className="h-4 w-4 fill-sky-500" />
                 {!isUnlimited && (
-                  <span className="absolute -bottom-1.5 rounded-full bg-gray-900 px-1 text-[8px] font-bold text-amber-300">
+                  <span className="absolute -bottom-1.5 rounded-full bg-gray-900 px-1 text-[8px] font-bold text-amber-300 dark:bg-slate-950">
                     {prices.super_like_coins || 20}
                   </span>
                 )}
@@ -962,23 +1040,23 @@ export default function CrushDiscoverDeck({
             <form
               ref={filterFormScrollRef}
               onSubmit={handleApplyFilters}
-              className={`pointer-events-auto w-full max-w-lg max-h-full sm:max-h-[88dvh] overflow-y-auto rounded-3xl border border-rose-100 bg-white p-4 sm:p-5 shadow-2xl space-y-4 ${
+              className={`pointer-events-auto w-full max-w-lg max-h-full sm:max-h-[88dvh] overflow-y-auto rounded-3xl border border-rose-100 bg-white p-4 sm:p-5 shadow-2xl space-y-4 dark:border-slate-800 dark:bg-slate-900 ${
                 isMobileViewport && (isKeyboardOpen || isTextInputFocused) ? 'pb-32' : ''
               }`}
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-gray-900">
+                  <h3 className="text-base font-bold text-gray-900 dark:text-slate-100">
                     {t('crush.discover.custom_filter_title')}
                   </h3>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-500 dark:text-slate-400">
                     {t('crush.discover.custom_filter_subtitle')}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setFiltersOpen(false)}
-                  className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                  className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -988,14 +1066,14 @@ export default function CrushDiscoverDeck({
                 {/* Searchable Country First so its dropdown has plenty of room */}
                 <div className="space-y-1 sm:col-span-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-gray-700">
+                    <label className="text-xs font-medium text-gray-700 dark:text-slate-300">
                       {t('crush.fields.country')}
                     </label>
                     {draftFilters.country_code && (
                       <button
                         type="button"
                         onClick={() => setDraftFilters((p) => ({ ...p, country_code: '' }))}
-                        className="text-[11px] text-rose-600 hover:underline"
+                        className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline"
                       >
                         {t('common.clear')}
                       </button>
@@ -1010,7 +1088,7 @@ export default function CrushDiscoverDeck({
 
                 {/* Age range */}
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-gray-700">
+                  <label className="text-xs font-medium text-gray-700 dark:text-slate-300">
                     {t('crush.discover.filter_age_range')}
                   </label>
                   <div className="flex items-center gap-2">
@@ -1021,7 +1099,7 @@ export default function CrushDiscoverDeck({
                       placeholder="18"
                       value={draftFilters.min_age}
                       onChange={(e) => setDraftFilters((p) => ({ ...p, min_age: e.target.value }))}
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
+                      className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                     />
                     <span className="text-gray-400 text-xs">-</span>
                     <input
@@ -1031,14 +1109,14 @@ export default function CrushDiscoverDeck({
                       placeholder="65"
                       value={draftFilters.max_age}
                       onChange={(e) => setDraftFilters((p) => ({ ...p, max_age: e.target.value }))}
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
+                      className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                     />
                   </div>
                 </div>
 
                 {/* City */}
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-gray-700">
+                  <label className="text-xs font-medium text-gray-700 dark:text-slate-300">
                     {t('crush.fields.city')}
                   </label>
                   <input
@@ -1047,13 +1125,13 @@ export default function CrushDiscoverDeck({
                     value={draftFilters.city}
                     onChange={(e) => setDraftFilters((p) => ({ ...p, city: e.target.value }))}
                     placeholder={t('crush.discover.any_city')}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   />
                 </div>
 
                 {/* Marital status */}
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-gray-700">
+                  <label className="text-xs font-medium text-gray-700 dark:text-slate-300">
                     {t('crush.fields.marital_status')}
                   </label>
                   <select
@@ -1061,7 +1139,7 @@ export default function CrushDiscoverDeck({
                     onChange={(e) =>
                       setDraftFilters((p) => ({ ...p, marital_status: e.target.value }))
                     }
-                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   >
                     <option value="">{t('crush.discover.any_option')}</option>
                     {MARITAL_OPTIONS.map((opt) => (
@@ -1074,7 +1152,7 @@ export default function CrushDiscoverDeck({
 
                 {/* Looking for */}
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-gray-700">
+                  <label className="text-xs font-medium text-gray-700 dark:text-slate-300">
                     {t('crush.fields.looking_for')}
                   </label>
                   <select
@@ -1082,7 +1160,7 @@ export default function CrushDiscoverDeck({
                     onChange={(e) =>
                       setDraftFilters((p) => ({ ...p, looking_for: e.target.value }))
                     }
-                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   >
                     <option value="">{t('crush.discover.any_option')}</option>
                     {GOAL_OPTIONS.map((opt) => (
@@ -1095,7 +1173,7 @@ export default function CrushDiscoverDeck({
 
                 {/* Interest */}
                 <div className="space-y-1 sm:col-span-2">
-                  <label className="text-xs font-medium text-gray-700">
+                  <label className="text-xs font-medium text-gray-700 dark:text-slate-300">
                     {t('crush.fields.interests')}
                   </label>
                   <input
@@ -1104,7 +1182,7 @@ export default function CrushDiscoverDeck({
                     value={draftFilters.interest}
                     onChange={(e) => setDraftFilters((p) => ({ ...p, interest: e.target.value }))}
                     placeholder={t('crush.discover.interest_placeholder')}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   />
                 </div>
               </div>
@@ -1122,7 +1200,7 @@ export default function CrushDiscoverDeck({
                       className={`rounded-full px-2.5 py-1 text-xs border transition ${
                         selected
                           ? 'bg-rose-600 text-white border-rose-600'
-                          : 'bg-rose-50/70 text-gray-700 border-rose-100 hover:bg-rose-100'
+                          : 'bg-rose-50/70 text-gray-700 border-rose-100 hover:bg-rose-100 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'
                       }`}
                     >
                       {item}
@@ -1137,7 +1215,7 @@ export default function CrushDiscoverDeck({
                   variant="ghost"
                   size="sm"
                   onClick={handleResetFilters}
-                  className="rounded-full text-gray-600"
+                  className="rounded-full text-gray-600 dark:text-slate-300"
                 >
                   {t('crush.discover.reset_smart_btn')}
                 </Button>
@@ -1157,15 +1235,15 @@ export default function CrushDiscoverDeck({
       {/* Full Card Profile Details Modal (Tapping a card or info pill opens complete details cleanly) */}
       {cardDetailOpen && currentCard && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 backdrop-blur-xs">
-          <div className="w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-rose-100 px-4 py-3 shrink-0">
-              <h3 className="text-base font-extrabold text-gray-900">
+          <div className="w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:border dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-rose-100 px-4 py-3 shrink-0 dark:border-slate-800">
+              <h3 className="text-base font-extrabold text-gray-900 dark:text-slate-100">
                 {currentCard.display_name}, {currentCard.age}
               </h3>
               <button
                 type="button"
                 onClick={() => setCardDetailOpen(false)}
-                className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1199,21 +1277,21 @@ export default function CrushDiscoverDeck({
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs text-gray-700">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-gray-700 dark:text-slate-300">
                 <CountryDisplay code={currentCard.country_code} />
                 {currentCard.city && (
-                  <span className="rounded-full bg-gray-100 px-2.5 py-0.5">{currentCard.city}</span>
+                  <span className="rounded-full bg-gray-100 px-2.5 py-0.5 dark:bg-slate-800 dark:text-slate-200">{currentCard.city}</span>
                 )}
-                <span className="rounded-full bg-rose-50 px-2.5 py-0.5 font-medium text-rose-700">
+                <span className="rounded-full bg-rose-50 px-2.5 py-0.5 font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-200">
                   {t(`crush.goals.${currentCard.looking_for || 'serious'}`)}
                 </span>
-                <span className="rounded-full bg-gray-100 px-2.5 py-0.5">
+                <span className="rounded-full bg-gray-100 px-2.5 py-0.5 dark:bg-slate-800 dark:text-slate-200">
                   {t(`crush.marital.${currentCard.marital_status || 'single'}`)}
                 </span>
               </div>
 
               {currentCard.bio && (
-                <p className="text-sm leading-relaxed text-gray-800">{currentCard.bio}</p>
+                <p className="text-sm leading-relaxed text-gray-800 dark:text-slate-200">{currentCard.bio}</p>
               )}
 
               {Array.isArray(currentCard.interests) && currentCard.interests.length > 0 && (
@@ -1221,7 +1299,7 @@ export default function CrushDiscoverDeck({
                   {currentCard.interests.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 border border-rose-100"
+                      className="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 border border-rose-100 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-800/60"
                     >
                       {tag}
                     </span>
@@ -1230,23 +1308,23 @@ export default function CrushDiscoverDeck({
               )}
 
               {currentCard.icebreaker_question && currentCard.icebreaker_answer && (
-                <div className="rounded-2xl bg-gradient-to-br from-rose-50 to-amber-50/70 p-3 border border-rose-100">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-rose-600">
+                <div className="rounded-2xl bg-gradient-to-br from-rose-50 to-amber-50/70 p-3 border border-rose-100 dark:from-slate-800 dark:to-slate-800/70 dark:border-slate-700">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-rose-600 dark:text-rose-400">
                     {currentCard.icebreaker_question}
                   </p>
-                  <p className="mt-1 text-sm font-medium text-gray-800">
+                  <p className="mt-1 text-sm font-medium text-gray-800 dark:text-slate-100">
                     “{currentCard.icebreaker_answer}”
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="shrink-0 flex items-center justify-center gap-4 border-t border-rose-100 bg-rose-50/30 p-3">
+            <div className="shrink-0 flex items-center justify-center gap-4 border-t border-rose-100 bg-rose-50/30 p-3 dark:border-slate-800 dark:bg-slate-900">
               <button
                 type="button"
                 onClick={() => handleSwipe('pass')}
                 disabled={busyAction}
-                className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm hover:text-rose-600"
+                className="flex h-12 w-12 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm hover:text-rose-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                 aria-label={t('crush.discover.pass_btn')}
               >
                 <X className="h-6 w-6" />
@@ -1255,7 +1333,7 @@ export default function CrushDiscoverDeck({
                 type="button"
                 onClick={() => handleSwipe('super_like')}
                 disabled={busyAction}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-sky-600 shadow-sm"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-sky-600 shadow-sm dark:border-sky-800/60 dark:bg-sky-950/50 dark:text-sky-300"
                 aria-label={t('crush.discover.super_like_btn')}
               >
                 <Star className="h-5 w-5 fill-sky-500" />
@@ -1277,22 +1355,22 @@ export default function CrushDiscoverDeck({
       {/* Match Celebration Modal */}
       {matchPopup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl space-y-4 animate-in zoom-in-95 duration-200">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl space-y-4 animate-in zoom-in-95 duration-200 dark:border dark:border-slate-800 dark:bg-slate-900">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg">
               <HeartHandshake className="h-8 w-8" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-2xl font-extrabold text-gray-900">
+              <h3 className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">
                 {t('crush.match_modal.title')}
               </h3>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-gray-600 dark:text-slate-300">
                 {t('crush.match_modal.subtitle', {
                   name: matchPopup.peer?.display_name || '',
                 })}
               </p>
             </div>
             {matchPopup.peer?.photos?.[0]?.url && (
-              <div className="mx-auto h-28 w-28 overflow-hidden rounded-full border-4 border-rose-200 shadow-md">
+              <div className="mx-auto h-28 w-28 overflow-hidden rounded-full border-4 border-rose-200 shadow-md dark:border-rose-800">
                 <img
                   src={matchPopup.peer.photos[0].url}
                   alt={matchPopup.peer.display_name}
@@ -1316,7 +1394,7 @@ export default function CrushDiscoverDeck({
                 type="button"
                 variant="ghost"
                 onClick={() => setMatchPopup(null)}
-                className="w-full rounded-full text-gray-600"
+                className="w-full rounded-full text-gray-600 dark:text-slate-300"
               >
                 {t('crush.match_modal.keep_playing')}
               </Button>
@@ -1328,15 +1406,15 @@ export default function CrushDiscoverDeck({
       {/* Coin / VIP Unlock Modal */}
       {unlockPrompt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl space-y-4 dark:border dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                   <Coins className="h-6 w-6" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-gray-900">{unlockPrompt.title}</h3>
-                  <p className="text-xs text-gray-500">
+                  <h3 className="text-base font-bold text-gray-900 dark:text-slate-100">{unlockPrompt.title}</h3>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">
                     {t('crush.unlock.your_balance', { coins: walletCoins })}
                   </p>
                 </div>
@@ -1344,15 +1422,15 @@ export default function CrushDiscoverDeck({
               <button
                 type="button"
                 onClick={() => setUnlockPrompt(null)}
-                className="rounded-full p-1 text-gray-400 hover:bg-gray-100"
+                className="rounded-full p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <p className="text-sm text-gray-600">{unlockPrompt.desc}</p>
+            <p className="text-sm text-gray-600 dark:text-slate-300">{unlockPrompt.desc}</p>
 
-            <div className="rounded-2xl bg-purple-50 p-3 text-xs text-purple-900 flex items-center gap-2 border border-purple-100">
+            <div className="rounded-2xl bg-purple-50 p-3 text-xs text-purple-900 flex items-center gap-2 border border-purple-100 dark:bg-purple-950/40 dark:text-purple-200 dark:border-purple-800/60">
               <Crown className="h-4 w-4 shrink-0 text-purple-600" />
               <span>{t('crush.vip.upgrade_banner')}</span>
             </div>

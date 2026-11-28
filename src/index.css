@@ -132,6 +132,8 @@ button:disabled { cursor: not-allowed; }
 /* Carry the approved orange/cyan identity through legacy accent utilities. */
 .text-rose-500, .text-rose-600, .text-pink-500 { color: var(--famo-cyan-deep) !important; }
 .bg-rose-500, .bg-pink-500 { background-color: var(--famo-cyan-deep) !important; }
+.dark .bg-rose-500, .dark .bg-pink-500 { background-color: #087e9b !important; color: #ffffff; }
+.dark .btn-gradient { background: linear-gradient(110deg, #087e9b, #c25e0e); color: #ffffff; }
 .border-rose-100, .border-rose-200, .border-pink-100 { border-color: color-mix(in srgb, var(--famo-cyan) 24%, var(--famo-line)) !important; }
 .from-rose-500, .from-pink-500 { --tw-gradient-from: var(--famo-cyan-deep) var(--tw-gradient-from-position); --tw-gradient-to: rgb(8 126 155 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
 .to-pink-500, .to-rose-500 { --tw-gradient-to: var(--famo-orange) var(--tw-gradient-to-position); }
@@ -180,10 +182,100 @@ button:disabled { cursor: not-allowed; }
 .dark .border-gray-200,
 .dark .border-pink-100 { border-color: #393d40 !important; }
 .dark :where(.border-slate-100),
-.dark :where(.border-slate-200) { border-color: #393d40; }
+.dark :where(.border-slate-200),
+.dark :where(.border-zinc-100),
+.dark :where(.border-zinc-200),
+.dark :where(.border-amber-100),
+.dark :where(.border-amber-200),
+.dark :where(.border-emerald-100),
+.dark :where(.border-emerald-200),
+.dark :where(.border-green-100),
+.dark :where(.border-green-200),
+.dark :where(.border-sky-100),
+.dark :where(.border-sky-200),
+.dark :where(.border-purple-100),
+.dark :where(.border-purple-200) { border-color: #393d40; }
+
+/* Low-specificity Dark Mode contrast safety net for legacy light-only surfaces and pastel badges */
+.dark :where(.bg-white\/95),
+.dark :where(.bg-white\/90),
+.dark :where(.bg-white\/85),
+.dark :where(.bg-white\/75),
+.dark :where(.bg-white\/70),
+.dark :where(.bg-white\/60) { background-color: rgb(30 34 38 / 92%); }
+.dark :where(.bg-zinc-50),
+.dark :where(.bg-neutral-50),
+.dark :where(.bg-stone-50) { background-color: #1c1f21; }
+.dark :where(.bg-zinc-100),
+.dark :where(.bg-neutral-100),
+.dark :where(.bg-slate-200),
+.dark :where(.bg-gray-200) { background-color: #2d3033; }
+.dark :where(.bg-rose-50),
+.dark :where(.bg-rose-50\/50),
+.dark :where(.bg-rose-50\/70),
+.dark :where(.bg-pink-50),
+.dark :where(.bg-pink-50\/50) { background-color: rgb(69 20 35 / 45%); }
+.dark :where(.bg-rose-100),
+.dark :where(.bg-pink-100) { background-color: rgb(88 26 44 / 58%); }
+.dark :where(.bg-amber-50),
+.dark :where(.bg-amber-50\/50),
+.dark :where(.bg-amber-50\/70),
+.dark :where(.bg-yellow-50) { background-color: rgb(69 40 8 / 48%); }
+.dark :where(.bg-amber-100),
+.dark :where(.bg-yellow-100) { background-color: rgb(92 52 10 / 58%); }
+.dark :where(.bg-emerald-50),
+.dark :where(.bg-emerald-50\/70),
+.dark :where(.bg-green-50) { background-color: rgb(6 58 40 / 48%); }
+.dark :where(.bg-emerald-100),
+.dark :where(.bg-green-100) { background-color: rgb(8 74 51 / 58%); }
+.dark :where(.bg-sky-50),
+.dark :where(.bg-sky-50\/50),
+.dark :where(.bg-blue-50) { background-color: rgb(12 52 84 / 48%); }
+.dark :where(.bg-sky-100),
+.dark :where(.bg-blue-100) { background-color: rgb(17 70 112 / 58%); }
+.dark :where(.bg-purple-50),
+.dark :where(.bg-indigo-50) { background-color: rgb(46 24 79 / 48%); }
+.dark :where(.bg-purple-100),
+.dark :where(.bg-indigo-100) { background-color: rgb(62 32 105 / 58%); }
+
+.dark :where(.text-black),
+.dark :where(.text-zinc-900),
+.dark :where(.text-neutral-900) { color: #f4f3ef; }
+.dark :where(.text-zinc-800),
+.dark :where(.text-zinc-700),
+.dark :where(.text-neutral-800),
+.dark :where(.text-neutral-700) { color: #e4e5e4; }
+.dark :where(.text-zinc-600),
+.dark :where(.text-zinc-500),
+.dark :where(.text-neutral-600),
+.dark :where(.text-neutral-500) { color: #b8bdc0; }
+.dark :where(.text-rose-900),
+.dark :where(.text-rose-800),
+.dark :where(.text-rose-700) { color: #fda4af; }
+.dark :where(.text-amber-950),
+.dark :where(.text-amber-900),
+.dark :where(.text-amber-800),
+.dark :where(.text-amber-700) { color: #fde68a; }
+.dark :where(.text-emerald-900),
+.dark :where(.text-emerald-800),
+.dark :where(.text-emerald-700),
+.dark :where(.text-green-800),
+.dark :where(.text-green-700) { color: #86efac; }
+.dark :where(.text-sky-900),
+.dark :where(.text-sky-800),
+.dark :where(.text-sky-700),
+.dark :where(.text-blue-800),
+.dark :where(.text-blue-700) { color: #93c5fd; }
+.dark :where(.text-purple-900),
+.dark :where(.text-purple-800),
+.dark :where(.text-purple-700),
+.dark :where(.text-indigo-800),
+.dark :where(.text-indigo-700) { color: #d8b4fe; }
+
 .dark input:not([type="checkbox"]),
 .dark textarea,
 .dark select { background-color: #24282a; color: #f4f3ef; border-color: #454b4e; }
+.dark select option { background-color: #1c1f21; color: #f4f3ef; }
 .dark input::placeholder,
 .dark textarea::placeholder { color: #9ca3a6; }
 

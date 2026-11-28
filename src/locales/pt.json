@@ -12603,7 +12603,10 @@
         "view_main_profile_btn": "Abrir Perfil FAMO"
       },
       "discover": {
-        "recycled_passed_notice": "Exibindo perfis pulados anteriormente para que a descoberta continue fluindo"
+        "recycled_passed_notice": "Exibindo perfis pulados anteriormente para que a descoberta continue fluindo",
+        "recycled_liked_notice": "Showing profiles you already liked so Discover keeps moving",
+        "already_liked_badge": "Liked",
+        "already_liked_toast": "Already liked! Showing next profile"
       },
       "pricing": {
         "boost_label": "Impulso de Cartão 24h",
@@ -13162,6 +13165,27 @@
       "pref_direct_desc": "Banco, PayPal ou Cripto ($100+)",
       "pref_direct_title": "Pagamento Direto",
       "withdraw_independently_link": "Sacar Gemas"
+    },
+    "store": {
+      "save_pct": "Save {{pct}}%",
+      "reward_only_cycle_note": "Exclusive championship/event prize — not for sale. Remains valid until the next cycle winner is crowned."
+    },
+    "admin_store": {
+      "reward_only_badge": "Prize Only (Cycle)",
+      "reward_only_title": "Event & Championship Prize-Only Item (Unpriced)",
+      "reward_only_desc": "This item has no purchase price and cannot be bought. It stays equipped for the titleholder until the next competition winner is announced."
+    },
+    "suggestions": {
+      "title": "Suggested Accounts to Follow",
+      "subtitle": "Based on mutual friends, shared interests & trending creators",
+      "reason_mutual_count": "{{count}} mutual connections",
+      "reason_mutual": "Mutual circle",
+      "reason_interest_topic": "Shares #{{topic}}",
+      "reason_interest": "Shared interests",
+      "reason_trending": "Active creator",
+      "follow_btn": "Follow",
+      "following_btn": "Following",
+      "hide_btn": "Hide"
     }
   }
 }

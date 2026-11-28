@@ -409,7 +409,7 @@ const AdminLayout = () => {
         description={t('s4.admin.layout.unsavedDesc')}
       />
 
-      <div className="md:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-pink-100 px-4 py-3 flex items-center justify-between">
+      <div className="md:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-pink-100 px-4 py-3 flex items-center justify-between dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
         <div>
           <h2 className="text-lg font-bold text-rose-500">{t('s4.admin.layout.title')}</h2>
           {staffRole && (
@@ -433,7 +433,7 @@ const AdminLayout = () => {
           <button
             onClick={() => setMobileMenuOpen(true)}
             aria-label={t('s4.admin.layout.openMenuAria')}
-            className="p-2 rounded-lg bg-rose-50 text-rose-600"
+            className="p-2 rounded-lg bg-rose-50 text-rose-600 dark:bg-slate-800 dark:text-rose-400"
           >
             ☰
           </button>
@@ -446,7 +446,7 @@ const AdminLayout = () => {
             className="absolute inset-0 bg-black/40"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative w-64 bg-white h-full flex flex-col p-4 shadow-xl">
+          <div className="relative w-64 bg-white h-full flex flex-col p-4 shadow-xl dark:bg-slate-900 dark:text-slate-100">
             <div className="text-center mb-6">
               <h2 className="text-xl font-bold text-rose-500">{t('s4.admin.layout.title')}</h2>
               <p className="text-sm text-gray-600">
@@ -478,8 +478,8 @@ const AdminLayout = () => {
                       onClick={() => setMobileMenuOpen(false)}
                       className={({ isActive }) =>
                         cn(
-                          'flex items-center gap-3 px-4 py-3 my-1 rounded-lg text-gray-700 transition-colors hover:bg-rose-100 hover:text-rose-600',
-                          { 'bg-rose-200 text-rose-700 font-semibold': isActive }
+                          'flex items-center gap-3 px-4 py-3 my-1 rounded-lg text-gray-700 transition-colors hover:bg-rose-100 hover:text-rose-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-rose-300',
+                          { 'bg-rose-200 text-rose-700 font-semibold dark:bg-rose-950/70 dark:text-rose-200': isActive }
                         )
                       }
                     >
@@ -520,10 +520,10 @@ const AdminLayout = () => {
         </div>
       )}
 
-      <aside className="hidden md:flex w-64 bg-white/80 backdrop-blur-md border-e border-pink-100 p-4 flex-col h-screen sticky top-0">
+      <aside className="hidden md:flex w-64 bg-white/80 backdrop-blur-md border-e border-pink-100 p-4 flex-col h-screen sticky top-0 dark:bg-slate-900/95 dark:border-slate-800 dark:text-slate-100">
         <div className="text-center mb-6">
           <h2 className="text-2xl font-bold gradient-text">{t('s4.admin.layout.title')}</h2>
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-gray-600 dark:text-slate-400">
             {t('s4.admin.layout.welcomeUser', { name: user?.name || '' })}
           </p>
           {staffRole && (

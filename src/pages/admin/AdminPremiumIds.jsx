@@ -26,6 +26,8 @@ import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import VehicleEntranceOverlay from '@/components/cosmetics/VehicleEntranceOverlay';
 import { GIFT_SOUND_PRESETS, playGiftSound } from '@/lib/giftSoundEngine';
 import {
+  buildStandardDurationOptions,
+  computeDurationSavingsPct,
   getSeasonalBadgeLabel,
   isSeasonalItemActiveNow,
   resolveStoreDurationOptions,
@@ -290,16 +292,15 @@ function StoreCosmeticsStudio() {
   };
 
   const addStandardDurationTiers = () => {
-    const baseCoins = Math.max(100, Number(form.price_coins || 2000));
-    const coins7d = Math.max(100, Math.round((baseCoins * 0.35) / 50) * 50);
-    const coins30d = Math.max(100, Math.round((baseCoins * 0.65) / 50) * 50);
+    const tiers = buildStandardDurationOptions(form.price_coins || 2000).map((tier) => ({
+      days: String(tier.days),
+      price_coins: tier.price_coins,
+      price_usd: Number(tier.price_usd).toFixed(2),
+    }));
     setForm((prev) => ({
       ...prev,
-      duration_options: [
-        { days: '7', price_coins: coins7d, price_usd: (coins7d / 1000).toFixed(2) },
-        { days: '30', price_coins: coins30d, price_usd: (coins30d / 1000).toFixed(2) },
-        { days: '', price_coins: baseCoins, price_usd: (baseCoins / 1000).toFixed(2) },
-      ],
+      default_duration_days: '30',
+      duration_options: tiers,
     }));
   };
 
@@ -445,15 +446,16 @@ function StoreCosmeticsStudio() {
               ? { ...(form.existingStyleMeta || {}), frame_style: form.existingStyleMeta?.frame_style || 'classic_minimal' }
               : { ...(form.existingStyleMeta || {}) };
 
+      const isPurchasable = form.acquisition_mode === 'coins';
       const defaultDurationDays =
-        form.acquisition_mode === 'coins' &&
+        isPurchasable &&
         form.default_duration_days !== '' &&
         Number(form.default_duration_days) > 0
           ? Math.min(3650, Math.trunc(Number(form.default_duration_days)))
           : null;
 
       const normalizedTiers =
-        form.acquisition_mode === 'coins' &&
+        isPurchasable &&
         Array.isArray(form.duration_options) &&
         form.duration_options.length > 0
           ? resolveStoreDurationOptions({
@@ -471,8 +473,8 @@ function StoreCosmeticsStudio() {
         name_ar: form.name_ar.trim() || form.name_en.trim(),
         image_url: form.image_url.trim() || null,
         acquisition_mode: form.acquisition_mode,
-        price_coins: Number(form.price_coins),
-        price_usd: Number(form.price_usd),
+        price_coins: isPurchasable ? Number(form.price_coins) : null,
+        price_usd: isPurchasable ? Number(form.price_usd) : null,
         min_vip_tier: Number(form.min_vip_tier),
         tone: form.tone,
         style_meta: styleMeta,
@@ -623,20 +625,31 @@ function StoreCosmeticsStudio() {
                         })}
                       </Badge>
                     ) : null}
-                    {item.acquisition_mode === 'coins' ? (
-                      <Badge className="bg-amber-100 text-amber-800 text-[10px] inline-flex items-center gap-1" dir="ltr">
-                        <Coins className="w-3 h-3" />
-                        {item.price_coins} · ${Number(item.price_usd || 0).toFixed(2)}
-                      </Badge>
-                    ) : item.acquisition_mode === 'vip' ? (
-                      <Badge className="bg-purple-100 text-purple-800 text-[10px] inline-flex items-center gap-1">
+                    {item.acquisition_mode === 'coins' ? (() => {
+                      const resolvedOpts = resolveStoreDurationOptions(item);
+                      const minCoins = resolvedOpts.length > 0 ? Math.min(...resolvedOpts.map((o) => Number(o.price_coins || 0))) : Number(item.price_coins || 0);
+                      const maxCoins = resolvedOpts.length > 0 ? Math.max(...resolvedOpts.map((o) => Number(o.price_coins || 0))) : Number(item.price_coins || 0);
+                      const minUsd = resolvedOpts.length > 0 ? Math.min(...resolvedOpts.map((o) => Number(o.price_usd || 0))) : Number(item.price_usd || 0);
+                      const maxUsd = resolvedOpts.length > 0 ? Math.max(...resolvedOpts.map((o) => Number(o.price_usd || 0))) : Number(item.price_usd || 0);
+                      return (
+                        <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200 text-[10px] inline-flex items-center gap-1" dir="ltr">
+                          <Coins className="w-3 h-3" />
+                          {minCoins !== maxCoins
+                            ? `${minCoins.toLocaleString()}–${maxCoins.toLocaleString()} · $${minUsd.toFixed(2)}–$${maxUsd.toFixed(2)}`
+                            : `${minCoins.toLocaleString()} · $${minUsd.toFixed(2)}`}
+                        </Badge>
+                      );
+                    })() : item.acquisition_mode === 'vip' ? (
+                      <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-200 text-[10px] inline-flex items-center gap-1">
                         <Crown className="w-3 h-3" />
                         VIP {item.min_vip_tier || 2}+
                       </Badge>
                     ) : (
-                      <Badge className="bg-sky-100 text-sky-800 text-[10px] inline-flex items-center gap-1">
+                      <Badge className="bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200 text-[10px] inline-flex items-center gap-1">
                         <Trophy className="w-3 h-3" />
-                        {t('s4.store.price.rewards')}
+                        {t('phase21.admin_store.reward_only_badge', {
+                          defaultValue: isAr ? 'جائزة بطولات (بدون سعر)' : 'Prize Only (Cycle)',
+                        })}
                       </Badge>
                     )}
                     {item.acquisition_mode === 'coins' && (
@@ -830,7 +843,7 @@ function StoreCosmeticsStudio() {
               <div>
                 <Label>{t('phase8.admin_store.acquisition')}</Label>
                 <select
-                  className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
+                  className="w-full border rounded-lg px-3 py-2 text-sm bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 dark:border-slate-700"
                   value={form.acquisition_mode}
                   onChange={(e) => setForm({ ...form, acquisition_mode: e.target.value })}
                 >
@@ -842,7 +855,7 @@ function StoreCosmeticsStudio() {
               <div>
                 <Label>{t('phase8.admin_store.tone')}</Label>
                 <select
-                  className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
+                  className="w-full border rounded-lg px-3 py-2 text-sm bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 dark:border-slate-700"
                   value={form.tone}
                   onChange={(e) => setForm({ ...form, tone: e.target.value })}
                 >
@@ -852,6 +865,28 @@ function StoreCosmeticsStudio() {
                 </select>
               </div>
             </div>
+
+            {form.acquisition_mode === 'reward' && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-3 text-xs leading-relaxed text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-100">
+                <div className="flex items-center gap-2 font-bold mb-1">
+                  <Trophy className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span>
+                    {t('phase21.admin_store.reward_only_title', {
+                      defaultValue: isAr
+                        ? 'عنصر مخصص لجوائز المسابقات والفعاليات (بدون سعر)'
+                        : 'Event & Championship Prize-Only Item (Unpriced)',
+                    })}
+                  </span>
+                </div>
+                <p>
+                  {t('phase21.admin_store.reward_only_desc', {
+                    defaultValue: isAr
+                      ? 'لا يُحدَّد له سعر ولا يمكن شراؤه بالعملات أو نقداً، ويظل مفعّلاً لحامل اللقب طوال مدة الدورة وحتى إعلان الفائز الجديد في البطولة التالية.'
+                      : 'This item has no purchase price and cannot be bought. It stays equipped for the titleholder until the next competition winner is announced.',
+                  })}
+                </p>
+              </div>
+            )}
 
             {form.acquisition_mode === 'coins' && (
               <div className="space-y-3">
@@ -941,68 +976,76 @@ function StoreCosmeticsStudio() {
                       </p>
                     ) : (
                       <div className="space-y-2">
-                        {form.duration_options.map((tier, idx) => (
-                          <div
-                            key={idx}
-                            className="grid grid-cols-12 gap-2 items-end bg-white dark:bg-slate-950/70 p-2 rounded-lg border border-sky-100 dark:border-slate-700"
-                          >
-                            <div className="col-span-4">
-                              <Label className="text-[10px] text-slate-500 dark:text-slate-400">
-                                {t('phase19.admin_store.tier_days_label')}
-                              </Label>
-                              <Input
-                                type="number"
-                                min="1"
-                                max="3650"
-                                value={tier.days}
-                                onChange={(e) => updateDurationTier(idx, 'days', e.target.value)}
-                                placeholder={t('phase19.admin_store.tier_permanent_placeholder')}
-                                className="h-8 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
-                              />
+                        {form.duration_options.map((tier, idx) => {
+                          const tierSavings = computeDurationSavingsPct(tier, form.duration_options);
+                          return (
+                            <div
+                              key={idx}
+                              className="grid grid-cols-12 gap-2 items-end bg-white dark:bg-slate-950/70 p-2 rounded-lg border border-sky-100 dark:border-slate-700"
+                            >
+                              <div className="col-span-4">
+                                <Label className="text-[10px] text-slate-500 dark:text-slate-400">
+                                  {t('phase19.admin_store.tier_days_label')}
+                                  {tierSavings > 0 && (
+                                    <span className="ms-1 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
+                                      -{tierSavings}%
+                                    </span>
+                                  )}
+                                </Label>
+                                <Input
+                                  type="number"
+                                  min="1"
+                                  max="3650"
+                                  value={tier.days}
+                                  onChange={(e) => updateDurationTier(idx, 'days', e.target.value)}
+                                  placeholder={t('phase19.admin_store.tier_permanent_placeholder')}
+                                  className="h-8 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                                />
+                              </div>
+                              <div className="col-span-4">
+                                <Label className="text-[10px] text-slate-500 dark:text-slate-400">
+                                  {t('phase19.admin_store.tier_coins_label')}
+                                </Label>
+                                <Input
+                                  type="number"
+                                  min="1"
+                                  value={tier.price_coins}
+                                  onChange={(e) =>
+                                    updateDurationTier(idx, 'price_coins', e.target.value)
+                                  }
+                                  className="h-8 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                                />
+                              </div>
+                              <div className="col-span-3">
+                                <Label className="text-[10px] text-slate-500 dark:text-slate-400">
+                                  {t('phase19.admin_store.tier_usd_label')}
+                                </Label>
+                                <Input
+                                  type="number"
+                                  min="0.1"
+                                  step="0.1"
+                                  value={tier.price_usd}
+                                  onChange={(e) =>
+                                    updateDurationTier(idx, 'price_usd', e.target.value)
+                                  }
+                                  className="h-8 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                                />
+                              </div>
+                              <div className="col-span-1 flex justify-end">
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="ghost"
+                                  aria-label={t('phase19.admin_store.tier_remove_aria')}
+                                  onClick={() => removeDurationTier(idx)}
+                                  className="h-8 w-8 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </Button>
+                              </div>
                             </div>
-                            <div className="col-span-4">
-                              <Label className="text-[10px] text-slate-500 dark:text-slate-400">
-                                {t('phase19.admin_store.tier_coins_label')}
-                              </Label>
-                              <Input
-                                type="number"
-                                min="1"
-                                value={tier.price_coins}
-                                onChange={(e) =>
-                                  updateDurationTier(idx, 'price_coins', e.target.value)
-                                }
-                                className="h-8 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
-                              />
-                            </div>
-                            <div className="col-span-3">
-                              <Label className="text-[10px] text-slate-500 dark:text-slate-400">
-                                {t('phase19.admin_store.tier_usd_label')}
-                              </Label>
-                              <Input
-                                type="number"
-                                min="0.1"
-                                step="0.1"
-                                value={tier.price_usd}
-                                onChange={(e) =>
-                                  updateDurationTier(idx, 'price_usd', e.target.value)
-                                }
-                                className="h-8 text-xs bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700"
-                              />
-                            </div>
-                            <div className="col-span-1 flex justify-end">
-                              <Button
-                                type="button"
-                                size="icon"
-                                variant="ghost"
-                                aria-label={t('phase19.admin_store.tier_remove_aria')}
-                                onClick={() => removeDurationTier(idx)}
-                                className="h-8 w-8 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </Button>
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>

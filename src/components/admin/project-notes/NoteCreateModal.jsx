@@ -40,6 +40,10 @@ import {
   getProjectNote,
   uploadProjectNoteAttachment,
 } from '@/lib/projectNotesService';
+import {
+  useVisualViewportKeyboard,
+  useKeepFocusedInputVisible,
+} from '@/hooks/useVisualViewportKeyboard';
 
 function normalizeMime(file) {
   const raw = String(file?.type || '').toLowerCase().trim();
@@ -86,6 +90,14 @@ export default function NoteCreateModal({
   const dupSeqRef = useRef(0);
   const fileInputRef = useRef(null);
   const previewUrlsRef = useRef([]);
+  const formScrollRef = useRef(null);
+  const {
+    isMobileViewport,
+    viewportHeight,
+    isKeyboardOpen,
+    isTextInputFocused,
+  } = useVisualViewportKeyboard();
+  useKeepFocusedInputVisible(formScrollRef, { enabled: open, extraOffset: 24 });
 
   const revokeAllPreviews = (items) => {
     (items || []).forEach((item) => {
@@ -327,7 +339,14 @@ export default function NoteCreateModal({
     <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange?.(next)}>
       <DialogContent
         dir={i18n.dir()}
-        className="sm:max-w-2xl z-[115] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-800 max-h-[92vh] flex flex-col p-0 overflow-hidden"
+        style={
+          isMobileViewport
+            ? {
+                maxHeight: `${Math.max(260, viewportHeight - 16)}px`,
+              }
+            : undefined
+        }
+        className="sm:max-w-2xl z-[115] bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-800 max-h-[92dvh] flex flex-col p-0 overflow-hidden"
       >
         <DialogHeader className="px-6 pt-6 pb-3 border-b border-slate-200 dark:border-slate-800 text-start sm:text-start">
           <DialogTitle className="flex items-center gap-2 text-lg text-slate-900 dark:text-slate-100">
@@ -344,7 +363,12 @@ export default function NoteCreateModal({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
-          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+          <div
+            ref={formScrollRef}
+            className={`flex-1 overflow-y-auto px-6 py-4 space-y-4 ${
+              isMobileViewport && (isKeyboardOpen || isTextInputFocused) ? 'pb-28' : ''
+            }`}
+          >
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1.5 sm:col-span-1">
                 <Label htmlFor="note-create-section" className="text-slate-800 dark:text-slate-200">

@@ -47,6 +47,7 @@ import {
   purchaseOrGiftStoreCosmetic,
 } from '@/lib/economyService';
 import {
+  computeDurationSavingsPct,
   formatRemainingValidity,
   getSeasonalBadgeLabel,
   isSeasonalItemActiveNow,
@@ -103,7 +104,12 @@ export function AccessoryPrice({ item }) {
       ) : offer.kind === 'coins' ? (
         <>
           <Coins size={15} />
-          {t('s4.store.price.coinsAmount', { amount: offer.price.toLocaleString(locale) })}
+          {offer.hasMultipleDurations
+            ? t('phase19.store.price_from_coins', {
+                amount: offer.price.toLocaleString(locale),
+                defaultValue: `From ${offer.price.toLocaleString(locale)} Coins`,
+              })
+            : t('s4.store.price.coinsAmount', { amount: offer.price.toLocaleString(locale) })}
         </>
       ) : (
         <>
@@ -752,6 +758,10 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
                                   const isSelected =
                                     (opt.days ?? null) === (activeDurationOption?.days ?? null);
                                   const tierKey = opt.days === null ? 'perm' : String(opt.days);
+                                  const savingsPct = computeDurationSavingsPct(
+                                    opt,
+                                    selectedDurationOptions
+                                  );
                                   return (
                                     <button
                                       key={tierKey}
@@ -760,6 +770,14 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
                                       onClick={() => setSelectedDurationDays(opt.days ?? null)}
                                       className="store-duration-tier"
                                     >
+                                      {savingsPct > 0 && (
+                                        <span className="store-duration-tier-save">
+                                          {t('phase21.store.save_pct', {
+                                            pct: savingsPct,
+                                            defaultValue: `Save ${savingsPct}%`,
+                                          })}
+                                        </span>
+                                      )}
                                       <span className="store-duration-tier-label">
                                         {formatTierLabel(opt)}
                                       </span>
@@ -892,7 +910,13 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
                   ) : previewRewardSource ? (
                     <div className="space-y-2.5">
                       <div className="rounded-xl border border-amber-300/80 bg-amber-50/90 px-3.5 py-2.5 text-center text-xs font-bold leading-relaxed text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/75 dark:text-amber-100">
-                        {t(previewRewardSource.labelKey)}
+                        <p>{t(previewRewardSource.labelKey)}</p>
+                        <p className="mt-1 text-[11px] font-medium opacity-90">
+                          {t('phase21.store.reward_only_cycle_note', {
+                            defaultValue:
+                              'Exclusive championship/event prize — not for sale. Remains valid until the next cycle winner is crowned.',
+                          })}
+                        </p>
                       </div>
                       <Button
                         type="button"
@@ -900,24 +924,32 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
                           setSelected(null);
                           navigate(previewRewardSource.route);
                         }}
-                        className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold"
+                        className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold dark:bg-indigo-600 dark:hover:bg-indigo-500"
                       >
                         <Trophy className="w-4 h-4 me-2" />
                         {t('s4.store.rewardSources.viewChampionshipCta')}
                       </Button>
                     </div>
                   ) : (
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        setSelected(null);
-                        navigate('/championships');
-                      }}
-                      className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold"
-                    >
-                      <Trophy className="w-4 h-4 me-2" />
-                      {t('s4.store.dialog.rewardNote')}
-                    </Button>
+                    <div className="space-y-2.5">
+                      <div className="rounded-xl border border-amber-300/80 bg-amber-50/90 px-3.5 py-2.5 text-center text-xs font-bold leading-relaxed text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/75 dark:text-amber-100">
+                        {t('phase21.store.reward_only_cycle_note', {
+                          defaultValue:
+                            'Exclusive championship/event prize — not for sale. Remains valid until the next cycle winner is crowned.',
+                        })}
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          setSelected(null);
+                          navigate('/championships');
+                        }}
+                        className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                      >
+                        <Trophy className="w-4 h-4 me-2" />
+                        {t('s4.store.dialog.rewardNote')}
+                      </Button>
+                    </div>
                   )}
                 </div>
               </>
