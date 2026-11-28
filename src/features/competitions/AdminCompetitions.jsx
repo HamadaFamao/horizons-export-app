@@ -7,6 +7,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import AdminChampionshipsHub, { championshipAdminLink } from './AdminChampionshipsHub';
 import AdminHonorBadges from './AdminHonorBadges';
+import AdminCompetitionBanners from './AdminCompetitionBanners';
 import WeeklyDefaultsEditor from './WeeklyDefaultsEditor';
 import {
   Eye,
@@ -898,6 +899,9 @@ export default function AdminCompetitions() {
   const param = params.get('competition');
   if (param === 'honor-badges') {
     return <AdminHonorBadges />;
+  }
+  if (param === 'banners') {
+    return <AdminCompetitionBanners />;
   }
   const horizonParam = params.get('horizon');
   let seriesCode = SERIES_BY_CODE[param] || (Object.values(SERIES_BY_CODE).includes(param) ? param : null);

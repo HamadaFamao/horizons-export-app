@@ -24,6 +24,7 @@ import {
 import { featuredBroadcasters, featuredCreators, featuredGrandGifts, featuredVoiceRooms, featuredWeekly } from './public-selection';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import HonorTierBadgeIcon from './HonorTierBadgeIcon';
+import { formatCompetitionDisplayTitle } from './competitionBannerAssets';
 import './championship-carousel.css';
 
 const HOF_HORIZON_KEYS = {
@@ -180,7 +181,7 @@ function HallOfFameSection({ hofQuery, isAr, locale, t, langOpts }) {
                   </div>
                   <div>
                     <Link to={competitionPath(c.id)} className="champ-hof-link">
-                      <h3>{c.title}</h3>
+                      <h3>{formatCompetitionDisplayTitle(c, t, langOpts, { includeDate: true })}</h3>
                     </Link>
                     {creator ? (
                       <small>

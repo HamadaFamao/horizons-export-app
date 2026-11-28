@@ -6407,11 +6407,11 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO چیمپئن شپس",
-        "weeklyGiftChampionship": "ہفتہ وار تحفہ چیمپئن شپ",
-        "grandAllGiftsChampionship": "گرینڈ آل گفٹس چیمپئن شپ",
-        "dailyVoiceRoomsChampionship": "روزانہ وائس رومز چیمپئن شپ",
-        "liveBroadcastersChampionship": "لائیو براڈکاسٹرز چیمپئن شپ",
-        "videoCreatorsChampionship": "ویڈیو کری ایٹرز چیمپئن شپ"
+        "weeklyGiftChampionship": "ہفتہ وار تحائف میلہ",
+        "grandAllGiftsChampionship": "عظیم تحائف میلہ",
+        "dailyVoiceRoomsChampionship": "روم سرگرمی مقابلہ",
+        "liveBroadcastersChampionship": "براڈکاسٹرز مقابلہ",
+        "videoCreatorsChampionship": "ویڈیو تخلیق کار مقابلہ"
       },
       "status": {
         "draft": "مسودہ",
@@ -6753,7 +6753,7 @@
         "topCreatorBadge": "سرفہرست کری ایٹر"
       },
       "homeStrip": {
-        "heading": "ہفتہ وار تحفہ مقابلے",
+        "heading": "جاری میلے اور مقابلے",
         "subheading": "سکے، VIP اور خصوصی انعامات جیتنے کے لیے وائس رومز میں ہفتے کا تحفہ بھیجیں یا وصول کریں۔"
       },
       "hallOfFame": {
@@ -7256,7 +7256,7 @@
         "winsBreakdown": "فتوحات — روزانہ: {{daily}} · ہفتہ وار: {{weekly}} · ماہانہ: {{monthly}} · سالانہ: {{yearly}}"
       },
       "creators": {
-        "adminTitle": "ویڈیو کری ایٹرز چیمپئن شپ",
+        "adminTitle": "ویڈیو تخلیق کار مقابلہ",
         "adminSubtitle": "تصدیق شدہ شمولیت، کیریئر اعزازی ستاروں اور اختیاری سکے بونس پر مبنی خودکار روزانہ، ہفتہ وار، ماہانہ اور سالانہ ویڈیو کری ایٹر مقابلے۔",
         "adminCardDesc": "4 خودکار ادوار (روزانہ · ہفتہ وار · ماہانہ · سالانہ) · ویڈیو شمولیت + متوازن تحائف · 6 کیریئر اعزازی درجات · اختیاری سکے (بطور ڈیفالٹ بند)۔",
         "adminCardAction": "کری ایٹرز کا انتظام",
@@ -7264,10 +7264,10 @@
         "horizonWeekly": "ہفتہ وار",
         "horizonMonthly": "ماہانہ",
         "horizonYearly": "سالانہ",
-        "dailyTitle": "روزانہ ویڈیو کری ایٹرز چیمپئن شپ",
-        "weeklyTitle": "ہفتہ وار ویڈیو کری ایٹرز چیمپئن شپ",
-        "monthlyTitle": "ماہانہ ویڈیو کری ایٹرز چیمپئن شپ",
-        "yearlyTitle": "سالانہ ویڈیو کری ایٹرز چیمپئن شپ",
+        "dailyTitle": "روزانہ ویڈیو تخلیق کار مقابلہ",
+        "weeklyTitle": "ہفتہ وار ویڈیو تخلیق کار مقابلہ",
+        "monthlyTitle": "ماہانہ ویڈیو تخلیق کار مقابلہ",
+        "yearlyTitle": "سالانہ ویڈیو تخلیق کار مقابلہ",
         "cadenceDaily": "ہر روز 00:00، Europe/Oslo پر",
         "cadenceWeekly": "ہر پیر 00:00، Europe/Oslo پر",
         "cadenceMonthly": "ہر ماہ کی 1 تاریخ 00:00، Europe/Oslo پر",
@@ -7291,11 +7291,11 @@
         "invalidGiftCap": "فی دور تحفہ پوائنٹس کی حد 0 اور 1,000,000 کے درمیان مکمل عدد ہونا چاہیے۔",
         "invalidHonorStars": "اعزازی ستارے درست دور اور ٹریک کے ساتھ 1 اور 500 کے درمیان مکمل عدد ہونا چاہیے۔",
         "defaultSettingsHeading": "ڈیفالٹ کری ایٹر قواعد اور ٹاپ 3 انعامات",
-        "eyebrow": "ویڈیو کری ایٹرز · 4 ادوار",
+        "eyebrow": "ویڈیو تخلیق کار مقابلہ · 4 ادوار",
         "engagementBadge": "شمولیت + متوازن تحائف",
         "cumulativeBadge": "کیریئر اعزازی ستارے اور بیجز",
         "heroSubtitle": "عوامی ویڈیوز شائع کریں، حقیقی محفوظ، شیئرز، تبصرے اور مکمل ویوز حاصل کریں، اور مستقل سنیما اعزازی القاب کھولنے کے لیے لیڈر بورڈز پر اوپر آئیں۔",
-        "horizonSwitchLabel": "چیمپئن شپ دور",
+        "horizonSwitchLabel": "مقابلے کا دورانیہ",
         "qualifiedPill": "اہل · {{videos}}/{{minVideos}} ویڈیوز · {{engagers}}/{{minEngagers}}",
         "unqualifiedPill": "{{videos}}/{{minVideos}} ویڈیوز · {{engagers}}/{{minEngagers}} شرکاء",
         "qualificationGateHint": "پوڈیم انعامات کے لیے کم از کم {{videos}}+ عوامی ویڈیوز اور {{engagers}}+ منفرد شرکاء درکار ہیں",
@@ -7326,7 +7326,7 @@
         "ladderTitle": "6 درجات کی کری ایٹر کیریئر اعزازی سیڑھی",
         "ladderSubtitle": "اعزازی ستارے کبھی ختم نہیں ہوتے — مستقل فریمز، ریلز بوسٹ اور القاب کھولنے کے لیے تمام 4 ادوار میں ستارے جمع کریں۔",
         "starsRequiredLabel": "{{stars}}+ اعزازی ستارے",
-        "explainerTitle": "ویڈیو کری ایٹرز چیمپئن شپ کیسے کام کرتی ہے",
+        "explainerTitle": "ویڈیو تخلیق کار مقابلہ کیسے کام کرتا ہے",
         "explainerDesc": "ہر عوامی ویڈیو مومینٹ کے ساتھ روزانہ، ہفتہ وار، ماہانہ اور سالانہ ادوار میں مقابلہ کریں۔",
         "explainerStep1Title": "حقیقی ویڈیو شمولیت پیدا کریں",
         "explainerStep1Body": "مکمل ویوز، پلے، لائکس، تبصروں، محفوظ، شیئرز اور محدود تحفہ سکوں پر پوائنٹس حاصل کریں۔",
@@ -7437,6 +7437,44 @@
           "invalidType": "Only PNG or WebP images are supported to preserve transparency.",
           "invalidUrl": "Invalid image URL. Use an HTTPS URL or valid relative path.",
           "saveFailed": "Could not save badge artwork. Please try again."
+        }
+      },
+      "banners": {
+        "hubTitle": "Banner Artwork",
+        "hubDesc": "Upload or link custom banner background artwork for the 5 active festivals & contests without altering rules, prizes, or schedules.",
+        "hubAction": "Manage Banner Artwork",
+        "adminTitle": "Competition Banner Artwork Studio",
+        "adminSubtitle": "Upload background & decorative banner artwork independently for each festival or contest. Dynamic Gifts, titles, countdowns, and action buttons stay crisp and interactive on top.",
+        "refreshBtn": "Refresh Artwork",
+        "scopeNoticeTitle": "Visual Banner Layer Only — Interactive Elements Protected",
+        "scopeNoticeBody": "Saves artwork URLs only without changing eligibility rules, scoring, schedules, or prizes. On Weekly Gift Festival, the featured Gift artwork, title, countdown, and buttons always render dynamically above this decorative backdrop.",
+        "specsNotice": "Recommended design size: {{width}}×{{height}} px ({{ratio}}) PNG / WebP / JPEG up to {{maxMb}} MB · Linked: {{linkedCount}}/{{total}} · Keep key motifs clear of the Gift halo & center-bottom countdown bar.",
+        "statusUnsaved": "Unsaved change",
+        "statusLinked": "Custom banner active",
+        "statusDefault": "Default backdrop",
+        "previewLiveLabel": "Interactive Overlay Preview",
+        "dynamicGiftTag": "Dynamic Weekly Gift",
+        "imageUrlLabel": "Banner Image URL (https:// or /path)",
+        "uploadBtn": "Upload Banner Image",
+        "saveBtn": "Save Banner",
+        "resetBtn": "Reset to Default",
+        "savedToast": "Banner background saved and synced across public cards.",
+        "resetToast": "Reset to default background gradient.",
+        "previewLoadFallback": "Could not preview this image URL — default gradient will stay active until a valid image loads.",
+        "errors": {
+          "fileRequired": "Please choose an image file first.",
+          "fileEmpty": "Selected file is empty.",
+          "fileTooLarge": "Banner image exceeds the 8 MB limit.",
+          "invalidType": "Only PNG, WebP, or JPEG banner images are supported.",
+          "invalidUrl": "Enter a valid https:// or site-relative / image URL.",
+          "saveFailed": "Could not save banner artwork."
+        },
+        "slots": {
+          "weeklyGiftDesc": "Backdrop sits behind the automatic Gift of the Week artwork, countdown, and prizes buttons.",
+          "grandGiftsDesc": "Decorative backdrop for the Grand Gift Festival royal showcase & cards.",
+          "voiceRoomsDesc": "Decorative backdrop for the Room Activity Contest hero & carousel cards.",
+          "broadcastersDesc": "Decorative backdrop across Broadcasters Contest daily, weekly, monthly & yearly views.",
+          "videoCreatorsDesc": "Decorative backdrop across Video Creators Contest daily, weekly, monthly & yearly views."
         }
       }
     },

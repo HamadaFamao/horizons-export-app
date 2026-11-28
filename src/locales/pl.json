@@ -6407,11 +6407,11 @@
     "competitions": {
       "common": {
         "famoChampionships": "MISTRZOSTWA FAMO",
-        "weeklyGiftChampionship": "Tygodniowe Mistrzostwa Prezentów",
-        "grandAllGiftsChampionship": "Wielkie Mistrzostwa Wszystkich Prezentów",
-        "dailyVoiceRoomsChampionship": "Codzienne Mistrzostwa Pokoi Głosowych",
-        "liveBroadcastersChampionship": "Mistrzostwa Nadawców na Żywo",
-        "videoCreatorsChampionship": "Mistrzostwa Twórców Wideo"
+        "weeklyGiftChampionship": "Tygodniowy Festiwal Prezentów",
+        "grandAllGiftsChampionship": "Wielki Festiwal Prezentów",
+        "dailyVoiceRoomsChampionship": "Konkurs Aktywności Pokoi",
+        "liveBroadcastersChampionship": "Konkurs Nadawców",
+        "videoCreatorsChampionship": "Konkurs Twórców Wideo"
       },
       "status": {
         "draft": "Wersja robocza",
@@ -6753,7 +6753,7 @@
         "topCreatorBadge": "Top Twórca"
       },
       "homeStrip": {
-        "heading": "Cotygodniowe Turnieje Prezentów",
+        "heading": "Trwające Festiwale i Konkursy",
         "subheading": "Wysyłaj lub odbieraj prezent tygodnia w Pokojach Głosowych, aby wygrywać Monety, VIP i dodatki."
       },
       "hallOfFame": {
@@ -7256,7 +7256,7 @@
         "winsBreakdown": "Wygrane — D: {{daily}} · T: {{weekly}} · M: {{monthly}} · R: {{yearly}}"
       },
       "creators": {
-        "adminTitle": "Mistrzostwa Twórców Wideo",
+        "adminTitle": "Konkurs Twórców Wideo",
         "adminSubtitle": "Zautomatyzowane dzienne, tygodniowe, miesięczne i roczne zawody twórców wideo oparte na zweryfikowanym zaangażowaniu, Gwiazdach Honoru i opcjonalnych bonusach monet.",
         "adminCardDesc": "4 automatyczne okresy (Dzienny · Tygodniowy · Miesięczny · Roczny) · Zaangażowanie wideo + zbalansowane prezenty · 6 poziomów honorowych · Opcjonalne monety (domyślnie wyłączone).",
         "adminCardAction": "Zarządzaj Twórcami",
@@ -7264,10 +7264,10 @@
         "horizonWeekly": "Tygodniowy",
         "horizonMonthly": "Miesięczny",
         "horizonYearly": "Roczny",
-        "dailyTitle": "Dzienne Mistrzostwa Twórców Wideo",
-        "weeklyTitle": "Tygodniowe Mistrzostwa Twórców Wideo",
-        "monthlyTitle": "Miesięczne Mistrzostwa Twórców Wideo",
-        "yearlyTitle": "Roczne Mistrzostwa Twórców Wideo",
+        "dailyTitle": "Dzienny Konkurs Twórców Wideo",
+        "weeklyTitle": "Tygodniowy Konkurs Twórców Wideo",
+        "monthlyTitle": "Miesięczny Konkurs Twórców Wideo",
+        "yearlyTitle": "Roczny Konkurs Twórców Wideo",
         "cadenceDaily": "Codziennie o 00:00, Europe/Oslo",
         "cadenceWeekly": "W każdy poniedziałek o 00:00, Europe/Oslo",
         "cadenceMonthly": "1. dnia każdego miesiąca o 00:00, Europe/Oslo",
@@ -7291,11 +7291,11 @@
         "invalidGiftCap": "Limit punktów za prezenty w cyklu musi być liczbą całkowitą od 0 do 1 000 000.",
         "invalidHonorStars": "Gwiazdy Honoru muszą być liczbą całkowitą od 1 do 500 z poprawnym okresem i ścieżką.",
         "defaultSettingsHeading": "Domyślne zasady twórców i nagrody Top 3",
-        "eyebrow": "TWÓRCY WIDEO · 4 OKRESY",
+        "eyebrow": "KONKURS TWÓRCÓW WIDEO · 4 OKRESY",
         "engagementBadge": "Zaangażowanie + zbalansowane prezenty",
         "cumulativeBadge": "Karierowe Gwiazdy Honoru i odznaki",
         "heroSubtitle": "Publikuj publiczne filmy, zdobywaj prawdziwe zapisy, udostępnienia, komentarze i pełne obejrzenia oraz wspinaj się w rankingach dziennym, tygodniowym, miesięcznym i rocznym.",
-        "horizonSwitchLabel": "Okres mistrzostw",
+        "horizonSwitchLabel": "Okres konkursu",
         "qualifiedPill": "Zakwalifikowany · {{videos}}/{{minVideos}} filmów · {{engagers}}/{{minEngagers}}",
         "unqualifiedPill": "{{videos}}/{{minVideos}} filmów · {{engagers}}/{{minEngagers}} odbiorców",
         "qualificationGateHint": "Wymaga {{videos}}+ publicznych filmów i {{engagers}}+ unikalnych odbiorców do nagród na podium",
@@ -7326,7 +7326,7 @@
         "ladderTitle": "6-Poziomowa Drabina Honoru Twórcy",
         "ladderSubtitle": "Gwiazdy Honoru nigdy nie wygasają — zbieraj je we wszystkich 4 okresach, aby odblokować stałe ramki, podbicie w Reels i tytuły.",
         "starsRequiredLabel": "{{stars}}+ Gwiazd Honoru",
-        "explainerTitle": "Jak działają Mistrzostwa Twórców Wideo",
+        "explainerTitle": "Jak działa Konkurs Twórców Wideo",
         "explainerDesc": "Rywalizuj w okresach Dziennym, Tygodniowym, Miesięcznym i Rocznym z każdym publicznym filmem momentu.",
         "explainerStep1Title": "Buduj prawdziwe zaangażowanie pod wideo",
         "explainerStep1Body": "Zdobywaj punkty za pełne obejrzenia, wyświetlenia, polubienia, komentarze, zapisy, udostępnienia oraz limitowane monety prezentów.",
@@ -7437,6 +7437,44 @@
           "invalidType": "Only PNG or WebP images are supported to preserve transparency.",
           "invalidUrl": "Invalid image URL. Use an HTTPS URL or valid relative path.",
           "saveFailed": "Could not save badge artwork. Please try again."
+        }
+      },
+      "banners": {
+        "hubTitle": "Banner Artwork",
+        "hubDesc": "Upload or link custom banner background artwork for the 5 active festivals & contests without altering rules, prizes, or schedules.",
+        "hubAction": "Manage Banner Artwork",
+        "adminTitle": "Competition Banner Artwork Studio",
+        "adminSubtitle": "Upload background & decorative banner artwork independently for each festival or contest. Dynamic Gifts, titles, countdowns, and action buttons stay crisp and interactive on top.",
+        "refreshBtn": "Refresh Artwork",
+        "scopeNoticeTitle": "Visual Banner Layer Only — Interactive Elements Protected",
+        "scopeNoticeBody": "Saves artwork URLs only without changing eligibility rules, scoring, schedules, or prizes. On Weekly Gift Festival, the featured Gift artwork, title, countdown, and buttons always render dynamically above this decorative backdrop.",
+        "specsNotice": "Recommended design size: {{width}}×{{height}} px ({{ratio}}) PNG / WebP / JPEG up to {{maxMb}} MB · Linked: {{linkedCount}}/{{total}} · Keep key motifs clear of the Gift halo & center-bottom countdown bar.",
+        "statusUnsaved": "Unsaved change",
+        "statusLinked": "Custom banner active",
+        "statusDefault": "Default backdrop",
+        "previewLiveLabel": "Interactive Overlay Preview",
+        "dynamicGiftTag": "Dynamic Weekly Gift",
+        "imageUrlLabel": "Banner Image URL (https:// or /path)",
+        "uploadBtn": "Upload Banner Image",
+        "saveBtn": "Save Banner",
+        "resetBtn": "Reset to Default",
+        "savedToast": "Banner background saved and synced across public cards.",
+        "resetToast": "Reset to default background gradient.",
+        "previewLoadFallback": "Could not preview this image URL — default gradient will stay active until a valid image loads.",
+        "errors": {
+          "fileRequired": "Please choose an image file first.",
+          "fileEmpty": "Selected file is empty.",
+          "fileTooLarge": "Banner image exceeds the 8 MB limit.",
+          "invalidType": "Only PNG, WebP, or JPEG banner images are supported.",
+          "invalidUrl": "Enter a valid https:// or site-relative / image URL.",
+          "saveFailed": "Could not save banner artwork."
+        },
+        "slots": {
+          "weeklyGiftDesc": "Backdrop sits behind the automatic Gift of the Week artwork, countdown, and prizes buttons.",
+          "grandGiftsDesc": "Decorative backdrop for the Grand Gift Festival royal showcase & cards.",
+          "voiceRoomsDesc": "Decorative backdrop for the Room Activity Contest hero & carousel cards.",
+          "broadcastersDesc": "Decorative backdrop across Broadcasters Contest daily, weekly, monthly & yearly views.",
+          "videoCreatorsDesc": "Decorative backdrop across Video Creators Contest daily, weekly, monthly & yearly views."
         }
       }
     },

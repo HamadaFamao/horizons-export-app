@@ -6407,11 +6407,11 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO 锦标赛",
-        "weeklyGiftChampionship": "每周礼物锦标赛",
-        "grandAllGiftsChampionship": "全平台礼物总冠军赛",
-        "dailyVoiceRoomsChampionship": "每日语音房活跃锦标赛",
-        "liveBroadcastersChampionship": "直播主播锦标赛",
-        "videoCreatorsChampionship": "视频创作者锦标赛"
+        "weeklyGiftChampionship": "每周礼物嘉年华",
+        "grandAllGiftsChampionship": "盛大礼物嘉年华",
+        "dailyVoiceRoomsChampionship": "语音房活跃竞赛",
+        "liveBroadcastersChampionship": "主播竞赛",
+        "videoCreatorsChampionship": "视频创作者竞赛"
       },
       "status": {
         "draft": "草稿",
@@ -6753,7 +6753,7 @@
         "topCreatorBadge": "榜首创作者"
       },
       "homeStrip": {
-        "heading": "每周礼物锦标赛",
+        "heading": "进行中的嘉年华与竞赛",
         "subheading": "在语音房赠送或收到本周精选礼物，赢取金币、VIP与限定装扮。"
       },
       "hallOfFame": {
@@ -7256,7 +7256,7 @@
         "winsBreakdown": "冠军 — 日：{{daily}} · 周：{{weekly}} · 月：{{monthly}} · 年：{{yearly}}"
       },
       "creators": {
-        "adminTitle": "视频创作者锦标赛",
+        "adminTitle": "视频创作者竞赛",
         "adminSubtitle": "基于真实互动、生涯荣誉星与可选金币奖励的每日、每周、每月、每年自动化视频创作者赛事。",
         "adminCardDesc": "4 大自动周期（每日 · 每周 · 每月 · 每年）· 视频互动 + 均衡礼物 · 6 大生涯荣誉段位 · 可选金币（默认关闭）。",
         "adminCardAction": "管理创作者",
@@ -7264,10 +7264,10 @@
         "horizonWeekly": "每周",
         "horizonMonthly": "每月",
         "horizonYearly": "每年",
-        "dailyTitle": "每日视频创作者锦标赛",
-        "weeklyTitle": "每周视频创作者锦标赛",
-        "monthlyTitle": "每月视频创作者锦标赛",
-        "yearlyTitle": "每年视频创作者锦标赛",
+        "dailyTitle": "每日视频创作者竞赛",
+        "weeklyTitle": "每周视频创作者竞赛",
+        "monthlyTitle": "每月视频创作者竞赛",
+        "yearlyTitle": "年度视频创作者竞赛",
         "cadenceDaily": "每日 00:00（Europe/Oslo）",
         "cadenceWeekly": "每周一 00:00（Europe/Oslo）",
         "cadenceMonthly": "每月1日 00:00（Europe/Oslo）",
@@ -7291,11 +7291,11 @@
         "invalidGiftCap": "每周期礼物积分上限必须是 0 到 1,000,000 之间的整数。",
         "invalidHonorStars": "荣誉星必须是 1 到 500 之间的整数，且需包含有效周期与赛道。",
         "defaultSettingsHeading": "默认创作者规则与前三名奖励",
-        "eyebrow": "视频创作者 · 4 大周期",
+        "eyebrow": "视频创作者竞赛 · 4大周期",
         "engagementBadge": "互动 + 均衡礼物",
         "cumulativeBadge": "生涯荣誉星与徽章",
         "heroSubtitle": "发布公开视频，收获真实收藏、分享、评论与完播，冲击每日、每周、每月、每年榜单，解锁永久影星荣誉称号。",
-        "horizonSwitchLabel": "赛事周期",
+        "horizonSwitchLabel": "竞赛周期",
         "qualifiedPill": "已达标 · {{videos}}/{{minVideos}} 视频 · {{engagers}}/{{minEngagers}}",
         "unqualifiedPill": "{{videos}}/{{minVideos}} 视频 · {{engagers}}/{{minEngagers}} 互动用户",
         "qualificationGateHint": "需至少 {{videos}}+ 条公开视频及 {{engagers}}+ 位独立互动用户方可争夺领奖台奖励",
@@ -7326,7 +7326,7 @@
         "ladderTitle": "6 段位创作者生涯荣誉阶梯",
         "ladderSubtitle": "荣誉星永不过期 — 在全部 4 大周期累积星数，解锁永久边框、短视频发现加成与尊贵称号。",
         "starsRequiredLabel": "{{stars}}+ 荣誉星",
-        "explainerTitle": "视频创作者锦标赛规则说明",
+        "explainerTitle": "视频创作者竞赛规则说明",
         "explainerDesc": "凭借每条公开瞬间视频参与每日、每周、每月与每年周期竞技。",
         "explainerStep1Title": "激发真实视频互动",
         "explainerStep1Body": "通过完播、播放、点赞、评论、收藏、分享以及设上限的视频礼物金币赚取积分。",
@@ -7437,6 +7437,44 @@
           "invalidType": "Only PNG or WebP images are supported to preserve transparency.",
           "invalidUrl": "Invalid image URL. Use an HTTPS URL or valid relative path.",
           "saveFailed": "Could not save badge artwork. Please try again."
+        }
+      },
+      "banners": {
+        "hubTitle": "Banner Artwork",
+        "hubDesc": "Upload or link custom banner background artwork for the 5 active festivals & contests without altering rules, prizes, or schedules.",
+        "hubAction": "Manage Banner Artwork",
+        "adminTitle": "Competition Banner Artwork Studio",
+        "adminSubtitle": "Upload background & decorative banner artwork independently for each festival or contest. Dynamic Gifts, titles, countdowns, and action buttons stay crisp and interactive on top.",
+        "refreshBtn": "Refresh Artwork",
+        "scopeNoticeTitle": "Visual Banner Layer Only — Interactive Elements Protected",
+        "scopeNoticeBody": "Saves artwork URLs only without changing eligibility rules, scoring, schedules, or prizes. On Weekly Gift Festival, the featured Gift artwork, title, countdown, and buttons always render dynamically above this decorative backdrop.",
+        "specsNotice": "Recommended design size: {{width}}×{{height}} px ({{ratio}}) PNG / WebP / JPEG up to {{maxMb}} MB · Linked: {{linkedCount}}/{{total}} · Keep key motifs clear of the Gift halo & center-bottom countdown bar.",
+        "statusUnsaved": "Unsaved change",
+        "statusLinked": "Custom banner active",
+        "statusDefault": "Default backdrop",
+        "previewLiveLabel": "Interactive Overlay Preview",
+        "dynamicGiftTag": "Dynamic Weekly Gift",
+        "imageUrlLabel": "Banner Image URL (https:// or /path)",
+        "uploadBtn": "Upload Banner Image",
+        "saveBtn": "Save Banner",
+        "resetBtn": "Reset to Default",
+        "savedToast": "Banner background saved and synced across public cards.",
+        "resetToast": "Reset to default background gradient.",
+        "previewLoadFallback": "Could not preview this image URL — default gradient will stay active until a valid image loads.",
+        "errors": {
+          "fileRequired": "Please choose an image file first.",
+          "fileEmpty": "Selected file is empty.",
+          "fileTooLarge": "Banner image exceeds the 8 MB limit.",
+          "invalidType": "Only PNG, WebP, or JPEG banner images are supported.",
+          "invalidUrl": "Enter a valid https:// or site-relative / image URL.",
+          "saveFailed": "Could not save banner artwork."
+        },
+        "slots": {
+          "weeklyGiftDesc": "Backdrop sits behind the automatic Gift of the Week artwork, countdown, and prizes buttons.",
+          "grandGiftsDesc": "Decorative backdrop for the Grand Gift Festival royal showcase & cards.",
+          "voiceRoomsDesc": "Decorative backdrop for the Room Activity Contest hero & carousel cards.",
+          "broadcastersDesc": "Decorative backdrop across Broadcasters Contest daily, weekly, monthly & yearly views.",
+          "videoCreatorsDesc": "Decorative backdrop across Video Creators Contest daily, weekly, monthly & yearly views."
         }
       }
     },

@@ -6407,11 +6407,11 @@
     "competitions": {
       "common": {
         "famoChampionships": "KEJOHANAN FAMO",
-        "weeklyGiftChampionship": "Kejohanan Hadiah Mingguan",
-        "grandAllGiftsChampionship": "Kejohanan Agung Semua Hadiah",
-        "dailyVoiceRoomsChampionship": "Kejohanan Harian Bilik Suara",
-        "liveBroadcastersChampionship": "Kejohanan Penyiar Langsung",
-        "videoCreatorsChampionship": "Kejohanan Pencipta Video"
+        "weeklyGiftChampionship": "Festival Hadiah Mingguan",
+        "grandAllGiftsChampionship": "Festival Hadiah Agung",
+        "dailyVoiceRoomsChampionship": "Peraduan Aktiviti Bilik",
+        "liveBroadcastersChampionship": "Peraduan Penyiar",
+        "videoCreatorsChampionship": "Peraduan Pencipta Video"
       },
       "status": {
         "draft": "Draf",
@@ -6753,7 +6753,7 @@
         "topCreatorBadge": "Pencipta Teratas"
       },
       "homeStrip": {
-        "heading": "Kejohanan Hadiah Mingguan",
+        "heading": "Festival & Peraduan Semasa",
         "subheading": "Hantar atau terima hadiah pilihan minggu ini di Bilik Suara untuk menang Syiling, VIP dan koleksi eksklusif."
       },
       "hallOfFame": {
@@ -7256,7 +7256,7 @@
         "winsBreakdown": "Menang — H: {{daily}} · Mg: {{weekly}} · Bl: {{monthly}} · Th: {{yearly}}"
       },
       "creators": {
-        "adminTitle": "Kejohanan Pencipta Video",
+        "adminTitle": "Peraduan Pencipta Video",
         "adminSubtitle": "Pertandingan pencipta video automatik Harian, Mingguan, Bulanan & Tahunan berasaskan penglibatan sah, Bintang Kehormat Kerjaya dan bonus Syiling pilihan.",
         "adminCardDesc": "4 tempoh automatik (Harian · Mingguan · Bulanan · Tahunan) · Penglibatan video + hadiah seimbang · 6 Peringkat Kehormat Kerjaya · Syiling Pilihan (dimatikan lalai).",
         "adminCardAction": "Urus Pencipta",
@@ -7264,10 +7264,10 @@
         "horizonWeekly": "Mingguan",
         "horizonMonthly": "Bulanan",
         "horizonYearly": "Tahunan",
-        "dailyTitle": "Kejohanan Pencipta Video Harian",
-        "weeklyTitle": "Kejohanan Pencipta Video Mingguan",
-        "monthlyTitle": "Kejohanan Pencipta Video Bulanan",
-        "yearlyTitle": "Kejohanan Pencipta Video Tahunan",
+        "dailyTitle": "Peraduan Pencipta Video Harian",
+        "weeklyTitle": "Peraduan Pencipta Video Mingguan",
+        "monthlyTitle": "Peraduan Pencipta Video Bulanan",
+        "yearlyTitle": "Peraduan Pencipta Video Tahunan",
         "cadenceDaily": "Setiap hari jam 00:00, Europe/Oslo",
         "cadenceWeekly": "Setiap Isnin jam 00:00, Europe/Oslo",
         "cadenceMonthly": "1 haribulan setiap bulan jam 00:00, Europe/Oslo",
@@ -7291,11 +7291,11 @@
         "invalidGiftCap": "Had mata hadiah setiap kitaran mestilah nombor bulat antara 0 hingga 1,000,000.",
         "invalidHonorStars": "Bintang Kehormat mestilah nombor bulat antara 1 hingga 500 dengan tempoh dan laluan yang sah.",
         "defaultSettingsHeading": "Peraturan Lalai Pencipta & Ganjaran 3 Teratas",
-        "eyebrow": "PENCIPTA VIDEO · 4 TEMPOH",
+        "eyebrow": "PERADUAN PENCIPTA VIDEO · 4 TEMPOH",
         "engagementBadge": "Penglibatan + Hadiah Seimbang",
         "cumulativeBadge": "Bintang & Lencana Kehormat Kerjaya",
         "heroSubtitle": "Terbitkan video awam, galakkan simpan, kongsi, komen dan tontonan penuh sebenar, serta daki carta Harian, Mingguan, Bulanan dan Tahunan untuk membuka gelaran Sinema kekal.",
-        "horizonSwitchLabel": "Tempoh Kejohanan",
+        "horizonSwitchLabel": "Tempoh Peraduan",
         "qualifiedPill": "Layak · {{videos}}/{{minVideos}} video · {{engagers}}/{{minEngagers}}",
         "unqualifiedPill": "{{videos}}/{{minVideos}} video · {{engagers}}/{{minEngagers}} penglibat",
         "qualificationGateHint": "Memerlukan {{videos}}+ video awam dan {{engagers}}+ penglibat unik untuk menuntut hadiah podium",
@@ -7326,7 +7326,7 @@
         "ladderTitle": "Tangga Kehormat Kerjaya Pencipta 6 Peringkat",
         "ladderSubtitle": "Bintang Kehormat tidak pernah tamat tempoh — kumpulkan bintang merentasi 4 tempoh untuk membuka bingkai kekal, lonjakan Reels dan gelaran.",
         "starsRequiredLabel": "{{stars}}+ Bintang Kehormat",
-        "explainerTitle": "Cara Kejohanan Pencipta Video Berfungsi",
+        "explainerTitle": "Cara Peraduan Pencipta Video Berfungsi",
         "explainerDesc": "Bersaing merentasi tempoh Harian, Mingguan, Bulanan dan Tahunan pada setiap video momen awam.",
         "explainerStep1Title": "Cetuskan penglibatan video sebenar",
         "explainerStep1Body": "Peroleh mata untuk tontonan lengkap, tayangan, suka, komen, simpan, kongsi dan Syiling hadiah video berhad.",
@@ -7437,6 +7437,44 @@
           "invalidType": "Only PNG or WebP images are supported to preserve transparency.",
           "invalidUrl": "Invalid image URL. Use an HTTPS URL or valid relative path.",
           "saveFailed": "Could not save badge artwork. Please try again."
+        }
+      },
+      "banners": {
+        "hubTitle": "Banner Artwork",
+        "hubDesc": "Upload or link custom banner background artwork for the 5 active festivals & contests without altering rules, prizes, or schedules.",
+        "hubAction": "Manage Banner Artwork",
+        "adminTitle": "Competition Banner Artwork Studio",
+        "adminSubtitle": "Upload background & decorative banner artwork independently for each festival or contest. Dynamic Gifts, titles, countdowns, and action buttons stay crisp and interactive on top.",
+        "refreshBtn": "Refresh Artwork",
+        "scopeNoticeTitle": "Visual Banner Layer Only — Interactive Elements Protected",
+        "scopeNoticeBody": "Saves artwork URLs only without changing eligibility rules, scoring, schedules, or prizes. On Weekly Gift Festival, the featured Gift artwork, title, countdown, and buttons always render dynamically above this decorative backdrop.",
+        "specsNotice": "Recommended design size: {{width}}×{{height}} px ({{ratio}}) PNG / WebP / JPEG up to {{maxMb}} MB · Linked: {{linkedCount}}/{{total}} · Keep key motifs clear of the Gift halo & center-bottom countdown bar.",
+        "statusUnsaved": "Unsaved change",
+        "statusLinked": "Custom banner active",
+        "statusDefault": "Default backdrop",
+        "previewLiveLabel": "Interactive Overlay Preview",
+        "dynamicGiftTag": "Dynamic Weekly Gift",
+        "imageUrlLabel": "Banner Image URL (https:// or /path)",
+        "uploadBtn": "Upload Banner Image",
+        "saveBtn": "Save Banner",
+        "resetBtn": "Reset to Default",
+        "savedToast": "Banner background saved and synced across public cards.",
+        "resetToast": "Reset to default background gradient.",
+        "previewLoadFallback": "Could not preview this image URL — default gradient will stay active until a valid image loads.",
+        "errors": {
+          "fileRequired": "Please choose an image file first.",
+          "fileEmpty": "Selected file is empty.",
+          "fileTooLarge": "Banner image exceeds the 8 MB limit.",
+          "invalidType": "Only PNG, WebP, or JPEG banner images are supported.",
+          "invalidUrl": "Enter a valid https:// or site-relative / image URL.",
+          "saveFailed": "Could not save banner artwork."
+        },
+        "slots": {
+          "weeklyGiftDesc": "Backdrop sits behind the automatic Gift of the Week artwork, countdown, and prizes buttons.",
+          "grandGiftsDesc": "Decorative backdrop for the Grand Gift Festival royal showcase & cards.",
+          "voiceRoomsDesc": "Decorative backdrop for the Room Activity Contest hero & carousel cards.",
+          "broadcastersDesc": "Decorative backdrop across Broadcasters Contest daily, weekly, monthly & yearly views.",
+          "videoCreatorsDesc": "Decorative backdrop across Video Creators Contest daily, weekly, monthly & yearly views."
         }
       }
     },

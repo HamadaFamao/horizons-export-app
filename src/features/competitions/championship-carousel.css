@@ -1998,3 +1998,174 @@
 .champ-cover-card--has-thumbs .champ-icard-gift.is-compact .champ-icard-gift-emoji {
   font-size: 1.85rem;
 }
+
+/* =====================================================================
+   Non-Destructive Card Banner Artwork Layer & Admin Banner Studio
+   ===================================================================== */
+.champ-cover-card,
+.champ-icard {
+  isolation: isolate;
+}
+.champ-cover-card > :not(.champ-card-banner-layer):not(.champ-cover-sheen):not(.champ-cover-glow),
+.champ-icard > :not(.champ-card-banner-layer):not(.champ-icard-bg-glow) {
+  position: relative;
+  z-index: 2;
+}
+.champ-card-banner-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.champ-card-banner-layer__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+}
+.champ-card-banner-layer__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.champ-cover-card.champ-has-custom-banner .champ-card-banner-layer__img {
+  opacity: 0.84;
+}
+.champ-cover-card.champ-has-custom-banner .champ-card-banner-layer__scrim {
+  background: linear-gradient(180deg, rgba(10, 12, 24, 0.72) 0%, rgba(10, 12, 24, 0.36) 44%, rgba(7, 10, 23, 0.9) 100%);
+}
+.champ-icard.champ-has-custom-banner .champ-card-banner-layer__img {
+  opacity: 0.34;
+}
+.champ-icard.champ-has-custom-banner .champ-card-banner-layer__scrim {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 250, 240, 0.76) 55%, rgba(255, 244, 220, 0.88) 100%);
+}
+.dark .champ-icard.champ-has-custom-banner .champ-card-banner-layer__img {
+  opacity: 0.65;
+}
+.dark .champ-icard.champ-has-custom-banner .champ-card-banner-layer__scrim {
+  background: linear-gradient(155deg, rgba(20, 22, 32, 0.82) 0%, rgba(20, 22, 32, 0.62) 52%, rgba(14, 16, 26, 0.88) 100%);
+}
+
+/* Admin Banner Studio Cards & Interactive Live Preview */
+.champ-banner-slots-grid {
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+}
+.champ-banner-slot-desc {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+  line-height: 1.5;
+}
+.dark .champ-banner-slot-desc {
+  color: #94a3b8;
+}
+.champ-banner-specs-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px !important;
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 0.92;
+}
+.champ-banner-mock {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 146px;
+  aspect-ratio: 3 / 1;
+  padding: 14px 18px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  background: radial-gradient(circle at 82% 28%, rgba(177, 108, 141, 0.35), transparent 58%),
+              linear-gradient(120deg, #211c3c, #403058 65%, #211f3e);
+  color: #fff8ee;
+}
+.champ-banner-mock--royal {
+  background: linear-gradient(120deg, #2d1b18, #58351c 65%, #1e1624);
+}
+.champ-banner-mock--voice {
+  background: linear-gradient(120deg, #13253c, #1e4268 65%, #122038);
+}
+.champ-banner-mock--broadcaster {
+  background: linear-gradient(120deg, #3a1228, #6b1d45 65%, #29122d);
+}
+.champ-banner-mock--creator {
+  background: linear-gradient(120deg, #231342, #4b2482 65%, #1c1238);
+}
+.champ-banner-mock > :not(.champ-banner-layer) {
+  position: relative;
+  z-index: 2;
+}
+.champ-banner-mock__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.champ-banner-mock__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fde68a;
+}
+.champ-banner-mock__copy strong {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #ffffff;
+}
+.champ-banner-mock__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.champ-banner-mock__meta span {
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #f8fafc;
+}
+.champ-banner-mock__emblem {
+  flex-shrink: 0;
+}
+.champ-banner-mock__gift-halo {
+  width: 78px;
+  height: 78px;
+  border-radius: 999px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.25), rgba(15, 23, 42, 0.55));
+  border: 1px solid rgba(253, 224, 71, 0.5);
+  color: #fde68a;
+}
+.champ-banner-mock__gift-halo small {
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.1;
+  max-width: 66px;
+}

@@ -6407,11 +6407,11 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO KAMPIOENSCHAPPEN",
-        "weeklyGiftChampionship": "Wekelijks Cadeaukampioenschap",
-        "grandAllGiftsChampionship": "Groot Alle-Cadeaus Kampioenschap",
-        "dailyVoiceRoomsChampionship": "Dagelijks Spraakruimtes Kampioenschap",
-        "liveBroadcastersChampionship": "Live Uitzenders Kampioenschap",
-        "videoCreatorsChampionship": "Videomakers Kampioenschap"
+        "weeklyGiftChampionship": "Wekelijks Cadeaufestival",
+        "grandAllGiftsChampionship": "Groot Cadeaufestival",
+        "dailyVoiceRoomsChampionship": "Kameractiviteitswedstrijd",
+        "liveBroadcastersChampionship": "Streamerswedstrijd",
+        "videoCreatorsChampionship": "Videomakerswedstrijd"
       },
       "status": {
         "draft": "Concept",
@@ -6753,7 +6753,7 @@
         "topCreatorBadge": "Topmaker"
       },
       "homeStrip": {
-        "heading": "Wekelijkse Cadeautoernooien",
+        "heading": "Lopende Festivals & Wedstrijden",
         "subheading": "Stuur of ontvang het cadeau van de week in Spraakkamers om Munten, VIP en exclusieve items te winnen."
       },
       "hallOfFame": {
@@ -7256,7 +7256,7 @@
         "winsBreakdown": "Zeges — D: {{daily}} · W: {{weekly}} · M: {{monthly}} · J: {{yearly}}"
       },
       "creators": {
-        "adminTitle": "Videomakers Kampioenschap",
+        "adminTitle": "Videomakerswedstrijd",
         "adminSubtitle": "Geautomatiseerde dagelijkse, wekelijkse, maandelijkse en jaarlijkse videomaker-competities op basis van echte betrokkenheid, Carrière-Eresterren en optionele muntbonussen.",
         "adminCardDesc": "4 automatische periodes (Dagelijks · Wekelijks · Maandelijks · Jaarlijks) · Videobetrokkenheid + gebalanceerde cadeaus · 6 Carrière-Ereniveaus · Optionele munten (standaard uit).",
         "adminCardAction": "Makers beheren",
@@ -7264,10 +7264,10 @@
         "horizonWeekly": "Wekelijks",
         "horizonMonthly": "Maandelijks",
         "horizonYearly": "Jaarlijks",
-        "dailyTitle": "Dagelijks Videomakers Kampioenschap",
-        "weeklyTitle": "Wekelijks Videomakers Kampioenschap",
-        "monthlyTitle": "Maandelijks Videomakers Kampioenschap",
-        "yearlyTitle": "Jaarlijks Videomakers Kampioenschap",
+        "dailyTitle": "Dagelijkse Videomakerswedstrijd",
+        "weeklyTitle": "Wekelijkse Videomakerswedstrijd",
+        "monthlyTitle": "Maandelijkse Videomakerswedstrijd",
+        "yearlyTitle": "Jaarlijkse Videomakerswedstrijd",
         "cadenceDaily": "Elke dag om 00:00, Europe/Oslo",
         "cadenceWeekly": "Elke maandag om 00:00, Europe/Oslo",
         "cadenceMonthly": "Op de 1e van elke maand om 00:00, Europe/Oslo",
@@ -7291,11 +7291,11 @@
         "invalidGiftCap": "Het limiet voor cadeaupunten per ronde moet een geheel getal tussen 0 en 1.000.000 zijn.",
         "invalidHonorStars": "Eresterren moeten een geheel getal tussen 1 en 500 zijn met een geldige periode en reeks.",
         "defaultSettingsHeading": "Standaard makerregels & Top 3 beloningen",
-        "eyebrow": "VIDEOMAKERS · 4 PERIODES",
+        "eyebrow": "VIDEOMAKERSWEDSTRIJD · 4 PERIODEN",
         "engagementBadge": "Betrokkenheid + gebalanceerde cadeaus",
         "cumulativeBadge": "Carrière-Eresterren & badges",
         "heroSubtitle": "Publiceer openbare video’s, inspireer echte opslagen, deelacties, reacties en uitkijktijd, en stijg op de dagelijkse, wekelijkse, maandelijkse en jaarlijkse ranglijsten.",
-        "horizonSwitchLabel": "Kampioenschapsperiode",
+        "horizonSwitchLabel": "Wedstrijdperiode",
         "qualifiedPill": "Gekwalificeerd · {{videos}}/{{minVideos}} video’s · {{engagers}}/{{minEngagers}}",
         "unqualifiedPill": "{{videos}}/{{minVideos}} video’s · {{engagers}}/{{minEngagers}} deelnemers",
         "qualificationGateHint": "Vereist {{videos}}+ openbare video’s en {{engagers}}+ unieke deelnemers voor podiumprijzen",
@@ -7326,7 +7326,7 @@
         "ladderTitle": "6-Niveau Carrière-Ereladder voor Makers",
         "ladderSubtitle": "Eresterren verlopen nooit — spaar sterren in alle 4 periodes om permanente randen, Reels-boosts en titels te ontgrendelen.",
         "starsRequiredLabel": "{{stars}}+ Eresterren",
-        "explainerTitle": "Zo werkt Videomakers Kampioenschap",
+        "explainerTitle": "Hoe de Videomakerswedstrijd werkt",
         "explainerDesc": "Strijd over Dagelijkse, Wekelijkse, Maandelijkse en Jaarlijkse periodes met elke openbare momentvideo.",
         "explainerStep1Title": "Wek echte videobetrokkenheid op",
         "explainerStep1Body": "Verdien punten voor uitgekeken weergaven, weergaven, likes, reacties, opslagen, deelacties en begrensde cadeaumunten.",
@@ -7437,6 +7437,44 @@
           "invalidType": "Only PNG or WebP images are supported to preserve transparency.",
           "invalidUrl": "Invalid image URL. Use an HTTPS URL or valid relative path.",
           "saveFailed": "Could not save badge artwork. Please try again."
+        }
+      },
+      "banners": {
+        "hubTitle": "Banner Artwork",
+        "hubDesc": "Upload or link custom banner background artwork for the 5 active festivals & contests without altering rules, prizes, or schedules.",
+        "hubAction": "Manage Banner Artwork",
+        "adminTitle": "Competition Banner Artwork Studio",
+        "adminSubtitle": "Upload background & decorative banner artwork independently for each festival or contest. Dynamic Gifts, titles, countdowns, and action buttons stay crisp and interactive on top.",
+        "refreshBtn": "Refresh Artwork",
+        "scopeNoticeTitle": "Visual Banner Layer Only — Interactive Elements Protected",
+        "scopeNoticeBody": "Saves artwork URLs only without changing eligibility rules, scoring, schedules, or prizes. On Weekly Gift Festival, the featured Gift artwork, title, countdown, and buttons always render dynamically above this decorative backdrop.",
+        "specsNotice": "Recommended design size: {{width}}×{{height}} px ({{ratio}}) PNG / WebP / JPEG up to {{maxMb}} MB · Linked: {{linkedCount}}/{{total}} · Keep key motifs clear of the Gift halo & center-bottom countdown bar.",
+        "statusUnsaved": "Unsaved change",
+        "statusLinked": "Custom banner active",
+        "statusDefault": "Default backdrop",
+        "previewLiveLabel": "Interactive Overlay Preview",
+        "dynamicGiftTag": "Dynamic Weekly Gift",
+        "imageUrlLabel": "Banner Image URL (https:// or /path)",
+        "uploadBtn": "Upload Banner Image",
+        "saveBtn": "Save Banner",
+        "resetBtn": "Reset to Default",
+        "savedToast": "Banner background saved and synced across public cards.",
+        "resetToast": "Reset to default background gradient.",
+        "previewLoadFallback": "Could not preview this image URL — default gradient will stay active until a valid image loads.",
+        "errors": {
+          "fileRequired": "Please choose an image file first.",
+          "fileEmpty": "Selected file is empty.",
+          "fileTooLarge": "Banner image exceeds the 8 MB limit.",
+          "invalidType": "Only PNG, WebP, or JPEG banner images are supported.",
+          "invalidUrl": "Enter a valid https:// or site-relative / image URL.",
+          "saveFailed": "Could not save banner artwork."
+        },
+        "slots": {
+          "weeklyGiftDesc": "Backdrop sits behind the automatic Gift of the Week artwork, countdown, and prizes buttons.",
+          "grandGiftsDesc": "Decorative backdrop for the Grand Gift Festival royal showcase & cards.",
+          "voiceRoomsDesc": "Decorative backdrop for the Room Activity Contest hero & carousel cards.",
+          "broadcastersDesc": "Decorative backdrop across Broadcasters Contest daily, weekly, monthly & yearly views.",
+          "videoCreatorsDesc": "Decorative backdrop across Video Creators Contest daily, weekly, monthly & yearly views."
         }
       }
     },

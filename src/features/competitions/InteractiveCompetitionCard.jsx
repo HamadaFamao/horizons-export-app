@@ -40,6 +40,11 @@ import { resolveRewardItem } from './RewardCatalogPicker';
 import AvatarFrame from '../accessories/AvatarFrame';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import HonorTierBadgeIcon from './HonorTierBadgeIcon';
+import {
+  formatCompetitionDisplayTitle,
+  resolveCompetitionBannerUrl,
+} from './competitionBannerAssets';
+import { useCompetitionBannerAssets } from './useCompetitionBannerAssets';
 import './championship-carousel.css';
 
 const VISUAL_REWARD_KINDS = new Set(['vehicle', 'profile_frame', 'title_badge', 'accessory']);
@@ -208,8 +213,17 @@ export function InteractiveCompetitionCard({
   const isAr = arabic || i18n.language?.startsWith('ar');
   const locale = i18n.resolvedLanguage || i18n.language || (isAr ? 'ar' : 'en');
   const liveCatalog = useStoreRewardCatalog(catalog);
+  const { map: bannerMap } = useCompetitionBannerAssets();
+  const customBannerUrl = resolveCompetitionBannerUrl(bannerMap, cycle, cycle?.banner?.image_url);
+  const [bannerFailed, setBannerFailed] = useState(false);
+
+  useEffect(() => {
+    setBannerFailed(false);
+  }, [customBannerUrl]);
 
   if (!cycle) return null;
+
+  const hasCustomBanner = Boolean(customBannerUrl && !bannerFailed);
 
   const creator = isVideoCreator(cycle);
   const broadcaster = !creator && isBroadcaster(cycle);
@@ -257,11 +271,7 @@ export function InteractiveCompetitionCard({
       : voiceRooms && cycle.state === 'active'
         ? VOICE_ROOMS_PATH
         : competitionPath(cycle.id);
-  const displayTitle = creator && ['active', 'scheduled'].includes(state)
-    ? t('s3.competitions.common.videoCreatorsChampionship', langOpts)
-    : broadcaster && ['active', 'scheduled'].includes(state)
-      ? t('s3.competitions.common.liveBroadcastersChampionship', langOpts)
-      : cycle.title;
+  const displayTitle = formatCompetitionDisplayTitle(cycle, t, langOpts);
   const topCreator = creator ? cycle.top_leaders?.creator : null;
   const topCreatorVisible = Boolean(topCreator && (topCreator.display_name || topCreator.score != null));
   const topCreatorName = topCreatorVisible
@@ -280,9 +290,21 @@ export function InteractiveCompetitionCard({
     return (
       <Link
         to={targetPath}
-        className={`champ-cover-card champ-cover-card--comp champ-cover-card--state-${state}${grand ? ' champ-cover-card--grand' : ''}${voiceRooms ? ' champ-cover-card--voice' : ''}${broadcaster ? ' champ-cover-card--broadcaster champ-showcase--broadcaster' : ''}${creator ? ' champ-card--creator champ-cover-card--creator champ-showcase--creator' : ''}${prizeThumbs.length > 0 ? ' champ-cover-card--has-thumbs' : ''}`}
+        className={`champ-cover-card champ-cover-card--comp champ-cover-card--state-${state}${grand ? ' champ-cover-card--grand' : ''}${voiceRooms ? ' champ-cover-card--voice' : ''}${broadcaster ? ' champ-cover-card--broadcaster champ-showcase--broadcaster' : ''}${creator ? ' champ-card--creator champ-cover-card--creator champ-showcase--creator' : ''}${hasCustomBanner ? ' champ-has-custom-banner' : ''}${prizeThumbs.length > 0 ? ' champ-cover-card--has-thumbs' : ''}`}
         data-cycle-state={state}
       >
+        {hasCustomBanner && (
+          <div className="champ-card-banner-layer" aria-hidden="true">
+            <img
+              src={customBannerUrl}
+              alt=""
+              loading="lazy"
+              className="champ-card-banner-layer__img"
+              onError={() => setBannerFailed(true)}
+            />
+            <span className="champ-card-banner-layer__scrim" />
+          </div>
+        )}
         <span className="champ-cover-sheen" aria-hidden="true" />
         <span className="champ-cover-glow" aria-hidden="true" />
 
@@ -391,9 +413,21 @@ export function InteractiveCompetitionCard({
   return (
     <Link
       to={targetPath}
-      className={`champ-icard champ-icard--${variant} champ-icard--state-${state}${grand ? ' champ-icard--grand' : ''}${voiceRooms ? ' champ-icard--voice' : ''}${broadcaster ? ' champ-icard--broadcaster champ-showcase--broadcaster' : ''}${creator ? ' champ-card--creator champ-icard--creator champ-showcase--creator' : ''}`}
+      className={`champ-icard champ-icard--${variant} champ-icard--state-${state}${grand ? ' champ-icard--grand' : ''}${voiceRooms ? ' champ-icard--voice' : ''}${broadcaster ? ' champ-icard--broadcaster champ-showcase--broadcaster' : ''}${creator ? ' champ-card--creator champ-icard--creator champ-showcase--creator' : ''}${hasCustomBanner ? ' champ-has-custom-banner' : ''}`}
       data-cycle-state={state}
     >
+      {hasCustomBanner && (
+        <div className="champ-card-banner-layer" aria-hidden="true">
+          <img
+            src={customBannerUrl}
+            alt=""
+            loading="lazy"
+            className="champ-card-banner-layer__img"
+            onError={() => setBannerFailed(true)}
+          />
+          <span className="champ-card-banner-layer__scrim" />
+        </div>
+      )}
       <div className="champ-icard-bg-glow" aria-hidden="true" />
       <div className="champ-icard-head">
         <span className={`champ-icard-status champ-icard-status--${state}`}>

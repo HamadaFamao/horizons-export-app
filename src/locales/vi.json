@@ -6407,11 +6407,11 @@
     "competitions": {
       "common": {
         "famoChampionships": "GIẢI VÔ ĐỊCH FAMO",
-        "weeklyGiftChampionship": "Giải vô địch Quà tặng Tuần",
-        "grandAllGiftsChampionship": "Giải Vô Địch Tổng Hợp Quà Tặng",
-        "dailyVoiceRoomsChampionship": "Giải Vô Địch Phòng Thoại Hàng Ngày",
-        "liveBroadcastersChampionship": "Giải Vô Địch Phát Sóng Trực Tiếp",
-        "videoCreatorsChampionship": "Giải Vô Địch Nhà Sáng Tạo Video"
+        "weeklyGiftChampionship": "Lễ Hội Quà Tặng Hàng Tuần",
+        "grandAllGiftsChampionship": "Đại Lễ Hội Quà Tặng",
+        "dailyVoiceRoomsChampionship": "Cuộc Thi Hoạt Động Phòng",
+        "liveBroadcastersChampionship": "Cuộc Thi Phát Sóng",
+        "videoCreatorsChampionship": "Cuộc Thi Sáng Tạo Video"
       },
       "status": {
         "draft": "Bản nháp",
@@ -6753,7 +6753,7 @@
         "topCreatorBadge": "Sáng Tạo Hàng Đầu"
       },
       "homeStrip": {
-        "heading": "Giải đấu Quà tặng Hàng tuần",
+        "heading": "Lễ Hội & Cuộc Thi Đang Diễn Ra",
         "subheading": "Gửi hoặc nhận quà của tuần trong Phòng Thoại để thắng Xu, VIP và vật phẩm độc quyền."
       },
       "hallOfFame": {
@@ -7256,7 +7256,7 @@
         "winsBreakdown": "Thắng — Ng: {{daily}} · T: {{weekly}} · Th: {{monthly}} · N: {{yearly}}"
       },
       "creators": {
-        "adminTitle": "Giải Vô Địch Nhà Sáng Tạo Video",
+        "adminTitle": "Cuộc Thi Sáng Tạo Video",
         "adminSubtitle": "Các giải đấu nhà sáng tạo video tự động Hàng ngày, Hàng tuần, Hàng tháng & Hàng năm dựa trên tương tác thực, Sao Danh Dự Sự Nghiệp và thưởng Xu tùy chọn.",
         "adminCardDesc": "4 chu kỳ tự động (Ngày · Tuần · Tháng · Năm) · Tương tác video + quà cân bằng · 6 Cấp Danh Dự · Xu tùy chọn (mặc định tắt).",
         "adminCardAction": "Quản Lý Nhà Sáng Tạo",
@@ -7264,10 +7264,10 @@
         "horizonWeekly": "Hàng tuần",
         "horizonMonthly": "Hàng tháng",
         "horizonYearly": "Hàng năm",
-        "dailyTitle": "Giải Sáng Tạo Video Hàng Ngày",
-        "weeklyTitle": "Giải Sáng Tạo Video Hàng Tuần",
-        "monthlyTitle": "Giải Sáng Tạo Video Hàng Tháng",
-        "yearlyTitle": "Giải Sáng Tạo Video Hàng Năm",
+        "dailyTitle": "Cuộc Thi Sáng Tạo Video Hàng Ngày",
+        "weeklyTitle": "Cuộc Thi Sáng Tạo Video Hàng Tuần",
+        "monthlyTitle": "Cuộc Thi Sáng Tạo Video Hàng Tháng",
+        "yearlyTitle": "Cuộc Thi Sáng Tạo Video Hàng Năm",
         "cadenceDaily": "Mỗi ngày lúc 00:00, Europe/Oslo",
         "cadenceWeekly": "Mỗi thứ Hai lúc 00:00, Europe/Oslo",
         "cadenceMonthly": "Ngày 1 hàng tháng lúc 00:00, Europe/Oslo",
@@ -7291,11 +7291,11 @@
         "invalidGiftCap": "Giới hạn điểm quà mỗi chu kỳ phải là số nguyên từ 0 đến 1.000.000.",
         "invalidHonorStars": "Sao Danh Dự phải là số nguyên từ 1 đến 500 với chu kỳ và lộ trình hợp lệ.",
         "defaultSettingsHeading": "Quy Tắc Mặc Định & Phần Thưởng Top 3",
-        "eyebrow": "NHÀ SÁNG TẠO VIDEO · 4 CHU KỲ",
+        "eyebrow": "CUỘC THI SÁNG TẠO VIDEO · 4 CHU KỲ",
         "engagementBadge": "Tương tác + Quà cân bằng",
         "cumulativeBadge": "Sao & Huy Hiệu Danh Dự Sự Nghiệp",
         "heroSubtitle": "Đăng video công khai, tạo lượt lưu, chia sẻ, bình luận và xem trọn vẹn thực sự, rồi leo bảng xếp hạng Ngày, Tuần, Tháng và Năm để mở danh hiệu Điện Ảnh vĩnh viễn.",
-        "horizonSwitchLabel": "Chu kỳ Giải đấu",
+        "horizonSwitchLabel": "Chu kỳ cuộc thi",
         "qualifiedPill": "Đạt chuẩn · {{videos}}/{{minVideos}} video · {{engagers}}/{{minEngagers}}",
         "unqualifiedPill": "{{videos}}/{{minVideos}} video · {{engagers}}/{{minEngagers}} người tương tác",
         "qualificationGateHint": "Cần {{videos}}+ video công khai và {{engagers}}+ người tương tác duy nhất để nhận giải bục vinh quang",
@@ -7326,7 +7326,7 @@
         "ladderTitle": "Thang Danh Dự Sự Nghiệp Sáng Tạo 6 Cấp",
         "ladderSubtitle": "Sao Danh Dự không bao giờ hết hạn — tích lũy qua cả 4 chu kỳ để mở khung vĩnh viễn, tăng đề xuất Reels và danh hiệu.",
         "starsRequiredLabel": "{{stars}}+ Sao Danh Dự",
-        "explainerTitle": "Cách Hoạt Động Giải Nhà Sáng Tạo Video",
+        "explainerTitle": "Cách hoạt động Cuộc Thi Sáng Tạo Video",
         "explainerDesc": "Tranh tài qua các chu kỳ Hàng ngày, Hàng tuần, Hàng tháng và Hàng năm trên từng video khoảnh khắc công khai.",
         "explainerStep1Title": "Tạo tương tác video chân thực",
         "explainerStep1Body": "Nhận điểm từ lượt xem trọn vẹn, lượt xem, thích, bình luận, lưu, chia sẻ và Xu quà tặng video có giới hạn.",
@@ -7437,6 +7437,44 @@
           "invalidType": "Only PNG or WebP images are supported to preserve transparency.",
           "invalidUrl": "Invalid image URL. Use an HTTPS URL or valid relative path.",
           "saveFailed": "Could not save badge artwork. Please try again."
+        }
+      },
+      "banners": {
+        "hubTitle": "Banner Artwork",
+        "hubDesc": "Upload or link custom banner background artwork for the 5 active festivals & contests without altering rules, prizes, or schedules.",
+        "hubAction": "Manage Banner Artwork",
+        "adminTitle": "Competition Banner Artwork Studio",
+        "adminSubtitle": "Upload background & decorative banner artwork independently for each festival or contest. Dynamic Gifts, titles, countdowns, and action buttons stay crisp and interactive on top.",
+        "refreshBtn": "Refresh Artwork",
+        "scopeNoticeTitle": "Visual Banner Layer Only — Interactive Elements Protected",
+        "scopeNoticeBody": "Saves artwork URLs only without changing eligibility rules, scoring, schedules, or prizes. On Weekly Gift Festival, the featured Gift artwork, title, countdown, and buttons always render dynamically above this decorative backdrop.",
+        "specsNotice": "Recommended design size: {{width}}×{{height}} px ({{ratio}}) PNG / WebP / JPEG up to {{maxMb}} MB · Linked: {{linkedCount}}/{{total}} · Keep key motifs clear of the Gift halo & center-bottom countdown bar.",
+        "statusUnsaved": "Unsaved change",
+        "statusLinked": "Custom banner active",
+        "statusDefault": "Default backdrop",
+        "previewLiveLabel": "Interactive Overlay Preview",
+        "dynamicGiftTag": "Dynamic Weekly Gift",
+        "imageUrlLabel": "Banner Image URL (https:// or /path)",
+        "uploadBtn": "Upload Banner Image",
+        "saveBtn": "Save Banner",
+        "resetBtn": "Reset to Default",
+        "savedToast": "Banner background saved and synced across public cards.",
+        "resetToast": "Reset to default background gradient.",
+        "previewLoadFallback": "Could not preview this image URL — default gradient will stay active until a valid image loads.",
+        "errors": {
+          "fileRequired": "Please choose an image file first.",
+          "fileEmpty": "Selected file is empty.",
+          "fileTooLarge": "Banner image exceeds the 8 MB limit.",
+          "invalidType": "Only PNG, WebP, or JPEG banner images are supported.",
+          "invalidUrl": "Enter a valid https:// or site-relative / image URL.",
+          "saveFailed": "Could not save banner artwork."
+        },
+        "slots": {
+          "weeklyGiftDesc": "Backdrop sits behind the automatic Gift of the Week artwork, countdown, and prizes buttons.",
+          "grandGiftsDesc": "Decorative backdrop for the Grand Gift Festival royal showcase & cards.",
+          "voiceRoomsDesc": "Decorative backdrop for the Room Activity Contest hero & carousel cards.",
+          "broadcastersDesc": "Decorative backdrop across Broadcasters Contest daily, weekly, monthly & yearly views.",
+          "videoCreatorsDesc": "Decorative backdrop across Video Creators Contest daily, weekly, monthly & yearly views."
         }
       }
     },

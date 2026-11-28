@@ -6407,11 +6407,11 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO ŞAMPİYONALARI",
-        "weeklyGiftChampionship": "Haftalık Hediye Şampiyonası",
-        "grandAllGiftsChampionship": "Büyük Tüm Hediyeler Şampiyonası",
-        "dailyVoiceRoomsChampionship": "Günlük Sesli Odalar Şampiyonası",
-        "liveBroadcastersChampionship": "Canlı Yayıncılar Şampiyonası",
-        "videoCreatorsChampionship": "Video İçerik Üreticileri Şampiyonası"
+        "weeklyGiftChampionship": "Haftalık Hediye Festivali",
+        "grandAllGiftsChampionship": "Büyük Hediye Festivali",
+        "dailyVoiceRoomsChampionship": "Oda Aktivite Yarışması",
+        "liveBroadcastersChampionship": "Yayıncılar Yarışması",
+        "videoCreatorsChampionship": "Video Üreticileri Yarışması"
       },
       "status": {
         "draft": "Taslak",
@@ -6753,7 +6753,7 @@
         "topCreatorBadge": "Lider Üretici"
       },
       "homeStrip": {
-        "heading": "Haftalık Hediye Turnuvaları",
+        "heading": "Devam Eden Festival ve Yarışmalar",
         "subheading": "Coin, VIP ve özel ödüller kazanmak için Sesli Odalarda haftanın hediyesini gönder veya al."
       },
       "hallOfFame": {
@@ -7256,7 +7256,7 @@
         "winsBreakdown": "Galibiyetler — G: {{daily}} · H: {{weekly}} · A: {{monthly}} · Y: {{yearly}}"
       },
       "creators": {
-        "adminTitle": "Video İçerik Üreticileri Şampiyonası",
+        "adminTitle": "Video Üreticileri Yarışması",
         "adminSubtitle": "Doğrulanmış etkileşim, Kariyer Onur Yıldızları ve isteğe bağlı Jeton bonuslarıyla çalışan otomatik Günlük, Haftalık, Aylık ve Yıllık video üreticisi yarışmaları.",
         "adminCardDesc": "4 otomatik dönem (Günlük · Haftalık · Aylık · Yıllık) · Video etkileşimi + dengeli hediyeler · 6 Kariyer Onur Kademesi · İsteğe bağlı Jeton (varsayılan kapalı).",
         "adminCardAction": "Üreticileri Yönet",
@@ -7264,10 +7264,10 @@
         "horizonWeekly": "Haftalık",
         "horizonMonthly": "Aylık",
         "horizonYearly": "Yıllık",
-        "dailyTitle": "Günlük Video Üreticileri Şampiyonası",
-        "weeklyTitle": "Haftalık Video Üreticileri Şampiyonası",
-        "monthlyTitle": "Aylık Video Üreticileri Şampiyonası",
-        "yearlyTitle": "Yıllık Video Üreticileri Şampiyonası",
+        "dailyTitle": "Günlük Video Üreticileri Yarışması",
+        "weeklyTitle": "Haftalık Video Üreticileri Yarışması",
+        "monthlyTitle": "Aylık Video Üreticileri Yarışması",
+        "yearlyTitle": "Yıllık Video Üreticileri Yarışması",
         "cadenceDaily": "Her gün 00:00, Europe/Oslo",
         "cadenceWeekly": "Her Pazartesi 00:00, Europe/Oslo",
         "cadenceMonthly": "Her ayın 1’i 00:00, Europe/Oslo",
@@ -7291,11 +7291,11 @@
         "invalidGiftCap": "Tur başına hediye puan limiti 0 ile 1.000.000 arasında bir tam sayı olmalıdır.",
         "invalidHonorStars": "Onur Yıldızları geçerli dönem ve kulvar ile 1–500 arası bir tam sayı olmalıdır.",
         "defaultSettingsHeading": "Varsayılan Üretici Kuralları ve İlk 3 Ödülleri",
-        "eyebrow": "VİDEO ÜRETİCİLERİ · 4 DÖNEM",
+        "eyebrow": "VİDEO ÜRETİCİLERİ YARIŞMASI · 4 DÖNEM",
         "engagementBadge": "Etkileşim + dengeli hediyeler",
         "cumulativeBadge": "Kariyer Onur Yıldızları ve Rozetler",
         "heroSubtitle": "Herkese açık videolar paylaşın, gerçek kaydetme, paylaşım, yorum ve tam izlenme kazanın ve kalıcı Sinema Onur Unvanları açmak için sıralamalarda yükselin.",
-        "horizonSwitchLabel": "Şampiyona Dönemi",
+        "horizonSwitchLabel": "Yarışma Dönemi",
         "qualifiedPill": "Uygun · {{videos}}/{{minVideos}} video · {{engagers}}/{{minEngagers}}",
         "unqualifiedPill": "{{videos}}/{{minVideos}} video · {{engagers}}/{{minEngagers}} etkileşimci",
         "qualificationGateHint": "Podyum ödülleri için {{videos}}+ herkese açık video ve {{engagers}}+ tekil etkileşimci gerekir",
@@ -7326,7 +7326,7 @@
         "ladderTitle": "6 Kademeli Üretici Kariyer Onur Merdiveni",
         "ladderSubtitle": "Onur Yıldızları asla silinmez — kalıcı çerçeveler, Reels keşfet desteği ve unvanlar için 4 dönemde yıldız biriktirin.",
         "starsRequiredLabel": "{{stars}}+ Onur Yıldızı",
-        "explainerTitle": "Video Üreticileri Nasıl Çalışır",
+        "explainerTitle": "Video Üreticileri Yarışması Nasıl Çalışır?",
         "explainerDesc": "Her herkese açık an videosuyla Günlük, Haftalık, Aylık ve Yıllık dönemlerde yarışın.",
         "explainerStep1Title": "Gerçek video etkileşimi oluşturun",
         "explainerStep1Body": "Tam izlemeler, görüntülemeler, beğeniler, yorumlar, kaydetmeler, paylaşımlar ve limitli video hediye Jetonları için puan kazanın.",
@@ -7437,6 +7437,44 @@
           "invalidType": "Only PNG or WebP images are supported to preserve transparency.",
           "invalidUrl": "Invalid image URL. Use an HTTPS URL or valid relative path.",
           "saveFailed": "Could not save badge artwork. Please try again."
+        }
+      },
+      "banners": {
+        "hubTitle": "Banner Artwork",
+        "hubDesc": "Upload or link custom banner background artwork for the 5 active festivals & contests without altering rules, prizes, or schedules.",
+        "hubAction": "Manage Banner Artwork",
+        "adminTitle": "Competition Banner Artwork Studio",
+        "adminSubtitle": "Upload background & decorative banner artwork independently for each festival or contest. Dynamic Gifts, titles, countdowns, and action buttons stay crisp and interactive on top.",
+        "refreshBtn": "Refresh Artwork",
+        "scopeNoticeTitle": "Visual Banner Layer Only — Interactive Elements Protected",
+        "scopeNoticeBody": "Saves artwork URLs only without changing eligibility rules, scoring, schedules, or prizes. On Weekly Gift Festival, the featured Gift artwork, title, countdown, and buttons always render dynamically above this decorative backdrop.",
+        "specsNotice": "Recommended design size: {{width}}×{{height}} px ({{ratio}}) PNG / WebP / JPEG up to {{maxMb}} MB · Linked: {{linkedCount}}/{{total}} · Keep key motifs clear of the Gift halo & center-bottom countdown bar.",
+        "statusUnsaved": "Unsaved change",
+        "statusLinked": "Custom banner active",
+        "statusDefault": "Default backdrop",
+        "previewLiveLabel": "Interactive Overlay Preview",
+        "dynamicGiftTag": "Dynamic Weekly Gift",
+        "imageUrlLabel": "Banner Image URL (https:// or /path)",
+        "uploadBtn": "Upload Banner Image",
+        "saveBtn": "Save Banner",
+        "resetBtn": "Reset to Default",
+        "savedToast": "Banner background saved and synced across public cards.",
+        "resetToast": "Reset to default background gradient.",
+        "previewLoadFallback": "Could not preview this image URL — default gradient will stay active until a valid image loads.",
+        "errors": {
+          "fileRequired": "Please choose an image file first.",
+          "fileEmpty": "Selected file is empty.",
+          "fileTooLarge": "Banner image exceeds the 8 MB limit.",
+          "invalidType": "Only PNG, WebP, or JPEG banner images are supported.",
+          "invalidUrl": "Enter a valid https:// or site-relative / image URL.",
+          "saveFailed": "Could not save banner artwork."
+        },
+        "slots": {
+          "weeklyGiftDesc": "Backdrop sits behind the automatic Gift of the Week artwork, countdown, and prizes buttons.",
+          "grandGiftsDesc": "Decorative backdrop for the Grand Gift Festival royal showcase & cards.",
+          "voiceRoomsDesc": "Decorative backdrop for the Room Activity Contest hero & carousel cards.",
+          "broadcastersDesc": "Decorative backdrop across Broadcasters Contest daily, weekly, monthly & yearly views.",
+          "videoCreatorsDesc": "Decorative backdrop across Video Creators Contest daily, weekly, monthly & yearly views."
         }
       }
     },

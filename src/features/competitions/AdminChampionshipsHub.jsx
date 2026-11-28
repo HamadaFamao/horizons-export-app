@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Trophy, Crown, Mic, Radio, Film, Award, ArrowUpRight, Clock3 } from 'lucide-react';
+import { Trophy, Crown, Mic, Radio, Film, Award, Image as ImageIcon, ArrowUpRight, Clock3 } from 'lucide-react';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
 import './competition-admin-details.css';
@@ -102,6 +102,16 @@ export default function AdminChampionshipsHub() {
           <span>
             <Award size={16} />
             {t('s3.competitions.honorBadges.hubAction', langOpts)} <ArrowUpRight size={18} />
+          </span>
+        </Link>
+
+        <Link className="champ-admin-hub-card champ-admin-hub-card--badges" to={championshipAdminLink(search, 'banners')}>
+          <ImageIcon size={34} />
+          <h2>{t('s3.competitions.banners.hubTitle', langOpts)}</h2>
+          <p>{t('s3.competitions.banners.hubDesc', langOpts)}</p>
+          <span>
+            <ImageIcon size={16} />
+            {t('s3.competitions.banners.hubAction', langOpts)} <ArrowUpRight size={18} />
           </span>
         </Link>
       </div>

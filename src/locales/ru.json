@@ -6407,11 +6407,11 @@
     "competitions": {
       "common": {
         "famoChampionships": "ЧЕМПИОНАТЫ FAMO",
-        "weeklyGiftChampionship": "Еженедельный чемпионат подарков",
-        "grandAllGiftsChampionship": "Большой Чемпионат Всех Подарков",
-        "dailyVoiceRoomsChampionship": "Ежедневный чемпионат голосовых комнат",
-        "liveBroadcastersChampionship": "Чемпионат прямых ведущих",
-        "videoCreatorsChampionship": "Чемпионат видеокреаторов"
+        "weeklyGiftChampionship": "Еженедельный фестиваль подарков",
+        "grandAllGiftsChampionship": "Большой фестиваль подарков",
+        "dailyVoiceRoomsChampionship": "Конкурс активности комнат",
+        "liveBroadcastersChampionship": "Конкурс ведущих",
+        "videoCreatorsChampionship": "Конкурс видеокреаторов"
       },
       "status": {
         "draft": "Черновик",
@@ -6753,7 +6753,7 @@
         "topCreatorBadge": "Топ креатор"
       },
       "homeStrip": {
-        "heading": "Еженедельные Турниры Подарков",
+        "heading": "Текущие фестивали и конкурсы",
         "subheading": "Дарите или получайте подарок недели в Голосовых Комнатах, чтобы выиграть Монеты, VIP и эксклюзивы."
       },
       "hallOfFame": {
@@ -7256,7 +7256,7 @@
         "winsBreakdown": "Победы — Д: {{daily}} · Н: {{weekly}} · М: {{monthly}} · Г: {{yearly}}"
       },
       "creators": {
-        "adminTitle": "Чемпионат видеокреаторов",
+        "adminTitle": "Конкурс видеокреаторов",
         "adminSubtitle": "Автоматические дневные, недельные, месячные и годовые турниры видеокреаторов на основе реальной вовлечённости, Звёзд почёта и опциональных бонусов монет.",
         "adminCardDesc": "4 автоматических периода (День · Неделя · Месяц · Год) · Вовлечённость видео + баланс подарков · 6 уровней почёта · Монеты опционально (выкл. по умолчанию).",
         "adminCardAction": "Управление креаторами",
@@ -7264,10 +7264,10 @@
         "horizonWeekly": "Недельный",
         "horizonMonthly": "Месячный",
         "horizonYearly": "Годовой",
-        "dailyTitle": "Дневной чемпионат видеокреаторов",
-        "weeklyTitle": "Недельный чемпионат видеокреаторов",
-        "monthlyTitle": "Месячный чемпионат видеокреаторов",
-        "yearlyTitle": "Годовой чемпионат видеокреаторов",
+        "dailyTitle": "Ежедневный конкурс видеокреаторов",
+        "weeklyTitle": "Еженедельный конкурс видеокреаторов",
+        "monthlyTitle": "Ежемесячный конкурс видеокреаторов",
+        "yearlyTitle": "Годовой конкурс видеокреаторов",
         "cadenceDaily": "Ежедневно в 00:00, Europe/Oslo",
         "cadenceWeekly": "Каждый понедельник в 00:00, Europe/Oslo",
         "cadenceMonthly": "1-го числа каждого месяца в 00:00, Europe/Oslo",
@@ -7291,11 +7291,11 @@
         "invalidGiftCap": "Лимит очков за подарки должен быть целым числом от 0 до 1 000 000.",
         "invalidHonorStars": "Число Звёзд почёта должно быть целым от 1 до 500 с допустимым периодом и треком.",
         "defaultSettingsHeading": "Правила креаторов по умолчанию и награды Топ-3",
-        "eyebrow": "ВИДЕОКРЕАТОРЫ · 4 ПЕРИОДА",
+        "eyebrow": "КОНКУРС ВИДЕОКРЕАТОРОВ · 4 ПЕРИОДА",
         "engagementBadge": "Вовлечённость + баланс подарков",
         "cumulativeBadge": "Карьерные Звёзды почёта и значки",
         "heroSubtitle": "Публикуйте публичные видео, собирайте искренние сохранения, репосты, комментарии и досмотры и поднимайтесь в дневном, недельном, месячном и годовом рейтингах.",
-        "horizonSwitchLabel": "Период чемпионата",
+        "horizonSwitchLabel": "Период конкурса",
         "qualifiedPill": "Отбор пройден · {{videos}}/{{minVideos}} видео · {{engagers}}/{{minEngagers}}",
         "unqualifiedPill": "{{videos}}/{{minVideos}} видео · {{engagers}}/{{minEngagers}} участников",
         "qualificationGateHint": "Для призовых мест нужно {{videos}}+ публичных видео и {{engagers}}+ уникальных участников",
@@ -7326,7 +7326,7 @@
         "ladderTitle": "6-ступенчатая лестница почёта видеокреатора",
         "ladderSubtitle": "Звёзды почёта не сгорают — копите их во всех 4 периодах, открывая постоянные рамки, продвижение в Reels и титулы.",
         "starsRequiredLabel": "{{stars}}+ Звёзд почёта",
-        "explainerTitle": "Как устроен чемпионат видеокреаторов",
+        "explainerTitle": "Как работает Конкурс видеокреаторов",
         "explainerDesc": "Соревнуйтесь в дневном, недельном, месячном и годовом периодах с каждым публичным видео моментов.",
         "explainerStep1Title": "Создавайте живую вовлечённость",
         "explainerStep1Body": "Получайте очки за досмотры, просмотры, лайки, комментарии, сохранения, репосты и лимитированные монеты подарков.",
@@ -7437,6 +7437,44 @@
           "invalidType": "Only PNG or WebP images are supported to preserve transparency.",
           "invalidUrl": "Invalid image URL. Use an HTTPS URL or valid relative path.",
           "saveFailed": "Could not save badge artwork. Please try again."
+        }
+      },
+      "banners": {
+        "hubTitle": "Banner Artwork",
+        "hubDesc": "Upload or link custom banner background artwork for the 5 active festivals & contests without altering rules, prizes, or schedules.",
+        "hubAction": "Manage Banner Artwork",
+        "adminTitle": "Competition Banner Artwork Studio",
+        "adminSubtitle": "Upload background & decorative banner artwork independently for each festival or contest. Dynamic Gifts, titles, countdowns, and action buttons stay crisp and interactive on top.",
+        "refreshBtn": "Refresh Artwork",
+        "scopeNoticeTitle": "Visual Banner Layer Only — Interactive Elements Protected",
+        "scopeNoticeBody": "Saves artwork URLs only without changing eligibility rules, scoring, schedules, or prizes. On Weekly Gift Festival, the featured Gift artwork, title, countdown, and buttons always render dynamically above this decorative backdrop.",
+        "specsNotice": "Recommended design size: {{width}}×{{height}} px ({{ratio}}) PNG / WebP / JPEG up to {{maxMb}} MB · Linked: {{linkedCount}}/{{total}} · Keep key motifs clear of the Gift halo & center-bottom countdown bar.",
+        "statusUnsaved": "Unsaved change",
+        "statusLinked": "Custom banner active",
+        "statusDefault": "Default backdrop",
+        "previewLiveLabel": "Interactive Overlay Preview",
+        "dynamicGiftTag": "Dynamic Weekly Gift",
+        "imageUrlLabel": "Banner Image URL (https:// or /path)",
+        "uploadBtn": "Upload Banner Image",
+        "saveBtn": "Save Banner",
+        "resetBtn": "Reset to Default",
+        "savedToast": "Banner background saved and synced across public cards.",
+        "resetToast": "Reset to default background gradient.",
+        "previewLoadFallback": "Could not preview this image URL — default gradient will stay active until a valid image loads.",
+        "errors": {
+          "fileRequired": "Please choose an image file first.",
+          "fileEmpty": "Selected file is empty.",
+          "fileTooLarge": "Banner image exceeds the 8 MB limit.",
+          "invalidType": "Only PNG, WebP, or JPEG banner images are supported.",
+          "invalidUrl": "Enter a valid https:// or site-relative / image URL.",
+          "saveFailed": "Could not save banner artwork."
+        },
+        "slots": {
+          "weeklyGiftDesc": "Backdrop sits behind the automatic Gift of the Week artwork, countdown, and prizes buttons.",
+          "grandGiftsDesc": "Decorative backdrop for the Grand Gift Festival royal showcase & cards.",
+          "voiceRoomsDesc": "Decorative backdrop for the Room Activity Contest hero & carousel cards.",
+          "broadcastersDesc": "Decorative backdrop across Broadcasters Contest daily, weekly, monthly & yearly views.",
+          "videoCreatorsDesc": "Decorative backdrop across Video Creators Contest daily, weekly, monthly & yearly views."
         }
       }
     },

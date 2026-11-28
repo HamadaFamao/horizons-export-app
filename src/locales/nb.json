@@ -6407,11 +6407,11 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO-MESTERSKAP",
-        "weeklyGiftChampionship": "Ukentlig gavemesterskap",
-        "grandAllGiftsChampionship": "Stort Alle-Gaver-Mesterskap",
-        "dailyVoiceRoomsChampionship": "Daglig talerom-mesterskap",
-        "liveBroadcastersChampionship": "Mesterskap for direktestrømmere",
-        "videoCreatorsChampionship": "Mesterskap for videoskapere"
+        "weeklyGiftChampionship": "Ukentlig Gavefestival",
+        "grandAllGiftsChampionship": "Stor Gavefestival",
+        "dailyVoiceRoomsChampionship": "Romaktivitetskonkurranse",
+        "liveBroadcastersChampionship": "Kringkasterkonkurranse",
+        "videoCreatorsChampionship": "Videoskaperkonkurranse"
       },
       "status": {
         "draft": "Utkast",
@@ -6753,7 +6753,7 @@
         "topCreatorBadge": "Toppskaper"
       },
       "homeStrip": {
-        "heading": "Ukentlige Gavemesterskap",
+        "heading": "Pågående Festivaler & Konkurranser",
         "subheading": "Send eller motta ukens gave i Lydrom for å vinne Coins, VIP og eksklusive samleobjekter."
       },
       "hallOfFame": {
@@ -7256,7 +7256,7 @@
         "winsBreakdown": "Seire — D: {{daily}} · U: {{weekly}} · M: {{monthly}} · Å: {{yearly}}"
       },
       "creators": {
-        "adminTitle": "Mesterskap for videoskapere",
+        "adminTitle": "Videoskaperkonkurranse",
         "adminSubtitle": "Automatiserte daglige, ukentlige, månedlige og årlige konkurranser for videoskapere drevet av ekte engasjement, karriere-æresstjerner og valgfrie myntbonuser.",
         "adminCardDesc": "4 automatiske horisonter (Daglig · Ukentlig · Månedlig · Årlig) · Videoengasjement + balanserte gaver · 6 æresnivåer · Valgfrie mynter (av som standard).",
         "adminCardAction": "Administrer skapere",
@@ -7264,10 +7264,10 @@
         "horizonWeekly": "Ukentlig",
         "horizonMonthly": "Månedlig",
         "horizonYearly": "Årlig",
-        "dailyTitle": "Daglig mesterskap for videoskapere",
-        "weeklyTitle": "Ukentlig mesterskap for videoskapere",
-        "monthlyTitle": "Månedlig mesterskap for videoskapere",
-        "yearlyTitle": "Årlig mesterskap for videoskapere",
+        "dailyTitle": "Daglig Videoskaperkonkurranse",
+        "weeklyTitle": "Ukentlig Videoskaperkonkurranse",
+        "monthlyTitle": "Månedlig Videoskaperkonkurranse",
+        "yearlyTitle": "Årlig Videoskaperkonkurranse",
         "cadenceDaily": "Hver dag kl. 00:00, Europe/Oslo",
         "cadenceWeekly": "Hver mandag kl. 00:00, Europe/Oslo",
         "cadenceMonthly": "Den 1. hver måned kl. 00:00, Europe/Oslo",
@@ -7291,11 +7291,11 @@
         "invalidGiftCap": "Tak for gavepoeng per runde må være et heltall mellom 0 og 1 000 000.",
         "invalidHonorStars": "Æresstjerner må være et heltall mellom 1 og 500 med gyldig horisont og spor.",
         "defaultSettingsHeading": "Standard skaperregler og Topp 3-premier",
-        "eyebrow": "VIDEOSKAPERE · 4 HORISONTER",
+        "eyebrow": "VIDEOSKAPERKONKURRANSE · 4 PERIODER",
         "engagementBadge": "Engasjement + balanserte gaver",
         "cumulativeBadge": "Karriere-æresstjerner og merker",
         "heroSubtitle": "Publiser offentlige videoer, inspirer ekte lagringer, delinger, kommentarer og fullføringer, og klatre på daglige, ukentlige, månedlige og årlige topplister.",
-        "horizonSwitchLabel": "Mesterskapshorisont",
+        "horizonSwitchLabel": "Konkurranseperiode",
         "qualifiedPill": "Kvalifisert · {{videos}}/{{minVideos}} videoer · {{engagers}}/{{minEngagers}}",
         "unqualifiedPill": "{{videos}}/{{minVideos}} videoer · {{engagers}}/{{minEngagers}} engasjerte",
         "qualificationGateHint": "Krever {{videos}}+ offentlige videoer og {{engagers}}+ unike engasjerte for pallpremier",
@@ -7326,7 +7326,7 @@
         "ladderTitle": "6-trinns karriere-æresstige for skapere",
         "ladderSubtitle": "Æresstjerner utløper aldri — samle stjerner på tvers av alle 4 horisonter for å låse opp varige rammer, Reels-løft og titler.",
         "starsRequiredLabel": "{{stars}}+ æresstjerner",
-        "explainerTitle": "Slik fungerer Videoskapere",
+        "explainerTitle": "Slik fungerer Videoskaperkonkurransen",
         "explainerDesc": "Konkurrer på daglige, ukentlige, månedlige og årlige horisonter med hvert offentlige videoøyeblikk.",
         "explainerStep1Title": "Skap ekte videoengasjement",
         "explainerStep1Body": "Tjen poeng for fullførte visninger, avspillinger, likerklikk, kommentarer, lagringer, delinger og begrensede gavemynter.",
@@ -7437,6 +7437,44 @@
           "invalidType": "Only PNG or WebP images are supported to preserve transparency.",
           "invalidUrl": "Invalid image URL. Use an HTTPS URL or valid relative path.",
           "saveFailed": "Could not save badge artwork. Please try again."
+        }
+      },
+      "banners": {
+        "hubTitle": "Banner Artwork",
+        "hubDesc": "Upload or link custom banner background artwork for the 5 active festivals & contests without altering rules, prizes, or schedules.",
+        "hubAction": "Manage Banner Artwork",
+        "adminTitle": "Competition Banner Artwork Studio",
+        "adminSubtitle": "Upload background & decorative banner artwork independently for each festival or contest. Dynamic Gifts, titles, countdowns, and action buttons stay crisp and interactive on top.",
+        "refreshBtn": "Refresh Artwork",
+        "scopeNoticeTitle": "Visual Banner Layer Only — Interactive Elements Protected",
+        "scopeNoticeBody": "Saves artwork URLs only without changing eligibility rules, scoring, schedules, or prizes. On Weekly Gift Festival, the featured Gift artwork, title, countdown, and buttons always render dynamically above this decorative backdrop.",
+        "specsNotice": "Recommended design size: {{width}}×{{height}} px ({{ratio}}) PNG / WebP / JPEG up to {{maxMb}} MB · Linked: {{linkedCount}}/{{total}} · Keep key motifs clear of the Gift halo & center-bottom countdown bar.",
+        "statusUnsaved": "Unsaved change",
+        "statusLinked": "Custom banner active",
+        "statusDefault": "Default backdrop",
+        "previewLiveLabel": "Interactive Overlay Preview",
+        "dynamicGiftTag": "Dynamic Weekly Gift",
+        "imageUrlLabel": "Banner Image URL (https:// or /path)",
+        "uploadBtn": "Upload Banner Image",
+        "saveBtn": "Save Banner",
+        "resetBtn": "Reset to Default",
+        "savedToast": "Banner background saved and synced across public cards.",
+        "resetToast": "Reset to default background gradient.",
+        "previewLoadFallback": "Could not preview this image URL — default gradient will stay active until a valid image loads.",
+        "errors": {
+          "fileRequired": "Please choose an image file first.",
+          "fileEmpty": "Selected file is empty.",
+          "fileTooLarge": "Banner image exceeds the 8 MB limit.",
+          "invalidType": "Only PNG, WebP, or JPEG banner images are supported.",
+          "invalidUrl": "Enter a valid https:// or site-relative / image URL.",
+          "saveFailed": "Could not save banner artwork."
+        },
+        "slots": {
+          "weeklyGiftDesc": "Backdrop sits behind the automatic Gift of the Week artwork, countdown, and prizes buttons.",
+          "grandGiftsDesc": "Decorative backdrop for the Grand Gift Festival royal showcase & cards.",
+          "voiceRoomsDesc": "Decorative backdrop for the Room Activity Contest hero & carousel cards.",
+          "broadcastersDesc": "Decorative backdrop across Broadcasters Contest daily, weekly, monthly & yearly views.",
+          "videoCreatorsDesc": "Decorative backdrop across Video Creators Contest daily, weekly, monthly & yearly views."
         }
       }
     },

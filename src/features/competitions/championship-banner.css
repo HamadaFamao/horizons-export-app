@@ -56,3 +56,10 @@
 
 .champ-public-page .champ-hero{min-height:0}.champ-public-page .champ-hero .champ-showcase-copy>p{letter-spacing:normal}
 .champ-explainer{box-sizing:border-box}
+
+/* Non-destructive custom background artwork layer for ChampionshipHero */
+.champ-showcase > :not(.champ-banner-layer){position:relative;z-index:2}
+.champ-banner-layer{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.champ-banner-layer__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:.88;user-select:none}
+.champ-banner-layer__scrim{position:absolute;inset:0;z-index:1;background:linear-gradient(105deg,rgba(15,12,28,.86) 0%,rgba(22,16,38,.58) 56%,rgba(14,11,26,.76) 100%)}
+.champ-showcase.champ-has-custom-banner{background:#151226}

@@ -4,7 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { Trophy, Info, Gift, ArrowUpRight, Send, Heart, Crown, Sparkles, Coins, Mic, Radio, Users, Award, X, Film } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useCompetition } from './CompetitionContext';
-import { GiftArtwork, BannerArtwork, Countdown, CycleStatus, RewardsView, HonorLadderSection } from './CompetitionViews';
+import { GiftArtwork, Countdown, CycleStatus, RewardsView, HonorLadderSection } from './CompetitionViews';
+import {
+  formatCompetitionDisplayTitle,
+  resolveCompetitionBannerUrl,
+} from './competitionBannerAssets';
+import { useCompetitionBannerAssets } from './useCompetitionBannerAssets';
 import {
   BROADCASTER_HORIZONS,
   CREATOR_HORIZONS,
@@ -431,15 +436,26 @@ export function ChampionshipHero({
   const horizonList = creator ? CREATOR_HORIZONS : BROADCASTER_HORIZONS;
   const horizonMap = creator ? creatorByHorizon : broadcasterByHorizon;
   const horizonKeysTable = creator ? CREATOR_HORIZON_KEYS : HORIZON_KEYS;
-  const title = cycle?.title || (
-    creator
-      ? t(horizonKeys.title, langOpts)
-      : broadcaster
-        ? t(horizonKeys.title, langOpts)
-        : voiceRooms
-          ? t('s3.competitions.common.dailyVoiceRoomsChampionship', langOpts)
-          : t('s3.competitions.common.weeklyGiftChampionship', langOpts)
-  );
+  const { map: bannerMap } = useCompetitionBannerAssets();
+  const customBannerUrl = resolveCompetitionBannerUrl(bannerMap, cycle || mode, cycle?.banner?.image_url);
+  const [bannerFailed, setBannerFailed] = useState(false);
+  useEffect(() => {
+    setBannerFailed(false);
+  }, [customBannerUrl]);
+  const hasCustomBanner = Boolean(customBannerUrl && !bannerFailed);
+  const title = cycle
+    ? formatCompetitionDisplayTitle(cycle, t, langOpts, { includeDate: true })
+    : (
+        creator
+          ? t(horizonKeys.title, langOpts)
+          : broadcaster
+            ? t(horizonKeys.title, langOpts)
+            : voiceRooms
+              ? t('s3.competitions.common.dailyVoiceRoomsChampionship', langOpts)
+              : grand
+                ? t('s3.competitions.common.grandAllGiftsChampionship', langOpts)
+                : t('s3.competitions.common.weeklyGiftChampionship', langOpts)
+      );
   const gift = cycle?.gift_snapshot;
   const giftName = (creator || broadcaster)
     ? t(horizonKeys.cadence, langOpts)
@@ -459,12 +475,23 @@ export function ChampionshipHero({
         (broadcaster ? ' champ-showcase--broadcaster' : '') +
         (voiceRooms ? ' champ-showcase--voice' : '') +
         (grand ? ' champ-showcase--grand' : '') +
+        (hasCustomBanner ? ' champ-has-custom-banner' : '') +
         (compact ? ' champ-showcase--compact' : '') +
         (detail ? ' champ-showcase--detail' : '')
       }
       data-champ-state={cycle?.state || 'preparing'}
     >
-      {cycle && <BannerArtwork banner={cycle.banner} className="champ-showcase-backdrop" />}
+      {hasCustomBanner && (
+        <div className="champ-banner-layer" aria-hidden="true">
+          <img
+            src={customBannerUrl}
+            alt=""
+            className="champ-banner-layer__img"
+            onError={() => setBannerFailed(true)}
+          />
+          <span className="champ-banner-layer__scrim" />
+        </div>
+      )}
       <div className="champ-showcase-copy">
         <span className="champ-showcase-eyebrow">
           {creator ? <Film size={16} /> : broadcaster ? <Radio size={16} /> : voiceRooms ? <Mic size={16} /> : grand ? <Crown size={16} /> : <Trophy size={16} />}

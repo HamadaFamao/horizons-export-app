@@ -6407,11 +6407,11 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO चैंपियनशिप",
-        "weeklyGiftChampionship": "साप्ताहिक गिफ़्ट चैंपियनशिप",
-        "grandAllGiftsChampionship": "ग्रैंड ऑल-गिफ्ट्स चैंपियनशिप",
-        "dailyVoiceRoomsChampionship": "दैनिक वॉइस रूम चैंपियनशिप",
-        "liveBroadcastersChampionship": "लाइव ब्रॉडकास्टर्स चैंपियनशिप",
-        "videoCreatorsChampionship": "वीडियो क्रिएटर्स चैंपियनशिप"
+        "weeklyGiftChampionship": "साप्ताहिक गिफ्ट महोत्सव",
+        "grandAllGiftsChampionship": "महान गिफ्ट महोत्सव",
+        "dailyVoiceRoomsChampionship": "रूम गतिविधि प्रतियोगिता",
+        "liveBroadcastersChampionship": "ब्रॉडकास्टर्स प्रतियोगिता",
+        "videoCreatorsChampionship": "वीडियो क्रिएटर्स प्रतियोगिता"
       },
       "status": {
         "draft": "ड्राफ़्ट",
@@ -6753,7 +6753,7 @@
         "topCreatorBadge": "शीर्ष क्रिएटर"
       },
       "homeStrip": {
-        "heading": "साप्ताहिक उपहार टूर्नामेंट",
+        "heading": "चल रहे महोत्सव और प्रतियोगिताएँ",
         "subheading": "कॉइन्स, VIP और विशेष आइटम जीतने के लिए वॉइस रूम में सप्ताह का उपहार भेजें या प्राप्त करें।"
       },
       "hallOfFame": {
@@ -7256,7 +7256,7 @@
         "winsBreakdown": "जीत — दै: {{daily}} · सा: {{weekly}} · मा: {{monthly}} · वा: {{yearly}}"
       },
       "creators": {
-        "adminTitle": "वीडियो क्रिएटर्स चैंपियनशिप",
+        "adminTitle": "वीडियो क्रिएटर्स प्रतियोगिता",
         "adminSubtitle": "सत्यापित सहभागिता, करियर सम्मान सितारों और वैकल्पिक कॉइन्स बोनस द्वारा संचालित स्वचालित दैनिक, साप्ताहिक, मासिक और वार्षिक वीडियो क्रिएटर प्रतियोगिताएँ।",
         "adminCardDesc": "4 स्वचालित अवधि (दैनिक · साप्ताहिक · मासिक · वार्षिक) · वीडियो सहभागिता + संतुलित उपहार · 6 करियर सम्मान स्तर · वैकल्पिक कॉइन्स (डिफ़ॉल्ट रूप से बंद)।",
         "adminCardAction": "क्रिएटर्स प्रबंधित करें",
@@ -7264,10 +7264,10 @@
         "horizonWeekly": "साप्ताहिक",
         "horizonMonthly": "मासिक",
         "horizonYearly": "वार्षिक",
-        "dailyTitle": "दैनिक वीडियो क्रिएटर्स चैंपियनशिप",
-        "weeklyTitle": "साप्ताहिक वीडियो क्रिएटर्स चैंपियनशिप",
-        "monthlyTitle": "मासिक वीडियो क्रिएटर्स चैंपियनशिप",
-        "yearlyTitle": "वार्षिक वीडियो क्रिएटर्स चैंपियनशिप",
+        "dailyTitle": "दैनिक वीडियो क्रिएटर्स प्रतियोगिता",
+        "weeklyTitle": "साप्ताहिक वीडियो क्रिएटर्स प्रतियोगिता",
+        "monthlyTitle": "मासिक वीडियो क्रिएटर्स प्रतियोगिता",
+        "yearlyTitle": "वार्षिक वीडियो क्रिएटर्स प्रतियोगिता",
         "cadenceDaily": "प्रतिदिन 00:00, Europe/Oslo",
         "cadenceWeekly": "हर सोमवार 00:00, Europe/Oslo",
         "cadenceMonthly": "हर महीने की 1 तारीख 00:00, Europe/Oslo",
@@ -7291,11 +7291,11 @@
         "invalidGiftCap": "प्रति चक्र उपहार अंक सीमा 0 से 1,000,000 के बीच पूर्ण संख्या होनी चाहिए।",
         "invalidHonorStars": "सम्मान सितारे मान्य अवधि और ट्रैक के साथ 1 से 500 के बीच पूर्ण संख्या होनी चाहिए।",
         "defaultSettingsHeading": "डिफ़ॉल्ट क्रिएटर नियम और शीर्ष 3 पुरस्कार",
-        "eyebrow": "वीडियो क्रिएटर्स · 4 अवधि",
+        "eyebrow": "वीडियो क्रिएटर्स प्रतियोगिता · 4 अवधियाँ",
         "engagementBadge": "सहभागिता + संतुलित उपहार",
         "cumulativeBadge": "करियर सम्मान सितारे और बैज",
         "heroSubtitle": "सार्वजनिक वीडियो प्रकाशित करें, वास्तविक सेव, शेयर, टिप्पणियाँ और पूर्ण दृश्य बढ़ाएँ, और स्थायी सिनेमा सम्मान उपाधियाँ अनलॉक करने के लिए लीडरबोर्ड पर चढ़ें।",
-        "horizonSwitchLabel": "चैंपियनशिप अवधि",
+        "horizonSwitchLabel": "प्रतियोगिता अवधि",
         "qualifiedPill": "योग्य · {{videos}}/{{minVideos}} वीडियो · {{engagers}}/{{minEngagers}}",
         "unqualifiedPill": "{{videos}}/{{minVideos}} वीडियो · {{engagers}}/{{minEngagers}} सहभागी",
         "qualificationGateHint": "पोडियम पुरस्कारों के लिए {{videos}}+ सार्वजनिक वीडियो और {{engagers}}+ अद्वितीय सहभागी आवश्यक हैं",
@@ -7326,7 +7326,7 @@
         "ladderTitle": "6-स्तरीय क्रिएटर करियर सम्मान सीढ़ी",
         "ladderSubtitle": "सम्मान सितारे कभी समाप्त नहीं होते — स्थायी फ़्रेम, रील्स डिस्कवरी बूस्ट और उपाधियाँ पाने के लिए चारों अवधियों में सितारे जमा करें।",
         "starsRequiredLabel": "{{stars}}+ सम्मान सितारे",
-        "explainerTitle": "वीडियो क्रिएटर्स चैंपियनशिप कैसे काम करती है",
+        "explainerTitle": "वीडियो क्रिएटर्स प्रतियोगिता कैसे काम करती है",
         "explainerDesc": "हर सार्वजनिक वीडियो मोमेंट के साथ दैनिक, साप्ताहिक, मासिक और वार्षिक अवधियों में प्रतिस्पर्धा करें।",
         "explainerStep1Title": "वास्तविक वीडियो सहभागिता बढ़ाएँ",
         "explainerStep1Body": "पूर्ण दृश्य, व्यूज़, लाइक, टिप्पणियाँ, सेव, शेयर और सीमित वीडियो उपहार कॉइन्स पर अंक अर्जित करें।",
@@ -7437,6 +7437,44 @@
           "invalidType": "Only PNG or WebP images are supported to preserve transparency.",
           "invalidUrl": "Invalid image URL. Use an HTTPS URL or valid relative path.",
           "saveFailed": "Could not save badge artwork. Please try again."
+        }
+      },
+      "banners": {
+        "hubTitle": "Banner Artwork",
+        "hubDesc": "Upload or link custom banner background artwork for the 5 active festivals & contests without altering rules, prizes, or schedules.",
+        "hubAction": "Manage Banner Artwork",
+        "adminTitle": "Competition Banner Artwork Studio",
+        "adminSubtitle": "Upload background & decorative banner artwork independently for each festival or contest. Dynamic Gifts, titles, countdowns, and action buttons stay crisp and interactive on top.",
+        "refreshBtn": "Refresh Artwork",
+        "scopeNoticeTitle": "Visual Banner Layer Only — Interactive Elements Protected",
+        "scopeNoticeBody": "Saves artwork URLs only without changing eligibility rules, scoring, schedules, or prizes. On Weekly Gift Festival, the featured Gift artwork, title, countdown, and buttons always render dynamically above this decorative backdrop.",
+        "specsNotice": "Recommended design size: {{width}}×{{height}} px ({{ratio}}) PNG / WebP / JPEG up to {{maxMb}} MB · Linked: {{linkedCount}}/{{total}} · Keep key motifs clear of the Gift halo & center-bottom countdown bar.",
+        "statusUnsaved": "Unsaved change",
+        "statusLinked": "Custom banner active",
+        "statusDefault": "Default backdrop",
+        "previewLiveLabel": "Interactive Overlay Preview",
+        "dynamicGiftTag": "Dynamic Weekly Gift",
+        "imageUrlLabel": "Banner Image URL (https:// or /path)",
+        "uploadBtn": "Upload Banner Image",
+        "saveBtn": "Save Banner",
+        "resetBtn": "Reset to Default",
+        "savedToast": "Banner background saved and synced across public cards.",
+        "resetToast": "Reset to default background gradient.",
+        "previewLoadFallback": "Could not preview this image URL — default gradient will stay active until a valid image loads.",
+        "errors": {
+          "fileRequired": "Please choose an image file first.",
+          "fileEmpty": "Selected file is empty.",
+          "fileTooLarge": "Banner image exceeds the 8 MB limit.",
+          "invalidType": "Only PNG, WebP, or JPEG banner images are supported.",
+          "invalidUrl": "Enter a valid https:// or site-relative / image URL.",
+          "saveFailed": "Could not save banner artwork."
+        },
+        "slots": {
+          "weeklyGiftDesc": "Backdrop sits behind the automatic Gift of the Week artwork, countdown, and prizes buttons.",
+          "grandGiftsDesc": "Decorative backdrop for the Grand Gift Festival royal showcase & cards.",
+          "voiceRoomsDesc": "Decorative backdrop for the Room Activity Contest hero & carousel cards.",
+          "broadcastersDesc": "Decorative backdrop across Broadcasters Contest daily, weekly, monthly & yearly views.",
+          "videoCreatorsDesc": "Decorative backdrop across Video Creators Contest daily, weekly, monthly & yearly views."
         }
       }
     },

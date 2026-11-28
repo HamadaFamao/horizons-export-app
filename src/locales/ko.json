@@ -6407,11 +6407,11 @@
     "competitions": {
       "common": {
         "famoChampionships": "FAMO 챔피언십",
-        "weeklyGiftChampionship": "주간 선물 챔피언십",
-        "grandAllGiftsChampionship": "그랜드 올 기프트 챔피언십",
-        "dailyVoiceRoomsChampionship": "데일리 보이스룸 챔피언십",
-        "liveBroadcastersChampionship": "라이브 스트리머 챔피언십",
-        "videoCreatorsChampionship": "비디오 크리에이터 챔피언십"
+        "weeklyGiftChampionship": "주간 기프트 페스티벌",
+        "grandAllGiftsChampionship": "그랜드 기프트 페스티벌",
+        "dailyVoiceRoomsChampionship": "룸 활동 콘테스트",
+        "liveBroadcastersChampionship": "방송인 콘테스트",
+        "videoCreatorsChampionship": "비디오 크리에이터 콘테스트"
       },
       "status": {
         "draft": "초안",
@@ -6753,7 +6753,7 @@
         "topCreatorBadge": "최고 크리에이터"
       },
       "homeStrip": {
-        "heading": "주간 선물 챔피언십",
+        "heading": "진행 중인 페스티벌 & 콘테스트",
         "subheading": "보이스룸에서 이번 주 선물을 보내거나 받고 코인, VIP, 한정 아이템을 획득하세요."
       },
       "hallOfFame": {
@@ -7256,7 +7256,7 @@
         "winsBreakdown": "우승 — 일: {{daily}} · 주: {{weekly}} · 월: {{monthly}} · 연: {{yearly}}"
       },
       "creators": {
-        "adminTitle": "비디오 크리에이터 챔피언십",
+        "adminTitle": "비디오 크리에이터 콘테스트",
         "adminSubtitle": "검증된 참여도, 커리어 명예의 별 및 선택형 코인 보너스로 운영되는 자동 일간·주간·월간·연간 비디오 크리에이터 대회입니다.",
         "adminCardDesc": "4개 자동 기간(일간 · 주간 · 월간 · 연간) · 영상 참여 + 균형 선물 · 6단계 명예 등급 · 선택형 코인(기본 꺼짐).",
         "adminCardAction": "크리에이터 관리",
@@ -7264,10 +7264,10 @@
         "horizonWeekly": "주간",
         "horizonMonthly": "월간",
         "horizonYearly": "연간",
-        "dailyTitle": "일간 비디오 크리에이터 챔피언십",
-        "weeklyTitle": "주간 비디오 크리에이터 챔피언십",
-        "monthlyTitle": "월간 비디오 크리에이터 챔피언십",
-        "yearlyTitle": "연간 비디오 크리에이터 챔피언십",
+        "dailyTitle": "일간 비디오 크리에이터 콘테스트",
+        "weeklyTitle": "주간 비디오 크리에이터 콘테스트",
+        "monthlyTitle": "월간 비디오 크리에이터 콘테스트",
+        "yearlyTitle": "연간 비디오 크리에이터 콘테스트",
         "cadenceDaily": "매일 00:00 (Europe/Oslo)",
         "cadenceWeekly": "매주 월요일 00:00 (Europe/Oslo)",
         "cadenceMonthly": "매월 1일 00:00 (Europe/Oslo)",
@@ -7291,11 +7291,11 @@
         "invalidGiftCap": "주기당 선물 점수 상한은 0~1,000,000 사이의 정수여야 합니다.",
         "invalidHonorStars": "명예의 별은 유효한 기간 및 트랙과 함께 1~500 사이의 정수여야 합니다.",
         "defaultSettingsHeading": "기본 크리에이터 규칙 & TOP 3 보상",
-        "eyebrow": "비디오 크리에이터 · 4개 기간",
+        "eyebrow": "비디오 크리에이터 콘테스트 · 4개 기간",
         "engagementBadge": "참여도 + 균형 선물",
         "cumulativeBadge": "커리어 명예의 별 & 배지",
         "heroSubtitle": "공개 영상을 게시하고 진정한 저장, 공유, 댓글, 완주 시청을 이끌어 일간·주간·월간·연간 리더보드에서 영구 시네마 명예 칭호를 해제하세요.",
-        "horizonSwitchLabel": "챔피언십 기간",
+        "horizonSwitchLabel": "콘테스트 기간",
         "qualifiedPill": "충족 · {{videos}}/{{minVideos}}편 · {{engagers}}/{{minEngagers}}",
         "unqualifiedPill": "{{videos}}/{{minVideos}}편 · {{engagers}}/{{minEngagers}} 참여자",
         "qualificationGateHint": "포디엄 보상을 받으려면 공개 영상 {{videos}}+편 및 고유 참여자 {{engagers}}+명이 필요합니다",
@@ -7326,7 +7326,7 @@
         "ladderTitle": "6단계 크리에이터 커리어 명예 사다리",
         "ladderSubtitle": "명예의 별은 만료되지 않습니다 — 4개 기간에서 별을 모아 영구 프레임, 릴스 부스트 및 칭호를 해제하세요.",
         "starsRequiredLabel": "명예의 별 {{stars}}+개",
-        "explainerTitle": "비디오 크리에이터 챔피언십 안내",
+        "explainerTitle": "비디오 크리에이터 콘테스트 안내",
         "explainerDesc": "모든 공개 영상 모멘트로 일간, 주간, 월간, 연간 기간에서 경쟁하세요.",
         "explainerStep1Title": "진정한 영상 참여 이끌어내기",
         "explainerStep1Body": "완주 시청, 조회, 좋아요, 댓글, 저장, 공유 및 상한 적용 선물 코인으로 점수를 얻습니다.",
@@ -7437,6 +7437,44 @@
           "invalidType": "Only PNG or WebP images are supported to preserve transparency.",
           "invalidUrl": "Invalid image URL. Use an HTTPS URL or valid relative path.",
           "saveFailed": "Could not save badge artwork. Please try again."
+        }
+      },
+      "banners": {
+        "hubTitle": "Banner Artwork",
+        "hubDesc": "Upload or link custom banner background artwork for the 5 active festivals & contests without altering rules, prizes, or schedules.",
+        "hubAction": "Manage Banner Artwork",
+        "adminTitle": "Competition Banner Artwork Studio",
+        "adminSubtitle": "Upload background & decorative banner artwork independently for each festival or contest. Dynamic Gifts, titles, countdowns, and action buttons stay crisp and interactive on top.",
+        "refreshBtn": "Refresh Artwork",
+        "scopeNoticeTitle": "Visual Banner Layer Only — Interactive Elements Protected",
+        "scopeNoticeBody": "Saves artwork URLs only without changing eligibility rules, scoring, schedules, or prizes. On Weekly Gift Festival, the featured Gift artwork, title, countdown, and buttons always render dynamically above this decorative backdrop.",
+        "specsNotice": "Recommended design size: {{width}}×{{height}} px ({{ratio}}) PNG / WebP / JPEG up to {{maxMb}} MB · Linked: {{linkedCount}}/{{total}} · Keep key motifs clear of the Gift halo & center-bottom countdown bar.",
+        "statusUnsaved": "Unsaved change",
+        "statusLinked": "Custom banner active",
+        "statusDefault": "Default backdrop",
+        "previewLiveLabel": "Interactive Overlay Preview",
+        "dynamicGiftTag": "Dynamic Weekly Gift",
+        "imageUrlLabel": "Banner Image URL (https:// or /path)",
+        "uploadBtn": "Upload Banner Image",
+        "saveBtn": "Save Banner",
+        "resetBtn": "Reset to Default",
+        "savedToast": "Banner background saved and synced across public cards.",
+        "resetToast": "Reset to default background gradient.",
+        "previewLoadFallback": "Could not preview this image URL — default gradient will stay active until a valid image loads.",
+        "errors": {
+          "fileRequired": "Please choose an image file first.",
+          "fileEmpty": "Selected file is empty.",
+          "fileTooLarge": "Banner image exceeds the 8 MB limit.",
+          "invalidType": "Only PNG, WebP, or JPEG banner images are supported.",
+          "invalidUrl": "Enter a valid https:// or site-relative / image URL.",
+          "saveFailed": "Could not save banner artwork."
+        },
+        "slots": {
+          "weeklyGiftDesc": "Backdrop sits behind the automatic Gift of the Week artwork, countdown, and prizes buttons.",
+          "grandGiftsDesc": "Decorative backdrop for the Grand Gift Festival royal showcase & cards.",
+          "voiceRoomsDesc": "Decorative backdrop for the Room Activity Contest hero & carousel cards.",
+          "broadcastersDesc": "Decorative backdrop across Broadcasters Contest daily, weekly, monthly & yearly views.",
+          "videoCreatorsDesc": "Decorative backdrop across Video Creators Contest daily, weekly, monthly & yearly views."
         }
       }
     },
