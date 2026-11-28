@@ -66,6 +66,7 @@ import PostGiftPanel from '@/components/PostGiftPanel';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { creatorHonorTierMeta } from '@/features/competitions/model';
 import { activeCreatorHonorTier, useCreatorHonors } from '@/features/competitions/useCreatorHonors';
+import HonorTierBadgeIcon from '@/features/competitions/HonorTierBadgeIcon';
 import useCommentViewport from '@/hooks/useCommentViewport';
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
@@ -292,7 +293,12 @@ function MomentSlideBase({
                   className="inline-flex max-w-[155px] shrink-0 items-center gap-1 rounded-full border border-violet-400/55 bg-gradient-to-r from-violet-950/85 via-fuchsia-900/80 to-amber-500/30 px-2 py-0.5 text-[10px] font-bold leading-tight text-amber-200 shadow-[0_2px_10px_rgba(124,58,237,0.4)] backdrop-blur-sm"
                   title={t(creatorTierMeta.titleKey)}
                 >
-                  <Film className="h-2.5 w-2.5 shrink-0 text-amber-300" aria-hidden="true" />
+                  <HonorTierBadgeIcon
+                    track="video_creator"
+                    tier={creatorTierMeta.tier}
+                    size={16}
+                    fallback={<Film className="h-2.5 w-2.5 shrink-0 text-amber-300" aria-hidden="true" />}
+                  />
                   <span className="truncate">{t(creatorTierMeta.titleKey)}</span>
                 </span>
               )}

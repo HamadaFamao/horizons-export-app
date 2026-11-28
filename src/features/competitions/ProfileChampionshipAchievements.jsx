@@ -35,6 +35,7 @@ import { BROADCASTERS_PATH, CHAMPIONSHIPS_HUB_PATH, CREATORS_PATH } from './Cham
 import { useStoreRewardCatalog } from './useStoreRewardCatalog';
 import { resolveRewardItem } from './RewardCatalogPicker';
 import AvatarFrame from '../accessories/AvatarFrame';
+import HonorTierBadgeIcon from './HonorTierBadgeIcon';
 
 function HistoryRewardBadge({ reward, item, isAr }) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -145,6 +146,7 @@ function CareerHonorCabinetCard({
 }) {
   const cfg = TRACK_CONFIG[track] || TRACK_CONFIG.broadcaster;
   const TrackIcon = cfg.Icon;
+  const [hasEmblemPng, setHasEmblemPng] = useState(false);
   const honorStars = Number(honor?.honor_stars || 0);
   const currentTier = Number(honor?.current_tier || 0);
   const selectedTitleTier = honor?.selected_title_tier != null ? Number(honor.selected_title_tier) : null;
@@ -174,8 +176,14 @@ function CareerHonorCabinetCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-md ${cfg.emblemClass}`}>
-            {honor.eternal_legend ? <Crown className="h-6 w-6" /> : <TrackIcon className="h-6 w-6" />}
+          <div className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${hasEmblemPng ? 'bg-transparent' : `text-white shadow-md ${cfg.emblemClass}`}`}>
+            <HonorTierBadgeIcon
+              track={track}
+              tier={equippedTier || currentTier}
+              size={44}
+              onResolvedChange={setHasEmblemPng}
+              fallback={honor.eternal_legend ? <Crown className="h-6 w-6" /> : <TrackIcon className="h-6 w-6" />}
+            />
             {hasStreak && (
               <span className="absolute -top-1.5 -end-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-amber-950 shadow">
                 <Flame className="h-3 w-3" />
@@ -189,9 +197,14 @@ function CareerHonorCabinetCard({
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               {equippedMeta && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-extrabold ${HONOR_TONE_CLASSES[equippedMeta.tone] || HONOR_TONE_CLASSES.bronze}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-extrabold ${HONOR_TONE_CLASSES[equippedMeta.tone] || HONOR_TONE_CLASSES.bronze}`}
                 >
-                  {honor.eternal_legend ? <Crown className="h-3.5 w-3.5" /> : <Award className="h-3.5 w-3.5" />}
+                  <HonorTierBadgeIcon
+                    track={track}
+                    tier={equippedMeta.tier}
+                    size={18}
+                    fallback={honor.eternal_legend ? <Crown className="h-3.5 w-3.5" /> : <Award className="h-3.5 w-3.5" />}
+                  />
                   <span>{t(equippedMeta.titleKey)}</span>
                 </span>
               )}
@@ -301,13 +314,19 @@ function CareerHonorCabinetCard({
                   disabled={savingTitle}
                   onClick={() => onEquipTitle(track, tierObj.tier)}
                   aria-pressed={selected}
-                  className={`rounded-full border px-3 py-1 text-xs font-bold transition disabled:opacity-55 ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition disabled:opacity-55 ${
                     selected
                       ? cfg.activeBtnClass
                       : `border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-gray-700 dark:text-gray-200 ${cfg.idleBtnHoverClass}`
                   }`}
                 >
-                  {t(tierObj.titleKey)}
+                  <HonorTierBadgeIcon
+                    track={track}
+                    tier={tierObj.tier}
+                    size={16}
+                    fallback={null}
+                  />
+                  <span>{t(tierObj.titleKey)}</span>
                 </button>
               );
             })}

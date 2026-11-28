@@ -16,6 +16,7 @@ import { formatCount, safeMediaUrl } from '@/lib/postsService';
 import { ensureStudioSvgFilters, getFilterCss } from '@/lib/postFilters';
 import { creatorHonorTierMeta } from '@/features/competitions/model';
 import { activeCreatorHonorTier, useCreatorHonors } from '@/features/competitions/useCreatorHonors';
+import HonorTierBadgeIcon from '@/features/competitions/HonorTierBadgeIcon';
 
 function MomentPreviewCard({ moment, language, creatorHonor = null, onSelect }) {
   const { t } = useTranslation();
@@ -133,7 +134,12 @@ function MomentPreviewCard({ moment, language, creatorHonor = null, onSelect }) 
         {creatorTierMeta && (
           <div className="flex items-center">
             <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-violet-400/65 bg-gradient-to-r from-violet-950/90 via-fuchsia-900/85 to-amber-500/35 px-2 py-0.5 text-[9.5px] font-extrabold leading-tight text-amber-200 shadow-[0_2px_10px_rgba(124,58,237,0.45)] backdrop-blur-sm">
-              <Film className="h-2.5 w-2.5 shrink-0 text-amber-300" aria-hidden="true" />
+              <HonorTierBadgeIcon
+                track="video_creator"
+                tier={creatorTierMeta.tier}
+                size={15}
+                fallback={<Film className="h-2.5 w-2.5 shrink-0 text-amber-300" aria-hidden="true" />}
+              />
               <span className="truncate">{t(creatorTierMeta.titleKey)}</span>
             </span>
           </div>

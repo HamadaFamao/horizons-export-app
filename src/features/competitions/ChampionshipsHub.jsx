@@ -23,6 +23,7 @@ import {
 } from './model';
 import { featuredBroadcasters, featuredCreators, featuredGrandGifts, featuredVoiceRooms, featuredWeekly } from './public-selection';
 import { DEFAULT_AVATAR } from '@/lib/constants';
+import HonorTierBadgeIcon from './HonorTierBadgeIcon';
 import './championship-carousel.css';
 
 const HOF_HORIZON_KEYS = {
@@ -92,7 +93,13 @@ function PodiumColumn({
                 ) : null}
                 {tierMeta && (
                   <small className={`champ-hof-honor-pill${isCreatorPodium ? ' champ-hof-honor-pill--creator' : ''} champ-hof-honor-pill--${tierMeta.tone}`}>
-                    {t(tierMeta.titleKey, langOpts)}
+                    <HonorTierBadgeIcon
+                      track={isCreatorPodium ? 'video_creator' : 'broadcaster'}
+                      tier={tierMeta.tier}
+                      size={15}
+                      fallback={null}
+                    />
+                    <span>{t(tierMeta.titleKey, langOpts)}</span>
                   </small>
                 )}
               </span>

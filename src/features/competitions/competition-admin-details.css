@@ -204,3 +204,69 @@
 .champ-page .champ-creator-tier-card{border-color:rgba(124,58,237,.38)}
 .champ-page .champ-creator-tier-card>legend{background:linear-gradient(135deg,#7c3aed 0%,#ec4899 65%,#d97706 100%)}
 .dark .champ-page .champ-creator-tier-card{border-color:rgba(167,139,250,.46)}
+
+/* Career Honor Badge Artwork Admin */
+.champ-admin-hub-card--badges{background:linear-gradient(135deg,#fff8eb 0%,#fdf2f8 55%,#f5f3ff 100%);border-color:rgba(217,119,6,.36)}
+.champ-admin-hub-card--badges:hover{border-color:#d97706}
+.champ-admin-hub-card--badges>svg,.champ-admin-hub-card--badges>span{color:#b45309}
+.dark .champ-admin-hub-card--badges{background:linear-gradient(135deg,#2b2110 0%,#261626 55%,#1d1730 100%);border-color:rgba(251,191,36,.44)}
+.dark .champ-admin-hub-card--badges:hover{border-color:#fbbf24}
+.dark .champ-admin-hub-card--badges>svg,.dark .champ-admin-hub-card--badges>span{color:#fbbf24}
+
+.champ-admin-heading-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.champ-honor-badges-scope-note{margin-bottom:18px}
+.champ-honor-badges-track-tabs{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.champ-honor-badges-track-tabs .champ-button{min-height:42px}
+.champ-honor-badges-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.champ-honor-badge-card{display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:18px;border:1px solid #e2d8ea;background:#fff;box-shadow:0 6px 18px rgba(45,27,65,.05);min-width:0}
+.dark .champ-honor-badge-card{background:#181b25;border-color:#32394a;box-shadow:0 8px 20px rgba(0,0,0,.22)}
+.champ-honor-badge-card-head h3{margin:8px 0 0;font-size:1.05rem;font-weight:800;color:#271c33}
+.dark .champ-honor-badge-card-head h3{color:#f3f4f6}
+.champ-honor-badge-card-kicker{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.champ-honor-badge-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:.74rem;font-weight:800;border:1px solid transparent}
+.champ-honor-badge-pill--bronze{background:#ffedd5;border-color:#fdba74;color:#9a3412}
+.champ-honor-badge-pill--silver{background:#f1f5f9;border-color:#cbd5e1;color:#334155}
+.champ-honor-badge-pill--emerald{background:#dcfce7;border-color:#86efac;color:#166534}
+.champ-honor-badge-pill--sapphire{background:#e0f2fe;border-color:#7dd3fc;color:#075985}
+.champ-honor-badge-pill--gold{background:#fef3c7;border-color:#fbbf24;color:#92400e}
+.champ-honor-badge-pill--legend{background:linear-gradient(135deg,#f3e8ff,#fef3c7);border-color:#a855f7;color:#5b21b6}
+.dark .champ-honor-badge-pill--bronze{background:rgba(234,88,12,.22);border-color:rgba(251,146,60,.45);color:#fdba74}
+.dark .champ-honor-badge-pill--silver{background:rgba(148,163,184,.2);border-color:rgba(203,213,225,.42);color:#e2e8f0}
+.dark .champ-honor-badge-pill--emerald{background:rgba(16,185,129,.22);border-color:rgba(52,211,153,.45);color:#6ee7b7}
+.dark .champ-honor-badge-pill--sapphire{background:rgba(14,165,233,.22);border-color:rgba(56,189,248,.45);color:#bae6fd}
+.dark .champ-honor-badge-pill--gold{background:rgba(245,158,11,.22);border-color:rgba(251,191,36,.48);color:#fde047}
+.dark .champ-honor-badge-pill--legend{background:linear-gradient(135deg,rgba(139,92,246,.3),rgba(245,158,11,.24));border-color:rgba(192,132,252,.55);color:#f3e8ff}
+
+.champ-honor-badge-status{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:.7rem;font-weight:750;background:#f3f4f6;color:#4b5563}
+.champ-honor-badge-status.is-linked{background:#dcfce7;color:#166534}
+.champ-honor-badge-status.is-dirty{background:#fef3c7;color:#92400e}
+.dark .champ-honor-badge-status{background:#252a36;color:#cbd5e1}
+.dark .champ-honor-badge-status.is-linked{background:rgba(16,185,129,.22);color:#6ee7b7}
+.dark .champ-honor-badge-status.is-dirty{background:rgba(245,158,11,.22);color:#fde047}
+
+.champ-honor-badge-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.champ-honor-badge-preview-box{display:grid;gap:8px;padding:10px;border-radius:12px;border:1px solid rgba(148,163,184,.35);min-width:0}
+.champ-honor-badge-preview-box small{font-size:.68rem;font-weight:750;opacity:.85}
+.champ-checkerboard-light{background-color:#f8fafc;background-image:linear-gradient(45deg,#e2e8f0 25%,transparent 25%),linear-gradient(-45deg,#e2e8f0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e2e8f0 75%),linear-gradient(-45deg,transparent 75%,#e2e8f0 75%);background-size:14px 14px;background-position:0 0,0 7px,7px -7px,-7px 0;color:#1e293b}
+.champ-checkerboard-dark{background-color:#0f172a;background-image:linear-gradient(45deg,#1e293b 25%,transparent 25%),linear-gradient(-45deg,#1e293b 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1e293b 75%),linear-gradient(-45deg,transparent 75%,#1e293b 75%);background-size:14px 14px;background-position:0 0,0 7px,7px -7px,-7px 0;color:#e2e8f0;border-color:#334155}
+.champ-honor-badge-preview-samples{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.champ-honor-badge-preview-emblem{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;flex-shrink:0}
+.champ-honor-badge-preview-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:.72rem;font-weight:800;max-width:100%;min-width:0}
+.champ-honor-badge-preview-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.champ-honor-badge-preview-chip--light{background:rgba(255,255,255,.94);color:#1f2937;border:1px solid rgba(15,23,42,.12);box-shadow:0 2px 6px rgba(15,23,42,.06)}
+.champ-honor-badge-preview-chip--dark{background:rgba(15,23,42,.92);color:#f8fafc;border:1px solid rgba(255,255,255,.16);box-shadow:0 2px 6px rgba(0,0,0,.35)}
+
+.champ-honor-badge-inline-warn{display:flex;align-items:center;gap:6px;margin:0;padding:8px 10px;border-radius:10px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;font-size:.74rem;font-weight:650}
+.dark .champ-honor-badge-inline-warn{background:rgba(234,88,12,.18);border-color:rgba(251,146,60,.45);color:#fdba74}
+
+.champ-honor-badge-controls{display:grid;gap:10px;margin-top:auto}
+.champ-honor-badge-url-label{display:grid;gap:5px;font-size:.76rem;font-weight:700;color:#4c3b63}
+.dark .champ-honor-badge-url-label{color:#cbd5e1}
+.champ-honor-badge-url-label input{width:100%;min-height:38px;padding:6px 10px;border-radius:10px;border:1px solid #d7cbe2;background:#fff;color:#1f2937;font-size:.78rem}
+.dark .champ-honor-badge-url-label input{background:#11141d;border-color:#353d52;color:#f3f4f6}
+.champ-honor-badge-actions{display:flex;flex-wrap:wrap;gap:8px}
+.champ-honor-badge-msg{margin:0!important;font-size:.78rem}
+
+@media(max-width:460px){
+ .champ-honor-badge-preview-grid{grid-template-columns:1fr}
+}

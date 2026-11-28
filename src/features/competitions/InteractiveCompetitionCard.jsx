@@ -39,6 +39,7 @@ import { useStoreRewardCatalog } from './useStoreRewardCatalog';
 import { resolveRewardItem } from './RewardCatalogPicker';
 import AvatarFrame from '../accessories/AvatarFrame';
 import { DEFAULT_AVATAR } from '@/lib/constants';
+import HonorTierBadgeIcon from './HonorTierBadgeIcon';
 import './championship-carousel.css';
 
 const VISUAL_REWARD_KINDS = new Set(['vehicle', 'profile_frame', 'title_badge', 'accessory']);
@@ -511,7 +512,15 @@ export function InteractiveCompetitionCard({
             />
             <bdi dir="auto">{topCreatorName}</bdi>
             {topCreatorTier && (
-              <small className="champ-icard-leader-tier">{t(topCreatorTier.titleKey, langOpts)}</small>
+              <small className="champ-icard-leader-tier">
+                <HonorTierBadgeIcon
+                  track="video_creator"
+                  tier={topCreatorTier.tier}
+                  size={14}
+                  fallback={null}
+                />
+                <span>{t(topCreatorTier.titleKey, langOpts)}</span>
+              </small>
             )}
           </span>
           <strong className="champ-icard-leader-pts" dir="ltr">
@@ -746,7 +755,12 @@ export function CompetitionLeaderCard({ cycle, mode = 'sender', leader = null })
         </h3>
         {tierMeta && (
           <span className={`champ-leader-honor-pill champ-leader-honor-pill--${tierMeta.tone}`}>
-            <Award size={10} aria-hidden="true" />
+            <HonorTierBadgeIcon
+              track={isCreatorMode ? 'video_creator' : 'broadcaster'}
+              tier={tierMeta.tier}
+              size={15}
+              fallback={<Award size={10} aria-hidden="true" />}
+            />
             <span>{t(tierMeta.titleKey, langOpts)}</span>
           </span>
         )}

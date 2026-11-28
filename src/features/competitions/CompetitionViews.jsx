@@ -68,6 +68,7 @@ import { DEFAULT_AVATAR } from '@/lib/constants';
 import './competitions.css';
 import CompetitorAvatar from './CompetitorAvatar';
 import AvatarFrame from '../accessories/AvatarFrame';
+import HonorTierBadgeIcon from './HonorTierBadgeIcon';
 import VehicleEntranceOverlay from '@/components/cosmetics/VehicleEntranceOverlay';
 import './championship-stage.css';
 import { competitorProfilePath } from './identities';
@@ -320,7 +321,12 @@ export function HonorLadderSection({ track = 'broadcaster', locale, t, langOpts 
           <article key={tierObj.tier} className={`champ-honor-tier-card champ-honor-tier-card--${tierObj.tone}${isCreator ? ' champ-honor-tier-card--creator' : ''}`}>
             <div className="champ-honor-tier-top">
               <span className="champ-honor-tier-badge">
-                <Star size={12} aria-hidden="true" />
+                <HonorTierBadgeIcon
+                  track={track}
+                  tier={tierObj.tier}
+                  size={24}
+                  fallback={<Star size={12} aria-hidden="true" />}
+                />
                 <span>T{tierObj.tier}</span>
               </span>
               <span className="champ-honor-tier-stars" dir="ltr">
@@ -826,7 +832,12 @@ function BroadcasterRow({
 
             {honorMeta && (
               <span className={`champ-bcast-chip champ-bcast-chip--tier-${honorMeta.tone}`}>
-                {row.eternal_legend ? <Crown size={11} aria-hidden="true" /> : <Award size={11} aria-hidden="true" />}
+                <HonorTierBadgeIcon
+                  track="broadcaster"
+                  tier={honorMeta.tier}
+                  size={16}
+                  fallback={row.eternal_legend ? <Crown size={11} aria-hidden="true" /> : <Award size={11} aria-hidden="true" />}
+                />
                 <span>{t(honorMeta.titleKey, langOpts)}</span>
               </span>
             )}
@@ -1039,7 +1050,12 @@ function CreatorRow({
 
             {honorMeta && (
               <span className={`champ-bcast-chip champ-creator-chip--tier-${honorMeta.tone}`}>
-                {row.eternal_legend ? <Crown size={11} aria-hidden="true" /> : <Award size={11} aria-hidden="true" />}
+                <HonorTierBadgeIcon
+                  track="video_creator"
+                  tier={honorMeta.tier}
+                  size={16}
+                  fallback={row.eternal_legend ? <Crown size={11} aria-hidden="true" /> : <Award size={11} aria-hidden="true" />}
+                />
                 <span>{t(honorMeta.titleKey, langOpts)}</span>
               </span>
             )}

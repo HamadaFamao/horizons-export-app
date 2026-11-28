@@ -7396,6 +7396,48 @@
         "trialDescription_monthly": "Rozpoczyna się od razu do testów wewnętrznych; kończy 1. dnia kolejnego miesiąca (00:00 Oslo) lub po ręcznym zatrzymaniu.",
         "trialDescription_weekly": "Rozpoczyna się od razu do testów wewnętrznych; kończy w następny poniedziałek o 00:00 Oslo lub po ręcznym zatrzymaniu.",
         "trialDescription_yearly": "Rozpoczyna się od razu do testów wewnętrznych; kończy 1 stycznia (00:00 Oslo) lub po ręcznym zatrzymaniu."
+      },
+      "honorBadges": {
+        "hubTitle": "Career Honor Badges (PNG)",
+        "hubDesc": "Link 12 transparent PNG images for Broadcaster and Video Creator tiers (6 tiers per track) with live preview and save.",
+        "hubAction": "Manage badge artwork",
+        "shortcutBtn": "Honor badge artwork (PNG)",
+        "adminTitle": "Career Honor Badge Artwork",
+        "adminSubtitle": "Upload or link a transparent PNG image independently for each of the 6 tiers across Broadcasters and Video Creators (12 badges).",
+        "refreshBtn": "Refresh artwork",
+        "scopeNoticeTitle": "Badge artwork & linking only",
+        "scopeNoticeBody": "This screen only manages linking transparent PNG or WebP images to the 6 tiers per track with live preview. Tier requirements, honor star thresholds, scoring, and rewards remain unchanged. Unlinked or failed images automatically fall back to the built-in icon.",
+        "trackTabsLabel": "Career honor badge tracks",
+        "trackBroadcasters": "Broadcasters Track (6 tiers)",
+        "trackCreators": "Video Creators Track (6 tiers)",
+        "statusLinked": "Custom image linked",
+        "statusDefault": "Default icon",
+        "statusUnsaved": "Unsaved changes",
+        "previewLightLabel": "Light background preview",
+        "previewDarkLabel": "Dark background preview",
+        "previewLoadFallback": "Could not load this image — showing the built-in fallback icon.",
+        "imageUrlLabel": "Direct image URL (optional)",
+        "uploadBtn": "Upload PNG",
+        "saveBtn": "Save",
+        "resetBtn": "Reset to default",
+        "savedToast": "Badge artwork saved and linked.",
+        "resetToast": "Custom artwork cleared; built-in icon restored.",
+        "tierNames": {
+          "1": "Bronze",
+          "2": "Silver",
+          "3": "Emerald",
+          "4": "Ruby",
+          "5": "Gold",
+          "6": "Legendary"
+        },
+        "errors": {
+          "fileRequired": "Please select an image file first.",
+          "fileEmpty": "The selected image file is empty.",
+          "fileTooLarge": "Image exceeds the 5 MB limit.",
+          "invalidType": "Only PNG or WebP images are supported to preserve transparency.",
+          "invalidUrl": "Invalid image URL. Use an HTTPS URL or valid relative path.",
+          "saveFailed": "Could not save badge artwork. Please try again."
+        }
       }
     },
     "seasonal": {

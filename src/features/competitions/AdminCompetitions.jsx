@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import AdminChampionshipsHub, { championshipAdminLink } from './AdminChampionshipsHub';
+import AdminHonorBadges from './AdminHonorBadges';
 import WeeklyDefaultsEditor from './WeeklyDefaultsEditor';
 import {
   Eye,
@@ -23,6 +24,7 @@ import {
   Radio,
   Film,
   Coins,
+  Award,
 } from 'lucide-react';
 import { useCompetition, useCompetitionQuery } from './CompetitionContext';
 import { CycleStatus, GiftArtwork, ModeTabs, PreviewNotice, QueryState, RewardsView, RulesView } from './CompetitionViews';
@@ -894,6 +896,9 @@ export default function AdminCompetitions() {
   }
   const params = new URLSearchParams(search);
   const param = params.get('competition');
+  if (param === 'honor-badges') {
+    return <AdminHonorBadges />;
+  }
   const horizonParam = params.get('horizon');
   let seriesCode = SERIES_BY_CODE[param] || (Object.values(SERIES_BY_CODE).includes(param) ? param : null);
   if (param === 'broadcasters' && HORIZON_TO_SERIES[horizonParam]) {
@@ -1502,12 +1507,23 @@ function AdminWorkspace({ seriesCode = 'weekly_gift', workspace, refreshWorkspac
             </div>
           )}
         </div>
-        {workspace?.can_edit_drafts && (
-          <button type="button" className="champ-button" onClick={create} disabled={saving || autoBusy}>
-            <Plus size={18} />
-            {t('s3.competitions.admin.newDraftBtn', langOpts)}
-          </button>
-        )}
+        <div className="champ-admin-heading-actions">
+          {(isBroadcasterSeries || isCreatorSeries) && (
+            <Link
+              className="champ-button champ-button--quiet"
+              to={`${championshipAdminLink(search, 'honor-badges')}&track=${isCreatorSeries ? 'video_creator' : 'broadcaster'}`}
+            >
+              <Award size={16} />
+              {t('s3.competitions.honorBadges.shortcutBtn', langOpts)}
+            </Link>
+          )}
+          {workspace?.can_edit_drafts && (
+            <button type="button" className="champ-button" onClick={create} disabled={saving || autoBusy}>
+              <Plus size={18} />
+              {t('s3.competitions.admin.newDraftBtn', langOpts)}
+            </button>
+          )}
+        </div>
       </header>
 
       {/* Production Automation & KPI Command Panel */}

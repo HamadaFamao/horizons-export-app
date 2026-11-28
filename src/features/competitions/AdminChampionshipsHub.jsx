@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Trophy, Crown, Mic, Radio, Film, ArrowUpRight, Clock3 } from 'lucide-react';
+import { Trophy, Crown, Mic, Radio, Film, Award, ArrowUpRight, Clock3 } from 'lucide-react';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
 import './competition-admin-details.css';
@@ -20,6 +20,9 @@ export function championshipAdminLink(search, selected) {
     s.startsWith('creator');
   if (!selected || !preservesHorizon) {
     params.delete('horizon');
+  }
+  if (selected !== 'honor-badges') {
+    params.delete('track');
   }
   return '/admin/competitions' + (params.size ? '?' + params.toString() : '');
 }
@@ -89,6 +92,16 @@ export default function AdminChampionshipsHub() {
           <span>
             <Clock3 size={16} />
             {t('s3.competitions.creators.adminCardAction', langOpts)} <ArrowUpRight size={18} />
+          </span>
+        </Link>
+
+        <Link className="champ-admin-hub-card champ-admin-hub-card--badges" to={championshipAdminLink(search, 'honor-badges')}>
+          <Award size={34} />
+          <h2>{t('s3.competitions.honorBadges.hubTitle', langOpts)}</h2>
+          <p>{t('s3.competitions.honorBadges.hubDesc', langOpts)}</p>
+          <span>
+            <Award size={16} />
+            {t('s3.competitions.honorBadges.hubAction', langOpts)} <ArrowUpRight size={18} />
           </span>
         </Link>
       </div>
