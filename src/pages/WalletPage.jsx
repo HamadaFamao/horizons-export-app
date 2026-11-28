@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   ArrowRightLeft,
   Award,
-  BadgeCheck,
   Coins,
   Crown,
   Gem,
@@ -14,7 +13,6 @@ import {
   Globe2,
   History,
   Loader2,
-  MessageCircle,
   Send,
   ShieldCheck,
   ShoppingCart,
@@ -22,18 +20,17 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCoins } from '@/contexts/CoinsContext';
 import { useToast } from '@/components/ui/use-toast';
 import CoinPacksSection from '@/components/CoinPacksSection';
+import RechargeEscrowAgentsPanel from '@/components/recharge/RechargeEscrowAgentsPanel';
 import CreatorMonetizationPanel from '@/components/monetization/CreatorMonetizationPanel';
 import RecipientGiftPicker from '@/components/economy/RecipientGiftPicker';
 import {
   convertGemsToCoins,
   fetchEconomyConfig,
   giftWalletCoins,
-  listPublicRechargeAgents,
   preloadPayPalSdk,
 } from '@/lib/economyService';
 import { getVipInfo, getVipStyle } from '@/utils/vip';
@@ -66,10 +63,6 @@ export default function WalletPage() {
   const [confirmCoinTransfer, setConfirmCoinTransfer] = useState(false);
   const [sendingCoins, setSendingCoins] = useState(false);
 
-  const [agents, setAgents] = useState([]);
-  const [agentsLoading, setAgentsLoading] = useState(false);
-  const [agentCountryFilter, setAgentCountryFilter] = useState('');
-
   const [gemsInput, setGemsInput] = useState('1000');
   const [converting, setConverting] = useState(false);
 
@@ -82,23 +75,10 @@ export default function WalletPage() {
     }
   }, []);
 
-  const loadAgents = useCallback(async () => {
-    setAgentsLoading(true);
-    try {
-      const list = await listPublicRechargeAgents();
-      setAgents(Array.isArray(list) ? list : []);
-    } catch {
-      setAgents([]);
-    } finally {
-      setAgentsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     loadConfig();
-    loadAgents();
     preloadPayPalSdk();
-  }, [loadConfig, loadAgents]);
+  }, [loadConfig]);
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
@@ -207,18 +187,6 @@ export default function WalletPage() {
     }
   };
 
-  const countryOptions = Array.from(
-    new Map(
-      agents
-        .filter((a) => a.country_code)
-        .map((a) => [a.country_code, a.country_name || a.country_code])
-    ).entries()
-  );
-
-  const visibleAgents = agents.filter(
-    (a) => !agentCountryFilter || a.country_code === agentCountryFilter
-  );
-
   const TABS = [
     { id: 'coins', label: t('phase7.wallet.tabs.coins'), Icon: ShoppingCart },
     { id: 'agents', label: t('phase7.wallet.tabs.agents'), Icon: Globe2 },
@@ -233,7 +201,7 @@ export default function WalletPage() {
         <meta name="description" content={t('s4.economy.wallet.metaDesc')} />
       </Helmet>
 
-      <div dir={i18n.dir()} className="min-h-screen bg-slate-50 pb-20">
+      <div dir={i18n.dir()} className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-20">
         {/* Luxury Obsidian Vault Header */}
         <header className="bg-gradient-to-br from-[#090d16] via-[#11192f] to-[#1e1238] text-white border-b border-white/10">
           <div className="container mx-auto px-4 py-4 max-w-6xl space-y-6">
@@ -329,7 +297,7 @@ export default function WalletPage() {
 
         <div className="container mx-auto px-4 py-7 max-w-6xl space-y-6">
           {/* Pill Sub-Navigation */}
-          <div className="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm w-fit">
+          <div className="flex flex-wrap gap-2 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm w-fit">
             {TABS.map(({ id, label, Icon }) => (
               <button
                 key={id}
@@ -337,8 +305,8 @@ export default function WalletPage() {
                 onClick={() => handleTabChange(id)}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all ${
                   activeTab === id
-                    ? 'bg-slate-900 text-white shadow-md'
-                    : 'text-slate-600 hover:bg-slate-100'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 shadow-md'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -350,7 +318,7 @@ export default function WalletPage() {
           {/* TAB 1: BUY & GIFT COIN PACKS + WALLET COIN TRANSFER */}
           {activeTab === 'coins' && (
             <div className="space-y-8">
-              <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-8 shadow-sm space-y-6">
+              <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-8 shadow-sm space-y-6">
                 <RecipientGiftPicker
                   isGiftMode={isGiftMode}
                   onToggleGiftMode={(val) => {
@@ -371,20 +339,21 @@ export default function WalletPage() {
                   onSelectRecipient={setRecipient}
                   giftMessage={giftMessage}
                   onGiftMessageChange={setGiftMessage}
+                  onOpenAgentsTab={() => handleTabChange('agents')}
                 />
               </div>
 
               {/* Transfer Coins from Wallet Balance to Friend */}
-              <div className="rounded-3xl bg-white border border-rose-200 p-5 sm:p-7 shadow-sm space-y-4">
+              <div className="rounded-3xl bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/60 p-5 sm:p-7 shadow-sm space-y-4">
                 <div className="flex items-start gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
                     <Gift className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-black text-slate-900">
+                    <h3 className="text-lg font-black text-slate-900 dark:text-slate-100">
                       {t('phase7.wallet.transfer_title')}
                     </h3>
-                    <p className="text-xs text-slate-600 mt-0.5">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                       {t('phase7.wallet.transfer_subtitle', { fee: feePct })}
                     </p>
                   </div>
@@ -419,14 +388,14 @@ export default function WalletPage() {
                           }}
                         />
                       </div>
-                      <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                      <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-3">
                         <div>
                           {t('phase7.wallet.transfer_fee_line', {
                             feeCoins: transferFeeCoins.toLocaleString(locale),
                             pct: feePct,
                           })}
                         </div>
-                        <div className="font-black text-slate-900 mt-0.5">
+                        <div className="font-black text-slate-900 dark:text-slate-100 mt-0.5">
                           {t('phase7.wallet.transfer_total_line', {
                             total: totalTransferDebit.toLocaleString(locale),
                           })}
@@ -434,7 +403,7 @@ export default function WalletPage() {
                       </div>
                     </div>
 
-                    <label className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 cursor-pointer text-xs font-semibold text-slate-700">
+                    <label className="flex items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-200">
                       <input
                         type="checkbox"
                         checked={confirmCoinTransfer}
@@ -473,108 +442,23 @@ export default function WalletPage() {
             </div>
           )}
 
-          {/* TAB 2: AUTHORIZED COUNTRY RECHARGE AGENTS */}
+          {/* TAB 2: AUTHORIZED COUNTRY RECHARGE AGENTS (20-MIN ESCROW TRUST SHIELD) */}
           {activeTab === 'agents' && (
-            <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7 shadow-sm space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
-                    <Globe2 className="w-5 h-5 text-indigo-600" />
-                    {t('phase7.wallet.agents_title')}
-                  </h2>
-                  <p className="text-xs text-slate-600 mt-0.5">{t('phase7.wallet.agents_desc')}</p>
-                </div>
-
-                {countryOptions.length > 0 && (
-                  <select
-                    value={agentCountryFilter}
-                    onChange={(e) => setAgentCountryFilter(e.target.value)}
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium"
-                  >
-                    <option value="">{t('phase7.wallet.all_countries')}</option>
-                    {countryOptions.map(([code, name]) => (
-                      <option key={code} value={code}>
-                        {name} ({code})
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              {agentsLoading ? (
-                <div className="py-10 flex justify-center">
-                  <Loader2 className="w-7 h-7 animate-spin text-indigo-600" />
-                </div>
-              ) : visibleAgents.length === 0 ? (
-                <p className="text-center text-sm text-slate-500 py-8">
-                  {t('phase7.wallet.no_agents_found')}
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {visibleAgents.map((agent) => (
-                    <div
-                      key={agent.id}
-                      className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex items-center justify-between gap-3 hover:border-indigo-300 transition-colors"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Avatar className="h-12 w-12 border border-white shadow-sm">
-                          <AvatarImage src={agent.avatar_url || ''} alt={agent.name} />
-                          <AvatarFallback>{(agent.name || 'A').slice(0, 1).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 font-bold text-slate-900 truncate">
-                            <span className="truncate">{agent.name}</span>
-                            {agent.verified && <BadgeCheck className="w-4 h-4 text-sky-500 shrink-0" />}
-                          </div>
-                          <div className="flex items-center gap-2 text-xs text-slate-600 mt-0.5">
-                            {agent.country_code && (
-                              <img
-                                src={`https://flagcdn.com/w40/${String(agent.country_code).toLowerCase()}.png`}
-                                alt={agent.country_code}
-                                className="w-4 h-3 rounded-[2px] object-cover"
-                              />
-                            )}
-                            <span>{agent.country_name || agent.country_code}</span>
-                            {agent.profile_id && <span dir="ltr">• #{agent.profile_id}</span>}
-                          </div>
-                          {agent.contact_info && (
-                            <p className="text-[11px] text-slate-500 truncate mt-1" dir="ltr">
-                              {agent.contact_info}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      {agent.user_id && agent.user_id !== user?.id && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => navigate(`/inbox?partner=${agent.user_id}`)}
-                          className="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl"
-                        >
-                          <MessageCircle className="w-4 h-4 me-1.5" />
-                          {t('phase7.wallet.message_agent')}
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <RechargeEscrowAgentsPanel onBalanceChanged={fetchWalletData} />
           )}
 
           {/* TAB 3: GEMS TO COINS CONVERTER (60%) */}
           {activeTab === 'convert' && (
-            <div className="rounded-3xl bg-white border border-indigo-200 p-6 sm:p-8 shadow-sm max-w-2xl mx-auto space-y-5">
+            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/60 p-6 sm:p-8 shadow-sm max-w-2xl mx-auto space-y-5">
               <div className="flex items-start gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
                   <Sparkles className="w-6 h-6" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-black text-slate-900">
+                  <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">
                     {t('phase7.wallet.convert_title')}
                   </h2>
-                  <p className="text-sm text-slate-600 mt-0.5">
+                  <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
                     {t('phase7.wallet.convert_desc', {
                       min: minGems.toLocaleString(locale),
                       coins: per1000.toLocaleString(locale),
@@ -583,9 +467,9 @@ export default function WalletPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex items-center justify-between text-sm">
-                <span className="text-slate-600">{t('feed_moments.profile_owner.available_gems')}</span>
-                <span className="font-black text-indigo-700 text-lg" dir="ltr">
+              <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-between text-sm">
+                <span className="text-slate-600 dark:text-slate-300">{t('feed_moments.profile_owner.available_gems')}</span>
+                <span className="font-black text-indigo-700 dark:text-indigo-300 text-lg" dir="ltr">
                   {gems.toLocaleString(locale)} <Gem className="inline w-4 h-4" />
                 </span>
               </div>
@@ -617,11 +501,11 @@ export default function WalletPage() {
                   onChange={(e) => setGemsInput(e.target.value)}
                   className="text-lg font-bold h-12"
                 />
-                <div className="flex items-center justify-between text-sm bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3.5">
-                  <span className="font-bold text-amber-900">
+                <div className="flex items-center justify-between text-sm bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl px-4 py-3.5">
+                  <span className="font-bold text-amber-900 dark:text-amber-200">
                     {t('feed_moments.profile_owner.will_receive')}
                   </span>
-                  <span className="text-xl font-black text-amber-600 flex items-center gap-1.5" dir="ltr">
+                  <span className="text-xl font-black text-amber-600 dark:text-amber-400 flex items-center gap-1.5" dir="ltr">
                     +{previewConvertedCoins.toLocaleString(locale)} <Coins className="w-5 h-5" />
                   </span>
                 </div>
@@ -631,7 +515,7 @@ export default function WalletPage() {
                 type="button"
                 disabled={converting || previewConvertedCoins <= 0 || parsedGems > gems}
                 onClick={handleConvertGems}
-                className="w-full h-12 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-base"
+                className="w-full h-12 rounded-2xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white font-bold text-base"
               >
                 {converting ? (
                   <Loader2 className="w-5 h-5 animate-spin me-2" />
@@ -648,8 +532,8 @@ export default function WalletPage() {
             <div className="space-y-6">
               <CreatorMonetizationPanel compact />
 
-              <div className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm">
-                <h2 className="text-xl font-black mb-4 text-slate-900">
+              <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+                <h2 className="text-xl font-black mb-4 text-slate-900 dark:text-slate-100">
                   {t('s4.economy.wallet.transactionHistory')}
                 </h2>
                 <div className="space-y-2.5 max-h-[500px] overflow-y-auto pe-1">
@@ -660,24 +544,24 @@ export default function WalletPage() {
                       return (
                         <div
                           key={`${tx.created_at}-${idx}`}
-                          className="flex items-center justify-between gap-3 p-3.5 bg-slate-50 border border-slate-100 rounded-2xl"
+                          className="flex items-center justify-between gap-3 p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 rounded-2xl"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                            <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                               <Award className="w-5 h-5" />
                             </div>
                             <div className="min-w-0">
-                              <p className="font-bold text-sm text-slate-900 truncate">
+                              <p className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
                                 {tx.description || tx.activity_type}
                               </p>
-                              <p className="text-xs text-slate-500">
+                              <p className="text-xs text-slate-500 dark:text-slate-400">
                                 {tx.created_at ? new Date(tx.created_at).toLocaleString(locale) : ''}
                               </p>
                             </div>
                           </div>
                           <div className="text-end shrink-0 space-y-0.5 text-sm font-black" dir="ltr">
                             {coinsDelta !== 0 && (
-                              <div className={coinsDelta > 0 ? 'text-emerald-600' : 'text-rose-600'}>
+                              <div className={coinsDelta > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
                                 {coinsDelta > 0
                                   ? `+${coinsDelta.toLocaleString(locale)}`
                                   : coinsDelta.toLocaleString(locale)}{' '}
@@ -685,7 +569,7 @@ export default function WalletPage() {
                               </div>
                             )}
                             {gemsDelta !== 0 && (
-                              <div className={gemsDelta > 0 ? 'text-indigo-600' : 'text-rose-600'}>
+                              <div className={gemsDelta > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-600 dark:text-rose-400'}>
                                 {gemsDelta > 0
                                   ? `+${gemsDelta.toLocaleString(locale)}`
                                   : gemsDelta.toLocaleString(locale)}{' '}
@@ -697,7 +581,7 @@ export default function WalletPage() {
                       );
                     })
                   ) : (
-                    <p className="text-center text-slate-500 py-8">
+                    <p className="text-center text-slate-500 dark:text-slate-400 py-8">
                       {t('s4.economy.wallet.noTransactions')}
                     </p>
                   )}

@@ -2,7 +2,7 @@ import ProfileIdentity from '@/components/ProfileIdentity';
 import useSharedIdentities from '@/hooks/useSharedIdentities';
 import './agency-responsive.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Loader2 } from 'lucide-react';
+import { ArrowUpRight, Gem, Loader2, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import { FamilyLeaderBadge, FamilyModeratorBadge, FamilyBelonging } from '@/components/family/FamilyBadge';
 import useFamilyChatContext from '@/hooks/useFamilyChatContext';
 import { leaderFirst } from '@/lib/familyIdentity';
@@ -76,7 +76,7 @@ export default function AgencyMembersSection({
   const [removingUserId, setRemovingUserId] = useState(null);
 
   const [editingMethodMember, setEditingMethodMember] = useState(null);
-  const [methodChoice, setMethodChoice] = useState('agent');
+  const [methodChoice, setMethodChoice] = useState('direct');
   const [methodNote, setMethodNote] = useState('');
   const [savingMethod, setSavingMethod] = useState(false);
 
@@ -240,38 +240,23 @@ export default function AgencyMembersSection({
   const openMethodModal = (m) => {
     if (!m?.user_id || !currentUserId || m.user_id !== currentUserId) return;
     setEditingMethodMember(m);
-    setMethodChoice(m?.withdrawal_method === 'self' ? 'self' : 'agent');
-    setMethodNote(m?.withdrawal_note || '');
+    const rawNote = String(m?.withdrawal_note || '').trim();
+    const prefersAgent = rawNote === 'recharge_agent' || rawNote.toLowerCase().includes('recharge_agent');
+    setMethodChoice(prefersAgent ? 'recharge_agent' : 'direct');
+    setMethodNote(rawNote === 'direct' || rawNote === 'recharge_agent' ? '' : rawNote);
   };
 
   const saveWithdrawalMethod = async () => {
     if (!agencyId || !currentUserId || !editingMethodMember) return;
 
-    if (methodChoice === 'self' && !String(methodNote || '').trim()) {
-      setErr(t('s4.agency.members.errors.payoutNoteRequired'));
-      return;
-    }
+    const normalizedChoice = methodChoice === 'recharge_agent' ? 'recharge_agent' : 'direct';
+    const noteValue = String(methodNote || '').trim() || null;
 
     try {
       setSavingMethod(true);
       setErr('');
 
-      const noteValue = methodChoice === 'self' ? String(methodNote || '').trim() : null;
-      try {
-        await setMyFamilyWithdrawalMethod(methodChoice, noteValue);
-      } catch (rpcErr) {
-        const payload = {
-          withdrawal_method: methodChoice,
-          withdrawal_note: noteValue,
-        };
-        const { error } = await supabase
-          .from('agency_memberships')
-          .update(payload)
-          .eq('user_id', currentUserId)
-          .eq('agency_id', agencyId)
-          .is('left_at', null);
-        if (error) throw rpcErr || error;
-      }
+      await setMyFamilyWithdrawalMethod(normalizedChoice, noteValue);
 
       await fetchMembers();
       setEditingMethodMember(null);
@@ -442,7 +427,7 @@ export default function AgencyMembersSection({
               >
                 {joinRequestsLoading
                   ? <Loader2 className="w-3 h-3 animate-spin" />
-                  : '↻'
+                  : <RefreshCw className="w-3.5 h-3.5" />
                 }
               </Button>
             </div>
@@ -539,20 +524,24 @@ export default function AgencyMembersSection({
                   </small>
                 </span>
               </button>
-              <div className="flex flex-wrap gap-2 text-sm mt-3 text-slate-600">
+              <div className="flex flex-wrap gap-2 text-sm mt-3 text-slate-600 dark:text-slate-300">
                 <FamilyBelonging name={familyName} isLeader={member.user_id === ownerUserId} />
-                {member.gems != null && <span>💎 {Number(member.gems).toLocaleString(locale)}</span>}
+                {member.gems != null && (
+                  <span className="inline-flex items-center gap-1 font-medium">
+                    <Gem className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
+                    {Number(member.gems).toLocaleString(locale)}
+                  </span>
+                )}
                 {member.user_id !== ownerUserId && (
-                  <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                      member.withdrawal_method === 'self'
-                        ? 'bg-sky-50 text-sky-700 border border-sky-200'
-                        : 'bg-purple-50 text-purple-700 border border-purple-200'
-                    }`}
-                  >
-                    {member.withdrawal_method === 'self'
-                      ? t('phase6.withdrawals.badge_self', { defaultValue: 'Independent Withdrawal ($100+)' })
-                      : t('phase6.withdrawals.badge_delegated', { defaultValue: 'Delegated to Family Leader' })}
+                  <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60">
+                    <ShieldCheck className="w-3 h-3 shrink-0" />
+                    {String(member.withdrawal_note || '').toLowerCase().includes('recharge_agent')
+                      ? t('phase21.withdrawals.badge_independent_agent', {
+                          defaultValue: 'Independent · Verified Recharge Agent',
+                        })
+                      : t('phase21.withdrawals.badge_independent_direct', {
+                          defaultValue: 'Independent Self-Withdrawal ($100+)',
+                        })}
                   </span>
                 )}
               </div>
@@ -571,9 +560,27 @@ export default function AgencyMembersSection({
                   </Button>
                 )}
                 {member.user_id === currentUserId && (
-                  <Button variant="outline" onClick={() => openMethodModal(member)}>
-                    {t('s4.agency.members.withdrawalMethodBtn')}
-                  </Button>
+                  <>
+                    <Button variant="outline" onClick={() => openMethodModal(member)}>
+                      {t('s4.agency.members.withdrawalMethodBtn')}
+                    </Button>
+                    <Button variant="outline" asChild>
+                      <Link to="/agency/withdrawal" className="inline-flex items-center gap-1.5">
+                        <Wallet className="w-3.5 h-3.5" />
+                        {t('phase21.withdrawals.withdraw_independently_link', {
+                          defaultValue: 'Withdraw Gems',
+                        })}
+                      </Link>
+                    </Button>
+                    <Button variant="ghost" asChild>
+                      <Link to="/wallet" className="inline-flex items-center gap-1">
+                        {t('phase21.withdrawals.open_wallet_link', {
+                          defaultValue: 'Wallet',
+                        })}
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </Button>
+                  </>
                 )}
                 {isOwner && member.user_id !== currentUserId && (
                   <Button
@@ -598,55 +605,111 @@ export default function AgencyMembersSection({
       )}
 
       <Dialog open={!!editingMethodMember} onOpenChange={(open) => !open && setEditingMethodMember(null)}>
-        <DialogContent dir={i18n.dir()} className="max-w-md">
+        <DialogContent dir={i18n.dir()} className="max-w-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-800">
           <DialogHeader>
-            <DialogTitle>{t('s4.agency.members.methodDialogTitle')}</DialogTitle>
+            <DialogTitle>
+              {t('phase21.withdrawals.method_dialog_title', {
+                defaultValue: 'Independent Withdrawal Preference',
+              })}
+            </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-1">
+            <div className="rounded-xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/80 dark:bg-sky-950/35 p-3 text-xs text-sky-900 dark:text-sky-200">
+              {t('phase21.withdrawals.independent_notice', {
+                defaultValue:
+                  'All members withdraw their own Gems independently. Choose whether you prefer Direct Payout ($100+) or a Verified Recharge Agent.',
+              })}
+            </div>
+
             <div className="space-y-2">
-              <Label>{t('s4.agency.members.chooseMethod')}</Label>
-              <div className="grid grid-cols-2 gap-2">
+              <Label>
+                {t('phase21.withdrawals.choose_preference', {
+                  defaultValue: 'Preferred Independent Channel',
+                })}
+              </Label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => setMethodChoice('agent')}
-                  className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
-                    methodChoice === 'agent'
-                      ? 'bg-emerald-600 text-white border-emerald-600'
-                      : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                  onClick={() => setMethodChoice('direct')}
+                  className={`rounded-xl border px-3 py-2.5 text-start text-xs font-bold transition ${
+                    methodChoice === 'direct'
+                      ? 'bg-slate-900 dark:bg-indigo-600 text-white border-slate-900 dark:border-indigo-600 shadow-sm'
+                      : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700'
                   }`}
                 >
-                  {t('s4.agency.members.throughFamily', {
-                    family: familyName || t('s4.agency.members.familyFallback'),
-                  })}
+                  <div>
+                    {t('phase21.withdrawals.pref_direct_title', {
+                      defaultValue: 'Direct Payout',
+                    })}
+                  </div>
+                  <div className="text-[11px] font-normal opacity-80 mt-0.5">
+                    {t('phase21.withdrawals.pref_direct_desc', {
+                      defaultValue: 'Bank, PayPal, or Crypto ($100+)',
+                    })}
+                  </div>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMethodChoice('self')}
-                  className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
-                    methodChoice === 'self'
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                  onClick={() => setMethodChoice('recharge_agent')}
+                  className={`rounded-xl border px-3 py-2.5 text-start text-xs font-bold transition ${
+                    methodChoice === 'recharge_agent'
+                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                      : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700'
                   }`}
                 >
-                  {t('s4.agency.members.selfMethod')}
+                  <div>
+                    {t('phase21.withdrawals.pref_agent_title', {
+                      defaultValue: 'Verified Recharge Agent',
+                    })}
+                  </div>
+                  <div className="text-[11px] font-normal opacity-80 mt-0.5">
+                    {t('phase21.withdrawals.pref_agent_desc', {
+                      defaultValue: 'Withdraw via authorized local agent',
+                    })}
+                  </div>
                 </button>
               </div>
             </div>
 
-            {methodChoice === 'self' && (
-              <div className="space-y-2">
-                <Label>{t('s4.agency.members.preferredPayoutMethod')}</Label>
-                <Textarea
-                  value={methodNote}
-                  onChange={(e) => setMethodNote(e.target.value.slice(0, 300))}
-                  placeholder={t('s4.agency.members.preferredPayoutPlaceholder')}
-                  maxLength={300}
-                  className="min-h-[100px]"
-                />
-                <p className="text-xs text-gray-500 text-end">{methodNote.length}/300</p>
-              </div>
-            )}
+            <div className="space-y-2">
+              <Label>
+                {t('phase21.withdrawals.optional_payout_note', {
+                  defaultValue: 'Payout Details / Note (Optional)',
+                })}
+              </Label>
+              <Textarea
+                value={methodNote}
+                onChange={(e) => setMethodNote(e.target.value.slice(0, 300))}
+                placeholder={t('s4.agency.members.preferredPayoutPlaceholder')}
+                maxLength={300}
+                className="min-h-[90px] bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700"
+              />
+              <p className="text-xs text-gray-500 dark:text-slate-400 text-end">{methodNote.length}/300</p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+              <Link
+                to="/agency/withdrawal"
+                onClick={() => setEditingMethodMember(null)}
+                className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1"
+              >
+                {t('phase21.withdrawals.go_to_withdrawal', {
+                  defaultValue: 'Go to Independent Withdrawal',
+                })}
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                to="/wallet"
+                onClick={() => setEditingMethodMember(null)}
+                className="font-bold text-slate-600 dark:text-slate-300 hover:underline inline-flex items-center gap-1"
+              >
+                {t('phase21.withdrawals.open_wallet_link', {
+                  defaultValue: 'Open Wallet',
+                })}
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </div>
 
           <DialogFooter>

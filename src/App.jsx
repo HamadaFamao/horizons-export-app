@@ -62,6 +62,8 @@ const PayPalReturnPage = lazy(() => import('@/pages/PayPalReturnPage'));
 const AgencyEarningsPage = lazy(() => import('@/pages/AgencyEarningsPage'));
 const AgencyMonthlyWithdrawal = lazy(() => import('@/pages/agency/AgencyMonthlyWithdrawal'));
 const AgencyWithdrawal = lazy(() => import('@/pages/agency/AgencyWithdrawal'));
+const RegionalDivisionPortal = lazy(() => import('@/pages/partner/RegionalDivisionPortal'));
+const GlobalSearchPage = lazy(() => import('@/pages/GlobalSearchPage'));
 
 const RechargeAgentPanel = lazy(() => import('@/pages/RechargeAgentPanel'));
 const RechargeAgentPage = lazy(() => import('@/pages/recharge/RechargeAgentPage'));
@@ -314,7 +316,11 @@ function AppContent() {
 
   useEffect(() => {
     const handleOpenSearch = () => {
-      if (location.pathname !== '/' && location.pathname !== '/home') {
+      if (
+        location.pathname !== '/' &&
+        location.pathname !== '/home' &&
+        location.pathname !== '/search'
+      ) {
         navigate('/?search=1');
       }
     };
@@ -575,7 +581,7 @@ function AppContent() {
                 }
               />
               <Route path="/plans" element={<PlansPage />} />
-              <Route path="/search" element={<RedirectToHome forceSearch />} />
+              <Route path="/search" element={<GlobalSearchPage />} />
               <Route path="/hashtags/:tag" element={<HashtagPage />} />
               <Route path="/user/:profileId" element={<UserProfilePage />} />
               <Route path="/user/:profileId/connections/:kind" element={<SocialConnectionsPage />} />
@@ -703,6 +709,14 @@ function AppContent() {
                 element={
                   <ProtectedRoute>
                     <AgencyEarningsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/partner/division"
+                element={
+                  <ProtectedRoute>
+                    <RegionalDivisionPortal />
                   </ProtectedRoute>
                 }
               />

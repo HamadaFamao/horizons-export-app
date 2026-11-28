@@ -216,6 +216,7 @@ test('dualTrackAgency.js: pure helpers & RPC wrapper validation behave accuratel
   assert.deepEqual(AGENCY_TRACKS, {
     CREATOR_MANAGEMENT: 'creator_management',
     AD_AGENCY: 'ad_agency',
+    HYBRID: 'hybrid',
   });
 
   assert.deepEqual(DEFAULT_DUAL_TRACK_CONFIG, {

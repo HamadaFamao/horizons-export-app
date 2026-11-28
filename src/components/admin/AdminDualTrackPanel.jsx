@@ -7,7 +7,9 @@ import {
   Clock,
   Coins,
   CreditCard,
+  Globe,
   Info,
+  Layers,
   Link2,
   Loader2,
   Megaphone,
@@ -39,7 +41,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
-import { adminUpdatePhase6Config } from '@/lib/phase6Service';
+import { adminUpdatePhase6Config, getPhase6Config } from '@/lib/phase6Service';
 import {
   AGENCY_TRACKS,
   DEFAULT_DUAL_TRACK_CONFIG,
@@ -48,6 +50,9 @@ import {
   adminReverseReferralCommission,
   computeCommissionCoins,
   computePromoCardAvailable,
+  hasAdAgencyTrack,
+  hasCreatorTrack,
+  normalizeAgencyTrack,
 } from '@/lib/dualTrackAgency';
 
 const DELEGATION_STATUS_CLASS = {
@@ -81,14 +86,34 @@ const COMMISSION_STATUS_CLASS = {
     'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-800/80',
 };
 
-function buildPolicyDraft(cfg) {
+const DEFAULT_SPONSORSHIPS_CONFIG = {
+  enabled: true,
+  platform_fee_pct: 15,
+  min_budget_coins: 5000,
+  max_agency_split_pct: 50,
+};
+
+const DEFAULT_REGIONAL_DIVISIONS_CONFIG = {
+  enabled: true,
+  default_family_ad_rate_pct: 3,
+  default_recharge_volume_rate_pct: 1.5,
+};
+
+function buildPolicyDraft(cfg, sponsorshipsCfg = {}, divisionsCfg = {}) {
   const merged = { ...DEFAULT_DUAL_TRACK_CONFIG, ...(cfg || {}) };
+  const mergedSp = { ...DEFAULT_SPONSORSHIPS_CONFIG, ...(sponsorshipsCfg || {}) };
+  const mergedDiv = { ...DEFAULT_REGIONAL_DIVISIONS_CONFIG, ...(divisionsCfg || {}) };
   return {
     creator_referral_rate_pct: String(merged.creator_referral_rate_pct ?? 5),
     creator_referral_window_days: String(merged.creator_referral_window_days ?? 90),
     ad_agency_commission_pct: String(merged.ad_agency_commission_pct ?? 8),
     ad_agency_new_client_referral_rate_pct: String(merged.ad_agency_new_client_referral_rate_pct ?? 5),
     ad_agency_new_client_window_days: String(merged.ad_agency_new_client_window_days ?? 90),
+    sponsorship_platform_fee_pct: String(mergedSp.platform_fee_pct ?? 15),
+    sponsorship_min_budget_coins: String(mergedSp.min_budget_coins ?? 5000),
+    sponsorship_max_agency_split_pct: String(mergedSp.max_agency_split_pct ?? 50),
+    division_family_ad_rate_pct: String(mergedDiv.default_family_ad_rate_pct ?? 3),
+    division_recharge_volume_rate_pct: String(mergedDiv.default_recharge_volume_rate_pct ?? 1.5),
   };
 }
 
@@ -102,13 +127,21 @@ export default function AdminDualTrackPanel({ refreshSignal = 0, onConfigSaved =
   const [policyError, setPolicyError] = useState('');
   const [overview, setOverview] = useState({
     config: {},
+    sponsorshipConfig: {},
+    divisionsConfig: {},
     agencies: [],
     delegations: [],
     promo_cards: [],
     referral_earnings: [],
     ad_commissions: [],
   });
-  const [policyDraft, setPolicyDraft] = useState(() => buildPolicyDraft(DEFAULT_DUAL_TRACK_CONFIG));
+  const [policyDraft, setPolicyDraft] = useState(() =>
+    buildPolicyDraft(
+      DEFAULT_DUAL_TRACK_CONFIG,
+      DEFAULT_SPONSORSHIPS_CONFIG,
+      DEFAULT_REGIONAL_DIVISIONS_CONFIG
+    )
+  );
 
   const [monitorTab, setMonitorTab] = useState('delegations');
   const [monitorQuery, setMonitorQuery] = useState('');
@@ -123,9 +156,26 @@ export default function AdminDualTrackPanel({ refreshSignal = 0, onConfigSaved =
   const loadOverview = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await adminGetDualTrackOverview();
+      const [data, fullConfig] = await Promise.all([
+        adminGetDualTrackOverview(),
+        getPhase6Config().catch(() => ({})),
+      ]);
+      const dualTrackCfg =
+        fullConfig?.dual_track_agencies && typeof fullConfig.dual_track_agencies === 'object'
+          ? { ...(data?.config || {}), ...fullConfig.dual_track_agencies }
+          : data?.config || {};
+      const sponsorshipCfg =
+        fullConfig?.influencer_sponsorships && typeof fullConfig.influencer_sponsorships === 'object'
+          ? fullConfig.influencer_sponsorships
+          : {};
+      const divisionsCfg =
+        fullConfig?.regional_divisions && typeof fullConfig.regional_divisions === 'object'
+          ? fullConfig.regional_divisions
+          : {};
       const next = {
-        config: data?.config || {},
+        config: dualTrackCfg,
+        sponsorshipConfig: sponsorshipCfg,
+        divisionsConfig: divisionsCfg,
         agencies: Array.isArray(data?.agencies) ? data.agencies : [],
         delegations: Array.isArray(data?.delegations) ? data.delegations : [],
         promo_cards: Array.isArray(data?.promo_cards) ? data.promo_cards : [],
@@ -133,7 +183,7 @@ export default function AdminDualTrackPanel({ refreshSignal = 0, onConfigSaved =
         ad_commissions: Array.isArray(data?.ad_commissions) ? data.ad_commissions : [],
       };
       setOverview(next);
-      setPolicyDraft(buildPolicyDraft(next.config));
+      setPolicyDraft(buildPolicyDraft(next.config, next.sponsorshipConfig, next.divisionsConfig));
       setPolicyError('');
     } catch (err) {
       toast({
@@ -174,6 +224,37 @@ export default function AdminDualTrackPanel({ refreshSignal = 0, onConfigSaved =
         });
       }
     }
+
+    const spFee = Number(draft.sponsorship_platform_fee_pct);
+    if (!Number.isFinite(spFee) || spFee < 0 || spFee > 30) {
+      return t('phase21.admin.validationSponsorshipFee', {
+        defaultValue: 'Sponsorship platform fee must be between 0% and 30%.',
+      });
+    }
+    const spMinBudget = Number(draft.sponsorship_min_budget_coins);
+    if (!Number.isFinite(spMinBudget) || !Number.isInteger(spMinBudget) || spMinBudget < 1000) {
+      return t('phase21.admin.validationSponsorshipMinBudget', {
+        defaultValue: 'Sponsorship minimum budget must be an integer of at least 1,000 Coins.',
+      });
+    }
+    const spMaxSplit = Number(draft.sponsorship_max_agency_split_pct);
+    if (!Number.isFinite(spMaxSplit) || spMaxSplit < 0 || spMaxSplit > 50) {
+      return t('phase21.admin.validationSponsorshipMaxSplit', {
+        defaultValue: 'Max agency sponsorship split must be between 0% and 50%.',
+      });
+    }
+    const divFamRate = Number(draft.division_family_ad_rate_pct);
+    if (!Number.isFinite(divFamRate) || divFamRate < 0 || divFamRate > 15) {
+      return t('phase21.admin.validationDivisionFamilyRate', {
+        defaultValue: 'Default division Family & Ad rate must be between 0% and 15%.',
+      });
+    }
+    const divRechRate = Number(draft.division_recharge_volume_rate_pct);
+    if (!Number.isFinite(divRechRate) || divRechRate < 0 || divRechRate > 10) {
+      return t('phase21.admin.validationDivisionRechargeRate', {
+        defaultValue: 'Default division Recharge rate must be between 0% and 10%.',
+      });
+    }
     return '';
   };
 
@@ -199,7 +280,26 @@ export default function AdminDualTrackPanel({ refreshSignal = 0, onConfigSaved =
         ),
         ad_agency_new_client_window_days: Math.round(Number(policyDraft.ad_agency_new_client_window_days)),
       };
-      await adminUpdatePhase6Config({ dual_track_agencies: nextDualTrackConfig });
+      const nextSponsorshipConfig = {
+        ...DEFAULT_SPONSORSHIPS_CONFIG,
+        ...(overview.sponsorshipConfig || {}),
+        platform_fee_pct: Number(Number(policyDraft.sponsorship_platform_fee_pct).toFixed(2)),
+        min_budget_coins: Math.round(Number(policyDraft.sponsorship_min_budget_coins)),
+        max_agency_split_pct: Number(Number(policyDraft.sponsorship_max_agency_split_pct).toFixed(2)),
+      };
+      const nextDivisionsConfig = {
+        ...DEFAULT_REGIONAL_DIVISIONS_CONFIG,
+        ...(overview.divisionsConfig || {}),
+        default_family_ad_rate_pct: Number(Number(policyDraft.division_family_ad_rate_pct).toFixed(2)),
+        default_recharge_volume_rate_pct: Number(
+          Number(policyDraft.division_recharge_volume_rate_pct).toFixed(2)
+        ),
+      };
+      await adminUpdatePhase6Config({
+        dual_track_agencies: nextDualTrackConfig,
+        influencer_sponsorships: nextSponsorshipConfig,
+        regional_divisions: nextDivisionsConfig,
+      });
       toast({
         title: t('s4.dualTrack.admin.policySaved', { defaultValue: 'Dual-Track economy settings saved' }),
       });
@@ -217,7 +317,13 @@ export default function AdminDualTrackPanel({ refreshSignal = 0, onConfigSaved =
   };
 
   const handleResetPolicyDraft = () => {
-    setPolicyDraft(buildPolicyDraft(DEFAULT_DUAL_TRACK_CONFIG));
+    setPolicyDraft(
+      buildPolicyDraft(
+        DEFAULT_DUAL_TRACK_CONFIG,
+        DEFAULT_SPONSORSHIPS_CONFIG,
+        DEFAULT_REGIONAL_DIVISIONS_CONFIG
+      )
+    );
     setPolicyError('');
   };
 
@@ -226,8 +332,11 @@ export default function AdminDualTrackPanel({ refreshSignal = 0, onConfigSaved =
     const delegations = overview.delegations || [];
     const promoCards = overview.promo_cards || [];
 
-    const creatorAgencies = agencies.filter((a) => a.agency_type !== AGENCY_TRACKS.AD_AGENCY);
-    const adAgencies = agencies.filter((a) => a.agency_type === AGENCY_TRACKS.AD_AGENCY);
+    const creatorAgencies = agencies.filter((a) => hasCreatorTrack(a));
+    const adAgencies = agencies.filter((a) => hasAdAgencyTrack(a));
+    const hybridAgencies = agencies.filter(
+      (a) => normalizeAgencyTrack(a.agency_type) === AGENCY_TRACKS.HYBRID
+    );
 
     const activeDelegations = delegations.filter((d) => d.status === 'active').length;
     const pendingDelegations = delegations.filter((d) => d.status === 'pending').length;
@@ -247,6 +356,8 @@ export default function AdminDualTrackPanel({ refreshSignal = 0, onConfigSaved =
       creatorActive: creatorAgencies.filter((a) => a.is_active).length,
       adTotal: adAgencies.length,
       adActive: adAgencies.filter((a) => a.is_active).length,
+      hybridTotal: hybridAgencies.length,
+      hybridActive: hybridAgencies.filter((a) => a.is_active).length,
       activeDelegations,
       pendingDelegations,
       activePromoCardsCount: activeCards.length,
@@ -464,8 +575,8 @@ export default function AdminDualTrackPanel({ refreshSignal = 0, onConfigSaved =
         </Button>
       </div>
 
-      {/* KPI Summary Strip (6 Cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+      {/* KPI Summary Strip (7 Cards including Hybrid Reach) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <CardContent className="p-4 flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -480,6 +591,7 @@ export default function AdminDualTrackPanel({ refreshSignal = 0, onConfigSaved =
                   defaultValue: '{{count}} active',
                   count: kpis.creatorActive,
                 })}
+                {kpis.hybridTotal > 0 ? ` · ${kpis.hybridTotal} hybrid` : ''}
               </p>
             </div>
             <div className="p-2 rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300 shrink-0">
@@ -502,10 +614,41 @@ export default function AdminDualTrackPanel({ refreshSignal = 0, onConfigSaved =
                   defaultValue: '{{count}} active',
                   count: kpis.adActive,
                 })}
+                {kpis.hybridTotal > 0 ? ` · ${kpis.hybridTotal} hybrid` : ''}
               </p>
             </div>
             <div className="p-2 rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300 shrink-0">
               <Megaphone className="w-4 h-4" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-purple-200/80 bg-white dark:border-purple-900/60 dark:bg-slate-900">
+          <CardContent className="p-4 flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                  {t('phase21.admin.kpiHybridAgencies', { defaultValue: 'Hybrid Agencies' })}
+                </p>
+                <Badge
+                  variant="outline"
+                  className="text-[10px] px-1.5 py-0 border-purple-300 bg-purple-50 text-purple-800 dark:border-purple-700 dark:bg-purple-950/50 dark:text-purple-200"
+                >
+                  {t('phase21.agencies.trackHybrid', { defaultValue: 'Hybrid' })}
+                </Badge>
+              </div>
+              <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">
+                {kpis.hybridTotal.toLocaleString(locale)}
+              </p>
+              <p className="text-[11px] text-purple-600 dark:text-purple-400 mt-0.5">
+                {t('s4.dualTrack.admin.kpiActiveSub', {
+                  defaultValue: '{{count}} active',
+                  count: kpis.hybridActive,
+                })}
+              </p>
+            </div>
+            <div className="p-2 rounded-lg bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-300 shrink-0">
+              <Layers className="w-4 h-4" />
             </div>
           </CardContent>
         </Card>
@@ -806,6 +949,140 @@ export default function AdminDualTrackPanel({ refreshSignal = 0, onConfigSaved =
                       setPolicyDraft((p) => ({
                         ...p,
                         ad_agency_new_client_window_days: e.target.value,
+                      }))
+                    }
+                    className="bg-white dark:bg-slate-900 dark:border-slate-700"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Influencer Sponsorships Policy */}
+              <div className="rounded-xl border border-purple-200/80 bg-purple-50/40 p-3.5 space-y-3 dark:border-purple-900/70 dark:bg-purple-950/25">
+                <div className="flex items-center gap-2 text-xs font-bold text-purple-900 dark:text-purple-200">
+                  <Layers className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                  {t('phase21.admin.sponsorshipsPolicyTitle', {
+                    defaultValue: 'Influencer Sponsorships Policy',
+                  })}
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                    <Percent className="w-3 h-3 text-purple-500" />
+                    {t('phase21.admin.sponsorshipFeeLabel', {
+                      defaultValue: 'Platform Fee % (default 15%)',
+                    })}
+                  </Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={30}
+                    step="0.5"
+                    value={policyDraft.sponsorship_platform_fee_pct}
+                    onChange={(e) =>
+                      setPolicyDraft((p) => ({
+                        ...p,
+                        sponsorship_platform_fee_pct: e.target.value,
+                      }))
+                    }
+                    className="bg-white dark:bg-slate-900 dark:border-slate-700"
+                    required
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <Label className="text-[11px] text-slate-700 dark:text-slate-300">
+                      {t('phase21.admin.sponsorshipMinBudgetLabel', {
+                        defaultValue: 'Min Budget Coins',
+                      })}
+                    </Label>
+                    <Input
+                      type="number"
+                      min={1000}
+                      step={500}
+                      value={policyDraft.sponsorship_min_budget_coins}
+                      onChange={(e) =>
+                        setPolicyDraft((p) => ({
+                          ...p,
+                          sponsorship_min_budget_coins: e.target.value,
+                        }))
+                      }
+                      className="bg-white dark:bg-slate-900 dark:border-slate-700"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px] text-slate-700 dark:text-slate-300">
+                      {t('phase21.admin.sponsorshipMaxSplitLabel', {
+                        defaultValue: 'Max Agency Split %',
+                      })}
+                    </Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={50}
+                      step="1"
+                      value={policyDraft.sponsorship_max_agency_split_pct}
+                      onChange={(e) =>
+                        setPolicyDraft((p) => ({
+                          ...p,
+                          sponsorship_max_agency_split_pct: e.target.value,
+                        }))
+                      }
+                      className="bg-white dark:bg-slate-900 dark:border-slate-700"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Regional Divisions Defaults */}
+              <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3.5 space-y-3 dark:border-emerald-900/70 dark:bg-emerald-950/25">
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                  <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  {t('phase21.admin.divisionsPolicyTitle', {
+                    defaultValue: 'Regional Divisions Default Rates',
+                  })}
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                    <Percent className="w-3 h-3 text-emerald-500" />
+                    {t('phase21.admin.divisionDefaultFamilyRateLabel', {
+                      defaultValue: 'Default Family & Ad Rate % (0–15%)',
+                    })}
+                  </Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={15}
+                    step="0.5"
+                    value={policyDraft.division_family_ad_rate_pct}
+                    onChange={(e) =>
+                      setPolicyDraft((p) => ({
+                        ...p,
+                        division_family_ad_rate_pct: e.target.value,
+                      }))
+                    }
+                    className="bg-white dark:bg-slate-900 dark:border-slate-700"
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                    <Percent className="w-3 h-3 text-emerald-500" />
+                    {t('phase21.admin.divisionDefaultRechargeRateLabel', {
+                      defaultValue: 'Default Recharge Volume Rate % (0–10%)',
+                    })}
+                  </Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={10}
+                    step="0.5"
+                    value={policyDraft.division_recharge_volume_rate_pct}
+                    onChange={(e) =>
+                      setPolicyDraft((p) => ({
+                        ...p,
+                        division_recharge_volume_rate_pct: e.target.value,
                       }))
                     }
                     className="bg-white dark:bg-slate-900 dark:border-slate-700"

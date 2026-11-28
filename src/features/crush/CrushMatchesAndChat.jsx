@@ -2,12 +2,15 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  BadgeCheck,
   Ban,
   Check,
   Coins,
   Crown,
+  ExternalLink,
   Eye,
   EyeOff,
   Flag,
@@ -17,6 +20,7 @@ import {
   Loader2,
   Lock,
   Send,
+  Share2,
   Shield,
   ShieldCheck,
   Sparkles,
@@ -36,9 +40,11 @@ import {
   blockOrReportCrushPlayer,
   getCrushMessages,
   listCrushMatchesAndLikes,
+  parseCrushProfileShareBody,
   requestCrushAiReply,
   sendCrushMessage,
   setCrushPersonPhotoPermission,
+  shareCrushMainProfile,
   swipeCrushCard,
   unlockCrushFeature,
 } from '@/lib/crushApi';
@@ -104,6 +110,9 @@ export default function CrushMatchesAndChat({
   const [profileSheetOpen, setProfileSheetOpen] = useState(false);
   const [quotaModalOpen, setQuotaModalOpen] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareConsentChecked, setShareConsentChecked] = useState(false);
+  const [sharingMainProfile, setSharingMainProfile] = useState(false);
   const [safetyAction, setSafetyAction] = useState(null);
   const [reportReason, setReportReason] = useState('inappropriate');
   const [reportDetails, setReportDetails] = useState('');
@@ -142,12 +151,12 @@ export default function CrushMatchesAndChat({
 
   const isUnlimited = Boolean(entitlements?.is_unlimited);
   const messagesRemaining = Number(entitlements?.messages_remaining ?? 0);
-  const messagesLimit = Number(entitlements?.daily_messages_limit ?? 3);
+  const messagesLimit = Number(entitlements?.daily_messages_limit ?? 5);
   const walletCoins = Number(entitlements?.wallet_coins ?? 0);
   const prices = entitlements?.prices || {
-    thread_unlock_coins: 40,
-    message_pack_coins: 50,
-    message_pack_amount: 25,
+    thread_unlock_coins: 50,
+    message_pack_coins: 35,
+    message_pack_amount: 30,
   };
 
   const loadInbox = useCallback(async ({ silent = false } = {}) => {
@@ -415,7 +424,7 @@ export default function CrushMatchesAndChat({
         if (res.error === 'insufficient_coins') {
           toast({
             title: t('crush.errors.insufficient_coins'),
-            description: t('crush.errors.need_coins_hint', { coins: res.required_coins || 40 }),
+            description: t('crush.errors.need_coins_hint', { coins: res.required_coins || 50 }),
             variant: 'destructive',
           });
           return;
@@ -484,6 +493,57 @@ export default function CrushMatchesAndChat({
       toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
     } finally {
       setBusySafety(false);
+    }
+  };
+
+  const handleOpenShareModal = () => {
+    setShareConsentChecked(false);
+    setShareModalOpen(true);
+  };
+
+  const handleConfirmShareMainProfile = async () => {
+    if (!selectedMatchId || !shareConsentChecked || sharingMainProfile) return;
+    setSharingMainProfile(true);
+    try {
+      const res = await shareCrushMainProfile(selectedMatchId, true);
+      if (res?.success === false) {
+        throw new Error(res.error || 'share_profile_failed');
+      }
+      if (res && res.peer) {
+        setThreadData(res);
+      }
+      if (res?.entitlements) {
+        callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
+      }
+      const latest = Array.isArray(res?.messages) ? res.messages[res.messages.length - 1] : null;
+      setMatches((prev) =>
+        prev.map((m) =>
+          m.match_id === selectedMatchId
+            ? {
+                ...m,
+                last_message: latest
+                  ? {
+                      body: latest.body,
+                      kind: latest.kind,
+                      is_mine: latest.is_mine,
+                      created_at: latest.created_at,
+                    }
+                  : m.last_message,
+              }
+            : m
+        )
+      );
+      setShareModalOpen(false);
+      setShareConsentChecked(false);
+      toast({
+        title: t('phase21.crush.chat.share_profile_success', {
+          defaultValue: 'Main FAMO profile shared in chat',
+        }),
+      });
+    } catch (err) {
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
+    } finally {
+      setSharingMainProfile(false);
     }
   };
 
@@ -679,7 +739,12 @@ export default function CrushMatchesAndChat({
                         )}
                       </div>
                       <p className="truncate text-[11px] text-gray-500">
-                        {m.last_message?.body || t('crush.chat.say_hi_preview')}
+                        {m.last_message?.kind === 'profile_share' ||
+                        parseCrushProfileShareBody(m.last_message?.body)
+                          ? t('phase21.crush.chat.shared_profile_preview', {
+                              defaultValue: 'Shared main FAMO profile',
+                            })
+                          : m.last_message?.body || t('crush.chat.say_hi_preview')}
                       </p>
                     </div>
                   </button>
@@ -760,6 +825,23 @@ export default function CrushMatchesAndChat({
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleOpenShareModal}
+                      className="h-7 rounded-full px-2.5 text-[11px] border-cyan-200 text-cyan-700 hover:bg-cyan-50 dark:border-cyan-800 dark:text-cyan-300 dark:hover:bg-cyan-950/40 gap-1"
+                      title={t('phase21.crush.chat.share_profile_btn', {
+                        defaultValue: 'Share Main FAMO Profile',
+                      })}
+                    >
+                      <Share2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="hidden sm:inline">
+                        {t('phase21.crush.chat.share_profile_short', {
+                          defaultValue: 'Share Main FAMO Profile',
+                        })}
+                      </span>
+                    </Button>
                     <Button
                       type="button"
                       size="sm"
@@ -858,7 +940,7 @@ export default function CrushMatchesAndChat({
                     >
                       <Coins className="h-3 w-3" />
                       {t('crush.chat.unlock_thread_link', {
-                        coins: prices.thread_unlock_coins || 40,
+                        coins: prices.thread_unlock_coins || 50,
                       })}
                     </button>
                   )}
@@ -876,27 +958,108 @@ export default function CrushMatchesAndChat({
                   </div>
                 )}
 
-                {(threadData.messages || []).map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`flex ${msg.is_mine ? 'justify-end' : 'justify-start'}`}
-                  >
+                {(threadData.messages || []).map((msg) => {
+                  const sharedProfile =
+                    msg.kind === 'profile_share' ? parseCrushProfileShareBody(msg.body) : null;
+
+                  if (msg.kind === 'profile_share') {
+                    return (
+                      <div
+                        key={msg.id}
+                        className={`flex ${msg.is_mine ? 'justify-end' : 'justify-start'}`}
+                      >
+                        {sharedProfile ? (
+                          <div className="max-w-[85%] sm:max-w-xs rounded-2xl border border-cyan-200 bg-white p-3 text-slate-900 shadow-sm dark:border-cyan-800/70 dark:bg-slate-900 dark:text-slate-100 space-y-2.5">
+                            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-cyan-700 dark:text-cyan-400">
+                              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span>
+                                {t('phase21.crush.chat.profile_share_card_label', {
+                                  defaultValue: 'Verified Main FAMO Profile',
+                                })}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2.5">
+                              <img
+                                src={sharedProfile.avatar_url || '/default-avatar.svg'}
+                                alt={sharedProfile.name || ''}
+                                className="h-11 w-11 shrink-0 rounded-full object-cover border border-slate-200 dark:border-slate-700"
+                                onError={(e) => {
+                                  if (!e.currentTarget.src.endsWith('/default-avatar.svg')) {
+                                    e.currentTarget.src = '/default-avatar.svg';
+                                  }
+                                }}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1">
+                                  <p className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                                    {sharedProfile.name ||
+                                      t('feed_moments.common.famo_member', {
+                                        defaultValue: 'Famo Member',
+                                      })}
+                                  </p>
+                                  {sharedProfile.verified && (
+                                    <BadgeCheck
+                                      className="h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400"
+                                      aria-label={t('phase21.crush.chat.verified_badge', {
+                                        defaultValue: 'Verified',
+                                      })}
+                                    />
+                                  )}
+                                </div>
+                                <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                                  #{sharedProfile.profile_id}
+                                </p>
+                              </div>
+                            </div>
+
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => navigate(`/user/${sharedProfile.profile_id}`)}
+                              className="w-full rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 text-xs font-bold text-white hover:opacity-95 gap-1.5"
+                            >
+                              <span>
+                                {t('phase21.crush.chat.view_main_profile_btn', {
+                                  defaultValue: 'Open FAMO Profile',
+                                })}
+                              </span>
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="max-w-[78%] rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                            {t('phase21.crush.chat.shared_profile_preview', {
+                              defaultValue: 'Shared main FAMO profile',
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  return (
                     <div
-                      className={`max-w-[78%] rounded-2xl px-3 py-1.5 text-sm shadow-2xs ${
-                        msg.is_mine
-                          ? 'bg-gradient-to-br from-rose-500 to-pink-600 text-white rounded-be-sm'
-                          : 'bg-gray-100 text-gray-900 rounded-bs-sm'
-                      }`}
+                      key={msg.id}
+                      className={`flex ${msg.is_mine ? 'justify-end' : 'justify-start'}`}
                     >
-                      {msg.kind === 'icebreaker' && (
-                        <span className="mb-0.5 block text-[10px] font-bold uppercase opacity-75">
-                          ✨ {t('crush.fields.icebreaker_label')}
-                        </span>
-                      )}
-                      <p className="whitespace-pre-wrap break-words leading-relaxed">{msg.body}</p>
+                      <div
+                        className={`max-w-[78%] rounded-2xl px-3 py-1.5 text-sm shadow-2xs ${
+                          msg.is_mine
+                            ? 'bg-gradient-to-br from-rose-500 to-pink-600 text-white rounded-be-sm'
+                            : 'bg-gray-100 text-gray-900 rounded-bs-sm'
+                        }`}
+                      >
+                        {msg.kind === 'icebreaker' && (
+                          <span className="mb-0.5 block text-[10px] font-bold uppercase opacity-75">
+                            ✨ {t('crush.fields.icebreaker_label')}
+                          </span>
+                        )}
+                        <p className="whitespace-pre-wrap break-words leading-relaxed">{msg.body}</p>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
 
                 {aiTyping && (
                   <div className="flex justify-start">
@@ -1224,7 +1387,7 @@ export default function CrushMatchesAndChat({
                     <p className="text-xs text-gray-600">{t('crush.chat.option_thread_desc')}</p>
                   </div>
                   <span className="shrink-0 rounded-full bg-rose-600 px-3 py-1 text-xs font-bold text-white">
-                    {prices.thread_unlock_coins || 40}
+                    {prices.thread_unlock_coins || 50}
                   </span>
                 </button>
               )}
@@ -1238,13 +1401,13 @@ export default function CrushMatchesAndChat({
                 <div>
                   <p className="text-sm font-bold text-gray-900">
                     {t('crush.chat.option_pack_title', {
-                      amount: prices.message_pack_amount || 25,
+                      amount: prices.message_pack_amount || 30,
                     })}
                   </p>
                   <p className="text-xs text-gray-600">{t('crush.chat.option_pack_desc')}</p>
                 </div>
                 <span className="shrink-0 rounded-full bg-amber-600 px-3 py-1 text-xs font-bold text-white">
-                  {prices.message_pack_coins || 50}
+                  {prices.message_pack_coins || 35}
                 </span>
               </button>
 
@@ -1377,6 +1540,106 @@ export default function CrushMatchesAndChat({
             </div>
           </div>
         </>
+      )}
+
+      {/* Two-Step Explicit Confirmation Dialog for Sharing Main FAMO Profile */}
+      {shareModalOpen && activePeer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+          <div
+            dir={isRtl ? 'rtl' : 'ltr'}
+            className="w-full max-w-md rounded-3xl border border-cyan-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900 space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                  <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                    {t('phase21.crush.chat.share_modal_title', {
+                      defaultValue: 'Share Your Main FAMO Profile?',
+                    })}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {t('phase21.crush.chat.share_modal_step_badge', {
+                      defaultValue: 'Two-step privacy confirmation',
+                    })}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={sharingMainProfile}
+                onClick={() => {
+                  setShareModalOpen(false);
+                  setShareConsentChecked(false);
+                }}
+                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200 space-y-1.5">
+              <p className="font-bold">
+                {t('phase21.crush.chat.share_warning_title', {
+                  defaultValue: 'What this reveals to your match:',
+                })}
+              </p>
+              <p className="leading-relaxed">
+                {t('phase21.crush.chat.share_warning_desc', {
+                  name: activePeer.display_name,
+                  defaultValue:
+                    'Revealing your main FAMO profile sends your main Name, verified status, avatar, and a clickable link to /user/<ID> inside this chat thread.',
+                })}
+              </p>
+            </div>
+
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-100">
+              <input
+                type="checkbox"
+                checked={shareConsentChecked}
+                onChange={(e) => setShareConsentChecked(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-cyan-600"
+              />
+              <span className="font-semibold leading-relaxed">
+                {t('phase21.crush.chat.share_consent_checkbox', {
+                  defaultValue: 'I confirm I want to reveal my main FAMO profile to this match',
+                })}
+              </span>
+            </label>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={sharingMainProfile}
+                onClick={() => {
+                  setShareModalOpen(false);
+                  setShareConsentChecked(false);
+                }}
+                className="rounded-full"
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                type="button"
+                disabled={!shareConsentChecked || sharingMainProfile}
+                onClick={handleConfirmShareMainProfile}
+                className="rounded-full bg-gradient-to-r from-cyan-600 to-teal-600 font-bold text-white gap-1.5"
+              >
+                {sharingMainProfile ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                )}
+                {t('phase21.crush.chat.share_confirm_btn', {
+                  defaultValue: 'Yes, Share My Main Profile',
+                })}
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

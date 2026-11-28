@@ -3,10 +3,10 @@ import FamilyActivitySeen from '@/components/family/FamilyActivitySeen.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
-import { AGENCY_TRACKS, normalizeAgencyTrack } from '@/lib/dualTrackAgency';
+import { AGENCY_TRACKS, hasAdAgencyTrack, hasCreatorTrack, normalizeAgencyTrack } from '@/lib/dualTrackAgency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Megaphone, PlusCircle, Search, Users } from 'lucide-react';
+import { Loader2, Megaphone, PlusCircle, Search, Sparkles, Users } from 'lucide-react';
 import CreateFamilyRequestModal from '@/components/family/CreateFamilyRequestModal';
 
 const TABLE_CANDIDATES = ['agencies', 'families'];
@@ -113,7 +113,10 @@ export default function AgencySection({ profile, onProfileUpdate }) {
 
       for (const table of TABLE_CANDIDATES) {
         try {
-          const selectCols = table === 'agencies' ? 'id, name, agency_type, agency_code' : 'id, name';
+          const selectCols =
+            table === 'agencies'
+              ? 'id, name, agency_type, agency_code, supports_creator_management, supports_ad_agency'
+              : 'id, name';
           const { data, error } = await supabase
             .from(table)
             .select(selectCols)
@@ -563,6 +566,13 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                 }),
                 icon: Megaphone,
               },
+              {
+                id: AGENCY_TRACKS.HYBRID,
+                label: t('phase21.tracks.hybridTitle', {
+                  defaultValue: 'Hybrid Agency',
+                }),
+                icon: Sparkles,
+              },
             ].map(({ id, label, icon: FilterIcon }) => {
               const active = trackFilter === id;
               return (
@@ -604,7 +614,10 @@ export default function AgencySection({ profile, onProfileUpdate }) {
             <div className="space-y-3">
               {filtered.map((f) => {
                 const count = memberCounts?.[f.id];
-                const isAdAgency = normalizeAgencyTrack(f.agency_type) === AGENCY_TRACKS.AD_AGENCY;
+                const track = normalizeAgencyTrack(f.agency_type);
+                const isHybrid =
+                  track === AGENCY_TRACKS.HYBRID || (hasCreatorTrack(f) && hasAdAgencyTrack(f));
+                const isAdAgency = !isHybrid && hasAdAgencyTrack(f);
                 return (
                   <div
                     key={f.id}
@@ -615,17 +628,23 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                         <p className="font-semibold text-gray-900 dark:text-slate-100 truncate">{f.name}</p>
                         <span
                           className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                            isAdAgency
+                            isHybrid
+                              ? 'border-purple-300 bg-gradient-to-r from-purple-50 to-amber-50 text-purple-900 dark:border-purple-400/40 dark:from-purple-500/20 dark:to-amber-500/20 dark:text-amber-200'
+                              : isAdAgency
                               ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200'
                               : 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-200'
                           }`}
                         >
-                          {isAdAgency ? (
+                          {isHybrid ? (
+                            <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          ) : isAdAgency ? (
                             <Megaphone className="h-3 w-3 shrink-0" aria-hidden="true" />
                           ) : (
                             <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
                           )}
-                          {isAdAgency
+                          {isHybrid
+                            ? t('phase21.tracks.hybridTitle', { defaultValue: 'Hybrid Agency' })
+                            : isAdAgency
                             ? t('s4.dualTrack.tracks.adAgencyTitle', { defaultValue: 'Advertising Agency' })
                             : t('s4.dualTrack.tracks.creatorManagementTitle', {
                                 defaultValue: 'Creator Management',

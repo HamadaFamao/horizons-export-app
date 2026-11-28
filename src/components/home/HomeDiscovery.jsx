@@ -392,6 +392,25 @@ export function HomeSearch({ open, onOpenChange }) {
               <ArrowUpRight size={16} />
             </Link>
           )}
+          <Link
+            to={(() => {
+              const params = new URLSearchParams();
+              if (query.trim()) params.set('q', query.trim());
+              if (type) params.set('type', type);
+              const qs = params.toString();
+              return qs ? `/search?${qs}` : '/search';
+            })()}
+            onClick={() => onOpenChange(false)}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-600 to-teal-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:opacity-95 dark:from-cyan-500 dark:to-teal-500 dark:text-slate-950"
+          >
+            <Search size={16} aria-hidden="true" />
+            <span>
+              {t('phase21.search.view_full_page', {
+                defaultValue: 'View Full Search Page',
+              })}
+            </span>
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -68,6 +68,28 @@ const getCurrentCycleMonth = () => {
   return utc.toISOString().slice(0, 10);
 };
 
+const getAgentAvailabilityMeta = (status, t) => {
+  if (status === 'offline') {
+    return {
+      label: t('phase21.escrow.availability.offline', { defaultValue: 'Offline' }),
+      badgeClass: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+      dotClass: 'bg-slate-400',
+    };
+  }
+  if (status === 'away_soon') {
+    return {
+      label: t('phase21.escrow.availability.away_soon', { defaultValue: 'Available Soon' }),
+      badgeClass: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800/60',
+      dotClass: 'bg-amber-500',
+    };
+  }
+  return {
+    label: t('phase21.escrow.availability.active_now', { defaultValue: 'Active Now' }),
+    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800/60',
+    dotClass: 'bg-emerald-500',
+  };
+};
+
 const SplitRow = ({
   split,
   onUpdate,
@@ -200,15 +222,19 @@ const SplitRow = ({
                         : t('s4.agency.withdrawalModal.chooseAgent'))}
                 </option>
 
-                {!loadingAgents && !agentsError && rechargeAgents.map(agent => (
-                  <option key={agent.id} value={agent.id}>
-                    {t('s4.agency.withdrawalModal.agentOption', {
-                      name: agent.name,
-                      country: agent.country_code ? ` (${agent.country_code})` : '',
-                      id: agent.profile_id ?? t('s4.agency.withdrawalModal.na'),
-                    })}
-                  </option>
-                ))}
+                {!loadingAgents && !agentsError && rechargeAgents.map(agent => {
+                  const availMeta = getAgentAvailabilityMeta(agent.availability_status, t);
+                  return (
+                    <option key={agent.id} value={agent.id}>
+                      {t('s4.agency.withdrawalModal.agentOption', {
+                        name: agent.name,
+                        country: agent.country_code ? ` (${agent.country_code})` : '',
+                        id: agent.profile_id ?? t('s4.agency.withdrawalModal.na'),
+                      })}{' '}
+                      · {availMeta.label}
+                    </option>
+                  );
+                })}
               </select>
 
               {loadingAgents ? (
@@ -218,47 +244,61 @@ const SplitRow = ({
               )}
             </div>
 
-            {selectedAgent && !agentsError && (
-              <div className="mt-3 p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-start gap-3">
-                <Avatar className="h-12 w-12 border-2 border-white shadow-sm shrink-0">
-                  <AvatarImage src={selectedAgent.avatar_url} alt={selectedAgent.name} className="object-cover" />
-                  <AvatarFallback className="bg-slate-200 text-slate-500 font-bold">
-                    {getInitials(selectedAgent.name) || <User className="h-6 w-6" />}
-                  </AvatarFallback>
-                </Avatar>
+            {selectedAgent && !agentsError && (() => {
+              const selectedAvail = getAgentAvailabilityMeta(selectedAgent.availability_status, t);
+              return (
+                <div className="mt-3 p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-start gap-3">
+                  <Avatar className="h-12 w-12 border-2 border-white shadow-sm shrink-0">
+                    <AvatarImage src={selectedAgent.avatar_url} alt={selectedAgent.name} className="object-cover" />
+                    <AvatarFallback className="bg-slate-200 text-slate-500 font-bold">
+                      {getInitials(selectedAgent.name) || <User className="h-6 w-6" />}
+                    </AvatarFallback>
+                  </Avatar>
 
-                <div className="flex-1 min-w-0 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-slate-900 truncate">
-                      {selectedAgent.name}
-                      {selectedAgent.country_code ? ` (${selectedAgent.country_code})` : ''}
-                    </span>
-
-                    {!!selectedAgent.profile_id && (
-                      <Link
-                        to={`/user/${selectedAgent.profile_id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[10px] font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded-full flex items-center gap-1 transition-colors border border-blue-100 pointer-events-auto"
-                      >
-                        {t('s4.agency.withdrawalModal.viewProfile')} <ExternalLink className="h-3 w-3" />
-                      </Link>
-                    )}
-                  </div>
-
-                  <div className="text-xs text-slate-500 flex flex-col gap-0.5">
-                    {selectedAgent.profile_id && (
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-medium text-slate-600 min-w-[50px]">
-                          {t('s4.agency.withdrawalModal.idLabel')}
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-sm font-bold text-slate-900 truncate">
+                          {selectedAgent.name}
+                          {selectedAgent.country_code ? ` (${selectedAgent.country_code})` : ''}
                         </span>
-                        <span className="font-mono text-slate-700">{selectedAgent.profile_id}</span>
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0',
+                            selectedAvail.badgeClass
+                          )}
+                        >
+                          <span className={cn('w-1.5 h-1.5 rounded-full', selectedAvail.dotClass)} />
+                          {selectedAvail.label}
+                        </span>
                       </div>
-                    )}
+
+                      {!!selectedAgent.profile_id && (
+                        <Link
+                          to={`/user/${selectedAgent.profile_id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[10px] font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded-full flex items-center gap-1 transition-colors border border-blue-100 pointer-events-auto"
+                        >
+                          {t('s4.agency.withdrawalModal.viewProfile')} <ExternalLink className="h-3 w-3" />
+                        </Link>
+                      )}
+                    </div>
+
+                    <div className="text-xs text-slate-500 flex flex-col gap-0.5">
+                      {selectedAgent.profile_id && (
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-medium text-slate-600 min-w-[50px]">
+                            {t('s4.agency.withdrawalModal.idLabel')}
+                          </span>
+                          <span className="font-mono text-slate-700">{selectedAgent.profile_id}</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         )}
 
@@ -679,14 +719,14 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-600" />
               <div className="space-y-0.5">
                 <p className="font-semibold">
-                  {t('phase6.withdrawals.min_payout_title', {
-                    defaultValue: 'Unified external minimum withdrawal is $100.00',
+                  {t('phase21.withdrawals.min_payout_title', {
+                    defaultValue: 'Minimum external withdrawal is $100.00',
                   })}
                 </p>
                 <p className="text-xs text-amber-800">
-                  {t('phase6.withdrawals.min_payout_desc', {
+                  {t('phase21.withdrawals.min_payout_desc', {
                     defaultValue:
-                      'Your withdrawable balance is currently ${{current}} of $100.00 required (150,000 Gems individually, or pooled Family Leader commission + delegated members).',
+                      'Your withdrawable balance is currently ${{current}} of $100.00 required (150,000 Gems individually, or Family Leader commission).',
                     current: quoteUsd(pricing.quote?.usd_cents),
                   })}
                 </p>
@@ -694,50 +734,83 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             </div>
           )}
 
-          {pricing.quote?.source === 'family' && (
-            <div className="rounded-xl border border-purple-200 bg-purple-50/70 p-3.5 space-y-2.5 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-purple-900">
-                  {t('phase6.withdrawals.family_breakdown_title', {
-                    defaultValue: 'Pooled Family Withdrawal Breakdown (Leader Commission + Delegated Members)',
-                  })}
-                </span>
-                <span className="font-semibold text-purple-700">
-                  {t('phase6.withdrawals.leader_rate_label', {
-                    defaultValue: 'Leader Commission Rate: $0.0005 / Gem',
-                  })}
-                </span>
-              </div>
+          {pricing.quote?.source === 'family' && (() => {
+            const delegatedMembers = Array.isArray(pricing.quote.delegated_members)
+              ? pricing.quote.delegated_members
+              : [];
+            const delegatedGems = Number(pricing.quote.delegated_members_gems || 0);
+            const hasHistoricalDelegated = delegatedMembers.length > 0 || delegatedGems > 0;
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div className="rounded-lg bg-white border border-purple-100 p-2.5">
-                  <div className="text-[11px] text-slate-500">
-                    {t('phase6.withdrawals.leader_commission_label', {
-                      defaultValue: 'Family Leader Commission (20%)',
+            return (
+              <div className="rounded-xl border border-purple-200 bg-purple-50/70 p-3.5 space-y-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-purple-900">
+                    {hasHistoricalDelegated
+                      ? t('phase6.withdrawals.family_breakdown_title', {
+                          defaultValue: 'Pooled Family Withdrawal Breakdown (Leader Commission + Delegated Members)',
+                        })
+                      : t('phase21.withdrawals.leader_breakdown_title', {
+                          defaultValue: 'Family Leader Commission Breakdown (Leader-Only)',
+                        })}
+                  </span>
+                  <span className="font-semibold text-purple-700">
+                    {t('phase6.withdrawals.leader_rate_label', {
+                      defaultValue: 'Leader Commission Rate: $0.0005 / Gem',
                     })}
-                  </div>
-                  <div className="mt-0.5 font-bold text-slate-900">
-                    💎 {Number(pricing.quote.leader_commission_gems || 0).toLocaleString(locale)} = $
-                    {Number(pricing.quote.leader_commission_usd || 0).toFixed(2)}
-                  </div>
+                  </span>
                 </div>
-                <div className="rounded-lg bg-white border border-purple-100 p-2.5">
-                  <div className="text-[11px] text-slate-500">
-                    {t('phase6.withdrawals.delegated_members_label', {
-                      defaultValue: 'Delegated Members Payouts (via Agent)',
-                    })}
-                  </div>
-                  <div className="mt-0.5 font-bold text-slate-900">
-                    💎 {Number(pricing.quote.delegated_members_gems || 0).toLocaleString(locale)} = $
-                    {Number(pricing.quote.delegated_members_usd || 0).toFixed(2)}
-                  </div>
-                </div>
-              </div>
 
-              {Array.isArray(pricing.quote.delegated_members) &&
-                pricing.quote.delegated_members.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="rounded-lg bg-white border border-purple-100 p-2.5">
+                    <div className="text-[11px] text-slate-500">
+                      {t('phase6.withdrawals.leader_commission_label', {
+                        defaultValue: 'Family Leader Commission (20%)',
+                      })}
+                    </div>
+                    <div className="mt-0.5 font-bold text-slate-900 flex items-center gap-1">
+                      <Diamond className="w-3.5 h-3.5 text-blue-500 fill-blue-500 shrink-0" />
+                      <span dir="ltr">
+                        {Number(pricing.quote.leader_commission_gems || 0).toLocaleString(locale)} = $
+                        {Number(pricing.quote.leader_commission_usd || 0).toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {hasHistoricalDelegated ? (
+                    <div className="rounded-lg bg-white border border-purple-100 p-2.5">
+                      <div className="text-[11px] text-slate-500">
+                        {t('phase6.withdrawals.delegated_members_label', {
+                          defaultValue: 'Delegated Members Payouts (via Agent)',
+                        })}
+                      </div>
+                      <div className="mt-0.5 font-bold text-slate-900 flex items-center gap-1">
+                        <Diamond className="w-3.5 h-3.5 text-blue-500 fill-blue-500 shrink-0" />
+                        <span dir="ltr">
+                          {delegatedGems.toLocaleString(locale)} = $
+                          {Number(pricing.quote.delegated_members_usd || 0).toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-lg bg-white border border-emerald-200 p-2.5">
+                      <div className="text-[11px] font-semibold text-emerald-700">
+                        {t('phase21.withdrawals.independent_members_breakdown_label', {
+                          defaultValue: 'Member Payouts (Independent)',
+                        })}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-600">
+                        {t('phase21.withdrawals.independent_members_breakdown_desc', {
+                          defaultValue:
+                            'All members withdraw independently via Direct Payout or Verified Recharge Agents.',
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {delegatedMembers.length > 0 && (
                   <div className="space-y-1 max-h-36 overflow-y-auto pt-1">
-                    {pricing.quote.delegated_members.map((dm) => (
+                    {delegatedMembers.map((dm) => (
                       <div
                         key={dm.user_id}
                         className="flex items-center justify-between gap-2 rounded-lg bg-white/90 px-2.5 py-1.5 border border-purple-100"
@@ -746,16 +819,20 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
                           {dm.name || '—'}{' '}
                           <span className="text-[11px] text-slate-400">#{dm.profile_id || '—'}</span>
                         </div>
-                        <div className="shrink-0 font-semibold text-emerald-700">
-                          💎 {Number(dm.withdrawable_gems || 0).toLocaleString(locale)} · $
-                          {Number(dm.payout_usd || 0).toFixed(2)}
+                        <div className="shrink-0 font-semibold text-emerald-700 flex items-center gap-1">
+                          <Diamond className="w-3.5 h-3.5 text-blue-500 fill-blue-500 shrink-0" />
+                          <span dir="ltr">
+                            {Number(dm.withdrawable_gems || 0).toLocaleString(locale)} · $
+                            {Number(dm.payout_usd || 0).toFixed(2)}
+                          </span>
                         </div>
                       </div>
                     ))}
                   </div>
                 )}
-            </div>
-          )}
+              </div>
+            );
+          })()}
         </div>
 
         <DialogFooter className="px-6 py-4 border-t bg-slate-50 shrink-0 flex items-center justify-between sm:justify-end gap-2 pointer-events-auto">

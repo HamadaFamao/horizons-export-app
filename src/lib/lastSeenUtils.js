@@ -11,7 +11,7 @@ export function formatLastSeen(timestamp) {
   }
 
   const lastSeenDate = new Date(timestamp);
-  const now = new Date();
+  const now = new Date(Date.now());
   const diffMs = now.getTime() - lastSeenDate.getTime();
   const diffSeconds = Math.floor(diffMs / 1000);
   const diffMinutes = Math.floor(diffSeconds / 60);

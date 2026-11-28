@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
@@ -8,13 +8,16 @@ import {
   CreditCard,
   Crown,
   Gem,
+  Globe2,
   Shield,
+  ShieldCheck,
   Sparkles,
   Star,
   Wallet,
   Zap,
 } from 'lucide-react';
 import CoinPacksSection from '@/components/CoinPacksSection';
+import RechargeEscrowAgentsPanel from '@/components/recharge/RechargeEscrowAgentsPanel';
 import AppHeader from '@/components/AppHeader';
 import RecipientGiftPicker from '@/components/economy/RecipientGiftPicker';
 import PayPalCheckoutModal from '@/components/economy/PayPalCheckoutModal';
@@ -29,6 +32,8 @@ import {
   purchaseOrGiftVipWithCoins,
 } from '@/lib/economyService';
 import { getVipInfo, getVipStyle } from '@/utils/vip';
+
+const VALID_TABS = new Set(['subscriptions', 'coins', 'agents']);
 
 const DEFAULT_VIP_ROWS = [
   { plan_key: 'spark-week', tier_number: 1, billing_cycle: 'weekly', price_usd: 2.99, price_coins: 3000, ai_monthly_quota: 2, duration_days: 7, is_popular: false },
@@ -51,13 +56,14 @@ export default function PlansPage() {
   const { balance, gems, fetchWalletData } = useCoins();
   const { toast } = useToast();
 
-  const [activeTab, setActiveTab] = useState('subscriptions');
+  const [activeTab, setActiveTab] = useState(() => {
+    const param = new URLSearchParams(location.search).get('tab');
+    return VALID_TABS.has(param) ? param : 'subscriptions';
+  });
   const [billingPeriod, setBillingPeriod] = useState('monthly');
   const [catalogRows, setCatalogRows] = useState(DEFAULT_VIP_ROWS);
   const [allowCoinVip, setAllowCoinVip] = useState(true);
   const [checkoutTarget, setCheckoutTarget] = useState(null);
-  const [selectedTierKey, setSelectedTierKey] = useState('vip-gold');
-  const tierColRefs = useRef({});
 
   const [isGiftMode, setIsGiftMode] = useState(false);
   const [recipient, setRecipient] = useState(null);
@@ -66,7 +72,7 @@ export default function PlansPage() {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const tabParam = params.get('tab');
-    if (tabParam === 'coins' || tabParam === 'subscriptions') {
+    if (VALID_TABS.has(tabParam)) {
       setActiveTab(tabParam);
     }
   }, [location.search]);
@@ -104,8 +110,9 @@ export default function PlansPage() {
   }, [catalogRows]);
 
   const handleTabChange = (tab) => {
-    setActiveTab(tab);
-    navigate(`/plans?tab=${tab}`, { replace: true });
+    const nextTab = VALID_TABS.has(tab) ? tab : 'subscriptions';
+    setActiveTab(nextTab);
+    navigate(`/plans?tab=${nextTab}`, { replace: true });
   };
 
   const vipInfo = getVipInfo(profile);
@@ -133,6 +140,7 @@ export default function PlansPage() {
         planKey: 'spark-week',
         row: catalogByKey['spark-week'] || DEFAULT_VIP_ROWS[0],
         monthlyRow: catalogByKey['spark-week'] || DEFAULT_VIP_ROWS[0],
+        yearlyRow: catalogByKey['spark-week'] || DEFAULT_VIP_ROWS[0],
         name: t('s4.economy.plans.tiers.sparkWeek.name'),
         description: t('s4.economy.plans.tiers.sparkWeek.cardDescription'),
         badge: t('s4.economy.plans.tryVip7Days'),
@@ -152,6 +160,7 @@ export default function PlansPage() {
           catalogByKey['vip-silver-monthly'] ||
           DEFAULT_VIP_ROWS[1],
         monthlyRow: catalogByKey['vip-silver-monthly'] || DEFAULT_VIP_ROWS[1],
+        yearlyRow: catalogByKey['vip-silver-yearly'] || DEFAULT_VIP_ROWS[2],
         name: t('s4.economy.plans.tiers.vipSilver.name'),
         description: t('s4.economy.plans.tiers.vipSilver.description'),
         cycleLabel:
@@ -175,6 +184,7 @@ export default function PlansPage() {
           catalogByKey['vip-gold-monthly'] ||
           DEFAULT_VIP_ROWS[3],
         monthlyRow: catalogByKey['vip-gold-monthly'] || DEFAULT_VIP_ROWS[3],
+        yearlyRow: catalogByKey['vip-gold-yearly'] || DEFAULT_VIP_ROWS[4],
         name: t('s4.economy.plans.tiers.vipGold.name'),
         description: t('s4.economy.plans.tiers.vipGold.description'),
         badge: t('s4.economy.plans.badges.mostPopular'),
@@ -199,6 +209,7 @@ export default function PlansPage() {
           catalogByKey['vip-platinum-monthly'] ||
           DEFAULT_VIP_ROWS[5],
         monthlyRow: catalogByKey['vip-platinum-monthly'] || DEFAULT_VIP_ROWS[5],
+        yearlyRow: catalogByKey['vip-platinum-yearly'] || DEFAULT_VIP_ROWS[6],
         name: t('s4.economy.plans.tiers.vipPlatinum.name'),
         description: t('s4.economy.plans.tiers.vipPlatinum.description'),
         cycleLabel:
@@ -222,9 +233,10 @@ export default function PlansPage() {
           catalogByKey['vip-diamond-elite-monthly'] ||
           DEFAULT_VIP_ROWS[7],
         monthlyRow: catalogByKey['vip-diamond-elite-monthly'] || DEFAULT_VIP_ROWS[7],
+        yearlyRow: catalogByKey['vip-diamond-elite-yearly'] || DEFAULT_VIP_ROWS[8],
         name: t('s4.economy.plans.tiers.vipDiamond.name'),
         description: t('s4.economy.plans.tiers.vipDiamond.description'),
-        badge: 'Elite',
+        badge: t('phase21.plans.elite_badge', { defaultValue: 'Elite' }),
         cycleLabel:
           billingPeriod === 'monthly'
             ? t('s4.economy.plans.perMonth')
@@ -241,41 +253,60 @@ export default function PlansPage() {
     [catalogByKey, billingPeriod, t]
   );
 
-  const scrollToTier = (tierId) => {
-    setSelectedTierKey(tierId);
-    const el = tierColRefs.current[tierId];
-    if (el?.scrollIntoView) {
-      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
-  };
+  const maxYearlySavingsPct = useMemo(() => {
+    let best = 0;
+    tierColumns.forEach((tier) => {
+      if (tier.isSpark) return;
+      const m = Number(tier.monthlyRow?.price_usd || 0) * 12;
+      const y = Number(tier.yearlyRow?.price_usd || 0);
+      if (m > 0 && y > 0 && m > y) {
+        best = Math.max(best, Math.round(((m - y) / m) * 100));
+      }
+    });
+    return best;
+  }, [tierColumns]);
 
   const disabledGift = isGiftMode && !recipient;
+
+  const metaTitle =
+    activeTab === 'coins'
+      ? t('s4.economy.plans.metaCoinsTitle')
+      : activeTab === 'agents'
+        ? t('phase21.plans.meta_agents_title', {
+            defaultValue: 'Protected Recharge Agents - Famo',
+          })
+        : t('s4.economy.plans.metaPlansTitle');
 
   return (
     <>
       <Helmet>
-        <title>
-          {activeTab === 'coins'
-            ? t('s4.economy.plans.metaCoinsTitle')
-            : t('s4.economy.plans.metaPlansTitle')}
-        </title>
+        <title>{metaTitle}</title>
       </Helmet>
 
-      <div dir={i18n.dir()} className="min-h-screen bg-slate-50 flex flex-col">
+      <div
+        dir={i18n.dir()}
+        className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col"
+      >
         <AppHeader />
 
-        {/* Compact Obsidian Header */}
+        {/* Obsidian + Glass Header */}
         <section className="bg-gradient-to-br from-[#090d16] via-[#11182c] to-[#1d1136] text-white border-b border-white/10">
-          <div className="max-w-7xl mx-auto px-4 py-5 sm:py-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 px-3 py-0.5 text-[11px] font-bold text-amber-300 mb-1.5">
+          <div className="max-w-7xl mx-auto px-4 py-6 sm:py-8 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 px-3 py-0.5 text-[11px] font-bold text-amber-300">
                   <Crown className="w-3.5 h-3.5" />
                   {t('phase7.checkout.secure_badge')}
                 </div>
-                <h1 className="text-xl sm:text-3xl font-black tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
                   {t('s4.economy.plans.headerTitle')}
                 </h1>
+                <p className="text-xs sm:text-sm text-slate-300">
+                  {t('phase21.plans.header_subtitle', {
+                    defaultValue:
+                      'VIP Memberships, instant Coin packs, and 20-minute escrow protected Recharge Agents in one hub.',
+                  })}
+                </p>
               </div>
 
               {user && (
@@ -283,7 +314,7 @@ export default function PlansPage() {
                   <button
                     type="button"
                     onClick={() => navigate('/wallet')}
-                    className="rounded-xl bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 hover:bg-white/15 transition-colors"
+                    className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-2 text-xs font-bold flex items-center gap-1.5 hover:bg-white/15 transition-colors"
                   >
                     <Coins className="w-4 h-4 text-amber-400" />
                     <span dir="ltr">{balance.toLocaleString(locale)}</span>
@@ -291,14 +322,14 @@ export default function PlansPage() {
                   <button
                     type="button"
                     onClick={() => navigate('/wallet?tab=convert')}
-                    className="rounded-xl bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 hover:bg-white/15 transition-colors"
+                    className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-2 text-xs font-bold flex items-center gap-1.5 hover:bg-white/15 transition-colors"
                   >
                     <Gem className="w-4 h-4 text-cyan-400" />
                     <span dir="ltr">{gems.toLocaleString(locale)}</span>
                   </button>
                   {vipInfo.isVip && (
                     <span
-                      className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-black ${
+                      className={`inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-black ${
                         vipStyle.badgeClassName || 'bg-amber-400 text-slate-950'
                       }`}
                     >
@@ -310,35 +341,52 @@ export default function PlansPage() {
               )}
             </div>
 
+            {/* 3 Crisp Navigation Tabs */}
             <div className="flex flex-wrap gap-2">
               <button
+                type="button"
                 onClick={() => handleTabChange('subscriptions')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                   activeTab === 'subscriptions'
                     ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-lg'
-                    : 'bg-white/10 text-slate-200 hover:bg-white/15'
+                    : 'bg-white/10 text-slate-200 hover:bg-white/15 border border-white/10'
                 }`}
               >
                 <Shield className="w-4 h-4" />
                 {t('s4.economy.plans.tabs.subscriptions')}
               </button>
+
               <button
+                type="button"
                 onClick={() => handleTabChange('coins')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                   activeTab === 'coins'
                     ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-lg'
-                    : 'bg-white/10 text-slate-200 hover:bg-white/15'
+                    : 'bg-white/10 text-slate-200 hover:bg-white/15 border border-white/10'
                 }`}
               >
                 <Star className="w-4 h-4" />
                 {t('s4.economy.plans.tabs.coins')}
               </button>
+
+              <button
+                type="button"
+                onClick={() => handleTabChange('agents')}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                  activeTab === 'agents'
+                    ? 'bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 shadow-lg'
+                    : 'bg-white/10 text-slate-200 hover:bg-white/15 border border-white/10'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4" />
+                {t('phase21.plans.tabs.agents', { defaultValue: 'Protected Agents' })}
+              </button>
             </div>
           </div>
         </section>
 
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-5 sm:py-7 w-full space-y-5">
-          {user && (
+        <div className="max-w-7xl mx-auto px-4 py-6 sm:py-8 w-full space-y-6">
+          {user && activeTab !== 'agents' && (
             <RecipientGiftPicker
               compact
               isGiftMode={isGiftMode}
@@ -353,274 +401,212 @@ export default function PlansPage() {
             />
           )}
 
+          {/* TAB 1: VIP SUBSCRIPTIONS */}
           {activeTab === 'subscriptions' && (
-            <div className="space-y-5 animate-in fade-in duration-300">
-              {/* Unified Side-by-Side VIP Comparison Board Window */}
-              <div className="rounded-3xl border border-slate-200 bg-white shadow-xl overflow-hidden">
-                {/* Board Controls Header */}
-                <div className="p-3 sm:p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-1.5">
-                      <Zap className="w-4 h-4 text-amber-500 fill-amber-400" />
-                      {t('phase7.matrix.vip_board_title')}
-                    </span>
-                    <span className="inline-flex items-center rounded-full bg-slate-200/80 text-slate-700 px-2.5 py-0.5 text-[11px] font-bold">
-                      {t('s4.economy.plans.tiers.free.name')}: $0.00
-                    </span>
-                  </div>
-
-                  {/* Monthly / Yearly Toggle */}
-                  <div className="flex items-center gap-1 bg-white p-1 rounded-full border border-slate-200 shadow-sm">
-                    <button
-                      type="button"
-                      onClick={() => setBillingPeriod('monthly')}
-                      className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
-                        billingPeriod === 'monthly'
-                          ? 'bg-slate-900 text-white shadow-sm'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {t('s4.economy.plans.billing.monthly')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBillingPeriod('yearly')}
-                      className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
-                        billingPeriod === 'yearly'
-                          ? 'bg-slate-900 text-white shadow-sm'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {t('s4.economy.plans.billing.yearly')}
-                      <span className="text-[10px] bg-emerald-500 text-white font-black px-1.5 py-0.5 rounded-full">
-                        {t('s4.economy.plans.billing.saveUpTo')}
-                      </span>
-                    </button>
-                  </div>
+            <div className="space-y-6 animate-in fade-in duration-300">
+              {/* Board Controls Bar */}
+              <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <Zap className="w-5 h-5 text-amber-500 fill-amber-400" />
+                    {t('phase7.matrix.vip_board_title')}
+                  </span>
+                  <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 px-3 py-0.5 text-xs font-bold">
+                    {t('s4.economy.plans.tiers.free.name')}: $0.00
+                  </span>
                 </div>
 
-                {/* Instant 5-Tier Price Strip (Always Side-by-Side Across Screen) */}
-                <div className="grid grid-cols-5 gap-1 bg-slate-900 text-white p-2 border-b border-white/10">
-                  {tierColumns.map((tier) => {
-                    const active = selectedTierKey === tier.id;
-                    return (
-                      <button
-                        key={tier.id}
-                        type="button"
-                        onClick={() => scrollToTier(tier.id)}
-                        className={`rounded-xl px-1.5 py-1.5 text-center transition border ${
-                          active
-                            ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-sm'
-                            : tier.highlighted
-                              ? 'bg-blue-500/20 text-blue-100 border-blue-400/40'
-                              : tier.isDiamond
-                                ? 'bg-cyan-500/15 text-cyan-200 border-cyan-400/35'
-                                : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/10'
-                        }`}
-                      >
-                        <div className="text-[10px] font-bold truncate">{tier.name}</div>
-                        <div className="text-xs font-black" dir="ltr">
-                          ${Number(tier.row.price_usd).toFixed(2)}
-                        </div>
-                      </button>
-                    );
-                  })}
+                {/* Monthly / Yearly Toggle */}
+                <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-full border border-slate-200 dark:border-slate-700">
+                  <button
+                    type="button"
+                    onClick={() => setBillingPeriod('monthly')}
+                    className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                      billingPeriod === 'monthly'
+                        ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 shadow-sm'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {t('s4.economy.plans.billing.monthly')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBillingPeriod('yearly')}
+                    className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+                      billingPeriod === 'yearly'
+                        ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 shadow-sm'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {t('s4.economy.plans.billing.yearly')}
+                    <span className="text-[10px] bg-emerald-500 text-white font-black px-2 py-0.5 rounded-full">
+                      {maxYearlySavingsPct > 0
+                        ? t('s4.economy.plans.savePercent', { percent: maxYearlySavingsPct })
+                        : t('s4.economy.plans.billing.saveUpTo')}
+                    </span>
+                  </button>
                 </div>
+              </div>
 
-                {/* Side-by-Side Table-Like Comparison Matrix */}
-                <div className="flex overflow-x-auto snap-x snap-mandatory lg:grid lg:grid-cols-5 divide-x rtl:divide-x-reverse divide-slate-200">
-                  {tierColumns.map((tier) => {
-                    const savingsPct =
-                      !tier.isSpark &&
-                      billingPeriod === 'yearly' &&
-                      tier.monthlyRow &&
-                      Number(tier.monthlyRow.price_usd) > 0
-                        ? Math.round(
-                            ((Number(tier.monthlyRow.price_usd) * 12 - Number(tier.row.price_usd)) /
-                              (Number(tier.monthlyRow.price_usd) * 12)) *
-                              100
-                          )
-                        : 0;
+              {/* Responsive Obsidian + Glass / Light & Dark Comparison Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                {tierColumns.map((tier) => {
+                  const savingsPct =
+                    !tier.isSpark &&
+                    billingPeriod === 'yearly' &&
+                    tier.monthlyRow &&
+                    Number(tier.monthlyRow.price_usd) > 0
+                      ? Math.round(
+                          ((Number(tier.monthlyRow.price_usd) * 12 - Number(tier.row.price_usd)) /
+                            (Number(tier.monthlyRow.price_usd) * 12)) *
+                            100
+                        )
+                      : 0;
 
-                    return (
-                      <div
-                        key={tier.id}
-                        ref={(el) => {
-                          tierColRefs.current[tier.id] = el;
-                        }}
-                        onClick={() => setSelectedTierKey(tier.id)}
-                        className={`min-w-[205px] sm:min-w-[220px] lg:min-w-0 shrink-0 snap-start flex flex-col justify-between transition-colors ${
-                          tier.isDiamond
-                            ? 'bg-gradient-to-b from-[#090d16] via-[#131932] to-[#1e1036] text-white'
-                            : tier.highlighted
-                              ? 'bg-gradient-to-b from-blue-50/70 via-white to-indigo-50/40 text-slate-900'
-                              : tier.isSpark
-                                ? 'bg-gradient-to-b from-amber-50/80 via-white to-orange-50/30 text-slate-900'
-                                : 'bg-white text-slate-900'
-                        }`}
-                      >
-                        {/* Row 1: Tier Header */}
-                        <div
-                          className={`p-3.5 border-b min-h-[82px] flex flex-col justify-between ${
-                            tier.isDiamond ? 'border-white/10' : 'border-slate-100'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-1.5">
-                            <h3 className="text-sm sm:text-base font-black flex items-center gap-1.5 truncate">
-                              {tier.name}
-                              {tier.isDiamond && <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />}
-                            </h3>
-                            <Crown
-                              className={`w-4 h-4 shrink-0 ${
-                                tier.isDiamond
-                                  ? 'text-cyan-400'
-                                  : tier.highlighted
-                                    ? 'text-blue-600'
-                                    : 'text-amber-500'
-                              }`}
-                            />
-                          </div>
-                          {tier.badge ? (
-                            <span
-                              className={`inline-block w-fit rounded-full px-2 py-0.5 text-[10px] font-black uppercase ${
-                                tier.highlighted
-                                  ? 'bg-blue-600 text-white'
-                                  : tier.isDiamond
-                                    ? 'bg-cyan-400 text-slate-950'
-                                    : 'bg-amber-500 text-white'
-                              }`}
-                            >
-                              {tier.badge}
-                            </span>
-                          ) : (
+                  const isDarkSurface = tier.isDiamond || tier.highlighted;
+
+                  return (
+                    <div
+                      key={tier.id}
+                      className={`rounded-3xl border p-5 sm:p-6 flex flex-col justify-between gap-5 transition-all ${
+                        tier.isDiamond
+                          ? 'border-cyan-400/40 bg-gradient-to-b from-[#090d16] via-[#131932] to-[#1e1036] text-white shadow-xl'
+                          : tier.highlighted
+                            ? 'border-indigo-400/50 bg-gradient-to-b from-[#0d152a] via-[#14203f] to-[#0f172a] text-white shadow-xl'
+                            : 'border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/90 backdrop-blur-md text-slate-900 dark:text-slate-100 shadow-sm hover:shadow-md'
+                      }`}
+                    >
+                      <div className="space-y-4">
+                        {/* Tier Header */}
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <h3 className="text-lg font-black truncate">{tier.name}</h3>
+                              {tier.isDiamond && (
+                                <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
+                              )}
+                            </div>
                             <p
-                              className={`text-[11px] line-clamp-2 ${
-                                tier.isDiamond ? 'text-slate-300' : 'text-slate-500'
+                              className={`text-xs leading-relaxed ${
+                                isDarkSurface
+                                  ? 'text-slate-300'
+                                  : 'text-slate-500 dark:text-slate-400'
                               }`}
                             >
                               {tier.description}
                             </p>
-                          )}
+                          </div>
+
+                          <div className="flex flex-col items-end gap-1.5 shrink-0">
+                            <Crown
+                              className={`w-5 h-5 ${
+                                tier.isDiamond
+                                  ? 'text-cyan-400'
+                                  : tier.highlighted
+                                    ? 'text-amber-400'
+                                    : 'text-amber-500'
+                              }`}
+                            />
+                            {tier.badge && (
+                              <span
+                                className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                                  tier.highlighted
+                                    ? 'bg-amber-400 text-slate-950'
+                                    : tier.isDiamond
+                                      ? 'bg-cyan-400 text-slate-950'
+                                      : 'bg-amber-500 text-white'
+                                }`}
+                              >
+                                {tier.badge}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
-                        {/* Row 2: Aligned Price & Coin Equivalent Cell */}
+                        {/* Price Box */}
                         <div
-                          className={`p-3.5 border-b min-h-[86px] flex flex-col justify-center ${
-                            tier.isDiamond
-                              ? 'border-white/10 bg-white/[0.04]'
-                              : 'border-slate-100 bg-slate-50/70'
+                          className={`rounded-2xl border p-4 space-y-1.5 ${
+                            isDarkSurface
+                              ? 'border-white/10 bg-white/[0.06] backdrop-blur-md'
+                              : 'border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60'
                           }`}
                         >
-                          <div className="flex items-baseline justify-between gap-1" dir="ltr">
-                            <span className="text-2xl font-black">
+                          <div className="flex items-baseline justify-between gap-2" dir="ltr">
+                            <span className="text-3xl font-black">
                               ${Number(tier.row.price_usd).toFixed(2)}
                             </span>
                             <span
-                              className={`text-[11px] font-semibold ${
-                                tier.isDiamond ? 'text-slate-300' : 'text-slate-500'
+                              className={`text-xs font-semibold ${
+                                isDarkSurface
+                                  ? 'text-slate-300'
+                                  : 'text-slate-500 dark:text-slate-400'
                               }`}
                             >
                               {tier.cycleLabel}
                             </span>
                           </div>
-                          {allowCoinVip && (
-                            <div
-                              className={`text-[11px] font-bold flex items-center gap-1 mt-1 ${
-                                tier.isDiamond ? 'text-amber-300' : 'text-amber-700'
-                              }`}
-                              dir="ltr"
-                            >
-                              <Coins className="w-3 h-3" />
-                              {Number(tier.row.price_coins).toLocaleString(locale)} {t('phase7.common.coins')}
-                            </div>
-                          )}
-                          {savingsPct > 0 && (
-                            <span className="mt-1 inline-block w-fit bg-emerald-500/15 border border-emerald-400/30 text-emerald-500 px-2 py-0.5 rounded-full text-[10px] font-black">
-                              {t('s4.economy.plans.savePercent', { percent: savingsPct })}
-                            </span>
-                          )}
-                        </div>
 
-                        {/* Row 3: Instant Checkout CTA Cell (Directly under price) */}
-                        <div
-                          className={`p-3 border-b space-y-1.5 min-h-[90px] flex flex-col justify-center ${
-                            tier.isDiamond ? 'border-white/10' : 'border-slate-100'
-                          }`}
-                        >
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={disabledGift}
-                            onClick={() => openPlanCheckout(tier.planKey, tier.name, 'electronic')}
-                            className={`w-full h-9 rounded-xl font-bold text-xs shadow-sm ${
-                              tier.isDiamond
-                                ? 'bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-500 hover:to-indigo-600 text-slate-950'
-                                : tier.highlighted
-                                  ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                                  : 'bg-slate-900 hover:bg-slate-800 text-white'
-                            }`}
-                          >
-                            <CreditCard className="w-3.5 h-3.5 me-1.5 shrink-0" />
-                            <span className="truncate">{t('phase7.plans.pay_paypal_card')}</span>
-                          </Button>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            {allowCoinVip && (
+                              <div
+                                className={`text-xs font-bold flex items-center gap-1.5 ${
+                                  isDarkSurface
+                                    ? 'text-amber-300'
+                                    : 'text-amber-700 dark:text-amber-400'
+                                }`}
+                                dir="ltr"
+                              >
+                                <Coins className="w-3.5 h-3.5" />
+                                {Number(tier.row.price_coins).toLocaleString(locale)}{' '}
+                                {t('phase7.common.coins')}
+                              </div>
+                            )}
 
-                          {allowCoinVip && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              disabled={disabledGift}
-                              onClick={() => openPlanCheckout(tier.planKey, tier.name, 'coins')}
-                              className={`w-full h-8 rounded-xl font-bold text-[11px] ${
-                                tier.isDiamond
-                                  ? 'border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white'
-                                  : 'border-amber-300 bg-amber-50/70 text-amber-900 hover:bg-amber-100'
-                              }`}
-                            >
-                              <Wallet className="w-3 h-3 me-1 shrink-0" />
-                              <span className="truncate">
-                                {isGiftMode
-                                  ? t('phase7.plans.gift_with_coins')
-                                  : t('phase7.plans.activate_with_coins')}
+                            {savingsPct > 0 && (
+                              <span className="bg-emerald-500/20 border border-emerald-400/35 text-emerald-500 dark:text-emerald-300 px-2 py-0.5 rounded-full text-[10px] font-black">
+                                {t('s4.economy.plans.savePercent', { percent: savingsPct })}
                               </span>
-                            </Button>
-                          )}
+                            )}
+                          </div>
                         </div>
 
-                        {/* Row 4: Aligned Perks Comparison Rows */}
-                        <div className="p-3.5 space-y-2 flex-1 text-xs">
+                        {/* Perks Highlights */}
+                        <div className="space-y-2 text-xs">
                           <div
-                            className={`rounded-lg px-2 py-1.5 font-semibold text-[11px] flex items-center gap-1.5 ${
-                              tier.isDiamond
+                            className={`rounded-xl px-3 py-2 font-semibold flex items-center gap-2 ${
+                              isDarkSurface
                                 ? 'bg-white/10 text-cyan-200'
-                                : 'bg-indigo-50 text-indigo-800'
+                                : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200'
                             }`}
                           >
                             <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate">{tier.aiQuota}</span>
+                            <span>{tier.aiQuota}</span>
                           </div>
                           <div
-                            className={`rounded-lg px-2 py-1.5 font-semibold text-[11px] flex items-center gap-1.5 ${
-                              tier.isDiamond
+                            className={`rounded-xl px-3 py-2 font-semibold flex items-center gap-2 ${
+                              isDarkSurface
                                 ? 'bg-amber-400/15 text-amber-200'
-                                : 'bg-amber-50 text-amber-800'
+                                : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200'
                             }`}
                           >
                             <Crown className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate">{tier.cosmeticPerk}</span>
+                            <span>{tier.cosmeticPerk}</span>
                           </div>
+
                           <ul className="space-y-1.5 pt-1">
                             {tier.features.map((feature, idx) => (
-                              <li key={idx} className="flex items-start gap-1.5">
+                              <li key={idx} className="flex items-start gap-2">
                                 <Check
-                                  className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
-                                    tier.isDiamond ? 'text-cyan-400' : 'text-emerald-500'
+                                  className={`w-4 h-4 shrink-0 mt-0.5 ${
+                                    isDarkSurface ? 'text-cyan-400' : 'text-emerald-500'
                                   }`}
-                                  strokeWidth={3}
+                                  strokeWidth={2.75}
                                 />
                                 <span
-                                  className={`text-[11px] leading-snug ${
-                                    tier.isDiamond ? 'text-slate-200' : 'text-slate-700'
+                                  className={`text-xs leading-snug ${
+                                    isDarkSurface
+                                      ? 'text-slate-200'
+                                      : 'text-slate-700 dark:text-slate-300'
                                   }`}
                                 >
                                   {feature}
@@ -630,24 +616,113 @@ export default function PlansPage() {
                           </ul>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
+
+                      {/* Dual Payment CTAs */}
+                      <div className="space-y-2 pt-2">
+                        <Button
+                          type="button"
+                          disabled={disabledGift}
+                          onClick={() => openPlanCheckout(tier.planKey, tier.name, 'electronic')}
+                          className={`w-full h-10 rounded-xl font-bold text-xs shadow-sm ${
+                            tier.isDiamond
+                              ? 'bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-500 hover:to-indigo-600 text-slate-950'
+                              : tier.highlighted
+                                ? 'bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-950'
+                                : 'bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white'
+                          }`}
+                        >
+                          <CreditCard className="w-3.5 h-3.5 me-1.5 shrink-0" />
+                          <span className="truncate">{t('phase7.plans.pay_paypal_card')}</span>
+                        </Button>
+
+                        {allowCoinVip && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={disabledGift}
+                            onClick={() => openPlanCheckout(tier.planKey, tier.name, 'coins')}
+                            className={`w-full h-9 rounded-xl font-bold text-xs ${
+                              isDarkSurface
+                                ? 'border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white'
+                                : 'border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                            }`}
+                          >
+                            <Wallet className="w-3.5 h-3.5 me-1.5 shrink-0" />
+                            <span className="truncate">
+                              {isGiftMode
+                                ? t('phase7.plans.gift_with_coins')
+                                : t('phase7.plans.activate_with_coins')}
+                            </span>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
-              {/* Compact Security Guarantee Bar */}
-              <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex gap-3 items-center">
-                <div className="bg-blue-100 p-2 rounded-full shrink-0">
-                  <Shield className="w-5 h-5 text-blue-600" />
+              {/* Guarantee & Subtle Trust/Agents Cross-Link Row */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="bg-blue-50 dark:bg-blue-950/35 border border-blue-200 dark:border-blue-800/60 rounded-2xl p-4 flex gap-3 items-center">
+                  <div className="bg-blue-100 dark:bg-blue-900/60 p-2.5 rounded-xl shrink-0">
+                    <Shield className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-blue-950 dark:text-blue-100">
+                      {t('s4.economy.plans.guaranteeTitle')}
+                    </h3>
+                    <p className="text-xs text-blue-800 dark:text-blue-200/80">
+                      {t('s4.economy.plans.guaranteeDesc')}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-bold text-sm text-blue-900">{t('s4.economy.plans.guaranteeTitle')}</h3>
-                  <p className="text-xs text-blue-800">{t('s4.economy.plans.guaranteeDesc')}</p>
+
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="bg-emerald-100 dark:bg-emerald-950/60 p-2.5 rounded-xl shrink-0">
+                      <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                        {t('phase21.plans.agents_crosslink_title', {
+                          defaultValue: 'Need Coins for VIP or local payment?',
+                        })}
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {t('phase21.plans.agents_crosslink_desc', {
+                          defaultValue:
+                            'Top up Coins or reserve safely with 20-minute escrow protection.',
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleTabChange('coins')}
+                      className="rounded-xl text-xs font-bold"
+                    >
+                      <Coins className="w-3.5 h-3.5 me-1 text-amber-500" />
+                      {t('s4.economy.plans.tabs.coins')}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => handleTabChange('agents')}
+                      className="rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+                    >
+                      <Globe2 className="w-3.5 h-3.5 me-1" />
+                      {t('phase21.plans.tabs.agents', { defaultValue: 'Protected Agents' })}
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>
           )}
 
+          {/* TAB 2: COIN PACKAGES & CUSTOM AMOUNT */}
           {activeTab === 'coins' && (
             <CoinPacksSection
               hideGiftPicker={Boolean(user)}
@@ -657,7 +732,13 @@ export default function PlansPage() {
               onSelectRecipient={setRecipient}
               giftMessage={giftMessage}
               onGiftMessageChange={setGiftMessage}
+              onOpenAgentsTab={() => handleTabChange('agents')}
             />
+          )}
+
+          {/* TAB 3: PROTECTED COUNTRY RECHARGE AGENTS (20-MIN ESCROW) */}
+          {activeTab === 'agents' && (
+            <RechargeEscrowAgentsPanel onBalanceChanged={fetchWalletData} />
           )}
         </div>
       </div>

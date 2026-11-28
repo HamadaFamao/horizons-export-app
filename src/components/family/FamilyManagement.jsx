@@ -1,15 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Info, Megaphone, Users, Wallet, Settings, Landmark, TrendingUp } from 'lucide-react';
+import { Award, ChevronDown, Info, Megaphone, Sparkles, Users, Wallet, Settings, Landmark, TrendingUp } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import FamilyBadge, { FamilyLeaderBadge, FamilyModeratorBadge } from './FamilyBadge';
 import AgencyReferralPanel from './AgencyReferralPanel';
 import AdAgencyStudioPanel from './AdAgencyStudioPanel';
+import CreatorSponsorshipsPanel from './CreatorSponsorshipsPanel';
 import AgencyMembersSection from '@/components/AgencyMembersSection';
 import AgentDashboard from '@/components/AgentDashboard';
 import useFamilyChatContext from '@/hooks/useFamilyChatContext';
-import { AGENCY_TRACKS, getMyAgencyGrowthHub, normalizeAgencyTrack } from '@/lib/dualTrackAgency';
+import { AGENCY_TRACKS, getMyAgencyGrowthHub, hasAdAgencyTrack, hasCreatorTrack, normalizeAgencyTrack } from '@/lib/dualTrackAgency';
 import { supabase } from '@/lib/supabaseClient';
 import './family-management.css';
 
@@ -86,16 +87,25 @@ export default function FamilyManagement({ profile }) {
 
   if (!family) return null;
   const agencyType = normalizeAgencyTrack(family.agencyType || profile?.family_type || profile?.agency_type);
-  const isAdAgency = agencyType === AGENCY_TRACKS.AD_AGENCY;
+  const hasCreator = hasCreatorTrack(family) || hasCreatorTrack(agencyType);
+  const hasAdAgency = hasAdAgencyTrack(family) || hasAdAgencyTrack(agencyType);
+  const isHybrid = agencyType === AGENCY_TRACKS.HYBRID || (hasCreator && hasAdAgency);
+  const isPureAdAgency = hasAdAgency && !hasCreator;
 
   const sections = [
     ['information', t('s4.familyCore.management.sections.information.title'), t('s4.familyCore.management.sections.information.description'), Info],
     [
       'members',
-      isAdAgency
+      isHybrid
+        ? t('phase21.management.hybridMembersTitle', { defaultValue: 'Creators & Agency Team' })
+        : isPureAdAgency
         ? t('s4.dualTrack.management.teamMembersTitle', { defaultValue: 'Team Members' })
         : t('s4.familyCore.management.sections.members.title'),
-      isAdAgency
+      isHybrid
+        ? t('phase21.management.hybridMembersSubtitle', {
+            defaultValue: 'Manage internal creators & team staff (external clients stay separate)',
+          })
+        : isPureAdAgency
         ? t('s4.dualTrack.management.teamMembersSubtitle', {
             defaultValue: 'Designers & campaign managers (distinct from Clients)',
           })
@@ -114,7 +124,7 @@ export default function FamilyManagement({ profile }) {
           ],
         ]
       : []),
-    ...(isAdAgency
+    ...(hasAdAgency
       ? [
           [
             'ad_studio',
@@ -123,6 +133,14 @@ export default function FamilyManagement({ profile }) {
               defaultValue: 'Client delegations, Promo Cards, campaigns & FAMO commissions',
             }),
             Megaphone,
+          ],
+          [
+            'sponsorships',
+            t('phase21.management.sponsorshipsTitle', { defaultValue: 'Influencer Sponsorships' }),
+            t('phase21.management.sponsorshipsSubtitle', {
+              defaultValue: 'Variable-price creator deals, 15% FAMO fee & explicit escrow consent',
+            }),
+            Award,
           ],
         ]
       : []),
@@ -164,13 +182,23 @@ export default function FamilyManagement({ profile }) {
                         <FamilyBadge name={family.name} />
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                            isAdAgency
+                            isHybrid
+                              ? 'border-purple-300 bg-gradient-to-r from-purple-50 to-amber-50 text-purple-900 dark:border-purple-400/40 dark:from-purple-500/20 dark:to-amber-500/20 dark:text-amber-200'
+                              : isPureAdAgency
                               ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200'
                               : 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-200'
                           }`}
                         >
-                          {isAdAgency ? <Megaphone size={12} aria-hidden="true" /> : <Users size={12} aria-hidden="true" />}
-                          {isAdAgency
+                          {isHybrid ? (
+                            <Sparkles size={12} aria-hidden="true" />
+                          ) : isPureAdAgency ? (
+                            <Megaphone size={12} aria-hidden="true" />
+                          ) : (
+                            <Users size={12} aria-hidden="true" />
+                          )}
+                          {isHybrid
+                            ? t('phase21.tracks.hybridTitle', { defaultValue: 'Hybrid Agency' })
+                            : isPureAdAgency
                             ? t('s4.dualTrack.tracks.adAgencyTitle', { defaultValue: 'Advertising Agency' })
                             : t('s4.dualTrack.tracks.creatorManagementTitle', { defaultValue: 'Creator Management' })}
                         </span>
@@ -195,7 +223,9 @@ export default function FamilyManagement({ profile }) {
                       profile={profile}
                       agencyId={family.id}
                       title={
-                        isAdAgency
+                        isHybrid
+                          ? t('phase21.management.hybridMembersTitle', { defaultValue: 'Creators & Agency Team' })
+                          : isPureAdAgency
                           ? t('s4.dualTrack.management.teamMembersTitle', { defaultValue: 'Agency Team Members' })
                           : null
                       }
@@ -204,8 +234,11 @@ export default function FamilyManagement({ profile }) {
                   {id === 'growth' && family.isLeader && (
                     <AgencyReferralPanel hubData={hubData} onRefresh={refreshGrowthHub} />
                   )}
-                  {id === 'ad_studio' && isAdAgency && (
+                  {id === 'ad_studio' && hasAdAgency && (
                     <AdAgencyStudioPanel hubData={hubData} onRefresh={refreshGrowthHub} />
+                  )}
+                  {id === 'sponsorships' && hasAdAgency && (
+                    <CreatorSponsorshipsPanel onCoinsChanged={refreshGrowthHub} />
                   )}
                   {(id === 'earnings' || id === 'withdrawals') && <AgentDashboard profile={profile} embedded section={id} />}
                   {id === 'settings' && (

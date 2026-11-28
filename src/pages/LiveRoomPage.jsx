@@ -23,6 +23,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { tickSurfaceDemoVisitors } from "@/lib/demoVisitorsService";
 import { ROOM_EMOJIS } from "@/lib/roomEmojis";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCoinsOptional } from "@/contexts/CoinsContext";
 import useStaffBenefits from '@/hooks/useStaffBenefits';
 import { useMiniRoom } from "@/contexts/MiniRoomContext";
 import { Button } from "@/components/ui/button";
@@ -115,6 +116,7 @@ import {
 import TriviaGame from "@/components/room/TriviaGame";
 import TriviaGameIcon from "@/components/games/TriviaGameIcon";
 import RoomCoverReminder from '@/components/RoomCoverReminder';
+import VoiceRoomPromoMissionPill from '@/components/rooms/VoiceRoomPromoMissionPill';
 
 import { FALLBACK_AVATAR } from "@/components/room/ludoUtils";
 import useRoomMicActivityPulse from "@/features/competitions/useRoomMicActivityPulse";
@@ -508,6 +510,7 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
   }
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { fetchWalletData } = useCoinsOptional();
   const staffPractice = useStaffPractice(user?.id);
   const staffPracticeRef = useRef(staffPractice);
   staffPracticeRef.current = staffPractice;
@@ -2795,6 +2798,11 @@ useEffect(() => {
         .catch(console.error);
     }
   }, [user?.id]);
+
+  const handlePromoMissionWalletRefresh = useCallback(async () => {
+    handleRefreshRoomWallet();
+    await fetchWalletData?.();
+  }, [handleRefreshRoomWallet, fetchWalletData]);
 
   const handleSpinResultBroadcast = useCallback(
     async ({ winnerName, winnerAvatar, winnerId, winnerCoins, totalPlayers, entryCost }) => {
@@ -11281,6 +11289,14 @@ useEffect(() => {
             fallbackAvatar={FALLBACK_AVATAR}
           />
         ) : null}
+
+        <div className="shrink-0 px-2 sm:px-3 pt-1.5 flex items-center justify-start z-20 empty:hidden">
+          <VoiceRoomPromoMissionPill
+            roomId={roomId}
+            currentUserId={user?.id}
+            onRefreshWallet={handlePromoMissionWalletRefresh}
+          />
+        </div>
 
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row relative overflow-hidden">
           <RoomSeats

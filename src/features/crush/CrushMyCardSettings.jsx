@@ -2,14 +2,17 @@ import React, { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Check,
+  CheckCircle2,
   Eye,
   EyeOff,
   ImagePlus,
   Loader2,
+  Lock,
   PauseCircle,
   PlayCircle,
   RotateCcw,
   ShieldAlert,
+  ShieldCheck,
   Star,
   Trash2,
 } from 'lucide-react';
@@ -209,6 +212,81 @@ export default function CrushMyCardSettings({ card, onStateUpdated, onWiped }) {
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="mx-auto max-w-2xl space-y-5 pb-12">
+      {/* Appearance & Privacy Status Explained */}
+      <section className="rounded-3xl border border-rose-200/80 bg-gradient-to-br from-rose-50/70 via-white to-emerald-50/40 p-5 shadow-sm dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+              {t('phase21.crush.settings.privacy_status_title', {
+                defaultValue: 'Appearance & Privacy Status Explained',
+              })}
+            </h3>
+          </div>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+              card?.is_paused
+                ? 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200'
+                : 'border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
+            }`}
+          >
+            {card?.is_paused ? (
+              <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {card?.is_paused
+              ? t('phase21.crush.settings.status_paused', { defaultValue: 'Paused from Discovery' })
+              : t('phase21.crush.settings.status_active', { defaultValue: 'Active in Discovery' })}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/50 space-y-1">
+            <p className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
+              {t('phase21.crush.settings.isolated_deck_title', {
+                defaultValue: '100% Isolated Alias & Photo Deck',
+              })}
+            </p>
+            <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+              {t('phase21.crush.settings.isolated_deck_desc', {
+                defaultValue:
+                  'Your Crush Card uses a separate nickname and photo set. Your main FAMO profile, posts, and ID remain hidden unless you explicitly confirm sharing inside a match chat.',
+              })}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-950/50 space-y-1">
+            <p className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+              {lockExtraDefault ? (
+                <Lock className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
+              ) : (
+                <Eye className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+              )}
+              {lockExtraDefault
+                ? t('phase21.crush.settings.extra_locked_label', {
+                    defaultValue: 'Extra Photos Locked Until Per-Match Approval',
+                  })
+                : t('phase21.crush.settings.extra_visible_label', {
+                    defaultValue: 'Visible to Matches/Discover',
+                  })}
+            </p>
+            <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+              {lockExtraDefault
+                ? t('phase21.crush.settings.extra_locked_desc', {
+                    defaultValue:
+                      'Only your primary photo shows in Discovery & Browse. Extra photos remain locked until you toggle Allow All per match.',
+                  })
+                : t('phase21.crush.settings.extra_visible_desc', {
+                    defaultValue:
+                      'Your full Crush album is visible in Discovery and Matches unless you choose Hide All for a specific person.',
+                  })}
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Photos Manager */}
       <section className="space-y-3 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-2">

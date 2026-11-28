@@ -42,6 +42,7 @@ import UserWall from '@/components/UserWall';
 import MediaViewer from '@/components/MediaViewer';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { emitWalletUpdated, fetchEconomyConfig } from '@/lib/economyService';
+import { getMyRegionalDivisionPortal } from '@/lib/regionalDivisionService';
 import { useToast } from '@/components/ui/use-toast';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import {
@@ -69,6 +70,7 @@ import {
   Sparkles,
   Clapperboard,
   BadgeCheck,
+  Globe,
 } from 'lucide-react';
 
 export default function ProfilePage() {
@@ -135,6 +137,7 @@ export default function ProfilePage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [isRechargeAgent, setIsRechargeAgent] = useState(false);
+  const [hasDivisionAccess, setHasDivisionAccess] = useState(false);
 
   // Conversion States
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
@@ -205,6 +208,26 @@ export default function ProfilePage() {
     fetchProfile();
     return () => {
       mounted = false;
+    };
+  }, [authUser?.id]);
+
+  useEffect(() => {
+    let active = true;
+    if (!authUser?.id) {
+      setHasDivisionAccess(false);
+      return () => {
+        active = false;
+      };
+    }
+    getMyRegionalDivisionPortal()
+      .then((res) => {
+        if (active) setHasDivisionAccess(Boolean(res?.has_access));
+      })
+      .catch(() => {
+        if (active) setHasDivisionAccess(false);
+      });
+    return () => {
+      active = false;
     };
   }, [authUser?.id]);
 
@@ -845,6 +868,19 @@ export default function ProfilePage() {
                       >
                         <Zap className="me-1.5 h-4 w-4" />
                         {t('feed_moments.profile_owner.recharge_agent')}
+                      </Button>
+                    )}
+                    {hasDivisionAccess && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => navigate('/partner/division')}
+                        className="self-center rounded-xl border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
+                      >
+                        <Globe className="me-1.5 h-4 w-4" />
+                        {t('phase21.divisions.profileShortcut', {
+                          defaultValue: 'Regional Division Portal',
+                        })}
                       </Button>
                     )}
                   </div>

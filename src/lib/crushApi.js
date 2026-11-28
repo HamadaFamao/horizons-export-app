@@ -117,12 +117,68 @@ export async function manageCrushPhoto(action, { photoId = null, photoUrl = null
 }
 
 export async function discoverCrushCards(filters = {}) {
+  const raw = filters && typeof filters === 'object' ? { ...filters } : {};
+  if (Array.isArray(raw.exclude_ids)) {
+    const cleanIds = [...new Set(raw.exclude_ids.map((id) => String(id || '').trim()).filter(Boolean))];
+    if (cleanIds.length > 0) {
+      raw.exclude_ids = cleanIds;
+    } else {
+      delete raw.exclude_ids;
+    }
+  }
   const { data, error } = await supabase.rpc('dating_discover_cards', {
-    p_filters: filters,
+    p_filters: raw,
   });
   if (error) throw new Error(extractErrorCode(error));
   if (data && data.success === false) throw new Error(data.error || 'discover_failed');
   return data;
+}
+
+export async function searchCrushCards(filters = {}, limit = 24, offset = 0) {
+  const cleanFilters = filters && typeof filters === 'object' ? { ...filters } : {};
+  const safeLimit = Math.min(Math.max(Math.trunc(Number(limit) || 24), 1), 60);
+  const safeOffset = Math.max(Math.trunc(Number(offset) || 0), 0);
+
+  const { data, error } = await supabase.rpc('dating_search_cards', {
+    p_filters: cleanFilters,
+    p_limit: safeLimit,
+    p_offset: safeOffset,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  if (data && data.success === false) throw new Error(data.error || 'search_failed');
+  return data;
+}
+
+export async function shareCrushMainProfile(matchId, confirm = true) {
+  if (!matchId) throw new Error('missing_match_id');
+  const { data, error } = await supabase.rpc('dating_share_main_profile', {
+    p_match_id: matchId,
+    p_confirm: Boolean(confirm),
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export function parseCrushProfileShareBody(body) {
+  if (typeof body !== 'string') return null;
+  const trimmed = body.trim();
+  if (!trimmed || !trimmed.startsWith('{')) return null;
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (!parsed || typeof parsed !== 'object') return null;
+    const rawId = parsed.profile_id;
+    if (rawId === null || rawId === undefined || String(rawId).trim() === '') {
+      return null;
+    }
+    return {
+      profile_id: rawId,
+      name: typeof parsed.name === 'string' ? parsed.name : '',
+      avatar_url: typeof parsed.avatar_url === 'string' ? parsed.avatar_url : null,
+      verified: Boolean(parsed.verified),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function swipeCrushCard(targetPlayerId, direction) {

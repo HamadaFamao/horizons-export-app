@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,6 +8,7 @@ import {
   DollarSign,
   Globe2,
   Loader2,
+  Lock,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -36,6 +37,7 @@ export default function CoinPacksSection({
   giftMessage: externalGiftMessage,
   onGiftMessageChange: externalGiftMessageChange,
   hideGiftPicker = false,
+  onOpenAgentsTab = null,
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -50,10 +52,8 @@ export default function CoinPacksSection({
   const [internalGiftMessage, setInternalGiftMessage] = useState('');
   const [checkoutPack, setCheckoutPack] = useState(null);
 
-  const [customCoinsInput, setCustomCoinsInput] = useState('2000');
-  const [customUsdInput, setCustomUsdInput] = useState('2.00');
-  const [activeTierKey, setActiveTierKey] = useState('pack_10');
-  const colRefs = useRef({});
+  const [customCoinsInput, setCustomCoinsInput] = useState('5000');
+  const [customUsdInput, setCustomUsdInput] = useState('5.00');
 
   const isGiftMode = externalGiftMode !== undefined ? externalGiftMode : internalGiftMode;
   const setGiftMode = externalToggleGiftMode || setInternalGiftMode;
@@ -107,7 +107,9 @@ export default function CoinPacksSection({
     let cleaned = String(raw || '').replace(/[^0-9.]/g, '');
     const dotIdx = cleaned.indexOf('.');
     if (dotIdx !== -1) {
-      cleaned = cleaned.slice(0, dotIdx + 1) + cleaned.slice(dotIdx + 1).replace(/\./g, '').slice(0, 2);
+      cleaned =
+        cleaned.slice(0, dotIdx + 1) +
+        cleaned.slice(dotIdx + 1).replace(/\./g, '').slice(0, 2);
     }
     setCustomUsdInput(cleaned);
     if (!cleaned || cleaned === '.') {
@@ -143,39 +145,43 @@ export default function CoinPacksSection({
     setCheckoutPack({
       pack_key: 'custom',
       isCustom: true,
-      name_en: t('phase7.custom_pack.title'),
+      name_en: t('phase7.custom_pack.title', { defaultValue: 'Custom Amount' }),
       price_usd: roundedCustomUsd,
       base_coins: computedCustomCoins,
       bonus_coins: 0,
     });
   };
 
-  const scrollToTier = (key) => {
-    setActiveTierKey(key);
-    const el = colRefs.current[key];
-    if (el?.scrollIntoView) {
-      el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  const handleOpenAgents = () => {
+    if (typeof onOpenAgentsTab === 'function') {
+      onOpenAgentsTab();
+    } else {
+      navigate('/plans?tab=agents');
     }
   };
 
   const disabledGift = isGiftMode && !recipient;
 
   return (
-    <div dir={i18n.dir()} className="space-y-4 animate-in fade-in duration-300">
+    <div dir={i18n.dir()} className="space-y-5 animate-in fade-in duration-300">
       {/* Compact Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <Coins className="w-5 h-5 text-amber-500" />
-            {t('s4.economy.coinPacks.title')}
+            {t('s4.economy.coinPacks.title', { defaultValue: 'Coin Packages' })}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600">
-            {t('phase7.matrix.coins_compare_hint')}
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            {t('phase7.matrix.coins_compare_hint', {
+              defaultValue: 'Instant digital top-up or gift to any friend by Profile ID.',
+            })}
           </p>
         </div>
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 border border-amber-200 text-amber-900 px-3 py-1 text-xs font-black">
-          <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-          1,000 {t('phase7.common.coins')} = $1.00 USD
+
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 px-3.5 py-1.5 text-xs font-black">
+          <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+          <span dir="ltr">{coinsPerUsd.toLocaleString(locale)}</span>{' '}
+          {t('phase7.common.coins', { defaultValue: 'Coins' })} = $1.00 USD
         </div>
       </div>
 
@@ -194,57 +200,91 @@ export default function CoinPacksSection({
       )}
 
       {loading ? (
-        <div className="flex justify-center py-8">
+        <div className="flex justify-center py-10">
           <Loader2 className="w-7 h-7 animate-spin text-amber-500" />
         </div>
       ) : (
-        /* Side-by-Side Comparison Pricing Board Window */
-        <div className="rounded-3xl border border-slate-200 bg-white shadow-xl overflow-hidden">
-          {/* Quick All-Tiers Side-by-Side Price Strip */}
-          <div className="bg-gradient-to-r from-[#090d16] via-[#131b35] to-[#1a1335] text-white px-2 py-2 border-b border-white/10">
-            <div className="flex overflow-x-auto lg:grid lg:grid-cols-7 gap-1.5 no-scrollbar">
-              {packs.map((pack) => {
-                const total = Number(pack.base_coins || 0) + Number(pack.bonus_coins || 0);
-                const selected = activeTierKey === pack.pack_key;
-                return (
-                  <button
-                    key={pack.pack_key}
-                    type="button"
-                    onClick={() => scrollToTier(pack.pack_key)}
-                    className={`min-w-[82px] flex-1 rounded-xl px-2 py-1.5 text-center transition border ${
-                      selected
-                        ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-sm'
-                        : pack.is_popular
-                          ? 'bg-amber-400/15 text-amber-200 border-amber-400/35 hover:bg-amber-400/25'
-                          : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/10'
-                    }`}
-                  >
-                    <div className="text-[10px] font-bold truncate">{pack.name_en}</div>
-                    <div className="text-xs font-black" dir="ltr">
-                      ${Number(pack.price_usd).toFixed(0)} · {total >= 1000 ? `${(total / 1000).toFixed(total % 1000 === 0 ? 0 : 1)}K` : total}
-                    </div>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => scrollToTier('custom')}
-                className={`min-w-[88px] flex-1 rounded-xl px-2 py-1.5 text-center transition border ${
-                  activeTierKey === 'custom'
-                    ? 'bg-indigo-400 text-slate-950 border-indigo-300 shadow-sm'
-                    : 'bg-indigo-500/20 text-indigo-200 border-indigo-400/35 hover:bg-indigo-500/30'
-                }`}
-              >
-                <div className="text-[10px] font-bold truncate">{t('phase7.custom_pack.short_label')}</div>
-                <div className="text-xs font-black" dir="ltr">
-                  {isCustomValid ? `$${roundedCustomUsd.toFixed(2)}` : t('phase7.custom_pack.type_badge')}
+        <div className="space-y-5">
+          {/* Dedicated Custom Amount Converter Card */}
+          <div className="rounded-3xl border border-indigo-200/70 dark:border-indigo-500/30 bg-gradient-to-br from-[#090d16] via-[#131b35] to-[#1e1238] text-white p-5 sm:p-6 shadow-xl">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+              <div className="lg:col-span-5 space-y-2">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-400/20 border border-indigo-400/35 px-3 py-1 text-[11px] font-bold text-indigo-200">
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  {t('phase7.custom_pack.type_badge', { defaultValue: 'Custom Amount' })}
                 </div>
-              </button>
+                <h3 className="text-lg sm:text-xl font-black text-white">
+                  {t('phase7.custom_pack.title', { defaultValue: 'Flexible Coin Converter' })}
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {t('phase7.custom_pack.limits_hint', {
+                    defaultValue: 'Enter any amount from $1.00 to $2,000.00 USD for instant wallet credit.',
+                  })}
+                </p>
+              </div>
+
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div className="sm:col-span-4 space-y-1">
+                  <label className="text-[11px] font-bold text-slate-300 flex items-center justify-between">
+                    <span>{t('phase7.custom_pack.coins_label', { defaultValue: 'Coins' })}</span>
+                    <Coins className="w-3.5 h-3.5 text-amber-400" />
+                  </label>
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    dir="ltr"
+                    value={customCoinsInput}
+                    onChange={(e) => handleCustomCoinsChange(e.target.value)}
+                    placeholder="5000"
+                    className="h-10 text-sm font-black bg-white/10 border-white/20 text-white placeholder:text-slate-400 focus-visible:ring-amber-400"
+                  />
+                </div>
+
+                <div className="hidden sm:flex sm:col-span-1 items-center justify-center h-10 text-indigo-300">
+                  <ArrowLeftRight className="w-4 h-4" />
+                </div>
+
+                <div className="sm:col-span-3 space-y-1">
+                  <label className="text-[11px] font-bold text-slate-300 flex items-center justify-between">
+                    <span>{t('phase7.custom_pack.usd_label', { defaultValue: 'USD ($)' })}</span>
+                    <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
+                  </label>
+                  <Input
+                    type="text"
+                    inputMode="decimal"
+                    dir="ltr"
+                    value={customUsdInput}
+                    onChange={(e) => handleCustomUsdChange(e.target.value)}
+                    placeholder="5.00"
+                    className="h-10 text-sm font-black bg-white/10 border-white/20 text-white placeholder:text-slate-400 focus-visible:ring-amber-400"
+                  />
+                </div>
+
+                <div className="sm:col-span-4">
+                  <Button
+                    type="button"
+                    disabled={disabledGift || !isCustomValid}
+                    onClick={handleBuyCustom}
+                    className="w-full h-10 rounded-xl font-black text-xs bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-950 shadow-md"
+                  >
+                    <CreditCard className="w-3.5 h-3.5 me-1.5 shrink-0" />
+                    <span className="truncate">
+                      {disabledGift
+                        ? t('phase7.gift.select_friend_first', { defaultValue: 'Select a friend first' })
+                        : !isCustomValid
+                          ? t('phase7.custom_pack.invalid_range_btn', { defaultValue: 'Min $1.00' })
+                          : isGiftMode
+                            ? t('phase7.gift.send_gift_btn', { defaultValue: 'Gift Now' })
+                            : t('phase21.coins.buy_gift_now', { defaultValue: 'Buy / Gift Now' })}
+                    </span>
+                  </Button>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Side-by-Side Table-Style Comparison Columns */}
-          <div className="flex overflow-x-auto snap-x snap-mandatory lg:grid lg:grid-cols-7 divide-x rtl:divide-x-reverse divide-slate-200">
+          {/* Sleek 3-Column Responsive Packs Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {packs.map((pack) => {
               const baseCoins = Number(pack.base_coins || 0);
               const bonusCoins = Number(pack.bonus_coins || 0);
@@ -255,246 +295,166 @@ export default function CoinPacksSection({
               return (
                 <div
                   key={pack.pack_key}
-                  ref={(el) => {
-                    colRefs.current[pack.pack_key] = el;
-                  }}
-                  onClick={() => setActiveTierKey(pack.pack_key)}
-                  className={`min-w-[162px] sm:min-w-[175px] lg:min-w-0 shrink-0 snap-start flex flex-col justify-between transition-colors ${
+                  className={`rounded-3xl border p-5 flex flex-col justify-between gap-4 transition-all shadow-sm hover:shadow-lg ${
                     pack.is_popular
-                      ? 'bg-gradient-to-b from-[#0b1021] via-[#131b35] to-[#0f172a] text-white'
-                      : activeTierKey === pack.pack_key
-                        ? 'bg-amber-50/50 text-slate-900'
-                        : 'bg-white text-slate-900 hover:bg-slate-50/70'
+                      ? 'border-amber-400/60 bg-gradient-to-b from-[#0b1021] via-[#131b35] to-[#0f172a] text-white shadow-xl'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100'
                   }`}
                 >
-                  {/* Row 1: Tier Name & Bonus Pill */}
-                  <div
-                    className={`p-3 border-b min-h-[64px] flex flex-col justify-between ${
-                      pack.is_popular ? 'border-white/10' : 'border-slate-100'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1">
+                  {/* Card Header */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`text-[11px] font-black uppercase tracking-wider truncate ${
-                          pack.is_popular ? 'text-amber-300' : 'text-slate-500'
+                        className={`text-xs font-black uppercase tracking-wider truncate ${
+                          pack.is_popular
+                            ? 'text-amber-300'
+                            : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         {pack.name_en}
                       </span>
-                      {bonusPct > 0 && (
-                        <span className="inline-flex items-center rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-500 px-1.5 py-0.5 text-[10px] font-black shrink-0">
+
+                      {pack.is_popular ? (
+                        <span className="inline-flex items-center rounded-full bg-amber-400 text-slate-950 px-2.5 py-0.5 text-[10px] font-black shrink-0">
+                          {t('s4.economy.coinPacks.mostPopular', { defaultValue: 'Most Popular' })}
+                        </span>
+                      ) : bonusPct > 0 ? (
+                        <span className="inline-flex items-center rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 text-[10px] font-black shrink-0">
                           +{bonusPct}%
                         </span>
-                      )}
+                      ) : null}
                     </div>
-                    {pack.is_popular ? (
-                      <span className="inline-block w-fit rounded-full bg-amber-400 text-slate-950 px-2 py-0.5 text-[10px] font-black">
-                        {t('s4.economy.coinPacks.mostPopular')}
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-slate-400 font-medium">
-                        {bonusPct > 0 ? t('phase7.matrix.extra_bonus') : t('phase7.matrix.standard_rate')}
-                      </span>
-                    )}
-                  </div>
 
-                  {/* Row 2: Total Coins */}
-                  <div
-                    className={`p-3 border-b min-h-[72px] flex flex-col justify-center ${
-                      pack.is_popular ? 'border-white/10' : 'border-slate-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <Coins className={`w-4 h-4 shrink-0 ${pack.is_popular ? 'text-amber-300' : 'text-amber-500'}`} />
-                      <span className="text-lg xl:text-xl font-black tracking-tight" dir="ltr">
+                    {/* Total Coins */}
+                    <div className="flex items-baseline gap-2">
+                      <Coins
+                        className={`w-5 h-5 shrink-0 ${
+                          pack.is_popular ? 'text-amber-300' : 'text-amber-500'
+                        }`}
+                      />
+                      <span className="text-2xl sm:text-3xl font-black tracking-tight" dir="ltr">
                         {totalCoins.toLocaleString(locale)}
                       </span>
+                      <span
+                        className={`text-xs font-bold ${
+                          pack.is_popular ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {t('phase7.common.coins', { defaultValue: 'Coins' })}
+                      </span>
                     </div>
+
+                    {/* Base + Bonus Breakdown */}
                     <div
-                      className={`text-[11px] mt-0.5 ${
-                        pack.is_popular ? 'text-slate-300' : 'text-slate-500'
+                      className={`rounded-2xl border p-3 space-y-1.5 text-xs ${
+                        pack.is_popular
+                          ? 'border-white/10 bg-white/[0.05]'
+                          : 'border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60'
                       }`}
                     >
-                      {t('phase7.common.coins')}
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={
+                            pack.is_popular ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'
+                          }
+                        >
+                          {t('s4.agency.pricingPackages.baseCoins', { defaultValue: 'Base Coins' })}
+                        </span>
+                        <span className="font-bold" dir="ltr">
+                          {baseCoins.toLocaleString(locale)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={
+                            pack.is_popular
+                              ? 'text-emerald-300'
+                              : 'text-emerald-600 dark:text-emerald-400'
+                          }
+                        >
+                          {t('phase7.wallet.bonus_label', { defaultValue: 'Bonus Coins' })}
+                        </span>
+                        <span
+                          className={`font-black ${
+                            pack.is_popular
+                              ? 'text-emerald-300'
+                              : 'text-emerald-600 dark:text-emerald-400'
+                          }`}
+                          dir="ltr"
+                        >
+                          +{bonusCoins.toLocaleString(locale)}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Row 3: Base + Bonus Comparison Cells */}
-                  <div
-                    className={`p-3 border-b space-y-1 text-[11px] min-h-[60px] ${
-                      pack.is_popular ? 'border-white/10 bg-white/[0.03]' : 'border-slate-100 bg-slate-50/60'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className={pack.is_popular ? 'text-slate-300' : 'text-slate-500'}>
-                        {t('s4.agency.pricingPackages.baseCoins')}
-                      </span>
-                      <span className="font-bold" dir="ltr">
-                        {baseCoins.toLocaleString(locale)}
-                      </span>
+                  {/* Price & Buy/Gift CTA */}
+                  <div className="pt-2 flex items-center justify-between gap-3">
+                    <div dir="ltr">
+                      <span className="text-2xl font-black">${Number(pack.price_usd).toFixed(2)}</span>
                     </div>
-                    <div className="flex items-center justify-between gap-1">
-                      <span className={pack.is_popular ? 'text-emerald-300' : 'text-emerald-600'}>
-                        {t('phase7.wallet.bonus_label')}
-                      </span>
-                      <span
-                        className={`font-bold ${pack.is_popular ? 'text-emerald-300' : 'text-emerald-600'}`}
-                        dir="ltr"
-                      >
-                        +{bonusCoins.toLocaleString(locale)}
-                      </span>
-                    </div>
-                  </div>
 
-                  {/* Row 4: Price + Instant Pay CTA */}
-                  <div className="p-3 mt-auto space-y-2">
-                    <div className="text-center" dir="ltr">
-                      <span className="text-xl font-black">${Number(pack.price_usd).toFixed(2)}</span>
-                    </div>
                     <Button
                       type="button"
-                      size="sm"
                       disabled={disabledGift}
                       onClick={() => handleBuyPack(pack)}
-                      className={`w-full h-9 rounded-xl font-black text-xs shadow-sm ${
+                      className={`flex-1 h-10 rounded-xl font-black text-xs shadow-sm ${
                         pack.is_popular
                           ? 'bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-950'
-                          : 'bg-slate-900 hover:bg-slate-800 text-white'
+                          : 'bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white'
                       }`}
                     >
-                      <CreditCard className="w-3.5 h-3.5 me-1 shrink-0" />
+                      <CreditCard className="w-3.5 h-3.5 me-1.5 shrink-0" />
                       <span className="truncate">
                         {disabledGift
-                          ? t('phase7.gift.select_friend_first')
+                          ? t('phase7.gift.select_friend_first', { defaultValue: 'Select friend' })
                           : isGiftMode
-                            ? t('phase7.gift.send_gift_btn')
-                            : t('phase7.matrix.buy_now')}
+                            ? t('phase7.gift.send_gift_btn', { defaultValue: 'Gift Now' })
+                            : t('phase21.coins.buy_gift_now', { defaultValue: 'Buy / Gift Now' })}
                       </span>
                     </Button>
                   </div>
                 </div>
               );
             })}
-
-            {/* Column 7: Bidirectional Interactive Custom Pack Card */}
-            <div
-              ref={(el) => {
-                colRefs.current.custom = el;
-              }}
-              onClick={() => setActiveTierKey('custom')}
-              className="min-w-[230px] sm:min-w-[245px] lg:min-w-0 shrink-0 snap-start flex flex-col justify-between bg-gradient-to-b from-indigo-50/90 via-white to-amber-50/40 text-slate-900"
-            >
-              {/* Row 1: Custom Header */}
-              <div className="p-3 border-b border-indigo-100 min-h-[64px] flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-indigo-700 flex items-center gap-1">
-                    <SlidersHorizontal className="w-3.5 h-3.5" />
-                    {t('phase7.custom_pack.title')}
-                  </span>
-                  <span className="rounded-full bg-indigo-600 text-white px-2 py-0.5 text-[10px] font-black">
-                    {t('phase7.custom_pack.type_badge')}
-                  </span>
-                </div>
-                <span className="text-[10px] text-indigo-700/80 font-semibold">
-                  {t('phase7.custom_pack.subtitle')}
-                </span>
-              </div>
-
-              {/* Row 2 & 3 Combined: Bidirectional Synced Inputs (Coins <-> USD) */}
-              <div className="p-3 border-b border-indigo-100 space-y-2 flex-1 flex flex-col justify-center">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-600 flex items-center justify-between">
-                    <span>{t('phase7.custom_pack.coins_label')}</span>
-                    <Coins className="w-3 h-3 text-amber-500" />
-                  </label>
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    dir="ltr"
-                    value={customCoinsInput}
-                    onChange={(e) => handleCustomCoinsChange(e.target.value)}
-                    placeholder="2000"
-                    className="h-8 text-xs font-black bg-white border-indigo-200 focus-visible:ring-indigo-500"
-                  />
-                </div>
-
-                <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-indigo-600">
-                  <ArrowLeftRight className="w-3 h-3" />
-                  <span dir="ltr">{coinsPerUsd.toLocaleString(locale)} = $1.00</span>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-600 flex items-center justify-between">
-                    <span>{t('phase7.custom_pack.usd_label')}</span>
-                    <DollarSign className="w-3 h-3 text-emerald-600" />
-                  </label>
-                  <Input
-                    type="text"
-                    inputMode="decimal"
-                    dir="ltr"
-                    value={customUsdInput}
-                    onChange={(e) => handleCustomUsdChange(e.target.value)}
-                    placeholder="2.00"
-                    className="h-8 text-xs font-black bg-white border-indigo-200 focus-visible:ring-indigo-500"
-                  />
-                </div>
-
-                <div className="text-[10px] text-slate-500 text-center">
-                  {t('phase7.custom_pack.limits_hint')}
-                </div>
-              </div>
-
-              {/* Row 4: Live Computed Price + Pay CTA */}
-              <div className="p-3 mt-auto space-y-2">
-                <div className="text-center" dir="ltr">
-                  <span className="text-xl font-black text-indigo-900">
-                    ${isCustomValid ? roundedCustomUsd.toFixed(2) : '0.00'}
-                  </span>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={disabledGift || !isCustomValid}
-                  onClick={handleBuyCustom}
-                  className="w-full h-9 rounded-xl font-black text-xs bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white shadow-sm"
-                >
-                  <CreditCard className="w-3.5 h-3.5 me-1 shrink-0" />
-                  <span className="truncate">
-                    {disabledGift
-                      ? t('phase7.gift.select_friend_first')
-                      : !isCustomValid
-                        ? t('phase7.custom_pack.invalid_range_btn')
-                        : isGiftMode
-                          ? t('phase7.gift.send_gift_btn')
-                          : t('phase7.checkout.pay_usd_btn', { usd: roundedCustomUsd.toFixed(2) })}
-                  </span>
-                </Button>
-              </div>
-            </div>
           </div>
         </div>
       )}
 
-      {/* Country Recharge Agents Strip */}
-      <div className="rounded-2xl border border-slate-200 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 max-w-5xl mx-auto flex flex-wrap gap-3 items-center justify-between shadow-md">
-        <div className="flex gap-3 items-center">
-          <div className="bg-emerald-500/20 border border-emerald-400/30 p-2 rounded-xl shrink-0">
+      {/* Prominent Protected Country Recharge Agents Switcher */}
+      <div className="rounded-3xl border border-emerald-500/25 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 flex flex-wrap gap-4 items-center justify-between shadow-lg">
+        <div className="flex gap-3.5 items-start sm:items-center">
+          <div className="bg-emerald-500/20 border border-emerald-400/35 p-2.5 rounded-2xl shrink-0">
             <ShieldCheck className="w-5 h-5 text-emerald-300" />
           </div>
-          <div>
-            <p className="text-xs sm:text-sm font-bold text-white">{t('s4.economy.coinPacks.valueTipTitle')}</p>
-            <p className="text-[11px] text-slate-300">{t('phase7.wallet.agents_banner_desc')}</p>
+          <div className="space-y-0.5">
+            <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              <Lock className="w-3 h-3" />
+              {t('phase21.escrow.banner.badge', { defaultValue: 'Famo Trust Shield · 20-Min Hold' })}
+            </div>
+            <p className="text-sm font-black text-white">
+              {t('s4.economy.coinPacks.valueTipTitle', {
+                defaultValue: 'Prefer local bank or cash wallet payment?',
+              })}
+            </p>
+            <p className="text-xs text-slate-300">
+              {t('phase21.coins.agents_switcher_desc', {
+                defaultValue:
+                  'Lock Coins in 20-minute escrow with an active Verified Country Recharge Agent before you pay offline.',
+              })}
+            </p>
           </div>
         </div>
+
         <Button
           type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => navigate('/wallet?tab=agents')}
-          className="bg-white/10 border-white/25 text-white hover:bg-white/20 hover:text-white"
+          onClick={handleOpenAgents}
+          className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black rounded-xl px-4 h-10 shrink-0"
         >
-          <Globe2 className="w-4 h-4 me-1.5 text-amber-300" />
-          {t('phase7.wallet.view_country_agents')}
+          <Globe2 className="w-4 h-4 me-1.5" />
+          {t('phase21.coins.open_agents_tab_btn', {
+            defaultValue: 'Open Protected Recharge Agents',
+          })}
         </Button>
       </div>
 

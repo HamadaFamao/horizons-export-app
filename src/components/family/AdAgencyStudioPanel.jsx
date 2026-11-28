@@ -36,6 +36,7 @@ import {
   uploadBusinessAsset,
 } from '@/lib/phase6Service';
 import {
+  AGENCY_TRACKS,
   ALL_AD_FORMATS,
   DEFAULT_DUAL_TRACK_CONFIG,
   adAgencyCreateDelegationInvite,
@@ -45,6 +46,9 @@ import {
   computeCommissionCoins,
   computePromoCardAvailable,
   getMyAgencyGrowthHub,
+  hasAdAgencyTrack,
+  hasCreatorTrack,
+  normalizeAgencyTrack,
 } from '@/lib/dualTrackAgency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -188,6 +192,11 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
   };
 
   const agency = activeHub?.agency || {};
+  const normalizedTrack = normalizeAgencyTrack(agency.agency_type);
+  const hasAdTrack = hasAdAgencyTrack(agency) || hasAdAgencyTrack(normalizedTrack);
+  const isHybrid =
+    normalizedTrack === AGENCY_TRACKS.HYBRID ||
+    (hasCreatorTrack(agency) && hasAdAgencyTrack(agency));
   const adCommissionRate = Number(
     agency.effective_ad_commission_pct ?? DEFAULT_DUAL_TRACK_CONFIG.ad_agency_commission_pct
   );
@@ -716,6 +725,19 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
       )}`
     : '';
 
+  if (!hasAdTrack) {
+    return (
+      <div
+        dir={i18n.dir()}
+        className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+      >
+        {t('phase21.studio.adCapabilityRequired', {
+          defaultValue: 'Ad Agency Client Studio is available for Advertising and Hybrid agencies.',
+        })}
+      </div>
+    );
+  }
+
   return (
     <div dir={i18n.dir()} className="space-y-4">
       {/* Separation Notice + Rate Header */}
@@ -729,15 +751,26 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
               })}
             </p>
             <p className="mt-0.5 text-amber-800/90 dark:text-amber-200/80 leading-relaxed">
-              {t('s4.dualTrack.studio.separationBody', {
-                defaultValue:
-                  'Your agency team members (designers & campaign managers) collaborate inside Family HQ, while Clients authorize Promo Cards externally without entering your Family roster or chat.',
-              })}
+              {isHybrid
+                ? t('phase21.studio.hybridSeparationBody', {
+                    defaultValue:
+                      'Your internal creators and agency staff collaborate inside Family HQ (and can accept Influencer Sponsorships), while external brand Clients authorize Promo Cards separately without entering your Family roster or chat.',
+                  })
+                : t('s4.dualTrack.studio.separationBody', {
+                    defaultValue:
+                      'Your agency team members (designers & campaign managers) collaborate inside Family HQ, while Clients authorize Promo Cards externally without entering your Family roster or chat.',
+                  })}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {isHybrid ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-300 bg-gradient-to-r from-purple-50 to-amber-50 px-3 py-1 text-xs font-semibold text-purple-900 dark:border-purple-400/40 dark:from-purple-500/20 dark:to-amber-500/20 dark:text-amber-200">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('phase21.tracks.hybridTitle', { defaultValue: 'Hybrid Agency' })}
+            </span>
+          ) : null}
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200">
             <Coins className="h-3.5 w-3.5" />
             {t('s4.dualTrack.studio.commissionRateBadge', {

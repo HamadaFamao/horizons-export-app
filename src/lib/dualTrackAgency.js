@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabaseClient';
 export const AGENCY_TRACKS = {
   CREATOR_MANAGEMENT: 'creator_management',
   AD_AGENCY: 'ad_agency',
+  HYBRID: 'hybrid',
 };
 
 export const DEFAULT_DUAL_TRACK_CONFIG = {
@@ -22,9 +23,74 @@ export const ALL_AD_FORMATS = [
 ];
 
 export function normalizeAgencyTrack(value) {
-  return String(value || '').trim().toLowerCase() === AGENCY_TRACKS.AD_AGENCY
-    ? AGENCY_TRACKS.AD_AGENCY
-    : AGENCY_TRACKS.CREATOR_MANAGEMENT;
+  const normalized = String(value || '').trim().toLowerCase();
+  if (normalized === AGENCY_TRACKS.HYBRID) return AGENCY_TRACKS.HYBRID;
+  if (normalized === AGENCY_TRACKS.AD_AGENCY) return AGENCY_TRACKS.AD_AGENCY;
+  return AGENCY_TRACKS.CREATOR_MANAGEMENT;
+}
+
+export function hasCreatorTrack(agencyOrType) {
+  if (agencyOrType && typeof agencyOrType === 'object') {
+    if (typeof agencyOrType.supportsCreatorManagement === 'boolean') {
+      return agencyOrType.supportsCreatorManagement;
+    }
+    if (typeof agencyOrType.supports_creator_management === 'boolean') {
+      return agencyOrType.supports_creator_management;
+    }
+    const track = normalizeAgencyTrack(
+      agencyOrType.agencyType ?? agencyOrType.agency_type ?? agencyOrType.family_type
+    );
+    return track === AGENCY_TRACKS.CREATOR_MANAGEMENT || track === AGENCY_TRACKS.HYBRID;
+  }
+  const track = normalizeAgencyTrack(agencyOrType);
+  return track === AGENCY_TRACKS.CREATOR_MANAGEMENT || track === AGENCY_TRACKS.HYBRID;
+}
+
+export function hasAdAgencyTrack(agencyOrType) {
+  if (agencyOrType && typeof agencyOrType === 'object') {
+    if (typeof agencyOrType.supportsAdAgency === 'boolean') {
+      return agencyOrType.supportsAdAgency;
+    }
+    if (typeof agencyOrType.supports_ad_agency === 'boolean') {
+      return agencyOrType.supports_ad_agency;
+    }
+    const track = normalizeAgencyTrack(
+      agencyOrType.agencyType ?? agencyOrType.agency_type ?? agencyOrType.family_type
+    );
+    return track === AGENCY_TRACKS.AD_AGENCY || track === AGENCY_TRACKS.HYBRID;
+  }
+  const track = normalizeAgencyTrack(agencyOrType);
+  return track === AGENCY_TRACKS.AD_AGENCY || track === AGENCY_TRACKS.HYBRID;
+}
+
+export function computeSponsorshipBreakdown(
+  budgetCoins,
+  platformFeePct = 15,
+  agencySplitPct = 10
+) {
+  const rawBudget = Number(budgetCoins);
+  const budget = Number.isFinite(rawBudget) ? Math.max(0, Math.floor(rawBudget)) : 0;
+  const rawFee = Number(platformFeePct);
+  const feePct = Number.isFinite(rawFee) ? Math.min(30, Math.max(0, rawFee)) : 15;
+  const rawSplit = Number(agencySplitPct);
+  const splitPct = Number.isFinite(rawSplit)
+    ? Math.round(Math.min(50, Math.max(0, rawSplit)) * 100) / 100
+    : 10;
+
+  const platformFeeCoins = Math.floor((budget * feePct) / 100);
+  const netPool = Math.max(0, budget - platformFeeCoins);
+  const agencyCoins = Math.floor((netPool * splitPct) / 100);
+  const creatorCoins = Math.max(0, netPool - agencyCoins);
+
+  return {
+    budgetCoins: budget,
+    platformFeePct: feePct,
+    agencySplitPct: splitPct,
+    platformFeeCoins,
+    netPool,
+    agencyCoins,
+    creatorCoins,
+  };
 }
 
 export function clampRatePct(value, max = 15) {
@@ -91,6 +157,9 @@ function buildRpcError(code, message, payload = null) {
   }
   if (payload?.available_coins != null) {
     err.availableCoins = Number(payload.available_coins);
+  }
+  if (payload?.min_budget_coins != null) {
+    err.minBudgetCoins = Number(payload.min_budget_coins);
   }
   return err;
 }
@@ -261,11 +330,13 @@ export async function adminUpdateAgencyTrack({
   referralEnabled = true,
   customReferralRatePct = null,
   customAdCommissionPct = null,
+  specialtyTag = null,
 }) {
   const parseNullableRate = (val) => {
     if (val === '' || val === null || val === undefined) return null;
     return clampRatePct(val);
   };
+  const normalizedSpecialty = specialtyTag ? String(specialtyTag).trim().toLowerCase() : null;
 
   return callDualTrackRpc(
     'admin_update_agency_track',
@@ -275,6 +346,7 @@ export async function adminUpdateAgencyTrack({
       p_referral_enabled: Boolean(referralEnabled),
       p_custom_referral_rate_pct: parseNullableRate(customReferralRatePct),
       p_custom_ad_commission_pct: parseNullableRate(customAdCommissionPct),
+      ...(normalizedSpecialty ? { p_specialty_tag: normalizedSpecialty } : {}),
     },
     'admin_update_agency_track_failed'
   );
@@ -299,5 +371,162 @@ export async function adminReverseAdAgencyCommission(commissionId, reason = null
       p_reason: reason ? String(reason).trim() : null,
     },
     'admin_reverse_ad_commission_failed'
+  );
+}
+
+export async function createCreatorSponsorshipBrief({
+  agencyId,
+  creatorProfileId,
+  title,
+  deliverableDetails,
+  deliverableType = 'custom',
+  agreedBudgetCoins,
+  agencySplitPct = 10,
+  businessPageId = null,
+} = {}) {
+  const parsedCreatorId = Number(creatorProfileId);
+  if (!Number.isFinite(parsedCreatorId) || parsedCreatorId <= 0) {
+    throw buildRpcError('invalid_creator_profile_id', 'Valid creator profile ID is required');
+  }
+  return callDualTrackRpc(
+    'create_creator_sponsorship_brief',
+    {
+      p_agency_id: agencyId,
+      p_creator_profile_id: Math.trunc(parsedCreatorId),
+      p_title: String(title || '').trim(),
+      p_deliverable_details: String(deliverableDetails || '').trim(),
+      p_deliverable_type: String(deliverableType || 'custom').trim().toLowerCase(),
+      p_agreed_budget_coins: Math.round(Number(agreedBudgetCoins || 0)),
+      p_agency_split_pct: Number(agencySplitPct ?? 10),
+      p_business_page_id: businessPageId || null,
+    },
+    'create_creator_sponsorship_brief_failed'
+  );
+}
+
+export async function creatorRespondSponsorshipBrief({
+  briefId,
+  decision,
+  note = null,
+} = {}) {
+  return callDualTrackRpc(
+    'creator_respond_sponsorship_brief',
+    {
+      p_brief_id: briefId,
+      p_decision: String(decision || '').trim().toLowerCase(),
+      p_note: note ? String(note).trim() : null,
+    },
+    'creator_respond_sponsorship_brief_failed'
+  );
+}
+
+export async function creatorSubmitSponsorshipDeliverable({
+  briefId,
+  deliverableUrl,
+  deliverableNote = null,
+} = {}) {
+  return callDualTrackRpc(
+    'creator_submit_sponsorship_deliverable',
+    {
+      p_brief_id: briefId,
+      p_deliverable_url: String(deliverableUrl || '').trim(),
+      p_deliverable_note: deliverableNote ? String(deliverableNote).trim() : null,
+    },
+    'creator_submit_sponsorship_deliverable_failed'
+  );
+}
+
+export async function approveSponsorshipBrief(briefId) {
+  return callDualTrackRpc(
+    'approve_sponsorship_brief',
+    { p_brief_id: briefId },
+    'approve_sponsorship_brief_failed'
+  );
+}
+
+export async function cancelSponsorshipBrief(briefId) {
+  return callDualTrackRpc(
+    'cancel_sponsorship_brief',
+    { p_brief_id: briefId },
+    'cancel_sponsorship_brief_failed'
+  );
+}
+
+export async function getMySponsorshipBriefs() {
+  return callDualTrackRpc(
+    'get_my_sponsorship_briefs',
+    undefined,
+    'get_my_sponsorship_briefs_failed'
+  );
+}
+
+export async function advertiserCreateVoiceRoomMission({
+  title,
+  description = null,
+  missionType = 'room_watch_60s',
+  rewardPerUserCoins,
+  maxClaims,
+  businessPageId = null,
+  roomId = null,
+  targetUrl = null,
+  hostBonusCoins = 0,
+  durationDays = 7,
+} = {}) {
+  return callDualTrackRpc(
+    'advertiser_create_voice_room_mission',
+    {
+      p_title: String(title || '').trim(),
+      p_description: description ? String(description).trim() : null,
+      p_mission_type: String(missionType || 'room_watch_60s').trim().toLowerCase(),
+      p_reward_per_user_coins: Math.round(Number(rewardPerUserCoins || 0)),
+      p_max_claims: Math.round(Number(maxClaims || 0)),
+      p_business_page_id: businessPageId || null,
+      p_room_id: roomId || null,
+      p_target_url: targetUrl ? String(targetUrl).trim() : null,
+      p_host_bonus_coins: Math.round(Number(hostBonusCoins || 0)),
+      p_duration_days: Math.round(Number(durationDays || 7)),
+    },
+    'advertiser_create_voice_room_mission_failed'
+  );
+}
+
+export async function listActiveVoiceRoomMissions(roomId = null) {
+  const data = await callDualTrackRpc(
+    'list_active_voice_room_missions',
+    { p_room_id: roomId || null },
+    'list_active_voice_room_missions_failed'
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+export async function claimVoiceRoomPromoMission({
+  missionId,
+  roomId,
+  watchSeconds = 45,
+} = {}) {
+  return callDualTrackRpc(
+    'claim_voice_room_promo_mission',
+    {
+      p_mission_id: missionId,
+      p_room_id: roomId,
+      p_watch_seconds: Math.max(0, Math.round(Number(watchSeconds ?? 45))),
+    },
+    'claim_voice_room_promo_mission_failed'
+  );
+}
+
+export async function advertiserCancelVoiceRoomMission(missionId) {
+  return callDualTrackRpc(
+    'advertiser_cancel_voice_room_mission',
+    { p_mission_id: missionId },
+    'advertiser_cancel_voice_room_mission_failed'
+  );
+}
+
+export async function listMyVoiceRoomMissions() {
+  return callDualTrackRpc(
+    'list_my_voice_room_missions',
+    undefined,
+    'list_my_voice_room_missions_failed'
   );
 }

@@ -1,5 +1,5 @@
 // Family access follows current ownership/membership, never cached profile flags.
-const FAMILY_FIELDS = 'id, name, agency_code, owner_user_id, agency_type, description, logo_url, country_code, referral_enabled';
+const FAMILY_FIELDS = 'id, name, agency_code, owner_user_id, agency_type, description, logo_url, country_code, referral_enabled, supports_creator_management, supports_ad_agency, specialty_tag, division_id';
 
 export async function loadCurrentFamily(client, userId) {
   if (!userId) return null;
@@ -19,15 +19,29 @@ export async function loadCurrentFamily(client, userId) {
     if (result.error) throw result.error;
     row = result.data;
   }
-  return row ? {
+  if (!row) return null;
+  const agencyType = row.agency_type || 'creator_management';
+  const supportsCreatorManagement =
+    typeof row.supports_creator_management === 'boolean'
+      ? row.supports_creator_management
+      : agencyType === 'creator_management' || agencyType === 'hybrid';
+  const supportsAdAgency =
+    typeof row.supports_ad_agency === 'boolean'
+      ? row.supports_ad_agency
+      : agencyType === 'ad_agency' || agencyType === 'hybrid';
+  return {
     id: row.id, name: row.name || '', code: row.agency_code || null,
     ownerUserId: row.owner_user_id, isLeader: row.owner_user_id === userId,
-    agencyType: row.agency_type || 'creator_management',
+    agencyType,
     description: row.description || null,
     logoUrl: row.logo_url || null,
     countryCode: row.country_code || null,
     referralEnabled: row.referral_enabled !== false,
-  } : null;
+    supportsCreatorManagement,
+    supportsAdAgency,
+    specialtyTag: row.specialty_tag || 'general',
+    divisionId: row.division_id || null,
+  };
 }
 
 export function profileWithFamily(profile, family) {
@@ -42,6 +56,10 @@ export function profileWithFamily(profile, family) {
     is_family_leader: family?.isLeader === true,
     family_type: agencyType,
     agency_type: agencyType,
+    supports_creator_management: family ? family.supportsCreatorManagement !== false : false,
+    supports_ad_agency: family ? family.supportsAdAgency === true : false,
+    specialty_tag: family?.specialtyTag ?? null,
+    division_id: family?.divisionId ?? null,
   };
 }
 

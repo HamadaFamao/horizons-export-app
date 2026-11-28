@@ -9,6 +9,7 @@ import {
   Flame,
   Heart,
   HeartHandshake,
+  HelpCircle,
   Infinity as InfinityIcon,
   Info,
   Loader2,
@@ -59,12 +60,35 @@ function countActiveFilters(f) {
   return Object.values(f).filter((v) => String(v || '').trim() !== '').length;
 }
 
+function buildCleanFilterPayload(filterObj) {
+  const cleanPayload = {};
+  if (filterObj?.min_age) cleanPayload.min_age = Number(filterObj.min_age);
+  if (filterObj?.max_age) cleanPayload.max_age = Number(filterObj.max_age);
+  if (filterObj?.country_code) cleanPayload.country_code = filterObj.country_code;
+  if (filterObj?.city?.trim()) cleanPayload.city = filterObj.city.trim();
+  if (filterObj?.marital_status) cleanPayload.marital_status = filterObj.marital_status;
+  if (filterObj?.looking_for) cleanPayload.looking_for = filterObj.looking_for;
+  if (filterObj?.interest?.trim()) cleanPayload.interest = filterObj.interest.trim();
+  return cleanPayload;
+}
+
 function geoBadgeKey(tier) {
   if (tier === 0) return 'crush.discover.geo_same_city';
   if (tier === 1) return 'crush.discover.geo_same_country';
   if (tier === 2) return 'crush.discover.geo_nearby_region';
   return 'crush.discover.geo_global';
 }
+
+const DEFAULT_PRICES = {
+  daily_likes_pack_coins: 35,
+  daily_likes_pack_amount: 40,
+  thread_unlock_coins: 50,
+  message_pack_coins: 35,
+  message_pack_amount: 30,
+  super_like_coins: 20,
+  boost_coins: 60,
+  rewind_coins: 10,
+};
 
 export default function CrushDiscoverDeck({
   myCard,
@@ -85,7 +109,10 @@ export default function CrushDiscoverDeck({
   const [cards, setCards] = useState([]);
   const [loading, setLoading] = useState(true);
   const [smartMode, setSmartMode] = useState(true);
+  const [recycledPassed, setRecycledPassed] = useState(false);
+  const [totalMatchingCount, setTotalMatchingCount] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [pricingGuideOpen, setPricingGuideOpen] = useState(false);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
   const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
 
@@ -101,6 +128,11 @@ export default function CrushDiscoverDeck({
 
   const dragStartRef = useRef(null);
   const filterFormScrollRef = useRef(null);
+  const cardsRef = useRef([]);
+  cardsRef.current = cards;
+  const prefetchInFlightRef = useRef(false);
+  const hasMoreCardsRef = useRef(true);
+  const deckGenerationRef = useRef(0);
   const {
     isMobileViewport,
     viewportHeight,
@@ -115,52 +147,101 @@ export default function CrushDiscoverDeck({
   const vipTier = Number(entitlements?.vip_tier || 0);
   const likesRemaining = Number(entitlements?.likes_remaining ?? 0);
   const likesLimit = Number(entitlements?.daily_likes_limit ?? 25);
+  const messagesLimit = Number(entitlements?.daily_messages_limit ?? 5);
   const walletCoins = Number(entitlements?.wallet_coins ?? 0);
-  const prices = entitlements?.prices || {
-    daily_likes_pack_coins: 50,
-    daily_likes_pack_amount: 35,
-    super_like_coins: 25,
-    boost_coins: 80,
-    rewind_coins: 15,
-  };
+  const prices = { ...DEFAULT_PRICES, ...(entitlements?.prices || {}) };
 
   const isBoostedNow =
     myCard?.boosted_until && new Date(myCard.boosted_until).getTime() > Date.now();
 
   const loadDeck = useCallback(async (filterObj) => {
+    const gen = ++deckGenerationRef.current;
+    prefetchInFlightRef.current = false;
+    hasMoreCardsRef.current = true;
     setLoading(true);
     try {
-      const cleanPayload = {};
-      if (filterObj.min_age) cleanPayload.min_age = Number(filterObj.min_age);
-      if (filterObj.max_age) cleanPayload.max_age = Number(filterObj.max_age);
-      if (filterObj.country_code) cleanPayload.country_code = filterObj.country_code;
-      if (filterObj.city?.trim()) cleanPayload.city = filterObj.city.trim();
-      if (filterObj.marital_status) cleanPayload.marital_status = filterObj.marital_status;
-      if (filterObj.looking_for) cleanPayload.looking_for = filterObj.looking_for;
-      if (filterObj.interest?.trim()) cleanPayload.interest = filterObj.interest.trim();
-
+      const cleanPayload = buildCleanFilterPayload(filterObj);
       const res = await discoverCrushCards(cleanPayload);
-      setCards(Array.isArray(res?.cards) ? res.cards : []);
+      if (gen !== deckGenerationRef.current) return;
+
+      const nextCards = Array.isArray(res?.cards) ? res.cards : [];
+      setCards(nextCards);
       setSmartMode(res?.smart_mode !== false);
+      setRecycledPassed(Boolean(res?.recycled_passed));
+      setTotalMatchingCount(Number(res?.total_matching_count ?? nextCards.length));
+      hasMoreCardsRef.current = nextCards.length > 0;
       setPhotoIdx(0);
       setCardDetailOpen(false);
       if (res?.entitlements) {
         callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
       }
     } catch (err) {
+      if (gen !== deckGenerationRef.current) return;
       toast({
         title: callbacksRef.current.t('common.error'),
         description: err.message,
         variant: 'destructive',
       });
     } finally {
-      setLoading(false);
+      if (gen === deckGenerationRef.current) {
+        setLoading(false);
+      }
+    }
+  }, []);
+
+  const prefetchMoreCards = useCallback(async (filterObj) => {
+    if (prefetchInFlightRef.current || !hasMoreCardsRef.current) return;
+    const gen = deckGenerationRef.current;
+    prefetchInFlightRef.current = true;
+    try {
+      const cleanPayload = buildCleanFilterPayload(filterObj);
+      const excludeIds = cardsRef.current.map((c) => c.player_id).filter(Boolean);
+      const res = await discoverCrushCards({
+        ...cleanPayload,
+        exclude_ids: excludeIds,
+      });
+      if (gen !== deckGenerationRef.current) return;
+
+      const incoming = Array.isArray(res?.cards) ? res.cards : [];
+      const existingSet = new Set(cardsRef.current.map((c) => c.player_id));
+      const uniqueNew = incoming.filter((c) => c?.player_id && !existingSet.has(c.player_id));
+
+      if (uniqueNew.length === 0) {
+        hasMoreCardsRef.current = false;
+      } else {
+        setCards((prev) => {
+          const seen = new Set(prev.map((c) => c.player_id));
+          const toAdd = uniqueNew.filter((c) => !seen.has(c.player_id));
+          return toAdd.length > 0 ? [...prev, ...toAdd] : prev;
+        });
+      }
+
+      if (res?.recycled_passed) {
+        setRecycledPassed(true);
+      }
+      if (res?.total_matching_count != null) {
+        setTotalMatchingCount(Number(res.total_matching_count));
+      }
+      if (res?.entitlements) {
+        callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
+      }
+    } catch {
+      // Silent background prefetch should never interrupt active swiping
+    } finally {
+      prefetchInFlightRef.current = false;
     }
   }, []);
 
   useEffect(() => {
     loadDeck(appliedFilters);
   }, [appliedFilters, loadDeck]);
+
+  useEffect(() => {
+    if (loading || !hasMoreCardsRef.current) return;
+    if (cards.length <= 3 && (cards.length > 0 || totalMatchingCount > 0)) {
+      prefetchMoreCards(appliedFilters);
+    }
+  }, [loading, cards.length, totalMatchingCount, appliedFilters, prefetchMoreCards]);
 
   const currentCard = cards[0] || null;
   const photos = Array.isArray(currentCard?.photos) ? currentCard.photos : [];
@@ -192,7 +273,7 @@ export default function CrushDiscoverDeck({
       daily_likes: {
         title: t('crush.unlock.likes_title'),
         desc: t('crush.unlock.likes_desc', {
-          amount: prices.daily_likes_pack_amount || 35,
+          amount: prices.daily_likes_pack_amount || 40,
           coins: requiredCoins,
         }),
       },
@@ -254,14 +335,14 @@ export default function CrushDiscoverDeck({
           res.error === 'daily_likes_limit_reached' ||
           res.error === 'daily_likes_exhausted'
         ) {
-          openUnlockModal('daily_likes', prices.daily_likes_pack_coins || 50);
+          openUnlockModal('daily_likes', prices.daily_likes_pack_coins || 35);
           return;
         }
         if (res.error === 'insufficient_coins') {
           toast({
             title: t('crush.errors.insufficient_coins'),
             description: t('crush.errors.need_coins_hint', {
-              coins: res.required_coins || prices.super_like_coins || 25,
+              coins: res.required_coins || prices.super_like_coins || 20,
             }),
             variant: 'destructive',
           });
@@ -275,6 +356,9 @@ export default function CrushDiscoverDeck({
       }
       if (direction === 'super_like') {
         fetchWalletData?.();
+      }
+      if (direction === 'pass') {
+        hasMoreCardsRef.current = true;
       }
 
       setTimeout(() => {
@@ -313,7 +397,7 @@ export default function CrushDiscoverDeck({
           toast({
             title: t('crush.errors.insufficient_coins'),
             description: t('crush.errors.need_coins_hint', {
-              coins: res.required_coins || prices.rewind_coins || 15,
+              coins: res.required_coins || prices.rewind_coins || 10,
             }),
             variant: 'destructive',
           });
@@ -362,7 +446,7 @@ export default function CrushDiscoverDeck({
       }
       return;
     }
-    openUnlockModal('boost', prices.boost_coins || 80);
+    openUnlockModal('boost', prices.boost_coins || 60);
   };
 
   const onPointerDownCard = (e) => {
@@ -450,8 +534,23 @@ export default function CrushDiscoverDeck({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {/* Pricing & VIP Guide Button */}
+          <button
+            type="button"
+            onClick={() => setPricingGuideOpen((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2 py-1 text-[11px] font-semibold text-purple-800 hover:bg-purple-100 dark:border-purple-800/60 dark:bg-purple-950/50 dark:text-purple-200 dark:hover:bg-purple-900/50"
+            title={t('phase21.crush.pricing.guide_title', {
+              defaultValue: 'Famo Crush Pricing & VIP Perks Guide',
+            })}
+          >
+            <HelpCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span className="hidden md:inline">
+              {t('phase21.crush.pricing.guide_btn', { defaultValue: 'Pricing & VIP' })}
+            </span>
+          </button>
+
           {/* Likes Quota Pill */}
-          <div className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 border border-rose-100">
+          <div className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 border border-rose-100 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-200">
             <Heart className="h-3 w-3 fill-rose-500 text-rose-500" />
             {isUnlimited ? (
               <span className="inline-flex items-center gap-1">
@@ -466,11 +565,11 @@ export default function CrushDiscoverDeck({
                   <button
                     type="button"
                     onClick={() =>
-                      openUnlockModal('daily_likes', prices.daily_likes_pack_coins || 50)
+                      openUnlockModal('daily_likes', prices.daily_likes_pack_coins || 35)
                     }
                     className="ms-0.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[9px] text-white hover:bg-rose-700"
                   >
-                    +{prices.daily_likes_pack_amount || 35}
+                    +{prices.daily_likes_pack_amount || 40}
                   </button>
                 )}
               </>
@@ -494,7 +593,7 @@ export default function CrushDiscoverDeck({
                 ? t('crush.discover.boost_active')
                 : isUnlimited
                   ? t('crush.discover.boost_free')
-                  : `${t('crush.discover.boost_btn')} (${prices.boost_coins || 80})`}
+                  : `${t('crush.discover.boost_btn')} (${prices.boost_coins || 60})`}
             </span>
           </button>
 
@@ -510,6 +609,20 @@ export default function CrushDiscoverDeck({
           </button>
         </div>
       </div>
+
+      {/* Recycled Passed Notice Pill */}
+      {recycledPassed && currentCard && (
+        <div className="shrink-0 flex items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50/90 px-3 py-1 text-sky-900 dark:border-sky-800/60 dark:bg-sky-950/50 dark:text-sky-200">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium truncate">
+            <RotateCcw className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+            <span className="truncate">
+              {t('phase21.crush.discover.recycled_passed_notice', {
+                defaultValue: 'Showing previously passed profiles so discovery keeps moving',
+              })}
+            </span>
+          </span>
+        </div>
+      )}
 
       {/* Paused card compact banner */}
       {myCard?.is_paused && (
@@ -770,7 +883,7 @@ export default function CrushDiscoverDeck({
                 title={
                   isUnlimited || vipTier >= 2
                     ? t('crush.discover.rewind_free')
-                    : t('crush.discover.rewind_coins', { coins: prices.rewind_coins || 15 })
+                    : t('crush.discover.rewind_coins', { coins: prices.rewind_coins || 10 })
                 }
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-600 shadow-xs transition hover:scale-105 hover:bg-amber-100 disabled:opacity-50"
               >
@@ -795,7 +908,7 @@ export default function CrushDiscoverDeck({
                   isUnlimited
                     ? t('crush.discover.super_like_free')
                     : t('crush.discover.super_like_coins', {
-                        coins: prices.super_like_coins || 25,
+                        coins: prices.super_like_coins || 20,
                       })
                 }
                 aria-label={t('crush.discover.super_like_btn')}
@@ -804,7 +917,7 @@ export default function CrushDiscoverDeck({
                 <Star className="h-4 w-4 fill-sky-500" />
                 {!isUnlimited && (
                   <span className="absolute -bottom-1.5 rounded-full bg-gray-900 px-1 text-[8px] font-bold text-amber-300">
-                    {prices.super_like_coins || 25}
+                    {prices.super_like_coins || 20}
                   </span>
                 )}
               </button>
@@ -1274,6 +1387,164 @@ export default function CrushDiscoverDeck({
                 className="rounded-full"
               >
                 {t('common.cancel')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Collapsible Famo Crush Pricing & VIP Perks Guide Drawer */}
+      {pricingGuideOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3 backdrop-blur-xs">
+          <div className="w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:border dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-rose-100 px-5 py-3.5 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <Crown className="h-5 w-5 text-purple-600 dark:text-purple-400" aria-hidden="true" />
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                  {t('phase21.crush.pricing.guide_title', {
+                    defaultValue: 'Famo Crush Pricing & VIP Perks Guide',
+                  })}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPricingGuideOpen(false)}
+                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto p-5 space-y-4 text-xs">
+              {/* Daily Free Quotas */}
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 space-y-1.5 dark:border-emerald-900/50 dark:bg-emerald-950/30">
+                <p className="font-bold text-emerald-900 dark:text-emerald-200">
+                  {t('phase21.crush.pricing.free_daily_title', {
+                    defaultValue: 'Included Free Every Day',
+                  })}
+                </p>
+                <ul className="space-y-1 text-emerald-800 dark:text-emerald-300">
+                  <li>
+                    •{' '}
+                    {t('phase21.crush.pricing.free_likes_row', {
+                      count: isUnlimited ? 25 : likesLimit,
+                      defaultValue: `${isUnlimited ? 25 : likesLimit} free likes/day`,
+                    })}
+                  </li>
+                  <li>
+                    •{' '}
+                    {t('phase21.crush.pricing.free_msgs_row', {
+                      count: isUnlimited ? 5 : messagesLimit,
+                      defaultValue: `${isUnlimited ? 5 : messagesLimit} free messages/day`,
+                    })}
+                  </li>
+                </ul>
+              </div>
+
+              {/* Transparent Coin Packs & Power-Ups */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2 dark:border-slate-800 dark:bg-slate-800/60">
+                <p className="font-bold text-slate-900 dark:text-slate-100">
+                  {t('phase21.crush.pricing.coin_items_title', {
+                    defaultValue: 'Coin Packs & Power-Ups',
+                  })}
+                </p>
+                <div className="grid grid-cols-1 gap-1.5 text-slate-700 dark:text-slate-300">
+                  <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-slate-900">
+                    <span>
+                      {t('phase21.crush.pricing.likes_pack_label', {
+                        amount: prices.daily_likes_pack_amount || 40,
+                        defaultValue: `+${prices.daily_likes_pack_amount || 40} Likes Pack`,
+                      })}
+                    </span>
+                    <strong className="text-amber-600 dark:text-amber-400">
+                      {prices.daily_likes_pack_coins || 35} Coins
+                    </strong>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-slate-900">
+                    <span>
+                      {t('phase21.crush.pricing.msgs_pack_label', {
+                        amount: prices.message_pack_amount || 30,
+                        defaultValue: `+${prices.message_pack_amount || 30} Messages Pack`,
+                      })}
+                    </span>
+                    <strong className="text-amber-600 dark:text-amber-400">
+                      {prices.message_pack_coins || 35} Coins
+                    </strong>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-slate-900">
+                    <span>
+                      {t('phase21.crush.pricing.thread_unlock_label', {
+                        defaultValue: 'Permanent Thread Unlock',
+                      })}
+                    </span>
+                    <strong className="text-amber-600 dark:text-amber-400">
+                      {prices.thread_unlock_coins || 50} Coins
+                    </strong>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-slate-900">
+                    <span>
+                      {t('phase21.crush.pricing.super_like_label', { defaultValue: 'Super Like' })}
+                    </span>
+                    <strong className="text-amber-600 dark:text-amber-400">
+                      {prices.super_like_coins || 20} Coins
+                    </strong>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-slate-900">
+                    <span>
+                      {t('phase21.crush.pricing.boost_label', { defaultValue: '24h Card Boost' })}
+                    </span>
+                    <strong className="text-amber-600 dark:text-amber-400">
+                      {prices.boost_coins || 60} Coins
+                    </strong>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-slate-900">
+                    <span>
+                      {t('phase21.crush.pricing.rewind_label', {
+                        defaultValue: 'Rewind Last Pass',
+                      })}
+                    </span>
+                    <strong className="text-amber-600 dark:text-amber-400">
+                      {prices.rewind_coins || 10} Coins
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* VIP Platinum & Diamond Perks */}
+              <div className="rounded-2xl border border-purple-200 bg-purple-50/70 p-3.5 space-y-1.5 dark:border-purple-900/50 dark:bg-purple-950/30">
+                <p className="font-bold text-purple-950 dark:text-purple-200 flex items-center gap-1.5">
+                  <Crown className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
+                  {t('phase21.crush.pricing.vip_perks_title', {
+                    defaultValue: 'VIP Platinum & Diamond Perks',
+                  })}
+                </p>
+                <p className="text-purple-900 dark:text-purple-300 leading-relaxed">
+                  {t('phase21.crush.pricing.vip_perks_desc', {
+                    defaultValue:
+                      'VIP tiers unlock clear Who-Liked-You photos, higher daily limits, free Rewinds (VIP 2+), free Super Likes (Platinum VIP 3+), and completely unlimited likes, messages, boosts, and rewinds on Diamond VIP 5.',
+                  })}
+                </p>
+              </div>
+            </div>
+
+            <div className="shrink-0 flex items-center gap-2 border-t border-slate-100 p-4 dark:border-slate-800">
+              <Button
+                type="button"
+                onClick={() => {
+                  setPricingGuideOpen(false);
+                  navigate('/plans');
+                }}
+                className="flex-1 rounded-full bg-gradient-to-r from-purple-600 to-rose-600 text-xs font-bold text-white"
+              >
+                {t('crush.unlock.topup_or_vip_btn')}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPricingGuideOpen(false)}
+                className="rounded-full text-xs"
+              >
+                {t('common.close', { defaultValue: 'Close' })}
               </Button>
             </div>
           </div>

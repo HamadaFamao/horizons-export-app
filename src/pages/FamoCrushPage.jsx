@@ -7,6 +7,7 @@ import {
   HeartHandshake,
   Home,
   Loader2,
+  Search,
   ShieldCheck,
   Sparkles,
   UserCircle2,
@@ -15,6 +16,7 @@ import { toast } from '@/components/ui/use-toast';
 import { getCrushState, prepareCrushOnboarding } from '@/lib/crushApi';
 import CrushOnboarding from '@/features/crush/CrushOnboarding';
 import CrushDiscoverDeck from '@/features/crush/CrushDiscoverDeck';
+import CrushBrowseResults from '@/features/crush/CrushBrowseResults';
 import CrushMatchesAndChat from '@/features/crush/CrushMatchesAndChat';
 import CrushMyCardSettings from '@/features/crush/CrushMyCardSettings';
 import {
@@ -22,7 +24,7 @@ import {
   useKeepFocusedInputVisible,
 } from '@/hooks/useVisualViewportKeyboard';
 
-const VALID_TABS = new Set(['discover', 'matches', 'card']);
+const VALID_TABS = new Set(['discover', 'browse', 'matches', 'card']);
 
 export default function FamoCrushPage() {
   const { t, i18n } = useTranslation();
@@ -48,7 +50,7 @@ export default function FamoCrushPage() {
   } = useVisualViewportKeyboard();
   const keyboardActive = isMobileViewport && isKeyboardOpen && isTextInputFocused;
   useKeepFocusedInputVisible(mainScrollRef, {
-    enabled: !state?.enrolled || activeTab === 'card',
+    enabled: !state?.enrolled || activeTab === 'card' || activeTab === 'browse',
   });
 
   const tRef = useRef(t);
@@ -173,6 +175,12 @@ export default function FamoCrushPage() {
       badge: 0,
     },
     {
+      key: 'browse',
+      icon: Search,
+      label: t('phase21.crush.tabs.browse', { defaultValue: 'Browse All' }),
+      badge: 0,
+    },
+    {
       key: 'matches',
       icon: HeartHandshake,
       label: t('crush.tabs.matches'),
@@ -247,7 +255,7 @@ export default function FamoCrushPage() {
             {state?.enrolled && (
               <nav
                 aria-label={t('crush.brand_name')}
-                className="hidden md:grid grid-cols-3 gap-1 rounded-xl border border-rose-100 bg-rose-50/50 p-1 min-w-[330px]"
+                className="hidden md:grid grid-cols-4 gap-1 rounded-xl border border-rose-100 bg-rose-50/50 p-1 min-w-[400px]"
               >
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
@@ -257,7 +265,7 @@ export default function FamoCrushPage() {
                       key={tab.key}
                       type="button"
                       onClick={() => handleTabChange(tab.key)}
-                      className={`relative flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+                      className={`relative flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-bold transition ${
                         active
                           ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-xs'
                           : 'text-gray-600 hover:bg-white hover:text-rose-700'
@@ -311,7 +319,7 @@ export default function FamoCrushPage() {
           {state?.enrolled && !keyboardActive && (
             <nav
               aria-label={t('crush.brand_name')}
-              className="md:hidden grid grid-cols-3 gap-1 rounded-xl border border-rose-100 bg-rose-50/50 p-1 mt-1.5"
+              className="md:hidden grid grid-cols-4 gap-1 rounded-xl border border-rose-100 bg-rose-50/50 p-1 mt-1.5"
             >
               {tabs.map((tab) => {
                 const Icon = tab.icon;
@@ -321,7 +329,7 @@ export default function FamoCrushPage() {
                     key={tab.key}
                     type="button"
                     onClick={() => handleTabChange(tab.key)}
-                    className={`relative flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold transition ${
+                    className={`relative flex items-center justify-center gap-1 rounded-lg px-1.5 py-1.5 text-[11px] sm:text-xs font-bold transition min-w-0 ${
                       active
                         ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-xs'
                         : 'text-gray-600 hover:bg-white hover:text-rose-700'
@@ -331,7 +339,7 @@ export default function FamoCrushPage() {
                     <span className="truncate">{tab.label}</span>
                     {tab.badge > 0 && (
                       <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${
+                        className={`rounded-full px-1 py-0.5 text-[9px] font-extrabold leading-none shrink-0 ${
                           active ? 'bg-white text-rose-600' : 'bg-rose-600 text-white'
                         }`}
                       >
@@ -380,6 +388,15 @@ export default function FamoCrushPage() {
                 onMatchCreated={refreshSilent}
                 onOpenMatch={handleOpenMatchFromDiscover}
                 onOpenMyCardTab={handleOpenMyCardTab}
+              />
+            )}
+
+            {activeTab === 'browse' && (
+              <CrushBrowseResults
+                entitlements={state.entitlements}
+                onEntitlementsUpdate={handleEntitlementsUpdate}
+                onMatchCreated={refreshSilent}
+                onOpenMatch={handleOpenMatchFromDiscover}
               />
             )}
 

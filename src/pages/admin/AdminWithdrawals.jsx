@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
@@ -32,9 +33,11 @@ import {
   FileText,
   ExternalLink,
   ShieldCheck,
+  ShieldAlert,
   DollarSign,
   RotateCcw,
-  CalendarClock
+  CalendarClock,
+  Coins
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
@@ -51,6 +54,34 @@ const FILTERS = [
   { label: 'Rejected', value: 'rejected' },
   { label: 'Paid', value: 'paid' },
 ];
+
+const ESCROW_FILTERS = [
+  { label: 'All Orders', value: 'all' },
+  { label: 'Disputed', value: 'disputed' },
+  { label: 'Payment Submitted', value: 'payment_submitted' },
+  { label: 'Held', value: 'held' },
+  { label: 'Released', value: 'released' },
+  { label: 'Expired', value: 'expired' },
+];
+
+const ESCROW_STATUS_STYLES = {
+  disputed:
+    'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300',
+  payment_submitted:
+    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200',
+  held:
+    'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-300',
+  released:
+    'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
+  resolved_buyer:
+    'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
+  resolved_agent:
+    'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300',
+  expired:
+    'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  cancelled:
+    'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+};
 
 function WithdrawalGroupBreakdown({ requestId }) {
   const [items, setItems] = useState([]);
@@ -117,6 +148,8 @@ function WithdrawalGroupBreakdown({ requestId }) {
 }
 
 export default function AdminWithdrawals() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const { toast } = useToast();
   const { isAdmin, staffRole, loading: permLoading } = useAdminPermissions();
   const canView = isAdmin || staffRole === 'manager' || staffRole === 'moderator';
@@ -153,6 +186,14 @@ export default function AdminWithdrawals() {
   const [directSplits, setDirectSplits] = useState([]);
   const [loadingDirect, setLoadingDirect] = useState(false);
   const [markingPaid, setMarkingPaid] = useState(null);
+
+  // Tab 4: Recharge Escrow Disputes
+  const [escrowOrders, setEscrowOrders] = useState([]);
+  const [loadingEscrow, setLoadingEscrow] = useState(false);
+  const [escrowFilter, setEscrowFilter] = useState('all');
+  const [escrowDialog, setEscrowDialog] = useState({ open: false, order: null, resolution: null });
+  const [escrowAdminNote, setEscrowAdminNote] = useState('');
+  const [resolvingEscrowId, setResolvingEscrowId] = useState(null);
 
   const abortControllerRef = useRef(null);
 
@@ -294,6 +335,73 @@ export default function AdminWithdrawals() {
     }
   };
 
+  const fetchEscrowOrders = useCallback(async () => {
+    if (permLoading || !canView) return;
+    setLoadingEscrow(true);
+    try {
+      const { data, error } = await supabase.rpc('admin_list_recharge_escrow_orders', {
+        p_status: escrowFilter,
+      });
+      if (error) throw error;
+      setEscrowOrders(Array.isArray(data) ? data : []);
+    } catch (err) {
+      toast({
+        title: t('phase21.escrowAdmin.loadFailed', {
+          defaultValue: 'Failed to load recharge escrow orders',
+        }),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setLoadingEscrow(false);
+    }
+  }, [escrowFilter, toast, canView, permLoading, t]);
+
+  const handleResolveEscrowConfirm = async (e) => {
+    e.preventDefault();
+    const { order, resolution } = escrowDialog;
+    if (!order || !resolution || resolvingEscrowId) return;
+
+    setResolvingEscrowId(order.id);
+    try {
+      const { data, error } = await supabase.rpc('admin_resolve_recharge_escrow_dispute', {
+        p_order_id: order.id,
+        p_resolution: resolution,
+        p_admin_note: escrowAdminNote.trim() || null,
+      });
+      if (error) throw error;
+      if (data && data.success === false) {
+        throw new Error(data.error || 'Failed to resolve escrow dispute');
+      }
+
+      toast({
+        title:
+          resolution === 'release_to_buyer'
+            ? t('phase21.escrowAdmin.resolvedBuyerToast', {
+                defaultValue: 'Escrow Coins released to buyer (#{{code}})',
+                code: order.order_code,
+              })
+            : t('phase21.escrowAdmin.resolvedAgentToast', {
+                defaultValue: 'Escrow hold returned to recharge agent (#{{code}})',
+                code: order.order_code,
+              }),
+      });
+      setEscrowDialog({ open: false, order: null, resolution: null });
+      setEscrowAdminNote('');
+      await fetchEscrowOrders();
+    } catch (err) {
+      toast({
+        title: t('phase21.escrowAdmin.resolveFailed', {
+          defaultValue: 'Failed to resolve escrow dispute',
+        }),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setResolvingEscrowId(null);
+    }
+  };
+
   useEffect(() => {
     if (permLoading) return;
     fetchRequests();
@@ -304,7 +412,13 @@ export default function AdminWithdrawals() {
     if (permLoading || !canView) return;
     if (activeTab === 'batches') fetchPendingSplits();
     if (activeTab === 'direct') fetchDirectSplits();
-  }, [activeTab, permLoading, canView, fetchPendingSplits, fetchDirectSplits]);
+    if (activeTab === 'escrow_disputes') fetchEscrowOrders();
+  }, [activeTab, permLoading, canView, fetchPendingSplits, fetchDirectSplits, fetchEscrowOrders]);
+
+  useEffect(() => {
+    if (permLoading || !canView) return;
+    fetchEscrowOrders();
+  }, [permLoading, canView, fetchEscrowOrders]);
 
   const toggleRow = (id) => {
     const newSet = new Set(expandedRows);
@@ -560,16 +674,22 @@ export default function AdminWithdrawals() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => fetchRequests()}
-            disabled={isFetching}
+            onClick={() => {
+              if (activeTab === 'escrow_disputes') fetchEscrowOrders();
+              else if (activeTab === 'batches') fetchPendingSplits();
+              else if (activeTab === 'direct') fetchDirectSplits();
+              else fetchRequests();
+            }}
+            disabled={isFetching || loadingEscrow}
             className="gap-2"
           >
-            <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+            <RefreshCw className={cn("h-4 w-4", (isFetching || loadingEscrow) && "animate-spin")} />
             Refresh
           </Button>
         </div>
       </div>
 
+      {activeTab === 'requests' && (
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map((filter) => (
           <Button
@@ -583,8 +703,9 @@ export default function AdminWithdrawals() {
           </Button>
         ))}
       </div>
+      )}
 
-      <div className="flex items-center gap-2 border-b pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b pb-2">
         <Button
           variant={activeTab === 'requests' ? 'default' : 'ghost'}
           size="sm"
@@ -615,6 +736,20 @@ export default function AdminWithdrawals() {
           {directSplits.filter(s => s.status === 'approved').length > 0 && (
             <span className="ml-2 bg-blue-600 text-white text-xs px-1.5 py-0.5 rounded-full">
               {directSplits.filter(s => s.status === 'approved').length}
+            </span>
+          )}
+        </Button>
+        <Button
+          variant={activeTab === 'escrow_disputes' ? 'default' : 'ghost'}
+          size="sm"
+          onClick={() => setActiveTab('escrow_disputes')}
+          className="relative gap-1.5"
+        >
+          <ShieldAlert className="w-4 h-4" />
+          {t('phase21.escrowAdmin.tabTitle', { defaultValue: 'Recharge Escrow Disputes' })}
+          {escrowOrders.filter((o) => o.status === 'disputed').length > 0 && (
+            <span className="ms-1 bg-rose-600 text-white text-xs px-1.5 py-0.5 rounded-full">
+              {escrowOrders.filter((o) => o.status === 'disputed').length}
             </span>
           )}
         </Button>
@@ -1043,6 +1178,372 @@ export default function AdminWithdrawals() {
           </CardContent>
         </Card>
       )}
+
+      {activeTab === 'escrow_disputes' && (
+        <Card dir={i18n.dir()} className="border-t-4 border-t-amber-500 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+          <CardContent className="p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  {t('phase21.escrowAdmin.sectionTitle', {
+                    defaultValue: 'Recharge Escrow Orders & Disputes',
+                  })}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {t('phase21.escrowAdmin.sectionSubtitle', {
+                    defaultValue:
+                      'Inspect 20-minute protected Coin escrow holds, verify buyer payment proofs, and resolve disputed orders.',
+                  })}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {ESCROW_FILTERS.map((f) => (
+                  <Button
+                    key={f.value}
+                    type="button"
+                    size="sm"
+                    variant={escrowFilter === f.value ? 'default' : 'outline'}
+                    onClick={() => setEscrowFilter(f.value)}
+                    className="rounded-full text-xs h-8 px-3"
+                  >
+                    {t(`phase21.escrowAdmin.filter_${f.value}`, { defaultValue: f.label })}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {loadingEscrow ? (
+              <div className="py-12 text-center">
+                <Loader2 className="w-8 h-8 animate-spin mx-auto text-amber-500" />
+              </div>
+            ) : escrowOrders.length === 0 ? (
+              <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400 border rounded-xl dark:border-slate-800">
+                {t('phase21.escrowAdmin.emptyOrders', {
+                  defaultValue: 'No recharge escrow orders match this filter.',
+                })}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="dark:border-slate-800">
+                      <TableHead className="text-start">
+                        {t('phase21.escrowAdmin.colOrder', { defaultValue: 'Order' })}
+                      </TableHead>
+                      <TableHead className="text-start">
+                        {t('phase21.escrowAdmin.colBuyer', { defaultValue: 'Buyer' })}
+                      </TableHead>
+                      <TableHead className="text-start">
+                        {t('phase21.escrowAdmin.colAgent', { defaultValue: 'Recharge Agent' })}
+                      </TableHead>
+                      <TableHead className="text-start">
+                        {t('phase21.escrowAdmin.colAmount', { defaultValue: 'Coins / USD' })}
+                      </TableHead>
+                      <TableHead className="text-start">
+                        {t('phase21.escrowAdmin.colStatus', { defaultValue: 'Hold Status' })}
+                      </TableHead>
+                      <TableHead className="text-start">
+                        {t('phase21.escrowAdmin.colProofDispute', {
+                          defaultValue: 'Proof & Dispute Details',
+                        })}
+                      </TableHead>
+                      <TableHead className="text-end">
+                        {t('phase21.escrowAdmin.colResolution', { defaultValue: 'Resolution' })}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {escrowOrders.map((ord) => {
+                      const canResolve = ['held', 'payment_submitted', 'disputed'].includes(
+                        ord.status
+                      );
+                      const hasHttpProof = /^https?:\/\//i.test(ord.payment_proof_url || '');
+                      return (
+                        <TableRow key={ord.id} className="dark:border-slate-800">
+                          <TableCell className="text-xs">
+                            <div className="font-mono font-bold text-slate-900 dark:text-slate-100" dir="ltr">
+                              #{ord.order_code}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {ord.created_at ? format(new Date(ord.created_at), 'MMM d, HH:mm') : '—'}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            <div className="font-semibold text-slate-900 dark:text-slate-100">
+                              {ord.buyer?.name || '—'}
+                            </div>
+                            <div className="font-mono text-[11px] text-slate-400" dir="ltr">
+                              #{ord.buyer?.profile_id || '—'}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            <div className="font-semibold text-slate-900 dark:text-slate-100">
+                              {ord.agent_name || ord.agent?.name || '—'}
+                            </div>
+                            <div className="font-mono text-[11px] text-slate-400" dir="ltr">
+                              #{ord.agent?.profile_id || ord.agent_id || '—'}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            <div className="font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1">
+                              <Coins className="w-3.5 h-3.5" />
+                              {Number(ord.coins_amount || 0).toLocaleString(locale)}
+                            </div>
+                            <div className="font-semibold text-emerald-700 dark:text-emerald-300">
+                              ${Number(ord.estimated_usd || 0).toFixed(2)}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            <Badge
+                              variant="outline"
+                              className={`text-[11px] capitalize ${
+                                ESCROW_STATUS_STYLES[ord.status] || ESCROW_STATUS_STYLES.expired
+                              }`}
+                            >
+                              {String(ord.status || '').replace(/_/g, ' ')}
+                            </Badge>
+                            {ord.hold_expires_at && (
+                              <div className="text-[10px] text-slate-400 mt-1">
+                                {format(new Date(ord.hold_expires_at), 'MMM d, HH:mm')}
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-xs max-w-[260px] space-y-1">
+                            {ord.payment_reference && (
+                              <div className="text-slate-700 dark:text-slate-300">
+                                <span className="font-semibold">
+                                  {t('phase21.escrowAdmin.refLabel', { defaultValue: 'Ref' })}:
+                                </span>{' '}
+                                <span className="font-mono">{ord.payment_reference}</span>
+                              </div>
+                            )}
+                            {ord.payment_proof_url && (
+                              <div>
+                                {hasHttpProof ? (
+                                  <a
+                                    href={ord.payment_proof_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-indigo-600 hover:underline dark:text-indigo-400"
+                                  >
+                                    <FileText className="w-3 h-3" />
+                                    {t('phase21.escrowAdmin.viewProofLink', {
+                                      defaultValue: 'View Payment Proof',
+                                    })}
+                                    <ExternalLink className="w-3 h-3" />
+                                  </a>
+                                ) : (
+                                  <span className="text-[11px] text-slate-600 dark:text-slate-300 break-all">
+                                    {ord.payment_proof_url}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            {ord.buyer_note && (
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                                {ord.buyer_note}
+                              </div>
+                            )}
+                            {ord.dispute_reason && (
+                              <div className="rounded bg-rose-50 border border-rose-200 px-2 py-1 text-[11px] text-rose-800 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-200">
+                                <span className="font-semibold">
+                                  {t('phase21.escrowAdmin.disputeLabel', {
+                                    defaultValue: 'Dispute',
+                                  })}
+                                  :
+                                </span>{' '}
+                                {ord.dispute_reason}
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-end">
+                            {canResolve ? (
+                              <div className="flex flex-col sm:flex-row justify-end gap-1.5">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled={resolvingEscrowId === ord.id}
+                                  onClick={() => {
+                                    setEscrowDialog({
+                                      open: true,
+                                      order: ord,
+                                      resolution: 'release_to_buyer',
+                                    });
+                                    setEscrowAdminNote('');
+                                  }}
+                                  className="h-7 text-[11px] gap-1 bg-emerald-600 hover:bg-emerald-700 text-white"
+                                >
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  {t('phase21.escrowAdmin.releaseToBuyerBtn', {
+                                    defaultValue: 'Release Coins to Buyer',
+                                  })}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={resolvingEscrowId === ord.id}
+                                  onClick={() => {
+                                    setEscrowDialog({
+                                      open: true,
+                                      order: ord,
+                                      resolution: 'return_to_agent',
+                                    });
+                                    setEscrowAdminNote('');
+                                  }}
+                                  className="h-7 text-[11px] gap-1 border-amber-300 text-amber-800 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950/50"
+                                >
+                                  <RotateCcw className="w-3 h-3" />
+                                  {t('phase21.escrowAdmin.returnToAgentBtn', {
+                                    defaultValue: 'Return Hold to Agent',
+                                  })}
+                                </Button>
+                              </div>
+                            ) : (
+                              <span className="text-[11px] text-slate-400">
+                                {t('phase21.escrowAdmin.finalizedLabel', {
+                                  defaultValue: 'Finalized',
+                                })}
+                              </span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Escrow Dispute Resolution Confirmation Dialog */}
+      <Dialog
+        open={escrowDialog.open}
+        onOpenChange={(open) => {
+          if (!open && !resolvingEscrowId) {
+            setEscrowDialog({ open: false, order: null, resolution: null });
+            setEscrowAdminNote('');
+          }
+        }}
+      >
+        <DialogContent dir={i18n.dir()} className="sm:max-w-md dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {escrowDialog.resolution === 'release_to_buyer' ? (
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <RotateCcw className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+              )}
+              {escrowDialog.resolution === 'release_to_buyer'
+                ? t('phase21.escrowAdmin.confirmReleaseTitle', {
+                    defaultValue: 'Release Escrowed Coins to Buyer',
+                  })
+                : t('phase21.escrowAdmin.confirmReturnTitle', {
+                    defaultValue: 'Return Escrowed Hold to Agent',
+                  })}
+            </DialogTitle>
+            <DialogDescription className="dark:text-slate-400">
+              {escrowDialog.resolution === 'release_to_buyer'
+                ? t('phase21.escrowAdmin.confirmReleaseDesc', {
+                    defaultValue:
+                      'Confirm that payment proof is valid. {{coins}} Coins will be credited to the recipient and recorded against the agent balance.',
+                    coins: Number(escrowDialog.order?.coins_amount || 0).toLocaleString(locale),
+                  })
+                : t('phase21.escrowAdmin.confirmReturnDesc', {
+                    defaultValue:
+                      'Confirm canceling the hold and returning {{coins}} Coins back to the recharge agent available inventory.',
+                    coins: Number(escrowDialog.order?.coins_amount || 0).toLocaleString(locale),
+                  })}
+            </DialogDescription>
+          </DialogHeader>
+
+          {escrowDialog.order && (
+            <form onSubmit={handleResolveEscrowConfirm} className="space-y-4">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-1 dark:border-slate-800 dark:bg-slate-950">
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {t('phase21.escrowAdmin.colOrder', { defaultValue: 'Order' })}:
+                  </span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-slate-100" dir="ltr">
+                    #{escrowDialog.order.order_code}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {t('phase21.escrowAdmin.colBuyer', { defaultValue: 'Buyer' })}:
+                  </span>
+                  <span className="font-medium text-slate-900 dark:text-slate-100">
+                    {escrowDialog.order.buyer?.name || '—'} (#{escrowDialog.order.buyer?.profile_id || '—'})
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {t('phase21.escrowAdmin.colAgent', { defaultValue: 'Recharge Agent' })}:
+                  </span>
+                  <span className="font-medium text-slate-900 dark:text-slate-100">
+                    {escrowDialog.order.agent_name || '—'} (#{escrowDialog.order.agent?.profile_id || '—'})
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {t('phase21.escrowAdmin.colAmount', { defaultValue: 'Coins / USD' })}:
+                  </span>
+                  <span className="font-bold text-amber-700 dark:text-amber-300">
+                    {Number(escrowDialog.order.coins_amount || 0).toLocaleString(locale)} Coins ($
+                    {Number(escrowDialog.order.estimated_usd || 0).toFixed(2)})
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs">
+                  {t('phase21.escrowAdmin.adminNoteLabel', {
+                    defaultValue: 'Resolution Audit Note (optional)',
+                  })}
+                </Label>
+                <Textarea
+                  rows={3}
+                  maxLength={400}
+                  value={escrowAdminNote}
+                  onChange={(e) => setEscrowAdminNote(e.target.value)}
+                  placeholder="Verification summary or audit reference..."
+                  disabled={Boolean(resolvingEscrowId)}
+                  className="dark:bg-slate-950 dark:border-slate-700"
+                />
+              </div>
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={Boolean(resolvingEscrowId)}
+                  onClick={() => {
+                    setEscrowDialog({ open: false, order: null, resolution: null });
+                    setEscrowAdminNote('');
+                  }}
+                >
+                  {t('phase6.admin.cancel', { defaultValue: 'Cancel' })}
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={Boolean(resolvingEscrowId)}
+                  className={
+                    escrowDialog.resolution === 'release_to_buyer'
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5'
+                      : 'bg-amber-600 hover:bg-amber-700 text-white gap-1.5'
+                  }
+                >
+                  {resolvingEscrowId ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                  {t('phase21.escrowAdmin.confirmActionBtn', { defaultValue: 'Confirm Resolution' })}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Action Dialog */}
       <Dialog open={actionDialog.open} onOpenChange={closeActionDialog}>

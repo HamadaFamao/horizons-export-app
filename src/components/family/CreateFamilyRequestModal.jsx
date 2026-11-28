@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BadgeCheck, Building2, Camera, Check, Coins, Loader2, Megaphone, ShieldCheck, Users } from 'lucide-react';
+import { BadgeCheck, Building2, Camera, Check, Coins, Loader2, Megaphone, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCoins } from '@/contexts/CoinsContext';
@@ -188,14 +188,14 @@ export default function CreateFamilyRequestModal({ open, onClose, isVerified = f
                 </strong>
               </div>
 
-              {/* 2-Card Dual-Track Selector */}
+              {/* 3-Card Track Selector (Creator Management, Ad Agency, Hybrid) */}
               <div className="space-y-2">
                 <label className="text-white/85 font-semibold block">
                   {t('s4.dualTrack.createModal.selectTrackLabel', {
                     defaultValue: 'Choose Agency / Family Track *',
                   })}
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5">
                   {[
                     {
                       id: AGENCY_TRACKS.CREATOR_MANAGEMENT,
@@ -223,6 +223,23 @@ export default function CreateFamilyRequestModal({ open, onClose, isVerified = f
                       activeCls: 'border-amber-400 bg-amber-500/15 ring-1 ring-amber-400/40',
                       iconCls: 'text-amber-300',
                     },
+                    {
+                      id: AGENCY_TRACKS.HYBRID,
+                      icon: Sparkles,
+                      title: t('phase21.tracks.hybridCreateTitle', {
+                        defaultValue: 'Hybrid Agency: Creators + Ads + Influencer Sponsorships',
+                      }),
+                      badge: t('phase21.tracks.hybridBadge', {
+                        defaultValue: 'Full Dual-Track',
+                      }),
+                      desc: t('phase21.tracks.hybridCreateDesc', {
+                        defaultValue:
+                          'Unlock Creator Management, Ad Agency Client Promo Cards, and variable-price Influencer Sponsorships (15% fixed FAMO fee) in one unified hub.',
+                      }),
+                      activeCls:
+                        'border-purple-400 bg-gradient-to-r from-purple-500/20 to-amber-500/15 ring-1 ring-purple-400/50',
+                      iconCls: 'text-purple-300',
+                    },
                   ].map((option) => {
                     const selected = agencyType === option.id;
                     const TrackIcon = option.icon;
@@ -239,9 +256,14 @@ export default function CreateFamilyRequestModal({ open, onClose, isVerified = f
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 font-bold text-white text-xs">
+                          <span className="inline-flex items-center flex-wrap gap-1.5 font-bold text-white text-xs">
                             <TrackIcon className={`w-4 h-4 shrink-0 ${option.iconCls}`} aria-hidden="true" />
                             <span>{option.title}</span>
+                            {option.badge ? (
+                              <span className="inline-flex items-center rounded-full border border-amber-400/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                                {option.badge}
+                              </span>
+                            ) : null}
                           </span>
                           {selected ? (
                             <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-white/20 text-white shrink-0">

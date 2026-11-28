@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
 import { ArrowLeft, ArrowDown, ArrowUpRight, Home, Heart, Megaphone, MessageCircle, Palette, FolderOpen, Pin, CalendarDays, FileText, Sparkles, Users, Trophy } from 'lucide-react';
-import { AGENCY_TRACKS, normalizeAgencyTrack } from '@/lib/dualTrackAgency';
+import { AGENCY_TRACKS, hasAdAgencyTrack, hasCreatorTrack, normalizeAgencyTrack } from '@/lib/dualTrackAgency';
 import { headquartersSpaces } from '@/lib/familyHeadquarters';
 import HeadquartersArtwork from './HeadquartersArtwork';
 import FamilyActivityBadge from './FamilyActivityBadge';
@@ -31,7 +31,11 @@ export default function FamilyHeadquarters({ family, children }) {
     }
   }, [hash, family?.id]);
   const familyName = family?.name || t('s4.familyCore.hq.defaultFamilyName');
-  const isAdAgency = normalizeAgencyTrack(family?.agencyType) === AGENCY_TRACKS.AD_AGENCY;
+  const normalizedTrack = normalizeAgencyTrack(family?.agencyType);
+  const hasCreator = hasCreatorTrack(family) || hasCreatorTrack(normalizedTrack);
+  const hasAdAgency = hasAdAgencyTrack(family) || hasAdAgencyTrack(normalizedTrack);
+  const isHybrid = normalizedTrack === AGENCY_TRACKS.HYBRID || (hasCreator && hasAdAgency);
+  const isAdAgency = hasAdAgency;
 
   const getRoomStatusLabel = space => {
     if (space.live) {
@@ -76,9 +80,25 @@ export default function FamilyHeadquarters({ family, children }) {
                 <p>{t('s4.familyCore.hq.identityLabel')}</p>
                 <div className="family-hq__identity-row">
                   <h2 dir="auto">{familyName}</h2>
-                  <span className={`family-hq__track-pill family-hq__track-pill--${isAdAgency ? 'ad' : 'creator'}`}>
-                    {isAdAgency ? <Megaphone size={13} aria-hidden="true" /> : <Users size={13} aria-hidden="true" />}
-                    {isAdAgency
+                  <span
+                    className={`family-hq__track-pill ${
+                      isHybrid
+                        ? 'border-purple-300/80 bg-gradient-to-r from-purple-500/15 to-amber-500/15 text-purple-900 dark:border-purple-400/40 dark:from-purple-500/25 dark:to-amber-500/20 dark:text-amber-200'
+                        : isAdAgency
+                        ? 'family-hq__track-pill--ad'
+                        : 'family-hq__track-pill--creator'
+                    }`}
+                  >
+                    {isHybrid ? (
+                      <Sparkles size={13} aria-hidden="true" />
+                    ) : isAdAgency ? (
+                      <Megaphone size={13} aria-hidden="true" />
+                    ) : (
+                      <Users size={13} aria-hidden="true" />
+                    )}
+                    {isHybrid
+                      ? t('phase21.tracks.hybridTitle', { defaultValue: 'Hybrid Agency' })
+                      : isAdAgency
                       ? t('s4.dualTrack.tracks.adAgencyTitle', { defaultValue: 'Advertising Agency' })
                       : t('s4.dualTrack.tracks.creatorManagementTitle', { defaultValue: 'Creator Management' })}
                   </span>

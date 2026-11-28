@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
+  Award,
   BarChart3,
   Building2,
   CheckCircle2,
@@ -16,9 +17,11 @@ import {
   Megaphone,
   MousePointerClick,
   Plus,
+  Radio,
   ShieldCheck,
   Sparkles,
   Trash2,
+  XCircle,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCoins } from '@/contexts/CoinsContext';
@@ -33,11 +36,18 @@ import {
   listMyAdCampaigns,
   uploadBusinessAsset,
 } from '@/lib/phase6Service';
-import { getMyClientDelegations } from '@/lib/dualTrackAgency';
+import {
+  advertiserCancelVoiceRoomMission,
+  advertiserCreateVoiceRoomMission,
+  getMyClientDelegations,
+  listMyVoiceRoomMissions,
+} from '@/lib/dualTrackAgency';
 import ClientDelegationsPanel from '@/components/business/ClientDelegationsPanel';
 import DelegationInviteModal from '@/components/business/DelegationInviteModal';
+import CreatorSponsorshipsPanel from '@/components/family/CreatorSponsorshipsPanel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
 
 const EMPTY_CARD = () => ({
@@ -52,7 +62,7 @@ const EMPTY_CARD = () => ({
 });
 
 const VALID_AD_FORMATS = new Set(['promoted_post', 'promoted_room_live', 'banner', 'carousel_shelf']);
-const VALID_TABS = new Set(['create', 'campaigns', 'delegations']);
+const VALID_TABS = new Set(['create', 'campaigns', 'delegations', 'sponsorships', 'missions']);
 
 export default function AdsCenterPage() {
   const navigate = useNavigate();
@@ -178,9 +188,25 @@ export default function AdsCenterPage() {
   const [quote, setQuote] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Voice-Room Promotional Missions state
+  const [activeRoomsList, setActiveRoomsList] = useState([]);
+  const [myVoiceMissions, setMyVoiceMissions] = useState([]);
+  const [missionTitle, setMissionTitle] = useState('');
+  const [missionDescription, setMissionDescription] = useState('');
+  const [missionType, setMissionType] = useState('room_watch_60s');
+  const [missionRewardCoins, setMissionRewardCoins] = useState('25');
+  const [missionHostBonusCoins, setMissionHostBonusCoins] = useState('5');
+  const [missionMaxClaims, setMissionMaxClaims] = useState('50');
+  const [missionPageId, setMissionPageId] = useState('');
+  const [missionRoomId, setMissionRoomId] = useState('');
+  const [missionTargetUrl, setMissionTargetUrl] = useState('');
+  const [missionDurationDays, setMissionDurationDays] = useState(7);
+  const [missionLaunching, setMissionLaunching] = useState(false);
+  const [cancellingMissionId, setCancellingMissionId] = useState('');
+
   const loadData = useCallback(async () => {
     if (!user?.id) return;
-    const [wal, pages, postsRes, roomsRes, livesRes, camps, cts, delRes] = await Promise.all([
+    const [wal, pages, postsRes, roomsRes, allRoomsRes, livesRes, camps, cts, delRes, missionsRes] = await Promise.all([
       supabase.from('wallets').select('coins').eq('user_id', user.id).maybeSingle(),
       listBusinessPages({ ownerId: user.id, limit: 30 }).catch(() => []),
       supabase
@@ -197,23 +223,32 @@ export default function AdsCenterPage() {
         .eq('is_active', true)
         .limit(15),
       supabase
+        .from('live_rooms')
+        .select('id, title')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(30),
+      supabase
         .rpc('list_my_active_broadcasts')
         .then((res) => ({ data: Array.isArray(res?.data) ? res.data : [] }))
         .catch(() => ({ data: [] })),
       listMyAdCampaigns().catch(() => []),
       getAllCountries().catch(() => []),
       getMyClientDelegations().catch(() => null),
+      listMyVoiceRoomMissions().catch(() => ({ missions: [] })),
     ]);
     if (wal?.data?.coins != null) setLiveCoins(Number(wal.data.coins));
     setMyPages((pages || []).filter((p) => p.is_active !== false));
     setMyPosts(postsRes?.data || []);
     setMyRooms(roomsRes?.data || []);
+    setActiveRoomsList(allRoomsRes?.data || []);
     setMyLives(livesRes?.data || []);
     setMyCampaigns(camps || []);
     setCountries(cts || []);
     if (Array.isArray(delRes?.delegations)) {
       setPendingDelegationsCount(delRes.delegations.filter((d) => d.status === 'pending').length);
     }
+    setMyVoiceMissions(Array.isArray(missionsRes?.missions) ? missionsRes.missions : []);
   }, [user?.id]);
 
   useEffect(() => {
@@ -365,6 +400,127 @@ export default function AdsCenterPage() {
     }
   };
 
+  const missionRewardNum = Math.max(0, Math.round(Number(missionRewardCoins || 0)));
+  const missionHostNum = Math.max(0, Math.round(Number(missionHostBonusCoins || 0)));
+  const missionMaxNum = Math.max(0, Math.round(Number(missionMaxClaims || 0)));
+  const missionBudgetCoins = (missionRewardNum + missionHostNum) * missionMaxNum;
+
+  const handleLaunchVoiceMission = async (e) => {
+    e.preventDefault();
+    if (missionLaunching) return;
+    if (missionTitle.trim().length < 3 || missionTitle.trim().length > 100) {
+      toast({
+        title: t('phase21.missions.errInvalidTitle', {
+          defaultValue: 'Mission title must be between 3 and 100 characters.',
+        }),
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (missionRewardNum < 5 || missionRewardNum > 500) {
+      toast({
+        title: t('phase21.missions.errInvalidReward', {
+          defaultValue: 'Reward per user must be between 5 and 500 Coins.',
+        }),
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (missionHostNum < 0 || missionHostNum > 200) {
+      toast({
+        title: t('phase21.missions.errInvalidHostBonus', {
+          defaultValue: 'Host bonus must be between 0 and 200 Coins.',
+        }),
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (missionMaxNum < 10 || missionMaxNum > 10000) {
+      toast({
+        title: t('phase21.missions.errInvalidMaxClaims', {
+          defaultValue: 'Max claims must be between 10 and 10,000.',
+        }),
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setMissionLaunching(true);
+    try {
+      const res = await advertiserCreateVoiceRoomMission({
+        title: missionTitle.trim(),
+        description: missionDescription.trim() || null,
+        missionType,
+        rewardPerUserCoins: missionRewardNum,
+        hostBonusCoins: missionHostNum,
+        maxClaims: missionMaxNum,
+        businessPageId: missionPageId || null,
+        roomId: missionRoomId || null,
+        targetUrl: missionTargetUrl.trim() || null,
+        durationDays: Math.min(30, Math.max(1, Math.round(Number(missionDurationDays || 7)))),
+      });
+      toast({
+        title: t('phase21.missions.launchedToastTitle', {
+          defaultValue: 'Voice-Room Promotional Mission Launched',
+        }),
+        description: t('phase21.missions.launchedToastDesc', {
+          code: res?.mission_code || '',
+          budget: Number(res?.total_budget_coins ?? missionBudgetCoins).toLocaleString(),
+          defaultValue:
+            'Mission #{{code}} funded with {{budget}} Coins. Unspent Coins refund 100% if cancelled.',
+        }),
+      });
+      setMissionTitle('');
+      setMissionDescription('');
+      setMissionTargetUrl('');
+      await handleCoinsChanged();
+    } catch (err) {
+      toast({
+        title: t('phase21.missions.launchFailed', {
+          defaultValue: 'Could not launch Voice-Room Mission',
+        }),
+        description:
+          err?.code === 'insufficient_coins'
+            ? t('phase21.missions.errInsufficientCoins', {
+                required: Number(err?.requiredCoins ?? missionBudgetCoins).toLocaleString(),
+                defaultValue: 'Need {{required}} Coins to fund this mission pool.',
+              })
+            : err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setMissionLaunching(false);
+    }
+  };
+
+  const handleCancelVoiceMission = async (missionId) => {
+    if (!missionId || cancellingMissionId) return;
+    setCancellingMissionId(missionId);
+    try {
+      const res = await advertiserCancelVoiceRoomMission(missionId);
+      toast({
+        title: t('phase21.missions.cancelledToastTitle', {
+          defaultValue: 'Mission Cancelled & Unspent Coins Refunded',
+        }),
+        description: t('phase21.missions.cancelledToastDesc', {
+          coins: Number(res?.refunded_coins || 0).toLocaleString(),
+          defaultValue: 'Refunded {{coins}} unspent Coins back to your wallet.',
+        }),
+      });
+      await handleCoinsChanged();
+    } catch (err) {
+      toast({
+        title: t('phase21.missions.cancelFailed', {
+          defaultValue: 'Could not cancel mission',
+        }),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setCancellingMissionId('');
+    }
+  };
+
   const costCoins = Number(quote?.total_cost_coins || 0);
 
   return (
@@ -452,9 +608,485 @@ export default function AdsCenterPage() {
               </span>
             )}
           </button>
+          <button
+            type="button"
+            onClick={() => handleSelectTab('sponsorships')}
+            className={`rounded-xl px-4 py-2 text-xs font-semibold border transition inline-flex items-center gap-1.5 ${
+              tab === 'sponsorships'
+                ? 'border-purple-500 bg-purple-500/15 text-purple-900 dark:border-purple-400 dark:bg-purple-500/20 dark:text-purple-100'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Award className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {t('phase21.adsCenter.tabSponsorships', {
+                defaultValue: 'Influencer Sponsorships',
+              })}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSelectTab('missions')}
+            className={`rounded-xl px-4 py-2 text-xs font-semibold border transition inline-flex items-center gap-1.5 ${
+              tab === 'missions'
+                ? 'border-amber-500 bg-amber-500/15 text-amber-900 dark:border-amber-400 dark:bg-amber-500/20 dark:text-amber-100'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Radio className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {t('phase21.adsCenter.tabVoiceMissions', {
+                count: myVoiceMissions.length,
+                defaultValue: 'Voice-Room Missions ({{count}})',
+              })}
+            </span>
+          </button>
         </div>
 
-        {tab === 'delegations' ? (
+        {tab === 'sponsorships' ? (
+          <CreatorSponsorshipsPanel
+            myPages={myPages}
+            onCoinsChanged={handleCoinsChanged}
+          />
+        ) : tab === 'missions' ? (
+          <div className="space-y-6">
+            <form onSubmit={handleLaunchVoiceMission} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              <div className="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-4 text-xs shadow-sm">
+                <div className="space-y-1">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <Radio className="w-4 h-4 text-amber-500" />
+                    {t('phase21.missions.builderTitle', {
+                      defaultValue: 'Launch Advertiser-Funded Voice-Room Mission',
+                    })}
+                  </h2>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                    {t('phase21.missions.builderSubtitle', {
+                      defaultValue:
+                        'Drive real listeners and Business Page visits with Coin rewards funded strictly from your ad budget (zero coin inflation, 100% unspent refund).',
+                    })}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                      {t('phase21.missions.fieldTitle', { defaultValue: 'Mission Title *' })}
+                    </label>
+                    <Input
+                      value={missionTitle}
+                      onChange={(e) => setMissionTitle(e.target.value.slice(0, 100))}
+                      onFocus={scrollOnFocus}
+                      placeholder={t('phase21.missions.fieldTitlePlaceholder', {
+                        defaultValue: 'e.g. Listen 30s & Visit Summer Store',
+                      })}
+                      className="bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                      {t('phase21.missions.fieldType', { defaultValue: 'Mission Type *' })}
+                    </label>
+                    <select
+                      value={missionType}
+                      onChange={(e) => setMissionType(e.target.value)}
+                      className="w-full h-10 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs text-slate-900 dark:text-slate-100"
+                    >
+                      <option value="room_watch_60s">
+                        {t('phase21.missions.typeWatch', {
+                          defaultValue: 'Active Room Listening (30s+)',
+                        })}
+                      </option>
+                      <option value="business_visit">
+                        {t('phase21.missions.typeBusinessVisit', {
+                          defaultValue: 'Visit Business Page / Store',
+                        })}
+                      </option>
+                      <option value="room_engagement">
+                        {t('phase21.missions.typeEngagement', {
+                          defaultValue: 'Room Engagement & Presence (30s+)',
+                        })}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                    {t('phase21.missions.fieldDescription', {
+                      defaultValue: 'Description & Call-to-Action (Optional)',
+                    })}
+                  </label>
+                  <Textarea
+                    rows={2}
+                    value={missionDescription}
+                    onChange={(e) => setMissionDescription(e.target.value)}
+                    onFocus={scrollOnFocus}
+                    placeholder={t('phase21.missions.fieldDescriptionPlaceholder', {
+                      defaultValue: 'Explain what viewers will discover and earn...',
+                    })}
+                    className="bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                      {t('phase21.missions.fieldRewardPerUser', {
+                        defaultValue: 'User Reward (5–500 Coins) *',
+                      })}
+                    </label>
+                    <Input
+                      type="number"
+                      min="5"
+                      max="500"
+                      value={missionRewardCoins}
+                      onChange={(e) => setMissionRewardCoins(e.target.value)}
+                      className="bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                      {t('phase21.missions.fieldHostBonus', {
+                        defaultValue: 'Host Bonus (0–200 Coins)',
+                      })}
+                    </label>
+                    <Input
+                      type="number"
+                      min="0"
+                      max="200"
+                      value={missionHostBonusCoins}
+                      onChange={(e) => setMissionHostBonusCoins(e.target.value)}
+                      className="bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                      {t('phase21.missions.fieldMaxClaims', {
+                        defaultValue: 'Max Claims (10–10,000) *',
+                      })}
+                    </label>
+                    <Input
+                      type="number"
+                      min="10"
+                      max="10000"
+                      value={missionMaxClaims}
+                      onChange={(e) => setMissionMaxClaims(e.target.value)}
+                      className="bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                      {t('phase21.missions.fieldBusinessPage', {
+                        defaultValue: 'Business Page (Optional)',
+                      })}
+                    </label>
+                    <select
+                      value={missionPageId}
+                      onChange={(e) => setMissionPageId(e.target.value)}
+                      className="w-full h-10 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs text-slate-900 dark:text-slate-100"
+                    >
+                      <option value="">
+                        {t('phase21.missions.noBusinessPage', { defaultValue: 'None' })}
+                      </option>
+                      {myPages.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                      {t('phase21.missions.fieldRoom', {
+                        defaultValue: 'Target Voice Room (Optional)',
+                      })}
+                    </label>
+                    <select
+                      value={missionRoomId}
+                      onChange={(e) => setMissionRoomId(e.target.value)}
+                      className="w-full h-10 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs text-slate-900 dark:text-slate-100"
+                    >
+                      <option value="">
+                        {t('phase21.missions.allActiveRooms', {
+                          defaultValue: 'All Active Voice Rooms',
+                        })}
+                      </option>
+                      {activeRoomsList.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
+                      {t('phase21.missions.fieldTargetUrl', {
+                        defaultValue: 'Visit / Offer URL (Optional)',
+                      })}
+                    </label>
+                    <Input
+                      type="url"
+                      value={missionTargetUrl}
+                      onChange={(e) => setMissionTargetUrl(e.target.value)}
+                      placeholder="https://..."
+                      dir="ltr"
+                      className="bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1.5">
+                    {t('phase21.missions.fieldDuration', {
+                      days: missionDurationDays,
+                      defaultValue: 'Duration: {{days}} Days (1–30)',
+                    })}
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[1, 3, 7, 14, 30].map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setMissionDurationDays(d)}
+                        className={`rounded-xl px-3 py-1.5 font-semibold border ${
+                          Number(missionDurationDays) === d
+                            ? 'border-amber-500 bg-amber-500/15 text-amber-900 dark:border-amber-400 dark:bg-amber-500/20 dark:text-amber-200'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300'
+                        }`}
+                      >
+                        {t('phase21.missions.daysLabel', {
+                          days: d,
+                          defaultValue: '{{days}}d',
+                        })}
+                      </button>
+                    ))}
+                    <Input
+                      type="number"
+                      min="1"
+                      max="30"
+                      value={missionDurationDays}
+                      onChange={(e) =>
+                        setMissionDurationDays(Math.min(30, Math.max(1, Number(e.target.value) || 1)))
+                      }
+                      className="w-20 h-8 bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="rounded-3xl border border-amber-300 dark:border-amber-400/25 bg-gradient-to-b from-amber-50 to-white dark:from-amber-500/10 dark:to-slate-900 p-5 space-y-4 sticky top-20 text-xs shadow-sm">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <Coins className="w-4 h-4 text-amber-600 dark:text-amber-300" />
+                    {t('phase21.missions.budgetSummaryTitle', {
+                      defaultValue: 'Upfront Mission Pool',
+                    })}
+                  </h3>
+
+                  <div className="space-y-2 border-y border-slate-200 dark:border-slate-800 py-3">
+                    <div className="flex justify-between">
+                      <span className="text-slate-600 dark:text-slate-400">
+                        {t('phase21.missions.summaryRewardPerClaim', {
+                          defaultValue: 'Per Claim (User + Host):',
+                        })}
+                      </span>
+                      <span>
+                        {(missionRewardNum + missionHostNum).toLocaleString()}{' '}
+                        {t('phase21.missions.coinsUnit', { defaultValue: 'Coins' })}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-600 dark:text-slate-400">
+                        {t('phase21.missions.summaryMaxClaims', { defaultValue: 'Max Claims:' })}
+                      </span>
+                      <span>{missionMaxNum.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between text-base font-bold text-amber-700 dark:text-amber-300 pt-1">
+                      <span>
+                        {t('phase21.missions.summaryTotalBudget', { defaultValue: 'Total Pool:' })}
+                      </span>
+                      <span>
+                        {missionBudgetCoins.toLocaleString()}{' '}
+                        {t('phase21.missions.coinsUnit', { defaultValue: 'Coins' })}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 dark:bg-emerald-500/10 dark:border-emerald-400/20 dark:text-emerald-100 p-2.5 text-[11px]">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5" />
+                    <span>
+                      {t('phase21.missions.refundGuarantee', {
+                        defaultValue:
+                          'Cancel anytime to immediately refund 100% of unspent Coins back to your wallet.',
+                      })}
+                    </span>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    disabled={missionLaunching || missionBudgetCoins <= 0 || liveCoins < missionBudgetCoins}
+                    className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-slate-950 font-bold h-11"
+                  >
+                    {missionLaunching ? <Loader2 className="w-4 h-4 animate-spin me-2" /> : null}
+                    {liveCoins < missionBudgetCoins
+                      ? t('phase21.missions.insufficientCoinsBtn', {
+                          have: liveCoins.toLocaleString(),
+                          need: missionBudgetCoins.toLocaleString(),
+                          defaultValue: 'Insufficient Coins ({{have}}/{{need}})',
+                        })
+                      : t('phase21.missions.launchMissionBtn', {
+                          coins: missionBudgetCoins.toLocaleString(),
+                          defaultValue: 'Fund & Launch ({{coins}} Coins)',
+                        })}
+                  </Button>
+                </div>
+              </div>
+            </form>
+
+            {/* My Voice Room Missions List */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                {t('phase21.missions.myMissionsHeading', {
+                  count: myVoiceMissions.length,
+                  defaultValue: 'My Voice-Room Missions ({{count}})',
+                })}
+              </h3>
+
+              {myVoiceMissions.length === 0 ? (
+                <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-xs text-slate-600 dark:text-slate-400">
+                  {t('phase21.missions.emptyMissions', {
+                    defaultValue: 'No Voice-Room Missions created yet.',
+                  })}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {myVoiceMissions.map((m) => {
+                    const totalBudget = Number(m.total_budget_coins || 0);
+                    const spent = Number(m.spent_coins || 0);
+                    const refunded = Number(m.refunded_coins || 0);
+                    const unspent = Math.max(0, totalBudget - spent - refunded);
+                    const claimPct =
+                      Number(m.max_claims || 0) > 0
+                        ? Math.min(100, Math.round((Number(m.claims_count || 0) / Number(m.max_claims)) * 100))
+                        : 0;
+                    const canCancel = m.status === 'active' || m.status === 'paused';
+
+                    return (
+                      <div
+                        key={m.id}
+                        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 text-xs shadow-sm"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-[11px] font-bold rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200">
+                                #{m.mission_code}
+                              </span>
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                  m.status === 'active'
+                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
+                                    : m.status === 'cancelled'
+                                    ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                    : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200'
+                                }`}
+                              >
+                                {m.status}
+                              </span>
+                              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                                {m.mission_type}
+                              </span>
+                            </div>
+                            <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                              {m.title}
+                            </h4>
+                            <div className="text-[11px] text-slate-600 dark:text-slate-400 flex flex-wrap gap-x-3 gap-y-1">
+                              <span>
+                                {t('phase21.missions.rewardPerUserBadge', {
+                                  coins: Number(m.reward_per_user_coins || 0).toLocaleString(),
+                                  defaultValue: '+{{coins}} / user',
+                                })}
+                                {Number(m.host_bonus_coins || 0) > 0
+                                  ? ` ${t('phase21.missions.hostBonusBadge', {
+                                      bonus: Number(m.host_bonus_coins).toLocaleString(),
+                                      defaultValue: '(+{{bonus}} host)',
+                                    })}`
+                                  : ''}
+                              </span>
+                              {m.business_page?.name ? <span>{m.business_page.name}</span> : null}
+                              <span>
+                                {m.room_title ||
+                                  t('phase21.missions.allActiveRooms', {
+                                    defaultValue: 'All Active Voice Rooms',
+                                  })}
+                              </span>
+                            </div>
+                          </div>
+
+                          {canCancel && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={cancellingMissionId === m.id}
+                              onClick={() => handleCancelVoiceMission(m.id)}
+                              className="shrink-0 border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300 dark:hover:bg-rose-950/40"
+                            >
+                              {cancellingMissionId === m.id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin me-1.5" />
+                              ) : (
+                                <XCircle className="w-3.5 h-3.5 me-1.5" />
+                              )}
+                              {t('phase21.missions.cancelAndRefundBtn', {
+                                coins: unspent.toLocaleString(),
+                                defaultValue: 'Cancel & Refund ({{coins}} Coins)',
+                              })}
+                            </Button>
+                          )}
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-500"
+                              style={{ width: `${claimPct}%` }}
+                            />
+                          </div>
+                          <div className="flex flex-wrap justify-between text-[11px] text-slate-600 dark:text-slate-400">
+                            <span>
+                              {t('phase21.missions.claimsProgress', {
+                                claimed: Number(m.claims_count || 0).toLocaleString(),
+                                max: Number(m.max_claims || 0).toLocaleString(),
+                                defaultValue: '{{claimed}} / {{max}} claims',
+                              })}
+                            </span>
+                            <span>
+                              {t('phase21.missions.budgetSpentLabel', {
+                                spent: spent.toLocaleString(),
+                                total: totalBudget.toLocaleString(),
+                                refunded: refunded.toLocaleString(),
+                                defaultValue:
+                                  'Spent {{spent}} / {{total}} Coins · Refunded {{refunded}}',
+                              })}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : tab === 'delegations' ? (
           <ClientDelegationsPanel
             myPages={myPages}
             liveCoins={liveCoins}

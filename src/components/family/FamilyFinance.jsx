@@ -65,7 +65,7 @@ export function FamilyPayoutTiers({ tiers, balance }) {
   );
 }
 
-export function FamilyEarningsReport({ rows, cycle, familyName }) {
+export function FamilyEarningsReport({ rows, cycle }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const gems = value => formatGemsValue(value, locale);
@@ -99,9 +99,9 @@ export function FamilyEarningsReport({ rows, cycle, familyName }) {
               <Link className="font-semibold" to={`/user/${row.profile_id || row.user_id}`}>{row.name}</Link>
               <p className="text-xs text-slate-500">
                 #{row.profile_id || '—'} ·{' '}
-                {row.method === 'self'
-                  ? t('s4.familyCore.finance.selfWithdrawal')
-                  : t('s4.familyCore.finance.throughFamily', { family: familyName })}
+                {t('phase21.withdrawals.independent_member_status', {
+                  defaultValue: 'Independent Member Withdrawal',
+                })}
               </p>
             </header>
             <dl>
