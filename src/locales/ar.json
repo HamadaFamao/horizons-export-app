@@ -12466,7 +12466,8 @@
       "permanent_badge": "دائم",
       "remaining_less_hour": "نسخة نشطة · متبقي أقل من ساعة",
       "remaining_validity": "نسخة نشطة · متبقي {{days}} يوم و{{hours}} ساعة",
-      "seasonal_badge": "موسمي"
+      "seasonal_badge": "موسمي",
+      "price_from_coins": "تبدأ من {{amount}} عملة"
     },
     "validity": {
       "days_left": "متبقي {{days}} يوم",
@@ -13185,7 +13186,12 @@
       "reason_trending": "حساب نشط ومميز",
       "follow_btn": "متابعة",
       "following_btn": "تتابعه",
-      "hide_btn": "إخفاء"
+      "hide_btn": "إخفاء",
+      "reason_mutual_one": "صديق مشترك واحد",
+      "reason_mutual_two": "صديقان مشتركان"
+    },
+    "active_circle": {
+      "suggested_badge": "مقترح"
     }
   }
 }

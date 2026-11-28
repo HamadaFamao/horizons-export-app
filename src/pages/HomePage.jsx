@@ -52,10 +52,10 @@ import {
 import { resolveLanguageCode } from '@/lib/studioService';
 import {
   appendHomePosts,
+  buildHomeFeedInterleaveMap,
   createSessionSeed,
   hashSessionSeed,
   HOME_PAGE_SIZE,
-  homeModuleSlots,
   rotateMomentsForShelf,
 } from '@/lib/homeExperience';
 import {
@@ -332,9 +332,20 @@ function HomeExperience() {
     [posts]
   );
   const frozenAvailable = frozenTypes.current;
-  const slots = useMemo(
-    () => homeModuleSlots(posts.length, frozenAvailable || [], numericSeed),
-    [posts.length, frozenAvailable, numericSeed]
+  const interleavedSlots = useMemo(
+    () =>
+      buildHomeFeedInterleaveMap({
+        postCount: posts.length,
+        hasMoments: true,
+        hasSuggestedAccounts: Boolean(user?.id),
+        hasChampionships: true,
+        discoveryTypes: frozenAvailable || [],
+        adCarouselCount: adsBundle?.carousel_shelves?.length || 0,
+        adBannerCount: adsBundle?.banners?.length || 0,
+        adsenseEnabled: Boolean(adsBundle?.adsense?.enabled),
+        seed: numericSeed,
+      }),
+    [posts.length, user?.id, frozenAvailable, adsBundle, numericSeed]
   );
 
   const handleToggleInlineComposer = useCallback(() => {
@@ -796,16 +807,6 @@ function HomeExperience() {
     },
   ];
 
-  const shouldRenderShelfAfterPost = (index, totalCount) => {
-    if (totalCount === 1) return index === 0;
-    return index === 1 || (index > 1 && (index - 1) % 6 === 0);
-  };
-
-  const shelfOrdinalForIndex = (index) => {
-    if (index <= 1) return 0;
-    return Math.floor((index - 1) / 6);
-  };
-
   return (
     <div
       className="famo-home"
@@ -855,7 +856,6 @@ function HomeExperience() {
           onCreateMoment={handleCreateMoment}
         />
         <ActiveCircleStrip />
-        <SuggestedAccountsStrip />
       </div>
 
       <main className="home-layout">
@@ -980,14 +980,11 @@ function HomeExperience() {
             aria-busy={loading}
           >
             {posts.map((post, index) => {
-              const showMomentsShelf = shouldRenderShelfAfterPost(
-                index,
-                posts.length
-              );
-              const shelfNumber = shelfOrdinalForIndex(index);
-              const shelfMoments = showMomentsShelf
-                ? rotateMomentsForShelf(moments, shelfNumber, numericSeed, 8)
-                : [];
+              const slot = interleavedSlots[index];
+              const shelfMoments =
+                slot?.kind === 'moments'
+                  ? rotateMomentsForShelf(moments, slot.shelfNumber, numericSeed, 8)
+                  : [];
 
               return (
                 <React.Fragment key={post.id}>
@@ -1020,8 +1017,8 @@ function HomeExperience() {
                     />
                   </div>
 
-                  {showMomentsShelf &&
-                    (shelfMoments.length > 0 || shelfNumber === 0) && (
+                  {slot?.kind === 'moments' &&
+                    (shelfMoments.length > 0 || slot.shelfNumber === 0) && (
                       <HomeMomentsShelf
                         moments={shelfMoments}
                         onCreateMoment={handleCreateMoment}
@@ -1032,67 +1029,49 @@ function HomeExperience() {
                       />
                     )}
 
-                  {slots
-                    .filter((slot) => slot.after === index + 1)
-                    .map((slot) => (
-                      <DiscoveryModule
-                        key={`${slot.after}-${slot.type}`}
-                        type={slot.type}
-                        seed={numericSeed + slot.after}
-                        onExplorePeople={() => setSearch(true)}
-                        {...invitations}
-                      />
-                    ))}
+                  {slot?.kind === 'suggested_accounts' && <SuggestedAccountsStrip />}
 
-                  {((posts.length >= 2 && index === 1) ||
-                    (posts.length === 1 && index === 0)) && (
-                    <HomeChampionshipsStrip />
+                  {slot?.kind === 'championships' && <HomeChampionshipsStrip />}
+
+                  {slot?.kind === 'discovery' && (
+                    <DiscoveryModule
+                      type={slot.type}
+                      seed={numericSeed + index + 1}
+                      onExplorePeople={() => setSearch(true)}
+                      {...invitations}
+                    />
                   )}
 
-                  {adsBundle?.carousel_shelves?.length > 0 &&
-                    (index + 1 === 2 || (index + 1 > 2 && (index + 1 - 2) % 6 === 0)) && (
+                  {slot?.kind === 'ad_carousel' &&
+                    adsBundle?.carousel_shelves?.[slot.adIndex] && (
                       <HomeCampaignCarouselShelf
-                        campaign={
-                          adsBundle.carousel_shelves[
-                            Math.floor(Math.max(0, index - 1) / 6) %
-                              adsBundle.carousel_shelves.length
-                          ]
-                        }
+                        campaign={adsBundle.carousel_shelves[slot.adIndex]}
                       />
                     )}
 
-                  {adsBundle?.banners?.length > 0 &&
-                    (index + 1 === 5 || (index + 1 > 5 && (index + 1 - 5) % 8 === 0)) && (
+                  {slot?.kind === 'ad_banner' &&
+                    adsBundle?.banners?.[slot.adIndex] && (
                       <HomeBannerAdSlot
-                        campaign={
-                          adsBundle.banners[
-                            Math.floor(Math.max(0, index - 4) / 8) %
-                              adsBundle.banners.length
-                          ]
-                        }
+                        campaign={adsBundle.banners[slot.adIndex]}
                       />
                     )}
 
-                  {adsBundle?.adsense?.enabled &&
-                    (index + 1) %
-                      Math.max(4, Number(adsBundle.adsense.feed_interval || 9)) ===
-                      0 && <AdSenseFeedSlot adsenseConfig={adsBundle.adsense} />}
+                  {slot?.kind === 'adsense' && adsBundle?.adsense?.enabled && (
+                    <AdSenseFeedSlot adsenseConfig={adsBundle.adsense} />
+                  )}
                 </React.Fragment>
               );
             })}
 
             {!loading && !error && posts.length === 0 && (
-              <>
-                <HomeMomentsShelf
-                  moments={rotateMomentsForShelf(moments, 0, numericSeed, 8)}
-                  onCreateMoment={handleCreateMoment}
-                  onSelectMoment={(momentId) => openMomentsViewer(momentId)}
-                  onOpenAllMoments={
-                    moments.length > 0 ? () => openMomentsViewer(null) : undefined
-                  }
-                />
-                <HomeChampionshipsStrip />
-              </>
+              <HomeMomentsShelf
+                moments={rotateMomentsForShelf(moments, 0, numericSeed, 8)}
+                onCreateMoment={handleCreateMoment}
+                onSelectMoment={(momentId) => openMomentsViewer(momentId)}
+                onOpenAllMoments={
+                  moments.length > 0 ? () => openMomentsViewer(null) : undefined
+                }
+              />
             )}
 
             {loading && !posts.length && !error && (

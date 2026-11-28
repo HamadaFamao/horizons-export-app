@@ -12466,7 +12466,8 @@
       "permanent_badge": "Vĩnh viễn",
       "remaining_less_hour": "Bản đang dùng · Còn dưới 1g",
       "remaining_validity": "Bản đang dùng · Còn {{days}}n {{hours}}g",
-      "seasonal_badge": "Theo mùa"
+      "seasonal_badge": "Theo mùa",
+      "price_from_coins": "From {{amount}} Coins"
     },
     "validity": {
       "days_left": "Còn {{days}}n",
@@ -13178,14 +13179,19 @@
     "suggestions": {
       "title": "Suggested Accounts to Follow",
       "subtitle": "Based on mutual friends, shared interests & trending creators",
-      "reason_mutual_count": "{{count}} mutual connections",
+      "reason_mutual_count": "{{count}} mutual friends",
       "reason_mutual": "Mutual circle",
       "reason_interest_topic": "Shares #{{topic}}",
       "reason_interest": "Shared interests",
       "reason_trending": "Active creator",
       "follow_btn": "Follow",
       "following_btn": "Following",
-      "hide_btn": "Hide"
+      "hide_btn": "Hide",
+      "reason_mutual_one": "1 mutual friend",
+      "reason_mutual_two": "2 mutual friends"
+    },
+    "active_circle": {
+      "suggested_badge": "Suggested"
     }
   }
 }

@@ -11,6 +11,7 @@ import {
 } from '../src/lib/seasonalCatalog.js';
 import { accessoryOffer } from '../src/features/accessories/catalog.js';
 import { formatSuggestionReason } from '../src/lib/suggestedAccounts.js';
+import { buildHomeFeedInterleaveMap } from '../src/lib/homeExperience.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -74,11 +75,51 @@ test('Store duration resolution preserves luxury differentiation and protects pr
 });
 
 test('formatSuggestionReason formats mutual_friends, shared_interests, and trending signals', () => {
-  assert.equal(formatSuggestionReason('mutual_friends', { mutual_count: 4 }), '4 mutual connections');
-  assert.equal(formatSuggestionReason('mutual_friends', { mutual_count: 0 }), 'Mutual circle');
+  assert.equal(formatSuggestionReason('mutual_friends', { mutual_count: 1 }), '1 mutual friend');
+  assert.equal(formatSuggestionReason('mutual_friends', { mutual_count: 2 }), '2 mutual friends');
+  assert.equal(formatSuggestionReason('mutual_friends', { mutual_count: 4 }), '4 mutual friends');
+  assert.equal(formatSuggestionReason('mutual_friends', { mutual_count: 0 }), 'Active creator');
   assert.equal(formatSuggestionReason('shared_interests', { shared_topic: 'music' }), 'Shares #music');
   assert.equal(formatSuggestionReason('shared_interests', {}), 'Shared interests');
   assert.equal(formatSuggestionReason('trending', {}), 'Active creator');
+});
+
+test('buildHomeFeedInterleaveMap alternates strips with >= 3 posts apart and never stacks or renders before post #1', () => {
+  assert.deepEqual(buildHomeFeedInterleaveMap({ postCount: 0, hasMoments: true }), {});
+
+  const singlePostMap = buildHomeFeedInterleaveMap({
+    postCount: 1,
+    hasMoments: true,
+    hasSuggestedAccounts: true,
+    hasChampionships: true,
+  });
+  assert.deepEqual(Object.keys(singlePostMap).map(Number), [0]);
+
+  const feedMap = buildHomeFeedInterleaveMap({
+    postCount: 24,
+    hasMoments: true,
+    hasSuggestedAccounts: true,
+    hasChampionships: true,
+    discoveryTypes: ['rooms', 'games', 'crush'],
+    adCarouselCount: 1,
+    adBannerCount: 1,
+    adsenseEnabled: true,
+    seed: 42,
+  });
+
+  const indices = Object.keys(feedMap).map(Number).sort((a, b) => a - b);
+  assert.ok(indices.length >= 5, 'Should schedule multiple interleaved strips');
+  assert.ok(indices[0] >= 1, 'With >= 2 posts, first inline strip appears after at least post #2');
+  for (let i = 1; i < indices.length; i += 1) {
+    assert.ok(
+      indices[i] - indices[i - 1] >= 4,
+      `Expected >= 4 index spacing (3 full posts between strips), got ${indices[i - 1]} -> ${indices[i]}`
+    );
+  }
+  const kinds = Object.values(feedMap).map((v) => v.kind);
+  assert.ok(kinds.includes('moments'));
+  assert.ok(kinds.includes('suggested_accounts'));
+  assert.ok(kinds.includes('championships'));
 });
 
 test('Closure sprint wiring integrity across Crush, Admin Store, Project Notes, and HomePage', () => {
@@ -98,7 +139,13 @@ test('Closure sprint wiring integrity across Crush, Admin Store, Project Notes, 
   assert.ok(modalSrc.includes('useVisualViewportKeyboard'), 'NoteCreateModal should use useVisualViewportKeyboard');
 
   const homeSrc = fs.readFileSync(path.join(ROOT, 'src/pages/HomePage.jsx'), 'utf8');
+  assert.ok(homeSrc.includes('buildHomeFeedInterleaveMap'), 'HomePage should use buildHomeFeedInterleaveMap');
   assert.ok(homeSrc.includes('<SuggestedAccountsStrip'), 'HomePage should render SuggestedAccountsStrip');
+  const brandSection = homeSrc.slice(
+    homeSrc.indexOf('className="home-brand-entrance"'),
+    homeSrc.indexOf('<main className="home-layout">')
+  );
+  assert.ok(!brandSection.includes('<SuggestedAccountsStrip'), 'SuggestedAccountsStrip must NOT sit inside top home-brand-entrance');
 
   const suggestionsSrc = fs.readFileSync(
     path.join(ROOT, 'src/components/home/SuggestedAccountsStrip.jsx'),

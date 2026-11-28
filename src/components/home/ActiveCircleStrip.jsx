@@ -45,6 +45,11 @@ export function mergeCircleWithPresence(people = [], onlinePresenceIds = new Set
     if (Boolean(a.active_room_id) !== Boolean(b.active_room_id)) {
       return a.active_room_id ? -1 : 1;
     }
+    const aCircle = Boolean(a.is_friend || a.is_following) && !a.is_suggested;
+    const bCircle = Boolean(b.is_friend || b.is_following) && !b.is_suggested;
+    if (aCircle !== bCircle) {
+      return aCircle ? -1 : 1;
+    }
     if (Boolean(a.is_friend) !== Boolean(b.is_friend)) {
       return a.is_friend ? -1 : 1;
     }
@@ -313,6 +318,12 @@ export function ActiveCircleStrip({ className = '' }) {
                     {t('s1.active_circle.room_badge', { defaultValue: 'Room' })}
                   </span>
                 </Link>
+              ) : person.is_suggested ? (
+                <span className="inline-flex items-center rounded-full bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                  {t('phase21.active_circle.suggested_badge', {
+                    defaultValue: 'Suggested',
+                  })}
+                </span>
               ) : (
                 <span className="inline-flex items-center rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   {t('s1.active_circle.level_short', {

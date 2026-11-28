@@ -107,6 +107,122 @@ export function homeModuleSlots(count, available, seed) {
   return slots;
 }
 
+/**
+ * Builds a single non-stacking interleave map from 0-based post indices to at most one
+ * horizontal strip per index, never before post #1, with 3 full posts between any two strips.
+ */
+export function buildHomeFeedInterleaveMap({
+  postCount = 0,
+  hasMoments = false,
+  hasSuggestedAccounts = false,
+  hasChampionships = false,
+  discoveryTypes = [],
+  adCarouselCount = 0,
+  adBannerCount = 0,
+  adsenseEnabled = false,
+  seed = 1,
+} = {}) {
+  const safeCount = Math.max(0, Math.trunc(Number(postCount) || 0));
+  if (safeCount <= 0) return {};
+
+  const allowedDiscovery = ['rooms', 'games', 'crush', 'people'];
+  const cleanDiscovery = Array.from(
+    new Set(
+      (Array.isArray(discoveryTypes) ? discoveryTypes : []).filter((d) =>
+        allowedDiscovery.includes(d)
+      )
+    )
+  );
+
+  const organicPool = [];
+  if (hasMoments) organicPool.push({ kind: 'moments' });
+  if (hasSuggestedAccounts) organicPool.push({ kind: 'suggested_accounts' });
+  if (hasChampionships) organicPool.push({ kind: 'championships' });
+
+  const numericSeed = hashSessionSeed(seed);
+  let rotatedDiscovery = cleanDiscovery.map((dType) => ({ kind: 'discovery', type: dType }));
+  if (rotatedDiscovery.length > 1) {
+    const shift = numericSeed % rotatedDiscovery.length;
+    rotatedDiscovery = [
+      ...rotatedDiscovery.slice(shift),
+      ...rotatedDiscovery.slice(0, shift),
+    ];
+  }
+
+  let rotatedOrganic = [...organicPool, ...rotatedDiscovery];
+  if (hasSuggestedAccounts && hasChampionships && numericSeed % 2 === 1) {
+    const sugIdx = rotatedOrganic.findIndex((entry) => entry.kind === 'suggested_accounts');
+    const champIdx = rotatedOrganic.findIndex((entry) => entry.kind === 'championships');
+    if (sugIdx >= 0 && champIdx >= 0) {
+      const copy = [...rotatedOrganic];
+      copy[sugIdx] = rotatedOrganic[champIdx];
+      copy[champIdx] = rotatedOrganic[sugIdx];
+      rotatedOrganic = copy;
+    }
+  }
+
+  const adCycle = [];
+  if (adCarouselCount > 0) adCycle.push('ad_carousel');
+  if (adBannerCount > 0) adCycle.push('ad_banner');
+  if (adsenseEnabled) adCycle.push('adsense');
+
+  const map = {};
+  let momentsShelfNumber = 0;
+
+  if (safeCount === 1) {
+    const solo = rotatedOrganic[0];
+    if (solo) {
+      map[0] = solo.kind === 'moments' ? { kind: 'moments', shelfNumber: 0 } : { ...solo };
+    } else if (adCycle[0] === 'ad_carousel') {
+      map[0] = { kind: 'ad_carousel', adIndex: 0 };
+    } else if (adCycle[0] === 'ad_banner') {
+      map[0] = { kind: 'ad_banner', adIndex: 0 };
+    } else if (adCycle[0] === 'adsense') {
+      map[0] = { kind: 'adsense' };
+    }
+    return map;
+  }
+
+  let organicCursor = 0;
+  let carouselCursor = 0;
+  let bannerCursor = 0;
+  let adCursor = 0;
+
+  for (let postIndex = 1, slotOrdinal = 0; postIndex < safeCount; postIndex += 4, slotOrdinal += 1) {
+    const shouldTryAd = adCycle.length > 0 && slotOrdinal >= 3 && slotOrdinal % 3 === 0;
+    if (shouldTryAd || rotatedOrganic.length === 0) {
+      const adKind = adCycle[adCursor % adCycle.length];
+      adCursor += 1;
+      if (adKind === 'ad_carousel' && adCarouselCount > 0) {
+        map[postIndex] = { kind: 'ad_carousel', adIndex: carouselCursor % adCarouselCount };
+        carouselCursor += 1;
+        continue;
+      }
+      if (adKind === 'ad_banner' && adBannerCount > 0) {
+        map[postIndex] = { kind: 'ad_banner', adIndex: bannerCursor % adBannerCount };
+        bannerCursor += 1;
+        continue;
+      }
+      if (adKind === 'adsense' && adsenseEnabled) {
+        map[postIndex] = { kind: 'adsense' };
+        continue;
+      }
+    }
+
+    if (rotatedOrganic.length === 0) continue;
+    const picked = rotatedOrganic[organicCursor % rotatedOrganic.length];
+    organicCursor += 1;
+    if (picked.kind === 'moments') {
+      map[postIndex] = { kind: 'moments', shelfNumber: momentsShelfNumber };
+      momentsShelfNumber += 1;
+    } else {
+      map[postIndex] = { ...picked };
+    }
+  }
+
+  return map;
+}
+
 // Deterministically vary existing records per session seed without mutating server data.
 export function homeCarouselRecords(records, seed = 0) {
   if (!Array.isArray(records) || !records.length) return [];

@@ -6,17 +6,27 @@ export function formatSuggestionReason(reasonType, meta = {}, t) {
   const sharedTopic = typeof meta?.shared_topic === 'string' ? meta.shared_topic.trim() : '';
 
   if (reasonType === 'mutual_friends') {
-    if (mutualCount > 0) {
+    if (mutualCount === 1) {
+      return t
+        ? t('phase21.suggestions.reason_mutual_one', { defaultValue: '1 mutual friend' })
+        : '1 mutual friend';
+    }
+    if (mutualCount === 2) {
+      return t
+        ? t('phase21.suggestions.reason_mutual_two', { defaultValue: '2 mutual friends' })
+        : '2 mutual friends';
+    }
+    if (mutualCount > 2) {
       return t
         ? t('phase21.suggestions.reason_mutual_count', {
             count: mutualCount,
-            defaultValue: `${mutualCount} mutual connections`,
+            defaultValue: `${mutualCount} mutual friends`,
           })
-        : `${mutualCount} mutual connections`;
+        : `${mutualCount} mutual friends`;
     }
     return t
-      ? t('phase21.suggestions.reason_mutual', { defaultValue: 'Mutual circle' })
-      : 'Mutual circle';
+      ? t('phase21.suggestions.reason_trending', { defaultValue: 'Active creator' })
+      : 'Active creator';
   }
 
   if (reasonType === 'shared_interests') {

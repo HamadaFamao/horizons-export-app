@@ -9,10 +9,11 @@ import { formatSuggestionReason } from '@/lib/suggestedAccounts';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { toggleFollow } from '@/lib/postsService';
+import { cn } from '@/lib/utils';
 
 export { formatSuggestionReason };
 
-export default function SuggestedAccountsStrip({ onFollowChanged }) {
+export default function SuggestedAccountsStrip({ className = '', onFollowChanged }) {
   const { t, i18n } = useTranslation();
   const { user, profile } = useAuth();
   const isRtl = i18n.dir() === 'rtl';
@@ -80,7 +81,10 @@ export default function SuggestedAccountsStrip({ onFollowChanged }) {
   return (
     <section
       aria-label={t('phase21.suggestions.title', { defaultValue: 'Suggested Accounts to Follow' })}
-      className="mx-3 mt-2.5 max-w-[720px] sm:mx-auto rounded-2xl border border-rose-100/90 bg-white/95 px-3 py-3 shadow-xs dark:border-slate-800 dark:bg-slate-900/95"
+      className={cn(
+        'w-full rounded-2xl border border-rose-100/90 bg-white/95 px-3.5 py-3 shadow-xs dark:border-slate-800 dark:bg-slate-900/95',
+        className
+      )}
     >
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-2 min-w-0">

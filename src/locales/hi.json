@@ -12466,7 +12466,8 @@
       "permanent_badge": "स्थायी",
       "remaining_less_hour": "सक्रिय कॉपी · 1 घंटे से कम शेष",
       "remaining_validity": "सक्रिय कॉपी · {{days}} दिन {{hours}} घं. शेष",
-      "seasonal_badge": "मौसमी"
+      "seasonal_badge": "मौसमी",
+      "price_from_coins": "From {{amount}} Coins"
     },
     "validity": {
       "days_left": "{{days}} दिन शेष",
@@ -13178,14 +13179,19 @@
     "suggestions": {
       "title": "Suggested Accounts to Follow",
       "subtitle": "Based on mutual friends, shared interests & trending creators",
-      "reason_mutual_count": "{{count}} mutual connections",
+      "reason_mutual_count": "{{count}} mutual friends",
       "reason_mutual": "Mutual circle",
       "reason_interest_topic": "Shares #{{topic}}",
       "reason_interest": "Shared interests",
       "reason_trending": "Active creator",
       "follow_btn": "Follow",
       "following_btn": "Following",
-      "hide_btn": "Hide"
+      "hide_btn": "Hide",
+      "reason_mutual_one": "1 mutual friend",
+      "reason_mutual_two": "2 mutual friends"
+    },
+    "active_circle": {
+      "suggested_badge": "Suggested"
     }
   }
 }
