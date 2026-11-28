@@ -63,3 +63,74 @@
 .champ-banner-layer__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:.88;user-select:none}
 .champ-banner-layer__scrim{position:absolute;inset:0;z-index:1;background:linear-gradient(105deg,rgba(15,12,28,.86) 0%,rgba(22,16,38,.58) 56%,rgba(14,11,26,.76) 100%)}
 .champ-showcase.champ-has-custom-banner{background:#151226}
+
+/* Mobile-only custom banner presentation: preserve 3:1 side ornaments without stretching or heavy scrim */
+@media (max-width: 640px) {
+  .champ-showcase.champ-has-custom-banner,
+  .competition-promotion .champ-showcase.champ-has-custom-banner,
+  .champ-showcase.champ-showcase--grand.champ-has-custom-banner,
+  .champ-showcase.champ-showcase--voice.champ-has-custom-banner,
+  .champ-showcase.champ-showcase--broadcaster.champ-has-custom-banner,
+  .champ-showcase.champ-showcase--creator.champ-has-custom-banner {
+    background: linear-gradient(180deg, #150422 0%, #1d062e 46%, #11041c 100%);
+    padding-top: 82px;
+  }
+  .champ-detail-page .champ-showcase--detail.champ-has-custom-banner {
+    padding: 80px 14px 13px;
+  }
+  .champ-showcase.champ-has-custom-banner::after {
+    display: none;
+  }
+  .champ-showcase.champ-has-custom-banner .champ-banner-layer__img {
+    inset: 0 0 auto 0;
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: top center;
+    opacity: 1;
+  }
+  .champ-showcase.champ-has-custom-banner .champ-banner-layer__scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(14, 4, 24, 0.04) 0%,
+      rgba(14, 4, 24, 0.08) 28%,
+      rgba(16, 5, 28, 0.46) 44%,
+      rgba(15, 5, 28, 0.8) 64%,
+      rgba(13, 4, 24, 0.92) 100%
+    );
+  }
+  .champ-showcase.champ-has-custom-banner h1,
+  .champ-showcase.champ-has-custom-banner h2,
+  .champ-showcase.champ-has-custom-banner .champ-featured-label strong {
+    text-shadow: 0 1px 10px rgba(10, 3, 20, 0.68);
+  }
+  .champ-showcase.champ-has-custom-banner .champ-showcase-time .champ-countdown {
+    background: rgba(14, 5, 28, 0.54);
+    border-color: rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(4px);
+  }
+  .champ-detail-page .champ-showcase--detail.champ-has-custom-banner .champ-how-button,
+  .dark .champ-detail-page .champ-showcase--detail.champ-has-custom-banner .champ-how-button {
+    background: rgba(18, 8, 34, 0.62);
+    border-color: rgba(255, 255, 255, 0.34);
+    color: #f9e7ce;
+  }
+}
+@media (max-width: 350px) {
+  .champ-showcase.champ-has-custom-banner,
+  .competition-promotion .champ-showcase.champ-has-custom-banner,
+  .champ-showcase.champ-showcase--grand.champ-has-custom-banner,
+  .champ-showcase.champ-showcase--voice.champ-has-custom-banner,
+  .champ-showcase.champ-showcase--broadcaster.champ-has-custom-banner,
+  .champ-showcase.champ-showcase--creator.champ-has-custom-banner {
+    padding-top: 68px;
+  }
+  .champ-detail-page .champ-showcase--detail.champ-has-custom-banner {
+    padding: 66px 12px 12px;
+  }
+  .champ-detail-page .champ-showcase--detail.champ-has-custom-banner .champ-showcase-footer {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}

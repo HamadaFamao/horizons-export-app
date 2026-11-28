@@ -193,4 +193,12 @@ test('Hero and interactive cards preserve dynamic Gift artwork and interactive o
 
   const bannerCss = fs.readFileSync(path.join(ROOT, 'src/features/competitions/championship-banner.css'), 'utf8');
   assert.ok(bannerCss.includes('pointer-events:none'), 'Backdrop layer must never intercept pointer clicks');
+  assert.ok(bannerCss.includes('object-fit:cover'), 'Desktop hero banner must keep cover framing');
+  assert.match(bannerCss, /@media\s*\(\s*max-width:\s*640px\s*\)[\s\S]*\.champ-showcase\.champ-has-custom-banner\s+\.champ-banner-layer__img[\s\S]*object-fit:\s*contain/);
+  assert.match(bannerCss, /@media\s*\(\s*max-width:\s*640px\s*\)[\s\S]*\.champ-showcase\.champ-has-custom-banner\s+\.champ-banner-layer__img[\s\S]*height:\s*auto/);
+  assert.match(bannerCss, /@media\s*\(\s*max-width:\s*350px\s*\)[\s\S]*\.champ-detail-page\s+\.champ-showcase--detail\.champ-has-custom-banner/);
+
+  const carouselCss = fs.readFileSync(path.join(ROOT, 'src/features/competitions/championship-carousel.css'), 'utf8');
+  assert.match(carouselCss, /@media\s*\(\s*max-width:\s*640px\s*\)[\s\S]*\.champ-icard\.champ-has-custom-banner\s+\.champ-card-banner-layer__img[\s\S]*object-fit:\s*contain/);
+  assert.match(carouselCss, /@media\s*\(\s*max-width:\s*640px\s*\)[\s\S]*\.champ-cover-card\.champ-has-custom-banner\s+\.champ-card-banner-layer__img/);
 });

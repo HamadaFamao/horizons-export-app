@@ -2052,6 +2052,81 @@
   background: linear-gradient(155deg, rgba(20, 22, 32, 0.82) 0%, rgba(20, 22, 32, 0.62) 52%, rgba(14, 16, 26, 0.88) 100%);
 }
 
+/* Mobile-only card banner presentation: uncropped top crest + lightened ornament scrim */
+@media (max-width: 640px) {
+  .champ-icard.champ-has-custom-banner {
+    padding-top: 120px;
+  }
+  .champ-icard.champ-has-custom-banner .champ-card-banner-layer__img,
+  .dark .champ-icard.champ-has-custom-banner .champ-card-banner-layer__img,
+  .champ-cover-card.champ-has-custom-banner .champ-card-banner-layer__img {
+    inset: 0 0 auto 0;
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: top center;
+    opacity: 0.96;
+  }
+  .champ-icard.champ-has-custom-banner .champ-card-banner-layer__scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(16, 5, 28, 0.04) 0px,
+      rgba(16, 5, 28, 0.08) 92px,
+      rgba(255, 252, 245, 0.72) 114px,
+      rgba(255, 250, 240, 0.98) 124px,
+      rgba(255, 248, 234, 1) 100%
+    );
+  }
+  .dark .champ-icard.champ-has-custom-banner .champ-card-banner-layer__scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(14, 4, 24, 0.04) 0px,
+      rgba(14, 4, 24, 0.08) 92px,
+      rgba(20, 18, 32, 0.78) 114px,
+      rgba(18, 18, 28, 0.96) 124px,
+      rgba(18, 18, 28, 1) 100%
+    );
+  }
+  .champ-cover-card.champ-has-custom-banner {
+    background: linear-gradient(180deg, #160422 0%, #170928 45%, #0c0d1f 100%);
+  }
+  .champ-cover-card.champ-has-custom-banner .champ-card-banner-layer__scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(12, 4, 22, 0.14) 0%,
+      rgba(12, 4, 22, 0.18) 24%,
+      rgba(12, 8, 24, 0.68) 46%,
+      rgba(8, 9, 22, 0.92) 100%
+    );
+  }
+}
+@media (max-width: 350px) {
+  .champ-icard.champ-has-custom-banner {
+    padding-top: 98px;
+  }
+  .champ-icard.champ-has-custom-banner .champ-card-banner-layer__scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(16, 5, 28, 0.04) 0px,
+      rgba(16, 5, 28, 0.08) 74px,
+      rgba(255, 252, 245, 0.72) 92px,
+      rgba(255, 250, 240, 0.98) 100px,
+      rgba(255, 248, 234, 1) 100%
+    );
+  }
+  .dark .champ-icard.champ-has-custom-banner .champ-card-banner-layer__scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(14, 4, 24, 0.04) 0px,
+      rgba(14, 4, 24, 0.08) 74px,
+      rgba(20, 18, 32, 0.78) 92px,
+      rgba(18, 18, 28, 0.96) 100px,
+      rgba(18, 18, 28, 1) 100%
+    );
+  }
+}
+
 /* Admin Banner Studio Cards & Interactive Live Preview */
 .champ-banner-slots-grid {
   grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
