@@ -11,11 +11,11 @@ import { useQualityGate } from '@/contexts/QualityGateContext';
 import { playbackState, readPlayback, savePlayback, restorePlayback } from '@/lib/mediaResume';
 import { createPortal } from 'react-dom';
 import FamoEmptyState from '@/components/FamoEmptyState';
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
-import PostGiftPanel from '@/components/PostGiftPanel';
+const PostGiftPanel = lazy(() => import('@/components/PostGiftPanel'));
 import { useToast } from '@/components/ui/use-toast';
 import {
   Heart,
@@ -2277,15 +2277,17 @@ export default function PostCard({
       </div>
 
       {showGiftPanel && (
-        <PostGiftPanel
-          postId={post.id}
-          postRecipientId={post.user_id}
-          postType={postType}
-          onClose={() => setShowGiftPanel(false)}
-          onGiftSent={() => {
-            if (onUpdate) onUpdate();
-          }}
-        />
+        <Suspense fallback={null}>
+          <PostGiftPanel
+            postId={post.id}
+            postRecipientId={post.user_id}
+            postType={postType}
+            onClose={() => setShowGiftPanel(false)}
+            onGiftSent={() => {
+              if (onUpdate) onUpdate();
+            }}
+          />
+        </Suspense>
       )}
 
       {/* Repost indicator */}

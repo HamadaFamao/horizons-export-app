@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "Günün Odası #1",
       "dailyWinnerRank2": "En İyi Oda #2",
       "dailyWinnerRank3": "En İyi Oda #3",
-      "dailyWinnerBadgeHint": "24 Saat Sesli Odalar Kazanan Rozeti"
+      "dailyWinnerBadgeHint": "24 Saat Sesli Odalar Kazanan Rozeti",
+      "micPlansHint": "6 mikrofona kadar ücretsiz. Oda Ayarlarından 9 veya 12 mikrofona yükseltin."
     },
     "systemChat": {
       "attachmentAlt": "Famo mesaj eki",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "Kilitleri yalnızca oda sahibi veya oda yöneticisi yönetebilir",
       "lockErrRequestConflict": "İşlemde zaten bir kilit isteği var, lütfen tekrar deneyin",
       "lockErrUnconfirmed": "Kilit işlemi doğrulanamadı, lütfen tekrar deneyin",
-      "maxMicsLabel": "Koltuk Kapasitesi (2–12 Mikrofon)",
+      "maxMicsLabel": "Mikrofon Kapasitesi",
       "micModeLabel": "Mikrofona Katılım Modu",
       "micModeOpen": "Açık Koltuklar",
       "micModeRequests": "Konuşma İsteğiyle",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "Gizli (Sadece Bağlantı / Davet)",
       "visibilityPublic": "Herkese Açık",
       "visitorActionsUnavailable": "Konuk ziyaretçiler için işlemler kullanılamaz",
-      "seatLockedNotice": "Bu koltuk kilitli. Bu mikrofona geçmeden veya almadan önce kilidini açın."
+      "seatLockedNotice": "Bu koltuk kilitli. Bu mikrofona geçmeden veya almadan önce kilidini açın.",
+      "lockErrConflict": "Zaten devam eden bir istek var. Lütfen tekrar deneyin.",
+      "micPlans": {
+        "heading": "Mikrofon Koltuğu Abonelikleri",
+        "freeStatus": "Mevcut plan: Ücretsiz (en fazla 6 mikrofon)",
+        "activeStatus": "Aktif: {{seats}} mikrofon ({{date}} tarihine kadar)",
+        "monthlyTab": "Aylık",
+        "yearlyTab": "Yıllık",
+        "tierTitle": "{{count}} Mikrofon Koltuğu",
+        "perMonth": "/ ay",
+        "perYear": "/ yıl",
+        "activeBadge": "Açık",
+        "subscribeBtn": "Abone Ol",
+        "extendBtn": "Uzat",
+        "switchBtn": "{{count}} Mikrofonu Aç",
+        "topUpCoins": "Coin Yükle",
+        "confirmTitle": "{{count}} Mikrofon Koltuğuna Abone Ol",
+        "confirmMessage": "{{count}} mikrofon ({{cycle}}) için {{coins}} coin düşülsün mü?",
+        "confirmCta": "Onayla ve Etkinleştir",
+        "activatedSuccess": "{{count}} mikrofon koltuğu etkinleştirildi!",
+        "errInsufficientCoins": "Bu abonelik için coin yetersiz.",
+        "errSubscriptionRequired": "9 veya 12 mikrofon için aktif abonelik gerekir.",
+        "errInvalidTier": "Lütfen 2, 4, 6, 9 veya 12 mikrofon seçin."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "Sohbet oda sahibi tarafından devre dışı bırakıldı",

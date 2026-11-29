@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "今日のベストルーム #1",
       "dailyWinnerRank2": "トップルーム #2",
       "dailyWinnerRank3": "トップルーム #3",
-      "dailyWinnerBadgeHint": "24時間ボイスルーム優勝バッジ"
+      "dailyWinnerBadgeHint": "24時間ボイスルーム優勝バッジ",
+      "micPlansHint": "無料枠は最大6席です。9席・12席はルーム設定から購読できます。"
     },
     "systemChat": {
       "attachmentAlt": "Famoメッセージの添付ファイル",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "ロックを管理できるのはオーナーまたは管理者のみです",
       "lockErrRequestConflict": "ロックリクエストを処理中です。もう一度お試しください",
       "lockErrUnconfirmed": "ロック取引を確認できませんでした。もう一度お試しください",
-      "maxMicsLabel": "席数（2〜12マイク）",
+      "maxMicsLabel": "マイク席数",
       "micModeLabel": "マイク参加モード",
       "micModeOpen": "自由着席",
       "micModeRequests": "発言リクエスト制",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "非公開（リンク・招待限定）",
       "visibilityPublic": "公開",
       "visitorActionsUnavailable": "ゲストビジターに対する操作はできません",
-      "seatLockedNotice": "この席はロックされています。マイクに座るか移動する前にロックを解除してください。"
+      "seatLockedNotice": "この席はロックされています。マイクに座るか移動する前にロックを解除してください。",
+      "lockErrConflict": "別のリクエストが処理中です。もう一度お試しください。",
+      "micPlans": {
+        "heading": "マイク席サブスクリプション",
+        "freeStatus": "現在のプラン: 無料（最大6席）",
+        "activeStatus": "有効: {{seats}}席（{{date}}まで）",
+        "monthlyTab": "月額",
+        "yearlyTab": "年額",
+        "tierTitle": "{{count}} マイク席",
+        "perMonth": "/ 月",
+        "perYear": "/ 年",
+        "activeBadge": "利用可能",
+        "subscribeBtn": "登録する",
+        "extendBtn": "延長する",
+        "switchBtn": "{{count}}席を有効化",
+        "topUpCoins": "コイン購入",
+        "confirmTitle": "{{count}} マイク席に登録",
+        "confirmMessage": "{{count}}席（{{cycle}}）のため {{coins}} コインを消費しますか？",
+        "confirmCta": "確認して有効化",
+        "activatedSuccess": "{{count}} マイク席を有効にしました！",
+        "errInsufficientCoins": "このプランのコインが不足しています。",
+        "errSubscriptionRequired": "9席または12席には有効なサブスクリプションが必要です。",
+        "errInvalidTier": "2、4、6、9、または12席を選択してください。"
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "ホストによりチャットが無効になっています",

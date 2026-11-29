@@ -55,7 +55,7 @@ import { getVipInfo, getVipStyle } from '@/utils/vip';
 import { getStaffPresentation } from '@/lib/staffPresentation';
 import { getOnlineStatus } from '@/lib/lastSeenUtils';
 import { getOrCreateThread } from '@/lib/messagingUtils';
-import GiftPanel from '@/components/GiftPanel';
+const GiftPanel = React.lazy(() => import('@/components/GiftPanel'));
 import ReportModal from '@/components/ReportModal';
 import UserWall from '@/components/UserWall';
 import PhotoGallery from '@/components/PhotoGallery';
@@ -1198,12 +1198,14 @@ export default function UserProfilePage() {
         {showGiftPanel && profile && (
           <div className="fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
             <div className="max-h-[75vh] w-full overflow-y-auto rounded-t-[2.5rem] bg-white shadow-2xl animate-in slide-in-from-bottom-full duration-300 dark:bg-slate-900">
-              <GiftPanel
-                recipientId={profile.id}
-                recipientName={profile.name}
-                onClose={() => setShowGiftPanel(false)}
-                onGiftSent={handleGiftSent}
-              />
+              <React.Suspense fallback={null}>
+                <GiftPanel
+                  recipientId={profile.id}
+                  recipientName={profile.name}
+                  onClose={() => setShowGiftPanel(false)}
+                  onGiftSent={handleGiftSent}
+                />
+              </React.Suspense>
             </div>
           </div>
         )}

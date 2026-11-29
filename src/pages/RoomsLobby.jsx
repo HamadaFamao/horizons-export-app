@@ -45,7 +45,7 @@ function renderActiveGameIcon(activeGameMeta) {
 
 const DEFAULT_ROOMS_ERROR = '__DEFAULT_ROOMS_LOAD_ERROR__';
 const ROOM_SELECT_FIELDS =
-  'id,title,topic,description,category,visibility,mic_mode,avatar_url,is_locked,lock_expires_at,max_mics,is_active,status,created_at,owner_user_id,public_room_id,business_page_id';
+  'id,title,topic,description,category,visibility,mic_mode,avatar_url,is_locked,lock_expires_at,max_mics,mic_plan_seats,mic_plan_expires_at,is_active,status,created_at,owner_user_id,public_room_id,business_page_id';
 const ROOMS_CACHE_TTL_MS = 15_000;
 
 let roomsLobbyCache = null;
@@ -538,6 +538,11 @@ export default function RoomsLobby() {
                       is_locked: Boolean(updated.is_locked),
                       lock_expires_at: updated.lock_expires_at ?? null,
                       max_mics: updated.max_mics ?? r.max_mics,
+                      mic_plan_seats: updated.mic_plan_seats ?? r.mic_plan_seats,
+                      mic_plan_expires_at:
+                        updated.mic_plan_expires_at !== undefined
+                          ? updated.mic_plan_expires_at
+                          : r.mic_plan_expires_at,
                       is_active: updated.is_active !== false,
                       business_page_id: updated.business_page_id ?? r.business_page_id,
                     }

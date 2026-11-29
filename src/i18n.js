@@ -3,11 +3,8 @@ import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { supabase } from '@/lib/supabaseClient';
 
-import arLocale from './locales/ar.json';
-import enLocale from './locales/en.json';
-
 export const RTL_LANGUAGES = new Set(['ar', 'ur', 'fa', 'he']);
-export const EAGER_LANGUAGES = new Set(['ar', 'en']);
+export const EAGER_LANGUAGES = new Set();
 
 export const SUPPORTED_LANGUAGES = [
   {
@@ -17,7 +14,7 @@ export const SUPPORTED_LANGUAGES = [
     shortLabel: 'AR',
     flag: '🇸🇦',
     dir: 'rtl',
-    eager: true,
+    eager: false,
     aliases: ['arabic', 'عربي', 'العربيه'],
   },
   {
@@ -27,7 +24,7 @@ export const SUPPORTED_LANGUAGES = [
     shortLabel: 'EN',
     flag: '🇺🇸',
     dir: 'ltr',
-    eager: true,
+    eager: false,
     aliases: ['en-us', 'en-gb', 'english'],
   },
   {
@@ -233,6 +230,8 @@ export const LANGUAGE_CODE_ALIASES = {
 };
 
 export const LOCALE_LOADERS = {
+  ar: () => import('./locales/ar.json'),
+  en: () => import('./locales/en.json'),
   nb: () => import('./locales/nb.json'),
   tr: () => import('./locales/tr.json'),
   fr: () => import('./locales/fr.json'),
@@ -272,7 +271,7 @@ try {
 }
 
 const I18N_NAMESPACES = ['translation', 'common', 'profile', 'auth'];
-const loadedLocales = new Set(['ar', 'en']);
+const loadedLocales = new Set();
 const pendingLocaleLoads = new Map();
 const loadingSubscribers = new Set();
 let activeLoadingLanguage = null;
@@ -451,17 +450,7 @@ export const ensureLocaleLoaded = async (lng) => {
   return loadPromise;
 };
 
-const buildNamespaceBundle = (localeData) => ({
-  translation: localeData,
-  common: localeData,
-  profile: localeData,
-  auth: localeData,
-});
-
-const resources = {
-  ar: buildNamespaceBundle(arLocale),
-  en: buildNamespaceBundle(enLocale),
-};
+const resources = {};
 
 i18n
   .use(LanguageDetector)
@@ -531,18 +520,26 @@ i18n.on('languageChanged', (lng) => {
   persistLanguageLocally(normalized, false);
 });
 
+i18n.on('missingKey', (lngs) => {
+  if (!loadedLocales.has('en')) {
+    const list = Array.isArray(lngs) ? lngs : [lngs];
+    if (list.some((item) => normalizeLanguage(item) !== 'en')) {
+      void ensureLocaleLoaded('en');
+    }
+  }
+});
+
 const initialLanguage = normalizeLanguage(i18n.language || i18n.resolvedLanguage || 'en');
 applyDocumentDirection(initialLanguage);
 
-if (!loadedLocales.has(initialLanguage)) {
-  void ensureLocaleLoaded(initialLanguage).then((loaded) => {
-    if (loaded) {
-      const currentTarget = normalizeLanguage(i18n.language || initialLanguage);
-      if (currentTarget === initialLanguage) {
-        void rawChangeLanguage(initialLanguage);
-      }
+export const initialLocaleReady = ensureLocaleLoaded(initialLanguage).then((loaded) => {
+  if (loaded) {
+    const currentTarget = normalizeLanguage(i18n.language || initialLanguage);
+    if (currentTarget === initialLanguage) {
+      return rawChangeLanguage(initialLanguage);
     }
-  });
-}
+  }
+  return undefined;
+});
 
 export default i18n;

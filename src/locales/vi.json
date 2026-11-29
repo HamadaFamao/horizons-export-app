@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "Phòng của Ngày #1",
       "dailyWinnerRank2": "Phòng Top #2",
       "dailyWinnerRank3": "Phòng Top #3",
-      "dailyWinnerBadgeHint": "Huy hiệu 24h Người chiến thắng Phòng Thoại"
+      "dailyWinnerBadgeHint": "Huy hiệu 24h Người chiến thắng Phòng Thoại",
+      "micPlansHint": "Miễn phí tối đa 6 mic. Nâng cấp lên 9 hoặc 12 mic trong Cài đặt phòng."
     },
     "systemChat": {
       "attachmentAlt": "Tệp đính kèm tin nhắn Famo",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "Chỉ chủ phòng hoặc quản trị viên phòng mới có thể quản lý khóa",
       "lockErrRequestConflict": "Yêu cầu khóa trùng lặp đang được xử lý, vui lòng thử lại",
       "lockErrUnconfirmed": "Không thể xác minh giao dịch khóa, vui lòng thử lại",
-      "maxMicsLabel": "Số chỗ ngồi (2–12 mic)",
+      "maxMicsLabel": "Số ghế mic",
       "micModeLabel": "Chế độ lên mic",
       "micModeOpen": "Ghế mở",
       "micModeRequests": "Yêu cầu phát biểu",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "Ẩn (Chỉ liên kết / Lời mời)",
       "visibilityPublic": "Công khai",
       "visitorActionsUnavailable": "Thao tác không khả dụng đối với khách tham quan",
-      "seatLockedNotice": "Vị trí này đã bị khóa. Hãy mở khóa trước khi lên hoặc chuyển sang mic này."
+      "seatLockedNotice": "Vị trí này đã bị khóa. Hãy mở khóa trước khi lên hoặc chuyển sang mic này.",
+      "lockErrConflict": "Một yêu cầu khác đang được xử lý. Vui lòng thử lại.",
+      "micPlans": {
+        "heading": "Gói ghế mic",
+        "freeStatus": "Gói hiện tại: Miễn phí (tối đa 6 mic)",
+        "activeStatus": "Đang hoạt động: {{seats}} mic đến {{date}}",
+        "monthlyTab": "Hàng tháng",
+        "yearlyTab": "Hàng năm",
+        "tierTitle": "{{count}} ghế mic",
+        "perMonth": "/ tháng",
+        "perYear": "/ năm",
+        "activeBadge": "Đã mở khóa",
+        "subscribeBtn": "Đăng ký",
+        "extendBtn": "Gia hạn",
+        "switchBtn": "Kích hoạt {{count}} mic",
+        "topUpCoins": "Nạp xu",
+        "confirmTitle": "Đăng ký {{count}} ghế mic",
+        "confirmMessage": "Trừ {{coins}} xu cho gói {{cycle}} ({{count}} ghế mic)?",
+        "confirmCta": "Xác nhận & Kích hoạt",
+        "activatedSuccess": "Đã kích hoạt {{count}} ghế mic!",
+        "errInsufficientCoins": "Không đủ xu cho gói này.",
+        "errSubscriptionRequired": "9 hoặc 12 mic cần gói đăng ký đang hoạt động.",
+        "errInvalidTier": "Vui lòng chọn 2, 4, 6, 9 hoặc 12 mic."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "Chủ phòng đã tắt chat",

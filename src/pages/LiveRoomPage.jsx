@@ -10,12 +10,13 @@ import { createVoiceSeatCleanupGate } from '@/lib/voiceSeatCleanup';
 import { createRoomMessageReader } from '@/lib/roomMessageReader';
 import { admitVoiceRoom, publicVoiceRoomFields } from '@/lib/voiceRoomAdmission';
 import {getGiftTier} from '@/lib/roomGiftTier';
-import RoomMusicPanel from '@/components/room/RoomMusicPanel';
+import { loadStageGiftCatalog } from '@/lib/stageGiftCatalog';
+const RoomMusicPanel = lazy(() => import('@/components/room/RoomMusicPanel'));
 import { giftRequest } from '@/lib/giftRequest';
 import { communityMessageRequest } from '@/lib/communityGlobalMessage';
 import { roomLockRequest, roomLockError } from '@/lib/roomLockRequest';
 import VipBadge from '@/components/VipBadge';
-import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
@@ -28,16 +29,13 @@ import useStaffBenefits from '@/hooks/useStaffBenefits';
 import { useMiniRoom } from "@/contexts/MiniRoomContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import GiftPanel from "@/components/room/GiftPanel";
+const GiftPanel = lazy(() => import("@/components/room/GiftPanel"));
 import { isGiftRecipientUnavailable, roomGiftErrorMessage } from '@/lib/roomGiftErrors';
 import { getLevelFromXp } from "@/lib/xpLevelUtils";
 import PeopleInRoomButton from "@/components/room/PeopleInRoomButton";
-import PeopleInRoomModal from "@/components/room/PeopleInRoomModal";
 import MicRequestsButton from "@/components/room/MicRequestsButton";
-import MicRequestsModal from "@/components/room/MicRequestsModal";
 import PkButton from "@/components/room/PkButton";
-import PkModal, { PkHudCard, getLocalizedPkError } from "@/components/room/PkModal";
-import UserCardModal from "@/components/room/UserCardModal";
+import { PkHudCard, getLocalizedPkError } from "@/components/room/PkModal";
 import { fetchUserWallet } from "@/lib/walletUtils";
 import { connectVoice } from "@/lib/livekit";
 import { requestVoiceContext } from "@/lib/voiceContextProtocol.mjs";
@@ -73,12 +71,11 @@ import {
 } from "lucide-react";
 
 import { GLOBAL_MESSAGE_TEMPLATES } from "@/lib/globalMessageTemplates";
-import LeaderboardModal from "@/components/LeaderboardModal";
 import RoomHeader from "@/components/room/RoomHeader";
 import RoomSeats from "@/components/room/RoomSeats";
 import RoomChat from "@/components/room/RoomChat";
 import RoomGiftInteractionLayer from "@/components/room/RoomGiftInteractionLayer";
-import VehicleEntranceOverlay from "@/components/cosmetics/VehicleEntranceOverlay";
+const VehicleEntranceOverlay = lazy(() => import("@/components/cosmetics/VehicleEntranceOverlay"));
 import { GiftAudioProvider } from "@/contexts/GiftAudioContext";
 import useCosmeticAppearance from "@/features/inventory/useCosmeticAppearance";
 import { CosmeticAvatar, CosmeticBadge } from "@/features/inventory/CosmeticAppearance";
@@ -93,17 +90,17 @@ import {
   resolveStageGiftTier,
   resolveStagePriority,
 } from "@/lib/roomStageCoordinator";
-import RoomModals from "@/components/room/RoomModals";
-import GamesLobby from "@/components/room/GamesLobby";
-import SpinGame from "@/components/room/SpinGame";
+const RoomModals = lazy(() => import("@/components/room/RoomModals"));
+const GamesLobby = lazy(() => import("@/components/room/GamesLobby"));
+const SpinGame = lazy(() => import("@/components/room/SpinGame"));
 import SpinWheelIcon from "@/components/games/SpinWheelIcon";
-import RaceGame from "@/components/room/RaceGame";
+const RaceGame = lazy(() => import("@/components/room/RaceGame"));
 import RaceGameIcon from "@/components/games/RaceGameIcon";
-import LudoGame from "@/components/room/LudoGame";
+const LudoGame = lazy(() => import("@/components/room/LudoGame"));
 import LudoGameIcon from "@/components/games/LudoGameIcon";
-import CrackGame from "@/components/room/CrackGame";
+const CrackGame = lazy(() => import("@/components/room/CrackGame"));
 import { evaluateCrackWinAnnouncements, resolveCrackGiftName } from "@/lib/crackPolicy";
-import SlotGame from "@/components/room/SlotGame";
+const SlotGame = lazy(() => import("@/components/room/SlotGame"));
 import { evaluateSlotWinAnnouncements, resolveSlotGiftName } from "@/lib/slotPolicy";
 import {
   buildGameWinBanner,
@@ -113,7 +110,7 @@ import {
   resolveGameBannerParts,
   toGlobalBannerBroadcastPayload,
 } from "@/lib/gameEventBanner";
-import TriviaGame from "@/components/room/TriviaGame";
+const TriviaGame = lazy(() => import("@/components/room/TriviaGame"));
 import TriviaGameIcon from "@/components/games/TriviaGameIcon";
 import RoomCoverReminder from '@/components/RoomCoverReminder';
 import VoiceRoomPromoMissionPill from '@/components/rooms/VoiceRoomPromoMissionPill';
@@ -1714,6 +1711,7 @@ useEffect(() => {
   const [activeLudoSession, setActiveLudoSession] = useState(null);
   const [activeTriviaSession, setActiveTriviaSession] = useState(null);
   const bgVideoRef = useRef(null);
+  const roomModalsActivatedRef = useRef(false);
   const showCrackGameRef = useRef(false);
   showCrackGameRef.current = showCrackGame;
   const crackMinimizedRef = useRef(false);
@@ -5270,6 +5268,25 @@ useEffect(() => {
         }
       }
 
+      const planExpMs = data?.mic_plan_expires_at ? new Date(data.mic_plan_expires_at).getTime() : NaN;
+      const shouldExpireMicPlan =
+        (Number.isFinite(planExpMs) && planExpMs <= Date.now()) ||
+        (Number(data?.max_mics || 6) > 6 && !Number.isFinite(planExpMs));
+      if (shouldExpireMicPlan) {
+        try {
+          const { data: planExpired, error: planErr } = await supabase.rpc('expire_room_mic_plan', {
+            p_room_id: roomId,
+          });
+          if (!planErr && planExpired) {
+            data.max_mics = Math.min(Math.max(Number(data.max_mics || 6), 2), 6);
+            data.mic_plan_seats = 6;
+            data.mic_plan_expires_at = null;
+          }
+        } catch {
+          // Keep fetched state if expiry RPC is unavailable.
+        }
+      }
+
       if (mountedRef.current) {
         roomResetAtRef.current = data?.gift_counters_reset_at || null;
         roomRef.current = data;
@@ -6057,78 +6074,79 @@ useEffect(() => {
     }
   };
 
-  const hydrateJoinedRoomData = async (roomDataArg = null) => {
-    const activeRoom = roomDataArg || roomRef.current;
-    if (!activeRoom || !roomId) return;
-
-    await Promise.all([
-      fetchRoomFollowState(),
-      loadActiveParticipants(),
-      loadMicSeats(),
-      loadPkState(),
-      fetchPlaylist(),
-    ]);
-
-    const spinQuery = supabase
-      .from('room_spin_sessions')
-      .select('*')
-      .eq('room_id', roomId)
-      .eq('is_staff_practice', false)
-      .in('status', ['waiting', 'spinning']);
-    const [{ data: spinData }, { data: raceData }, { data: ludoData }, { data: triviaData }] = await Promise.all([
-      spinQuery
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from('room_race_sessions')
-        .select('*')
-        .eq('room_id', roomId)
-        .eq('is_staff_practice', false)
-        .in('status', ['waiting', 'playing'])
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from('room_ludo_sessions')
-        .select('*')
-        .eq('room_id', roomId)
-        .eq('is_staff_practice', false)
-        .in('status', ['waiting', 'playing'])
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from('room_trivia_sessions')
-        .select('*')
-        .eq('room_id', roomId)
-        .eq('is_staff_practice', false)
-        .in('status', ['waiting', 'active'])
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    ]);
-    if (mountedRef.current) {
-      setActiveSpinSession(spinData || null);
-      setActiveRaceSession(raceData || null);
-      setActiveLudoSession(ludoData || null);
-      setActiveTriviaSession(triviaData || null);
-    }
-
+  const hydrateRoomSecondaryData = async (activeRoom) => {
+    if (!activeRoom || !roomId || !mountedRef.current) return;
     try {
-      const [req, , mutes, role, mods, giftHistory] = await Promise.all([
+      const spinQuery = supabase
+        .from('room_spin_sessions')
+        .select('*')
+        .eq('room_id', roomId)
+        .eq('is_staff_practice', false)
+        .in('status', ['waiting', 'spinning'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const [
+        ,
+        ,
+        ,
+        spinRes,
+        raceRes,
+        ludoRes,
+        triviaRes,
+        ,
+        mutes,
+        role,
+        mods,
+        giftHistory,
+        ,
+      ] = await Promise.all([
+        fetchRoomFollowState(),
+        loadPkState(),
+        fetchPlaylist(),
+        spinQuery,
+        supabase
+          .from('room_race_sessions')
+          .select('*')
+          .eq('room_id', roomId)
+          .eq('is_staff_practice', false)
+          .in('status', ['waiting', 'playing'])
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        supabase
+          .from('room_ludo_sessions')
+          .select('*')
+          .eq('room_id', roomId)
+          .eq('is_staff_practice', false)
+          .in('status', ['waiting', 'playing'])
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        supabase
+          .from('room_trivia_sessions')
+          .select('*')
+          .eq('room_id', roomId)
+          .eq('is_staff_practice', false)
+          .in('status', ['waiting', 'active'])
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
         loadMicRequests(),
-        fetchMessages(),
         fetchMutes(),
         fetchMyRole(),
         fetchModerators(),
         fetchGiftHistory(activeRoom?.gift_counters_reset_at ?? null),
+        loadMyMicInvites(),
       ]);
-
-      await loadMyMicInvites();
 
       if (!mountedRef.current) return;
 
+      setActiveSpinSession(spinRes?.data || null);
+      setActiveRaceSession(raceRes?.data || null);
+      setActiveLudoSession(ludoRes?.data || null);
+      setActiveTriviaSession(triviaRes?.data || null);
       setMutesMap((prev) => (areMutesMapsEqual(prev, mutes) ? prev : mutes));
       setMyRoomRole(role);
       setModeratorsMap(mods);
@@ -6154,11 +6172,17 @@ useEffect(() => {
       setMicGiftTotalsReady(true);
       micGiftTotalsHydratedRef.current = true;
       processedRoomGiftIdsRef.current.clear();
-
-      await refreshMicRequestsState();
     } catch (innerErr) {
       console.error('[ROOM_NON_CORE_LOAD_ERROR]', innerErr);
     }
+  };
+
+  const hydrateJoinedRoomData = async (roomDataArg = null) => {
+    const activeRoom = roomDataArg || roomRef.current;
+    if (!activeRoom || !roomId) return;
+
+    await fetchMessages();
+    void hydrateRoomSecondaryData(activeRoom);
   };
 
   const fetchAll = async () => {
@@ -6167,32 +6191,41 @@ useEffect(() => {
     setLoading(true);
 
     try {
-      if (user?.id) {
-        const { data: profileData } = await supabase
-          .from('v_user_profile_public')
-          .select('is_vip, vip_until, vip_number')
-          .eq('id', user.id)
-          .maybeSingle();
-        setCurrentUserProfile(profileData || null);
+      const [profileRes, walletRes, roomData] = await Promise.all([
+        user?.id
+          ? supabase
+              .from('v_user_profile_public')
+              .select('is_vip, vip_until, vip_number')
+              .eq('id', user.id)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+        user?.id
+          ? supabase
+              .from('wallets')
+              .select('coins')
+              .eq('user_id', user.id)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+        loadRoomCore(),
+      ]);
 
-        const { data: walletData } = await supabase
-          .from('wallets')
-          .select('coins')
-          .eq('user_id', user.id)
-          .maybeSingle();
-        if (walletData) setUserWalletCoins(walletData.coins || 0);
-      } else {
-        setCurrentUserProfile(null);
+      if (mountedRef.current) {
+        if (user?.id) {
+          setCurrentUserProfile(profileRes?.data || null);
+          if (walletRes?.data) setUserWalletCoins(walletRes.data.coins || 0);
+        } else {
+          setCurrentUserProfile(null);
+        }
       }
 
-      const roomData = await loadRoomCore();
       if (!roomData) {
         return;
       }
 
-      await loadRoomRole(roomData.owner_user_id);
-
-      const joined = await ensureJoinedToRoom(null, roomData);
+      const [, joined] = await Promise.all([
+        loadRoomRole(roomData.owner_user_id),
+        ensureJoinedToRoom(null, roomData),
+      ]);
       if (!joined) {
         return;
       }
@@ -6293,10 +6326,14 @@ useEffect(() => {
       setIsJoinedToRoom(true);
       seatCleanupGateRef.current.accept(cleanupTicket);
       setShowJoinPinModal(false); setJoinPinInput(""); setJoinPinError("");
-      await loadActiveParticipants();
-      await loadMicSeats();
+      await Promise.all([loadActiveParticipants(), loadMicSeats()]);
       if (!isCurrent()) return false;
       setAdmittedContext(scope);
+      setTimeout(() => {
+        if (mountedRef.current) {
+          void loadStageGiftCatalog(supabase).catch(() => {});
+        }
+      }, 800);
       if (pin) {
         await hydrateJoinedRoomData(roomDataArg || roomRef.current);
       }
@@ -9869,6 +9906,8 @@ useEffect(() => {
           "background_url",
           "mic_mode",
           "max_mics",
+          "mic_plan_seats",
+          "mic_plan_expires_at",
           "room_type",
           "business_account_id",
           "is_locked",
@@ -11154,13 +11193,15 @@ useEffect(() => {
         />
       )}
       {stageState.active?.kind === 'vehicle' && (
-        <VehicleEntranceOverlay
-          key={stageState.active.id}
-          entrance={stageState.active.payload}
-          appearance={roomAppearanceMap?.[String(stageState.active.payload.user_id)] || null}
-          paused={spinStageExpanded || isMinimized}
-          onComplete={() => handleStageItemComplete(stageState.active?.id)}
-        />
+        <Suspense fallback={null}>
+          <VehicleEntranceOverlay
+            key={stageState.active.id}
+            entrance={stageState.active.payload}
+            appearance={roomAppearanceMap?.[String(stageState.active.payload.user_id)] || null}
+            paused={spinStageExpanded || isMinimized}
+            onComplete={() => handleStageItemComplete(stageState.active?.id)}
+          />
+        </Suspense>
       )}
 
       <div className="relative z-10 flex flex-col h-full overflow-hidden">
@@ -11232,30 +11273,32 @@ useEffect(() => {
       }} />
 
       {showMusicPanel && (
-        <RoomMusicPanel
-          setShowMusicPanel={setShowMusicPanel}
-          playlist={playlist}
-          musicPlaying={musicPlaying}
-          currentSongIndex={currentSongIndex}
-          activeTrack={activeLicensedTrack}
-          canModerate={canModerate}
-          playSong={playSong}
-          playLicensedTrack={playLicensedTrack}
-          pauseRoomMusic={pauseRoomMusic}
-          resumeRoomMusic={resumeRoomMusic}
-          seekRoomMusic={seekRoomMusic}
-          stopMusic={stopMusic}
-          musicProgress={musicProgress}
-          roomMusicPlayer={roomMusicPlayer}
-          musicVolume={musicVolume}
-          changeMusicVolume={changeMusicVolume}
-          addLicensedTrackToPlaylist={handleAddLicensedTrack}
-          addingTrackUrl={addingTrackUrl}
-          setMusicPlaying={setMusicPlaying}
-          moveSong={moveSong}
-          deleteSong={deleteSong}
-          roomId={roomId}
-        />
+        <Suspense fallback={null}>
+          <RoomMusicPanel
+            setShowMusicPanel={setShowMusicPanel}
+            playlist={playlist}
+            musicPlaying={musicPlaying}
+            currentSongIndex={currentSongIndex}
+            activeTrack={activeLicensedTrack}
+            canModerate={canModerate}
+            playSong={playSong}
+            playLicensedTrack={playLicensedTrack}
+            pauseRoomMusic={pauseRoomMusic}
+            resumeRoomMusic={resumeRoomMusic}
+            seekRoomMusic={seekRoomMusic}
+            stopMusic={stopMusic}
+            musicProgress={musicProgress}
+            roomMusicPlayer={roomMusicPlayer}
+            musicVolume={musicVolume}
+            changeMusicVolume={changeMusicVolume}
+            addLicensedTrackToPlaylist={handleAddLicensedTrack}
+            addingTrackUrl={addingTrackUrl}
+            setMusicPlaying={setMusicPlaying}
+            moveSong={moveSong}
+            deleteSong={deleteSong}
+            roomId={roomId}
+          />
+        </Suspense>
       )}
 
       <div
@@ -11502,8 +11545,27 @@ useEffect(() => {
 
       </div>
       
-      <RoomModals
-        appearanceMap={roomAppearanceMap}
+      {(() => {
+        if (
+          showPeople ||
+          seatMenuOpen ||
+          showSettings ||
+          requestsOpen ||
+          leaveRoomOpen ||
+          showLeaderboard ||
+          showPkModal ||
+          pkResultOpen ||
+          isUserCardOpen ||
+          inviteOpen
+        ) {
+          roomModalsActivatedRef.current = true;
+        }
+        return roomModalsActivatedRef.current ? (
+          <Suspense fallback={null}>
+            <RoomModals
+              userCoins={userWalletCoins}
+              onCoinsUpdated={handleRefreshRoomWallet}
+              appearanceMap={roomAppearanceMap}
         activeFilter={activeFilter}
         changeVoiceFilter={changeVoiceFilter}
         onBackgroundChanged={handleBackgroundChanged}
@@ -11652,7 +11714,10 @@ useEffect(() => {
         assignModerator={assignModerator}
         removeModerator={removeModerator}
         setSeatMenuOpen={setSeatMenuOpen}
-      />
+            />
+          </Suspense>
+        ) : null;
+      })()}
 
       {showFollowersModal && (
         <div className="fixed inset-0 z-[95]" onClick={() => setShowFollowersModal(false)}>
@@ -11750,158 +11815,176 @@ useEffect(() => {
         >
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
           <div className="absolute inset-x-0 bottom-0 pb-[env(safe-area-inset-bottom,0px)]">
-            <GiftPanel
-              user={user}
-              room={room}
-              targetUserId={giftPanelTarget}
-              onClose={() => setGiftPanelOpen(false)}
-              onGiftSent={async ({
-                gift,
-                quantity,
-                recipientMode,
-                recipientId,
-                recipientIds,
-                recipientCount,
-                batchId,
-                eventIds,
-                totalCoins,
-                totalQuantity,
-                result,
-              }) => {
-                const { data: walletData } = await supabase
-                  .from('wallets')
-                  .select('coins')
-                  .eq('user_id', user.id)
-                  .maybeSingle();
-                if (walletData) setUserWalletCoins(walletData.coins || 0);
+            <Suspense fallback={null}>
+              <GiftPanel
+                user={user}
+                room={room}
+                targetUserId={giftPanelTarget}
+                onClose={() => setGiftPanelOpen(false)}
+                onGiftSent={async ({
+                  gift,
+                  quantity,
+                  recipientMode,
+                  recipientId,
+                  recipientIds,
+                  recipientCount,
+                  batchId,
+                  eventIds,
+                  totalCoins,
+                  totalQuantity,
+                  result,
+                }) => {
+                  const normalizedRecipients = Array.isArray(recipientIds) && recipientIds.length > 0
+                    ? recipientIds
+                    : recipientId
+                      ? [recipientId]
+                      : [];
+                  const resolvedCount = Math.max(normalizedRecipients.length, Number(recipientCount || 0) || 0, 1);
+                  const normalizedEventIds = [
+                    ...new Set(
+                      [
+                        ...(Array.isArray(eventIds) ? eventIds : []),
+                        ...(Array.isArray(result?.event_ids) ? result.event_ids : []),
+                        ...(result?.event_id ? [result.event_id] : []),
+                      ].filter(Boolean)
+                    ),
+                  ];
+                  const resolvedTotalQty = Number(totalQuantity || quantity * resolvedCount || 1) || 1;
+                  const resolvedTotalCoins =
+                    Number(totalCoins ?? result?.total_coins_spent ?? (gift.cost || 0) * resolvedTotalQty) || 0;
 
-                const normalizedRecipients = Array.isArray(recipientIds) && recipientIds.length > 0
-                  ? recipientIds
-                  : recipientId
-                    ? [recipientId]
-                    : [];
-                const resolvedCount = Math.max(normalizedRecipients.length, Number(recipientCount || 0) || 0, 1);
-                const normalizedEventIds = [
-                  ...new Set(
-                    [
-                      ...(Array.isArray(eventIds) ? eventIds : []),
-                      ...(Array.isArray(result?.event_ids) ? result.event_ids : []),
-                      ...(result?.event_id ? [result.event_id] : []),
-                    ].filter(Boolean)
-                  ),
-                ];
-                const resolvedTotalQty = Number(totalQuantity || quantity * resolvedCount || 1) || 1;
-                const resolvedTotalCoins =
-                  Number(totalCoins ?? result?.total_coins_spent ?? (gift.cost || 0) * resolvedTotalQty) || 0;
-
-                if (channelRef.current) {
-                  const myParticipant = participantsMap[user.id] ||
-                    activeParticipants.find(p => String(p.user_id) === String(user.id));
-                  const isToAll = recipientMode === 'all';
-                  const primaryReceiverId = recipientId || normalizedRecipients[0] || null;
-                  const receiverProfile = primaryReceiverId ? participantsMap?.[primaryReceiverId] : null;
-                  const receiverName = isToAll
-                    ? t('s2.liveRoom.everyone')
-                    : recipientMode === 'mic'
-                      ? t('s2.liveRoom.everyoneOnMic')
-                      : receiverProfile?.name ||
-                        receiverProfile?.display_name ||
-                        t('s2.liveRoom.defaultUser');
-
-                  await channelRef.current.send({
-                    type: 'broadcast',
-                    event: 'gift_sent',
-                    payload: {
-                      batch_id:
-                        batchId ||
-                        crypto.randomUUID?.() ||
-                        `gift-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-                      event_id: normalizedEventIds[0] || result?.event_id || null,
-                      event_ids: normalizedEventIds,
-                      room_id: roomId,
-                      sender_id: user.id,
-                      sender_name: myParticipant?.name || myParticipant?.display_name || t('s2.liveRoom.defaultUser'),
-                      sender_avatar: myParticipant?.avatar_url || null,
-                      receiver_id: primaryReceiverId,
-                      receiver_name: receiverName,
-                      receiver_avatar: receiverProfile?.avatar_url || null,
-                      is_to_all: isToAll,
-                      recipient_mode: recipientMode || 'specific',
-                      recipient_ids: normalizedRecipients,
-                      recipient_count: resolvedCount,
-                      gift_id: gift.id,
-                      gift_code: gift.code || null,
-                      gift_name: getGiftDisplayName(gift),
-                      gift_icon: gift.icon_url,
-                      gift_animation_url: gift.animation_asset_url,
-                      animation_asset_url: gift.animation_asset_url,
-                      animation_asset_type: gift.animation_asset_type || null,
-                      animation_duration_ms: gift.animation_duration_ms,
-                      gift_animation_type: gift.animation_type || null,
-                      display_size: gift.display_size || null,
-                      effect_level: gift.effect_level || null,
-                      cost: gift.cost || 0,
-                      show_in_room_overlay: gift.show_in_room_overlay,
-                      show_in_room_chat: gift.show_in_room_chat,
-                      show_in_global_ticker: Boolean(gift.show_in_global_ticker),
-                      metadata: gift.metadata || null,
-                      quantity: resolvedTotalQty,
-                      unit_quantity: quantity,
-                      coins_spent: resolvedTotalCoins,
-                      ts: Date.now(),
-                    },
-                  });
-
-                  if (normalizedEventIds[0]) {
-                    await channelRef.current.send({
-                      type: 'broadcast',
-                      event: 'gift',
-                      payload: {
-                        event_id: normalizedEventIds[0],
-                        event_ids: normalizedEventIds,
-                        room_id: roomId,
-                        sender_id: user.id,
-                        quantity,
-                        ts: Date.now(),
-                      },
-                    });
+                  if (resolvedTotalCoins > 0) {
+                    setUserWalletCoins((prev) => Math.max(0, Number(prev || 0) - resolvedTotalCoins));
                   }
-                }
+                  if (user?.id) {
+                    void supabase
+                      .from('wallets')
+                      .select('coins')
+                      .eq('user_id', user.id)
+                      .maybeSingle()
+                      .then(({ data: walletData }) => {
+                        if (mountedRef.current && walletData) {
+                          setUserWalletCoins(walletData.coins || 0);
+                        }
+                      })
+                      .catch(() => {});
+                  }
 
-                if (pkSessionRef.current?.status === 'live') {
-                  schedulePkScoreSync(pkSessionRef.current.id, 80);
-                }
-                if (showLeaderboard) {
-                  scheduleLeaderboardRefresh(200);
-                }
+                  if (channelRef.current) {
+                    const myParticipant = participantsMap[user.id] ||
+                      activeParticipants.find(p => String(p.user_id) === String(user.id));
+                    const isToAll = recipientMode === 'all';
+                    const primaryReceiverId = recipientId || normalizedRecipients[0] || null;
+                    const receiverProfile = primaryReceiverId ? participantsMap?.[primaryReceiverId] : null;
+                    const receiverName = isToAll
+                      ? t('s2.liveRoom.everyone')
+                      : recipientMode === 'mic'
+                        ? t('s2.liveRoom.everyoneOnMic')
+                        : receiverProfile?.name ||
+                          receiverProfile?.display_name ||
+                          t('s2.liveRoom.defaultUser');
 
-                setFloatingRepeat({ gift, quantity, recipientMode, recipientId });
-                if (floatingRepeatTimerRef.current) {
-                  clearTimeout(floatingRepeatTimerRef.current);
+                    const broadcastTasks = [
+                      channelRef.current.send({
+                        type: 'broadcast',
+                        event: 'gift_sent',
+                        payload: {
+                          batch_id:
+                            batchId ||
+                            crypto.randomUUID?.() ||
+                            `gift-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                          event_id: normalizedEventIds[0] || result?.event_id || null,
+                          event_ids: normalizedEventIds,
+                          room_id: roomId,
+                          sender_id: user.id,
+                          sender_name: myParticipant?.name || myParticipant?.display_name || t('s2.liveRoom.defaultUser'),
+                          sender_avatar: myParticipant?.avatar_url || null,
+                          receiver_id: primaryReceiverId,
+                          receiver_name: receiverName,
+                          receiver_avatar: receiverProfile?.avatar_url || null,
+                          is_to_all: isToAll,
+                          recipient_mode: recipientMode || 'specific',
+                          recipient_ids: normalizedRecipients,
+                          recipient_count: resolvedCount,
+                          gift_id: gift.id,
+                          gift_code: gift.code || null,
+                          gift_name: getGiftDisplayName(gift),
+                          gift_icon: gift.icon_url,
+                          gift_animation_url: gift.animation_asset_url,
+                          animation_asset_url: gift.animation_asset_url,
+                          animation_asset_type: gift.animation_asset_type || null,
+                          animation_duration_ms: gift.animation_duration_ms,
+                          gift_animation_type: gift.animation_type || null,
+                          display_size: gift.display_size || null,
+                          effect_level: gift.effect_level || null,
+                          cost: gift.cost || 0,
+                          show_in_room_overlay: gift.show_in_room_overlay,
+                          show_in_room_chat: gift.show_in_room_chat,
+                          show_in_global_ticker: Boolean(gift.show_in_global_ticker),
+                          metadata: gift.metadata || null,
+                          quantity: resolvedTotalQty,
+                          unit_quantity: quantity,
+                          coins_spent: resolvedTotalCoins,
+                          ts: Date.now(),
+                        },
+                      }),
+                    ];
+
+                    if (normalizedEventIds[0]) {
+                      broadcastTasks.push(
+                        channelRef.current.send({
+                          type: 'broadcast',
+                          event: 'gift',
+                          payload: {
+                            event_id: normalizedEventIds[0],
+                            event_ids: normalizedEventIds,
+                            room_id: roomId,
+                            sender_id: user.id,
+                            quantity,
+                            ts: Date.now(),
+                          },
+                        })
+                      );
+                    }
+
+                    await Promise.allSettled(broadcastTasks);
+                  }
+
+                  if (pkSessionRef.current?.status === 'live') {
+                    schedulePkScoreSync(pkSessionRef.current.id, 80);
+                  }
+                  if (showLeaderboard) {
+                    scheduleLeaderboardRefresh(200);
+                  }
+
+                  setFloatingRepeat({ gift, quantity, recipientMode, recipientId });
+                  if (floatingRepeatTimerRef.current) {
+                    clearTimeout(floatingRepeatTimerRef.current);
+                  }
+                  floatingRepeatTimerRef.current = setTimeout(() => {
+                    setFloatingRepeat(null);
+                  }, 8000);
+                }}
+                isVIP={staffBenefits.vip_gift_catalog === true || isVipActive(currentUserProfile)}
+                userCoins={userWalletCoins}
+                seatedUsers={seatedUsers}
+                allParticipants={
+                  (activeParticipants || [])
+                    .filter((p) => !p?.is_demo_visitor)
+                    .map((p) => {
+                      const prof = participantsMap[String(p.user_id)] || p;
+                      return {
+                        user_id: p.user_id || prof.id,
+                        name: prof.name || prof.display_name || t('s2.liveRoom.defaultUser'),
+                        avatar_url: prof.avatar_url || null,
+                      };
+                    })
                 }
-                floatingRepeatTimerRef.current = setTimeout(() => {
-                  setFloatingRepeat(null);
-                }, 8000);
-              }}
-              isVIP={staffBenefits.vip_gift_catalog === true || isVipActive(currentUserProfile)}
-              userCoins={userWalletCoins}
-              seatedUsers={seatedUsers}
-              allParticipants={
-                (activeParticipants || [])
-                  .filter((p) => !p?.is_demo_visitor)
-                  .map((p) => {
-                    const prof = participantsMap[String(p.user_id)] || p;
-                    return {
-                      user_id: p.user_id || prof.id,
-                      name: prof.name || prof.display_name || t('s2.liveRoom.defaultUser'),
-                      avatar_url: prof.avatar_url || null,
-                    };
-                  })
-              }
-              roomOwnerId={room?.owner_user_id}
-              initialRecipientId={giftPanelTarget}
-              initialRecipientMode={giftPanelTarget ? 'specific' : 'all'}
-            />
+                roomOwnerId={room?.owner_user_id}
+                initialRecipientId={giftPanelTarget}
+                initialRecipientMode={giftPanelTarget ? 'specific' : 'all'}
+              />
+            </Suspense>
           </div>
         </div>
       )}
@@ -11967,122 +12050,146 @@ useEffect(() => {
         </div>
       )}
 
-      <GamesLobby
-        staffPractice={staffPractice}
-        open={showGamesLobby}
-        onClose={() => setShowGamesLobby(false)}
-        activeSpinSession={activeSpinSession}
-        activeRaceSession={activeRaceSession}
-        activeLudoSession={activeLudoSession}
-        activeTriviaSession={activeTriviaSession}
-        canModerate={canManageRoomGames}
-        onOpenArcade={() => {
-          setShowGamesLobby(false);
-          navigate('/games');
-        }}
-        onSelectGame={(gameId) => {
-          setShowGamesLobby(false);
-          if (gameId === 'spin') openSpinStage();
-          if (gameId === 'race') openRaceStage();
-          if (gameId === 'ludo') openLudoStage();
-          if (gameId === 'crack') openCrackStage();
-          if (gameId === 'slot') openSlotStage();
-          if (gameId === 'slots') openSlotStage();
-          if (gameId === 'trivia') openTriviaStage();
-          if (gameId === 'pk') setShowPkModal(true);
-        }}
-      />
+      {showGamesLobby && (
+        <Suspense fallback={null}>
+          <GamesLobby
+            staffPractice={staffPractice}
+            open={showGamesLobby}
+            onClose={() => setShowGamesLobby(false)}
+            activeSpinSession={activeSpinSession}
+            activeRaceSession={activeRaceSession}
+            activeLudoSession={activeLudoSession}
+            activeTriviaSession={activeTriviaSession}
+            canModerate={canManageRoomGames}
+            onOpenArcade={() => {
+              setShowGamesLobby(false);
+              navigate('/games');
+            }}
+            onSelectGame={(gameId) => {
+              setShowGamesLobby(false);
+              if (gameId === 'spin') openSpinStage();
+              if (gameId === 'race') openRaceStage();
+              if (gameId === 'ludo') openLudoStage();
+              if (gameId === 'crack') openCrackStage();
+              if (gameId === 'slot') openSlotStage();
+              if (gameId === 'slots') openSlotStage();
+              if (gameId === 'trivia') openTriviaStage();
+              if (gameId === 'pk') setShowPkModal(true);
+            }}
+          />
+        </Suspense>
+      )}
 
-      <SpinGame
-        key={`spin:${user?.id || 'guest'}`}
-        staffPractice={false}
-        roomJoined={isJoinedToRoom}
-        open={spinStageOpen}
-        onClose={handleSpinClose}
-        roomId={roomId}
-        user={user}
-        canModerate={canManageRoomGames}
-        activeParticipants={nonDemoParticipants}
-        participantsMap={participantsMap}
-        userCoins={userWalletCoins}
-        initialSession={activeSpinSession}
-        inlineStage
-        minimized={spinMinimized}
-        onMinimizeChange={handleSpinMinimizeChange}
-        onSessionChange={handleSpinSessionChange}
-        onSpinResult={handleSpinResultBroadcast}
-        onCoinsUpdated={handleRefreshRoomWallet}
-      />
+      {(spinStageOpen || Boolean(activeSpinSession)) && (
+        <Suspense fallback={null}>
+          <SpinGame
+            key={`spin:${user?.id || 'guest'}`}
+            staffPractice={false}
+            roomJoined={isJoinedToRoom}
+            open={spinStageOpen}
+            onClose={handleSpinClose}
+            roomId={roomId}
+            user={user}
+            canModerate={canManageRoomGames}
+            activeParticipants={nonDemoParticipants}
+            participantsMap={participantsMap}
+            userCoins={userWalletCoins}
+            initialSession={activeSpinSession}
+            inlineStage
+            minimized={spinMinimized}
+            onMinimizeChange={handleSpinMinimizeChange}
+            onSessionChange={handleSpinSessionChange}
+            onSpinResult={handleSpinResultBroadcast}
+            onCoinsUpdated={handleRefreshRoomWallet}
+          />
+        </Suspense>
+      )}
 
-      <RaceGame
-        key={`race:${user?.id || 'guest'}`}
-        staffPractice={false}
-        roomJoined={isJoinedToRoom}
-        open={raceStageOpen}
-        onClose={handleRaceClose}
-        roomId={roomId}
-        user={user}
-        canModerate={canManageRoomGames}
-        activeParticipants={nonDemoParticipants}
-        participantsMap={participantsMap}
-        userCoins={userWalletCoins}
-        initialSession={activeRaceSession}
-        inlineStage
-        minimized={raceMinimized}
-        onMinimizeChange={handleRaceMinimizeChange}
-        onSessionChange={handleRaceSessionChange}
-        onCoinsUpdated={handleRefreshRoomWallet}
-        onRaceResult={handleRaceResultBroadcast}
-      />
+      {(raceStageOpen || Boolean(activeRaceSession)) && (
+        <Suspense fallback={null}>
+          <RaceGame
+            key={`race:${user?.id || 'guest'}`}
+            staffPractice={false}
+            roomJoined={isJoinedToRoom}
+            open={raceStageOpen}
+            onClose={handleRaceClose}
+            roomId={roomId}
+            user={user}
+            canModerate={canManageRoomGames}
+            activeParticipants={nonDemoParticipants}
+            participantsMap={participantsMap}
+            userCoins={userWalletCoins}
+            initialSession={activeRaceSession}
+            inlineStage
+            minimized={raceMinimized}
+            onMinimizeChange={handleRaceMinimizeChange}
+            onSessionChange={handleRaceSessionChange}
+            onCoinsUpdated={handleRefreshRoomWallet}
+            onRaceResult={handleRaceResultBroadcast}
+          />
+        </Suspense>
+      )}
 
-      <LudoGame
-        key={`ludo:${user?.id || 'guest'}`}
-        staffPractice={false}
-        roomJoined={isJoinedToRoom}
-        open={ludoStageOpen}
-        onClose={handleLudoClose}
-        roomId={roomId}
-        user={user}
-        canModerate={canManageRoomGames}
-        activeParticipants={nonDemoParticipants}
-        participantsMap={participantsMap}
-        userCoins={userWalletCoins}
-        initialSession={activeLudoSession}
-        inlineStage
-        minimized={ludoMinimized}
-        onMinimizeChange={handleLudoMinimizeChange}
-        onSessionChange={handleLudoSessionChange}
-        onCoinsUpdated={handleRefreshRoomWallet}
-        onLudoResult={handleLudoResultBroadcast}
-      />
+      {(ludoStageOpen || Boolean(activeLudoSession)) && (
+        <Suspense fallback={null}>
+          <LudoGame
+            key={`ludo:${user?.id || 'guest'}`}
+            staffPractice={false}
+            roomJoined={isJoinedToRoom}
+            open={ludoStageOpen}
+            onClose={handleLudoClose}
+            roomId={roomId}
+            user={user}
+            canModerate={canManageRoomGames}
+            activeParticipants={nonDemoParticipants}
+            participantsMap={participantsMap}
+            userCoins={userWalletCoins}
+            initialSession={activeLudoSession}
+            inlineStage
+            minimized={ludoMinimized}
+            onMinimizeChange={handleLudoMinimizeChange}
+            onSessionChange={handleLudoSessionChange}
+            onCoinsUpdated={handleRefreshRoomWallet}
+            onLudoResult={handleLudoResultBroadcast}
+          />
+        </Suspense>
+      )}
 
-      <CrackGame
-        open={showCrackGame}
-        onClose={handleCrackClose}
-        roomId={roomId}
-        user={user}
-        userCoins={userWalletCoins}
-        inlineStage={true}
-        standalone={false}
-        minimized={crackMinimized}
-        onMinimizeChange={handleCrackMinimizeChange}
-        onCoinsUpdated={handleRefreshRoomWallet}
-        onCrackResult={handleCrackResultBroadcast}
-      />
+      {showCrackGame && (
+        <Suspense fallback={null}>
+          <CrackGame
+            open={showCrackGame}
+            onClose={handleCrackClose}
+            roomId={roomId}
+            user={user}
+            userCoins={userWalletCoins}
+            inlineStage={true}
+            standalone={false}
+            minimized={crackMinimized}
+            onMinimizeChange={handleCrackMinimizeChange}
+            onCoinsUpdated={handleRefreshRoomWallet}
+            onCrackResult={handleCrackResultBroadcast}
+          />
+        </Suspense>
+      )}
 
-      <SlotGame
-        open={showSlotGame}
-        onClose={handleSlotClose}
-        roomId={roomId}
-        user={user}
-        userCoins={userWalletCoins}
-        inlineStage={true}
-        standalone={false}
-        minimized={slotMinimized}
-        onMinimizeChange={handleSlotMinimizeChange}
-        onCoinsUpdated={handleRefreshRoomWallet}
-        onSlotResult={handleSlotResultBroadcast}
-      />
+      {showSlotGame && (
+        <Suspense fallback={null}>
+          <SlotGame
+            open={showSlotGame}
+            onClose={handleSlotClose}
+            roomId={roomId}
+            user={user}
+            userCoins={userWalletCoins}
+            inlineStage={true}
+            standalone={false}
+            minimized={slotMinimized}
+            onMinimizeChange={handleSlotMinimizeChange}
+            onCoinsUpdated={handleRefreshRoomWallet}
+            onSlotResult={handleSlotResultBroadcast}
+          />
+        </Suspense>
+      )}
 
       {kickOpen && (
   <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
@@ -12258,83 +12365,87 @@ useEffect(() => {
         </div>
       )}
 
-      <TriviaGame
-        key={`trivia:${user?.id || 'guest'}:${staffPractice}`}
-        staffPractice={staffPractice}
-        open={triviaStageOpen}
-        onClose={handleTriviaClose}
-        roomId={roomId}
-        surface="room"
-        inlineStage={true}
-        minimized={triviaMinimized}
-        onMinimizeChange={handleTriviaMinimizeChange}
-        onSessionChange={handleTriviaSessionChange}
-        autoOpenSetup={triviaAutoOpenSetup}
-        user={user}
-        canModerate={canManageRoomGames}
-        userCoins={userWalletCoins}
-        channelRef={channelRef}
-        isVIP={isVipActive(currentUserProfile)}
-        onCoinsUpdated={() => {
-          if (user?.id) {
-            fetchUserWallet(user.id)
-              .then(({ data }) => {
-                if (data) setUserWalletCoins(data.coins || 0);
-              })
-              .catch(console.error);
-          }
-        }}
-        onTriviaResult={({ winnerName, winnerAvatar, winnerId, winnerCoins, totalPlayers }) => {
-          const now = Date.now();
-          const resultMsg = {
-            id: `result_trivia_${winnerId}_${roomId}`,
-            type: 'spin_result',
-            winner_name: winnerName,
-            winner_avatar: winnerAvatar,
-            winner_id: winnerId,
-            winner_coins: winnerCoins,
-            total_players: totalPlayers,
-            game_type: 'trivia',
-            created_at: new Date(now + 1000).toISOString(),
-          };
+      {(triviaStageOpen || Boolean(activeTriviaSession)) && (
+        <Suspense fallback={null}>
+          <TriviaGame
+            key={`trivia:${user?.id || 'guest'}:${staffPractice}`}
+            staffPractice={staffPractice}
+            open={triviaStageOpen}
+            onClose={handleTriviaClose}
+            roomId={roomId}
+            surface="room"
+            inlineStage={true}
+            minimized={triviaMinimized}
+            onMinimizeChange={handleTriviaMinimizeChange}
+            onSessionChange={handleTriviaSessionChange}
+            autoOpenSetup={triviaAutoOpenSetup}
+            user={user}
+            canModerate={canManageRoomGames}
+            userCoins={userWalletCoins}
+            channelRef={channelRef}
+            isVIP={isVipActive(currentUserProfile)}
+            onCoinsUpdated={() => {
+              if (user?.id) {
+                fetchUserWallet(user.id)
+                  .then(({ data }) => {
+                    if (data) setUserWalletCoins(data.coins || 0);
+                  })
+                  .catch(console.error);
+              }
+            }}
+            onTriviaResult={({ winnerName, winnerAvatar, winnerId, winnerCoins, totalPlayers }) => {
+              const now = Date.now();
+              const resultMsg = {
+                id: `result_trivia_${winnerId}_${roomId}`,
+                type: 'spin_result',
+                winner_name: winnerName,
+                winner_avatar: winnerAvatar,
+                winner_id: winnerId,
+                winner_coins: winnerCoins,
+                total_players: totalPlayers,
+                game_type: 'trivia',
+                created_at: new Date(now + 1000).toISOString(),
+              };
 
-          setRoomGiftMessages(prev => {
-            if (prev.some(m => m.id === resultMsg.id)) return prev;
-            return [...prev, resultMsg];
-          });
-
-          if (channelRef.current) {
-            channelRef.current.send({
-              type: 'broadcast',
-              event: 'spin_result',
-              payload: { room_id: roomId, ...resultMsg, ts: now },
-            });
-          }
-
-          if (winnerCoins >= 5000) {
-            const banner = buildGameWinBanner({
-              gameType: 'trivia',
-              senderName: winnerName,
-              senderAvatar: winnerAvatar,
-              coinsWon: winnerCoins,
-              roomId,
-              isGlobal: winnerCoins >= 50000,
-              eventId: `trivia:${roomId}:${winnerId || 'winner'}:${now}`,
-              t,
-              language: i18n.language,
-            });
-            enqueueLargeGiftBanner(banner);
-
-            if (globalGiftChannelRef.current) {
-              globalGiftChannelRef.current.send({
-                type: 'broadcast',
-                event: 'large_gift_banner',
-                payload: toGlobalBannerBroadcastPayload(banner),
+              setRoomGiftMessages(prev => {
+                if (prev.some(m => m.id === resultMsg.id)) return prev;
+                return [...prev, resultMsg];
               });
-            }
-          }
-        }}
-      />
+
+              if (channelRef.current) {
+                channelRef.current.send({
+                  type: 'broadcast',
+                  event: 'spin_result',
+                  payload: { room_id: roomId, ...resultMsg, ts: now },
+                });
+              }
+
+              if (winnerCoins >= 5000) {
+                const banner = buildGameWinBanner({
+                  gameType: 'trivia',
+                  senderName: winnerName,
+                  senderAvatar: winnerAvatar,
+                  coinsWon: winnerCoins,
+                  roomId,
+                  isGlobal: winnerCoins >= 50000,
+                  eventId: `trivia:${roomId}:${winnerId || 'winner'}:${now}`,
+                  t,
+                  language: i18n.language,
+                });
+                enqueueLargeGiftBanner(banner);
+
+                if (globalGiftChannelRef.current) {
+                  globalGiftChannelRef.current.send({
+                    type: 'broadcast',
+                    event: 'large_gift_banner',
+                    payload: toGlobalBannerBroadcastPayload(banner),
+                  });
+                }
+              }
+            }}
+          />
+        </Suspense>
+      )}
 
 
     </div>

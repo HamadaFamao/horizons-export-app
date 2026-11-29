@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "오늘의 1위 방 #1",
       "dailyWinnerRank2": "인기 방 #2",
       "dailyWinnerRank3": "인기 방 #3",
-      "dailyWinnerBadgeHint": "24시간 보이스룸 우승 배지"
+      "dailyWinnerBadgeHint": "24시간 보이스룸 우승 배지",
+      "micPlansHint": "무료 플랜은 최대 6석입니다. 9석·12석은 방 설정에서 구독하세요."
     },
     "systemChat": {
       "attachmentAlt": "Famo 메시지 첨부파일",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "방 소유자 또는 관리자만 잠금을 관리할 수 있습니다",
       "lockErrRequestConflict": "중복 잠금 요청이 처리 중입니다. 다시 시도해 주세요",
       "lockErrUnconfirmed": "잠금 거래를 확인하지 못했습니다. 다시 시도해 주세요",
-      "maxMicsLabel": "좌석 수 (2–12 마이크)",
+      "maxMicsLabel": "마이크 좌석 수",
       "micModeLabel": "마이크 참여 모드",
       "micModeOpen": "자유 좌석",
       "micModeRequests": "발언 요청제",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "비공개 (링크 / 초대 전용)",
       "visibilityPublic": "공개",
       "visitorActionsUnavailable": "게스트 방문자에게는 작업을 수행할 수 없습니다",
-      "seatLockedNotice": "이 자리는 잠겨 있습니다. 마이크를 잡거나 이동하기 전에 잠금을 해제하세요."
+      "seatLockedNotice": "이 자리는 잠겨 있습니다. 마이크를 잡거나 이동하기 전에 잠금을 해제하세요.",
+      "lockErrConflict": "다른 요청이 이미 진행 중입니다. 다시 시도해 주세요.",
+      "micPlans": {
+        "heading": "마이크 좌석 구독",
+        "freeStatus": "현재 플랜: 무료 (최대 6석)",
+        "activeStatus": "활성: {{seats}}석 ({{date}}까지)",
+        "monthlyTab": "월간",
+        "yearlyTab": "연간",
+        "tierTitle": "{{count}} 마이크 좌석",
+        "perMonth": "/ 월",
+        "perYear": "/ 년",
+        "activeBadge": "잠금 해제됨",
+        "subscribeBtn": "구독하기",
+        "extendBtn": "연장하기",
+        "switchBtn": "{{count}}석 활성화",
+        "topUpCoins": "코인 충전",
+        "confirmTitle": "{{count}} 마이크 좌석 구독",
+        "confirmMessage": "{{count}}석 {{cycle}} 구독을 위해 {{coins}} 코인을 차감할까요?",
+        "confirmCta": "확인 및 활성화",
+        "activatedSuccess": "{{count}} 마이크 좌석이 활성화되었습니다!",
+        "errInsufficientCoins": "이 구독에 필요한 코인이 부족합니다.",
+        "errSubscriptionRequired": "9석 또는 12석은 아래에서 구독이 필요합니다.",
+        "errInvalidTier": "2, 4, 6, 9 또는 12석을 선택해 주세요."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "방장이 채팅을 비활성화했습니다",

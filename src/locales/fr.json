@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "Salon du jour #1",
       "dailyWinnerRank2": "Top Salon #2",
       "dailyWinnerRank3": "Top Salon #3",
-      "dailyWinnerBadgeHint": "Badge gagnant 24h des Salons Vocaux"
+      "dailyWinnerBadgeHint": "Badge gagnant 24h des Salons Vocaux",
+      "micPlansHint": "Gratuit jusqu’à 6 micros. Passez à 9 ou 12 dans les paramètres du salon."
     },
     "systemChat": {
       "attachmentAlt": "Pièce jointe du message Famo",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "Seul le propriétaire ou l'administrateur du salon peut gérer le verrouillage",
       "lockErrRequestConflict": "Demande de verrouillage déjà en cours, veuillez réessayer",
       "lockErrUnconfirmed": "Impossible de vérifier la transaction de verrouillage, veuillez réessayer",
-      "maxMicsLabel": "Capacité de sièges (2 à 12 micros)",
+      "maxMicsLabel": "Capacité des micros",
       "micModeLabel": "Mode d'accès au micro",
       "micModeOpen": "Sièges ouverts",
       "micModeRequests": "Sur demande",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "Masqué (lien / invitation uniquement)",
       "visibilityPublic": "Public",
       "visitorActionsUnavailable": "Les actions sont indisponibles pour les visiteurs invités",
-      "seatLockedNotice": "Ce siège est verrouillé. Déverrouillez-le avant de prendre ou de vous déplacer vers ce micro."
+      "seatLockedNotice": "Ce siège est verrouillé. Déverrouillez-le avant de prendre ou de vous déplacer vers ce micro.",
+      "lockErrConflict": "Une demande est déjà en cours. Veuillez réessayer.",
+      "micPlans": {
+        "heading": "Abonnements aux sièges micro",
+        "freeStatus": "Offre actuelle : Gratuit (jusqu’à 6 micros)",
+        "activeStatus": "Actif : {{seats}} micros jusqu’au {{date}}",
+        "monthlyTab": "Mensuel",
+        "yearlyTab": "Annuel",
+        "tierTitle": "{{count}} micros",
+        "perMonth": "/ mois",
+        "perYear": "/ an",
+        "activeBadge": "Débloqué",
+        "subscribeBtn": "S’abonner",
+        "extendBtn": "Prolonger",
+        "switchBtn": "Activer {{count}} micros",
+        "topUpCoins": "Recharger des pièces",
+        "confirmTitle": "Abonnement à {{count}} micros",
+        "confirmMessage": "Déduire {{coins}} pièces pour l’abonnement {{cycle}} à {{count}} micros ?",
+        "confirmCta": "Confirmer et activer",
+        "activatedSuccess": "{{count}} micros activés !",
+        "errInsufficientCoins": "Solde de pièces insuffisant pour cet abonnement.",
+        "errSubscriptionRequired": "Les modes 9 ou 12 micros nécessitent un abonnement actif.",
+        "errInvalidTier": "Veuillez choisir 2, 4, 6, 9 ou 12 micros."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "Le chat est désactivé par l'hôte",

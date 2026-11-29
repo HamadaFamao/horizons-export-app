@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "Stanza del Giorno #1",
       "dailyWinnerRank2": "Top Stanza #2",
       "dailyWinnerRank3": "Top Stanza #3",
-      "dailyWinnerBadgeHint": "Distintivo vincitore 24h Stanze Vocali"
+      "dailyWinnerBadgeHint": "Distintivo vincitore 24h Stanze Vocali",
+      "micPlansHint": "Gratuito fino a 6 microfoni. Passa a 9 o 12 nelle Impostazioni stanza."
     },
     "systemChat": {
       "attachmentAlt": "Allegato messaggio Famo",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "Solo il proprietario o l'amministratore può gestire i blocchi",
       "lockErrRequestConflict": "Richiesta di blocco già in corso, riprova",
       "lockErrUnconfirmed": "Impossibile verificare la transazione di blocco, riprova",
-      "maxMicsLabel": "Capacità posti (2–12 microfoni)",
+      "maxMicsLabel": "Capienza microfoni",
       "micModeLabel": "Modalità ingresso microfono",
       "micModeOpen": "Posti aperti",
       "micModeRequests": "Su richiesta",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "Nascosta (solo link / invito)",
       "visibilityPublic": "Pubblica",
       "visitorActionsUnavailable": "Azioni non disponibili per i visitatori ospiti",
-      "seatLockedNotice": "Questo posto è bloccato. Sbloccalo prima di prendere o spostarti su questo microfono."
+      "seatLockedNotice": "Questo posto è bloccato. Sbloccalo prima di prendere o spostarti su questo microfono.",
+      "lockErrConflict": "Un’altra richiesta è già in corso. Riprova.",
+      "micPlans": {
+        "heading": "Abbonamenti posti microfono",
+        "freeStatus": "Piano attuale: Gratis (fino a 6 microfoni)",
+        "activeStatus": "Attivo: {{seats}} microfoni fino al {{date}}",
+        "monthlyTab": "Mensile",
+        "yearlyTab": "Annuale",
+        "tierTitle": "{{count}} microfoni",
+        "perMonth": "/ mese",
+        "perYear": "/ anno",
+        "activeBadge": "Sbloccato",
+        "subscribeBtn": "Abbonati",
+        "extendBtn": "Estendi",
+        "switchBtn": "Attiva {{count}} microfoni",
+        "topUpCoins": "Ricarica monete",
+        "confirmTitle": "Abbonati a {{count}} microfoni",
+        "confirmMessage": "Scalare {{coins}} monete per l’abbonamento {{cycle}} a {{count}} microfoni?",
+        "confirmCta": "Conferma e attiva",
+        "activatedSuccess": "{{count}} microfoni attivati!",
+        "errInsufficientCoins": "Monete insufficienti per questo abbonamento.",
+        "errSubscriptionRequired": "9 o 12 microfoni richiedono un abbonamento attivo.",
+        "errInvalidTier": "Seleziona 2, 4, 6, 9 o 12 microfoni."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "La chat è disattivata dall'host",

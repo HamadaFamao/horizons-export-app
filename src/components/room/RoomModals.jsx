@@ -37,6 +37,14 @@ import {
   roomLockError,
   sanitizeFourDigitPin,
 } from "@/lib/roomLockRequest";
+import {
+  ALLOWED_MIC_COUNT_OPTIONS,
+  ROOM_MIC_PLANS,
+  getEffectiveRoomMicPlan,
+  normalizeAllowedMicCount,
+  roomMicPlanError,
+  subscribeRoomMicPlan,
+} from "@/lib/roomMicPlans";
 
 const FALLBACK_AVATAR =
   "data:image/svg+xml;utf8," +
@@ -238,6 +246,8 @@ export default function RoomModals({
   setSeatMenuOpen,
   activeFilter = "none",
   changeVoiceFilter = null,
+  userCoins = 0,
+  onCoinsUpdated = null,
 }) {
   const { t, i18n } = useTranslation();
   const dir = i18n.dir();
@@ -286,6 +296,11 @@ export default function RoomModals({
   const [micModeInput, setMicModeInput] = useState("requests");
   const [welcomeInput, setWelcomeInput] = useState("");
   const [savingGeneral, setSavingGeneral] = useState(false);
+  const [micPlanBillingCycle, setMicPlanBillingCycle] = useState("monthly");
+  const [micPlanBusy, setMicPlanBusy] = useState(false);
+  const [micPlanErrorMsg, setMicPlanErrorMsg] = useState("");
+  const [micPlanNeedsCoins, setMicPlanNeedsCoins] = useState(false);
+  const effectiveMicPlan = getEffectiveRoomMicPlan(room);
 
   // Moderators & Media states
   const [moderatorsList, setModeratorsList] = useState([]);
@@ -308,7 +323,7 @@ export default function RoomModals({
   const roomDescriptionValue = String(room?.description || "");
   const roomCategoryValue = String(room?.category || "general");
   const roomVisibilityValue = room?.visibility === "hidden" ? "hidden" : "public";
-  const roomMaxMicsValue = Math.max(2, Math.min(12, Number(room?.max_mics || 6)));
+  const roomMaxMicsValue = normalizeAllowedMicCount(room?.max_mics, 6);
   const roomMicModeValue = room?.mic_mode === "open" ? "open" : "requests";
   const roomWelcomeValue = String(room?.welcome_message ?? "");
 
@@ -406,7 +421,14 @@ export default function RoomModals({
       toast?.(t("s2.roomModals.roomNameTooLong"), 1400);
       return;
     }
-    const clampedMics = Math.max(2, Math.min(12, parseInt(String(maxMicsInput), 10) || 6));
+    const clampedMics = normalizeAllowedMicCount(maxMicsInput, 6);
+    if (!effectiveMicPlan.unlockedSeats(clampedMics)) {
+      const msg = t("s2.roomModals.micPlans.errSubscriptionRequired");
+      setMicPlanErrorMsg(msg);
+      setMicPlanNeedsCoins(false);
+      toast?.(msg, 1800);
+      return;
+    }
     const cleanTopic = topicInput.trim() || null;
     const cleanDescription = descriptionInput.trim() || null;
     const cleanWelcome = welcomeInput.trim() || null;
@@ -1218,14 +1240,24 @@ export default function RoomModals({
                               </label>
                               <select
                                 value={maxMicsInput}
-                                onChange={(e) => setMaxMicsInput(Number(e.target.value))}
+                                onChange={(e) => {
+                                  const nextVal = Number(e.target.value);
+                                  setMaxMicsInput(nextVal);
+                                  if (effectiveMicPlan.unlockedSeats(nextVal)) {
+                                    setMicPlanErrorMsg("");
+                                    setMicPlanNeedsCoins(false);
+                                  }
+                                }}
                                 className="w-full border rounded-xl px-2.5 py-2 text-sm bg-white text-slate-800"
                               >
-                                {[2, 4, 6, 8, 9, 10, 12].map((count) => (
-                                  <option key={count} value={count}>
-                                    {count}
-                                  </option>
-                                ))}
+                                {ALLOWED_MIC_COUNT_OPTIONS.map((count) => {
+                                  const locked = !effectiveMicPlan.unlockedSeats(count);
+                                  return (
+                                    <option key={count} value={count}>
+                                      {locked ? `${count} 🔒` : count}
+                                    </option>
+                                  );
+                                })}
                               </select>
                             </div>
 
@@ -1270,6 +1302,181 @@ export default function RoomModals({
                             {savingGeneral ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                             {savingGeneral ? t("s2.roomModals.saving") : t("s2.roomModals.save")}
                           </button>
+
+                          {/* Mic Seat Capacity Subscription Tiers (6 Free, 9 & 12 Paid Monthly/Yearly) */}
+                          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <div className="text-xs font-bold text-slate-900">
+                                  {t("s2.roomModals.micPlans.heading")}
+                                </div>
+                                <div className="text-[11px] text-slate-600 mt-0.5">
+                                  {effectiveMicPlan.isPaidActive
+                                    ? t("s2.roomModals.micPlans.activeStatus", {
+                                        seats: effectiveMicPlan.planSeats,
+                                        date: new Date(effectiveMicPlan.expiresAt).toLocaleDateString(locale),
+                                      })
+                                    : t("s2.roomModals.micPlans.freeStatus")}
+                                </div>
+                              </div>
+
+                              <div className="inline-flex items-center rounded-lg bg-white border border-slate-200 p-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setMicPlanBillingCycle("monthly")}
+                                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
+                                    micPlanBillingCycle === "monthly"
+                                      ? "bg-slate-900 text-white"
+                                      : "text-slate-600 hover:text-slate-900"
+                                  }`}
+                                >
+                                  {t("s2.roomModals.micPlans.monthlyTab")}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setMicPlanBillingCycle("yearly")}
+                                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition flex items-center gap-1 ${
+                                    micPlanBillingCycle === "yearly"
+                                      ? "bg-slate-900 text-white"
+                                      : "text-slate-600 hover:text-slate-900"
+                                  }`}
+                                >
+                                  <span>{t("s2.roomModals.micPlans.yearlyTab")}</span>
+                                  <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                                    -25%
+                                  </span>
+                                </button>
+                              </div>
+                            </div>
+
+                            {micPlanErrorMsg ? (
+                              <div className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs text-rose-700 flex items-center justify-between gap-2">
+                                <span>{micPlanErrorMsg}</span>
+                                {micPlanNeedsCoins && typeof navigate === "function" ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      closeSettings?.();
+                                      navigate("/plans?tab=coins");
+                                    }}
+                                    className="shrink-0 font-bold underline text-rose-800 hover:text-rose-950"
+                                  >
+                                    {t("s2.roomModals.micPlans.topUpCoins")}
+                                  </button>
+                                ) : null}
+                              </div>
+                            ) : null}
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {[9, 12].map((tierSeats) => {
+                                const plan = ROOM_MIC_PLANS[tierSeats];
+                                const isYearly = micPlanBillingCycle === "yearly";
+                                const priceCoins = isYearly ? plan.yearlyCoins : plan.monthlyCoins;
+                                const unlocked = effectiveMicPlan.unlockedSeats(tierSeats);
+                                const isCurrent = effectiveMicPlan.isPaidActive && effectiveMicPlan.planSeats === tierSeats;
+                                return (
+                                  <div
+                                    key={tierSeats}
+                                    className={`rounded-xl border p-2.5 bg-white flex flex-col justify-between gap-2 ${
+                                      isCurrent ? "border-amber-400 ring-1 ring-amber-300" : "border-slate-200"
+                                    }`}
+                                  >
+                                    <div className="flex items-start justify-between gap-2">
+                                      <div>
+                                        <div className="text-xs font-bold text-slate-900">
+                                          {t("s2.roomModals.micPlans.tierTitle", { count: tierSeats })}
+                                        </div>
+                                        <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
+                                          <span className="text-sm font-extrabold text-amber-700">
+                                            🪙 {priceCoins.toLocaleString(locale)}
+                                          </span>
+                                          <span className="text-[11px] text-slate-500">
+                                            {isYearly
+                                              ? t("s2.roomModals.micPlans.perYear")
+                                              : t("s2.roomModals.micPlans.perMonth")}
+                                          </span>
+                                          {isYearly ? (
+                                            <span className="text-[10px] text-slate-400 line-through">
+                                              {plan.yearlyFullCoins.toLocaleString(locale)}
+                                            </span>
+                                          ) : null}
+                                        </div>
+                                      </div>
+                                      {unlocked ? (
+                                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                          {t("s2.roomModals.micPlans.activeBadge")}
+                                        </span>
+                                      ) : null}
+                                    </div>
+
+                                    <button
+                                      type="button"
+                                      disabled={micPlanBusy}
+                                      onClick={() => {
+                                        setMicPlanErrorMsg("");
+                                        setMicPlanNeedsCoins(false);
+                                        if (Number(userCoins || 0) < priceCoins) {
+                                          setMicPlanErrorMsg(t("s2.roomModals.micPlans.errInsufficientCoins"));
+                                          setMicPlanNeedsCoins(true);
+                                          return;
+                                        }
+                                        openConfirm({
+                                          title: t("s2.roomModals.micPlans.confirmTitle", { count: tierSeats }),
+                                          message: t("s2.roomModals.micPlans.confirmMessage", {
+                                            count: tierSeats,
+                                            coins: priceCoins.toLocaleString(locale),
+                                            cycle: isYearly
+                                              ? t("s2.roomModals.micPlans.yearlyTab")
+                                              : t("s2.roomModals.micPlans.monthlyTab"),
+                                          }),
+                                          confirmLabel: t("s2.roomModals.micPlans.confirmCta"),
+                                          tone: "primary",
+                                          onConfirm: async () => {
+                                            if (micPlanBusy) return;
+                                            setMicPlanBusy(true);
+                                            try {
+                                              const res = await subscribeRoomMicPlan(supabase, {
+                                                roomId: room.id,
+                                                seats: tierSeats,
+                                                billingCycle: micPlanBillingCycle,
+                                                actorId: user?.id,
+                                              });
+                                              const updatedRoom = res?.room || {
+                                                max_mics: res?.max_mics ?? tierSeats,
+                                                mic_plan_seats: res?.mic_plan_seats ?? tierSeats,
+                                                mic_plan_expires_at: res?.mic_plan_expires_at ?? null,
+                                              };
+                                              setMaxMicsInput(Number(updatedRoom.max_mics || tierSeats));
+                                              setRoom?.((prev) => (prev ? { ...prev, ...updatedRoom } : prev));
+                                              onRoomUpdated?.(updatedRoom);
+                                              await onCoinsUpdated?.();
+                                              showSuccessToast?.(
+                                                t("s2.roomModals.micPlans.activatedSuccess", { count: tierSeats }),
+                                                1800
+                                              );
+                                            } catch (err) {
+                                              const raw = String(err?.message || "").toLowerCase();
+                                              setMicPlanErrorMsg(roomMicPlanError(err, t));
+                                              setMicPlanNeedsCoins(raw.includes("insufficient_coins"));
+                                            } finally {
+                                              setMicPlanBusy(false);
+                                            }
+                                          },
+                                        });
+                                      }}
+                                      className="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition disabled:opacity-60"
+                                    >
+                                      {isCurrent
+                                        ? t("s2.roomModals.micPlans.extendBtn")
+                                        : unlocked
+                                          ? t("s2.roomModals.micPlans.switchBtn", { count: tierSeats })
+                                          : t("s2.roomModals.micPlans.subscribeBtn")}
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
                         </div>
 
                         {/* Room Avatar */}

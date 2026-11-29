@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "Dagens rom #1",
       "dailyWinnerRank2": "Topprom #2",
       "dailyWinnerRank3": "Topprom #3",
-      "dailyWinnerBadgeHint": "24t vinnermerke for talerom"
+      "dailyWinnerBadgeHint": "24t vinnermerke for talerom",
+      "micPlansHint": "Gratis opptil 6 mikrofoner. Oppgrader til 9 eller 12 i Rominnstillinger."
     },
     "systemChat": {
       "attachmentAlt": "Vedlegg til Famo-melding",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "Bare rommets eier eller administrator kan styre låser",
       "lockErrRequestConflict": "En duplikat låseforespørsel pågår, prøv igjen",
       "lockErrUnconfirmed": "Kunne ikke bekrefte låsetransaksjonen, prøv igjen",
-      "maxMicsLabel": "Setekapasitet (2–12 mikrofoner)",
+      "maxMicsLabel": "Mikrofonkapasitet",
       "micModeLabel": "Mikrofonmodus",
       "micModeOpen": "Åpne seter",
       "micModeRequests": "Forespørsel om å snakke",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "Skjult (kun lenke / invitasjon)",
       "visibilityPublic": "Offentlig",
       "visitorActionsUnavailable": "Handlinger er utilgjengelige for gjestebesøkende",
-      "seatLockedNotice": "Dette setet er låst. Lås det opp før du tar eller flytter til denne mikrofonen."
+      "seatLockedNotice": "Dette setet er låst. Lås det opp før du tar eller flytter til denne mikrofonen.",
+      "lockErrConflict": "En forespørsel pågår allerede. Prøv igjen.",
+      "micPlans": {
+        "heading": "Abonnement på mikrofonplasser",
+        "freeStatus": "Nåværende plan: Gratis (opptil 6 plasser)",
+        "activeStatus": "Aktiv: {{seats}} plasser til {{date}}",
+        "monthlyTab": "Månedlig",
+        "yearlyTab": "Årlig",
+        "tierTitle": "{{count}} mikrofonplasser",
+        "perMonth": "/ mnd",
+        "perYear": "/ år",
+        "activeBadge": "Åpnet",
+        "subscribeBtn": "Abonner",
+        "extendBtn": "Forleng",
+        "switchBtn": "Aktiver {{count}} plasser",
+        "topUpCoins": "Fyll på mynter",
+        "confirmTitle": "Abonner på {{count}} mikrofoner",
+        "confirmMessage": "Trekke {{coins}} mynter for {{cycle}} tilgang til {{count}} plasser?",
+        "confirmCta": "Bekreft og aktiver",
+        "activatedSuccess": "{{count}} mikrofonplasser aktivert!",
+        "errInsufficientCoins": "Ikke nok mynter for dette abonnementet.",
+        "errSubscriptionRequired": "9 eller 12 plasser krever aktivt abonnement nedenfor.",
+        "errInvalidTier": "Velg 2, 4, 6, 9 eller 12 mikrofoner."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "Chatten er deaktivert av verten",

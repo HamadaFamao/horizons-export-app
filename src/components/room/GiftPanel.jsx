@@ -1,4 +1,7 @@
-import { loadStageGiftCatalog } from '@/lib/stageGiftCatalog';
+import {
+  getCachedStageGiftCatalog,
+  loadStageGiftCatalog,
+} from '@/lib/stageGiftCatalog';
 import { giftRequest, giftRequestBatch } from '@/lib/giftRequest';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -62,6 +65,7 @@ export const GiftAsset = ({ url, fallbackUrl, alt, className }) => {
           alt={alt}
           className={className}
           loading="lazy"
+          decoding="async"
         />
       );
     }
@@ -98,6 +102,7 @@ export const GiftAsset = ({ url, fallbackUrl, alt, className }) => {
       alt={alt}
       className={className}
       loading="lazy"
+      decoding="async"
     />
   );
 };
@@ -245,7 +250,33 @@ export default function GiftPanel({
     }
   }, [allParticipants, selectableParticipants, specificRecipient, deliveryAdapter, t]);
 
-  // Load bag items
+  const groupCatalogGifts = (rows) => {
+    const visibleCatalog = (rows || []).filter((g) => isSeasonalItemVisible(g));
+    return {
+      general: visibleCatalog.filter(
+        (g) =>
+          g.category === 'general' &&
+          !g.is_vip_only &&
+          !g.is_lucky &&
+          !g.bag_only &&
+          !g.is_exclusive &&
+          !g.metadata?.live_ar?.enabled
+      ),
+      live_ar: visibleCatalog.filter((g) => g.metadata?.live_ar?.enabled === true),
+      vip: visibleCatalog.filter((g) => g.is_vip_only && !g.is_exclusive),
+      lucky: visibleCatalog.filter((g) => g.is_lucky),
+      exclusive: visibleCatalog.filter(
+        (g) =>
+          g.is_exclusive === true &&
+          g.is_active === true &&
+          (!g.exclusive_user_id || String(g.exclusive_user_id) === String(user?.id)) &&
+          (!g.exclusive_valid_until || new Date(g.exclusive_valid_until) > new Date())
+      ),
+      store: visibleCatalog.filter((g) => g.category === 'store'),
+    };
+  };
+
+  // Load bag items (reusing cached stage catalog before falling back to DB query)
   useEffect(() => {
     if (!user?.id) return;
     let active = true;
@@ -258,14 +289,21 @@ export default function GiftPanel({
           const items = data.items || [];
           const giftIds = [...new Set(items.map((item) => item?.gift_id).filter(Boolean))];
           const catalogById = new Map();
-          if (giftIds.length > 0 && typeof supabase.from === 'function') {
+          const cachedCatalog = getCachedStageGiftCatalog(supabase);
+          if (Array.isArray(cachedCatalog)) {
+            cachedCatalog.forEach((row) => {
+              if (row?.id != null) catalogById.set(String(row.id), row);
+            });
+          }
+          const missingIds = giftIds.filter((id) => !catalogById.has(String(id)));
+          if (missingIds.length > 0 && typeof supabase.from === 'function') {
             try {
               const { data: catalogRows } = await supabase
                 .from('gift_catalog')
                 .select(
                   'id, code, display_size, effect_level, animation_type, animation_asset_url, animation_asset_type, animation_duration_ms, show_in_room_overlay, show_in_room_chat, show_in_global_ticker, metadata, is_seasonal, season_label_en, season_label_ar, season_starts_at, season_ends_at, season_manual_active, pin_priority'
                 )
-                .in('id', giftIds);
+                .in('id', missingIds);
               (catalogRows || []).forEach((row) => {
                 if (row?.id != null) catalogById.set(String(row.id), row);
               });
@@ -324,40 +362,24 @@ export default function GiftPanel({
     };
   }, [user?.id]);
 
-  // Load stage gift catalog once per user (never re-fetch on bag count changes)
+  // Load stage gift catalog once per user (hydrate synchronously from 60s cache if warm)
   useEffect(() => {
     let active = true;
+    const warmRows = getCachedStageGiftCatalog(supabase);
+    if (Array.isArray(warmRows)) {
+      setCatalogGifts(groupCatalogGifts(warmRows));
+      setLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
     const fetchGifts = async () => {
       setLoading(true);
       try {
         const { data } = await loadStageGiftCatalog(supabase);
         if (!active) return;
-
-        const visibleCatalog = (data || []).filter((g) => isSeasonalItemVisible(g));
-
-        const grouped = {
-          general: visibleCatalog.filter(
-            (g) =>
-              g.category === 'general' &&
-              !g.is_vip_only &&
-              !g.is_lucky &&
-              !g.bag_only &&
-              !g.is_exclusive &&
-              !g.metadata?.live_ar?.enabled
-          ),
-          live_ar: visibleCatalog.filter((g) => g.metadata?.live_ar?.enabled === true),
-          vip: visibleCatalog.filter((g) => g.is_vip_only && !g.is_exclusive),
-          lucky: visibleCatalog.filter((g) => g.is_lucky),
-          exclusive: visibleCatalog.filter(
-            (g) =>
-              g.is_exclusive === true &&
-              g.is_active === true &&
-              (!g.exclusive_user_id || String(g.exclusive_user_id) === String(user?.id)) &&
-              (!g.exclusive_valid_until || new Date(g.exclusive_valid_until) > new Date())
-          ),
-          store: visibleCatalog.filter((g) => g.category === 'store'),
-        };
-        setCatalogGifts(grouped);
+        setCatalogGifts(groupCatalogGifts(data));
       } finally {
         if (active) setLoading(false);
       }
@@ -1185,7 +1207,7 @@ export default function GiftPanel({
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <GiftAsset
-                url={selectedGift.animation_asset_url || selectedGift.icon_url}
+                url={selectedGift.icon_url || selectedGift.animation_asset_url}
                 fallbackUrl={selectedGift.icon_url}
                 alt={getGiftDisplayName(selectedGift)}
                 className="w-10 h-10 object-contain shrink-0"

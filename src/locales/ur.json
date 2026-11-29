@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "آج کا بہترین روم #1",
       "dailyWinnerRank2": "ٹاپ روم #2",
       "dailyWinnerRank3": "ٹاپ روم #3",
-      "dailyWinnerBadgeHint": "24 گھنٹے کا وائس رومز ونر بیج"
+      "dailyWinnerBadgeHint": "24 گھنٹے کا وائس رومز ونر بیج",
+      "micPlansHint": "مفت پلان میں 6 مائیک تک دستیاب ہیں۔ 9 یا 12 مائیک کے لیے روم سیٹنگز سے اپ گریڈ کریں۔"
     },
     "systemChat": {
       "attachmentAlt": "Famo پیغام کا منسلکہ",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "صرف روم مالک یا روم ایڈمن لاک مینج کر سکتا ہے",
       "lockErrRequestConflict": "پہلے سے لاک کی درخواست جاری ہے، دوبارہ کوشش کریں",
       "lockErrUnconfirmed": "لاک ٹرانزیکشن کی تصدیق نہ ہو سکی، دوبارہ کوشش کریں",
-      "maxMicsLabel": "نشستوں کی گنجائش (2–12 مائیک)",
+      "maxMicsLabel": "مائیک سیٹ کی گنجائش",
       "micModeLabel": "مائیک پر آنے کا طریقہ",
       "micModeOpen": "کھلی نشستیں",
       "micModeRequests": "بولنے کی درخواست",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "پوشیدہ (صرف لنک / دعوت)",
       "visibilityPublic": "عوامی",
       "visitorActionsUnavailable": "مہمان وزیٹرز کے لیے کارروائیاں دستیاب نہیں ہیں",
-      "seatLockedNotice": "یہ نشست لاک ہے۔ اس مائیک پر بیٹھنے یا منتقل ہونے سے پہلے اسے ان لاک کریں۔"
+      "seatLockedNotice": "یہ نشست لاک ہے۔ اس مائیک پر بیٹھنے یا منتقل ہونے سے پہلے اسے ان لاک کریں۔",
+      "lockErrConflict": "ایک درخواست پہلے ہی جاری ہے۔ براہ کرم دوبارہ کوشش کریں۔",
+      "micPlans": {
+        "heading": "مائیک سیٹ سبسکرپشنز",
+        "freeStatus": "موجودہ پلان: مفت (6 مائیک سیٹس تک)",
+        "activeStatus": "فعال: {{seats}} مائیک سیٹس ({{date}} تک)",
+        "monthlyTab": "ماہانہ",
+        "yearlyTab": "سالانہ",
+        "tierTitle": "{{count}} مائیک سیٹس",
+        "perMonth": "/ ماہ",
+        "perYear": "/ سال",
+        "activeBadge": "ان لاک",
+        "subscribeBtn": "سبسکرائب کریں",
+        "extendBtn": "توسیع کریں",
+        "switchBtn": "{{count}} مائیک فعال کریں",
+        "topUpCoins": "سکے خریدیں",
+        "confirmTitle": "{{count}} مائیک سیٹس سبسکرائب کریں",
+        "confirmMessage": "{{count}} مائیک سیٹس ({{cycle}}) کے لیے {{coins}} سکے کاٹے جائیں؟",
+        "confirmCta": "تصدیق اور فعال کریں",
+        "activatedSuccess": "{{count}} مائیک سیٹس فعال ہو گئیں!",
+        "errInsufficientCoins": "اس سبسکرپشن کے لیے سکے ناکافی ہیں۔",
+        "errSubscriptionRequired": "9 یا 12 مائیک کے لیے فعال سبسکرپشن درکار ہے۔",
+        "errInvalidTier": "براہ کرم 2، 4، 6، 9 یا 12 مائیک منتخب کریں۔"
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "میزبان کی طرف سے چیٹ غیر فعال ہے",

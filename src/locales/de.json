@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "Raum des Tages #1",
       "dailyWinnerRank2": "Top-Raum #2",
       "dailyWinnerRank3": "Top-Raum #3",
-      "dailyWinnerBadgeHint": "24h Sprachräume-Siegerabzeichen"
+      "dailyWinnerBadgeHint": "24h Sprachräume-Siegerabzeichen",
+      "micPlansHint": "Kostenlos bis 6 Mikrofone. Upgrade auf 9 oder 12 in den Raumeinstellungen."
     },
     "systemChat": {
       "attachmentAlt": "Famo-Nachrichtenanhang",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "Nur Raumbesitzer oder Raum-Admins können Sperren verwalten",
       "lockErrRequestConflict": "Doppelte Sperranfrage läuft, bitte erneut versuchen",
       "lockErrUnconfirmed": "Sperrtransaktion konnte nicht bestätigt werden, bitte erneut versuchen",
-      "maxMicsLabel": "Sitzplatzkapazität (2–12 Mikrofone)",
+      "maxMicsLabel": "Mikrofon-Kapazität",
       "micModeLabel": "Mikrofon-Beitrittsmodus",
       "micModeOpen": "Offene Plätze",
       "micModeRequests": "Anfrage zum Sprechen",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "Versteckt (nur Link / Einladung)",
       "visibilityPublic": "Öffentlich",
       "visitorActionsUnavailable": "Für Gastbesucher sind keine Aktionen verfügbar",
-      "seatLockedNotice": "Dieser Platz ist gesperrt. Entsperre ihn, bevor du dieses Mikrofon übernimmst oder dorthin wechselst."
+      "seatLockedNotice": "Dieser Platz ist gesperrt. Entsperre ihn, bevor du dieses Mikrofon übernimmst oder dorthin wechselst.",
+      "lockErrConflict": "Eine Anfrage läuft bereits. Bitte erneut versuchen.",
+      "micPlans": {
+        "heading": "Mikrofonplatz-Abos",
+        "freeStatus": "Aktueller Tarif: Kostenlos (bis 6 Plätze)",
+        "activeStatus": "Aktiv: {{seats}} Plätze bis {{date}}",
+        "monthlyTab": "Monatlich",
+        "yearlyTab": "Jährlich",
+        "tierTitle": "{{count}} Mikrofonplätze",
+        "perMonth": "/ Monat",
+        "perYear": "/ Jahr",
+        "activeBadge": "Freigeschaltet",
+        "subscribeBtn": "Abonnieren",
+        "extendBtn": "Verlängern",
+        "switchBtn": "{{count}} Plätze aktivieren",
+        "topUpCoins": "Münzen aufladen",
+        "confirmTitle": "{{count}} Mikrofonplätze abonnieren",
+        "confirmMessage": "{{coins}} Münzen für {{cycle}} ({{count}} Plätze) abziehen?",
+        "confirmCta": "Bestätigen & aktivieren",
+        "activatedSuccess": "{{count}} Mikrofonplätze aktiviert!",
+        "errInsufficientCoins": "Nicht genügend Münzen für dieses Abo.",
+        "errSubscriptionRequired": "Für 9 oder 12 Plätze ist ein aktives Abo erforderlich.",
+        "errInvalidTier": "Bitte 2, 4, 6, 9 oder 12 Mikrofonplätze wählen."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "Der Chat wurde vom Host deaktiviert",

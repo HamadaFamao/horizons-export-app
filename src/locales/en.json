@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "Room of the Day #1",
       "dailyWinnerRank2": "Top Room #2",
       "dailyWinnerRank3": "Top Room #3",
-      "dailyWinnerBadgeHint": "24h Voice Rooms Winner Badge"
+      "dailyWinnerBadgeHint": "24h Voice Rooms Winner Badge",
+      "micPlansHint": "Free up to 6 mics. Upgrade to 9 or 12 mics inside Room Settings."
     },
     "systemChat": {
       "attachmentAlt": "Famo message attachment",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "Only the room owner or room admin can manage locks",
       "lockErrRequestConflict": "Duplicate lock request in progress, please retry",
       "lockErrUnconfirmed": "Could not verify lock transaction, please try again",
-      "maxMicsLabel": "Seat Capacity (2–12 Mics)",
+      "maxMicsLabel": "Seat Capacity (Mics)",
       "micModeLabel": "Mic Join Mode",
       "micModeOpen": "Open Seats",
       "micModeRequests": "Request to Speak",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "Hidden (Link / Invite Only)",
       "visibilityPublic": "Public",
       "visitorActionsUnavailable": "Actions are unavailable for guest visitors",
-      "seatLockedNotice": "This seat is locked. Unlock it before taking or moving to this mic."
+      "seatLockedNotice": "This seat is locked. Unlock it before taking or moving to this mic.",
+      "lockErrConflict": "Another request is already in progress. Please try again.",
+      "micPlans": {
+        "heading": "Mic Seat Subscriptions",
+        "freeStatus": "Current plan: Free (up to 6 mic seats)",
+        "activeStatus": "Active: {{seats}} mic seats until {{date}}",
+        "monthlyTab": "Monthly",
+        "yearlyTab": "Yearly",
+        "tierTitle": "{{count}} Mic Seats",
+        "perMonth": "/ month",
+        "perYear": "/ year",
+        "activeBadge": "Unlocked",
+        "subscribeBtn": "Subscribe",
+        "extendBtn": "Extend",
+        "switchBtn": "Activate {{count}} Mics",
+        "topUpCoins": "Top up coins",
+        "confirmTitle": "Subscribe to {{count}} Mic Seats",
+        "confirmMessage": "Deduct {{coins}} coins for {{cycle}} access to {{count}} mic seats?",
+        "confirmCta": "Confirm & Activate",
+        "activatedSuccess": "{{count}} mic seats activated!",
+        "errInsufficientCoins": "Insufficient coins for this mic seat subscription.",
+        "errSubscriptionRequired": "9 or 12 mic seats require an active subscription below.",
+        "errInvalidTier": "Please select 2, 4, 6, 9, or 12 mic seats."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "Chat is disabled by the host",

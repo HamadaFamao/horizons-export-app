@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "今日最佳语音房 #1",
       "dailyWinnerRank2": "人气语音房 #2",
       "dailyWinnerRank3": "人气语音房 #3",
-      "dailyWinnerBadgeHint": "24小时语音房优胜徽章"
+      "dailyWinnerBadgeHint": "24小时语音房优胜徽章",
+      "micPlansHint": "免费版最多支持 6 个麦位。可在房间设置中订阅升级至 9 或 12 麦位。"
     },
     "systemChat": {
       "attachmentAlt": "Famo 消息附件",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "只有房主或房间管理员可以管理锁定",
       "lockErrRequestConflict": "重复的锁房请求正在处理中，请重试",
       "lockErrUnconfirmed": "无法验证锁房交易，请重试",
-      "maxMicsLabel": "麦位数量（2–12麦）",
+      "maxMicsLabel": "麦位容量",
       "micModeLabel": "上麦模式",
       "micModeOpen": "自由上麦",
       "micModeRequests": "申请上麦",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "隐藏（仅限链接 / 邀请）",
       "visibilityPublic": "公开",
       "visitorActionsUnavailable": "暂不支持对访客用户执行操作",
-      "seatLockedNotice": "该麦位已锁定。上麦或换位前请先解锁。"
+      "seatLockedNotice": "该麦位已锁定。上麦或换位前请先解锁。",
+      "lockErrConflict": "另一个请求正在处理中，请重试。",
+      "micPlans": {
+        "heading": "麦位扩容订阅",
+        "freeStatus": "当前方案：免费（最多 6 个麦位）",
+        "activeStatus": "已开通：{{seats}} 个麦位（有效期至 {{date}}）",
+        "monthlyTab": "按月",
+        "yearlyTab": "按年",
+        "tierTitle": "{{count}} 个麦位",
+        "perMonth": "/ 月",
+        "perYear": "/ 年",
+        "activeBadge": "已解锁",
+        "subscribeBtn": "立即订阅",
+        "extendBtn": "续费延长",
+        "switchBtn": "切换至 {{count}} 麦位",
+        "topUpCoins": "充值金币",
+        "confirmTitle": "订阅 {{count}} 个麦位",
+        "confirmMessage": "确定扣除 {{coins}} 金币以{{cycle}}订阅 {{count}} 个麦位吗？",
+        "confirmCta": "确认并激活",
+        "activatedSuccess": "已激活 {{count}} 个麦位！",
+        "errInsufficientCoins": "金币不足，无法订阅该麦位套餐。",
+        "errSubscriptionRequired": "9 或 12 个麦位需要有效的扩容订阅。",
+        "errInvalidTier": "请选择 2、4、6、9 或 12 个麦位。"
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "房主已关闭公屏聊天",

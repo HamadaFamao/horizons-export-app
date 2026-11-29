@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, X, Image as ImageIcon, Lock } from 'lucide-react';
 import BusinessIdentitySelector from '@/components/business/BusinessIdentitySelector';
+import { FREE_MIC_COUNT_OPTIONS } from '@/lib/roomMicPlans';
 
 const ROOM_AVATAR_BUCKET = 'room_avatars';
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
@@ -27,7 +28,7 @@ const ROOM_CATEGORIES = [
   'education',
   'social',
 ];
-const MIC_COUNT_OPTIONS = [2, 4, 6, 8, 10, 12];
+const MIC_COUNT_OPTIONS = FREE_MIC_COUNT_OPTIONS;
 
 function validateCoverFile(file) {
   if (!file) return 'room_cover_required';
@@ -85,7 +86,7 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
     if (validateCoverFile(avatarFile) !== null) return false;
     if (isLocked && !PIN_REGEX.test(pin)) return false;
     const mm = Number(maxMics);
-    if (!Number.isInteger(mm) || mm < 2 || mm > 12) return false;
+    if (!FREE_MIC_COUNT_OPTIONS.includes(mm)) return false;
     if (!['open', 'requests'].includes(micMode)) return false;
     if (!['public', 'hidden'].includes(visibility)) return false;
     return true;
@@ -200,7 +201,7 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
       if (coverValidation) throw new Error(coverValidation);
 
       const mm = Number(maxMics);
-      if (!Number.isInteger(mm) || mm < 2 || mm > 12) {
+      if (!FREE_MIC_COUNT_OPTIONS.includes(mm)) {
         throw new Error('save_failed');
       }
 
@@ -307,7 +308,7 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
       : '';
 
   return (
-    <div dir={i18n.dir()} className="fixed inset-0 z-50">
+    <div dir={i18n.dir()} className="fixed inset-0 z-[90]">
       <div className="absolute inset-0 bg-black/40" onClick={close} aria-hidden="true" />
 
       <div className="absolute inset-0 flex items-center justify-center p-4">
@@ -505,6 +506,9 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
                     </option>
                   ))}
                 </select>
+                <span className="block text-[11px] leading-snug text-slate-500">
+                  {t('s2.roomsLobby.micPlansHint')}
+                </span>
               </label>
             </div>
 

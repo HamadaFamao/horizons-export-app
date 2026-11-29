@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "اتاق برتر روز #1",
       "dailyWinnerRank2": "اتاق برتر #2",
       "dailyWinnerRank3": "اتاق برتر #3",
-      "dailyWinnerBadgeHint": "نشان ۲۴ ساعته برندگان اتاق‌های صوتی"
+      "dailyWinnerBadgeHint": "نشان ۲۴ ساعته برندگان اتاق‌های صوتی",
+      "micPlansHint": "حالت رایگان تا ۶ میکروفون فعال است. برای ۹ یا ۱۲ صندلی از تنظیمات اتاق ارتقا دهید."
     },
     "systemChat": {
       "attachmentAlt": "پیوست پیام Famo",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "فقط مالک یا مدیر اتاق می‌تواند قفل را مدیریت کند",
       "lockErrRequestConflict": "درخواست قفل تکراری در حال پردازش است، لطفاً دوباره تلاش کنید",
       "lockErrUnconfirmed": "تراکنش قفل تأیید نشد، لطفاً دوباره تلاش کنید",
-      "maxMicsLabel": "ظرفیت صندلی‌ها (۲ تا ۱۲ میکروفون)",
+      "maxMicsLabel": "ظرفیت صندلی (میکروفون)",
       "micModeLabel": "حالت ورود به میکروفون",
       "micModeOpen": "صندلی‌های باز",
       "micModeRequests": "با درخواست صحبت",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "مخفی (فقط با لینک / دعوت)",
       "visibilityPublic": "عمومی",
       "visitorActionsUnavailable": "عملیات برای بازدیدکنندگان مهمان در دسترس نیست",
-      "seatLockedNotice": "این صندلی قفل شده است. پیش از نشستن یا جابه‌جایی به این میکروفون، قفل آن را باز کنید."
+      "seatLockedNotice": "این صندلی قفل شده است. پیش از نشستن یا جابه‌جایی به این میکروفون، قفل آن را باز کنید.",
+      "lockErrConflict": "درخواست دیگری در حال انجام است. دوباره تلاش کنید.",
+      "micPlans": {
+        "heading": "اشتراک صندلی‌های میکروفون",
+        "freeStatus": "طرح فعلی: رایگان (تا ۶ صندلی)",
+        "activeStatus": "فعال: {{seats}} صندلی تا {{date}}",
+        "monthlyTab": "ماهانه",
+        "yearlyTab": "سالانه",
+        "tierTitle": "{{count}} صندلی میکروفون",
+        "perMonth": "/ ماه",
+        "perYear": "/ سال",
+        "activeBadge": "باز شده",
+        "subscribeBtn": "خرید اشتراک",
+        "extendBtn": "تمدید",
+        "switchBtn": "فعال‌سازی {{count}} صندلی",
+        "topUpCoins": "افزایش سکه",
+        "confirmTitle": "اشتراک {{count}} صندلی میکروفون",
+        "confirmMessage": "{{coins}} سکه برای اشتراک {{cycle}} ({{count}} صندلی) کسر شود؟",
+        "confirmCta": "تایید و فعال‌سازی",
+        "activatedSuccess": "{{count}} صندلی میکروفون فعال شد!",
+        "errInsufficientCoins": "سکه کافی برای این اشتراک ندارید.",
+        "errSubscriptionRequired": "برای ۹ یا ۱۲ صندلی اشتراک فعال لازم است.",
+        "errInvalidTier": "لطفاً ۲، ۴، ۶، ۹ یا ۱۲ صندلی را انتخاب کنید."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "گفتگو توسط میزبان غیرفعال شده است",

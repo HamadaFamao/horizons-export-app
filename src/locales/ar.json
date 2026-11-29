@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "غرفة اليوم #1",
       "dailyWinnerRank2": "أفضل غرفة #2",
       "dailyWinnerRank3": "أفضل غرفة #3",
-      "dailyWinnerBadgeHint": "وسام الفائزين ببطولة الغرف لمدة ٢٤ ساعة"
+      "dailyWinnerBadgeHint": "وسام الفائزين ببطولة الغرف لمدة ٢٤ ساعة",
+      "micPlansHint": "الوضع المجاني متاح حتى 6 مقاعد. يمكنك الترقية إلى 9 أو 12 مقعدًا من إعدادات الغرفة."
     },
     "systemChat": {
       "attachmentAlt": "مرفق رسالة Famo",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "مالك الغرفة أو مديرها فقط يمكنه إدارة الأقفال",
       "lockErrRequestConflict": "يوجد طلب قفل قيد التنفيذ بالفعل، يرجى المحاولة مجددًا",
       "lockErrUnconfirmed": "تعذر التحقق من معاملة القفل، يرجى المحاولة مرة أخرى",
-      "maxMicsLabel": "سعة المقاعد (2–12 مايك)",
+      "maxMicsLabel": "سعة المقاعد (المايكات)",
       "micModeLabel": "نظام الانضمام للمايك",
       "micModeOpen": "مقاعد مفتوحة",
       "micModeRequests": "بطلب التحدث",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "مخفية (بالرابط أو الدعوة فقط)",
       "visibilityPublic": "عامة",
       "visitorActionsUnavailable": "الإجراءات غير متاحة للزوار الضيوف",
-      "seatLockedNotice": "هذا المقعد مقفل حالياً. افتح القفل أولاً قبل الجلوس أو الانتقال إليه."
+      "seatLockedNotice": "هذا المقعد مقفل حالياً. افتح القفل أولاً قبل الجلوس أو الانتقال إليه.",
+      "lockErrConflict": "يوجد طلب قيد التنفيذ بالفعل، يرجى المحاولة مرة أخرى.",
+      "micPlans": {
+        "heading": "اشتراكات مقاعد المايك",
+        "freeStatus": "الباقة الحالية: مجاني (حتى 6 مقاعد)",
+        "activeStatus": "مفعّل: {{seats}} مقعد مايك حتى {{date}}",
+        "monthlyTab": "شهري",
+        "yearlyTab": "سنوي",
+        "tierTitle": "{{count}} مقعد مايك",
+        "perMonth": "/ شهر",
+        "perYear": "/ سنة",
+        "activeBadge": "متاح",
+        "subscribeBtn": "اشترك الآن",
+        "extendBtn": "تمديد الاشتراك",
+        "switchBtn": "تفعيل {{count}} مقعد",
+        "topUpCoins": "شحن كوينز",
+        "confirmTitle": "الاشتراك في {{count}} مقعد مايك",
+        "confirmMessage": "سيتم خصم {{coins}} كوينز للاشتراك {{cycle}} وتفعيل {{count}} مقعد مايك؟",
+        "confirmCta": "تأكيد وتفعيل",
+        "activatedSuccess": "تم تفعيل {{count}} مقعد مايك بنجاح!",
+        "errInsufficientCoins": "رصيد الكوينز غير كافٍ لهذا الاشتراك.",
+        "errSubscriptionRequired": "تفعيل 9 أو 12 مقعدًا يتطلب اشتراكًا ساريًا من الأسفل.",
+        "errInvalidTier": "يرجى اختيار 2 أو 4 أو 6 أو 9 أو 12 مقعد مايك."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "تم تعطيل الدردشة بواسطة المضيف",

@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "Ruang Terbaik Hari Ini #1",
       "dailyWinnerRank2": "Ruang Top #2",
       "dailyWinnerRank3": "Ruang Top #3",
-      "dailyWinnerBadgeHint": "Lencana Pemenang Ruang Suara 24 Jam"
+      "dailyWinnerBadgeHint": "Lencana Pemenang Ruang Suara 24 Jam",
+      "micPlansHint": "Gratis hingga 6 mic. Upgrade ke 9 atau 12 mic di Pengaturan Ruang."
     },
     "systemChat": {
       "attachmentAlt": "Lampiran pesan Famo",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "Hanya pemilik atau admin ruang yang dapat mengelola kunci",
       "lockErrRequestConflict": "Permintaan kunci duplikat sedang diproses, silakan coba lagi",
       "lockErrUnconfirmed": "Gagal memverifikasi transaksi kunci, silakan coba lagi",
-      "maxMicsLabel": "Kapasitas Kursi (2–12 Mikrofon)",
+      "maxMicsLabel": "Kapasitas Kursi Mic",
       "micModeLabel": "Mode Masuk Mikrofon",
       "micModeOpen": "Kursi Terbuka",
       "micModeRequests": "Minta Izin Bicara",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "Tersembunyi (Hanya Tautan / Undangan)",
       "visibilityPublic": "Publik",
       "visitorActionsUnavailable": "Tindakan tidak tersedia untuk pengunjung tamu",
-      "seatLockedNotice": "Kursi ini terkunci. Buka kuncinya sebelum mengambil atau pindah ke mikrofon ini."
+      "seatLockedNotice": "Kursi ini terkunci. Buka kuncinya sebelum mengambil atau pindah ke mikrofon ini.",
+      "lockErrConflict": "Permintaan lain sedang diproses. Silakan coba lagi.",
+      "micPlans": {
+        "heading": "Langganan Kursi Mic",
+        "freeStatus": "Paket saat ini: Gratis (hingga 6 mic)",
+        "activeStatus": "Aktif: {{seats}} mic hingga {{date}}",
+        "monthlyTab": "Bulanan",
+        "yearlyTab": "Tahunan",
+        "tierTitle": "{{count}} Kursi Mic",
+        "perMonth": "/ bulan",
+        "perYear": "/ tahun",
+        "activeBadge": "Terbuka",
+        "subscribeBtn": "Berlangganan",
+        "extendBtn": "Perpanjang",
+        "switchBtn": "Aktifkan {{count}} Mic",
+        "topUpCoins": "Isi Koin",
+        "confirmTitle": "Langganan {{count}} Kursi Mic",
+        "confirmMessage": "Potong {{coins}} koin untuk akses {{cycle}} {{count}} kursi mic?",
+        "confirmCta": "Konfirmasi & Aktifkan",
+        "activatedSuccess": "{{count}} kursi mic diaktifkan!",
+        "errInsufficientCoins": "Koin tidak cukup untuk langganan ini.",
+        "errSubscriptionRequired": "9 atau 12 mic memerlukan langganan aktif.",
+        "errInvalidTier": "Pilih 2, 4, 6, 9, atau 12 kursi mic."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "Obrolan dinonaktifkan oleh host",

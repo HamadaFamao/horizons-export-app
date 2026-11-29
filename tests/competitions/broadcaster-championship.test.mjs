@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import i18n from '@/i18n';
+import i18n, { ensureLocaleLoaded } from '@/i18n';
+await Promise.all([ensureLocaleLoaded('en'), ensureLocaleLoaded('ar')]);
 import {
   ALL_MODES,
   BROADCASTER_HORIZONS,

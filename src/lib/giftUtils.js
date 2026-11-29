@@ -1,24 +1,52 @@
 import { supabase } from './supabaseClient';
 
+const ACTIVE_GIFTS_CACHE_TTL_MS = 60_000;
+let activeGiftsCache = null;
+let activeGiftsFetchedAt = 0;
+let activeGiftsInFlight = null;
+
 /**
- * Fetch active gifts from v_active_gift_catalog view
+ * Fetch active gifts from v_active_gift_catalog view (60s memory cache + in-flight dedup)
  */
-export async function fetchActiveGifts() {
-  console.log('[GIFTS_FETCH] Fetching gifts from v_active_gift_catalog...');
+export async function fetchActiveGifts({ force = false } = {}) {
+  const isFresh =
+    !force &&
+    Array.isArray(activeGiftsCache) &&
+    Date.now() - activeGiftsFetchedAt <= ACTIVE_GIFTS_CACHE_TTL_MS;
 
-  const { data, error } = await supabase
-    .from('v_active_gift_catalog')
-    .select('*')
-    .eq('is_profile_gift_enabled', true)
-    .order('sort_order', { ascending: true });
-
-  if (error) {
-    console.error('[GIFTS_FETCH_ERROR]', error);
-    throw error;
+  if (isFresh) {
+    return activeGiftsCache;
   }
 
-  console.log('[GIFTS_FETCH_SUCCESS]', data);
-  return data || [];
+  if (!force && activeGiftsInFlight) {
+    return activeGiftsInFlight;
+  }
+
+  const req = Promise.resolve(
+    supabase
+      .from('v_active_gift_catalog')
+      .select('*')
+      .eq('is_profile_gift_enabled', true)
+      .order('sort_order', { ascending: true })
+  )
+    .then(({ data, error }) => {
+      if (error) {
+        console.error('[GIFTS_FETCH_ERROR]', error);
+        throw error;
+      }
+      const list = data || [];
+      activeGiftsCache = list;
+      activeGiftsFetchedAt = Date.now();
+      return list;
+    })
+    .finally(() => {
+      if (activeGiftsInFlight === req) {
+        activeGiftsInFlight = null;
+      }
+    });
+
+  activeGiftsInFlight = req;
+  return req;
 }
 
 /**

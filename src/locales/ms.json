@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "Bilik Terbaik Hari Ini #1",
       "dailyWinnerRank2": "Bilik Terbaik #2",
       "dailyWinnerRank3": "Bilik Terbaik #3",
-      "dailyWinnerBadgeHint": "Lencana Pemenang Bilik Suara 24j"
+      "dailyWinnerBadgeHint": "Lencana Pemenang Bilik Suara 24j",
+      "micPlansHint": "Percuma sehingga 6 mikrofon. Naik taraf ke 9 atau 12 di Tetapan Bilik."
     },
     "systemChat": {
       "attachmentAlt": "Lampiran mesej Famo",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "Hanya pemilik atau pentadbir bilik boleh mengurus kunci",
       "lockErrRequestConflict": "Permintaan kunci pendua sedang diproses, sila cuba lagi",
       "lockErrUnconfirmed": "Tidak dapat mengesahkan transaksi kunci, sila cuba lagi",
-      "maxMicsLabel": "Kapasiti Tempat Duduk (2–12 Mikrofon)",
+      "maxMicsLabel": "Kapasiti Tempat Mikrofon",
       "micModeLabel": "Mod Sertai Mikrofon",
       "micModeOpen": "Tempat Duduk Terbuka",
       "micModeRequests": "Minta Bercakap",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "Tersembunyi (Pautan / Jemputan Sahaja)",
       "visibilityPublic": "Awam",
       "visitorActionsUnavailable": "Tindakan tidak tersedia untuk pelawat tetamu",
-      "seatLockedNotice": "Tempat duduk ini dikunci. Buka kuncinya sebelum mengambil atau berpindah ke mikrofon ini."
+      "seatLockedNotice": "Tempat duduk ini dikunci. Buka kuncinya sebelum mengambil atau berpindah ke mikrofon ini.",
+      "lockErrConflict": "Permintaan lain sedang diproses. Sila cuba lagi.",
+      "micPlans": {
+        "heading": "Langganan Tempat Mikrofon",
+        "freeStatus": "Pelan semasa: Percuma (sehingga 6 tempat)",
+        "activeStatus": "Aktif: {{seats}} tempat hingga {{date}}",
+        "monthlyTab": "Bulanan",
+        "yearlyTab": "Tahunan",
+        "tierTitle": "{{count}} Tempat Mikrofon",
+        "perMonth": "/ bulan",
+        "perYear": "/ tahun",
+        "activeBadge": "Dibuka",
+        "subscribeBtn": "Langgan",
+        "extendBtn": "Lanjutkan",
+        "switchBtn": "Aktifkan {{count}} Mikrofon",
+        "topUpCoins": "Tambah Syiling",
+        "confirmTitle": "Langgan {{count}} Tempat Mikrofon",
+        "confirmMessage": "Tolak {{coins}} syiling untuk akses {{cycle}} {{count}} tempat?",
+        "confirmCta": "Sahkan & Aktifkan",
+        "activatedSuccess": "{{count}} tempat mikrofon diaktifkan!",
+        "errInsufficientCoins": "Syiling tidak mencukupi untuk langganan ini.",
+        "errSubscriptionRequired": "9 atau 12 mikrofon memerlukan langganan aktif.",
+        "errInvalidTier": "Sila pilih 2, 4, 6, 9, atau 12 tempat."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "Sembang dinyahdayakan oleh hos",

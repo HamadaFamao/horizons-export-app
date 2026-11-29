@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "Ruimte van de dag #1",
       "dailyWinnerRank2": "Topruimte #2",
       "dailyWinnerRank3": "Topruimte #3",
-      "dailyWinnerBadgeHint": "24u Spraakruimtes Winnaarsbadge"
+      "dailyWinnerBadgeHint": "24u Spraakruimtes Winnaarsbadge",
+      "micPlansHint": "Gratis tot 6 microfoons. Upgrade naar 9 of 12 in Kamerinstellingen."
     },
     "systemChat": {
       "attachmentAlt": "Famo-berichtbijlage",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "Alleen de eigenaar of kamerbeheerder kan vergrendelingen beheren",
       "lockErrRequestConflict": "Dubbel vergrendelingsverzoek wordt verwerkt, probeer het opnieuw",
       "lockErrUnconfirmed": "Kon vergrendelingstransactie niet verifiëren, probeer het opnieuw",
-      "maxMicsLabel": "Zitplaatscapaciteit (2–12 microfoons)",
+      "maxMicsLabel": "Microfooncapaciteit",
       "micModeLabel": "Microfoontoegang",
       "micModeOpen": "Open plekken",
       "micModeRequests": "Verzoek om te spreken",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "Verborgen (alleen link / uitnodiging)",
       "visibilityPublic": "Openbaar",
       "visitorActionsUnavailable": "Acties zijn niet beschikbaar voor gastbezoekers",
-      "seatLockedNotice": "Deze plek is vergrendeld. Ontgrendel deze voordat je deze microfoon neemt of ernaar verhuist."
+      "seatLockedNotice": "Deze plek is vergrendeld. Ontgrendel deze voordat je deze microfoon neemt of ernaar verhuist.",
+      "lockErrConflict": "Er loopt al een verzoek. Probeer het opnieuw.",
+      "micPlans": {
+        "heading": "Microfoonplaats-abonnementen",
+        "freeStatus": "Huidig abonnement: Gratis (tot 6 plaatsen)",
+        "activeStatus": "Actief: {{seats}} plaatsen tot {{date}}",
+        "monthlyTab": "Maandelijks",
+        "yearlyTab": "Jaarlijks",
+        "tierTitle": "{{count}} microfoonplaatsen",
+        "perMonth": "/ maand",
+        "perYear": "/ jaar",
+        "activeBadge": "Ontgrendeld",
+        "subscribeBtn": "Abonneren",
+        "extendBtn": "Verlengen",
+        "switchBtn": "{{count}} plaatsen activeren",
+        "topUpCoins": "Munten opladen",
+        "confirmTitle": "Abonneren op {{count}} microfoons",
+        "confirmMessage": "{{coins}} munten afschrijven voor {{cycle}} ({{count}} microfoons)?",
+        "confirmCta": "Bevestigen & activeren",
+        "activatedSuccess": "{{count}} microfoons geactiveerd!",
+        "errInsufficientCoins": "Onvoldoende munten voor dit abonnement.",
+        "errSubscriptionRequired": "Voor 9 of 12 plaatsen is een actief abonnement vereist.",
+        "errInvalidTier": "Kies 2, 4, 6, 9 of 12 microfoonplaatsen."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "Chat is uitgeschakeld door de host",

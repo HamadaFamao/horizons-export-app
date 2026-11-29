@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "Комната дня #1",
       "dailyWinnerRank2": "Топ-комната #2",
       "dailyWinnerRank3": "Топ-комната #3",
-      "dailyWinnerBadgeHint": "Значок победителя 24ч голосовых комнат"
+      "dailyWinnerBadgeHint": "Значок победителя 24ч голосовых комнат",
+      "micPlansHint": "Бесплатно до 6 микрофонов. Расширьте до 9 или 12 в настройках комнаты."
     },
     "systemChat": {
       "attachmentAlt": "Вложение сообщения Famo",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "Только владелец или администратор комнаты может управлять блокировками",
       "lockErrRequestConflict": "Повторный запрос блокировки уже выполняется, попробуйте снова",
       "lockErrUnconfirmed": "Не удалось подтвердить транзакцию блокировки, попробуйте снова",
-      "maxMicsLabel": "Количество мест (2–12 микрофонов)",
+      "maxMicsLabel": "Вместимость (микрофоны)",
       "micModeLabel": "Режим входа на микрофон",
       "micModeOpen": "Свободные места",
       "micModeRequests": "По запросу",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "Скрытая (только по ссылке / приглашению)",
       "visibilityPublic": "Публичная",
       "visitorActionsUnavailable": "Действия недоступны для гостевых посетителей",
-      "seatLockedNotice": "Это место закрыто. Разблокируйте его, прежде чем занять этот микрофон или пересесть на него."
+      "seatLockedNotice": "Это место закрыто. Разблокируйте его, прежде чем занять этот микрофон или пересесть на него.",
+      "lockErrConflict": "Другой запрос уже выполняется. Повторите попытку.",
+      "micPlans": {
+        "heading": "Подписка на места у микрофона",
+        "freeStatus": "Текущий план: Бесплатно (до 6 мест)",
+        "activeStatus": "Активно: {{seats}} мест до {{date}}",
+        "monthlyTab": "Ежемесячно",
+        "yearlyTab": "Ежегодно",
+        "tierTitle": "{{count}} мест у микрофона",
+        "perMonth": "/ мес",
+        "perYear": "/ год",
+        "activeBadge": "Открыто",
+        "subscribeBtn": "Подписаться",
+        "extendBtn": "Продлить",
+        "switchBtn": "Включить {{count}} мест",
+        "topUpCoins": "Пополнить монеты",
+        "confirmTitle": "Подписка на {{count}} мест",
+        "confirmMessage": "Списать {{coins}} монет за {{cycle}} доступ к {{count}} местам?",
+        "confirmCta": "Подтвердить и включить",
+        "activatedSuccess": "Активировано {{count}} мест у микрофона!",
+        "errInsufficientCoins": "Недостаточно монет для этой подписки.",
+        "errSubscriptionRequired": "Для 9 или 12 мест требуется активная подписка ниже.",
+        "errInvalidTier": "Выберите 2, 4, 6, 9 или 12 мест."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "Чат отключён ведущим",

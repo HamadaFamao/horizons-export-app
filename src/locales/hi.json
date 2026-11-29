@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "आज का सर्वश्रेष्ठ रूम #1",
       "dailyWinnerRank2": "शीर्ष रूम #2",
       "dailyWinnerRank3": "शीर्ष रूम #3",
-      "dailyWinnerBadgeHint": "24 घंटे वॉइस रूम विजेता बैज"
+      "dailyWinnerBadgeHint": "24 घंटे वॉइस रूम विजेता बैज",
+      "micPlansHint": "6 माइक तक मुफ़्त। 9 या 12 माइक के लिए रूम सेटिंग्स से अपग्रेड करें।"
     },
     "systemChat": {
       "attachmentAlt": "Famo संदेश संलग्नक",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "केवल रूम स्वामी या एडमिन ही लॉक प्रबंधित कर सकता है",
       "lockErrRequestConflict": "डुप्लिकेट लॉक अनुरोध प्रगति पर है, पुनः प्रयास करें",
       "lockErrUnconfirmed": "लॉक लेन-देन सत्यापित नहीं हो सका, पुनः प्रयास करें",
-      "maxMicsLabel": "सीट क्षमता (2–12 माइक)",
+      "maxMicsLabel": "माइक सीट क्षमता",
       "micModeLabel": "माइक जॉइन मोड",
       "micModeOpen": "खुली सीटें",
       "micModeRequests": "बोलने का अनुरोध",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "छिपा हुआ (केवल लिंक / आमंत्रण)",
       "visibilityPublic": "सार्वजनिक",
       "visitorActionsUnavailable": "अतिथि विज़िटर के लिए क्रियाएं उपलब्ध नहीं हैं",
-      "seatLockedNotice": "यह सीट लॉक है। इस माइक पर आने या जाने से पहले इसे अनलॉक करें।"
+      "seatLockedNotice": "यह सीट लॉक है। इस माइक पर आने या जाने से पहले इसे अनलॉक करें।",
+      "lockErrConflict": "एक अन्य अनुरोध प्रगति पर है। कृपया पुनः प्रयास करें।",
+      "micPlans": {
+        "heading": "माइक सीट सब्सक्रिप्शन",
+        "freeStatus": "वर्तमान प्लान: मुफ़्त (6 माइक सीट तक)",
+        "activeStatus": "सक्रिय: {{seats}} माइक सीट ({{date}} तक)",
+        "monthlyTab": "मासिक",
+        "yearlyTab": "वार्षिक",
+        "tierTitle": "{{count}} माइक सीट",
+        "perMonth": "/ माह",
+        "perYear": "/ वर्ष",
+        "activeBadge": "अनलॉक",
+        "subscribeBtn": "सब्सक्राइब करें",
+        "extendBtn": "बढ़ाएँ",
+        "switchBtn": "{{count}} माइक चालू करें",
+        "topUpCoins": "कॉइन्स जोड़ें",
+        "confirmTitle": "{{count}} माइक सीट का सब्सक्रिप्शन",
+        "confirmMessage": "{{count}} माइक सीट ({{cycle}}) के लिए {{coins}} कॉइन्स काटें?",
+        "confirmCta": "पुष्टि करें और चालू करें",
+        "activatedSuccess": "{{count}} माइक सीट सक्रिय हो गईं!",
+        "errInsufficientCoins": "इस सब्सक्रिप्शन के लिए पर्याप्त कॉइन्स नहीं हैं।",
+        "errSubscriptionRequired": "9 या 12 माइक सीटों के लिए सक्रिय सब्सक्रिप्शन आवश्यक है।",
+        "errInvalidTier": "कृपया 2, 4, 6, 9 या 12 माइक चुनें।"
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "होस्ट द्वारा चैट अक्षम की गई है",

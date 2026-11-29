@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from '@/App';
 import '@/index.css';
-import '@/i18n';
+import { initialLocaleReady } from '@/i18n';
 
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { AuthProvider } from '@/contexts/AuthContext';
@@ -149,12 +149,14 @@ setupGlobalErrorHandlers();
 // Rendering must never depend on backend availability.
 const LoadingFallback = () => <ServiceRecovery />;
 
-function bootstrap() {
+async function bootstrap() {
   const rootEl = document.getElementById('root');
   if (!rootEl) {
     console.error('[System] Root element #root not found.');
     return;
   }
+
+  await initialLocaleReady.catch(() => {});
 
   console.log('[System] Bootstrapping App...');
 

@@ -18,6 +18,7 @@ function getSeatGridClass(seatCount) {
   if (seatCount <= 2) return "grid-cols-2";
   if (seatCount <= 4) return "grid-cols-2 sm:grid-cols-4 lg:grid-cols-2";
   if (seatCount <= 6) return "grid-cols-3";
+  if (seatCount === 9) return "grid-cols-3";
   return "grid-cols-4 lg:grid-cols-3";
 }
 

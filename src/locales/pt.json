@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "Sala do Dia #1",
       "dailyWinnerRank2": "Top Sala #2",
       "dailyWinnerRank3": "Top Sala #3",
-      "dailyWinnerBadgeHint": "Insígnia 24h de Vencedor das Salas de Voz"
+      "dailyWinnerBadgeHint": "Insígnia 24h de Vencedor das Salas de Voz",
+      "micPlansHint": "Grátis até 6 microfones. Faça upgrade para 9 ou 12 nas Configurações da sala."
     },
     "systemChat": {
       "attachmentAlt": "Anexo de mensagem do Famo",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "Somente o proprietário ou administrador da sala pode gerenciar bloqueios",
       "lockErrRequestConflict": "Solicitação de bloqueio duplicada em andamento, tente novamente",
       "lockErrUnconfirmed": "Não foi possível verificar a transação de bloqueio, tente novamente",
-      "maxMicsLabel": "Capacidade de assentos (2–12 microfones)",
+      "maxMicsLabel": "Capacidade de microfones",
       "micModeLabel": "Modo de entrada no microfone",
       "micModeOpen": "Assentos abertos",
       "micModeRequests": "Pedir para falar",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "Oculta (somente link / convite)",
       "visibilityPublic": "Pública",
       "visitorActionsUnavailable": "Ações indisponíveis para visitantes convidados",
-      "seatLockedNotice": "Este assento está bloqueado. Desbloqueie-o antes de assumir ou mudar para este microfone."
+      "seatLockedNotice": "Este assento está bloqueado. Desbloqueie-o antes de assumir ou mudar para este microfone.",
+      "lockErrConflict": "Já existe outra solicitação em andamento. Tente novamente.",
+      "micPlans": {
+        "heading": "Assinaturas de assentos de microfone",
+        "freeStatus": "Plano atual: Grátis (até 6 microfones)",
+        "activeStatus": "Ativo: {{seats}} microfones até {{date}}",
+        "monthlyTab": "Mensal",
+        "yearlyTab": "Anual",
+        "tierTitle": "{{count}} microfones",
+        "perMonth": "/ mês",
+        "perYear": "/ ano",
+        "activeBadge": "Liberado",
+        "subscribeBtn": "Assinar",
+        "extendBtn": "Estender",
+        "switchBtn": "Ativar {{count}} micros",
+        "topUpCoins": "Recarregar moedas",
+        "confirmTitle": "Assinar {{count}} microfones",
+        "confirmMessage": "Descontar {{coins}} moedas pelo plano {{cycle}} de {{count}} microfones?",
+        "confirmCta": "Confirmar e ativar",
+        "activatedSuccess": "{{count}} microfones ativados!",
+        "errInsufficientCoins": "Moedas insuficientes para esta assinatura.",
+        "errSubscriptionRequired": "9 ou 12 microfones exigem uma assinatura ativa.",
+        "errInvalidTier": "Selecione 2, 4, 6, 9 ou 12 microfones."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "O chat foi desativado pelo anfitrião",

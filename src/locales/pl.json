@@ -3900,7 +3900,8 @@
       "dailyWinnerRank1": "Pokój Dnia #1",
       "dailyWinnerRank2": "Top Pokój #2",
       "dailyWinnerRank3": "Top Pokój #3",
-      "dailyWinnerBadgeHint": "24h Odznaka Zwycięzcy Pokoi Głosowych"
+      "dailyWinnerBadgeHint": "24h Odznaka Zwycięzcy Pokoi Głosowych",
+      "micPlansHint": "Bezpłatnie do 6 mikrofonów. Zwiększ do 9 lub 12 w Ustawieniach pokoju."
     },
     "systemChat": {
       "attachmentAlt": "Załącznik wiadomości Famo",
@@ -4494,7 +4495,7 @@
       "lockErrManagementRequired": "Tylko właściciel lub administrator pokoju może zarządzać blokadami",
       "lockErrRequestConflict": "Trwa już przetwarzanie prośby o blokadę, spróbuj ponownie",
       "lockErrUnconfirmed": "Nie udało się zweryfikować transakcji blokady, spróbuj ponownie",
-      "maxMicsLabel": "Liczba miejsc (2–12 mikrofonów)",
+      "maxMicsLabel": "Liczba mikrofonów",
       "micModeLabel": "Tryb dołączania do mikrofonu",
       "micModeOpen": "Otwarte miejsca",
       "micModeRequests": "Na prośbę",
@@ -4521,7 +4522,30 @@
       "visibilityHidden": "Ukryty (tylko link / zaproszenie)",
       "visibilityPublic": "Publiczny",
       "visitorActionsUnavailable": "Akcje są niedostępne dla gości tymczasowych",
-      "seatLockedNotice": "To miejsce jest zablokowane. Odblokuj je, zanim zajmiesz lub przeniesiesz się na ten mikrofon."
+      "seatLockedNotice": "To miejsce jest zablokowane. Odblokuj je, zanim zajmiesz lub przeniesiesz się na ten mikrofon.",
+      "lockErrConflict": "Inne żądanie jest już w toku. Spróbuj ponownie.",
+      "micPlans": {
+        "heading": "Subskrypcje miejsc mikrofonu",
+        "freeStatus": "Obecny plan: Darmowy (do 6 miejsc)",
+        "activeStatus": "Aktywne: {{seats}} miejsc do {{date}}",
+        "monthlyTab": "Miesięcznie",
+        "yearlyTab": "Rocznie",
+        "tierTitle": "{{count}} miejsc mikrofonu",
+        "perMonth": "/ mies.",
+        "perYear": "/ rok",
+        "activeBadge": "Odblokowane",
+        "subscribeBtn": "Subskrybuj",
+        "extendBtn": "Przedłuż",
+        "switchBtn": "Aktywuj {{count}} miejsc",
+        "topUpCoins": "Doładuj monety",
+        "confirmTitle": "Subskrybuj {{count}} miejsc mikrofonu",
+        "confirmMessage": "Pobrać {{coins}} monet za plan {{cycle}} dla {{count}} miejsc?",
+        "confirmCta": "Potwierdź i aktywuj",
+        "activatedSuccess": "Aktywowano {{count}} miejsc mikrofonu!",
+        "errInsufficientCoins": "Za mało monet na tę subskrypcję.",
+        "errSubscriptionRequired": "9 lub 12 miejsc wymaga aktywnej subskrypcji poniżej.",
+        "errInvalidTier": "Wybierz 2, 4, 6, 9 lub 12 miejsc."
+      }
     },
     "roomChat": {
       "chatDisabledByHost": "Czat został wyłączony przez gospodarza",
