@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "Нельзя включить псевдоним без загрузки альтернативного фото и ввода имени (минимум 2 символа).",
         "aliasPhotoRequiredHint": "Для включения нужны и альтернативное фото, и псевдоним.",
         "aliasRemovedNotice": "Альтернативное фото удалено, режим псевдонима отключён.",
-        "profileHiddenBadge": "Профиль скрыт"
+        "profileHiddenBadge": "Профиль скрыт",
+        "visibilityHiddenStatus": "Имя и фото скрыты в рейтинге"
       },
       "admin": {
         "eyebrow": "ADMIN",

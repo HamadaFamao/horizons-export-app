@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "別画像を追加し、別名（2文字以上）を入力しないと有効化できません。",
         "aliasPhotoRequiredHint": "有効にするには別画像と別名の両方が必須です。",
         "aliasRemovedNotice": "別画像を削除し、別名モードを無効にしました。",
-        "profileHiddenBadge": "プロフィール保護中"
+        "profileHiddenBadge": "プロフィール保護中",
+        "visibilityHiddenStatus": "ランキングで名前と写真を非表示"
       },
       "admin": {
         "eyebrow": "管理",

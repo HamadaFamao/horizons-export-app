@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "Je kunt alias niet inschakelen zonder een alternatieve foto en een alternatieve naam (minimaal 2 tekens).",
         "aliasPhotoRequiredHint": "Zowel een alternatieve foto als een aliasnaam zijn vereist om in te schakelen.",
         "aliasRemovedNotice": "Alternatieve foto verwijderd en aliasmodus uitgeschakeld.",
-        "profileHiddenBadge": "Profiel verborgen"
+        "profileHiddenBadge": "Profiel verborgen",
+        "visibilityHiddenStatus": "Naam en foto verborgen op ranglijst"
       },
       "admin": {
         "eyebrow": "ADMIN",

@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "Alternatif fotoğraf yüklemeden ve en az 2 karakterlik takma ad yazmadan bu özellik etkinleştirilemez.",
         "aliasPhotoRequiredHint": "Etkinleştirmek için hem alternatif fotoğraf hem de takma ad gereklidir.",
         "aliasRemovedNotice": "Alternatif fotoğraf kaldırıldı ve takma ad devre dışı bırakıldı.",
-        "profileHiddenBadge": "Profil gizli"
+        "profileHiddenBadge": "Profil gizli",
+        "visibilityHiddenStatus": "Liderlik tablosunda ad ve fotoğraf gizli"
       },
       "admin": {
         "eyebrow": "YÖNETİM",

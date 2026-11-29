@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "Não é possível ativar sem adicionar uma foto alternativa e digitar um nome alternativo (mínimo 2 caracteres).",
         "aliasPhotoRequiredHint": "Foto alternativa e nome alternativo são obrigatórios antes de ativar.",
         "aliasRemovedNotice": "Foto alternativa removida e modo codinome desativado.",
-        "profileHiddenBadge": "Perfil oculto"
+        "profileHiddenBadge": "Perfil oculto",
+        "visibilityHiddenStatus": "Nome e foto ocultos no ranking"
       },
       "admin": {
         "eyebrow": "ADMIN",

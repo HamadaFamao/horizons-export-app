@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "متبادل تصویر شامل کیے اور کم از کم 2 حروف کا متبادل نام لکھے بغیر اسے فعال نہیں کیا جا سکتا۔",
         "aliasPhotoRequiredHint": "فعال کرنے کے لیے متبادل تصویر اور متبادل نام دونوں ضروری ہیں۔",
         "aliasRemovedNotice": "متبادل تصویر حذف کر دی گئی اور متبادل شناخت بند کر دی گئی۔",
-        "profileHiddenBadge": "پروفائل پوشیدہ"
+        "profileHiddenBadge": "پروفائل پوشیدہ",
+        "visibilityHiddenStatus": "لیڈر بورڈ پر نام اور تصویر پوشیدہ ہیں"
       },
       "admin": {
         "eyebrow": "ایڈمن",

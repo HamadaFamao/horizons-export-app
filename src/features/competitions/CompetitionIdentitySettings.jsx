@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ShieldCheck, Eye, Upload, Trash2 } from 'lucide-react';
+import { ShieldCheck, Eye, EyeOff, Upload, Trash2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCompetition } from './CompetitionContext';
 import { createIdentityOwnerAPI } from './identity-owner-api';
@@ -202,8 +202,8 @@ function IdentityForm({ api, status, lease, ar, onUpdated }) {
       if (kind === 'save') {
         await api.privacy(
           {
-            audience: 'everyone',
-            display: 'full',
+            audience: next.audience || 'everyone',
+            display: next.display || 'full',
             alias_enabled: Boolean(next.aliasEnabled),
             alias_name: (next.aliasName || '').trim(),
           },
@@ -255,27 +255,78 @@ function IdentityForm({ api, status, lease, ar, onUpdated }) {
     }
   }
 
+  const isHiddenProfile = !draft.aliasEnabled && (draft.display === 'hidden' || draft.audience === 'nobody');
+
   return (
     <div className="champ-info-body">
-      <div className="flex flex-col items-start gap-3 self-start">
+      <div className="flex flex-col items-start gap-3 self-start min-w-0">
         <p className="leading-relaxed">{t('s3.competitions.identity.intro', langOpts)}</p>
         <div
-          className={`inline-flex items-center gap-2 w-fit shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold ${
+          className={`inline-flex items-center gap-2 w-fit max-w-full leading-snug px-3.5 py-1.5 rounded-full text-xs font-bold ${
             draft.aliasEnabled
               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-              : 'bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300'
+              : isHiddenProfile
+                ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
+                : 'bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300'
           }`}
         >
-          {draft.aliasEnabled ? <ShieldCheck size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+          {draft.aliasEnabled ? (
+            <ShieldCheck size={15} className="shrink-0" aria-hidden="true" />
+          ) : isHiddenProfile ? (
+            <EyeOff size={15} className="shrink-0" aria-hidden="true" />
+          ) : (
+            <Eye size={15} className="shrink-0" aria-hidden="true" />
+          )}
           <span>
             {draft.aliasEnabled
               ? t('s3.competitions.identity.aliasStatusActive', langOpts)
-              : t('s3.competitions.identity.aliasStatusOff', langOpts)}
+              : isHiddenProfile
+                ? t('s3.competitions.identity.visibilityHiddenStatus', {
+                    defaultValue: t('s3.competitions.identity.profileHiddenBadge', langOpts),
+                    ...langOpts,
+                  })
+                : t('s3.competitions.identity.aliasStatusOff', langOpts)}
           </span>
         </div>
       </div>
 
-      <form onSubmit={e => { e.preventDefault(); run('save'); }} className="grid gap-4 mt-4">
+      <form onSubmit={e => { e.preventDefault(); run('save'); }} className="grid gap-4 mt-4 min-w-0">
+        <div className="grid gap-3 p-3.5 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-900/60 min-w-0">
+          <label className="flex items-center gap-3 min-h-11 font-semibold text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              disabled={busy}
+              checked={draft.display === 'full'}
+              className="w-4 h-4 shrink-0"
+              onChange={e => {
+                setError('');
+                write({ ...draft, display: e.target.checked ? 'full' : 'hidden' });
+              }}
+            />
+            <span>{t('s3.competitions.identity.showNamePhoto', langOpts)}</span>
+          </label>
+          <label className="grid gap-2 text-sm font-semibold">
+            <span>{t('s3.competitions.identity.whoCanSeeLabel', langOpts)}</span>
+            <select
+              disabled={busy || draft.display === 'hidden'}
+              value={draft.audience}
+              className="w-full min-h-12 rounded-xl border px-3.5 py-2.5 bg-white dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-100 disabled:opacity-60"
+              onChange={e => {
+                setError('');
+                write({ ...draft, audience: e.target.value });
+              }}
+            >
+              {['everyone', 'friends', 'mutual', 'nobody'].map(value => (
+                <option key={value} value={value}>
+                  {t(`s3.competitions.identity.audience_${value}`, langOpts)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            {t('s3.competitions.identity.friendsNote', langOpts)}
+          </p>
+        </div>
         <label className="grid gap-2 text-sm font-semibold">
           <span>{t('s3.competitions.identity.aliasNameLabel', langOpts)}</span>
           <input
@@ -384,6 +435,7 @@ function IdentityForm({ api, status, lease, ar, onUpdated }) {
               type="checkbox"
               disabled={busy}
               checked={Boolean(draft.aliasEnabled)}
+              className="w-4 h-4 shrink-0"
               onChange={e => {
                 const nextEnabled = e.target.checked;
                 if (nextEnabled && !canEnableAlias) {

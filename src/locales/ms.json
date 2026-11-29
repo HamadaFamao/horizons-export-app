@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "Tidak boleh mengaktifkan mod samaran tanpa menambah foto alternatif dan menulis nama samaran (sekurang-kurangnya 2 aksara).",
         "aliasPhotoRequiredHint": "Foto alternatif dan nama samaran diperlukan sebelum boleh diaktifkan.",
         "aliasRemovedNotice": "Foto alternatif dipadamkan dan mod samaran dimatikan.",
-        "profileHiddenBadge": "Profil tersembunyi"
+        "profileHiddenBadge": "Profil tersembunyi",
+        "visibilityHiddenStatus": "Nama & foto disembunyikan di papan pendahulu"
       },
       "admin": {
         "eyebrow": "ADMIN",

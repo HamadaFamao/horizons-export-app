@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "لا يمكن تفعيل الهوية البديلة دون إضافة صورة بديلة وكتابة اسم بديل (حرفين على الأقل).",
         "aliasPhotoRequiredHint": "مطلوب إضافة صورة بديلة وكتابة اسم بديل قبل التمكن من تفعيل هذا الخيار.",
         "aliasRemovedNotice": "تم حذف الصورة البديلة وإيقاف الهوية البديلة بنجاح.",
-        "profileHiddenBadge": "بروفايل محمي"
+        "profileHiddenBadge": "بروفايل محمي",
+        "visibilityHiddenStatus": "الاسم والصورة مخفيان في الترتيب"
       },
       "admin": {
         "eyebrow": "الإدارة",

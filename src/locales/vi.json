@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "Không thể bật biệt danh nếu chưa chọn ảnh thay thế và nhập tên thay thế (ít nhất 2 ký tự).",
         "aliasPhotoRequiredHint": "Cần có cả ảnh thay thế và tên thay thế trước khi bật.",
         "aliasRemovedNotice": "Đã xóa ảnh thay thế và tắt chế độ biệt danh.",
-        "profileHiddenBadge": "Hồ sơ được bảo vệ"
+        "profileHiddenBadge": "Hồ sơ được bảo vệ",
+        "visibilityHiddenStatus": "Đã ẩn tên và ảnh trên bảng xếp hạng"
       },
       "admin": {
         "eyebrow": "QUẢN TRỊ",

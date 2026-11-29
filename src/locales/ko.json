@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "대체 사진을 추가하고 별명(2자 이상)을 입력해야 활성화할 수 있습니다.",
         "aliasPhotoRequiredHint": "활성화하려면 대체 사진과 별명이 모두 필요합니다.",
         "aliasRemovedNotice": "대체 사진이 삭제되었으며 별명 모드가 해제되었습니다.",
-        "profileHiddenBadge": "프로필 비공개"
+        "profileHiddenBadge": "프로필 비공개",
+        "visibilityHiddenStatus": "순위표에서 이름과 사진 숨김"
       },
       "admin": {
         "eyebrow": "관리자",

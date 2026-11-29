@@ -211,7 +211,7 @@ export function ChampionshipDetail({ competitionId }) {
         />
       )}
 
-      {!voiceRooms && !broadcasters && !creators && <CompetitionIdentitySettings onUpdated={() => setIdentityRefreshKey(n => n + 1)} />}
+      {!voiceRooms && <CompetitionIdentitySettings onUpdated={() => setIdentityRefreshKey(n => n + 1)} />}
 
       {preparing ? (
         <>

@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "वैकल्पिक फ़ोटो और वैकल्पिक नाम (कम से कम 2 अक्षर) जोड़े बिना इसे सक्षम नहीं किया जा सकता।",
         "aliasPhotoRequiredHint": "सक्षम करने के लिए वैकल्पिक फ़ोटो और उपनाम दोनों आवश्यक हैं।",
         "aliasRemovedNotice": "वैकल्पिक फ़ोटो हटाया गया और उपनाम मोड बंद कर दिया गया।",
-        "profileHiddenBadge": "प्रोफ़ाइल छिपी"
+        "profileHiddenBadge": "प्रोफ़ाइल छिपी",
+        "visibilityHiddenStatus": "लीडरबोर्ड पर नाम और फ़ोटो छिपे हैं"
       },
       "admin": {
         "eyebrow": "एडमिन",

@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "Impossibile attivare l’alias senza caricare una foto alternativa e inserire un nome alternativo (minimo 2 caratteri).",
         "aliasPhotoRequiredHint": "Per attivare servono sia una foto alternativa sia un nome alternativo.",
         "aliasRemovedNotice": "Foto alternativa rimossa e alias disattivato.",
-        "profileHiddenBadge": "Profilo nascosto"
+        "profileHiddenBadge": "Profilo nascosto",
+        "visibilityHiddenStatus": "Nome e foto nascosti in classifica"
       },
       "admin": {
         "eyebrow": "ADMIN",

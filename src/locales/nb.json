@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "Du kan ikke aktivere alias uten å laste opp et alternativt bilde og skrive inn et alternativt navn (minst 2 tegn).",
         "aliasPhotoRequiredHint": "Både alternativt bilde og aliasnavn kreves før aktivering.",
         "aliasRemovedNotice": "Alternativt bilde slettet og aliasmodus slått av.",
-        "profileHiddenBadge": "Profil skjult"
+        "profileHiddenBadge": "Profil skjult",
+        "visibilityHiddenStatus": "Navn og bilde skjult på topplisten"
       },
       "admin": {
         "eyebrow": "ADMIN",

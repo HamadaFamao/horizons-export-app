@@ -749,16 +749,20 @@ function BroadcasterRow({
   langOpts,
 }) {
   const [avatarFailed, setAvatarFailed] = useState(false);
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [row.avatar_url]);
   const rankNum = Number(row.rank || 0);
   const tier = row.is_qualified ? tierForRank(cycle.reward_tiers, 'broadcaster', rankNum) : null;
-  const isIdentityVisible = Boolean(!row.profile_hidden && row.display_name);
-  const displayName = isIdentityVisible
+  const hasDisplayIdentity = Boolean(row.display_name);
+  const isProfileLinkable = Boolean(!row.profile_hidden && row.display_name);
+  const displayName = hasDisplayIdentity
     ? row.display_name
     : t('s3.competitions.board.competitorFallback', langOpts);
-  const avatarSrc = isIdentityVisible && safeArtwork(row.avatar_url) && !avatarFailed
+  const avatarSrc = hasDisplayIdentity && safeArtwork(row.avatar_url) && !avatarFailed
     ? row.avatar_url
     : DEFAULT_AVATAR;
-  const profileTarget = isIdentityVisible
+  const profileTarget = isProfileLinkable
     ? (row.profile_id ? `/user/${row.profile_id}` : competitorProfilePath(row.user_id))
     : null;
   const equippedTierNum = Number(row.equipped_tier || 0);
@@ -769,14 +773,14 @@ function BroadcasterRow({
   const viewers = Number(row.unique_viewers || 0);
   const minViewers = Number(row.min_unique_viewers || minBroadcastViewers);
   const liveViewers = Number(row.live_viewers || 0);
-  const liveTarget = row.is_live_now
+  const liveTarget = isProfileLinkable && row.is_live_now
     ? (row.live_channel_id
         ? `/live/channel/${row.live_channel_id}`
         : row.live_broadcast_id
           ? `/live/${row.live_broadcast_id}`
           : null)
     : null;
-  const channelTarget = !row.is_live_now && row.last_channel_id
+  const channelTarget = isProfileLinkable && !row.is_live_now && row.last_channel_id
     ? `/live/channel/${row.last_channel_id}`
     : null;
   const hasSupporter = Boolean(row.mvp_name && Number(row.mvp_coins || 0) > 0);
@@ -903,9 +907,9 @@ function BroadcasterRow({
         </div>
       </div>
 
-      {(hasSupporter || (isIdentityVisible && row.last_broadcast_title)) && (
+      {(hasSupporter || (isProfileLinkable && row.last_broadcast_title)) && (
         <div className="champ-room-subline">
-          {isIdentityVisible && row.last_broadcast_title && (
+          {isProfileLinkable && row.last_broadcast_title && (
             <span className="champ-bcast-stream-title">
               <Radio size={12} aria-hidden="true" />
               <bdi dir="auto">{row.last_broadcast_title}</bdi>
@@ -975,17 +979,21 @@ function CreatorRow({
   langOpts,
 }) {
   const [avatarFailed, setAvatarFailed] = useState(false);
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [row.avatar_url]);
   const [thumbFailed, setThumbFailed] = useState(false);
   const rankNum = Number(row.rank || 0);
   const tier = row.is_qualified ? tierForRank(cycle.reward_tiers, 'creator', rankNum) : null;
-  const isIdentityVisible = Boolean(!row.profile_hidden && row.display_name);
-  const displayName = isIdentityVisible
+  const hasDisplayIdentity = Boolean(row.display_name);
+  const isProfileLinkable = Boolean(!row.profile_hidden && row.display_name);
+  const displayName = hasDisplayIdentity
     ? row.display_name
     : t('s3.competitions.board.competitorFallback', langOpts);
-  const avatarSrc = isIdentityVisible && safeArtwork(row.avatar_url) && !avatarFailed
+  const avatarSrc = hasDisplayIdentity && safeArtwork(row.avatar_url) && !avatarFailed
     ? row.avatar_url
     : DEFAULT_AVATAR;
-  const profileTarget = isIdentityVisible
+  const profileTarget = isProfileLinkable
     ? (row.profile_id ? `/user/${row.profile_id}` : competitorProfilePath(row.user_id))
     : null;
   const honorTierNum = Number(row.equipped_tier || row.honor_tier || 0);
@@ -995,7 +1003,7 @@ function CreatorRow({
   const minVideos = Number(row.min_videos_count || minCreatorVideos);
   const engagers = Number(row.unique_engagers || 0);
   const minEngagers = Number(row.min_unique_engagers || minCreatorEngagers);
-  const topVideoId = row.top_video_id ? String(row.top_video_id) : null;
+  const topVideoId = isProfileLinkable && row.top_video_id ? String(row.top_video_id) : null;
   const topVideoTarget = topVideoId ? `/post/${topVideoId}` : null;
   const topVideoThumb = !thumbFailed ? safeArtwork(row.top_video_thumb) : null;
   const hasSupporter = Boolean(row.mvp_name && Number(row.mvp_coins || 0) > 0);
@@ -1118,9 +1126,9 @@ function CreatorRow({
         </div>
       </div>
 
-      {(hasSupporter || (isIdentityVisible && row.top_video_caption)) && (
+      {(hasSupporter || (isProfileLinkable && row.top_video_caption)) && (
         <div className="champ-room-subline">
-          {isIdentityVisible && row.top_video_caption && (
+          {isProfileLinkable && row.top_video_caption && (
             <span className="champ-creator-video-caption">
               <Film size={12} aria-hidden="true" />
               <bdi dir="auto">{row.top_video_caption}</bdi>

@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "Ohne alternatives Foto und einen Aliasnamen (mindestens 2 Zeichen) kann der Alias nicht aktiviert werden.",
         "aliasPhotoRequiredHint": "Zum Aktivieren sind sowohl ein alternatives Foto als auch ein Aliasname erforderlich.",
         "aliasRemovedNotice": "Alternatives Foto entfernt und Alias-Modus deaktiviert.",
-        "profileHiddenBadge": "Profil verborgen"
+        "profileHiddenBadge": "Profil verborgen",
+        "visibilityHiddenStatus": "Name & Foto in der Rangliste ausgeblendet"
       },
       "admin": {
         "eyebrow": "ADMIN",

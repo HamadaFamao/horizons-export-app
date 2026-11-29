@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "Tidak dapat mengaktifkan alias tanpa menambahkan foto alternatif dan nama alias (minimal 2 karakter).",
         "aliasPhotoRequiredHint": "Foto alternatif dan nama alias wajib diisi sebelum mengaktifkan fitur ini.",
         "aliasRemovedNotice": "Foto alternatif dihapus dan alias kompetisi dinonaktifkan.",
-        "profileHiddenBadge": "Profil tersembunyi"
+        "profileHiddenBadge": "Profil tersembunyi",
+        "visibilityHiddenStatus": "Nama & foto disembunyikan di papan peringkat"
       },
       "admin": {
         "eyebrow": "ADMIN",

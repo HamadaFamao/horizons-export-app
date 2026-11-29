@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "未上传替代头像且未填写至少2个字的替代名称时，无法启用此功能。",
         "aliasPhotoRequiredHint": "启用前必须同时设置替代头像和替代名称。",
         "aliasRemovedNotice": "已删除替代头像并关闭匿名模式。",
-        "profileHiddenBadge": "主页已隐藏"
+        "profileHiddenBadge": "主页已隐藏",
+        "visibilityHiddenStatus": "排行榜上已隐藏姓名和照片"
       },
       "admin": {
         "eyebrow": "管理后台",

@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "You cannot enable competition alias without adding an alternative photo and entering an alias name (at least 2 characters).",
         "aliasPhotoRequiredHint": "Both an alternative photo and an alias name are required before enabling.",
         "aliasRemovedNotice": "Alternative photo removed and competition alias disabled.",
-        "profileHiddenBadge": "Profile hidden"
+        "profileHiddenBadge": "Profile hidden",
+        "visibilityHiddenStatus": "Name & photo hidden on leaderboard"
       },
       "admin": {
         "eyebrow": "ADMIN",

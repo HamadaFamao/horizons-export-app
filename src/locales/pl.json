@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "Nie można włączyć trybu aliasu bez dodania zdjęcia zastępczego i wpisania nazwy (co najmniej 2 znaki).",
         "aliasPhotoRequiredHint": "Do włączenia wymagane są zarówno zdjęcie zastępcze, jak i nazwa.",
         "aliasRemovedNotice": "Usunięto zdjęcie zastępcze i wyłączono tryb aliasu.",
-        "profileHiddenBadge": "Profil ukryty"
+        "profileHiddenBadge": "Profil ukryty",
+        "visibilityHiddenStatus": "Imię i zdjęcie ukryte w rankingu"
       },
       "admin": {
         "eyebrow": "ADMIN",

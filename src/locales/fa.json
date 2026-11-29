@@ -6845,7 +6845,8 @@
         "aliasRequirementsError": "بدون افزودن عکس جایگزین و نوشتن نام جایگزین (حداقل ۲ کاراکتر) امکان فعال‌سازی وجود ندارد.",
         "aliasPhotoRequiredHint": "برای فعال‌سازی، افزودن تصویر جایگزین و نام جایگزین الزامی است.",
         "aliasRemovedNotice": "تصویر جایگزین حذف و هویت جایگزین غیرفعال شد.",
-        "profileHiddenBadge": "پروفایل مخفی"
+        "profileHiddenBadge": "پروفایل مخفی",
+        "visibilityHiddenStatus": "نام و تصویر در جدول رتبه‌بندی پنهان است"
       },
       "admin": {
         "eyebrow": "مدیریت",
