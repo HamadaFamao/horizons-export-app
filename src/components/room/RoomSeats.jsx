@@ -34,10 +34,10 @@ const ROOM_SEATS_KEYFRAMES = `
 }
 @keyframes seatGiftGlow {
   0%, 100% {
-    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.55), 0 0 14px rgba(245, 158, 11, 0.45);
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.30), 0 0 8px rgba(245, 158, 11, 0.22);
   }
   50% {
-    box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.9), 0 0 22px rgba(245, 158, 11, 0.75);
+    box-shadow: 0 0 0 1.5px rgba(253, 224, 71, 0.50), 0 0 12px rgba(245, 158, 11, 0.34);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -248,12 +248,12 @@ const RoomSeats = React.memo(function RoomSeats({
                       pauseBackdropBlur ? "" : "backdrop-blur-sm"
                     } ${
                       isGiftTargetActive
-                        ? `seat-gift-active-ring ring-2 ring-amber-300/90 border-amber-300/80 shadow-[0_0_16px_rgba(251,191,36,0.45)] ${
+                        ? `seat-gift-active-ring ring-1 ring-amber-300/50 border-amber-300/60 shadow-[0_0_8px_rgba(245,158,11,0.22)] ${
                             pkSide === "A"
                               ? "bg-fuchsia-500/15"
                               : pkSide === "B"
                                 ? "bg-cyan-500/15"
-                                : "bg-amber-500/15"
+                                : "bg-amber-500/10"
                           }`
                         : pkSide === "A"
                           ? "bg-fuchsia-500/15 border-fuchsia-300/50 shadow-[0_0_12px_rgba(232,121,249,0.25)]"
@@ -515,10 +515,10 @@ const RoomSeats = React.memo(function RoomSeats({
                       <span
                         data-testid="seat-active-gift-badge"
                         aria-hidden="true"
-                        className="pointer-events-none absolute bottom-1 end-1 z-20 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full border border-amber-200/80 bg-gradient-to-br from-amber-400/95 to-yellow-600/95 px-1 text-[10px] font-bold text-white shadow-[0_2px_8px_rgba(245,158,11,0.55)]"
+                        className="pointer-events-none absolute bottom-1 end-1 z-20 inline-flex h-8 min-w-[32px] items-center justify-center rounded-full border border-white/30 bg-slate-950/80 px-1 text-base font-bold text-white shadow-md"
                       >
                         {isGiftIconUrl ? (
-                          <img src={giftBadgeIcon} alt="" className="w-3.5 h-3.5 object-contain" />
+                          <img src={giftBadgeIcon} alt="" className="w-6 h-6 object-contain" />
                         ) : (
                           <span>{giftBadgeIcon || "✨"}</span>
                         )}

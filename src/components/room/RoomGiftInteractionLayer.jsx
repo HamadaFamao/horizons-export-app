@@ -226,37 +226,15 @@ export default function RoomGiftInteractionLayer({
                     '--famo-flight-end-x': formatCssCoord(target.x, '50vw'),
                     '--famo-flight-end-y': formatCssCoord(target.y, '42vh'),
                     willChange: 'transform, opacity',
-                    animation: `famoGiftFlightOrb 650ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms both`,
+                    animation: `famoGiftFlightOrb 720ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms both`,
                   }}
                 >
                   <div
-                    className={`relative w-10 h-10 rounded-full flex items-center justify-center ${
-                      pauseBackdropBlur ? 'bg-slate-950/85' : 'bg-slate-950/65 backdrop-blur-sm'
+                    className={`relative w-14 h-14 rounded-full flex items-center justify-center border border-white/25 shadow-md ${
+                      pauseBackdropBlur ? 'bg-slate-950/55' : 'bg-slate-950/35 backdrop-blur-sm'
                     }`}
-                    style={{
-                      boxShadow: `0 0 18px ${palette.glow}`,
-                      border: `1.5px solid ${palette.ring}`,
-                    }}
                   >
-                    <svg
-                      viewBox="0 0 40 40"
-                      className="absolute inset-0 w-full h-full pointer-events-none"
-                      aria-hidden="true"
-                    >
-                      <circle
-                        cx="20"
-                        cy="20"
-                        r="18"
-                        fill="none"
-                        stroke={palette.core}
-                        strokeOpacity="0.65"
-                        strokeWidth="1.5"
-                        strokeDasharray="6 4"
-                      />
-                      <circle cx="8" cy="12" r="1.8" fill={palette.core} />
-                      <circle cx="32" cy="28" r="1.4" fill={palette.ring} />
-                    </svg>
-                    {renderGiftThumbnail(flight.giftIcon, '', 'w-6 h-6', 'text-base')}
+                    {renderGiftThumbnail(flight.giftIcon, '', 'w-12 h-12', 'text-3xl')}
                   </div>
                 </div>
               );

@@ -33,10 +33,10 @@ export function giftPresentation(gift = {}) {
     durationMs: Number.isFinite(duration) && duration > 0 ? Math.min(10000, Math.max(1000, duration)) : 3000 };
 }
 const ROOM_TIER_BOUNDS = {
-  small: { maxWCap: 260, wRatio: 0.44, maxHCap: 260, hRatio: 0.38, yRatio: 0.56 },
-  medium: { maxWCap: 400, wRatio: 0.68, maxHCap: 400, hRatio: 0.56, yRatio: 0.52 },
-  large: { maxWCap: 560, wRatio: 0.86, maxHCap: 580, hRatio: 0.78, yRatio: 0.50 },
-  royal: { maxWCap: 720, wRatio: 0.98, maxHCap: 780, hRatio: 0.94, yRatio: 0.50 },
+  small: { maxWCap: 320, wRatio: 0.60, maxHCap: 320, hRatio: 0.46, yRatio: 0.54 },
+  medium: { maxWCap: 480, wRatio: 0.78, maxHCap: 480, hRatio: 0.64, yRatio: 0.51 },
+  large: { maxWCap: 660, wRatio: 0.92, maxHCap: 660, hRatio: 0.84, yRatio: 0.50 },
+  royal: { maxWCap: 820, wRatio: 0.99, maxHCap: 840, hRatio: 0.96, yRatio: 0.50 },
 };
 
 export function resolveRoomGiftTier(gift = {}) {

@@ -40,6 +40,19 @@ export default function GiftPresentation({ gift, surface = 'room', container, mu
   );
 }
 
+const SEAT_GIFT_HOLD_MS = 1800;
+
+const ROOM_VIDEO_SCRIM_GRADIENTS = {
+  royal:
+    'radial-gradient(ellipse 88% 80% at 50% 50%, rgba(2,6,23,0.86) 0%, rgba(2,6,23,0.74) 60%, rgba(2,6,23,0.52) 100%)',
+  large:
+    'radial-gradient(ellipse 80% 72% at 50% 50%, rgba(2,6,23,0.82) 0%, rgba(2,6,23,0.64) 58%, rgba(2,6,23,0.36) 100%)',
+  medium:
+    'radial-gradient(ellipse 68% 60% at 50% 50%, rgba(2,6,23,0.78) 0%, rgba(2,6,23,0.50) 54%, rgba(2,6,23,0.16) 86%, transparent 100%)',
+  small:
+    'radial-gradient(ellipse 56% 48% at 50% 54%, rgba(2,6,23,0.74) 0%, rgba(2,6,23,0.44) 52%, transparent 82%)',
+};
+
 function StandardGiftPresentation({ gift, surface = 'room', container, muted = false, onComplete }) {
   const { t, i18n } = useTranslation();
   const isMuted = Boolean(muted);
@@ -47,6 +60,8 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
   const [source, setSource] = useState({ url: spec.url, kind: spec.kind });
   const [playbackUrl, setPlaybackUrl] = useState(null);
   const [ready, setReady] = useState(false);
+  const [seatHolding, setSeatHolding] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [done, setDone] = useState(false);
   const [aspect, setAspect] = useState(1);
   const [frame, setFrame] = useState({ size: 0, left: 0, top: 0 });
@@ -60,6 +75,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
   const completed = useRef(false);
   const loaded = useRef(false);
   const timer = useRef(null);
+  const holdTimer = useRef(null);
   const media = useRef(null);
   const soundRef = useRef(null);
   const autoplayFallbackMutedRef = useRef(false);
@@ -83,6 +99,14 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
       animType === 'burst' ||
       animType === 'sparkle' ||
       effectLevel === 'medium');
+  const hasSeatTarget =
+    surface === 'room' &&
+    source.kind !== 'video' &&
+    gift?.targetPosition &&
+    Number.isFinite(Number(gift.targetPosition.x)) &&
+    Number.isFinite(Number(gift.targetPosition.y));
+  const isSeatTargetedGift =
+    hasSeatTarget && (source.kind === 'legacy' || roomTier === 'small');
 
   const stopSound = () => {
     soundRef.current?.stop?.();
@@ -98,9 +122,30 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
     clearInterval(stall.current);
     entrance.current?.cancel();
     clearTimeout(timer.current);
+    clearTimeout(holdTimer.current);
     stopSound();
     setDone(true);
     callback.current?.();
+  };
+
+  const triggerFadeAndFinish = () => {
+    if (completed.current) return;
+    clearTimeout(timer.current);
+    clearTimeout(holdTimer.current);
+    setLeaving(true);
+    holdTimer.current = setTimeout(finish, 320);
+  };
+
+  const handleLegacyComplete = () => {
+    if (completed.current) return;
+    if (isSeatTargetedGift) {
+      clearTimeout(timer.current);
+      clearTimeout(holdTimer.current);
+      setSeatHolding(true);
+      holdTimer.current = setTimeout(triggerFadeAndFinish, SEAT_GIFT_HOLD_MS);
+      return;
+    }
+    finish();
   };
 
   const fail = () => {
@@ -110,11 +155,14 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
     setAutoplayMuted(false);
     clearInterval(stall.current);
     entrance.current?.cancel();
+    clearTimeout(holdTimer.current);
     stopSound();
     if (spec.fallback && source.url !== spec.fallback) {
       clearTimeout(timer.current);
       loaded.current = false;
       setReady(false);
+      setSeatHolding(false);
+      setLeaving(false);
       setPlaybackUrl(null);
       setSource({ url: spec.fallback, kind: 'image' });
     } else {
@@ -126,6 +174,9 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
     if (loaded.current || completed.current) return;
     loaded.current = true;
     clearTimeout(timer.current);
+    clearTimeout(holdTimer.current);
+    setSeatHolding(false);
+    setLeaving(false);
     setReady(true);
     const soundUrl = gift?.metadata?.sound_url || gift?.sound_key || '';
     if (source.kind !== 'video' && isTrustedSoundUrl(soundUrl)) {
@@ -142,29 +193,40 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
               { opacity: 0, transform: 'translate(-50%, -50%) scale(0.96)' },
               { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' },
             ]
-          : isGrandTier
+          : isSeatTargetedGift
             ? [
-                { opacity: 0, transform: 'translate(-50%, -44%) scale(0.62)', offset: 0 },
-                { opacity: 1, transform: 'translate(-50%, -52%) scale(1.14)', offset: 0.16 },
-                { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.3 },
-                { opacity: 1, transform: 'translate(-50%, -51%) scale(1.05)', offset: 0.78 },
-                { opacity: 0, transform: 'translate(-50%, -56%) scale(0.96)', offset: 1 },
+                { opacity: 0, transform: 'translate(-50%, -44%) scale(0.72)', offset: 0 },
+                { opacity: 1, transform: 'translate(-50%, -50%) scale(1.04)', offset: 0.72 },
+                { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 1 },
               ]
-            : isMediumTier
+            : isGrandTier
               ? [
-                  { opacity: 0, transform: 'translate(-50%, -42%) scale(0.74)', offset: 0 },
-                  { opacity: 1, transform: 'translate(-50%, -51%) scale(1.08)', offset: 0.18 },
-                  { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.8 },
-                  { opacity: 0, transform: 'translate(-50%, -58%) scale(0.92)', offset: 1 },
+                  { opacity: 0, transform: 'translate(-50%, -44%) scale(0.62)', offset: 0 },
+                  { opacity: 1, transform: 'translate(-50%, -52%) scale(1.14)', offset: 0.16 },
+                  { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.3 },
+                  { opacity: 1, transform: 'translate(-50%, -51%) scale(1.05)', offset: 0.78 },
+                  { opacity: 0, transform: 'translate(-50%, -56%) scale(0.96)', offset: 1 },
                 ]
-              : [
-                  { opacity: 0, transform: 'translate(-50%, -35%) scale(0.84)', offset: 0 },
-                  { opacity: 1, transform: 'translate(-50%, -50%) scale(1.03)', offset: 0.16 },
-                  { opacity: 1, transform: 'translate(-50%, -54%) scale(1)', offset: 0.8 },
-                  { opacity: 0, transform: 'translate(-50%, -68%) scale(0.94)', offset: 1 },
-                ];
+              : isMediumTier
+                ? [
+                    { opacity: 0, transform: 'translate(-50%, -42%) scale(0.74)', offset: 0 },
+                    { opacity: 1, transform: 'translate(-50%, -51%) scale(1.08)', offset: 0.18 },
+                    { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.8 },
+                    { opacity: 0, transform: 'translate(-50%, -58%) scale(0.92)', offset: 1 },
+                  ]
+                : [
+                    { opacity: 0, transform: 'translate(-50%, -35%) scale(0.84)', offset: 0 },
+                    { opacity: 1, transform: 'translate(-50%, -50%) scale(1.03)', offset: 0.16 },
+                    { opacity: 1, transform: 'translate(-50%, -54%) scale(1)', offset: 0.8 },
+                    { opacity: 0, transform: 'translate(-50%, -68%) scale(0.94)', offset: 1 },
+                  ];
       entrance.current = frameElement.current?.animate?.(keyframes, {
-        duration: source.kind === 'video' ? 140 : spec.durationMs,
+        duration:
+          source.kind === 'video'
+            ? 140
+            : isSeatTargetedGift
+              ? 220
+              : spec.durationMs,
         easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
       });
     }
@@ -185,6 +247,12 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
         }
       }, 500);
       timer.current = setTimeout(finish, 15000);
+    } else if (isSeatTargetedGift) {
+      const waitMs =
+        source.kind === 'legacy'
+          ? Math.max(spec.durationMs, 2000) + SEAT_GIFT_HOLD_MS + 600
+          : Math.max(spec.durationMs, 2000) + SEAT_GIFT_HOLD_MS;
+      timer.current = setTimeout(triggerFadeAndFinish, waitMs);
     } else {
       timer.current = setTimeout(finish, spec.durationMs);
     }
@@ -193,6 +261,37 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
   useLayoutEffect(() => {
     const measure = () => {
       const bounds = container?.getBoundingClientRect();
+      const vw = bounds?.width ?? document.documentElement.clientWidth;
+      const vh = bounds?.height ?? document.documentElement.clientHeight;
+      if (isSeatTargetedGift && gift?.targetPosition) {
+        const safeTop = Math.min(84, vh * 0.14);
+        const safeBottom = vh - Math.min(110, vh * 0.18);
+        const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+        const baseW = Math.min(248, Math.max(180, Math.min(vw * 0.50, 240)));
+        const maxH = Math.min(260, vh * 0.36);
+        let frameWidth = baseW;
+        let frameHeight = frameWidth / ratio;
+        if (frameHeight > maxH) {
+          frameHeight = maxH;
+          frameWidth = frameHeight * ratio;
+        }
+        const rawX = Number(gift.targetPosition.x) - (bounds?.left ?? 0);
+        const rawY = Number(gift.targetPosition.y) - (bounds?.top ?? 0);
+        const minLeft = frameWidth / 2 + 8;
+        const maxLeft = Math.max(minLeft, vw - frameWidth / 2 - 8);
+        const minTop = Math.max(12, safeTop - 28) + frameHeight / 2;
+        const maxTop = Math.max(minTop, safeBottom - frameHeight / 2);
+        setFrame({
+          size: Math.min(frameWidth, frameHeight),
+          width: frameWidth,
+          height: frameHeight,
+          left: Math.min(maxLeft, Math.max(minLeft, rawX)),
+          top: Math.min(maxTop, Math.max(minTop, rawY)),
+          safeTop,
+          safeBottom,
+        });
+        return;
+      }
       let bottomInset = 0;
       if (surface === 'broadcast' && bounds) {
         for (const element of document.querySelectorAll(
@@ -216,8 +315,8 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
       }
       setFrame(
         giftFrame(
-          bounds?.width ?? document.documentElement.clientWidth,
-          bounds?.height ?? document.documentElement.clientHeight,
+          vw,
+          vh,
           spec.animated || isGrandTier || isMediumTier,
           surface,
           aspect,
@@ -240,7 +339,19 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
       observer?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [container, surface, spec.animated, isGrandTier, isMediumTier, aspect, gift, roomTier]);
+  }, [
+    container,
+    surface,
+    spec.animated,
+    isGrandTier,
+    isMediumTier,
+    aspect,
+    gift,
+    roomTier,
+    isSeatTargetedGift,
+    gift?.targetPosition?.x,
+    gift?.targetPosition?.y,
+  ]);
 
   const effectiveMuted = isMuted || autoplayMuted;
   useEffect(() => {
@@ -377,6 +488,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
       entrance.current?.cancel();
       controller.abort();
       clearTimeout(timer.current);
+      clearTimeout(holdTimer.current);
       loaded.current = false;
       stopSound();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -421,18 +533,21 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
       ? gift.name_ar
       : gift.gift_name || gift.name_en) || t('s2.chatGifts.giftFallback');
 
+  const scrimBackground =
+    ROOM_VIDEO_SCRIM_GRADIENTS[roomTier] || ROOM_VIDEO_SCRIM_GRADIENTS.medium;
+
   return createPortal(
     <>
-      {surface === 'room' && roomTier === 'royal' && isVideoScreen && (
+      {surface === 'room' && isVideoScreen && (
         <div
+          data-testid="gift-video-scrim"
           aria-hidden="true"
           style={{
             position: container ? 'absolute' : 'fixed',
             inset: 0,
             zIndex: 64,
             pointerEvents: 'none',
-            background:
-              'radial-gradient(circle at 50% 48%, rgba(2,6,23,0.18), rgba(2,6,23,0.44) 85%)',
+            background: scrimBackground,
             opacity: ready ? 1 : 0,
             transition: 'opacity 220ms ease',
           }}
@@ -451,7 +566,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
           overflow: 'hidden',
           mixBlendMode: isVideoScreen ? 'screen' : undefined,
           background:
-            isGrandTier && !isVideoScreen
+            isGrandTier && !isVideoScreen && !isSeatTargetedGift
               ? 'radial-gradient(circle at 50% 48%, rgba(245,158,11,0.22), rgba(15,23,42,0.34) 55%, transparent 85%)'
               : undefined,
         }}
@@ -459,6 +574,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
         <div
           ref={frameElement}
           data-gift-frame
+          data-seat-targeted={isSeatTargetedGift ? 'true' : undefined}
           style={{
             position: 'absolute',
             width: frame.width ?? frame.size,
@@ -466,18 +582,24 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
             left: frame.left,
             top: frame.top,
             transform: 'translate(-50%, -50%)',
-            opacity: ready ? 1 : 0,
+            display: seatHolding && spec.fallback ? 'flex' : undefined,
+            alignItems: seatHolding && spec.fallback ? 'center' : undefined,
+            justifyContent: seatHolding && spec.fallback ? 'center' : undefined,
+            opacity: ready && !leaving ? 1 : 0,
+            transition: isSeatTargetedGift ? 'opacity 320ms ease' : undefined,
             filter:
               source.kind === 'video'
                 ? undefined
-                : isGrandTier
-                  ? 'drop-shadow(0 0 26px rgba(251, 191, 36, 0.55))'
-                  : isMediumTier
-                    ? 'drop-shadow(0 0 16px rgba(192, 132, 252, 0.42))'
-                    : 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28))',
+                : isSeatTargetedGift || source.kind === 'legacy'
+                  ? 'drop-shadow(0 2px 5px rgba(0, 0, 0, 0.28))'
+                  : isGrandTier
+                    ? 'drop-shadow(0 0 26px rgba(251, 191, 36, 0.55))'
+                    : isMediumTier
+                      ? 'drop-shadow(0 0 16px rgba(192, 132, 252, 0.42))'
+                      : 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28))',
           }}
         >
-          {(isGrandTier || isMediumTier) && source.kind === 'image' && (
+          {(isGrandTier || isMediumTier) && source.kind === 'image' && !isSeatTargetedGift && (
             <div
               aria-hidden="true"
               className={`absolute -inset-6 rounded-full pointer-events-none ${
@@ -488,13 +610,28 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
             />
           )}
           {source.kind === 'legacy' ? (
-            <LegacyGiftMedia
-              src={source.url}
-              style={style}
-              onReady={start}
-              onComplete={finish}
-              onError={fail}
-            />
+            seatHolding && spec.fallback ? (
+              <img
+                data-testid="seat-gift-hold-art"
+                src={spec.fallback}
+                alt={alt}
+                style={{
+                  display: 'block',
+                  width: '62%',
+                  height: '62%',
+                  objectFit: 'contain',
+                  objectPosition: 'center',
+                }}
+              />
+            ) : (
+              <LegacyGiftMedia
+                src={source.url}
+                style={style}
+                onReady={start}
+                onComplete={handleLegacyComplete}
+                onError={fail}
+              />
+            )
           ) : source.kind === 'video' ? (
             <video
               key={source.url}

@@ -764,7 +764,13 @@ export default function RoomChat({
                     )}
                     <span className="text-xs text-amber-200 font-semibold">{m.gift_name}</span>
                     {giftQty > 1 && (
-                      <span className="text-xs text-yellow-400 font-black">×{giftQty}</span>
+                      <span
+                        key={`${m.id}-qty-${giftQty}`}
+                        data-testid="room-gift-chat-qty"
+                        className="inline-flex items-center rounded-full bg-amber-400/20 border border-amber-300/45 px-1.5 py-0.5 text-xs text-amber-300 font-black tabular-nums"
+                      >
+                        ×{giftQty}
+                      </span>
                     )}
                     <span className="text-xs text-white/60">{t("s2.roomChat.toPreposition")}</span>
                     <span className="text-xs text-white/80 font-semibold">{displayReceiver}</span>

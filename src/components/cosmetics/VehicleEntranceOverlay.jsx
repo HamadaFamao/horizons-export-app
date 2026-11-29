@@ -433,9 +433,11 @@ export default function VehicleEntranceOverlay({
       {mediaKind === 'video' && mediaUrl && (
         <>
           <div
+            data-testid="vehicle-video-scrim"
             className={`famo-vehicle-video-scrim${
               scoped ? ' famo-vehicle-video-scrim--scoped' : ''
             }`}
+            style={{ opacity: videoReady ? 1 : 0 }}
             aria-hidden="true"
           />
           <div

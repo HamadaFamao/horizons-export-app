@@ -15,6 +15,7 @@ import {
 } from '../../src/lib/giftPresentation.js';
 import {
   COMBO_WINDOW_MS,
+  CHAT_MERGE_WINDOW_MS,
   buildGiftComboKey,
   createInitialStageState,
   enqueueStageItem,
@@ -1145,6 +1146,191 @@ describe('Mounted DOM verification — pure real audio, 4-tier sizing, cosmetics
     assert.match(migrationSrc, /CREATE OR REPLACE FUNCTION public\.create_gift_message_from_sent_gift\(\)/);
     assert.equal(/INSERT\s+INTO\s+(?:public\.)?messages/i.test(migrationSrc), false, 'Gift DM migration must never insert into messages');
     assert.equal(/INSERT\s+INTO\s+(?:public\.)?threads/i.test(migrationSrc), false, 'Gift DM migration must never create threads');
+  });
+
+  test('Stage Polish 2026-11: vehicle scrim, all-tier gift scrims, seat-targeted gift hold, dark default backdrop & universal repeat chat combo', async () => {
+    assert.equal(CHAT_MERGE_WINDOW_MS, 10000);
+
+    // 1. LiveRoomPage dark default backdrop (no bg-gray-50)
+    const liveRoomSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/pages/LiveRoomPage.jsx'), 'utf8');
+    assert.equal(liveRoomSrc.includes('overflow-hidden overscroll-none bg-gray-50'), false);
+    assert.equal(liveRoomSrc.includes('bg-[#090d1a]'), true);
+    assert.match(liveRoomSrc, /data-testid="room-default-dark-backdrop"/);
+
+    // 2. Universal Repeat combo merges in-place even when hidden type:'gift' PK rows sit between visible notifications and across 8s distinct batch_ids
+    let msgs = [];
+    msgs = mergeAggregatedGiftChatMessage(msgs, {
+      id: 'gift_notif_small_b1',
+      type: 'gift_notification',
+      batch_id: 'repeat-batch-1',
+      event_ids: [201],
+      sender_id: 'u1',
+      sender_name: 'Nour',
+      receiver_id: 'u2',
+      receiver_name: 'Sara',
+      recipient_mode: 'specific',
+      gift_id: 140,
+      gift_name: 'الشبشب الطائر',
+      quantity: 1,
+      total_coins: 1,
+    }, 1000);
+    // Interleave hidden type:'gift' PK accounting row
+    msgs.push({
+      id: 'gift-201',
+      type: 'gift',
+      content_type: 'gift',
+      sender_id: 'u1',
+      receiver_id: 'u2',
+      gift_id: 140,
+      quantity: 1,
+      total_coins: 1,
+    });
+    // Repeat tap #2 after 3.5s (with a fresh batch_id) -> must merge into visible notification (NOT blocked by hidden type:'gift')
+    msgs = mergeAggregatedGiftChatMessage(msgs, {
+      id: 'gift_notif_small_b2',
+      type: 'gift_notification',
+      batch_id: 'repeat-batch-2',
+      event_ids: [202],
+      sender_id: 'u1',
+      sender_name: 'Nour',
+      receiver_id: 'u2',
+      receiver_name: 'Sara',
+      recipient_mode: 'specific',
+      gift_id: 140,
+      gift_name: 'الشبشب الطائر',
+      quantity: 1,
+      total_coins: 1,
+    }, 4500);
+    // Repeat tap #3 after 4.0s (at 8500ms) for mic group mode test as well
+    msgs = mergeAggregatedGiftChatMessage(msgs, {
+      id: 'gift_notif_small_b3',
+      type: 'gift_notification',
+      batch_id: 'repeat-batch-3',
+      event_ids: [203],
+      sender_id: 'u1',
+      sender_name: 'Nour',
+      receiver_id: 'u2',
+      receiver_name: 'Sara',
+      recipient_mode: 'specific',
+      gift_id: 140,
+      gift_name: 'الشبشب الطائر',
+      quantity: 1,
+      total_coins: 1,
+    }, 8500);
+
+    const visibleNotifs = msgs.filter((m) => m.type === 'gift_notification');
+    assert.equal(visibleNotifs.length, 1, '3 repeat taps within window must produce 1 visible chat pill');
+    assert.equal(visibleNotifs[0].quantity, 3, 'Counter must increment to 3');
+
+    // Mic-all repeat taps must also merge in-place
+    let micMsgs = [];
+    micMsgs = mergeAggregatedGiftChatMessage(micMsgs, {
+      id: 'gift_notif_mic_1',
+      type: 'gift_notification',
+      batch_id: 'mic-b1',
+      event_ids: [301, 302],
+      sender_id: 'u1',
+      gift_id: 141,
+      recipient_mode: 'mic',
+      recipient_ids: ['s1', 's2'],
+      quantity: 2,
+      total_coins: 6,
+    }, 1000);
+    micMsgs = mergeAggregatedGiftChatMessage(micMsgs, {
+      id: 'gift_notif_mic_2',
+      type: 'gift_notification',
+      batch_id: 'mic-b2',
+      event_ids: [303, 304],
+      sender_id: 'u1',
+      gift_id: 141,
+      recipient_mode: 'mic',
+      recipient_ids: ['s1', 's2'],
+      quantity: 2,
+      total_coins: 6,
+    }, 5000);
+    assert.equal(micMsgs.length, 1);
+    assert.equal(micMsgs[0].quantity, 4);
+
+    // 3. DOM checks: VehicleEntranceOverlay scrim + GiftPresentation small video scrim + seat-targeted positioning
+    const container = shim.doc.createElement('div');
+    const mount = shim.doc.createElement('div');
+    shim.doc.body.appendChild(container);
+    shim.doc.body.appendChild(mount);
+    const root = createRoot(mount);
+
+    let mounted = false;
+    try {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={testI18n}>
+            <VehicleEntranceOverlay
+              container={container}
+              entrance={{
+                key: 'v-scrim-test',
+                user_name: 'Nour',
+                name_en: 'Phantom',
+                style_meta: {
+                  video_url: 'https://demo.supabase.co/storage/v1/object/public/Gifts/phantom.mp4',
+                  blend_mode: 'screen',
+                },
+              }}
+              onComplete={() => {}}
+            />
+          </I18nextProvider>
+        );
+      });
+      mounted = true;
+      assert.ok(container.querySelector('[data-testid="vehicle-video-scrim"]'), 'Vehicle video must render dark scrim');
+
+      const smallVideoGift = {
+        id: 'small-vid-1',
+        name_en: 'Rose Video',
+        cost: 20,
+        display_size: 'small',
+        effect_level: 'small',
+        animation_asset_url: 'https://demo.supabase.co/storage/v1/object/public/Gifts/rose.mp4',
+        animation_asset_type: 'video/mp4',
+      };
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={testI18n}>
+            <GiftPresentation key="small-vid-1" gift={smallVideoGift} surface="room" container={container} muted onComplete={() => {}} />
+          </I18nextProvider>
+        );
+      });
+      assert.ok(container.querySelector('[data-testid="gift-video-scrim"]'), 'Small tier video gift must also render dark spotlight scrim');
+
+      let seatCompleted = false;
+      const slipperGift = {
+        id: 140,
+        code: 'FAMO_FLYING_SLIPPER',
+        name_en: 'Flying Slipper',
+        cost: 1,
+        display_size: 'small',
+        effect_level: 'small',
+        animation_asset_url: '/slipper.png',
+        icon_url: '/slipper.png',
+        targetPosition: { x: 110, y: 185 },
+      };
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={testI18n}>
+            <GiftPresentation key="slipper-140" gift={slipperGift} surface="room" container={container} muted onComplete={() => { seatCompleted = true; }} />
+          </I18nextProvider>
+        );
+      });
+      const seatFrame = container.querySelector('[data-seat-targeted="true"]');
+      assert.ok(seatFrame, 'Seat-targeted small gift must mark [data-seat-targeted="true"]');
+      const leftPx = parseFloat(seatFrame.style.left);
+      assert.ok(leftPx > 60 && leftPx < 190, `Seat gift left (${leftPx}) should anchor near targetPosition.x (110), not center`);
+      assert.equal(seatCompleted, false);
+    } finally {
+      if (mounted) {
+        await act(async () => { root.unmount(); });
+      }
+      container.parentNode?.removeChild(container);
+      mount.parentNode?.removeChild(mount);
+    }
   });
 });
 

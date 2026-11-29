@@ -251,7 +251,9 @@ const areRoomMessagesEqual = (prev = [], next = []) => {
       String(a.id) !== String(b.id) ||
       a.deleted_at !== b.deleted_at ||
       a.content !== b.content ||
-      a.created_at !== b.created_at
+      a.created_at !== b.created_at ||
+      a.quantity !== b.quantity ||
+      a._lastMergedAt !== b._lastMergedAt
     ) {
       return false;
     }
@@ -3885,7 +3887,7 @@ useEffect(() => {
       setTimeout(() => {
         if (!mountedRef.current) return;
         setGiftFlights((prev) => (prev || []).filter((f) => f.id !== flightId));
-      }, 820);
+      }, 960);
     }
 
     const glowStamp = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -3909,7 +3911,7 @@ useEffect(() => {
           delete next[uid];
           return next;
         });
-      }, 2600);
+      }, 4500);
       seatGlowTimersRef.current.set(uid, timerId);
     }
   }, []);
@@ -9441,10 +9443,15 @@ useEffect(() => {
             const animMediaUrl =
               payload?.animation_asset_url || payload?.gift_animation_url || payload?.gift_icon || '';
             if (payload?.show_in_room_overlay !== false && animMediaUrl) {
+              const seatTarget =
+                recipientMode === 'specific' ? getSeatScreenPosition(payload?.receiver_id) : null;
               const stageGiftPayload = {
                 id: `room-gift-batch-${batchId || eventIds[0] || payload?.ts || Date.now()}`,
                 event_id: eventIds[0] || null,
                 room_id: roomId,
+                recipient_mode: recipientMode,
+                receiver_id: payload?.receiver_id || null,
+                targetPosition: seatTarget || null,
                 gift_id: payload?.gift_id,
                 gift_code: payload?.gift_code || null,
                 gift_name: payload?.gift_name,
@@ -10855,7 +10862,7 @@ useEffect(() => {
         }
         floatingRepeatTimerRef.current = setTimeout(() => {
           setFloatingRepeat(null);
-        }, 8000);
+        }, 10000);
       }
     } catch (err) {
       console.error('[REPEAT_GIFT_ERROR]', err);
@@ -10873,7 +10880,7 @@ useEffect(() => {
       return <div className="hidden pointer-events-none" aria-hidden="true" />;
     }
     return (
-      <div className="fixed inset-0 z-40 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col items-center justify-center p-6">
+      <div className="fixed inset-0 z-40 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-[#090d1a] flex flex-col items-center justify-center p-6">
         <div className="bg-white border rounded-xl p-10 flex items-center justify-center gap-3">
           <Loader2 className="w-5 h-5 animate-spin" />
           <span className="text-slate-600">{t("s2.liveRoom.loadingRoom")}</span>
@@ -10887,7 +10894,7 @@ useEffect(() => {
       return <div className="hidden pointer-events-none" aria-hidden="true" />;
     }
     return (
-      <div className="fixed inset-0 z-40 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col items-center justify-center p-6">
+      <div className="fixed inset-0 z-40 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-[#090d1a] flex flex-col items-center justify-center p-6">
         <div className="w-full max-w-sm bg-white border border-rose-200 rounded-2xl p-6 text-center shadow-sm space-y-4">
           <div className="text-rose-700 font-semibold text-sm">
             {accessDeniedMessage || t("s2.liveRoom.roomNotFound")}
@@ -10957,7 +10964,7 @@ useEffect(() => {
     };
 
     return (
-      <div className="fixed inset-0 z-40 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-40 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-[#090d1a] flex items-center justify-center p-4">
         <div className="fixed inset-0 bg-black/65" />
         <div className="relative w-full max-w-sm bg-white rounded-2xl shadow-xl border p-5">
           <div className="text-4xl text-center">🔒</div>
@@ -11018,7 +11025,7 @@ useEffect(() => {
       className={
         isMinimized
           ? "hidden pointer-events-none"
-          : "fixed inset-0 z-40 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col"
+          : "fixed inset-0 z-40 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-[#090d1a] flex flex-col"
       }
       aria-hidden={isMinimized ? "true" : undefined}
       style={{
@@ -11228,9 +11235,20 @@ useEffect(() => {
           className={`fixed inset-0 pointer-events-none z-0 ${
             spinStageExpanded && isVideoBackground(room.background_url)
               ? 'bg-slate-950/90'
-              : 'bg-black/40'
+              : 'bg-black/45'
           }`}
           style={{ opacity: bgVisible ? 1 : 0, transition: 'opacity 0.3s ease' }}
+        />
+      ) : null}
+      {!room?.background_url || roomBackgroundMediaFailed ? (
+        <div
+          data-testid="room-default-dark-backdrop"
+          aria-hidden="true"
+          className="fixed inset-0 pointer-events-none z-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 85% 58% at 50% 16%, rgba(49, 46, 129, 0.42) 0%, rgba(15, 23, 42, 0.94) 56%, #060913 100%), linear-gradient(180deg, #0d1326 0%, #090d1a 54%, #060913 100%)',
+          }}
         />
       ) : null}
       {!isMinimized && stageState.active?.kind === 'gift' && (
@@ -12014,7 +12032,7 @@ useEffect(() => {
                   }
                   floatingRepeatTimerRef.current = setTimeout(() => {
                     setFloatingRepeat(null);
-                  }, 8000);
+                  }, 10000);
                 }}
                 isVIP={staffBenefits.vip_gift_catalog === true || isVipActive(currentUserProfile)}
                 userCoins={userWalletCoins}

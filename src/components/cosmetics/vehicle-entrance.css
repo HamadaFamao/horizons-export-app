@@ -1,7 +1,7 @@
 .famo-vehicle-stage {
   position: fixed;
   inset: 0;
-  z-index: 222;
+  z-index: 262;
   pointer-events: none;
   display: flex;
   flex-direction: column;
@@ -51,8 +51,8 @@
 
 .famo-vehicle-craft {
   position: relative;
-  width: min(260px, 68vw);
-  height: min(210px, 52vw);
+  width: min(320px, 78vw);
+  height: min(260px, 62vw);
   object-fit: contain;
   filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 22px var(--veh-glow, rgba(245, 158, 11, 0.45)));
   will-change: transform, opacity;
@@ -61,24 +61,36 @@
 .famo-vehicle-video-scrim {
   position: fixed;
   inset: 0;
-  z-index: 220;
+  z-index: 260;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 48%, rgba(2, 6, 23, 0.16), rgba(2, 6, 23, 0.38) 85%);
+  background: radial-gradient(
+    ellipse 88% 82% at 50% 48%,
+    rgba(2, 6, 23, 0.94) 0%,
+    rgba(2, 6, 23, 0.86) 58%,
+    rgba(2, 6, 23, 0.72) 100%
+  );
+  transition: opacity 180ms ease;
 }
 
 .famo-vehicle-video-scrim--scoped {
   position: absolute;
+  background: radial-gradient(
+    ellipse 84% 78% at 50% 48%,
+    rgba(2, 6, 23, 0.84) 0%,
+    rgba(2, 6, 23, 0.72) 60%,
+    rgba(2, 6, 23, 0.48) 100%
+  );
 }
 
 .famo-vehicle-video-layer {
   position: fixed;
   inset: 0;
-  z-index: 221;
+  z-index: 261;
   pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px 20px 84px;
+  padding: 12px 10px 76px;
   overflow: hidden;
 }
 
@@ -87,9 +99,9 @@
 }
 
 .famo-vehicle-craft--video {
-  width: min(680px, 90vw);
+  width: min(820px, 96vw);
   height: auto;
-  max-height: min(440px, 60vh);
+  max-height: min(560px, 72vh);
   object-fit: contain;
   border: none;
   outline: none;
@@ -123,13 +135,13 @@
 }
 
 .famo-vehicle-stage--video {
-  z-index: 223;
+  z-index: 263;
   justify-content: flex-end;
-  padding-bottom: max(28px, 10vh);
+  padding-bottom: max(22px, 6vh);
 }
 
 .famo-vehicle-stage--video .famo-vehicle-backdrop {
-  background: radial-gradient(circle at 50% 48%, transparent 28%, rgba(15, 23, 42, 0.28) 85%);
+  background: radial-gradient(circle at 50% 48%, transparent 34%, rgba(2, 6, 23, 0.22) 88%);
   animation-duration: 8.5s;
 }
 
