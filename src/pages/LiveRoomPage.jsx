@@ -2262,9 +2262,21 @@ useEffect(() => {
   );
   const isRoomAdmin = effectiveRole === "admin";
   const isMod = effectiveRole === "mod" || effectiveRole === "moderator";
+  const isRoomHostOrMod = Boolean(isOwner || isRoomAdmin || isMod);
   const canManageSettings = Boolean(isOwner || isRoomAdmin || isStaff);
   const canModerate = Boolean(isOwner || isRoomAdmin || isMod || isStaff);
   const canManageRoomGames = Boolean(isOwner || isRoomAdmin || isMod);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth <= 767 : false
+  );
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return undefined;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const syncViewport = () => setIsMobileViewport(Boolean(mq.matches));
+    syncViewport();
+    mq.addEventListener?.("change", syncViewport);
+    return () => mq.removeEventListener?.("change", syncViewport);
+  }, []);
   const isMicOpenMode = micMode === "open";
   const spinStageOpen = Boolean(
     isJoinedToRoom && (
@@ -6378,8 +6390,12 @@ useEffect(() => {
     finally { if (gate.epoch === epoch && gate.pending?.promise === operation) gate.pending = null; }
   };
 
-  const touchPresence = async () => {
+  const lastPresenceTouchMsRef = useRef(0);
+  const touchPresence = async (force = false) => {
     if (!user?.id || !roomId) return;
+    const now = Date.now();
+    if (!force && now - lastPresenceTouchMsRef.current < 8000) return;
+    lastPresenceTouchMsRef.current = now;
 
     try {
       const { error } = await supabase.rpc("touch_live_room_presence", { p_room_id: roomId });
@@ -6513,7 +6529,7 @@ useEffect(() => {
     if (!user?.id) return;
 
     const myParticipant = participantsMap[user.id] || activeParticipants.find(p => String(p.user_id) === String(user.id));
-    if (!myParticipant) {
+    if (!myParticipant && !isJoinedToRoom && admittedContext !== `${roomId}:${user.id}`) {
       setErr(t("s2.liveRoom.notActiveInRoom"));
       return;
     }
@@ -6527,8 +6543,12 @@ useEffect(() => {
     }
 
     try {
-      const rpcName = canModerate ? "take_mic_seat_mod_or_owner" : "take_mic_seat";
-      const rpcArgs = canModerate
+      const useModTakeRpc = Boolean(
+        isRoomHostOrMod ||
+        (isStaff && (user?.isadmin === true || user?.staff_role === "super_admin" || user?.staff_role === "admin" || staffBenefits?.can_manage_rooms))
+      );
+      const rpcName = useModTakeRpc ? "take_mic_seat_mod_or_owner" : "take_mic_seat";
+      const rpcArgs = useModTakeRpc
         ? { p_room_id: roomId, p_seat_no: seatNo }
         : { p_room_id: roomId, p_user_id: user.id, p_seat_no: seatNo };
 
@@ -6644,12 +6664,12 @@ useEffect(() => {
     if (!user?.id) return;
 
     const myParticipant = participantsMap[user.id] || activeParticipants.find(p => String(p.user_id) === String(user.id));
-    if (!myParticipant) {
+    if (!myParticipant && !isJoinedToRoom && admittedContext !== `${roomId}:${user.id}`) {
       setErr(t("s2.liveRoom.notActiveInRoom"));
       return;
     }
 
-    if (micMode === "open" || canModerate) {
+    if (micMode === "open" || isRoomHostOrMod) {
       await takeSeat();
       return;
     }
@@ -6682,6 +6702,13 @@ useEffect(() => {
       }
 
       void refreshMicRequestsState();
+      if (channelRef.current) {
+        void channelRef.current.send({
+          type: "broadcast",
+          event: "mic_requests_updated",
+          payload: { room_id: roomId, user_id: user.id, action: "requested", ts: Date.now() },
+        }).catch(() => {});
+      }
       toastSuccess(t("s2.liveRoom.micRequestSent"), 1400);
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
@@ -6708,6 +6735,13 @@ useEffect(() => {
       }
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
       await refreshMicRequestsState();
+      if (channelRef.current) {
+        void channelRef.current.send({
+          type: "broadcast",
+          event: "mic_requests_updated",
+          payload: { room_id: roomId, user_id: user.id, action: "canceled", ts: Date.now() },
+        }).catch(() => {});
+      }
       toast(t("s2.liveRoom.micRequestCancelled"), 1400);
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
@@ -8673,7 +8707,7 @@ useEffect(() => {
     let mounted = true;
 
     const tick = () => {
-      if (!mounted || spinStageExpandedRef.current) return;
+      if (!mounted || document.hidden || spinStageExpandedRef.current) return;
 
       const levels = {};
 
@@ -8720,7 +8754,7 @@ useEffect(() => {
         if (prevKeys.length === 0 && nextKeys.length === 0) return prev;
         if (
           prevKeys.length === nextKeys.length &&
-          nextKeys.every((k) => Math.abs(Number(prev[k] || 0) - Number(next[k] || 0)) <= 0.015)
+          nextKeys.every((k) => Math.abs(Number(prev[k] || 0) - Number(next[k] || 0)) <= 0.04)
         ) {
           return prev;
         }
@@ -8729,7 +8763,7 @@ useEffect(() => {
     };
 
     tick();
-    const interval = setInterval(tick, 120);
+    const interval = setInterval(tick, 250);
 
     return () => {
       mounted = false;
@@ -8746,12 +8780,6 @@ useEffect(() => {
     );
 
     const shouldEnableMic = !!mySeat && !isMicMuted;
-
-    console.log('[VOICE_SYNC_SHOULD_ENABLE]', {
-      isOnSeat: !!mySeat,
-      isMicMuted,
-      shouldEnableMic
-    });
 
     if (lkRoom.localParticipant) {
       lkRoom.setVoiceMicrophoneEnabled(shouldEnableMic).catch((e) => {
@@ -8810,7 +8838,9 @@ useEffect(() => {
     lkRoom.on("trackMuted", syncMutedState);
     lkRoom.on("trackUnmuted", syncMutedState);
 
-    const interval = setInterval(syncMutedState, 1000);
+    const interval = setInterval(() => {
+      if (!document.hidden) syncMutedState();
+    }, 5000);
 
     return () => {
       lkRoom.off("localTrackPublished", syncMutedState);
@@ -8870,11 +8900,7 @@ useEffect(() => {
 
     init();
 
-    const heartbeat = setInterval(async () => {
-      await touchPresence();
-    }, 15000);
-
-    // Web Worker timer avoids browser background-tab interval throttling when browsing other tabs/apps
+    // Web Worker timer avoids browser background-tab interval throttling without duplicating main-thread heartbeats
     let heartbeatWorker = null;
     let heartbeatWorkerUrl = null;
     try {
@@ -8885,7 +8911,7 @@ useEffect(() => {
         typeof URL.createObjectURL === "function"
       ) {
         const blob = new Blob(
-          ['setInterval(() => postMessage("tick"), 15000);'],
+          ['setInterval(() => postMessage("tick"), 20000);'],
           { type: "application/javascript" }
         );
         heartbeatWorkerUrl = URL.createObjectURL(blob);
@@ -8899,6 +8925,12 @@ useEffect(() => {
     } catch {
       heartbeatWorker = null;
     }
+
+    const heartbeat = heartbeatWorker
+      ? null
+      : setInterval(async () => {
+          await touchPresence();
+        }, 20000);
 
     const sendKeepaliveExit = () => {
       if (unloadSentRef.current) return;
@@ -8968,7 +9000,7 @@ useEffect(() => {
       if (pkScoreSyncTimerRef.current) clearTimeout(pkScoreSyncTimerRef.current);
       roomMusicPlayer.cleanup();
       clearInterval(musicProgressIntervalRef.current);
-      clearInterval(heartbeat);
+      if (heartbeat) clearInterval(heartbeat);
       if (heartbeatWorker) {
         try { heartbeatWorker.terminate(); } catch {}
       }
@@ -9100,13 +9132,21 @@ useEffect(() => {
     .catch(error => console.warn('[PK_FINISH_ERROR]', error));
 }, [pkSession?.id, pkSession?.status, pkSession?.ends_at, pkRemainingMs, canModerate]);
 
+  const pkActiveRef = useRef(false);
+  pkActiveRef.current = Boolean(pkSession?.id && (pkSession.status === 'live' || pkSession.status === 'pending'));
+
   useEffect(() => {
     if (!roomId) return;
     // Reconcile authoritative cron/manual results even when the initiating client has left.
     let busy = false;
+    let lastPkPollAt = 0;
     const timer = setInterval(async () => {
       if (busy || document.hidden || spinStageExpandedRef.current) return;
+      const now = Date.now();
+      const pollIntervalMs = pkActiveRef.current ? 5000 : 20000;
+      if (lastPkPollAt && now - lastPkPollAt < pollIntervalMs) return;
       busy = true;
+      lastPkPollAt = now;
       try { await loadPkState(); } finally { busy = false; }
     }, 5000);
     return () => clearInterval(timer);
@@ -9116,6 +9156,7 @@ useEffect(() => {
     if (!roomId || !user?.id || admittedContext !== `${roomId}:${user.id}`) return;
     let active = true;
     const stop = startRoomMicReconciliation({
+      intervalMs: 10000,
       isVisible: () => active && document.visibilityState !== 'hidden',
       read: () => Promise.all([loadMicSeats(), loadActiveParticipants(), refreshMicRequestsState()]),
     });
@@ -9891,6 +9932,13 @@ useEffect(() => {
         if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
         try {
           await Promise.all([loadRoomRole(), loadModerators(), loadActiveParticipants()]);
+        } catch { }
+      });
+
+      ch.on("broadcast", { event: "mic_requests_updated" }, async ({ payload }) => {
+        if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
+        try {
+          await refreshMicRequestsState();
         } catch { }
       });
 
@@ -11350,9 +11398,10 @@ useEffect(() => {
             activeSpeakers={activeSpeakers}
             pkUserSideMap={pkUserSideMap}
             canModerate={canModerate}
+            canDirectSeatManage={isRoomHostOrMod}
             isOwner={isOwner}
             room={room}
-            pauseBackdropBlur={spinStageExpanded}
+            pauseBackdropBlur={spinStageExpanded || (isMobileViewport && Boolean(room?.background_url && isVideoBackground(room.background_url) && !roomBackgroundMediaFailed))}
             micSeatRefs={micSeatRefs}
             removeFromMic={removeFromMic}
             leaveMySeat={leaveMySeat}
@@ -11515,6 +11564,7 @@ useEffect(() => {
             openGiftPanelForAll={openGiftPanelForAll}
             sending={sending}
             canModerate={canModerate}
+            canDirectTakeMic={isRoomHostOrMod}
             room={room}
             showEmojiPanel={showEmojiPanel}
             setShowEmojiPanel={setShowEmojiPanel}
@@ -11538,7 +11588,7 @@ useEffect(() => {
             onOpenSpinGame={() => setShowGamesLobby(true)}
             activeSpinSession={activeSpinSession}
             pauseWelcomeAnim={spinStageExpanded}
-            pauseBackdropBlur={spinStageExpanded}
+            pauseBackdropBlur={spinStageExpanded || (isMobileViewport && Boolean(room?.background_url && isVideoBackground(room.background_url) && !roomBackgroundMediaFailed))}
             externalAppearanceMap={roomAppearanceMap}
           />
         </div>

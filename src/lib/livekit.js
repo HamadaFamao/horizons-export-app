@@ -235,7 +235,7 @@ export async function connectVoice(
     reconnecting = false;
   };
 
-  const fresh = () => !stopped && !suspended && checkedAt !== null && performance.now() - checkedAt < 2500;
+  const fresh = () => !stopped && !suspended && checkedAt !== null && performance.now() - checkedAt < 5000;
   const authorized = () =>
     fresh() &&
     requireCurrentContext(mapping, context).state === 'PUBLISH_ACTIVE' &&
@@ -466,14 +466,14 @@ export async function connectVoice(
     if (stopped || busy) return;
     const requestedAt = performance.now();
     busy = true;
-    nextRefreshAt = requestedAt + 1000;
+    nextRefreshAt = requestedAt + 2000;
     try {
       const rows = await rpc('voice_media_snapshot', { p_room_id: context.room_id });
       if (stopped) return;
       const next = voiceActorMap(rows);
       const own = requireCurrentContext(next, context);
       // Transit time cannot extend the server snapshot's authority window.
-      if (performance.now() - requestedAt >= 2500) throw Error('voice_authority_stale');
+      if (performance.now() - requestedAt >= 5000) throw Error('voice_authority_stale');
       mapping = next;
       checkedAt = requestedAt;
       suspended = false;
@@ -572,7 +572,7 @@ export async function connectVoice(
         return;
       }
       if (performance.now() >= nextRefreshAt) void refresh();
-    }, 250);
+    }, 500);
     return room;
   } catch (error) {
     await room.disconnect(error);

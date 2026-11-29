@@ -178,6 +178,7 @@ export default function RoomChat({
   openGiftPanelForAll,
   sending,
   canModerate,
+  canDirectTakeMic = canModerate,
   showEmojiPanel,
   setShowEmojiPanel,
   sendRoomEmoji,
@@ -450,7 +451,7 @@ export default function RoomChat({
     (s) => s.user_id && String(s.user_id) === String(user?.id)
   );
 
-  const isDirectTakeMic = Boolean(canModerate || room?.mic_mode === "open");
+  const isDirectTakeMic = Boolean(canDirectTakeMic || room?.mic_mode === "open");
 
   const handleMicOrRequestClick = () => {
     if (!user?.id) return;

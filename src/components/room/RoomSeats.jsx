@@ -22,7 +22,36 @@ function getSeatGridClass(seatCount) {
   return "grid-cols-4 lg:grid-cols-3";
 }
 
-export default function RoomSeats({
+const ROOM_SEATS_KEYFRAMES = `
+@keyframes seatEmojiPop {
+  0% { transform: scale(0.3); opacity: 0; }
+  60% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes emojiBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.08); }
+}
+@keyframes seatGiftGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.55), 0 0 14px rgba(245, 158, 11, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.9), 0 0 22px rgba(245, 158, 11, 0.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seat-gift-active-ring {
+    animation: none !important;
+  }
+}
+`;
+
+const RoomSeatsStyles = React.memo(function RoomSeatsStyles() {
+  return <style>{ROOM_SEATS_KEYFRAMES}</style>;
+});
+
+const RoomSeats = React.memo(function RoomSeats({
   loading,
   effectiveSeats,
   user,
@@ -30,6 +59,7 @@ export default function RoomSeats({
   activeSpeakers,
   pkUserSideMap,
   canModerate,
+  canDirectSeatManage = canModerate,
   isOwner,
   room,
   micSeatRefs,
@@ -67,30 +97,7 @@ export default function RoomSeats({
       dir={i18n.dir()}
       className="shrink-0 bg-transparent border-b lg:border-b-0 lg:border-e border-white/20 flex flex-col lg:w-[312px] xl:w-[336px]"
     >
-      <style>{`
-        @keyframes seatEmojiPop {
-          0% { transform: scale(0.3); opacity: 0; }
-          60% { transform: scale(1.2); opacity: 1; }
-          100% { transform: scale(1); opacity: 1; }
-        }
-        @keyframes emojiBounce {
-          0%, 100% { transform: translateY(0) scale(1); }
-          50% { transform: translateY(-6px) scale(1.08); }
-        }
-        @keyframes seatGiftGlow {
-          0%, 100% {
-            box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.55), 0 0 14px rgba(245, 158, 11, 0.45);
-          }
-          50% {
-            box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.9), 0 0 22px rgba(245, 158, 11, 0.75);
-          }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .seat-gift-active-ring {
-            animation: none !important;
-          }
-        }
-      `}</style>
+      <RoomSeatsStyles />
       <div className="min-h-0 max-h-[40vh] lg:max-h-none overflow-y-auto overscroll-contain p-2 sm:p-3">
         <div className={`grid ${gridClass} ${compactGrid ? "gap-1.5" : "gap-2"}`}>
           {loading
@@ -209,7 +216,7 @@ export default function RoomSeats({
                     openUserCard?.(s.user_id);
                     return;
                   }
-                  if (canModerate) {
+                  if (canDirectSeatManage) {
                     openSeatMenu?.(s.seat_no);
                     return;
                   }
@@ -522,7 +529,7 @@ export default function RoomSeats({
               })}
         </div>
 
-        {!canModerate && myPendingRequest && typeof onCancelMicRequest === "function" ? (
+        {!canDirectSeatManage && myPendingRequest && typeof onCancelMicRequest === "function" ? (
           <div
             className={`mt-2 flex items-center justify-between gap-2 rounded-xl border border-amber-300/40 ${
               pauseBackdropBlur ? "bg-amber-900/60" : "bg-amber-500/20 backdrop-blur-sm"
@@ -541,4 +548,6 @@ export default function RoomSeats({
       </div>
     </div>
   );
-}
+});
+
+export default RoomSeats;
