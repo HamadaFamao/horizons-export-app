@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { memo, useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Trophy, Sparkles, Crown, Award, Mic, Radio, Coins, Film, ArrowUpRight, CalendarDays, Gift, KeyRound } from 'lucide-react';
@@ -137,8 +137,10 @@ function PodiumColumn({
   );
 }
 
-function HallOfFameSection({ hofQuery, isAr, locale, t, langOpts }) {
+const HallOfFameSection = memo(function HallOfFameSection({ hofQuery, isAr, locale, t, langOpts }) {
   const cycles = hofQuery.data?.cycles || [];
+  const [showAll, setShowAll] = useState(false);
+  const visibleCycles = showAll ? cycles : cycles.slice(0, 6);
   return (
     <section className="champ-hub-section champ-hof-section" aria-label={t('s3.competitions.hallOfFame.title', langOpts)}>
       <header>
@@ -149,8 +151,9 @@ function HallOfFameSection({ hofQuery, isAr, locale, t, langOpts }) {
         <h2>{t('s3.competitions.hallOfFame.title', langOpts)}</h2>
       </header>
       {cycles.length > 0 ? (
-        <div className="champ-hof-grid">
-          {cycles.map(c => {
+        <>
+          <div className="champ-hof-grid">
+            {visibleCycles.map(c => {
             const creator = isVideoCreator(c);
             const broadcaster = !creator && isBroadcaster(c);
             const voiceRooms = !creator && !broadcaster && isVoiceRooms(c);
@@ -261,7 +264,21 @@ function HallOfFameSection({ hofQuery, isAr, locale, t, langOpts }) {
               </article>
             );
           })}
-        </div>
+          </div>
+          {cycles.length > 6 && (
+            <div className="mt-4 flex justify-center">
+              <button
+                type="button"
+                className="champ-button champ-button--quiet min-h-11"
+                onClick={() => setShowAll(prev => !prev)}
+              >
+                {isAr
+                  ? (showAll ? 'عرض أقل' : `عرض كل الأرشيف (${cycles.length})`)
+                  : (showAll ? 'Show less' : `Show full archive (${cycles.length})`)}
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="champ-hof-empty">
           <Trophy size={26} aria-hidden="true" />
@@ -273,7 +290,7 @@ function HallOfFameSection({ hofQuery, isAr, locale, t, langOpts }) {
       )}
     </section>
   );
-}
+});
 
 export default function ChampionshipsHub() {
   const { adapter, arabic } = useCompetition();
@@ -338,12 +355,18 @@ export default function ChampionshipsHub() {
     !featuredCreator &&
     !visibleUpcoming.some(c => isVideoCreator(c));
 
+  const pendingSettlement = groups.finished.filter(
+    c => c.state === 'settlement_pending' && !c.cancellation_reason
+  );
+
   const sections = [
     ['active', t('s3.competitions.hub.activeTitle', langOpts), t('s3.competitions.hub.activeEyebrow', langOpts), activeItems],
     ...(visibleUpcoming.length > 0
       ? [['upcoming', t('s3.competitions.hub.upcomingTitle', langOpts), t('s3.competitions.hub.upcomingEyebrow', langOpts), visibleUpcoming]]
       : []),
-    ['finished', t('s3.competitions.hub.finishedTitle', langOpts), t('s3.competitions.hub.finishedEyebrow', langOpts), groups.finished],
+    ...(pendingSettlement.length > 0
+      ? [['finished', t('s3.competitions.hub.finishedTitle', langOpts), t('s3.competitions.hub.finishedEyebrow', langOpts), pendingSettlement]]
+      : []),
   ];
   const comingSoonSeries = [];
 

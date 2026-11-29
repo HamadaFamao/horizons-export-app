@@ -18,10 +18,11 @@ import {
   useDeadlineRefresh,
 } from './CompetitionContext';
 import { InteractiveCompetitionCard, CompetitionLeaderCard } from './InteractiveCompetitionCard';
-import { CHAMPIONSHIPS_HUB_PATH } from './ChampionshipPresentation';
 import { isBroadcaster, isVideoCreator, isVoiceRooms } from './model';
 import { featuredBroadcasters, featuredCreators } from './public-selection';
 import './championship-carousel.css';
+
+const CHAMPIONSHIPS_HUB_PATH = '/championships';
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);

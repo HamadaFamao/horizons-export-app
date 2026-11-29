@@ -486,6 +486,7 @@ export function ChampionshipHero({
           <img
             src={customBannerUrl}
             alt=""
+            decoding="async"
             className="champ-banner-layer__img"
             onError={() => setBannerFailed(true)}
           />

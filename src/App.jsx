@@ -7,9 +7,6 @@ import { createHostedIdentitySource } from '@/features/competitions/hosted-ident
 import CompetitionPublicBridge from '@/features/competitions/CompetitionPublicBridge';
 import { CompetitionAdminSessionBridge } from '@/features/competitions/CompetitionAdminSessionBridge';
 
-import AuthPage from '@/pages/AuthPage';
-import AuthCallback from '@/pages/AuthCallback';
-import HomePage from '@/pages/HomePage';
 import WebsiteLayout from '@/components/WebsiteLayout';
 import InvitationCenter, { InvitationPopup } from '@/components/collaboration/InvitationCenter';
 import { CollaborationInvitationProvider } from '@/hooks/useCollaborationInvitations';
@@ -20,7 +17,11 @@ import MiniRoomBar from '@/components/MiniRoomBar';
 import PwaInstallButton from '@/components/PwaInstallButton';
 
 import { supabase } from '@/lib/supabaseClient';
-import ActiveBroadcastReturn from '@/components/broadcast/ActiveBroadcastReturn';
+
+const AuthPage = lazy(() => import('@/pages/AuthPage'));
+const AuthCallback = lazy(() => import('@/pages/AuthCallback'));
+const HomePage = lazy(() => import('@/pages/HomePage'));
+const ActiveBroadcastReturn = lazy(() => import('@/components/broadcast/ActiveBroadcastReturn'));
 import { useAuth } from '@/contexts/AuthContext';
 import { useMiniRoom } from '@/contexts/MiniRoomContext';
 import { CoinsProvider } from '@/contexts/CoinsContext';
@@ -875,7 +876,11 @@ function AppContent() {
           </Routes>
         </Suspense>
       </CompetitionPublicBridge>
-      <ActiveBroadcastReturn />
+      {user?.id && (
+        <Suspense fallback={null}>
+          <ActiveBroadcastReturn />
+        </Suspense>
+      )}
 
       <InvitationPopup />
       <Toaster />

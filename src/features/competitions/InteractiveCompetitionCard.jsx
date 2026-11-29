@@ -299,6 +299,7 @@ export function InteractiveCompetitionCard({
               src={customBannerUrl}
               alt=""
               loading="lazy"
+              decoding="async"
               className="champ-card-banner-layer__img"
               onError={() => setBannerFailed(true)}
             />
@@ -422,6 +423,7 @@ export function InteractiveCompetitionCard({
             src={customBannerUrl}
             alt=""
             loading="lazy"
+            decoding="async"
             className="champ-card-banner-layer__img"
             onError={() => setBannerFailed(true)}
           />

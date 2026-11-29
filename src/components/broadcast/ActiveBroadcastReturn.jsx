@@ -33,10 +33,10 @@ export default function ActiveBroadcastReturn(){
  },[classicEligible,user?.id,context?.broadcastId,context?.generation,context?.phase,context?.role,context?.state,location.pathname]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pending.current?.resolve(null);};},[]);
  useEffect(()=>sessions.subscribe(()=>render(n=>n+1)),[]);
- useEffect(()=>{sessions.clearExcept(user?.id);setContext(null);let active=true;
-  const refresh=async()=>{if(!user?.id||document.hidden||lock.current)return;const ticket=updates.current;try{const r=await broadcast('context_read');if(active&&ticket===updates.current&&!lock.current){const terminal=r.retirementOnly||r.context?.state==='ended';if(terminal&&r.context?.broadcastId)await sessions.retire(user.id,r.context.broadcastId);else if(!r.context&&latest.current.context?.broadcastId)await sessions.retire(user.id,latest.current.context.broadcastId);setContext(terminal?null:r.context);}}catch{/* Unknown is never an admission grant. */}};
-  void refresh();const timer=setInterval(refresh,5000);document.addEventListener('visibilitychange',refresh);
-  return()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
+ useEffect(()=>{sessions.clearExcept(user?.id);setContext(null);let active=true,hasActiveContext=false,timer=null;
+  const refresh=async()=>{if(!user?.id||document.hidden||lock.current)return;const ticket=updates.current;try{const r=await broadcast('context_read');if(active&&ticket===updates.current&&!lock.current){const terminal=r.retirementOnly||r.context?.state==='ended';if(terminal&&r.context?.broadcastId)await sessions.retire(user.id,r.context.broadcastId);else if(!r.context&&latest.current.context?.broadcastId)await sessions.retire(user.id,latest.current.context.broadcastId);const nextCtx=terminal?null:r.context;hasActiveContext=Boolean(nextCtx);setContext(nextCtx);}}catch{/* Unknown is never an admission grant. */}finally{if(active&&!document.hidden){clearTimeout(timer);timer=setTimeout(refresh,hasActiveContext?5000:30000);}}};
+  void refresh();document.addEventListener('visibilitychange',refresh);
+  return()=>{active=false;clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);};
  },[user?.id,location.pathname]);
  useEffect(()=>registerLiveSwitchPrompt((current,destination)=>new Promise(resolve=>{
   if(pending.current){resolve(null);return;}

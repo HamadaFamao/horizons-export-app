@@ -1,4 +1,6 @@
 import React, {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -32,12 +34,12 @@ import HomeEntrance from '@/components/home/HomeEntrance';
 import ActiveCircleStrip from '@/components/home/ActiveCircleStrip';
 import SuggestedAccountsStrip from '@/components/home/SuggestedAccountsStrip';
 import HomeMomentsShelf from '@/components/home/HomeMomentsShelf';
-import HomeChampionshipsStrip from '@/features/competitions/HomeChampionshipsStrip';
 import AppHeader from '@/components/AppHeader';
 import PostCard from '@/components/PostCard';
-import PostUploader from '@/components/PostUploader';
-import MediaViewer from '@/components/MediaViewer';
-import ReelsFeed from '@/components/posts/ReelsFeed';
+const HomeChampionshipsStrip = lazy(() => import('@/features/competitions/HomeChampionshipsStrip'));
+const PostUploader = lazy(() => import('@/components/PostUploader'));
+const MediaViewer = lazy(() => import('@/components/MediaViewer'));
+const ReelsFeed = lazy(() => import('@/components/posts/ReelsFeed'));
 import { stopAllPostPlayback } from '@/components/posts/postPlayback';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -900,12 +902,14 @@ function HomeExperience() {
               >
                 {t('feed_moments.home.cancel')}
               </button>
-              <PostUploader
-                onPostCreated={() => {
-                  setComposer(false);
-                  void handleRefreshFeed();
-                }}
-              />
+              <Suspense fallback={null}>
+                <PostUploader
+                  onPostCreated={() => {
+                    setComposer(false);
+                    void handleRefreshFeed();
+                  }}
+                />
+              </Suspense>
             </section>
           )}
 
@@ -1031,7 +1035,11 @@ function HomeExperience() {
 
                   {slot?.kind === 'suggested_accounts' && <SuggestedAccountsStrip />}
 
-                  {slot?.kind === 'championships' && <HomeChampionshipsStrip />}
+                  {slot?.kind === 'championships' && (
+                    <Suspense fallback={null}>
+                      <HomeChampionshipsStrip />
+                    </Suspense>
+                  )}
 
                   {slot?.kind === 'discovery' && (
                     <DiscoveryModule
@@ -1252,63 +1260,75 @@ function HomeExperience() {
           </aside>
         )}
 
-      <MediaViewer
-        onActionHost={setActionHost}
-        playbackBridge={bridge.current}
-        items={media.map((post) => ({
-          url: post.media_url,
-          type: post.type,
-          title: post.caption,
-          poster: post.thumbnail_url,
-          album_id: post.album_id,
-          creator: {
-            id: post.user_id,
-            name: post.user_name,
-            avatar_url: post.user_avatar,
-            profile_id: post.user_profile_id,
-            ...post.identity,
-          },
-          onPlay: () => recordView(post.id),
-        }))}
-        index={mediaIndex}
-        onIndexChange={setMediaIndex}
-        onClose={(item, state) => {
-          setMediaIndex(null);
-          if (
-            item?.type === 'video' &&
-            !state?.completed &&
-            (state || readPlayback(item.url))?.time > 0
-          ) {
-            setContinueItem(item);
-          } else {
-            setContinueItem(null);
-          }
-        }}
-      />
+      {mediaIndex !== null && (
+        <Suspense fallback={null}>
+          <MediaViewer
+            onActionHost={setActionHost}
+            playbackBridge={bridge.current}
+            items={media.map((post) => ({
+              url: post.media_url,
+              type: post.type,
+              title: post.caption,
+              poster: post.thumbnail_url,
+              album_id: post.album_id,
+              creator: {
+                id: post.user_id,
+                name: post.user_name,
+                avatar_url: post.user_avatar,
+                profile_id: post.user_profile_id,
+                ...post.identity,
+              },
+              onPlay: () => recordView(post.id),
+            }))}
+            index={mediaIndex}
+            onIndexChange={setMediaIndex}
+            onClose={(item, state) => {
+              setMediaIndex(null);
+              if (
+                item?.type === 'video' &&
+                !state?.completed &&
+                (state || readPlayback(item.url))?.time > 0
+              ) {
+                setContinueItem(item);
+              } else {
+                setContinueItem(null);
+              }
+            }}
+          />
+        </Suspense>
+      )}
 
-      <ReelsFeed
-        open={momentsViewer.open}
-        initialPostId={momentsViewer.postId}
-        initialPosts={moments}
-        momentsOnly
-        seed={sessionSeed}
-        feedKind={feedKind}
-        onClose={closeMomentsViewer}
-      />
+      {momentsViewer.open && (
+        <Suspense fallback={null}>
+          <ReelsFeed
+            open={momentsViewer.open}
+            initialPostId={momentsViewer.postId}
+            initialPosts={moments}
+            momentsOnly
+            seed={sessionSeed}
+            feedKind={feedKind}
+            onClose={closeMomentsViewer}
+          />
+        </Suspense>
+      )}
 
-      <ReelsFeed
-        open={videoReelViewer.open}
-        initialPostId={videoReelViewer.postId}
-        initialPosts={feedVideoPosts}
-        momentsOnly={false}
-        seed={sessionSeed}
-        feedKind={feedKind}
-        onClose={() => {
-          stopAllPostPlayback();
-          setVideoReelViewer({ open: false, postId: null });
-          void syncPostsViewCounts(feedVideoPosts.map((p) => p.id));
-        }}
-      />
+      {videoReelViewer.open && (
+        <Suspense fallback={null}>
+          <ReelsFeed
+            open={videoReelViewer.open}
+            initialPostId={videoReelViewer.postId}
+            initialPosts={feedVideoPosts}
+            momentsOnly={false}
+            seed={sessionSeed}
+            feedKind={feedKind}
+            onClose={() => {
+              stopAllPostPlayback();
+              setVideoReelViewer({ open: false, postId: null });
+              void syncPostsViewCounts(feedVideoPosts.map((p) => p.id));
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

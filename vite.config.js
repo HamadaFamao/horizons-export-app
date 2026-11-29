@@ -211,6 +211,7 @@ if (window.navigation && window.self !== window.top) {
 
 const addTransformIndexHtml = {
 	name: 'add-transform-index-html',
+	apply: 'serve',
 	transformIndexHtml(html) {
 		const tags = [
 			{
@@ -382,7 +383,7 @@ export default defineConfig({
 		famoDevSwKillSwitch(),
 		...(isDev ? [inlineEditPlugin(), editModeDevPlugin(), iframeRouteRestorationPlugin(), selectionModePlugin()] : []),
 		react(),
-		addTransformIndexHtml,
+		...(isDev ? [addTransformIndexHtml] : []),
 		VitePWA({
 			registerType: 'autoUpdate',
 			injectRegister: null,
@@ -603,7 +604,7 @@ export default defineConfig({
 				'@babel/traverse',
 				'@babel/generator',
 				'@babel/types'
-			]
-		}
+			],
+		},
 	}
 });

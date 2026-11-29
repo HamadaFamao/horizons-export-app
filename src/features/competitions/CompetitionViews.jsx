@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -69,7 +69,7 @@ import './competitions.css';
 import CompetitorAvatar from './CompetitorAvatar';
 import AvatarFrame from '../accessories/AvatarFrame';
 import HonorTierBadgeIcon from './HonorTierBadgeIcon';
-import VehicleEntranceOverlay from '@/components/cosmetics/VehicleEntranceOverlay';
+const VehicleEntranceOverlay = lazy(() => import('@/components/cosmetics/VehicleEntranceOverlay'));
 import './championship-stage.css';
 import { competitorProfilePath } from './identities';
 const rewardIcons = {
@@ -277,14 +277,16 @@ export function RewardPackage({ rewards, catalog = [], creatorMode = false }) {
           </button>
           <div className="champ-vehicle-preview-stage" ref={setPreviewHost}>
             {previewHost && (
-              <VehicleEntranceOverlay
-                entrance={{
-                  ...previewVehicle,
-                  user_name: previewVehicle.localizedName || previewVehicle.name || previewVehicle.name_ar,
-                }}
-                container={previewHost}
-                onComplete={() => setPreviewVehicle(null)}
-              />
+              <Suspense fallback={null}>
+                <VehicleEntranceOverlay
+                  entrance={{
+                    ...previewVehicle,
+                    user_name: previewVehicle.localizedName || previewVehicle.name || previewVehicle.name_ar,
+                  }}
+                  container={previewHost}
+                  onComplete={() => setPreviewVehicle(null)}
+                />
+              </Suspense>
             )}
           </div>
         </div>,
