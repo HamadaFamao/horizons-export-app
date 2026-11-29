@@ -3,6 +3,11 @@ import { Helmet } from 'react-helmet';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
+import {
+  validateAuthEmail,
+  checkAuthEmailCooldown,
+  recordAuthEmailSend,
+} from '@/lib/authEmailGuard';
 import { useAuth } from '@/contexts/AuthContext';
 import Logo from '@/components/Logo';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
@@ -547,11 +552,20 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
     setConfigNotice(null);
     setInfoBanner(null);
 
-    const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail || !trimmedEmail.includes('@')) {
-      setError(t('s2.auth.invalidEmail'));
+    const emailCheck = validateAuthEmail(email, {
+      allowTestDomains: emailMode === 'signin',
+    });
+    if (!emailCheck.valid) {
+      setError(
+        emailCheck.reason === 'blocked_domain'
+          ? t('s2.auth.blockedTestEmailDomain', {
+              defaultValue: 'Please use a valid real email address (test/reserved domains are not allowed).',
+            })
+          : t('s2.auth.invalidEmail')
+      );
       return;
     }
+    const trimmedEmail = emailCheck.email;
 
     if (!password || password.length < 6) {
       setError(t('s2.auth.passwordTooShort'));
@@ -565,6 +579,16 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
       }
       if (password !== confirmPassword) {
         setError(t('s2.auth.passwordsMismatch'));
+        return;
+      }
+      const cd = checkAuthEmailCooldown('signup', trimmedEmail);
+      if (!cd.allowed) {
+        setError(
+          t('s2.auth.emailCooldown', {
+            seconds: cd.retryAfterSec,
+            defaultValue: `Please wait ${cd.retryAfterSec}s before requesting another signup email.`,
+          })
+        );
         return;
       }
     }
@@ -598,6 +622,8 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
 
         if (signUpErr) throw signUpErr;
 
+        recordAuthEmailSend('signup', trimmedEmail);
+
         if (signUpData?.session) {
           toast({
             title: t('s2.auth.accountCreated'),
@@ -625,11 +651,30 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
 
   const handleForgotPasswordSubmit = async (e) => {
     e.preventDefault();
-    const targetEmail = (resetEmail || email).trim().toLowerCase();
-    if (!targetEmail || !targetEmail.includes('@')) {
+    const emailCheck = validateAuthEmail(resetEmail || email, { allowTestDomains: false });
+    if (!emailCheck.valid) {
       toast({
         title: t('s2.auth.invalidEmailTitle'),
-        description: t('s2.auth.invalidEmail'),
+        description:
+          emailCheck.reason === 'blocked_domain'
+            ? t('s2.auth.blockedTestEmailDomain', {
+                defaultValue: 'Please use a valid real email address (test/reserved domains are not allowed).',
+              })
+            : t('s2.auth.invalidEmail'),
+        variant: 'destructive',
+      });
+      return;
+    }
+    const targetEmail = emailCheck.email;
+
+    const cd = checkAuthEmailCooldown('recovery', targetEmail);
+    if (!cd.allowed) {
+      toast({
+        title: t('s2.auth.errorTitle'),
+        description: t('s2.auth.emailCooldown', {
+          seconds: cd.retryAfterSec,
+          defaultValue: `Please wait ${cd.retryAfterSec}s before requesting another reset email.`,
+        }),
         variant: 'destructive',
       });
       return;
@@ -645,6 +690,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
       );
       if (resetErr) throw resetErr;
 
+      recordAuthEmailSend('recovery', targetEmail);
       setResetSent(true);
       toast({
         title: t('s2.auth.resetEmailSent'),

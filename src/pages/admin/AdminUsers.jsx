@@ -147,22 +147,12 @@ export default function AdminUsers() {
 
   const fetchEmailCounts = async () => {
     try {
-      const [allRes, withRes, withoutRes] = await Promise.all([
-        supabase.from('v_users_admin').select('*', { count: 'exact', head: true }),
-        supabase
-          .from('v_users_admin')
-          .select('*', { count: 'exact', head: true })
-          .not('email', 'is', null)
-          .neq('email', ''),
-        supabase
-          .from('v_users_admin')
-          .select('*', { count: 'exact', head: true })
-          .or('email.is.null,email.eq.'),
-      ]);
+      const { data, error } = await supabase.rpc('admin_users_email_counts_secure');
+      if (error || !data) return;
       setEmailCounts({
-        all: allRes.count || 0,
-        with_email: withRes.count || 0,
-        without_email: withoutRes.count || 0,
+        all: Number(data.all || 0),
+        with_email: Number(data.with_email || 0),
+        without_email: Number(data.without_email || 0),
       });
     } catch {
       // non-fatal stats count error
@@ -176,36 +166,22 @@ export default function AdminUsers() {
   ) => {
     setLoading(true);
 
-    let countQuery = supabase.from('v_users_admin').select('*', { count: 'exact', head: true });
-    let query = supabase.from('v_users_admin').select('*');
-
-    if (currentTab === 'with_email') {
-      countQuery = countQuery.not('email', 'is', null).neq('email', '');
-      query = query.not('email', 'is', null).neq('email', '');
-    } else if (currentTab === 'without_email') {
-      countQuery = countQuery.or('email.is.null,email.eq.');
-      query = query.or('email.is.null,email.eq.');
-    }
-
     const cleanSearch = (overrideSearch || '').trim();
-    if (cleanSearch) {
-      const filter = `name.ilike.%${cleanSearch}%,email.ilike.%${cleanSearch}%,profile_id.eq.${parseInt(cleanSearch) || 0}`;
-      query = query.or(filter);
-      countQuery = countQuery.or(filter);
-    }
-
-    const { count } = await countQuery;
-    setTotalCount(count || 0);
-
-    const { data, error } = await query
-        .order('profile_created_at', { ascending: false })
-        .range(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE - 1);
+    const { data: result, error } = await supabase.rpc('admin_list_users_secure', {
+      p_tab: currentTab || 'all',
+      p_search: cleanSearch || null,
+      p_limit: PAGE_SIZE,
+      p_offset: currentPage * PAGE_SIZE,
+    });
 
     if (error) {
-        toast({ title: "Error fetching users", description: staffRoleErrorMessage(error), variant: 'destructive' });
-        setLoading(false);
-        return;
+      toast({ title: "Error fetching users", description: staffRoleErrorMessage(error), variant: 'destructive' });
+      setLoading(false);
+      return;
     }
+
+    const data = Array.isArray(result?.rows) ? result.rows : [];
+    setTotalCount(Number(result?.total_count || 0));
 
     // جيب الـ bans
     const userIds = (data || []).map(u => u.user_uuid).filter(Boolean);
