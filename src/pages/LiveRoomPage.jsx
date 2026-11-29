@@ -23,6 +23,7 @@ import i18n from "@/i18n";
 import { supabase } from "@/lib/supabaseClient";
 import { tickSurfaceDemoVisitors } from "@/lib/demoVisitorsService";
 import { ROOM_EMOJIS } from "@/lib/roomEmojis";
+import { resolveRoomBackgroundUrl } from "@/lib/mediaStorageAssets";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCoinsOptional } from "@/contexts/CoinsContext";
 import useStaffBenefits from '@/hooks/useStaffBenefits';
@@ -11021,7 +11022,7 @@ useEffect(() => {
       }
       aria-hidden={isMinimized ? "true" : undefined}
       style={{
-        backgroundImage: room?.background_url && !isVideoBackground(room.background_url) && !roomBackgroundMediaFailed ? `url(${room.background_url})` : undefined,
+        backgroundImage: room?.background_url && !isVideoBackground(room.background_url) && !roomBackgroundMediaFailed ? `url(${resolveRoomBackgroundUrl(room.background_url)})` : undefined,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
@@ -11207,7 +11208,7 @@ useEffect(() => {
       {!isMinimized && room?.background_url && isVideoBackground(room.background_url) && !roomBackgroundMediaFailed ? (
         <video
           ref={bgVideoRef}
-          src={room.background_url}
+          src={resolveRoomBackgroundUrl(room.background_url)}
           className="fixed inset-0 w-full h-full object-cover pointer-events-none z-0 transition-opacity duration-300"
           style={{
             opacity: spinStageExpanded ? 0 : bgVisible ? 1 : 0,

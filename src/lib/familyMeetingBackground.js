@@ -1,3 +1,8 @@
+import {
+  MEETING_WASM_BASE_URL,
+  MEETING_SELFIE_SEGMENTER_URL,
+} from './mediaStorageAssets.js';
+
 export const MEETING_BACKGROUNDS = ['none','blur','office','studio','family-room'];
 export const backgroundMode = value => value==='none'?{mode:'disabled'}:value==='blur'?{mode:'background-blur',blurRadius:12}:{mode:'virtual-background',imagePath:`/meeting-backgrounds/${value}.svg`};
 
@@ -11,7 +16,7 @@ export async function prepareMeetingBackground(track,value,load=()=>import('@liv
   if(mode.imagePath)await validateImage(mode.imagePath);
   let ready,frames=0;
   const warmed=new Promise(resolve=>{ready=resolve;});
-  const processor=BackgroundProcessor({...mode,assetPaths:{tasksVisionFileSet:'/meeting-backgrounds/wasm',modelAssetPath:'/meeting-backgrounds/selfie_segmenter.tflite'},onFrameProcessed:()=>{onFrame();if(++frames===3)ready();}});
+  const processor=BackgroundProcessor({...mode,assetPaths:{tasksVisionFileSet:MEETING_WASM_BASE_URL,modelAssetPath:MEETING_SELFIE_SEGMENTER_URL},onFrameProcessed:()=>{onFrame();if(++frames===3)ready();}});
   let timeout;
   try {
     await track.setProcessor(processor);

@@ -1,8 +1,11 @@
 /**
  * Real-Time 478-Landmark Face AR, Precision Makeup, Wearable Accessories & Presenter Style Engine.
- * Powered 100% locally on-device by MediaPipe Tasks Vision (`FaceLandmarker`) bundled at
- * `/meeting-backgrounds/wasm` + `/meeting-backgrounds/face_landmarker.task` — zero external API latency or cost.
+ * Powered by MediaPipe Tasks Vision (`FaceLandmarker`) served from external static media storage.
  */
+import {
+  MEETING_WASM_BASE_URL,
+  MEETING_FACE_LANDMARKER_URL,
+} from '@/lib/mediaStorageAssets';
 
 export const STYLE_EFFECT_PRESETS = [
   { id: 'none', icon: '🎥', labelKey: 'studio_ai.ar.style_none', defaultLabel: 'Natural' },
@@ -300,12 +303,12 @@ export function ensureFaceLandmarker() {
     notifyLandmarkerListeners();
     try {
       const vision = await import('@mediapipe/tasks-vision');
-      const fileset = await vision.FilesetResolver.forVisionTasks('/meeting-backgrounds/wasm');
+      const fileset = await vision.FilesetResolver.forVisionTasks(MEETING_WASM_BASE_URL);
       let lm = null;
       try {
         lm = await vision.FaceLandmarker.createFromOptions(fileset, {
           baseOptions: {
-            modelAssetPath: '/meeting-backgrounds/face_landmarker.task',
+            modelAssetPath: MEETING_FACE_LANDMARKER_URL,
             delegate: 'GPU',
           },
           runningMode: 'VIDEO',
@@ -315,7 +318,7 @@ export function ensureFaceLandmarker() {
       } catch {
         lm = await vision.FaceLandmarker.createFromOptions(fileset, {
           baseOptions: {
-            modelAssetPath: '/meeting-backgrounds/face_landmarker.task',
+            modelAssetPath: MEETING_FACE_LANDMARKER_URL,
             delegate: 'CPU',
           },
           runningMode: 'VIDEO',

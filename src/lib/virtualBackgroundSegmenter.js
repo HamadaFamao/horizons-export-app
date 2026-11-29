@@ -1,8 +1,11 @@
 /**
  * Real-time On-Device AI Person Segmentation for Video, Photo & Live Camera Studio.
- * Uses the self-hosted MediaPipe Tasks Vision WASM runtime and Selfie Segmenter model
- * bundled under `/meeting-backgrounds/wasm` and `/meeting-backgrounds/selfie_segmenter.tflite`.
+ * Uses MediaPipe Tasks Vision WASM runtime and Selfie Segmenter model from media storage.
  */
+import {
+  MEETING_WASM_BASE_URL,
+  MEETING_SELFIE_SEGMENTER_URL,
+} from '@/lib/mediaStorageAssets';
 
 let segmenterInstance = null;
 let segmenterInitPromise = null;
@@ -88,12 +91,12 @@ export function ensurePersonSegmenter() {
   segmenterInitPromise = (async () => {
     try {
       const vision = await import('@mediapipe/tasks-vision');
-      const fileset = await vision.FilesetResolver.forVisionTasks('/meeting-backgrounds/wasm');
+      const fileset = await vision.FilesetResolver.forVisionTasks(MEETING_WASM_BASE_URL);
       let segmenter = null;
       try {
         segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
           baseOptions: {
-            modelAssetPath: '/meeting-backgrounds/selfie_segmenter.tflite',
+            modelAssetPath: MEETING_SELFIE_SEGMENTER_URL,
             delegate: 'CPU',
           },
           runningMode: 'VIDEO',
@@ -103,7 +106,7 @@ export function ensurePersonSegmenter() {
       } catch {
         segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
           baseOptions: {
-            modelAssetPath: '/meeting-backgrounds/selfie_segmenter.tflite',
+            modelAssetPath: MEETING_SELFIE_SEGMENTER_URL,
             delegate: 'CPU',
           },
           runningMode: 'VIDEO',

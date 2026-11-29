@@ -87,6 +87,20 @@
       "dest": "/data-deletion/index.html"
     },
     {
+      "src": "^/room-backgrounds/(romantic|vip|neon|luxury)\\.mp4$",
+      "status": 308,
+      "headers": {
+        "Location": "https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/room_backgrounds/defaults/$1.mp4"
+      }
+    },
+    {
+      "src": "^/meeting-backgrounds/(wasm/.+|face_landmarker\\.task|selfie_segmenter\\.tflite)$",
+      "status": 308,
+      "headers": {
+        "Location": "https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/room_backgrounds/meeting-assets/$1"
+      }
+    },
+    {
       "handle": "filesystem"
     },
     {

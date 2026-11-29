@@ -6,6 +6,7 @@ import MicRequestsModal from "@/components/room/MicRequestsModal";
 import PkModal, { PkResultCardModal } from "@/components/room/PkModal";
 import UserCardModal from "@/components/room/UserCardModal";
 import VoiceEffectsPanel from "@/components/room/VoiceEffectsPanel";
+import { ROOM_VIDEO_BACKGROUND_URLS } from "@/lib/mediaStorageAssets";
 import { VOICE_FILTERS } from "@/lib/voiceFilters";
 import LeaderboardModal from "@/components/LeaderboardModal";
 import { Button } from "@/components/ui/button";
@@ -62,10 +63,10 @@ const ROOM_BACKGROUND_PRESETS = [
   { id: "abstract", type: "image", url: "/room-backgrounds/abstract.webp", vip: false },
   { id: "softpink", type: "image", url: "/room-backgrounds/softpink.webp", vip: false },
   { id: "dark", type: "image", url: "/room-backgrounds/dark.webp", vip: false },
-  { id: "romantic", type: "video", url: "/room-backgrounds/romantic.mp4", vip: true },
-  { id: "vip", type: "video", url: "/room-backgrounds/vip.mp4", vip: true },
-  { id: "neon", type: "video", url: "/room-backgrounds/neon.mp4", vip: true },
-  { id: "luxury", type: "video", url: "/room-backgrounds/luxury.mp4", vip: true },
+  { id: "romantic", type: "video", url: ROOM_VIDEO_BACKGROUND_URLS.romantic, vip: true },
+  { id: "vip", type: "video", url: ROOM_VIDEO_BACKGROUND_URLS.vip, vip: true },
+  { id: "neon", type: "video", url: ROOM_VIDEO_BACKGROUND_URLS.neon, vip: true },
+  { id: "luxury", type: "video", url: ROOM_VIDEO_BACKGROUND_URLS.luxury, vip: true },
 ];
 
 const ROOM_CATEGORIES = [
