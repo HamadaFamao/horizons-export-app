@@ -28,7 +28,7 @@ export function watchFamilyActivity({ client, familyId, onState, page = document
       if (active && again) { again = false; void refresh(); }
     }
   }
-  const timer = view.setInterval(refresh, 5000);
+  const timer = view.setInterval(refresh, 20000);
   view.addEventListener('focus', refresh);
   view.addEventListener('family-activity-changed', refresh);
   page.addEventListener('visibilitychange', refresh);

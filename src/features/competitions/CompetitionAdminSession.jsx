@@ -27,9 +27,11 @@ export function CompetitionAdminSessionProvider({ session, endpoint = null, loca
   }, [endpoint, token, userId, deny, identitySourceFactory]);
   useEffect(() => {
     if (!api) return;
-    let alive = true, controller, timer, generation = 0;
+    let alive = true, controller, timer, generation = 0, terminal = false;
     const load = async () => {
+      if (!alive || terminal || document.visibilityState === 'hidden') return;
       const epoch = ++generation, acceptedDenialEpoch = denialEpoch.current;
+      clearTimeout(timer);
       controller?.abort(); controller = new AbortController();
       try {
         const result = await api.getPermissions({ signal: controller.signal });
@@ -39,14 +41,26 @@ export function CompetitionAdminSessionProvider({ session, endpoint = null, loca
         }
       } catch (error) {
         if (alive && activeOwner.current === owner && epoch === generation && acceptedDenialEpoch === denialEpoch.current && error.name !== 'AbortError') {
-          if ([401, 403].includes(error.status)) continuity.current.deny(owner);
-          else continuity.current.suspend(owner);
+          if ([401, 403].includes(error.status)) {
+            terminal = true;
+            continuity.current.deny(owner);
+          } else {
+            continuity.current.suspend(owner);
+          }
           setState({ owner, status: error.status === 401 ? 'signed_out' : error.status === 403 ? 'denied' : 'unavailable', permissions: {} });
         }
-      } finally { if (alive && epoch === generation) timer = setTimeout(load, 30000); }
+      } finally {
+        if (alive && epoch === generation && !terminal && document.visibilityState !== 'hidden') {
+          timer = setTimeout(load, 30000);
+        }
+      }
     };
-    const visible = () => { if (document.visibilityState === 'visible') { clearTimeout(timer); load(); } };
-    load(); document.addEventListener('visibilitychange', visible);
+    const visible = () => {
+      if (document.visibilityState === 'visible' && !terminal) { clearTimeout(timer); load(); }
+      else if (document.visibilityState === 'hidden') { clearTimeout(timer); controller?.abort(); }
+    };
+    if (document.visibilityState !== 'hidden') load();
+    document.addEventListener('visibilitychange', visible);
     return () => { alive = false; clearTimeout(timer); controller?.abort(); document.removeEventListener('visibilitychange', visible); };
   }, [api, owner, attempt]);
   const current = !api ? { status: token ? 'unavailable' : 'signed_out', permissions: {} } :

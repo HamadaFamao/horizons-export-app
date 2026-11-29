@@ -131,7 +131,7 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
   let active=true;
   supabase
    .from('room_trivia_sessions')
-   .select('id,broadcast_id,status,entry_cost,mode,topic_label,time_per_question,points_per_question,current_question_index,host_user_id,created_by,winner_id,winner_coins')
+   .select('id,broadcast_id,status,entry_cost,mode,topic_label,time_per_question,points_per_question,current_question,host_user_id,created_by,winner_id,winner_coins')
    .eq('broadcast_id',broadcastId)
    .in('status',['waiting','active'])
    .order('created_at',{ascending:false})
