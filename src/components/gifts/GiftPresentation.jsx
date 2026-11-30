@@ -1,8 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import LegacyGiftMedia from './LegacyGiftMedia';
-import LiveFaceGiftOverlay from '@/components/broadcast/LiveFaceGiftOverlay';
+const LiveFaceGiftOverlay = lazy(() => import('@/components/broadcast/LiveFaceGiftOverlay'));
 import { useGiftAudio } from '@/contexts/GiftAudioContext';
 import { isTrustedSoundUrl, playGiftSound } from '@/lib/giftSoundEngine';
 import {
@@ -19,13 +19,15 @@ export default function GiftPresentation({ gift, surface = 'room', container, mu
 
   if (gift?.metadata?.live_ar?.enabled) {
     return (
-      <LiveFaceGiftOverlay
-        gift={gift}
-        surface={surface}
-        container={container}
-        muted={isMuted}
-        onComplete={onComplete}
-      />
+      <Suspense fallback={null}>
+        <LiveFaceGiftOverlay
+          gift={gift}
+          surface={surface}
+          container={container}
+          muted={isMuted}
+          onComplete={onComplete}
+        />
+      </Suspense>
     );
   }
 
@@ -44,13 +46,13 @@ const SEAT_GIFT_HOLD_MS = 1800;
 
 const ROOM_VIDEO_SCRIM_GRADIENTS = {
   royal:
-    'radial-gradient(ellipse 88% 80% at 50% 50%, rgba(2,6,23,0.86) 0%, rgba(2,6,23,0.74) 60%, rgba(2,6,23,0.52) 100%)',
+    'radial-gradient(ellipse 90% 84% at 50% 50%, rgba(2,6,23,0.94) 0%, rgba(2,6,23,0.88) 60%, rgba(2,6,23,0.72) 100%)',
   large:
-    'radial-gradient(ellipse 80% 72% at 50% 50%, rgba(2,6,23,0.82) 0%, rgba(2,6,23,0.64) 58%, rgba(2,6,23,0.36) 100%)',
+    'radial-gradient(ellipse 84% 76% at 50% 50%, rgba(2,6,23,0.92) 0%, rgba(2,6,23,0.80) 58%, rgba(2,6,23,0.56) 100%)',
   medium:
-    'radial-gradient(ellipse 68% 60% at 50% 50%, rgba(2,6,23,0.78) 0%, rgba(2,6,23,0.50) 54%, rgba(2,6,23,0.16) 86%, transparent 100%)',
+    'radial-gradient(ellipse 74% 66% at 50% 50%, rgba(2,6,23,0.88) 0%, rgba(2,6,23,0.68) 54%, rgba(2,6,23,0.30) 86%, transparent 100%)',
   small:
-    'radial-gradient(ellipse 56% 48% at 50% 54%, rgba(2,6,23,0.74) 0%, rgba(2,6,23,0.44) 52%, transparent 82%)',
+    'radial-gradient(ellipse 62% 54% at 50% 54%, rgba(2,6,23,0.84) 0%, rgba(2,6,23,0.56) 52%, transparent 82%)',
 };
 
 function StandardGiftPresentation({ gift, surface = 'room', container, muted = false, onComplete }) {
@@ -545,7 +547,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
           style={{
             position: container ? 'absolute' : 'fixed',
             inset: 0,
-            zIndex: 64,
+            zIndex: 74,
             pointerEvents: 'none',
             background: scrimBackground,
             opacity: ready ? 1 : 0,
@@ -561,7 +563,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
         style={{
           position: container ? 'absolute' : 'fixed',
           inset: 0,
-          zIndex: surface === 'room' ? 65 : 20,
+          zIndex: surface === 'room' ? 75 : 20,
           pointerEvents: 'none',
           overflow: 'hidden',
           mixBlendMode: isVideoScreen ? 'screen' : undefined,

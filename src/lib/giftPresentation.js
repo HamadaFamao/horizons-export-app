@@ -11,6 +11,18 @@ export function giftMediaKind(url, type = '') {
   }
   return 'image';
 }
+const SEAT_SLAP_GIFT_CODES = new Set(['FAMO_FLYING_SLIPPER', 'FAMO_OLD_SNEAKER']);
+const SEAT_SLAP_GIFT_IDS = new Set([140, 141]);
+
+export function isSeatSlapGift(gift = {}) {
+  if (!gift || typeof gift !== 'object') return false;
+  const code = String(gift.gift_code || gift.code || '').trim().toUpperCase();
+  if (code && SEAT_SLAP_GIFT_CODES.has(code)) return true;
+  const id = Number(gift.gift_id ?? gift.id);
+  if (Number.isFinite(id) && SEAT_SLAP_GIFT_IDS.has(id)) return true;
+  return false;
+}
+
 // Existing metadata may opt in; legacy size/effect tiers are intentionally ignored.
 // WEARABLE is reserved: unsupported profiles safely use ordinary presentation.
 const catalogProfiles = { FIREWORK_BLOOM: 'EFFECT', GOLDEN_SPARK_FOUNTAIN: 'EFFECT',

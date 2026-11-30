@@ -260,8 +260,8 @@ const RoomSeats = React.memo(function RoomSeats({
                           : pkSide === "B"
                             ? "bg-cyan-500/15 border-cyan-300/50 shadow-[0_0_12px_rgba(34,211,238,0.25)]"
                             : pauseBackdropBlur
-                              ? "bg-slate-900/45 border-white/20"
-                              : "bg-white/10 border-white/20"
+                              ? "bg-slate-900/65 border-white/25"
+                              : "bg-slate-900/50 border-white/25 shadow-sm"
                     }`}
                     style={
                       isGiftTargetActive

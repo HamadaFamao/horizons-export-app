@@ -13,7 +13,19 @@ const lottieNodeShimPlugin = {
     b.onLoad({ filter: /.*/, namespace: 'lottie-node-shim' }, () => ({
       contents: `
         import React from 'react';
-        export default function LottieMock({ style }) {
+        export default function LottieMock(props) {
+          const { style, onDOMLoaded, onComplete, onDataFailed } = props || {};
+          React.useEffect(() => {
+            const list = globalThis.__FAMO_LOTTIE_INSTANCES__;
+            const entry = { onDOMLoaded, onComplete, onDataFailed };
+            if (Array.isArray(list)) list.push(entry);
+            return () => {
+              if (Array.isArray(list)) {
+                const idx = list.indexOf(entry);
+                if (idx !== -1) list.splice(idx, 1);
+              }
+            };
+          }, [onDOMLoaded, onComplete, onDataFailed]);
           return React.createElement('div', { 'data-lottie-player': 'true', style });
         }
         export function DotLottieReact({ style }) {

@@ -4,6 +4,8 @@ import VoiceConnectionStatus from '@/components/room/VoiceConnectionStatus';
 import {changeVoiceMicrophone} from '@/lib/voiceMicrophone.mjs';
 import { withCanonicalPkScores, createPkReadFence } from '@/lib/staffPkScores';
 import GiftPresentation from '@/components/gifts/GiftPresentation';
+import SeatSlapGiftLayer from '@/components/gifts/SeatSlapGiftLayer';
+import { isSeatSlapGift } from '@/lib/giftPresentation';
 import { createChatInvalidator, readCanonicalChat, roomBroadcastFields } from '@/lib/messageAuthority';
 import { createRoomReadQueue, startRoomMicReconciliation } from '@/lib/roomMicSync.mjs';
 import { createVoiceSeatCleanupGate } from '@/lib/voiceSeatCleanup';
@@ -811,8 +813,13 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
   const [stageState, setStageState] = useState(createInitialStageState);
   const [activeGiftCombos, setActiveGiftCombos] = useState([]);
   const [giftFlights, setGiftFlights] = useState([]);
+  const [seatSlapBursts, setSeatSlapBursts] = useState([]);
   const [activeGiftSeats, setActiveGiftSeats] = useState({});
   const seatGlowTimersRef = useRef(new Map());
+  const seatSlapSoundAtByComboRef = useRef(new Map());
+  const topSendersCacheRef = useRef({ roomId: null, fetchedAt: 0, promise: null, map: null });
+  const giftHistoryInFlightRef = useRef(new Map());
+  const giftHistoryCacheRef = useRef(new Map());
   const recentBatchMetaRef = useRef(new Map());
   const seenGiftBatchIdsRef = useRef(new Set());
   const vehicleCooldownRef = useRef(new Map());
@@ -827,9 +834,14 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
     setStageState(createInitialStageState());
     setActiveGiftCombos([]);
     setGiftFlights([]);
+    setSeatSlapBursts([]);
     setActiveGiftSeats({});
     seatGlowTimersRef.current.forEach((timerId) => clearTimeout(timerId));
     seatGlowTimersRef.current.clear();
+    seatSlapSoundAtByComboRef.current.clear();
+    topSendersCacheRef.current = { roomId: null, fetchedAt: 0, promise: null, map: null };
+    giftHistoryInFlightRef.current.clear();
+    giftHistoryCacheRef.current.clear();
     recentBatchMetaRef.current.clear();
     seenGiftBatchIdsRef.current.clear();
     vehicleCooldownRef.current.clear();
@@ -1431,19 +1443,56 @@ return {
     }
 
     let sendersMap = new Map();
-    try {
-      const { data: sendersRows, error } = await supabase
-        .from("v_room_top_senders_alltime")
-        .select("*")
-        .eq("room_id", targetRoomId);
+    const cache = topSendersCacheRef.current;
+    const cacheFresh =
+      cache.roomId === targetRoomId &&
+      cache.map instanceof Map &&
+      Date.now() - cache.fetchedAt < 15000;
 
-      if (!error && Array.isArray(sendersRows)) {
-        sendersMap = new Map(
-          sendersRows.map((row) => [String(row.sender_id), Number(row.total_coins || 0)])
-        );
+    if (cacheFresh) {
+      sendersMap = cache.map;
+    } else {
+      try {
+        if (!cache.promise || cache.roomId !== targetRoomId) {
+          const promise = Promise.resolve(
+            supabase
+              .from("v_room_top_senders_alltime")
+              .select("*")
+              .eq("room_id", targetRoomId)
+          ).then(({ data: sendersRows, error }) => {
+            if (!error && Array.isArray(sendersRows)) {
+              const built = new Map(
+                sendersRows.map((row) => [String(row.sender_id), Number(row.total_coins || 0)])
+              );
+              topSendersCacheRef.current = {
+                roomId: targetRoomId,
+                fetchedAt: Date.now(),
+                promise: null,
+                map: built,
+              };
+              return built;
+            }
+            if (topSendersCacheRef.current.promise === promise) {
+              topSendersCacheRef.current.promise = null;
+            }
+            return new Map();
+          }).catch((err) => {
+            if (topSendersCacheRef.current.promise === promise) {
+              topSendersCacheRef.current.promise = null;
+            }
+            throw err;
+          });
+          topSendersCacheRef.current = {
+            roomId: targetRoomId,
+            fetchedAt: cache.fetchedAt,
+            promise,
+            map: cache.map,
+          };
+        }
+        sendersMap = await topSendersCacheRef.current.promise;
+      } catch (err) {
+        console.warn("current people ranking error:", err);
       }
-    } catch (err) {
-      console.warn("current people ranking error:", err);
     }
 
     const merged = onlineUsers.map((p) => {
@@ -1555,6 +1604,7 @@ return {
 }, [roomId, leaderboardTab]);
 
 const scheduleLeaderboardRefresh = useCallback((delay = 500) => {
+  topSendersCacheRef.current.fetchedAt = 0;
   if (leaderboardRefreshTimerRef.current) {
     clearTimeout(leaderboardRefreshTimerRef.current);
   }
@@ -3916,6 +3966,69 @@ useEffect(() => {
     }
   }, []);
 
+  const triggerSeatSlapBurst = useCallback(({
+    comboKey = null,
+    senderId = null,
+    giftId = null,
+    giftCode = null,
+    animationUrl = '',
+    fallbackIconUrl = '',
+    soundUrl = null,
+    durationMs = 2000,
+    recipientIds = [],
+    isRepeat = false,
+  } = {}) => {
+    const uniqueRecipients = [
+      ...new Set((Array.isArray(recipientIds) ? recipientIds : []).map((id) => String(id)).filter(Boolean)),
+    ];
+    if (!uniqueRecipients.length) return;
+
+    const now = Date.now();
+    const mapKey = comboKey ? String(comboKey) : null;
+    const lastSoundAt = mapKey ? seatSlapSoundAtByComboRef.current.get(mapKey) || 0 : 0;
+    const playAudio = !isRepeat && (!mapKey || now - lastSoundAt > 10000);
+    if (mapKey) {
+      if (playAudio || isRepeat) {
+        seatSlapSoundAtByComboRef.current.set(mapKey, now);
+      }
+      while (seatSlapSoundAtByComboRef.current.size > 200) {
+        seatSlapSoundAtByComboRef.current.delete(seatSlapSoundAtByComboRef.current.keys().next().value);
+      }
+    }
+
+    const burst = {
+      id: `slap-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      senderId: senderId ? String(senderId) : '',
+      giftId,
+      giftCode: giftCode || null,
+      animationUrl: animationUrl || '',
+      fallbackIconUrl: fallbackIconUrl || '',
+      soundUrl: soundUrl || null,
+      durationMs: Math.max(1200, Number(durationMs) || 2000),
+      recipientIds: uniqueRecipients,
+      playAudio,
+      startedAt: now,
+    };
+
+    const recipientSet = new Set(uniqueRecipients);
+    setSeatSlapBursts((prev) => {
+      const filtered = (prev || []).filter((existing) => {
+        if (!existing) return false;
+        const sameSenderAndGift =
+          existing.senderId === burst.senderId &&
+          String(existing.giftId) === String(burst.giftId);
+        if (!sameSenderAndGift) return true;
+        const overlapsSeat = (existing.recipientIds || []).some((uid) => recipientSet.has(String(uid)));
+        return !overlapsSeat;
+      });
+      return [...filtered, burst].slice(-6);
+    });
+  }, []);
+
+  const handleSeatSlapBurstComplete = useCallback((burstId) => {
+    setSeatSlapBursts((prev) => (prev || []).filter((b) => b && b.id !== burstId));
+  }, []);
+
   const openGiftPanelForUser = (targetUser) => {
     if (!targetUser?.id && !targetUser?.user_id) return;
     const uid = String(targetUser.user_id || targetUser.id);
@@ -4152,13 +4265,31 @@ useEffect(() => {
           startMotion: false,
         };
 
-        triggerSeatGiftVisuals({
-          recipientIds: batchMeta?.recipientIds || [fullEvent.receiver_id].filter(Boolean),
-          receiverId: fullEvent.receiver_id,
-          giftIcon: resolvedGiftIcon,
-          tier: resolvedTier,
-          coinsSpent: addedCoins,
-        });
+        const slapRecipientIds = batchMeta?.recipientIds || [fullEvent.receiver_id].filter(Boolean);
+        const isSlapGift = isSeatSlapGift(effectToAdd);
+
+        if (isSlapGift) {
+          triggerSeatSlapBurst({
+            comboKey,
+            senderId: fullEvent.sender_id,
+            giftId: fullEvent.gift_id,
+            giftCode: effectToAdd.gift_code || fullEvent.gift_code || null,
+            animationUrl: effectToAdd.animation_asset_url || effectToAdd.icon_url || '',
+            fallbackIconUrl: resolvedGiftIcon || '',
+            soundUrl: effectToAdd.sound_key || effectToAdd.metadata?.sound_url || null,
+            durationMs: effectToAdd.animation_duration_ms || 2000,
+            recipientIds: slapRecipientIds,
+            isRepeat: false,
+          });
+        } else {
+          triggerSeatGiftVisuals({
+            recipientIds: slapRecipientIds,
+            receiverId: fullEvent.receiver_id,
+            giftIcon: resolvedGiftIcon,
+            tier: resolvedTier,
+            coinsSpent: addedCoins,
+          });
+        }
 
         setActiveGiftCombos((prev) =>
           upsertComboBanner(
@@ -4173,7 +4304,7 @@ useEffect(() => {
               receiverId: fullEvent.receiver_id,
               receiverName: fullEvent.receiver_name || t("s2.liveRoom.defaultUser"),
               recipientMode: batchMeta?.recipientMode || 'specific',
-              recipientIds: batchMeta?.recipientIds || [fullEvent.receiver_id].filter(Boolean),
+              recipientIds: slapRecipientIds,
               recipientCount: batchMeta?.recipientCount || 1,
               giftId: fullEvent.gift_id,
               giftName: resolvedGiftName,
@@ -4186,22 +4317,24 @@ useEffect(() => {
           )
         );
 
-        enqueueStageItemSafe({
-          id: effectToAdd.id,
-          kind: 'gift',
-          priority: resolveStagePriority('gift', effectToAdd),
-          comboKey,
-          batchId: batchMeta?.batchId || null,
-          senderId: fullEvent.sender_id,
-          giftId: fullEvent.gift_id,
-          recipientMode: batchMeta?.recipientMode || 'specific',
-          receiverId: fullEvent.receiver_id,
-          recipientIds: batchMeta?.recipientIds || [fullEvent.receiver_id].filter(Boolean),
-          recipientCount: batchMeta?.recipientCount || 1,
-          quantity: finalQty,
-          coinsSpent: addedCoins,
-          payload: effectToAdd,
-        });
+        if (!isSlapGift) {
+          enqueueStageItemSafe({
+            id: effectToAdd.id,
+            kind: 'gift',
+            priority: resolveStagePriority('gift', effectToAdd),
+            comboKey,
+            batchId: batchMeta?.batchId || null,
+            senderId: fullEvent.sender_id,
+            giftId: fullEvent.gift_id,
+            recipientMode: batchMeta?.recipientMode || 'specific',
+            receiverId: fullEvent.receiver_id,
+            recipientIds: slapRecipientIds,
+            recipientCount: batchMeta?.recipientCount || 1,
+            quantity: finalQty,
+            coinsSpent: addedCoins,
+            payload: effectToAdd,
+          });
+        }
       }
 
       const giftMsg = {
@@ -5640,42 +5773,60 @@ useEffect(() => {
   const fetchGiftHistory = async (overrideResetAt = undefined) => {
     if (!roomId) return [];
 
-    try {
-      const effectiveResetAt =
-        overrideResetAt !== undefined
-          ? overrideResetAt
-          : (roomResetAtRef.current ?? room?.gift_counters_reset_at);
-      let all = [];
-      let from = 0;
-      const pageSize = 1000;
+    const effectiveResetAt =
+      overrideResetAt !== undefined
+        ? overrideResetAt
+        : (roomResetAtRef.current ?? room?.gift_counters_reset_at);
+    const cacheKey = `${roomId}:${effectiveResetAt || ''}`;
+    const cached = giftHistoryCacheRef.current.get(cacheKey);
+    if (cached && Date.now() - cached.fetchedAt < 5000) {
+      return cached.data;
+    }
+    const inFlight = giftHistoryInFlightRef.current.get(cacheKey);
+    if (inFlight) {
+      return inFlight;
+    }
 
-      while (true) {
-        let query = supabase
-          .from("v_live_room_gift_events_full")
-          .select("*")
-          .eq("room_id", roomId)
-          .order("created_at", { ascending: false });
+    const req = (async () => {
+      try {
+        let all = [];
+        let from = 0;
+        const pageSize = 1000;
 
-        if (effectiveResetAt) {
-          query = query.gte("created_at", effectiveResetAt);
+        while (true) {
+          let query = supabase
+            .from("v_live_room_gift_events_full")
+            .select("*")
+            .eq("room_id", roomId)
+            .order("created_at", { ascending: false });
+
+          if (effectiveResetAt) {
+            query = query.gte("created_at", effectiveResetAt);
+          }
+
+          const { data, error } = await query.range(from, from + pageSize - 1);
+
+          if (error) throw error;
+          if (!data || data.length === 0) break;
+
+          all = [...all, ...data];
+
+          if (data.length < pageSize) break;
+          from += pageSize;
         }
 
-        const { data, error } = await query.range(from, from + pageSize - 1);
-
-        if (error) throw error;
-        if (!data || data.length === 0) break;
-
-        all = [...all, ...data];
-
-        if (data.length < pageSize) break;
-        from += pageSize;
+        giftHistoryCacheRef.current.set(cacheKey, { data: all, fetchedAt: Date.now() });
+        return all;
+      } catch (err) {
+        console.error("[FETCH_GIFT_HISTORY_ERROR]", err);
+        return [];
+      } finally {
+        giftHistoryInFlightRef.current.delete(cacheKey);
       }
+    })();
 
-      return all;
-    } catch (err) {
-      console.error("[FETCH_GIFT_HISTORY_ERROR]", err);
-      return [];
-    }
+    giftHistoryInFlightRef.current.set(cacheKey, req);
+    return req;
   };
 
   const fetchMutes = async () => {
@@ -6245,7 +6396,7 @@ useEffect(() => {
         return;
       }
 
-      await hydrateJoinedRoomData(roomData);
+      void hydrateJoinedRoomData(roomData);
     } catch (e) {
       console.error(e);
     } finally {
@@ -9405,13 +9556,37 @@ useEffect(() => {
           }
 
           if (!allEventsAdmitted) {
-            triggerSeatGiftVisuals({
-              recipientIds: uniqueRecipientIds,
-              receiverId: payload?.receiver_id,
-              giftIcon: payload?.gift_icon,
-              tier: resolvedTier,
-              coinsSpent: totalCoins,
+            const isSlapGift = isSeatSlapGift({
+              gift_id: payload?.gift_id,
+              gift_code: payload?.gift_code,
             });
+            const animMediaUrl =
+              payload?.animation_asset_url || payload?.gift_animation_url || payload?.gift_icon || '';
+
+            if (isSlapGift) {
+              if (payload?.show_in_room_overlay !== false && animMediaUrl) {
+                triggerSeatSlapBurst({
+                  comboKey,
+                  senderId: payload?.sender_id,
+                  giftId: payload?.gift_id,
+                  giftCode: payload?.gift_code || null,
+                  animationUrl: payload?.animation_asset_url || payload?.gift_animation_url || '',
+                  fallbackIconUrl: payload?.gift_icon || '',
+                  soundUrl: payload?.sound_key || payload?.metadata?.sound_url || null,
+                  durationMs: Number(payload?.animation_duration_ms || 2000),
+                  recipientIds: uniqueRecipientIds,
+                  isRepeat: Boolean(payload?.is_repeat),
+                });
+              }
+            } else {
+              triggerSeatGiftVisuals({
+                recipientIds: uniqueRecipientIds,
+                receiverId: payload?.receiver_id,
+                giftIcon: payload?.gift_icon,
+                tier: resolvedTier,
+                coinsSpent: totalCoins,
+              });
+            }
 
             setActiveGiftCombos((prev) =>
               upsertComboBanner(
@@ -9440,9 +9615,7 @@ useEffect(() => {
               )
             );
 
-            const animMediaUrl =
-              payload?.animation_asset_url || payload?.gift_animation_url || payload?.gift_icon || '';
-            if (payload?.show_in_room_overlay !== false && animMediaUrl) {
+            if (!isSlapGift && payload?.show_in_room_overlay !== false && animMediaUrl) {
               const seatTarget =
                 recipientMode === 'specific' ? getSeatScreenPosition(payload?.receiver_id) : null;
               const stageGiftPayload = {
@@ -9467,6 +9640,7 @@ useEffect(() => {
                 cost: Number(payload?.cost ?? payload?.coins_spent ?? 0) || 0,
                 show_in_room_overlay: payload?.show_in_room_overlay !== false,
                 show_in_global_ticker: Boolean(payload?.show_in_global_ticker),
+                sound_key: payload?.sound_key || null,
                 metadata: payload?.metadata || null,
                 quantity: batchQuantity,
                 coins_spent: totalCoins,
@@ -10827,6 +11001,8 @@ useEffect(() => {
               show_in_room_overlay: gift.show_in_room_overlay,
               show_in_room_chat: gift.show_in_room_chat,
               show_in_global_ticker: Boolean(gift.show_in_global_ticker),
+              sound_key: gift.sound_key || null,
+              is_repeat: true,
               metadata: gift.metadata || null,
               quantity: totalQuantity,
               unit_quantity: quantity,
@@ -11875,6 +12051,14 @@ useEffect(() => {
         pauseBackdropBlur={spinStageExpanded}
       />
 
+      {!isMinimized && (
+        <SeatSlapGiftLayer
+          bursts={seatSlapBursts}
+          micSeatRefs={micSeatRefs}
+          onBurstComplete={handleSeatSlapBurstComplete}
+        />
+      )}
+
       {giftPanelOpen && (
         <div
           className="fixed inset-0 z-[80]"
@@ -11990,6 +12174,8 @@ useEffect(() => {
                           show_in_room_overlay: gift.show_in_room_overlay,
                           show_in_room_chat: gift.show_in_room_chat,
                           show_in_global_ticker: Boolean(gift.show_in_global_ticker),
+                          sound_key: gift.sound_key || null,
+                          is_repeat: false,
                           metadata: gift.metadata || null,
                           quantity: resolvedTotalQty,
                           unit_quantity: quantity,

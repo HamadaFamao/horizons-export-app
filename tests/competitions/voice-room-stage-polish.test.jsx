@@ -12,6 +12,7 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import {
   resolveRoomGiftTier,
   giftFrame,
+  isSeatSlapGift,
 } from '../../src/lib/giftPresentation.js';
 import {
   COMBO_WINDOW_MS,
@@ -27,6 +28,10 @@ import { buildLiveRoomGiftEffect } from '../../src/lib/liveRoomGiftService.js';
 import { createAppearanceReader } from '../../src/features/inventory/appearance.js';
 import { GiftAudioProvider } from '../../src/contexts/GiftAudioContext.jsx';
 import GiftPresentation from '../../src/components/gifts/GiftPresentation.jsx';
+import SeatSlapGiftLayer, {
+  computeSeatSlapLayout,
+  clearSeatSlapLottieCache,
+} from '../../src/components/gifts/SeatSlapGiftLayer.jsx';
 import VehicleEntranceOverlay from '../../src/components/cosmetics/VehicleEntranceOverlay.jsx';
 import GiftPanel, { extractGiftEventIds } from '../../src/components/room/GiftPanel.jsx';
 import RoomSeats from '../../src/components/room/RoomSeats.jsx';
@@ -1329,6 +1334,255 @@ describe('Mounted DOM verification — pure real audio, 4-tier sizing, cosmetics
         await act(async () => { root.unmount(); });
       }
       container.parentNode?.removeChild(container);
+      mount.parentNode?.removeChild(mount);
+    }
+  });
+
+  test('SeatSlapGiftLayer targets single seat, Send-to-All seats, Repeat motion-only audio, resize adaptation, and vehicle/orb layering', async () => {
+    assert.equal(isSeatSlapGift({ code: 'FAMO_FLYING_SLIPPER', id: 140 }), true);
+    assert.equal(isSeatSlapGift({ gift_code: 'FAMO_OLD_SNEAKER', gift_id: 141 }), true);
+    assert.equal(isSeatSlapGift({ id: 140 }), true);
+    assert.equal(isSeatSlapGift({ id: 141 }), true);
+    assert.equal(isSeatSlapGift({ code: 'ROSE', id: 1 }), false);
+
+    // Source checks for sound_key/is_repeat propagation, no circular flight orb, and top vehicle z-index
+    const liveRoomSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/pages/LiveRoomPage.jsx'), 'utf8');
+    const giftPanelSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/components/room/GiftPanel.jsx'), 'utf8');
+    const interactionSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/components/room/RoomGiftInteractionLayer.jsx'), 'utf8');
+    const vehicleCssSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/components/cosmetics/vehicle-entrance.css'), 'utf8');
+    const roomSeatsSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/components/room/RoomSeats.jsx'), 'utf8');
+
+    assert.match(liveRoomSrc, /isSeatSlapGift/);
+    assert.match(liveRoomSrc, /SeatSlapGiftLayer/);
+    assert.match(liveRoomSrc, /sound_key:\s*gift\.sound_key \|\| null/);
+    assert.match(liveRoomSrc, /is_repeat:\s*true/);
+    assert.match(giftPanelSrc, /sound_key/);
+    assert.equal(interactionSrc.includes('rounded-full flex items-center justify-center border border-white/25'), false);
+    assert.match(vehicleCssSrc, /\.famo-vehicle-video-scrim[\s\S]*z-index:\s*10050/);
+    assert.match(vehicleCssSrc, /\.famo-vehicle-video-layer[\s\S]*z-index:\s*10051/);
+    assert.match(vehicleCssSrc, /\.famo-vehicle-stage--video[\s\S]*z-index:\s*10053/);
+    assert.match(vehicleCssSrc, /rgba\(2,\s*6,\s*23,\s*0\.97\)/);
+    assert.match(roomSeatsSrc, /bg-slate-900\/50 border-white\/25/);
+
+    // Mock fetch (for Lottie JSON) & Audio (to verify single-play + Repeat mute + stop on complete)
+    const prevFetch = globalThis.fetch;
+    const prevAudio = globalThis.Audio;
+    const prevDocWidth = Object.getOwnPropertyDescriptor(shim.doc.documentElement, 'clientWidth');
+    const prevDocHeight = Object.getOwnPropertyDescriptor(shim.doc.documentElement, 'clientHeight');
+
+    const audioEvents = [];
+    class SlapMockAudio {
+      constructor(src) {
+        this.src = src;
+        this.muted = false;
+        this.volume = 1;
+        this.paused = true;
+        this.currentTime = 0;
+        this.stopped = false;
+        audioEvents.push({ type: 'new', src, instance: this });
+      }
+      play() {
+        this.paused = false;
+        audioEvents.push({ type: 'play', src: this.src, instance: this });
+        return Promise.resolve();
+      }
+      pause() {
+        this.paused = true;
+        audioEvents.push({ type: 'pause', src: this.src, instance: this });
+      }
+    }
+
+    const fakeLottieJson = { v: '5.7.4', fr: 30, ip: 0, op: 60, w: 360, h: 400, layers: [] };
+    globalThis.__FAMO_LOTTIE_INSTANCES__ = [];
+    clearSeatSlapLottieCache();
+
+    const makeSeatEl = (x, y) => ({
+      getBoundingClientRect: () => ({ left: x - 44, top: y - 54, width: 88, height: 108, right: x + 44, bottom: y + 54 }),
+      querySelector: () => ({
+        getBoundingClientRect: () => ({ left: x - 24, top: y - 24, width: 48, height: 48, right: x + 24, bottom: y + 24 }),
+      }),
+    });
+
+    let seatPosRight = makeSeatEl(290, 200);
+    let seatPosLeft = makeSeatEl(90, 200);
+    const micSeatRefs = { current: { u1: seatPosRight, u2: seatPosLeft } };
+
+    // Verify computeSeatSlapLayout math (left-edge seat flips horizontally; right seat does not)
+    const layout = computeSeatSlapLayout({
+      recipientIds: ['u1', 'u2'],
+      micSeatRefs,
+      viewportWidth: 390,
+      viewportHeight: 844,
+    });
+    assert.equal(layout.length, 2);
+    assert.equal(layout[0].uid, 'u1');
+    assert.equal(layout[0].flipped, false);
+    assert.equal(layout[1].uid, 'u2');
+    assert.equal(layout[1].flipped, true, 'Left-edge seat on mobile must flip inward to stay inside viewport');
+
+    const mount = shim.doc.createElement('div');
+    shim.doc.body.appendChild(mount);
+    const root = createRoot(mount);
+    let mounted = false;
+
+    try {
+      globalThis.Audio = SlapMockAudio;
+      globalThis.fetch = async (url) => ({
+        ok: true,
+        json: async () => JSON.parse(JSON.stringify(fakeLottieJson)),
+      });
+      Object.defineProperty(shim.doc.documentElement, 'clientWidth', { configurable: true, value: 390 });
+      Object.defineProperty(shim.doc.documentElement, 'clientHeight', { configurable: true, value: 844 });
+
+      const completedIds = [];
+
+      // 1. Single recipient burst with playAudio: true -> Lottie loads -> 1 Audio.play -> onComplete -> Audio.pause
+      await act(async () => {
+        root.render(
+          <SeatSlapGiftLayer
+            micSeatRefs={micSeatRefs}
+            muted={false}
+            onBurstComplete={(id) => completedIds.push(id)}
+            bursts={[
+              {
+                id: 'b-single',
+                senderId: 'me',
+                giftId: 140,
+                giftCode: 'FAMO_FLYING_SLIPPER',
+                animationUrl: 'https://demo.supabase.co/storage/v1/object/public/Gifts/animations/slipper.json',
+                fallbackIconUrl: 'https://demo.supabase.co/storage/v1/object/public/Gifts/icons/slipper.svg',
+                soundUrl: 'https://demo.supabase.co/storage/v1/object/public/room-songs/gift-sounds/slipper.wav',
+                durationMs: 2000,
+                recipientIds: ['u1'],
+                playAudio: true,
+              },
+            ]}
+          />
+        );
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      mounted = true;
+
+      const singleItems = shim.doc.body.querySelectorAll('[data-testid="seat-slap-gift-item"]');
+      assert.equal(singleItems.length, 1);
+      assert.equal(singleItems[0].getAttribute('data-recipient-id'), 'u1');
+      assert.equal(shim.doc.body.querySelector('[data-testid="seat-slap-gift-layer"]').className.includes('pointer-events-none'), true);
+
+      assert.equal(globalThis.__FAMO_LOTTIE_INSTANCES__.length, 1);
+      await act(async () => {
+        globalThis.__FAMO_LOTTIE_INSTANCES__[0].onDOMLoaded?.();
+      });
+      assert.equal(audioEvents.filter((e) => e.type === 'play').length, 1, 'Initial send plays WAV sound ONCE');
+
+      await act(async () => {
+        globalThis.__FAMO_LOTTIE_INSTANCES__[0].onComplete?.();
+      });
+      assert.ok(audioEvents.some((e) => e.type === 'pause'), 'Audio must stop cleanly on animation completion');
+      assert.deepEqual(completedIds, ['b-single']);
+
+      // 2. Send-to-All burst across 2 seated users -> 2 overlays simultaneously, ONLY 1 additional Audio.play total
+      await act(async () => {
+        root.render(
+          <SeatSlapGiftLayer
+            micSeatRefs={micSeatRefs}
+            muted={false}
+            onBurstComplete={(id) => completedIds.push(id)}
+            bursts={[
+              {
+                id: 'b-all',
+                senderId: 'me',
+                giftId: 141,
+                giftCode: 'FAMO_OLD_SNEAKER',
+                animationUrl: 'https://demo.supabase.co/storage/v1/object/public/Gifts/animations/sneaker.json',
+                fallbackIconUrl: 'https://demo.supabase.co/storage/v1/object/public/Gifts/icons/sneaker.svg',
+                soundUrl: 'https://demo.supabase.co/storage/v1/object/public/room-songs/gift-sounds/sneaker.wav',
+                durationMs: 2000,
+                recipientIds: ['u1', 'u2'],
+                playAudio: true,
+              },
+            ]}
+          />
+        );
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      const allItems = shim.doc.body.querySelectorAll('[data-testid="seat-slap-gift-item"]');
+      assert.equal(allItems.length, 2, 'Send to All must spawn slap overlay for both seated users');
+      assert.equal(globalThis.__FAMO_LOTTIE_INSTANCES__.length, 2);
+
+      await act(async () => {
+        globalThis.__FAMO_LOTTIE_INSTANCES__.forEach((inst) => inst.onDOMLoaded?.());
+      });
+      assert.equal(audioEvents.filter((e) => e.type === 'play').length, 2, 'Send to All must NOT stack 2 audio instances');
+
+      // Resize event adapts rendered left coordinate when seat moves
+      const prevLeft = allItems[0].style.left;
+      seatPosRight = makeSeatEl(230, 180);
+      micSeatRefs.current.u1 = seatPosRight;
+      await act(async () => {
+        Object.defineProperty(shim.doc.documentElement, 'clientWidth', { configurable: true, value: 320 });
+        globalThis.dispatchEvent({ type: 'resize' });
+      });
+      const updatedItems = shim.doc.body.querySelectorAll('[data-testid="seat-slap-gift-item"]');
+      assert.notEqual(updatedItems[0].style.left, prevLeft, 'Resize must recalculate seat overlay position');
+
+      // Complete both simultaneous targets -> triggers onBurstComplete('b-all')
+      await act(async () => {
+        [...globalThis.__FAMO_LOTTIE_INSTANCES__].forEach((inst) => inst.onComplete?.());
+      });
+      assert.equal(completedIds.includes('b-all'), true);
+
+      // 3. Repeat burst (playAudio: false) -> renders slap motion cleanly with ZERO additional Audio.play calls
+      const playsBeforeRepeat = audioEvents.filter((e) => e.type === 'play').length;
+      await act(async () => {
+        root.render(
+          <SeatSlapGiftLayer
+            micSeatRefs={micSeatRefs}
+            muted={false}
+            onBurstComplete={(id) => completedIds.push(id)}
+            bursts={[
+              {
+                id: 'b-repeat',
+                senderId: 'me',
+                giftId: 140,
+                giftCode: 'FAMO_FLYING_SLIPPER',
+                animationUrl: 'https://demo.supabase.co/storage/v1/object/public/Gifts/animations/slipper.json',
+                fallbackIconUrl: 'https://demo.supabase.co/storage/v1/object/public/Gifts/icons/slipper.svg',
+                soundUrl: 'https://demo.supabase.co/storage/v1/object/public/room-songs/gift-sounds/slipper.wav',
+                durationMs: 2000,
+                recipientIds: ['u1'],
+                playAudio: false,
+              },
+            ]}
+          />
+        );
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      assert.equal(shim.doc.body.querySelectorAll('[data-testid="seat-slap-gift-item"]').length, 1);
+      await act(async () => {
+        globalThis.__FAMO_LOTTIE_INSTANCES__.forEach((inst) => inst.onDOMLoaded?.());
+      });
+      assert.equal(audioEvents.filter((e) => e.type === 'play').length, playsBeforeRepeat, 'Repeat must replay motion WITHOUT replaying audio');
+
+      // Empty bursts unmounts portal cleanly
+      await act(async () => {
+        root.render(<SeatSlapGiftLayer micSeatRefs={micSeatRefs} muted={false} bursts={[]} />);
+      });
+      assert.equal(shim.doc.body.querySelector('[data-testid="seat-slap-gift-layer"]'), null);
+    } finally {
+      clearSeatSlapLottieCache();
+      delete globalThis.__FAMO_LOTTIE_INSTANCES__;
+      globalThis.fetch = prevFetch;
+      globalThis.Audio = prevAudio;
+      if (prevDocWidth) Object.defineProperty(shim.doc.documentElement, 'clientWidth', prevDocWidth);
+      if (prevDocHeight) Object.defineProperty(shim.doc.documentElement, 'clientHeight', prevDocHeight);
+      if (mounted) {
+        await act(async () => { root.unmount(); });
+      }
       mount.parentNode?.removeChild(mount);
     }
   });

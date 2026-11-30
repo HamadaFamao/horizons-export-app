@@ -230,9 +230,8 @@ export default function RoomGiftInteractionLayer({
                   }}
                 >
                   <div
-                    className={`relative w-14 h-14 rounded-full flex items-center justify-center border border-white/25 shadow-md ${
-                      pauseBackdropBlur ? 'bg-slate-950/55' : 'bg-slate-950/35 backdrop-blur-sm'
-                    }`}
+                    className="relative w-12 h-12 flex items-center justify-center"
+                    style={{ filter: 'drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35))' }}
                   >
                     {renderGiftThumbnail(flight.giftIcon, '', 'w-12 h-12', 'text-3xl')}
                   </div>

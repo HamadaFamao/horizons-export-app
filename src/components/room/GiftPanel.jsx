@@ -301,7 +301,7 @@ export default function GiftPanel({
               const { data: catalogRows } = await supabase
                 .from('gift_catalog')
                 .select(
-                  'id, code, display_size, effect_level, animation_type, animation_asset_url, animation_asset_type, animation_duration_ms, show_in_room_overlay, show_in_room_chat, show_in_global_ticker, metadata, is_seasonal, season_label_en, season_label_ar, season_starts_at, season_ends_at, season_manual_active, pin_priority'
+                  'id, code, sound_key, display_size, effect_level, animation_type, animation_asset_url, animation_asset_type, animation_duration_ms, show_in_room_overlay, show_in_room_chat, show_in_global_ticker, metadata, is_seasonal, season_label_en, season_label_ar, season_starts_at, season_ends_at, season_manual_active, pin_priority'
                 )
                 .in('id', missingIds);
               (catalogRows || []).forEach((row) => {
@@ -332,6 +332,7 @@ export default function GiftPanel({
                 show_in_room_overlay: meta?.show_in_room_overlay ?? true,
                 show_in_room_chat: meta?.show_in_room_chat ?? true,
                 show_in_global_ticker: Boolean(meta?.show_in_global_ticker),
+                sound_key: meta?.sound_key || item.sound_key || null,
                 metadata: meta?.metadata || null,
                 is_seasonal: Boolean(meta?.is_seasonal),
                 season_label_en: meta?.season_label_en ?? null,
