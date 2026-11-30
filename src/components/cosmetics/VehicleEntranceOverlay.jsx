@@ -6,6 +6,8 @@ import { useGiftAudio } from '@/contexts/GiftAudioContext';
 import { isTrustedSoundUrl, playGiftSound } from '@/lib/giftSoundEngine';
 import { CosmeticAvatar } from '@/features/inventory/CosmeticAppearance';
 import LegacyGiftMedia from '@/components/gifts/LegacyGiftMedia';
+import AlphaMatteVideo from '@/components/media/AlphaMatteVideo';
+import { resolveVideoAlphaLayout } from '@/lib/giftPresentation';
 import './vehicle-entrance.css';
 
 const TONE_GLOW = {
@@ -20,12 +22,35 @@ const TONE_GLOW = {
   obsidian: 'rgba(212, 175, 55, 0.32)',
 };
 
+function isLocalPilotEnvironment() {
+  if (typeof window === 'undefined') return false;
+  const host = String(window.location?.hostname || '').toLowerCase();
+  if (!host && window.location?.protocol !== 'http:' && window.location?.protocol !== 'https:') {
+    return true;
+  }
+  if (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '::1' ||
+    host === '[::1]' ||
+    host.startsWith('192.168.') ||
+    host.startsWith('10.') ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+  ) {
+    return true;
+  }
+  return Boolean(import.meta.env?.DEV) || (typeof process !== 'undefined' && process.env?.NODE_ENV === 'test');
+}
+
 export function safeVehicleMediaUrl(rawUrl) {
   if (typeof rawUrl !== 'string') return '';
   const trimmed = rawUrl.trim();
   if (!trimmed) return '';
   if (/(\.\.|\\|%2e%2e)/i.test(trimmed) || trimmed.startsWith('//')) {
     return '';
+  }
+  if (trimmed.startsWith('/__alpha-pilot/') && isLocalPilotEnvironment()) {
+    return trimmed;
   }
   if (trimmed.startsWith('/accessories/') || trimmed.startsWith('/gifts/')) {
     return trimmed;
@@ -64,6 +89,7 @@ export default function VehicleEntranceOverlay({
   muted,
   paused = false,
   onComplete,
+  onAlphaStats,
 }) {
   const { t, i18n } = useTranslation();
   const { effectiveMuted: ctxMuted } = useGiftAudio();
@@ -87,6 +113,7 @@ export default function VehicleEntranceOverlay({
   const [videoReady, setVideoReady] = useState(false);
   const [autoplayMuted, setAutoplayMuted] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [alphaAspect, setAlphaAspect] = useState(16 / 9);
 
   const effectiveAppearance = appearance || entrance?.appearance || null;
 
@@ -101,6 +128,7 @@ export default function VehicleEntranceOverlay({
 
   const primaryMediaUrl = entrance
     ? safeVehicleMediaUrl(entrance.style_meta?.video_url) ||
+      safeVehicleMediaUrl(entrance.video_url) ||
       safeVehicleMediaUrl(entrance.image_url) ||
       safeVehicleMediaUrl(matched?.style_meta?.video_url) ||
       safeVehicleMediaUrl(matched?.image_url)
@@ -126,6 +154,22 @@ export default function VehicleEntranceOverlay({
   const mediaUrl =
     videoFailed && canFallbackFromVideo ? fallbackImageUrl : primaryMediaUrl;
   const mediaKind = vehicleMediaKind(mediaUrl);
+  const videoAlphaLayout =
+    mediaKind === 'video'
+      ? resolveVideoAlphaLayout({
+          ...(matched || {}),
+          ...(entrance || {}),
+          metadata: entrance?.metadata || matched?.metadata,
+          alpha_layout:
+            entrance?.video_alpha_layout ??
+            entrance?.alpha_layout ??
+            entrance?.style_meta?.alpha_layout ??
+            matched?.video_alpha_layout ??
+            matched?.alpha_layout ??
+            matched?.style_meta?.alpha_layout,
+        })
+      : 'none';
+  const isAlphaMatteVideo = videoAlphaLayout === 'sbs_rgb_alpha';
 
   const rawSoundCandidate = entrance
     ? entrance.style_meta?.sound_url ||
@@ -154,6 +198,7 @@ export default function VehicleEntranceOverlay({
     setAutoplayMuted(false);
     setVideoFailed(false);
     setVideoReady(false);
+    setAlphaAspect(16 / 9);
   }, [entranceKey, primaryMediaUrl]);
 
   const finishEntrance = () => {
@@ -270,13 +315,23 @@ export default function VehicleEntranceOverlay({
     if (!entranceKey || paused || typeof window === 'undefined') return undefined;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const ms =
-      mediaKind === 'video' ? (reduced ? 6000 : 12000) : reduced ? 2300 : 4200;
+      mediaKind === 'video'
+        ? isAlphaMatteVideo
+          ? reduced
+            ? 9000
+            : 18000
+          : reduced
+            ? 6000
+            : 12000
+        : reduced
+          ? 2300
+          : 4200;
     const timer = setTimeout(() => {
       finishEntrance();
     }, ms);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entranceKey, mediaKind, paused]);
+  }, [entranceKey, mediaKind, isAlphaMatteVideo, paused]);
 
   useEffect(() => {
     if (!entranceKey || paused || typeof window === 'undefined' || !soundSource) return undefined;
@@ -289,7 +344,7 @@ export default function VehicleEntranceOverlay({
   }, [entranceKey, paused, soundSource]);
 
   useEffect(() => {
-    if (!entranceKey || paused || mediaKind !== 'video' || !mediaUrl || typeof window === 'undefined') {
+    if (!entranceKey || paused || mediaKind !== 'video' || !mediaUrl || isAlphaMatteVideo || typeof window === 'undefined') {
       return undefined;
     }
     if (videoReadyRef.current) return undefined;
@@ -432,44 +487,74 @@ export default function VehicleEntranceOverlay({
     <>
       {mediaKind === 'video' && mediaUrl && (
         <>
-          <div
-            data-testid="vehicle-video-scrim"
-            className={`famo-vehicle-video-scrim${
-              scoped ? ' famo-vehicle-video-scrim--scoped' : ''
-            }`}
-            style={{ opacity: videoReady ? 1 : 0 }}
-            aria-hidden="true"
-          />
+          {!isAlphaMatteVideo && (
+            <div
+              data-testid="vehicle-video-scrim"
+              className={`famo-vehicle-video-scrim${
+                scoped ? ' famo-vehicle-video-scrim--scoped' : ''
+              }`}
+              style={{ opacity: videoReady ? 1 : 0 }}
+              aria-hidden="true"
+            />
+          )}
           <div
             className={`famo-vehicle-video-layer${
               scoped ? ' famo-vehicle-video-layer--scoped' : ''
             }`}
-            style={{ mixBlendMode: blendMode === 'normal' ? 'normal' : 'screen' }}
+            style={{ mixBlendMode: isAlphaMatteVideo || blendMode === 'normal' ? 'normal' : 'screen' }}
             aria-hidden="true"
           >
-            <video
-              key={mediaUrl}
-              ref={videoRef}
-              src={mediaUrl}
-              className="famo-vehicle-craft famo-vehicle-craft--video"
-              autoPlay
-              playsInline
-              muted={effectiveMuted}
-              preload="auto"
-              style={videoBlendStyle}
-              onPlaying={handleVideoPlaying}
-              onEnded={finishEntrance}
-              onError={handleVideoError}
-              onLoadedData={playVideoSafely}
-              onCanPlay={playVideoSafely}
-            />
+            {isAlphaMatteVideo ? (
+              <AlphaMatteVideo
+                key={mediaUrl}
+                src={mediaUrl}
+                layout={videoAlphaLayout}
+                muted={isMuted}
+                paused={paused}
+                className="famo-vehicle-craft famo-vehicle-craft--video famo-vehicle-craft--alpha"
+                style={{
+                  opacity: videoReady ? 1 : 0,
+                  transition: 'opacity 150ms ease',
+                  aspectRatio: `${alphaAspect}`,
+                }}
+                testId="vehicle-alpha-video"
+                onReady={({ aspect }) => {
+                  if (finishedRef.current || pausedRef.current) return;
+                  videoReadyRef.current = true;
+                  setVideoReady(true);
+                  if (aspect > 0) setAlphaAspect(aspect);
+                }}
+                onEnded={finishEntrance}
+                onError={handleVideoError}
+                onStats={onAlphaStats || entrance?.onAlphaStats}
+              />
+            ) : (
+              <video
+                key={mediaUrl}
+                ref={videoRef}
+                src={mediaUrl}
+                className="famo-vehicle-craft famo-vehicle-craft--video"
+                autoPlay
+                playsInline
+                muted={effectiveMuted}
+                preload="auto"
+                style={videoBlendStyle}
+                onPlaying={handleVideoPlaying}
+                onEnded={finishEntrance}
+                onError={handleVideoError}
+                onLoadedData={playVideoSafely}
+                onCanPlay={playVideoSafely}
+              />
+            )}
           </div>
         </>
       )}
       <div
         className={`famo-vehicle-stage famo-vehicle-stage--${motion}${
           mediaKind === 'video' ? ' famo-vehicle-stage--video' : ''
-        }${scoped ? ' famo-vehicle-stage--scoped' : ''}`}
+        }${isAlphaMatteVideo ? ' famo-vehicle-stage--alpha' : ''}${
+          scoped ? ' famo-vehicle-stage--scoped' : ''
+        }`}
         style={{ '--veh-accent': accent, '--veh-glow': glow }}
         dir={i18n.dir()}
         role="status"

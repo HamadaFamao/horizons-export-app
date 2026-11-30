@@ -11,9 +11,15 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import {
   resolveRoomGiftTier,
+  resolveVideoAlphaLayout,
   giftFrame,
   isSeatSlapGift,
 } from '../../src/lib/giftPresentation.js';
+import AlphaMatteVideo, {
+  computeSbsVisibleDimensions,
+  SBS_ALPHA_FRAGMENT_SHADER,
+} from '../../src/components/media/AlphaMatteVideo.jsx';
+import { isLocalPilotAllowed } from '../../src/pages/AlphaPilotLabPage.jsx';
 import {
   COMBO_WINDOW_MS,
   CHAT_MERGE_WINDOW_MS,
@@ -148,6 +154,18 @@ function installDomShim() {
       this.parentNode = null;
       this.ownerDocument = null;
       this._listeners = new Map();
+    }
+    get isConnected() {
+      if (this._isConnectedOverride !== undefined) return this._isConnectedOverride;
+      let cur = this;
+      while (cur) {
+        if (cur === this.ownerDocument || cur === this.ownerDocument?.documentElement) return true;
+        cur = cur.parentNode;
+      }
+      return false;
+    }
+    set isConnected(v) {
+      this._isConnectedOverride = Boolean(v);
     }
     get firstChild() { return this.childNodes[0] || null; }
     get lastChild() { return this.childNodes.at(-1) || null; }
@@ -2495,5 +2513,594 @@ describe('Phase 10.28: Voice Rooms Final Touch — Footer, Global Marquee, Seat 
         globalThis.URL.revokeObjectURL = prevRevokeObjUrl;
       }
     }
+  });
+
+  test('SBS RGB+Alpha video layout helper, shader & compositor render 16:9 without scrim or screen blend and preserve legacy videos', async () => {
+    assert.equal(resolveVideoAlphaLayout({}), 'none');
+    assert.equal(resolveVideoAlphaLayout({ video_alpha_layout: 'sbs_rgb_alpha' }), 'sbs_rgb_alpha');
+    assert.equal(resolveVideoAlphaLayout({ alpha_layout: 'SBS-RGB-ALPHA' }), 'sbs_rgb_alpha');
+    assert.equal(
+      resolveVideoAlphaLayout({ metadata: { presentation: { alpha_layout: 'sbs_rgb_alpha' } } }),
+      'sbs_rgb_alpha'
+    );
+
+    const dims = computeSbsVisibleDimensions(1920, 540);
+    assert.equal(dims.visibleWidth, 960);
+    assert.equal(dims.visibleHeight, 540);
+    assert.equal(Math.abs(dims.aspect - 16 / 9) < 0.0001, true);
+
+    assert.equal(SBS_ALPHA_FRAGMENT_SHADER.includes('0.5 - halfPad'), true);
+    assert.equal(SBS_ALPHA_FRAGMENT_SHADER.includes('0.5 + halfPad'), true);
+    assert.equal(SBS_ALPHA_FRAGMENT_SHADER.includes('vec3(0.299, 0.587, 0.114)'), true);
+    assert.equal(SBS_ALPHA_FRAGMENT_SHADER.includes('vec4(rgb * alpha, alpha)'), true);
+
+    const mount = document.createElement('div');
+    document.body.appendChild(mount);
+    const root = createRoot(mount);
+
+    let deletedResources = 0;
+    const prevGetContext = Object.getPrototypeOf(mount).getContext;
+    const makeFakeWebGl = () => ({
+      VERTEX_SHADER: 35633,
+      FRAGMENT_SHADER: 35632,
+      COMPILE_STATUS: 35713,
+      LINK_STATUS: 35714,
+      ARRAY_BUFFER: 34962,
+      STATIC_DRAW: 35044,
+      TEXTURE_2D: 3553,
+      TEXTURE0: 33984,
+      TEXTURE_WRAP_S: 10242,
+      TEXTURE_WRAP_T: 10243,
+      TEXTURE_MIN_FILTER: 10241,
+      TEXTURE_MAG_FILTER: 10240,
+      CLAMP_TO_EDGE: 33071,
+      LINEAR: 9729,
+      COLOR_BUFFER_BIT: 16384,
+      UNPACK_PREMULTIPLY_ALPHA_WEBGL: 37441,
+      RGBA: 6408,
+      UNSIGNED_BYTE: 5121,
+      FLOAT: 5126,
+      TRIANGLES: 4,
+      createShader: () => ({}),
+      shaderSource: () => {},
+      compileShader: () => {},
+      getShaderParameter: () => true,
+      deleteShader: () => {},
+      createProgram: () => ({}),
+      attachShader: () => {},
+      linkProgram: () => {},
+      getProgramParameter: () => true,
+      deleteProgram: () => { deletedResources += 1; },
+      createBuffer: () => ({}),
+      bindBuffer: () => {},
+      bufferData: () => {},
+      deleteBuffer: () => { deletedResources += 1; },
+      getAttribLocation: () => 0,
+      getUniformLocation: () => ({}),
+      createTexture: () => ({}),
+      bindTexture: () => {},
+      texParameteri: () => {},
+      deleteTexture: () => { deletedResources += 1; },
+      viewport: () => {},
+      clearColor: () => {},
+      clear: () => {},
+      useProgram: () => {},
+      activeTexture: () => {},
+      pixelStorei: () => {},
+      texImage2D: () => {},
+      uniform1i: () => {},
+      uniform2f: () => {},
+      enableVertexAttribArray: () => {},
+      vertexAttribPointer: () => {},
+      drawArrays: () => {},
+    });
+
+    Object.getPrototypeOf(mount).getContext = function getContext(kind) {
+      if (this.tagName === 'CANVAS' && (kind === 'webgl' || kind === 'experimental-webgl')) {
+        return makeFakeWebGl();
+      }
+      return null;
+    };
+
+    let mounted = false;
+    let unmounted = false;
+    try {
+      // 1. Alpha-matte vehicle entrance renders canvas with NO scrim and NO screen blend
+      let completedVehicle = false;
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18next },
+            React.createElement(
+              GiftAudioProvider,
+              { surface: 'room', contextId: null },
+              React.createElement(VehicleEntranceOverlay, {
+                container: mount,
+                muted: false,
+                entrance: {
+                  id: 'veh-alpha-1',
+                  name: 'Phantom Gold GT',
+                  video_url: '/__alpha-pilot/phantom-rgb-alpha.mp4',
+                  alpha_layout: 'sbs_rgb_alpha',
+                  style_meta: {
+                    video_url: '/__alpha-pilot/phantom-rgb-alpha.mp4',
+                    alpha_layout: 'sbs_rgb_alpha',
+                  },
+                },
+                onComplete: () => { completedVehicle = true; },
+              })
+            )
+          )
+        );
+      });
+      mounted = true;
+
+      assert.equal(mount.querySelectorAll('[data-testid="vehicle-video-scrim"]').length, 0);
+      const vehicleAlphaEl = mount.querySelector('[data-testid="vehicle-alpha-video"]');
+      assert.ok(vehicleAlphaEl, 'Alpha vehicle must render AlphaMatteVideo');
+      const vehicleLayer = vehicleAlphaEl.parentNode;
+      assert.ok(vehicleLayer && vehicleLayer.className.includes('famo-vehicle-video-layer'));
+      assert.equal(vehicleLayer.style.mixBlendMode, 'normal');
+
+      const vEl = vehicleAlphaEl.querySelector('video');
+      assert.ok(vEl, 'Hidden <video> element must exist inside AlphaMatteVideo');
+      vEl.readyState = 4;
+      vEl.videoWidth = 1920;
+      vEl.videoHeight = 540;
+      vEl.duration = 4.97;
+      vEl.currentTime = 1.0;
+      vEl.play = async () => {};
+      vEl.pause = () => {};
+      await act(async () => {
+        vEl.dispatchEvent({ type: 'loadeddata', bubbles: false });
+      });
+      const vCanvas = mount.querySelector('[data-testid="vehicle-alpha-video-canvas"]');
+      assert.equal(vCanvas.width, 960);
+      assert.equal(vCanvas.height, 540);
+
+      await act(async () => {
+        vEl.dispatchEvent({ type: 'ended', bubbles: false });
+      });
+      assert.equal(completedVehicle, true);
+
+      // 2. Alpha-matte gift renders GiftPresentation with 16:9 frame and NO gift scrim
+      let completedGift = false;
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18next },
+            React.createElement(
+              GiftAudioProvider,
+              { surface: 'room', contextId: null },
+              React.createElement(GiftPresentation, {
+                container: mount,
+                surface: 'room',
+                muted: false,
+                gift: {
+                  id: 'gift-alpha-1',
+                  gift_name: 'Royal Golden Lion',
+                  animation_asset_url: '/__alpha-pilot/lion-rgb-alpha.mp4',
+                  animation_asset_type: 'video/mp4',
+                  video_alpha_layout: 'sbs_rgb_alpha',
+                  effect_level: 'large',
+                  animation_type: 'fullscreen',
+                },
+                onComplete: () => { completedGift = true; },
+              })
+            )
+          )
+        );
+      });
+
+      assert.equal(mount.querySelectorAll('[data-testid="gift-video-scrim"]').length, 0);
+      const giftAlphaEl = mount.querySelector('[data-testid="gift-alpha-video"]');
+      assert.ok(giftAlphaEl, 'Alpha gift must render AlphaMatteVideo');
+      const giftStageEl = mount.querySelector('[data-gift-presentation="room"]');
+      assert.notEqual(giftStageEl.style.mixBlendMode, 'screen');
+
+      const gEl = giftAlphaEl.querySelector('video');
+      gEl.readyState = 4;
+      gEl.videoWidth = 1920;
+      gEl.videoHeight = 540;
+      gEl.duration = 10.0;
+      gEl.currentTime = 2.0;
+      gEl.play = async () => {};
+      gEl.pause = () => {};
+      await act(async () => {
+        gEl.dispatchEvent({ type: 'loadeddata', bubbles: false });
+      });
+
+      await act(async () => {
+        root.unmount();
+      });
+      unmounted = true;
+      assert.ok(deletedResources >= 3, 'Unmounting AlphaMatteVideo must clean up WebGL resources');
+      assert.equal(completedGift, false);
+    } finally {
+      if (mounted && !unmounted) {
+        await act(async () => { root.unmount(); });
+      }
+      Object.getPrototypeOf(mount).getContext = prevGetContext;
+      mount.parentNode?.removeChild(mount);
+    }
+  });
+
+  test('AlphaMatteVideo releases WebGL contexts across 20 mount/unmount cycles while preserving StrictMode in-place remounts', async () => {
+    const mount = document.createElement('div');
+    document.body.appendChild(mount);
+    const prevGetContext = Object.getPrototypeOf(mount).getContext;
+
+    let loseContextCalls = 0;
+    let deletedResources = 0;
+    let unboundTargets = 0;
+    const makeSpyWebGl = () => ({
+      VERTEX_SHADER: 35633,
+      FRAGMENT_SHADER: 35632,
+      COMPILE_STATUS: 35713,
+      LINK_STATUS: 35714,
+      ARRAY_BUFFER: 34962,
+      STATIC_DRAW: 35044,
+      TEXTURE_2D: 3553,
+      TEXTURE0: 33984,
+      TEXTURE_WRAP_S: 10242,
+      TEXTURE_WRAP_T: 10243,
+      TEXTURE_MIN_FILTER: 10241,
+      TEXTURE_MAG_FILTER: 10240,
+      CLAMP_TO_EDGE: 33071,
+      LINEAR: 9729,
+      COLOR_BUFFER_BIT: 16384,
+      UNPACK_PREMULTIPLY_ALPHA_WEBGL: 37441,
+      RGBA: 6408,
+      UNSIGNED_BYTE: 5121,
+      FLOAT: 5126,
+      TRIANGLES: 4,
+      isContextLost: () => false,
+      getExtension: (name) =>
+        name === 'WEBGL_lose_context'
+          ? {
+              loseContext: () => {
+                loseContextCalls += 1;
+              },
+            }
+          : null,
+      createShader: () => ({}),
+      shaderSource: () => {},
+      compileShader: () => {},
+      getShaderParameter: () => true,
+      deleteShader: () => {},
+      createProgram: () => ({}),
+      attachShader: () => {},
+      linkProgram: () => {},
+      getProgramParameter: () => true,
+      deleteProgram: () => { deletedResources += 1; },
+      createBuffer: () => ({}),
+      bindBuffer: (_target, obj) => { if (obj === null) unboundTargets += 1; },
+      bufferData: () => {},
+      deleteBuffer: () => { deletedResources += 1; },
+      getAttribLocation: () => 0,
+      getUniformLocation: () => ({}),
+      createTexture: () => ({}),
+      bindTexture: (_target, obj) => { if (obj === null) unboundTargets += 1; },
+      texParameteri: () => {},
+      deleteTexture: () => { deletedResources += 1; },
+      viewport: () => {},
+      clearColor: () => {},
+      clear: () => {},
+      useProgram: () => {},
+      activeTexture: () => {},
+      pixelStorei: () => {},
+      texImage2D: () => {},
+      uniform1i: () => {},
+      uniform2f: () => {},
+      enableVertexAttribArray: () => {},
+      vertexAttribPointer: () => {},
+      drawArrays: () => {},
+    });
+
+    Object.getPrototypeOf(mount).getContext = function getContext(kind) {
+      if (this.tagName === 'CANVAS' && (kind === 'webgl' || kind === 'experimental-webgl')) {
+        return makeSpyWebGl();
+      }
+      return null;
+    };
+
+    try {
+      // 1. StrictMode double-effect mount on a still-connected canvas must NOT call loseContext()
+      const strictRoot = createRoot(mount);
+      await act(async () => {
+        strictRoot.render(
+          React.createElement(
+            React.StrictMode,
+            null,
+            React.createElement(AlphaMatteVideo, {
+              src: '/__alpha-pilot/phantom-rgb-alpha.mp4',
+              testId: 'strict-alpha-video',
+            })
+          )
+        );
+      });
+      await Promise.resolve();
+      const strictCanvas = mount.querySelector('[data-testid="strict-alpha-video-canvas"]');
+      assert.ok(strictCanvas);
+      assert.equal(strictCanvas.isConnected, true);
+      assert.equal(loseContextCalls, 0, 'StrictMode in-place remount must NOT loseContext while canvas is connected');
+
+      await act(async () => {
+        strictRoot.unmount();
+      });
+      strictCanvas.isConnected = false;
+      await Promise.resolve();
+      assert.equal(loseContextCalls, 1, 'Actual unmount after StrictMode must release WebGL context once detached');
+
+      // 2. 20 consecutive mount/unmount cycles (rapid sequential gifts/vehicles on iOS Safari)
+      loseContextCalls = 0;
+      deletedResources = 0;
+      unboundTargets = 0;
+      for (let i = 0; i < 20; i += 1) {
+        const cycleRoot = createRoot(mount);
+        await act(async () => {
+          cycleRoot.render(
+            React.createElement(AlphaMatteVideo, {
+              src: `/__alpha-pilot/cycle-${i}.mp4`,
+              testId: 'cycle-alpha-video',
+            })
+          );
+        });
+        const canvasEl = mount.querySelector('[data-testid="cycle-alpha-video-canvas"]');
+        assert.ok(canvasEl, `Cycle ${i}: canvas must exist`);
+        assert.equal(canvasEl.isConnected, true, `Cycle ${i}: canvas must be connected before unmount`);
+
+        await act(async () => {
+          cycleRoot.unmount();
+        });
+        assert.equal(canvasEl.isConnected, false, `Cycle ${i}: canvas must be detached after unmount`);
+        await Promise.resolve();
+
+        assert.equal(canvasEl.width, 1, `Cycle ${i}: canvas.width shrunk to 1`);
+        assert.equal(canvasEl.height, 1, `Cycle ${i}: canvas.height shrunk to 1`);
+      }
+
+      assert.equal(loseContextCalls, 20, 'loseContext() must be called once per detached cycle (20 times)');
+      assert.equal(deletedResources, 60, 'All 20 cycles must delete texture, buffer, and program');
+      assert.equal(unboundTargets, 40, 'All 20 cycles must unbind TEXTURE_2D and ARRAY_BUFFER');
+    } finally {
+      Object.getPrototypeOf(mount).getContext = prevGetContext;
+      mount.parentNode?.removeChild(mount);
+    }
+  });
+
+  test('AlphaMatteVideo falls back to Canvas 2D 960x540 ImageData draw when WebGL is unavailable and on mid-playback webglcontextlost', async () => {
+    const mount = document.createElement('div');
+    document.body.appendChild(mount);
+    const prevGetContext = Object.getPrototypeOf(mount).getContext;
+
+    const putImageCalls = [];
+    const srcPixels = new Uint8ClampedArray(1920 * 540 * 4);
+    // Pixel (0, 0): RGB=(200, 100, 50), Alpha luma=(255, 255, 255) -> alpha=255
+    srcPixels[0] = 200;
+    srcPixels[1] = 100;
+    srcPixels[2] = 50;
+    srcPixels[3] = 255;
+    srcPixels[960 * 4] = 255;
+    srcPixels[960 * 4 + 1] = 255;
+    srcPixels[960 * 4 + 2] = 255;
+    srcPixels[960 * 4 + 3] = 255;
+
+    let webglAvailable = false;
+    let fakeContextLost = false;
+    const make2dContext = () => ({
+      drawImage: () => {},
+      getImageData: (_x, _y, w, h) => ({ width: w, height: h, data: srcPixels }),
+      createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: (img, dx, dy) => {
+        putImageCalls.push({ width: img.width, height: img.height, dx, dy, data: img.data });
+      },
+    });
+
+    const makeWebGlContext = () => ({
+      VERTEX_SHADER: 35633,
+      FRAGMENT_SHADER: 35632,
+      COMPILE_STATUS: 35713,
+      LINK_STATUS: 35714,
+      ARRAY_BUFFER: 34962,
+      STATIC_DRAW: 35044,
+      TEXTURE_2D: 3553,
+      TEXTURE0: 33984,
+      TEXTURE_WRAP_S: 10242,
+      TEXTURE_WRAP_T: 10243,
+      TEXTURE_MIN_FILTER: 10241,
+      TEXTURE_MAG_FILTER: 10240,
+      CLAMP_TO_EDGE: 33071,
+      LINEAR: 9729,
+      COLOR_BUFFER_BIT: 16384,
+      UNPACK_PREMULTIPLY_ALPHA_WEBGL: 37441,
+      RGBA: 6408,
+      UNSIGNED_BYTE: 5121,
+      FLOAT: 5126,
+      TRIANGLES: 4,
+      isContextLost: () => fakeContextLost,
+      getExtension: () => null,
+      createShader: () => ({}),
+      shaderSource: () => {},
+      compileShader: () => {},
+      getShaderParameter: () => true,
+      deleteShader: () => {},
+      createProgram: () => ({}),
+      attachShader: () => {},
+      linkProgram: () => {},
+      getProgramParameter: () => true,
+      deleteProgram: () => {},
+      createBuffer: () => ({}),
+      bindBuffer: () => {},
+      bufferData: () => {},
+      deleteBuffer: () => {},
+      getAttribLocation: () => 0,
+      getUniformLocation: () => ({}),
+      createTexture: () => ({}),
+      bindTexture: () => {},
+      texParameteri: () => {},
+      deleteTexture: () => {},
+      viewport: () => {},
+      clearColor: () => {},
+      clear: () => {},
+      useProgram: () => {},
+      activeTexture: () => {},
+      pixelStorei: () => {},
+      texImage2D: () => {},
+      uniform1i: () => {},
+      uniform2f: () => {},
+      enableVertexAttribArray: () => {},
+      vertexAttribPointer: () => {},
+      drawArrays: () => {},
+    });
+
+    Object.getPrototypeOf(mount).getContext = function getContext(kind) {
+      if (this.tagName === 'CANVAS') {
+        if (kind === 'webgl' || kind === 'experimental-webgl') {
+          return webglAvailable ? makeWebGlContext() : null;
+        }
+        if (kind === '2d') {
+          return make2dContext();
+        }
+      }
+      return null;
+    };
+
+    let root = null;
+    try {
+      // 1. Automatic Canvas 2D fallback when WebGL returns null
+      const readyEvents = [];
+      root = createRoot(mount);
+      await act(async () => {
+        root.render(
+          React.createElement(AlphaMatteVideo, {
+            src: '/__alpha-pilot/lion-rgb-alpha.mp4',
+            testId: 'fallback-2d-alpha',
+            onReady: (info) => readyEvents.push(info),
+          })
+        );
+      });
+
+      const vid = mount.querySelector('video');
+      assert.ok(vid);
+      vid.readyState = 4;
+      vid.videoWidth = 1920;
+      vid.videoHeight = 540;
+      vid.duration = 5.0;
+      vid.currentTime = 0.5;
+      vid.play = async () => {};
+      vid.pause = () => {};
+
+      await act(async () => {
+        vid.dispatchEvent({ type: 'loadeddata', bubbles: false });
+      });
+
+      assert.equal(readyEvents.length, 1);
+      assert.equal(readyEvents[0].renderer, '2d');
+      assert.equal(readyEvents[0].visibleWidth, 960);
+      assert.equal(readyEvents[0].visibleHeight, 540);
+      assert.ok(putImageCalls.length >= 1, 'Canvas 2D fallback must draw at least one ImageData frame');
+      assert.equal(putImageCalls[0].width, 960);
+      assert.equal(putImageCalls[0].height, 540);
+      assert.equal(putImageCalls[0].data[0], 200);
+      assert.equal(putImageCalls[0].data[1], 100);
+      assert.equal(putImageCalls[0].data[2], 50);
+      assert.equal(putImageCalls[0].data[3], 255);
+
+      await act(async () => {
+        root.unmount();
+      });
+
+      // 2. Mid-playback webglcontextlost event switches cleanly to 2D fallback and cleans up listener
+      webglAvailable = true;
+      putImageCalls.length = 0;
+      const statsEvents = [];
+      const lostReadyEvents = [];
+      root = createRoot(mount);
+      await act(async () => {
+        root.render(
+          React.createElement(AlphaMatteVideo, {
+            src: '/__alpha-pilot/phantom-rgb-alpha.mp4',
+            testId: 'context-lost-alpha',
+            onReady: (info) => lostReadyEvents.push(info),
+            onStats: (s) => statsEvents.push(s),
+          })
+        );
+      });
+
+      const vid2 = mount.querySelector('video');
+      const canvas2 = mount.querySelector('[data-testid="context-lost-alpha-canvas"]');
+      vid2.readyState = 4;
+      vid2.videoWidth = 1920;
+      vid2.videoHeight = 540;
+      vid2.duration = 4.97;
+      vid2.currentTime = 1.0;
+      vid2.play = async () => {};
+      vid2.pause = () => {};
+
+      await act(async () => {
+        vid2.dispatchEvent({ type: 'loadeddata', bubbles: false });
+      });
+      assert.equal(lostReadyEvents[0].renderer, 'webgl');
+
+      let prevented = false;
+      fakeContextLost = true;
+      await act(async () => {
+        canvas2.dispatchEvent({
+          type: 'webglcontextlost',
+          preventDefault: () => { prevented = true; },
+        });
+      });
+
+      assert.equal(prevented, true, 'webglcontextlost must call event.preventDefault()');
+      assert.equal(statsEvents.at(-1)?.renderer, '2d', 'Must switch mid-playback to 2d fallback');
+      assert.ok(putImageCalls.length >= 1, '2D fallback after webglcontextlost must draw ImageData');
+      assert.equal(putImageCalls[0].width, 960);
+      assert.equal(putImageCalls[0].height, 540);
+
+      await act(async () => {
+        root.unmount();
+      });
+      root = null;
+
+      let postUnmountPrevented = false;
+      canvas2.dispatchEvent({
+        type: 'webglcontextlost',
+        preventDefault: () => { postUnmountPrevented = true; },
+      });
+      assert.equal(postUnmountPrevented, false, 'webglcontextlost listener must be removed on unmount');
+    } finally {
+      if (root) {
+        await act(async () => { root.unmount(); });
+      }
+      Object.getPrototypeOf(mount).getContext = prevGetContext;
+      mount.parentNode?.removeChild(mount);
+    }
+  });
+
+  test('/dev/alpha-pilot route gating blocks production hostnames like getfamo.com and allows local dev hosts', () => {
+    assert.equal(isLocalPilotAllowed('getfamo.com'), false);
+    assert.equal(isLocalPilotAllowed('www.getfamo.com'), false);
+    assert.equal(isLocalPilotAllowed('172.32.0.1'), false);
+    assert.equal(isLocalPilotAllowed(''), false);
+
+    for (const localHost of [
+      'localhost',
+      '127.0.0.1',
+      '::1',
+      '[::1]',
+      '192.168.1.42',
+      '10.0.0.15',
+      '172.16.0.1',
+      '172.31.255.254',
+    ]) {
+      assert.equal(isLocalPilotAllowed(localHost), true, `Expected ${localHost} to be allowed`);
+    }
+
+    const appSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'App.jsx'), 'utf8');
+    assert.match(appSrc, /export function isLocalPilotRouteAllowed\(/);
+    assert.match(appSrc, /path="\/dev\/alpha-pilot"[\s\S]*?isLocalPilotRouteAllowed\(\)\s*\?\s*\(\s*<AlphaPilotLabPage\s*\/>\s*\)\s*:\s*\(\s*<Navigate to="\/" replace \/>/);
   });
 });

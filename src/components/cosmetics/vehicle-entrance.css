@@ -115,6 +115,21 @@
   will-change: auto;
 }
 
+.famo-vehicle-craft--alpha {
+  width: min(820px, 96%, 96vw, calc(min(560px, 72vh) * 16 / 9));
+  max-width: 96%;
+  max-height: min(560px, 72vh);
+  aspect-ratio: 16 / 9;
+  border: none;
+  outline: none;
+  background: transparent;
+  filter: none;
+}
+
+.famo-vehicle-stage--alpha .famo-vehicle-backdrop {
+  display: none;
+}
+
 .famo-vehicle-stage--hyper_drift .famo-vehicle-track {
   animation: veh-hyper-drift 4.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

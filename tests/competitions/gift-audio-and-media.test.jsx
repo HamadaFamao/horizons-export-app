@@ -28,6 +28,7 @@ import {
   buildGiftCreatePayload,
   buildGiftUpdatePatch,
   detectAnimationAssetType,
+  detectSuggestedAlphaLayout,
 } from '../../src/lib/adminGiftPayload.js';
 import { supabase } from '../../src/lib/supabaseClient.js';
 
@@ -1246,5 +1247,139 @@ describe('Mounted DOM audio & media player verification', () => {
     assert.match(migrationSql, /gift_catalog_cost_positive_chk/);
     assert.match(migrationSql, /bag_only, false\) = true OR category = 'slot'.*cost >= 0/s);
     assert.match(migrationSql, /bag_only, false\) = false AND COALESCE\(category, 'general'\) <> 'slot'.*cost > 0/s);
+  });
+
+  test('detectSuggestedAlphaLayout, gift alpha_layout payload helpers, media-only invariants, and admin UI alpha format contracts', () => {
+    // 1. detectSuggestedAlphaLayout filename/URL pattern matching
+    assert.equal(detectSuggestedAlphaLayout('lion-rgb-alpha.mp4'), 'sbs_rgb_alpha');
+    assert.equal(detectSuggestedAlphaLayout('https://cdn.example.com/gifts/dragon_rgb_alpha.webm?v=2'), 'sbs_rgb_alpha');
+    assert.equal(detectSuggestedAlphaLayout('rgb-alpha.mp4'), 'sbs_rgb_alpha');
+    assert.equal(detectSuggestedAlphaLayout('rgb_alpha.webm#t=0'), 'sbs_rgb_alpha');
+    assert.equal(detectSuggestedAlphaLayout('/gifts/video/phantom-rgbalpha.mp4'), 'sbs_rgb_alpha');
+    assert.equal(detectSuggestedAlphaLayout('https://cdn.example.com/gifts/dragon.mp4'), 'none');
+    assert.equal(detectSuggestedAlphaLayout('dragon-rgb-alpha.png'), 'none');
+    assert.equal(detectSuggestedAlphaLayout(''), 'none');
+    assert.equal(detectSuggestedAlphaLayout(null), 'none');
+
+    // 2. giftToFormState normalizes alpha_layout from metadata.presentation.alpha_layout or video_alpha_layout
+    const metaAlphaGift = {
+      id: 201,
+      code: 'ALPHA_LION',
+      name_en: 'Alpha Lion',
+      cost: 1200,
+      gems_awarded: 1200,
+      reward_level: 28,
+      animation_duration_ms: 9000,
+      metadata: {
+        tier_group: 'live_ar',
+        presentation: { blend_mode: 'normal', alpha_layout: 'sbs_rgb_alpha' },
+        live_ar: { enabled: true, preset: 'royal_crown', durationMs: 9000, attach: 'head' },
+      },
+    };
+    assert.equal(giftToFormState(metaAlphaGift).alpha_layout, 'sbs_rgb_alpha');
+    assert.equal(giftToFormState(metaAlphaGift).blend_mode, 'normal');
+
+    const columnAlphaGift = {
+      id: 202,
+      code: 'ALPHA_COL',
+      name_en: 'Alpha Col',
+      cost: 500,
+      gems_awarded: 500,
+      reward_level: 15,
+      video_alpha_layout: 'sbs_rgb_alpha',
+      metadata: { tier_group: 'medium' },
+    };
+    assert.equal(giftToFormState(columnAlphaGift).alpha_layout, 'sbs_rgb_alpha');
+    assert.equal(giftToFormState({ id: 203, code: 'PLAIN', name_en: 'Plain', cost: 10 }).alpha_layout, 'none');
+
+    // 3. buildGiftCreatePayload sets or omits alpha_layout cleanly
+    const createdSbs = buildGiftCreatePayload({
+      code: 'SBS_NEW',
+      name_en: 'SBS New',
+      cost: 100,
+      blend_mode: 'normal',
+      alpha_layout: 'sbs_rgb_alpha',
+    });
+    assert.equal(createdSbs.metadata.presentation.alpha_layout, 'sbs_rgb_alpha');
+    assert.equal(createdSbs.metadata.presentation.blend_mode, 'normal');
+
+    const createdNone = buildGiftCreatePayload({
+      code: 'PLAIN_NEW',
+      name_en: 'Plain New',
+      cost: 100,
+      alpha_layout: 'none',
+      existingMetadata: { presentation: { blend_mode: 'screen', alpha_layout: 'sbs_rgb_alpha' } },
+    });
+    assert.equal('alpha_layout' in createdNone.metadata.presentation, false);
+
+    // 4. buildGiftUpdatePatch: unmodified alpha gift & media-only edit invariants
+    const metaAlphaForm = giftToFormState(metaAlphaGift);
+    assert.deepEqual(buildGiftUpdatePatch(metaAlphaGift, metaAlphaForm), {});
+
+    const columnAlphaForm = giftToFormState(columnAlphaGift);
+    assert.deepEqual(buildGiftUpdatePatch(columnAlphaGift, columnAlphaForm), {});
+
+    const nextSbsVideo = 'https://demo.supabase.co/storage/v1/object/public/Gifts/animations/lion-rgb-alpha.mp4';
+    const mediaOnlyMetaPatch = buildGiftUpdatePatch(metaAlphaGift, {
+      ...metaAlphaForm,
+      animation_asset_url: nextSbsVideo,
+      animation_asset_type: 'video/mp4',
+    });
+    assert.deepEqual(mediaOnlyMetaPatch, {
+      animation_asset_url: nextSbsVideo,
+      animation_asset_type: 'video/mp4',
+    });
+    assert.equal('metadata' in mediaOnlyMetaPatch, false);
+    assert.equal('cost' in mediaOnlyMetaPatch, false);
+    assert.equal('gems_awarded' in mediaOnlyMetaPatch, false);
+    assert.equal('reward_level' in mediaOnlyMetaPatch, false);
+
+    const mediaOnlyColumnPatch = buildGiftUpdatePatch(columnAlphaGift, {
+      ...columnAlphaForm,
+      animation_asset_url: nextSbsVideo,
+      animation_asset_type: 'video/mp4',
+    });
+    assert.deepEqual(mediaOnlyColumnPatch, {
+      animation_asset_url: nextSbsVideo,
+      animation_asset_type: 'video/mp4',
+    });
+    assert.equal('metadata' in mediaOnlyColumnPatch, false);
+
+    // Enabling sbs_rgb_alpha on a gift updates metadata.presentation without touching economy or live_ar
+    const enabledPatch = buildGiftUpdatePatch(
+      { ...metaAlphaGift, metadata: { tier_group: 'live_ar', live_ar: metaAlphaGift.metadata.live_ar } },
+      {
+        ...giftToFormState({ ...metaAlphaGift, metadata: { tier_group: 'live_ar', live_ar: metaAlphaGift.metadata.live_ar } }),
+        alpha_layout: 'sbs_rgb_alpha',
+        blend_mode: 'normal',
+      }
+    );
+    assert.equal(enabledPatch.metadata.presentation.alpha_layout, 'sbs_rgb_alpha');
+    assert.equal(enabledPatch.metadata.presentation.blend_mode, 'normal');
+    assert.equal(enabledPatch.metadata.live_ar.attach, 'head');
+    assert.equal('cost' in enabledPatch, false);
+    assert.equal('gems_awarded' in enabledPatch, false);
+    assert.equal('reward_level' in enabledPatch, false);
+
+    // Switching alpha_layout back to 'none' deletes metadata.presentation.alpha_layout
+    const disabledPatch = buildGiftUpdatePatch(metaAlphaGift, {
+      ...metaAlphaForm,
+      alpha_layout: 'none',
+    });
+    assert.equal('alpha_layout' in disabledPatch.metadata.presentation, false);
+    assert.equal(disabledPatch.metadata.live_ar.attach, 'head');
+
+    // 5. Static assertions that AdminGiftsPage.jsx & AdminPremiumIds.jsx expose sbs_rgb_alpha & auto-detection
+    const adminGiftsSrc = fs.readFileSync(path.resolve('src/pages/AdminGiftsPage.jsx'), 'utf8');
+    assert.match(adminGiftsSrc, /sbs_rgb_alpha/);
+    assert.match(adminGiftsSrc, /detectSuggestedAlphaLayout/);
+    assert.match(adminGiftsSrc, /alpha_layout:\s*'none'/);
+    assert.match(adminGiftsSrc, /buildPreviewGift[\s\S]*alpha_layout/);
+
+    const adminPremiumIdsSrc = fs.readFileSync(path.resolve('src/pages/admin/AdminPremiumIds.jsx'), 'utf8');
+    assert.match(adminPremiumIdsSrc, /sbs_rgb_alpha/);
+    assert.match(adminPremiumIdsSrc, /detectSuggestedAlphaLayout/);
+    assert.match(adminPremiumIdsSrc, /alpha_layout:\s*'none'/);
+    assert.match(adminPremiumIdsSrc, /buildVehicleStyleMeta[\s\S]*alpha_layout/);
   });
 });

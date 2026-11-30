@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import VehicleEntranceOverlay from '@/components/cosmetics/VehicleEntranceOverlay';
 import { GIFT_SOUND_PRESETS, playGiftSound } from '@/lib/giftSoundEngine';
+import { detectSuggestedAlphaLayout } from '@/lib/adminGiftPayload';
 import {
   buildStandardDurationOptions,
   computeDurationSavingsPct,
@@ -91,6 +92,7 @@ function emptyCosmeticForm() {
     image_url: '',
     video_url: '',
     blend_mode: 'screen',
+    alpha_layout: 'none',
     sound_key: '',
     accent: '#f59e0b',
     acquisition_mode: 'coins',
@@ -246,6 +248,7 @@ function StoreCosmeticsStudio() {
       image_url: item.image_url || '',
       video_url: meta.video_url || '',
       blend_mode: meta.blend_mode === 'normal' ? 'normal' : 'screen',
+      alpha_layout: meta.alpha_layout === 'sbs_rgb_alpha' ? 'sbs_rgb_alpha' : 'none',
       sound_key: meta.sound_key || meta.sound_url || '',
       accent: meta.accent || '#f59e0b',
       acquisition_mode: item.acquisition_mode || 'coins',
@@ -357,17 +360,25 @@ function StoreCosmeticsStudio() {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    const suggestedAlpha = detectSuggestedAlphaLayout(file.name);
     setUploadingVideo(true);
     try {
       const ext = file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
       const safeSlug = (form.item_code || 'vehicle').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
-      const filePath = `store-cosmetics/${safeSlug}-video-${Date.now()}.${ext}`;
+      const suffixTag = suggestedAlpha === 'sbs_rgb_alpha' ? 'rgb-alpha' : 'video';
+      const filePath = `store-cosmetics/${safeSlug}-${suffixTag}-${Date.now()}.${ext}`;
       const { error: uploadErr } = await supabase.storage
         .from('Gifts')
         .upload(filePath, file, { upsert: true });
       if (uploadErr) throw uploadErr;
       const { data: pub } = supabase.storage.from('Gifts').getPublicUrl(filePath);
-      setForm((prev) => ({ ...prev, video_url: pub.publicUrl }));
+      setForm((prev) => ({
+        ...prev,
+        video_url: pub.publicUrl,
+        ...(suggestedAlpha === 'sbs_rgb_alpha'
+          ? { alpha_layout: 'sbs_rgb_alpha', blend_mode: 'normal' }
+          : {}),
+      }));
       toast({
         title: t('phase8.admin_store.upload_success'),
         className: 'bg-green-50 border-green-200 text-green-800',
@@ -415,6 +426,11 @@ function StoreCosmeticsStudio() {
       accent: form.accent || form.existingStyleMeta?.accent || '#f59e0b',
       blend_mode: form.blend_mode === 'normal' ? 'normal' : 'screen',
     };
+    if (form.alpha_layout === 'sbs_rgb_alpha') {
+      nextMeta.alpha_layout = 'sbs_rgb_alpha';
+    } else {
+      delete nextMeta.alpha_layout;
+    }
     if (form.video_url?.trim()) {
       nextMeta.video_url = form.video_url.trim();
     } else {
@@ -611,11 +627,18 @@ function StoreCosmeticsStudio() {
                     </Badge>
                     {item.subtype === 'vehicle' &&
                     (/\.(mp4|webm)([?#]|$)/i.test(item.style_meta?.video_url || item.image_url || '')) ? (
-                      <Badge className="bg-fuchsia-100 text-fuchsia-800 text-[10px]">
-                        {t('phase8.admin_store.vehicle_badge_video', {
-                          defaultValue: isAr ? '🎬 فيديو' : '🎬 Video',
-                        })}
-                      </Badge>
+                      <>
+                        <Badge className="bg-fuchsia-100 text-fuchsia-800 text-[10px]">
+                          {t('phase8.admin_store.vehicle_badge_video', {
+                            defaultValue: isAr ? '🎬 فيديو' : '🎬 Video',
+                          })}
+                        </Badge>
+                        {item.style_meta?.alpha_layout === 'sbs_rgb_alpha' && (
+                          <Badge className="bg-emerald-100 text-emerald-800 text-[10px]">
+                            ✨ RGB + Alpha
+                          </Badge>
+                        )}
+                      </>
                     ) : item.subtype === 'vehicle' &&
                       (item.style_meta?.video_url ||
                         /\.(gif|json|lottie)([?#]|$)/i.test(item.image_url || '')) ? (
@@ -1108,6 +1131,38 @@ function StoreCosmeticsStudio() {
                       </option>
                     </select>
                   </div>
+                  <div>
+                    <Label>
+                      {t('phase8.admin_store.alpha_layout', {
+                        defaultValue: isAr ? 'تنسيق شفافية الفيديو (Alpha)' : 'Video Alpha Format',
+                      })}
+                    </Label>
+                    <select
+                      className="w-full border rounded-lg px-3 py-2 text-sm bg-white mt-1"
+                      value={form.alpha_layout === 'sbs_rgb_alpha' ? 'sbs_rgb_alpha' : 'none'}
+                      onChange={(e) => {
+                        const nextLayout = e.target.value === 'sbs_rgb_alpha' ? 'sbs_rgb_alpha' : 'none';
+                        setForm((prev) => ({
+                          ...prev,
+                          alpha_layout: nextLayout,
+                          ...(nextLayout === 'sbs_rgb_alpha' ? { blend_mode: 'normal' } : {}),
+                        }));
+                      }}
+                    >
+                      <option value="none">
+                        {t('phase8.admin_store.alpha_none', {
+                          defaultValue: isAr ? 'قياسي / Screen' : 'Standard / Screen',
+                        })}
+                      </option>
+                      <option value="sbs_rgb_alpha">
+                        {t('phase8.admin_store.alpha_sbs', {
+                          defaultValue: isAr
+                            ? 'RGB + Alpha جنباً إلى جنب 16:9'
+                            : 'RGB + Alpha Side-by-Side 16:9',
+                        })}
+                      </option>
+                    </select>
+                  </div>
                 </div>
 
                 <div className="space-y-1">
@@ -1121,7 +1176,17 @@ function StoreCosmeticsStudio() {
                   <div className="flex gap-2 items-center mt-1">
                     <Input
                       value={form.video_url || ''}
-                      onChange={(e) => setForm({ ...form, video_url: e.target.value })}
+                      onChange={(e) => {
+                        const nextUrl = e.target.value;
+                        const suggestedAlpha = detectSuggestedAlphaLayout(nextUrl);
+                        setForm((prev) => ({
+                          ...prev,
+                          video_url: nextUrl,
+                          ...(suggestedAlpha === 'sbs_rgb_alpha'
+                            ? { alpha_layout: 'sbs_rgb_alpha', blend_mode: 'normal' }
+                            : {}),
+                        }));
+                      }}
                       placeholder="https://...mp4 or /gifts/..."
                       className="flex-1 bg-white"
                     />

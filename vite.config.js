@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { createLogger, defineConfig } from 'vite';
@@ -377,10 +378,161 @@ logger.error = (msg, options) => {
 	loggerError(msg, options);
 }
 
+const LOCAL_ALPHA_PILOT_DIR =
+	'C:\\Users\\Yousef\\.codex\\visualizations\\2026\\10\\05\\01a10c9d-9fb2-7b83-ad97-de0d8e7f8165\\alpha-pilot';
+
+const LOCAL_ALPHA_VEHICLE_MANIFEST =
+	'C:\\Users\\Yousef\\.codex\\visualizations\\2026\\10\\05\\01a10c9d-9fb2-7b83-ad97-de0d8e7f8165\\alpha-vehicle-library\\manifest.json';
+
+const LOCAL_ALPHA_PILOT_FILES = {
+	'phantom-rgb-alpha.mp4': path.join(LOCAL_ALPHA_PILOT_DIR, 'phantom-rgb-alpha.mp4'),
+	'lion-rgb-alpha.mp4': path.join(LOCAL_ALPHA_PILOT_DIR, 'lion-rgb-alpha.mp4'),
+};
+
+function readLocalAlphaLibraryMap() {
+	try {
+		const raw = JSON.parse(fs.readFileSync(LOCAL_ALPHA_VEHICLE_MANIFEST, 'utf8'));
+		const list = Array.isArray(raw?.vehicles) ? raw.vehicles : [];
+		const map = new Map();
+		for (const v of list) {
+			if (v?.name && v?.output) {
+				map.set(String(v.name), {
+					name: String(v.name),
+					duration: Number(v.duration) || 10,
+					group: String(v.group || 'standard'),
+					output: String(v.output),
+				});
+			}
+		}
+		return map;
+	} catch {
+		return new Map();
+	}
+}
+
+function attachLocalAlphaPilotMiddleware(middlewares) {
+	middlewares.use('/__alpha-pilot', (req, res, next) => {
+		const rawPath = String(req.url || '').split('?')[0].replace(/^\/+/, '');
+		if (rawPath === 'library.json') {
+			const map = readLocalAlphaLibraryMap();
+			res.statusCode = 200;
+			res.setHeader('Content-Type', 'application/json; charset=utf-8');
+			res.setHeader('Cache-Control', 'no-store');
+			res.setHeader('Access-Control-Allow-Origin', '*');
+			res.end(
+				JSON.stringify({
+					vehicles: Array.from(map.values()).map(({ name, duration, group }) => ({
+						name,
+						duration,
+						group,
+					})),
+				})
+			);
+			return;
+		}
+		let targetFile = LOCAL_ALPHA_PILOT_FILES[rawPath];
+		if (!targetFile && rawPath.startsWith('lib/') && rawPath.endsWith('.mp4')) {
+			const slug = rawPath.slice(4, -4);
+			const entry = readLocalAlphaLibraryMap().get(slug);
+			if (entry?.output) targetFile = entry.output;
+		}
+		if (!targetFile) {
+			next();
+			return;
+		}
+		if (req.method === 'OPTIONS') {
+			res.statusCode = 204;
+			res.setHeader('Access-Control-Allow-Origin', '*');
+			res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+			res.setHeader('Access-Control-Allow-Headers', 'Range');
+			res.end();
+			return;
+		}
+		if (req.method !== 'GET' && req.method !== 'HEAD') {
+			res.statusCode = 405;
+			res.end('Method Not Allowed');
+			return;
+		}
+		let stat;
+		try {
+			stat = fs.statSync(targetFile);
+		} catch {
+			res.statusCode = 404;
+			res.end('Pilot sample not found');
+			return;
+		}
+		const total = stat.size;
+		res.setHeader('Content-Type', 'video/mp4');
+		res.setHeader('Accept-Ranges', 'bytes');
+		res.setHeader('Cache-Control', 'no-store');
+		res.setHeader('Access-Control-Allow-Origin', '*');
+		res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+
+		const rangeHeader = req.headers.range;
+		if (typeof rangeHeader === 'string' && rangeHeader.startsWith('bytes=')) {
+			const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+			if (!match) {
+				res.statusCode = 416;
+				res.setHeader('Content-Range', `bytes */${total}`);
+				res.end();
+				return;
+			}
+			const start = match[1] ? Number(match[1]) : Math.max(0, total - Number(match[2] || 0));
+			const end = match[2] && match[1] ? Math.min(total - 1, Number(match[2])) : total - 1;
+			if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= total) {
+				res.statusCode = 416;
+				res.setHeader('Content-Range', `bytes */${total}`);
+				res.end();
+				return;
+			}
+			res.statusCode = 206;
+			res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+			res.setHeader('Content-Length', String(end - start + 1));
+			if (req.method === 'HEAD') {
+				res.end();
+				return;
+			}
+			const stream = fs.createReadStream(targetFile, { start, end });
+			stream.on('error', () => {
+				if (!res.headersSent) res.statusCode = 500;
+				res.end();
+			});
+			stream.pipe(res);
+			return;
+		}
+
+		res.statusCode = 200;
+		res.setHeader('Content-Length', String(total));
+		if (req.method === 'HEAD') {
+			res.end();
+			return;
+		}
+		const stream = fs.createReadStream(targetFile);
+		stream.on('error', () => {
+			if (!res.headersSent) res.statusCode = 500;
+			res.end();
+		});
+		stream.pipe(res);
+	});
+}
+
+function famoLocalAlphaPilotPlugin() {
+	return {
+		name: 'famo-local-alpha-pilot',
+		configureServer(server) {
+			attachLocalAlphaPilotMiddleware(server.middlewares);
+		},
+		configurePreviewServer(server) {
+			attachLocalAlphaPilotMiddleware(server.middlewares);
+		},
+	};
+}
+
 export default defineConfig({
 	customLogger: logger,
 	plugins: [
 		famoDevSwKillSwitch(),
+		famoLocalAlphaPilotPlugin(),
 		...(isDev ? [inlineEditPlugin(), editModeDevPlugin(), iframeRouteRestorationPlugin(), selectionModePlugin()] : []),
 		react(),
 		...(isDev ? [addTransformIndexHtml] : []),

@@ -9,6 +9,21 @@ export function isBagGiftRecord(giftOrForm = {}) {
   return Boolean(giftOrForm?.bag_only || giftOrForm?.category === 'slot');
 }
 
+export function detectSuggestedAlphaLayout(fileOrUrl = '') {
+  const target = String(fileOrUrl || '').trim();
+  return /(?:^|[-_/])rgb[-_]?alpha\.(mp4|webm)([?#]|$)/i.test(target)
+    ? 'sbs_rgb_alpha'
+    : 'none';
+}
+
+function normalizeAlphaLayout(value) {
+  if (typeof value !== 'string') return 'none';
+  const normalized = value.trim().toLowerCase().replace(/-/g, '_');
+  return normalized === 'sbs_rgb_alpha' || normalized === 'rgb_alpha_sbs'
+    ? 'sbs_rgb_alpha'
+    : 'none';
+}
+
 export function detectAnimationAssetType(fileOrUrl = '', explicitMime = '') {
   const mime = String(explicitMime || '').toLowerCase().trim();
   const target = String(fileOrUrl || '').toLowerCase();
@@ -115,6 +130,9 @@ export function giftToFormState(gift = {}) {
     ticker_image_url: gift.ticker_image_url ?? '',
     sound_key: gift.sound_key ?? '',
     blend_mode: gift.metadata?.presentation?.blend_mode === 'normal' ? 'normal' : 'screen',
+    alpha_layout: normalizeAlphaLayout(
+      gift.metadata?.presentation?.alpha_layout || gift.video_alpha_layout
+    ),
     is_room_gift_enabled: gift.is_room_gift_enabled !== false,
     is_profile_gift_enabled: gift.is_profile_gift_enabled !== false,
     is_active: gift.is_active !== false,
@@ -145,10 +163,16 @@ export function buildGiftCreatePayload(form = {}) {
   const isSeasonal = Boolean(form.is_seasonal);
 
   const baseMeta = cloneJsonObject(form.existingMetadata);
+  const nextAlphaLayout = normalizeAlphaLayout(form.alpha_layout);
   baseMeta.presentation = {
     ...(baseMeta.presentation || {}),
     blend_mode: form.blend_mode === 'normal' ? 'normal' : 'screen',
   };
+  if (nextAlphaLayout === 'sbs_rgb_alpha') {
+    baseMeta.presentation.alpha_layout = 'sbs_rgb_alpha';
+  } else {
+    delete baseMeta.presentation.alpha_layout;
+  }
 
   if (form.live_ar_enabled) {
     baseMeta.live_ar = {
@@ -358,11 +382,21 @@ export function buildGiftUpdatePatch(originalGift = {}, form = {}) {
 
   const origBlend = origMeta.presentation?.blend_mode === 'normal' ? 'normal' : 'screen';
   const nextBlend = form.blend_mode === 'normal' ? 'normal' : 'screen';
-  if (nextBlend !== origBlend || origMeta.presentation) {
+  const origAlpha = normalizeAlphaLayout(
+    origMeta.presentation?.alpha_layout || originalGift.video_alpha_layout
+  );
+  const nextAlpha =
+    form.alpha_layout === undefined ? origAlpha : normalizeAlphaLayout(form.alpha_layout);
+  if (nextBlend !== origBlend || nextAlpha !== origAlpha || origMeta.presentation) {
     nextMeta.presentation = {
       ...(nextMeta.presentation || {}),
       blend_mode: nextBlend,
     };
+    if (nextAlpha === 'sbs_rgb_alpha') {
+      nextMeta.presentation.alpha_layout = 'sbs_rgb_alpha';
+    } else if (nextAlpha !== origAlpha) {
+      delete nextMeta.presentation.alpha_layout;
+    }
   }
 
   if (form.live_ar_enabled) {

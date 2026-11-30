@@ -91,6 +91,27 @@ const NewPostPage = lazy(() => import('@/pages/NewPostPage'));
 const TermsOfService = lazy(() => import('@/pages/TermsOfService'));
 const ContactUs = lazy(() => import('@/pages/ContactUs'));
 const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
+const AlphaPilotLabPage = lazy(() => import('@/pages/AlphaPilotLabPage'));
+
+export function isLocalPilotRouteAllowed(hostnameOverride) {
+  if (import.meta.env?.DEV) return true;
+  const rawHost =
+    hostnameOverride !== undefined
+      ? hostnameOverride
+      : typeof window !== 'undefined'
+        ? window.location?.hostname
+        : '';
+  const host = String(rawHost || '').toLowerCase();
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '::1' ||
+    host === '[::1]' ||
+    host.startsWith('192.168.') ||
+    host.startsWith('10.') ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+  );
+}
 
 // Lazy-loaded Admin routes
 const AdminLayout = lazy(() => import('@/pages/admin/AdminLayout'));
@@ -547,6 +568,16 @@ function AppContent() {
               <Route path="/terms" element={<TermsOfService />} />
               <Route path="/contact" element={<ContactUs />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route
+                path="/dev/alpha-pilot"
+                element={
+                  isLocalPilotRouteAllowed() ? (
+                    <AlphaPilotLabPage />
+                  ) : (
+                    <Navigate to="/" replace />
+                  )
+                }
+              />
 
               {/* Redirects */}
               <Route path="/discover" element={<RedirectToHome />} />

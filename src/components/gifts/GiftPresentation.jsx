@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } f
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import LegacyGiftMedia from './LegacyGiftMedia';
+import AlphaMatteVideo from '@/components/media/AlphaMatteVideo';
 const LiveFaceGiftOverlay = lazy(() => import('@/components/broadcast/LiveFaceGiftOverlay'));
 import { useGiftAudio } from '@/contexts/GiftAudioContext';
 import { isTrustedSoundUrl, playGiftSound } from '@/lib/giftSoundEngine';
@@ -10,10 +11,18 @@ import {
   giftFrame,
   giftProfile,
   resolveRoomGiftTier,
+  resolveVideoAlphaLayout,
   videoStallLimit,
 } from '../../lib/giftPresentation.js';
 
-export default function GiftPresentation({ gift, surface = 'room', container, muted, onComplete }) {
+export default function GiftPresentation({
+  gift,
+  surface = 'room',
+  container,
+  muted,
+  onComplete,
+  onAlphaStats,
+}) {
   const { effectiveMuted: ctxMuted } = useGiftAudio();
   const isMuted = typeof muted === 'boolean' ? muted : ctxMuted;
 
@@ -38,6 +47,7 @@ export default function GiftPresentation({ gift, surface = 'room', container, mu
       container={container}
       muted={isMuted}
       onComplete={onComplete}
+      onAlphaStats={onAlphaStats}
     />
   );
 }
@@ -55,17 +65,28 @@ const ROOM_VIDEO_SCRIM_GRADIENTS = {
     'radial-gradient(ellipse 62% 54% at 50% 54%, rgba(2,6,23,0.84) 0%, rgba(2,6,23,0.56) 52%, transparent 82%)',
 };
 
-function StandardGiftPresentation({ gift, surface = 'room', container, muted = false, onComplete }) {
+function StandardGiftPresentation({
+  gift,
+  surface = 'room',
+  container,
+  muted = false,
+  onComplete,
+  onAlphaStats,
+}) {
   const { t, i18n } = useTranslation();
   const isMuted = Boolean(muted);
   const spec = giftPresentation(gift);
   const [source, setSource] = useState({ url: spec.url, kind: spec.kind });
+  const initialAlphaLayout = resolveVideoAlphaLayout(gift);
+  const videoAlphaLayout =
+    source.kind === 'video' ? resolveVideoAlphaLayout(gift) : 'none';
+  const isAlphaMatteVideo = videoAlphaLayout === 'sbs_rgb_alpha';
   const [playbackUrl, setPlaybackUrl] = useState(null);
   const [ready, setReady] = useState(false);
   const [seatHolding, setSeatHolding] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [done, setDone] = useState(false);
-  const [aspect, setAspect] = useState(1);
+  const [aspect, setAspect] = useState(initialAlphaLayout === 'sbs_rgb_alpha' ? 16 / 9 : 1);
   const [frame, setFrame] = useState({ size: 0, left: 0, top: 0 });
   const callback = useRef(onComplete);
   callback.current = onComplete;
@@ -172,7 +193,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
     }
   };
 
-  const start = () => {
+  const start = (metrics) => {
     if (loaded.current || completed.current) return;
     loaded.current = true;
     clearTimeout(timer.current);
@@ -185,9 +206,14 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
       stopSound();
       soundRef.current = playGiftSound(soundUrl, { muted: isMutedRef.current });
     }
-    const width = media.current?.naturalWidth || media.current?.videoWidth;
-    const height = media.current?.naturalHeight || media.current?.videoHeight;
-    if (width && height) setAspect(width / height);
+    const measuredAspect = Number(metrics?.aspect);
+    if (measuredAspect > 0) {
+      setAspect(measuredAspect);
+    } else {
+      const width = media.current?.naturalWidth || media.current?.videoWidth;
+      const height = media.current?.naturalHeight || media.current?.videoHeight;
+      if (width && height) setAspect(width / height);
+    }
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const keyframes =
         source.kind === 'video'
@@ -233,22 +259,26 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
       });
     }
     if (source.kind === 'video') {
-      lastProgress.current = performance.now();
-      lastTime.current = media.current?.currentTime ?? 0;
-      stall.current = setInterval(() => {
-        const video = media.current;
-        if (video?.ended) {
-          finish();
-          return;
-        }
-        if (video && video.currentTime > lastTime.current + 0.01) {
-          lastTime.current = video.currentTime;
-          lastProgress.current = performance.now();
-        } else if (performance.now() - lastProgress.current >= videoStallLimit(spec.durationMs)) {
-          fail();
-        }
-      }, 500);
-      timer.current = setTimeout(finish, 15000);
+      if (isAlphaMatteVideo) {
+        timer.current = setTimeout(finish, 22000);
+      } else {
+        lastProgress.current = performance.now();
+        lastTime.current = media.current?.currentTime ?? 0;
+        stall.current = setInterval(() => {
+          const video = media.current;
+          if (video?.ended) {
+            finish();
+            return;
+          }
+          if (video && video.currentTime > lastTime.current + 0.01) {
+            lastTime.current = video.currentTime;
+            lastProgress.current = performance.now();
+          } else if (performance.now() - lastProgress.current >= videoStallLimit(spec.durationMs)) {
+            fail();
+          }
+        }, 500);
+        timer.current = setTimeout(finish, 15000);
+      }
     } else if (isSeatTargetedGift) {
       const waitMs =
         source.kind === 'legacy'
@@ -517,7 +547,8 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
   const rawBlendMode =
     gift?.metadata?.presentation?.blend_mode || gift?.metadata?.blend_mode;
   const blendMode = rawBlendMode === 'normal' ? 'normal' : 'screen';
-  const isVideoScreen = source.kind === 'video' && blendMode === 'screen';
+  const isVideoScreen =
+    source.kind === 'video' && blendMode === 'screen' && !isAlphaMatteVideo;
   const videoStyle = {
     ...style,
     mixBlendMode: blendMode,
@@ -568,7 +599,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
           overflow: 'hidden',
           mixBlendMode: isVideoScreen ? 'screen' : undefined,
           background:
-            isGrandTier && !isVideoScreen && !isSeatTargetedGift
+            isGrandTier && !isVideoScreen && !isSeatTargetedGift && !isAlphaMatteVideo
               ? 'radial-gradient(circle at 50% 48%, rgba(245,158,11,0.22), rgba(15,23,42,0.34) 55%, transparent 85%)'
               : undefined,
         }}
@@ -634,6 +665,20 @@ function StandardGiftPresentation({ gift, surface = 'room', container, muted = f
                 onError={fail}
               />
             )
+          ) : source.kind === 'video' && isAlphaMatteVideo ? (
+            <AlphaMatteVideo
+              key={source.url}
+              src={source.url}
+              layout={videoAlphaLayout}
+              muted={isMuted}
+              paused={done}
+              style={{ width: '100%', height: '100%' }}
+              testId="gift-alpha-video"
+              onReady={start}
+              onEnded={finish}
+              onError={fail}
+              onStats={onAlphaStats || gift?.onAlphaStats}
+            />
           ) : source.kind === 'video' ? (
             <video
               key={source.url}

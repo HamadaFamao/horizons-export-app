@@ -18,10 +18,12 @@ import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import GiftPresentation from '@/components/gifts/GiftPresentation';
+import { resolveVideoAlphaLayout } from '@/lib/giftPresentation';
 import {
   calculateRewardLevel,
   isBagGiftRecord,
   detectAnimationAssetType,
+  detectSuggestedAlphaLayout,
   giftToFormState,
   buildGiftCreatePayload,
   buildGiftUpdatePatch,
@@ -250,6 +252,7 @@ export default function AdminGiftsPage() {
       ticker_image_url: '',
       sound_key: '',
       blend_mode: 'screen',
+      alpha_layout: 'none',
       is_room_gift_enabled: true,
       is_profile_gift_enabled: true,
       is_active: true,
@@ -373,10 +376,30 @@ export default function AdminGiftsPage() {
     setIsCreateModalOpen(true);
   };
 
-  const buildPreviewGift = () =>
-    selectedGift
-      ? { ...selectedGift, ...buildGiftCreatePayload(form), ...buildGiftUpdatePatch(selectedGift, form) }
-      : buildGiftCreatePayload(form);
+  const buildPreviewGift = () => {
+    const created = buildGiftCreatePayload(form);
+    const base = selectedGift
+      ? { ...selectedGift, ...created, ...buildGiftUpdatePatch(selectedGift, form) }
+      : created;
+    const alphaLayout = form.alpha_layout === 'sbs_rgb_alpha' ? 'sbs_rgb_alpha' : 'none';
+    const nextPresentation = {
+      ...(base.metadata?.presentation || {}),
+      blend_mode: form.blend_mode === 'normal' ? 'normal' : 'screen',
+    };
+    if (alphaLayout === 'sbs_rgb_alpha') {
+      nextPresentation.alpha_layout = 'sbs_rgb_alpha';
+    } else {
+      delete nextPresentation.alpha_layout;
+    }
+    return {
+      ...base,
+      video_alpha_layout: alphaLayout,
+      metadata: {
+        ...(base.metadata || {}),
+        presentation: nextPresentation,
+      },
+    };
+  };
 
   const handleCreateGift = async () => {
     setSaving(true);
@@ -1048,10 +1071,14 @@ export default function AdminGiftsPage() {
             onChange={(e) => {
               const nextUrl = e.target.value;
               const detected = detectAnimationAssetType(nextUrl);
+              const suggestedAlpha = detectSuggestedAlphaLayout(nextUrl);
               setForm({
                 ...form,
                 animation_asset_url: nextUrl,
                 ...(detected ? { animation_asset_type: detected } : {}),
+                ...(suggestedAlpha === 'sbs_rgb_alpha'
+                  ? { alpha_layout: 'sbs_rgb_alpha', blend_mode: 'normal' }
+                  : {}),
               });
             }}
             placeholder="https://... or /gifts/..."
@@ -1067,6 +1094,7 @@ export default function AdminGiftsPage() {
                 e.target.value = '';
                 if (file) {
                   const detected = detectAnimationAssetType(file.name, file.type);
+                  const suggestedAlpha = detectSuggestedAlphaLayout(file.name);
                   handleUploadFile(
                     file,
                     'Gifts',
@@ -1076,6 +1104,9 @@ export default function AdminGiftsPage() {
                         ...f,
                         animation_asset_url: url,
                         animation_asset_type: detected || detectAnimationAssetType(url) || f.animation_asset_type,
+                        ...(suggestedAlpha === 'sbs_rgb_alpha'
+                          ? { alpha_layout: 'sbs_rgb_alpha', blend_mode: 'normal' }
+                          : {}),
                       })),
                     setUploadingAnimation
                   );
@@ -1127,6 +1158,38 @@ export default function AdminGiftsPage() {
             <option value="normal">
               {t('phase8.admin_gifts.blend_normal', {
                 defaultValue: isAr ? 'عادي Normal — فيديو بدون دمج' : 'Normal — Standard Video',
+              })}
+            </option>
+          </select>
+        </div>
+        <div>
+          <Label>
+            {t('phase8.admin_gifts.alpha_layout', {
+              defaultValue: isAr ? 'تنسيق شفافية الفيديو (Alpha)' : 'Video Alpha Format',
+            })}
+          </Label>
+          <select
+            className="w-full border rounded-lg px-3 py-2 text-sm bg-white mt-1"
+            value={form.alpha_layout === 'sbs_rgb_alpha' ? 'sbs_rgb_alpha' : 'none'}
+            onChange={(e) => {
+              const nextLayout = e.target.value === 'sbs_rgb_alpha' ? 'sbs_rgb_alpha' : 'none';
+              setForm((prev) => ({
+                ...prev,
+                alpha_layout: nextLayout,
+                ...(nextLayout === 'sbs_rgb_alpha' ? { blend_mode: 'normal' } : {}),
+              }));
+            }}
+          >
+            <option value="none">
+              {t('phase8.admin_gifts.alpha_none', {
+                defaultValue: isAr ? 'قياسي / Screen' : 'Standard / Screen',
+              })}
+            </option>
+            <option value="sbs_rgb_alpha">
+              {t('phase8.admin_gifts.alpha_sbs', {
+                defaultValue: isAr
+                  ? 'RGB + Alpha جنباً إلى جنب 16:9'
+                  : 'RGB + Alpha Side-by-Side 16:9',
               })}
             </option>
           </select>
@@ -1387,7 +1450,9 @@ export default function AdminGiftsPage() {
                   filteredGifts.map((gift) => (
                     <TableRow key={gift.id}>
                       <TableCell>
-                        {!gift.icon_url && /\.(mp4|webm)([?#]|$)/i.test(gift.animation_asset_url || '') ? (
+                        {!gift.icon_url &&
+                        /\.(mp4|webm)([?#]|$)/i.test(gift.animation_asset_url || '') &&
+                        resolveVideoAlphaLayout(gift) !== 'sbs_rgb_alpha' ? (
                           <video
                             src={gift.animation_asset_url}
                             muted
@@ -1395,8 +1460,13 @@ export default function AdminGiftsPage() {
                             preload="metadata"
                             className="w-10 h-10 object-contain rounded-lg bg-slate-900 border p-0.5"
                           />
-                        ) : !gift.icon_url && /\.(json|lottie)([?#]|$)/i.test(gift.animation_asset_url || '') ? (
-                          <div className="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center">
+                        ) : !gift.icon_url &&
+                          (/\.(json|lottie)([?#]|$)/i.test(gift.animation_asset_url || '') ||
+                            resolveVideoAlphaLayout(gift) === 'sbs_rgb_alpha') ? (
+                          <div
+                            title={resolveVideoAlphaLayout(gift) === 'sbs_rgb_alpha' ? 'RGB + Alpha 16:9' : undefined}
+                            className="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center"
+                          >
                             <Sparkles className="w-5 h-5 text-amber-600" />
                           </div>
                         ) : (

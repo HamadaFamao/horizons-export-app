@@ -37,6 +37,24 @@ export function giftProfile(gift = {}, aspect = 1) {
 export function videoStallLimit(reviewedMs) {
   return Math.max(8000, Math.min(15000, Number(reviewedMs) + 5000 || 8000));
 }
+
+export function resolveVideoAlphaLayout(item = {}) {
+  const raw =
+    item?.video_alpha_layout ??
+    item?.alpha_layout ??
+    item?.alphaLayout ??
+    item?.metadata?.presentation?.alpha_layout ??
+    item?.metadata?.presentation?.alphaLayout ??
+    item?.metadata?.alpha_layout ??
+    item?.metadata?.alphaLayout;
+  if (typeof raw !== 'string') return 'none';
+  const normalized = raw.trim().toLowerCase().replace(/-/g, '_');
+  if (normalized === 'sbs_rgb_alpha' || normalized === 'rgb_alpha_sbs') {
+    return 'sbs_rgb_alpha';
+  }
+  return 'none';
+}
+
 export function giftPresentation(gift = {}) {
   const url = gift.animation_asset_url || gift.animation_url || gift.overlay_image_url || gift.icon_url || '';
   const duration = Number(gift.animation_duration_ms);
@@ -124,10 +142,13 @@ export function giftFrame(
   const cap = !animated ? 192 : profile === 'EFFECT' ? 420 : 240;
   let frameWidth = Math.min(cap, availableWidth, availableHeight);
   let frameHeight = frameWidth;
-  if (animated && profile === 'PORTRAIT') {
+  if (animated && profile === 'PORTRAIT' && aspect < 1.2) {
     const ratio = aspect > 0 ? aspect : 1;
     frameHeight = Math.min(460, availableHeight, availableWidth / ratio);
     frameWidth = frameHeight * ratio;
+  } else if (animated && aspect >= 1.2) {
+    frameWidth = Math.min(cap, availableWidth, availableHeight * aspect);
+    frameHeight = frameWidth / aspect;
   }
   return { size: Math.min(frameWidth, frameHeight), width: frameWidth, height: frameHeight,
     left: w / 2, top: surface === 'broadcast' ? h - bottom - frameHeight / 2
