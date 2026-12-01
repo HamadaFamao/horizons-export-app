@@ -1,12 +1,9 @@
-import FriendsPicker from './FriendsPicker';
 import { insertCommentEmoji, insertCommentMention, sendPostComment } from '@/lib/commentMentions';
 import PostCaption from './PostCaption';
-import RepostDialog from './RepostDialog';
 import { applyVideoSound } from '@/lib/videoSoundPreference';
 import { attachCommentIdentity } from '@/lib/publicIdentity';
 import VideoSoundButton from '@/components/VideoSoundButton';
 import useSilentPreview from '@/hooks/useSilentPreview';
-import ContentShareDialog from '@/components/ContentShareDialog';
 import { useQualityGate } from '@/contexts/QualityGateContext';
 import { playbackState, readPlayback, savePlayback, restorePlayback } from '@/lib/mediaResume';
 import { createPortal } from 'react-dom';
@@ -16,6 +13,14 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 const PostGiftPanel = lazy(() => import('@/components/PostGiftPanel'));
+const FriendsPicker = lazy(() => import('./FriendsPicker'));
+const RepostDialog = lazy(() => import('./RepostDialog'));
+const ContentShareDialog = lazy(() => import('@/components/ContentShareDialog'));
+const MediaViewer = lazy(() => import('@/components/MediaViewer'));
+const PostPrivacySettings = lazy(() => import('@/components/profile/PostPrivacySettings'));
+const PostLikersDialog = lazy(() => import('@/components/posts/PostLikersDialog'));
+const ReelsFeed = lazy(() => import('@/components/posts/ReelsFeed'));
+const ReportPostDialog = lazy(() => import('@/components/posts/ReportPostDialog'));
 import { useToast } from '@/components/ui/use-toast';
 import {
   Heart,
@@ -40,7 +45,6 @@ import {
 import { cn } from '@/lib/utils';
 import { loadPostEngagement } from '@/lib/postEngagement';
 import { nextViewCount } from '@/lib/postMedia';
-import MediaViewer from '@/components/MediaViewer';
 import * as Dialog from '@radix-ui/react-dialog';
 import './wall-experience.css';
 import useCommentViewport from '@/hooks/useCommentViewport';
@@ -49,7 +53,6 @@ import { BusinessCategoryChip, PromotedDisclosureChip, VerifiedCheckBadge } from
 import BusinessPageEmbedCard from '@/components/business/BusinessPageEmbedCard';
 import { recordAdCampaignEvent } from '@/lib/phase6Service';
 import useSharedIdentities from '@/hooks/useSharedIdentities';
-import PostPrivacySettings from '@/components/profile/PostPrivacySettings';
 import { ensureStudioSvgFilters, getFilterCss } from '@/lib/postFilters';
 import {
   deleteComment,
@@ -64,10 +67,7 @@ import {
 import PostAudioBadge from '@/components/posts/PostAudioBadge';
 import CommentEmojiPopover, { QUICK_BAR_EMOJIS } from '@/components/posts/CommentEmojiPopover';
 import { InteractiveMediaOverlays } from '@/components/posts/VideoPostPlayer';
-import PostLikersDialog from '@/components/posts/PostLikersDialog';
 import PostSeriesBar from '@/components/posts/PostSeriesBar';
-import ReelsFeed from '@/components/posts/ReelsFeed';
-import ReportPostDialog from '@/components/posts/ReportPostDialog';
 import {
   claimPlayback,
   postAudioPlayer,
@@ -836,23 +836,31 @@ export default function PostCard({
         commentViewport.typing && 'famo-post--typing'
       )}
     >
-      <ContentShareDialog
-        open={shareOpen}
-        onOpenChange={setShareOpen}
-        content={{ kind: 'post', id: post.id }}
-        onShared={(res) => {
-          if (res?.success && res.count != null && Number.isFinite(Number(res.count))) {
-            setShareCount(Number(res.count));
-          }
-        }}
-      />
+      {shareOpen && (
+        <Suspense fallback={null}>
+          <ContentShareDialog
+            open={shareOpen}
+            onOpenChange={setShareOpen}
+            content={{ kind: 'post', id: post.id }}
+            onShared={(res) => {
+              if (res?.success && res.count != null && Number.isFinite(Number(res.count))) {
+                setShareCount(Number(res.count));
+              }
+            }}
+          />
+        </Suspense>
+      )}
 
-      <PostLikersDialog
-        postId={post.id}
-        open={showLikers}
-        onOpenChange={setShowLikers}
-        initialCount={likeCount}
-      />
+      {showLikers && (
+        <Suspense fallback={null}>
+          <PostLikersDialog
+            postId={post.id}
+            open={showLikers}
+            onOpenChange={setShowLikers}
+            initialCount={likeCount}
+          />
+        </Suspense>
+      )}
 
       <Dialog.Root
         open={Boolean(videoReplyChoice)}
@@ -1180,15 +1188,19 @@ export default function PostCard({
       </div>
 
       {/* Phase 4 ReportPostDialog (`report_post` + DMCA `submit_audio_copyright_report`) */}
-      <ReportPostDialog
-        post={post}
-        audioMode={reportAudioMode}
-        open={showReportModal}
-        onClose={() => {
-          setShowReportModal(false);
-          setReportAudioMode(false);
-        }}
-      />
+      {showReportModal && (
+        <Suspense fallback={null}>
+          <ReportPostDialog
+            post={post}
+            audioMode={reportAudioMode}
+            open={showReportModal}
+            onClose={() => {
+              setShowReportModal(false);
+              setReportAudioMode(false);
+            }}
+          />
+        </Suspense>
+      )}
 
       <Dialog.Root open={showPostPermissions} onOpenChange={setShowPostPermissions}>
         <Dialog.Portal>
@@ -1209,11 +1221,15 @@ export default function PostCard({
                 <X size={20} />
               </Dialog.Close>
             </header>
-            <PostPrivacySettings
-              postId={post.id}
-              userId={currentUserId}
-              currentVisibility={post.visibility}
-            />
+            {showPostPermissions && (
+              <Suspense fallback={null}>
+                <PostPrivacySettings
+                  postId={post.id}
+                  userId={currentUserId}
+                  currentVisibility={post.visibility}
+                />
+              </Suspense>
+            )}
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
@@ -2105,13 +2121,15 @@ export default function PostCard({
                   )}
                   {mentionOpen && (
                     <div className="famo-comment-mentions">
-                      <FriendsPicker
-                        variant="share"
-                        actionLabel={t('feed_moments.post_card.mention_action')}
-                        disabled={submittingComment}
-                        hint={t('feed_moments.post_card.mention_hint')}
-                        onSelect={selectCommentFriend}
-                      />
+                      <Suspense fallback={null}>
+                        <FriendsPicker
+                          variant="share"
+                          actionLabel={t('feed_moments.post_card.mention_action')}
+                          disabled={submittingComment}
+                          hint={t('feed_moments.post_card.mention_hint')}
+                          onSelect={selectCommentFriend}
+                        />
+                      </Suspense>
                     </div>
                   )}
                   {commentError && (
@@ -2316,52 +2334,63 @@ export default function PostCard({
       {showVideoReel &&
         typeof document !== 'undefined' &&
         createPortal(
-          <ReelsFeed
-            open={showVideoReel}
-            momentsOnly={(post.content_kind ?? post.contentKind) === 'moment'}
-            initialPosts={[normalizePost(post) || post]}
-            initialPostId={post.id}
-            onClose={() => {
-              setShowVideoReel(false);
-              onUpdate?.();
-            }}
-          />,
+          <Suspense fallback={null}>
+            <ReelsFeed
+              open={showVideoReel}
+              momentsOnly={(post.content_kind ?? post.contentKind) === 'moment'}
+              initialPosts={[normalizePost(post) || post]}
+              initialPostId={post.id}
+              onClose={() => {
+                setShowVideoReel(false);
+                onUpdate?.();
+              }}
+            />
+          </Suspense>,
           document.body
         )}
 
-      <MediaViewer
-        onActionHost={setLocalActionHost}
-        playbackBridge={playbackBridge.current}
-        items={[
-          {
-            url: mediaUrl,
-            type: postType,
-            title: post.caption,
-            poster: thumbnailUrl,
-            creator: identityFor(author),
-            onPlay: recordVideoView,
-          },
-        ]}
-        index={showLightbox ? 0 : null}
-        onIndexChange={() => {}}
-        onClose={() => setShowLightbox(false)}
-      />
+      {showLightbox && (
+        <Suspense fallback={null}>
+          <MediaViewer
+            onActionHost={setLocalActionHost}
+            playbackBridge={playbackBridge.current}
+            items={[
+              {
+                url: mediaUrl,
+                type: postType,
+                title: post.caption,
+                poster: thumbnailUrl,
+                creator: identityFor(author),
+                onPlay: recordVideoView,
+              },
+            ]}
+            index={showLightbox ? 0 : null}
+            onIndexChange={() => {}}
+            onClose={() => {
+              setShowLightbox(false);
+              setLocalActionHost(null);
+            }}
+          />
+        </Suspense>
+      )}
 
       {showRepostConfirm && (
-        <RepostDialog
-          key={post.id}
-          post={{ ...post, type: postType, media_url: mediaUrl, thumbnail_url: thumbnailUrl }}
-          userId={currentUserId}
-          requireQuality={requireQuality}
-          onClose={() => setShowRepostConfirm(false)}
-          onSuccess={() => {
-            setRepostCount((c) => c + 1);
-            toast({
-              title: t('feed_moments.post_card.reposted_toast'),
-              className: 'bg-green-50 border-green-200 text-green-800',
-            });
-          }}
-        />
+        <Suspense fallback={null}>
+          <RepostDialog
+            key={post.id}
+            post={{ ...post, type: postType, media_url: mediaUrl, thumbnail_url: thumbnailUrl }}
+            userId={currentUserId}
+            requireQuality={requireQuality}
+            onClose={() => setShowRepostConfirm(false)}
+            onSuccess={() => {
+              setRepostCount((c) => c + 1);
+              toast({
+                title: t('feed_moments.post_card.reposted_toast'),
+                className: 'bg-green-50 border-green-200 text-green-800',
+              });
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );

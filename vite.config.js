@@ -773,6 +773,9 @@ export default defineConfig({
 					if (/\/node_modules\/@radix-ui\//.test(normalizedId)) {
 						return 'radix-vendor';
 					}
+					if (/\/node_modules\/lucide-react\//.test(normalizedId)) {
+						return 'icons-vendor';
+					}
 					if (/\/node_modules\/(lottie-web|lottie-react|@lottiefiles)\//.test(normalizedId)) {
 						return 'lottie-vendor';
 					}
