@@ -289,6 +289,10 @@ export default function AlphaMatteVideo({
   const endedReportedRef = useRef(false);
   const erroredRef = useRef(false);
   const audioFallbackMutedRef = useRef(false);
+  const mutedRef = useRef(Boolean(muted));
+  mutedRef.current = Boolean(muted);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
   const [visibleAspect, setVisibleAspect] = useState(16 / 9);
 
   const callbacksRef = useRef({ onReady, onEnded, onError, onStats });
@@ -297,6 +301,9 @@ export default function AlphaMatteVideo({
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    if (muted) {
+      audioFallbackMutedRef.current = false;
+    }
     if (paused) {
       try {
         video.pause();
@@ -501,7 +508,7 @@ export default function AlphaMatteVideo({
           rvfcId = null;
           if (disposed) return;
           renderCurrentFrame();
-          if (!paused && !video.ended) {
+          if (!pausedRef.current && !video.ended) {
             scheduleNextFrame();
           }
         });
@@ -511,15 +518,16 @@ export default function AlphaMatteVideo({
         rafId = null;
         if (disposed) return;
         renderCurrentFrame();
-        if (!paused && !video.ended) {
+        if (!pausedRef.current && !video.ended) {
           scheduleNextFrame();
         }
       });
     };
 
     const startPlayback = async () => {
-      if (disposed || paused) return;
+      if (disposed || pausedRef.current) return;
       try {
+        video.muted = Boolean(mutedRef.current || audioFallbackMutedRef.current);
         const result = video.play?.();
         if (result && typeof result.then === 'function') {
           await result;
@@ -585,10 +593,20 @@ export default function AlphaMatteVideo({
     };
 
     const handleAudioUnlocked = () => {
-      if (disposed || paused || muted) return;
+      if (disposed || pausedRef.current || mutedRef.current) return;
       if (audioFallbackMutedRef.current) {
         audioFallbackMutedRef.current = false;
         video.muted = false;
+        if (video.paused && !video.ended) {
+          try {
+            const resumePromise = video.play?.();
+            if (resumePromise && typeof resumePromise.catch === 'function') {
+              resumePromise.catch(() => {});
+            }
+          } catch {
+            // Ignore resume play error on synthetic/restricted shims.
+          }
+        }
         emitTelemetry(true);
       }
     };
@@ -602,7 +620,11 @@ export default function AlphaMatteVideo({
     window.addEventListener('famo-audio-unlocked', handleAudioUnlocked);
 
     watchdogId = setInterval(() => {
-      if (disposed || endedReportedRef.current || erroredRef.current || paused) return;
+      if (disposed || endedReportedRef.current || erroredRef.current || pausedRef.current) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        lastProgressAt = performance.now();
+        return;
+      }
       if (!video.ended && performance.now() - lastProgressAt > stallTimeoutMs) {
         erroredRef.current = true;
         cancelFrameLoops();

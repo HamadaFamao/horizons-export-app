@@ -1,6 +1,7 @@
 export const COMBO_WINDOW_MS = 4500;
 export const GROUP_COALESCE_WINDOW_MS = 1800;
 export const MAX_STAGE_QUEUE = 20;
+export const STAGE_STALE_TTL_MS = 45000;
 export const TIER_PRIORITY = Object.freeze({
   royal: 4,
   vehicle: 3,
@@ -340,6 +341,28 @@ export function enqueueStageItem(state, item, nowMs = Date.now()) {
     }
   }
 
+  if (normalized.kind === 'vehicle') {
+    const incomingPayload = normalized.payload && typeof normalized.payload === 'object' ? normalized.payload : {};
+    const incomingUid = incomingPayload.user_id ?? normalized.senderId ?? null;
+    const incomingVehicleKey =
+      incomingPayload.item_code || incomingPayload.video_url || incomingPayload.image_url || normalized.id || null;
+    if (incomingUid != null && incomingVehicleKey) {
+      const sameQueuedVehicle = queue.some((entry) => {
+        if (!entry || entry.kind !== 'vehicle') return false;
+        const ep = entry.payload && typeof entry.payload === 'object' ? entry.payload : {};
+        const entryUid = ep.user_id ?? entry.senderId ?? null;
+        const entryVehicleKey = ep.item_code || ep.video_url || ep.image_url || entry.id || null;
+        return String(entryUid) === String(incomingUid) && String(entryVehicleKey) === String(incomingVehicleKey);
+      });
+      if (sameQueuedVehicle) {
+        return {
+          state: { active, queue },
+          coalesced: true,
+        };
+      }
+    }
+  }
+
   if (!active) {
     return {
       state: { active: normalized, queue },
@@ -359,7 +382,7 @@ export function enqueueStageItem(state, item, nowMs = Date.now()) {
 /**
  * Advance the stage queue safely when the active item finishes.
  */
-export function advanceStageQueue(state, finishedId = null) {
+export function advanceStageQueue(state, finishedId = null, nowMs = null) {
   if (!state || typeof state !== 'object') {
     return createInitialStageState();
   }
@@ -372,11 +395,19 @@ export function advanceStageQueue(state, finishedId = null) {
     }
   }
 
-  if (queue.length === 0) {
+  const freshQueue = Number.isFinite(nowMs)
+    ? queue.filter((entry) => {
+        if (!entry) return false;
+        const entryTs = Number(entry.lastEventAt ?? entry.createdAt ?? nowMs);
+        return !Number.isFinite(entryTs) || nowMs - entryTs <= STAGE_STALE_TTL_MS;
+      })
+    : queue;
+
+  if (freshQueue.length === 0) {
     return { active: null, queue: [] };
   }
 
-  const [nextActive, ...restQueue] = queue;
+  const [nextActive, ...restQueue] = freshQueue;
   return {
     active: nextActive || null,
     queue: restQueue,

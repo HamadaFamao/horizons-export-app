@@ -51,32 +51,32 @@ export function GiftAudioProvider({
   const busyRef = useRef(false);
   const channelRef = useRef(null);
   const hasLiveUpdateRef = useRef(false);
-  const audioUnlockedRef = useRef(false);
+  const lastUnlockDispatchRef = useRef(0);
 
   useEffect(() => {
     if (
       typeof window === 'undefined' ||
-      typeof window.addEventListener !== 'function' ||
-      audioUnlockedRef.current
+      typeof window.addEventListener !== 'function'
     ) {
       return undefined;
     }
     const handleUnlock = () => {
-      if (audioUnlockedRef.current) return;
-      audioUnlockedRef.current = true;
-      if (typeof window.removeEventListener === 'function') {
-        window.removeEventListener('pointerdown', handleUnlock);
-        window.removeEventListener('keydown', handleUnlock);
-      }
+      const now = Date.now();
+      if (now - lastUnlockDispatchRef.current < 400) return;
+      lastUnlockDispatchRef.current = now;
       if (typeof window.dispatchEvent === 'function' && typeof Event === 'function') {
         window.dispatchEvent(new Event('famo-audio-unlocked'));
       }
     };
-    window.addEventListener('pointerdown', handleUnlock, { once: true, passive: true });
-    window.addEventListener('keydown', handleUnlock, { once: true, passive: true });
+    window.addEventListener('pointerdown', handleUnlock, { passive: true });
+    window.addEventListener('touchend', handleUnlock, { passive: true });
+    window.addEventListener('click', handleUnlock, { passive: true });
+    window.addEventListener('keydown', handleUnlock, { passive: true });
     return () => {
       if (typeof window.removeEventListener === 'function') {
         window.removeEventListener('pointerdown', handleUnlock);
+        window.removeEventListener('touchend', handleUnlock);
+        window.removeEventListener('click', handleUnlock);
         window.removeEventListener('keydown', handleUnlock);
       }
     };

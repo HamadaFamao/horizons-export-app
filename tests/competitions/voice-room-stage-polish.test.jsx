@@ -24,6 +24,8 @@ import { isLocalPilotAllowed } from '../../src/pages/AlphaPilotLabPage.jsx';
 import {
   COMBO_WINDOW_MS,
   CHAT_MERGE_WINDOW_MS,
+  MAX_STAGE_QUEUE,
+  STAGE_STALE_TTL_MS,
   buildGiftComboKey,
   createInitialStageState,
   enqueueStageItem,
@@ -3207,5 +3209,157 @@ describe('Phase 10.28: Voice Rooms Final Touch — Footer, Global Marquee, Seat 
     assert.match(liveRoomSrc, /const takeSeat = async[\s\S]{0,1600}clearErr\(\);[\s\S]{0,120}await loadMicSeats\(\);/);
     assert.match(liveRoomSrc, /data-testid="room-error-banner"/);
     assert.match(liveRoomSrc, /data-testid="room-error-dismiss"/);
+  });
+
+  test('Mobile RGB+Alpha stress hardening: AlphaMatteVideo mute ref, Vehicle visibility cleanup, crowded queue dedup/TTL, and LiveRoom guards', async () => {
+    // 1. roomStageCoordinator crowded stress burst + vehicle dedup + stale TTL pruning
+    const t0 = 100000;
+    let stage = createInitialStageState();
+    stage = enqueueStageItem(
+      stage,
+      {
+        id: 'v-active',
+        kind: 'vehicle',
+        priority: 3,
+        payload: { user_id: 'u0', item_code: 'famo-phantom-gt-v1' },
+      },
+      t0
+    ).state;
+
+    // Duplicate queued vehicle for same user + car should coalesce
+    const dupRes1 = enqueueStageItem(
+      stage,
+      {
+        id: 'v-q-1',
+        kind: 'vehicle',
+        priority: 3,
+        payload: { user_id: 'u1', item_code: 'famo-crimson-ferrari-v1' },
+      },
+      t0 + 100
+    );
+    const dupRes2 = enqueueStageItem(
+      dupRes1.state,
+      {
+        id: 'v-q-2',
+        kind: 'vehicle',
+        priority: 3,
+        payload: { user_id: 'u1', item_code: 'famo-crimson-ferrari-v1' },
+      },
+      t0 + 200
+    );
+    assert.equal(dupRes2.coalesced, true, 'Duplicate queued vehicle for same user & item_code must coalesce');
+    assert.equal(dupRes2.state.queue.length, 1);
+
+    // 25 distinct items stress burst must cap queue at MAX_STAGE_QUEUE
+    stage = dupRes2.state;
+    for (let i = 0; i < 25; i += 1) {
+      stage = enqueueStageItem(
+        stage,
+        {
+          id: `gift-stress-${i}`,
+          kind: 'gift',
+          priority: i % 5,
+          senderId: `s-${i}`,
+          giftId: 200 + i,
+          receiverId: `r-${i}`,
+          payload: { id: 200 + i, cost: (i % 5) * 2000 },
+        },
+        t0 + 300 + i * 10
+      ).state;
+    }
+    assert.ok(
+      stage.queue.length <= MAX_STAGE_QUEUE,
+      `Queue length ${stage.queue.length} must not exceed ${MAX_STAGE_QUEUE}`
+    );
+
+    // Stale TTL pruning when advancing queue later
+    const agedStage = advanceStageQueue(stage, 'v-active', t0 + STAGE_STALE_TTL_MS + 5000);
+    assert.equal(agedStage.active, null, 'All stale queued items older than STAGE_STALE_TTL_MS must prune');
+    assert.equal(agedStage.queue.length, 0);
+
+    // 2. AlphaMatteVideo respects updated muted=true even if famo-audio-unlocked fires later
+    const shim = installDomShim();
+    const mount = shim.doc.createElement('div');
+    shim.doc.body.appendChild(mount);
+    const prevGetContext = Object.getPrototypeOf(mount).getContext;
+    Object.getPrototypeOf(mount).getContext = function getContext(type) {
+      if (type === '2d') {
+        return {
+          createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
+          putImageData: () => {},
+        };
+      }
+      return null;
+    };
+    const prevProto = Object.getPrototypeOf(mount);
+    let rejectPlayWithNotAllowed = true;
+    const origPlay = prevProto.play;
+    prevProto.play = function play() {
+      if (rejectPlayWithNotAllowed && !this.muted) {
+        const err = new Error('NotAllowedError');
+        err.name = 'NotAllowedError';
+        return Promise.reject(err);
+      }
+      return Promise.resolve();
+    };
+
+    const root = createRoot(mount);
+    try {
+      await act(async () => {
+        root.render(
+          <AlphaMatteVideo src="https://cdn.example.com/v/phantom-rgb-alpha.mp4" muted={false} />
+        );
+      });
+      // Switch viewer/host muted -> true BEFORE unlock gesture fires
+      await act(async () => {
+        root.render(
+          <AlphaMatteVideo src="https://cdn.example.com/v/phantom-rgb-alpha.mp4" muted />
+        );
+      });
+      await act(async () => {
+        globalThis.dispatchEvent({ type: 'famo-audio-unlocked' });
+      });
+      const vid = mount.querySelector('video');
+      assert.equal(Boolean(vid?.muted), true, 'famo-audio-unlocked must NOT unmute when muted=true');
+
+      // 3. VehicleEntranceOverlay finishes and cleans up when document.hidden becomes true
+      let vehicleCompleted = false;
+      await act(async () => {
+        root.render(
+          <VehicleEntranceOverlay
+            entrance={{
+              id: 'veh-vis-test',
+              user_id: 'u1',
+              name: 'Phantom',
+              style_meta: { video_url: 'https://cdn.example.com/v/phantom-rgb-alpha.mp4', alpha_layout: 'sbs_rgb_alpha' },
+            }}
+            onComplete={() => {
+              vehicleCompleted = true;
+            }}
+          />
+        );
+      });
+      Object.defineProperty(shim.doc, 'hidden', { configurable: true, get: () => true });
+      await act(async () => {
+        shim.doc.dispatchEvent({ type: 'visibilitychange', bubbles: false });
+      });
+      assert.equal(vehicleCompleted, true, 'VehicleEntranceOverlay must finish cleanly when tab goes hidden');
+    } finally {
+      Object.defineProperty(shim.doc, 'hidden', { configurable: true, get: () => false });
+      await act(async () => {
+        root.unmount();
+      });
+      Object.getPrototypeOf(mount).getContext = prevGetContext;
+      prevProto.play = origPlay;
+      mount.parentNode?.removeChild(mount);
+      shim.restore();
+    }
+
+    // 4. LiveRoomPage static invariants: 26s hard watchdog, isMinimized stage reset, and !isMinimized vehicle guard
+    const liveRoomSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'pages', 'LiveRoomPage.jsx'), 'utf8');
+    assert.match(liveRoomSrc, /advanceStageQueue\(prev,\s*finishedId,\s*Date\.now\(\)\)/);
+    assert.match(liveRoomSrc, /if\s*\(isMinimized\)\s*\{\s*setStageState\(createInitialStageState\(\)\)/);
+    assert.match(liveRoomSrc, /handleStageItemComplete\(activeId\)[\s\S]{0,60}26000/);
+    assert.match(liveRoomSrc, /\{!isMinimized && stageState\.active\?\.kind === 'vehicle' && \(/);
   });
 });

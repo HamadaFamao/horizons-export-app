@@ -39,7 +39,7 @@ function isLocalPilotEnvironment() {
   ) {
     return true;
   }
-  return Boolean(import.meta.env?.DEV) || (typeof process !== 'undefined' && process.env?.NODE_ENV === 'test');
+  return Boolean(import.meta.env?.DEV) || globalThis?.process?.env?.NODE_ENV === 'test';
 }
 
 export function safeVehicleMediaUrl(rawUrl) {
@@ -446,6 +446,22 @@ export default function VehicleEntranceOverlay({
       window.removeEventListener('famo-audio-unlocked', handleAudioUnlocked);
     };
   }, []);
+
+  useEffect(() => {
+    if (!entranceKey || paused || typeof document === 'undefined' || typeof document.addEventListener !== 'function') {
+      return undefined;
+    }
+    const handleVisibilityChange = () => {
+      if (document.hidden && !finishedRef.current && !pausedRef.current) {
+        finishEntrance();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entranceKey, paused]);
 
   if (!entrance || paused || typeof document === 'undefined') return null;
 

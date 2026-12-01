@@ -855,8 +855,25 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
   }, []);
 
   const handleStageItemComplete = useCallback((finishedId) => {
-    setStageState((prev) => advanceStageQueue(prev, finishedId));
+    setStageState((prev) => advanceStageQueue(prev, finishedId, Date.now()));
   }, []);
+
+  useEffect(() => {
+    if (isMinimized) {
+      setStageState(createInitialStageState());
+    }
+  }, [isMinimized]);
+
+  useEffect(() => {
+    const activeId = stageState.active?.id;
+    if (!activeId) return undefined;
+    const hardTimer = setTimeout(() => {
+      if (mountedRef.current) {
+        handleStageItemComplete(activeId);
+      }
+    }, 26000);
+    return () => clearTimeout(hardTimer);
+  }, [stageState.active?.id, handleStageItemComplete]);
 
   useEffect(() => {
     if (!activeGiftCombos.length) return undefined;
@@ -11519,7 +11536,7 @@ useEffect(() => {
           />
         </Suspense>
       )}
-      {stageState.active?.kind === 'vehicle' && (
+      {!isMinimized && stageState.active?.kind === 'vehicle' && (
         <Suspense fallback={null}>
           <VehicleEntranceOverlay
             key={stageState.active.id}
