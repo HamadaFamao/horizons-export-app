@@ -1379,7 +1379,18 @@
       "video_comment_btn": "تعليق بفيديو",
       "watch_video_reply": "مشاهدة فيديو الرد",
       "delete_comment_aria": "حذف التعليق",
-      "delete_comment_confirm": "هل تريد حذف التعليق؟"
+      "delete_comment_confirm": "هل تريد حذف التعليق؟",
+      "edit_comment_btn": "تعديل",
+      "edit_comment_aria": "تعديل التعليق",
+      "save_edit_btn": "حفظ",
+      "cancel_edit_btn": "إلغاء",
+      "edited_badge": "معدّل",
+      "edit_failed_title": "تعذر تحديث التعليق",
+      "copy_comment_btn": "نسخ",
+      "copy_comment_aria": "نسخ التعليق",
+      "copied_btn": "تم النسخ",
+      "copied_toast": "تم نسخ التعليق",
+      "edit_placeholder": "عدّل تعليقك..."
     },
     "video_reply": {
       "commenting_on_badge": "تعليق بفيديو على @{{author}}",
@@ -2113,7 +2124,17 @@
       "new_project_btn": "مشروع جديد",
       "pending_project_notice": "لديك مشروع غير مكتمل من جلسة سابقة",
       "project_cleared_toast": "✨ تم مسح المشروع المعلق — يمكنك البدء في مشروع جديد الآن",
-      "resume_pending_draft": "استكمال المشروع"
+      "resume_pending_draft": "استكمال المشروع",
+      "err_merge_before_publish": "أكمل دمج الوسائط قبل النشر حتى لا يتم نشر العناصر منفصلة.",
+      "err_photo_audio_merge_required": "يجب دمج الصورة مع الصوت في فيديو واحد قبل النشر حتى لا يُنشرا منفصلين.",
+      "err_merge_in_progress": "جاري دمج الفيديو حالياً — انتظر اكتمال الدمج قبل النشر.",
+      "merge_photo_audio_title": "يجب دمج الصورة مع الصوت كفيديو قبل النشر",
+      "merge_photo_audio_desc": "تم إيقاف النشر مؤقتاً حتى يتم دمج الصورة والموسيقى معاً في فيديو واحد ولا يظهرا منفصلين.",
+      "merge_photo_audio_cta": "دمج الصورة مع الصوت الآن",
+      "merging_photo_audio_pct": "جاري دمج الصورة مع الصوت في فيديو واحد ({{percent}}%)... النشر متوقف لحين الاكتمال",
+      "remove_audio_publish_photo_btn": "إزالة الصوت والنشر كصورة فقط",
+      "photo_audio_merged_toast": "تم دمج الصورة مع الصوت في فيديو واحد بنجاح — يمكنك النشر الآن",
+      "stop_merge_btn": "إيقاف"
     },
     "ar": {
       "bake_effects_btn": "تطبيق المؤثرات والمكياج على الفيديو",

@@ -292,6 +292,7 @@ export default function DeviceCompositionEditor({
       persistRef.current({
         ...(initialEditorState || {}),
         composition: nextComp,
+        compositionAssembled: false,
         sound: nextComp ? initialEditorState?.sound || null : null,
         pendingJob: null,
       })
@@ -952,6 +953,7 @@ export default function DeviceCompositionEditor({
 
       const nextMeta = {
         embeddedAudio: Boolean(sound),
+        compositionAssembled: true,
         composition: {
           photos,
           seconds,

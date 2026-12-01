@@ -573,14 +573,18 @@ export function normalizeComment(input) {
   };
   const rawVideoPost = asObject(raw.video_post ?? raw.videoPost);
   const videoPostId = toInt(pickFirst(raw.video_post_id, raw.videoPostId, rawVideoPost?.id), 0) || null;
+  const editedAt = pickFirst(raw.edited_at, raw.editedAt) ?? null;
   return {
     id,
     postId: toInt(raw.post_id, 0),
     parentId: pickFirst(raw.parent_id, raw.parentId) ?? null,
     content: String(raw.content ?? ''),
     createdAt: raw.created_at ?? null,
+    editedAt,
+    edited_at: editedAt,
     author: normalizeAuthor(rawAuthor),
     isMine: asBool(pickFirst(raw.is_mine, raw.isMine), false),
+    canEdit: asBool(pickFirst(raw.can_edit, raw.canEdit, raw.is_mine, raw.isMine), false),
     canDelete: asBool(pickFirst(raw.can_delete, raw.canDelete), false),
     replyCount: toInt(pickFirst(raw.reply_count, raw.replies_count), 0),
     replies: asArray(raw.replies).map(normalizeComment).filter(Boolean),
@@ -856,6 +860,26 @@ export async function deleteComment(commentId) {
     counted: true,
     count,
     deleted_count: count,
+  };
+}
+
+export async function updateComment(commentId, content) {
+  const text = String(content || '').trim();
+  if (!text) {
+    return { success: false, error: 'empty', message: 'empty_comment' };
+  }
+  const safeContent = text.slice(0, 1000);
+  const res = await callRpc('update_post_comment', {
+    p_comment_id: toInt(commentId),
+    p_content: safeContent,
+  });
+  if (!res.ok) return fail(res);
+  const obj = asObject(Array.isArray(res.data) ? res.data[0] : res.data) || {};
+  return {
+    success: true,
+    commentId: toInt(obj.comment_id ?? commentId, 0) || toInt(commentId),
+    content: obj.content ?? safeContent,
+    editedAt: obj.edited_at ?? new Date().toISOString(),
   };
 }
 

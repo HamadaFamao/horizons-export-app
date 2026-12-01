@@ -1379,7 +1379,18 @@
       "video_comment_btn": "Video comment",
       "watch_video_reply": "Watch video reply",
       "delete_comment_aria": "コメントを削除",
-      "delete_comment_confirm": "コメントを削除しますか？"
+      "delete_comment_confirm": "コメントを削除しますか？",
+      "edit_comment_btn": "Edit",
+      "edit_comment_aria": "Edit comment",
+      "save_edit_btn": "Save",
+      "cancel_edit_btn": "Cancel",
+      "edited_badge": "Edited",
+      "edit_failed_title": "Could not update comment",
+      "copy_comment_btn": "Copy",
+      "copy_comment_aria": "Copy comment",
+      "copied_btn": "Copied",
+      "copied_toast": "Comment copied",
+      "edit_placeholder": "Edit your comment..."
     },
     "video_reply": {
       "commenting_on_badge": "Video comment on @{{author}}",
@@ -2113,7 +2124,17 @@
       "new_project_btn": "New Project",
       "pending_project_notice": "You have an unfinished project from a previous session",
       "project_cleared_toast": "✨ Pending project cleared — ready for a new project",
-      "resume_pending_draft": "Resume Project"
+      "resume_pending_draft": "Resume Project",
+      "err_merge_before_publish": "Finish merging media before publishing so assets are not published separately.",
+      "err_photo_audio_merge_required": "Merge the photo and music into one video before publishing so they are not posted separately.",
+      "err_merge_in_progress": "Video merging is in progress — please wait until merging finishes before publishing.",
+      "merge_photo_audio_title": "Merge photo and music into one video before publishing",
+      "merge_photo_audio_desc": "Publishing is paused until the photo and audio are merged into a single video instead of posting them separately.",
+      "merge_photo_audio_cta": "Merge Photo & Audio Now",
+      "merging_photo_audio_pct": "Merging photo and audio into one video ({{percent}}%)... Publishing is paused until complete",
+      "remove_audio_publish_photo_btn": "Remove audio & post photo only",
+      "photo_audio_merged_toast": "Photo and audio merged into a single video — ready to publish",
+      "stop_merge_btn": "Stop"
     },
     "ar": {
       "bake_effects_btn": "Apply AR & Style Effects to Video",

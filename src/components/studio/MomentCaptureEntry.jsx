@@ -22,6 +22,7 @@ export default function MomentCaptureEntry({
   replyStickerPos = null,
   onReplyStickerPosChange,
   onResetProject = null,
+  onBusyChange = null,
 }) {
   const { t } = useTranslation();
   const [mode, setMode] = useState(() => {
@@ -30,6 +31,11 @@ export default function MomentCaptureEntry({
   });
   const [aiOpen, setAiOpen] = useState(Boolean(defaultOpenAi));
   const [busy, setBusy] = useState(false);
+
+  const handleChildBusy = (nextBusy) => {
+    setBusy(nextBusy);
+    onBusyChange?.(nextBusy);
+  };
 
   const hasPendingComposition = Boolean(
     editorState?.composition?.photos?.length ||
@@ -181,7 +187,7 @@ export default function MomentCaptureEntry({
           lockAspectRatio
           maxDurationSec={180}
           defaultAspectRatio="9:16"
-          onBusyChange={setBusy}
+          onBusyChange={handleChildBusy}
           sourceVideoPost={sourceVideoPost}
           compositionConfig={compositionConfig}
           onCompositionChange={onCompositionChange}
@@ -201,7 +207,7 @@ export default function MomentCaptureEntry({
             await onRecorded?.(file, meta);
           }}
           draftSaved={draftSaved}
-          onBusyChange={setBusy}
+          onBusyChange={handleChildBusy}
         />
       )}
 

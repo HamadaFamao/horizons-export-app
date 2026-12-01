@@ -45,6 +45,21 @@ function Results({ name, userId }) {
     before: new Date().toISOString(),
   });
 
+  async function refreshPost(postId) {
+    try {
+      const result = await loadHomePosts({
+        postId,
+        userId,
+        limit: 1,
+      });
+      setPosts((old) =>
+        old.flatMap((post) => (post.id === postId ? result.posts : post))
+      );
+    } catch {
+      /* ignore transient refresh failure */
+    }
+  }
+
   async function next() {
     const s = state.current;
     if (!s.active || s.busy || !more) return;
@@ -91,7 +106,12 @@ function Results({ name, userId }) {
       <p className="text-sm mb-4">{t('s1.hashtag.subtitle')}</p>
       <div className="space-y-4">
         {posts.map((post) => (
-          <PostCard key={post.id} post={post} currentUserId={userId} />
+          <PostCard
+            key={post.id}
+            post={post}
+            currentUserId={userId}
+            onUpdate={() => refreshPost(post.id)}
+          />
         ))}
       </div>
       {loading && (

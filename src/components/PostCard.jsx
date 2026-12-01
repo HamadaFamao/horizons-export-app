@@ -41,8 +41,19 @@ import {
   ExternalLink,
   Megaphone,
   Trash2,
+  Check,
+  Copy,
+  CornerDownLeft,
+  Pencil,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { loadPostEngagement } from '@/lib/postEngagement';
 import { nextViewCount } from '@/lib/postMedia';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -62,6 +73,7 @@ import {
   normalizePost,
   normalizeTextOverlays,
   recordViewProgress,
+  updateComment,
   updateMyPost,
 } from '@/lib/postsService';
 import PostAudioBadge from '@/components/posts/PostAudioBadge';
@@ -111,6 +123,11 @@ export default function PostCard({
   const [showLikers, setShowLikers] = useState(false);
   const [confirmDeleteCommentId, setConfirmDeleteCommentId] = useState(null);
   const [deletingCommentId, setDeletingCommentId] = useState(null);
+  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [editingCommentText, setEditingCommentText] = useState('');
+  const [savingCommentEdit, setSavingCommentEdit] = useState(false);
+  const [copiedCommentId, setCopiedCommentId] = useState(null);
+  const copyTimerRef = useRef(null);
   const [videoReplyChoice, setVideoReplyChoice] = useState(null);
   const videoViewTriggeredRef = useRef(null);
   const [localActionHost, setLocalActionHost] = useState(null);
@@ -222,10 +239,8 @@ export default function PostCard({
   }, [post.id]);
 
   const [showComments, setShowComments] = useState(false);
-  const [showPostReport, setShowPostReport] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportAudioMode, setReportAudioMode] = useState(false);
-  const [showOwnerMenu, setShowOwnerMenu] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showPostPermissions, setShowPostPermissions] = useState(false);
   const [showRepostConfirm, setShowRepostConfirm] = useState(false);
@@ -307,8 +322,6 @@ export default function PostCard({
   const postElement = useRef(null);
   const commentViewport = useCommentViewport(showComments, postElement);
   const playbackBridge = useRef(null);
-  const reportMenuRef = useRef(null);
-  const ownerMenuRef = useRef(null);
   const [playing, setPlaying] = useState(false);
   const [showLightbox, setShowLightbox] = useState(false);
   const [showVideoReel, setShowVideoReel] = useState(false);
@@ -499,41 +512,12 @@ export default function PostCard({
     }
   };
 
-  useEffect(() => {
-    if (!showPostReport) return undefined;
-    const handlePointerDown = (event) => {
-      if (reportMenuRef.current && !reportMenuRef.current.contains(event.target)) {
-        setShowPostReport(false);
-      }
-    };
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setShowPostReport(false);
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [showPostReport]);
-
-  useEffect(() => {
-    if (!showOwnerMenu) return undefined;
-    const handlePointerDown = (event) => {
-      if (ownerMenuRef.current && !ownerMenuRef.current.contains(event.target)) {
-        setShowOwnerMenu(false);
-      }
-    };
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setShowOwnerMenu(false);
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [showOwnerMenu]);
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    },
+    []
+  );
 
   const fetchPostGifts = async () => {
     setLoadingGifts(true);
@@ -612,7 +596,7 @@ export default function PostCard({
     try {
       const { data } = await supabase
         .from('post_comments')
-        .select('*, replies:post_comments(id, user_id, content, created_at, video_post_id, is_active)')
+        .select('*, replies:post_comments(id, user_id, content, created_at, edited_at, video_post_id, is_active)')
         .eq('post_id', post.id)
         .eq('is_active', true)
         .is('parent_id', null)
@@ -640,6 +624,118 @@ export default function PostCard({
     },
     [currentUserId, post?.user_id, post?.author?.id]
   );
+
+  const canEditCommentItem = useCallback(
+    (item) => {
+      if (!currentUserId || !item) return false;
+      const itemUserId = item.user_id || item.author?.id;
+      return Boolean(itemUserId && String(itemUserId) === String(currentUserId));
+    },
+    [currentUserId]
+  );
+
+  const handleStartEditComment = (item) => {
+    if (!item?.id) return;
+    setConfirmDeleteCommentId(null);
+    setEditingCommentId(item.id);
+    setEditingCommentText(String(item.content || ''));
+  };
+
+  const handleCancelEditComment = () => {
+    setEditingCommentId(null);
+    setEditingCommentText('');
+  };
+
+  const handleSaveEditComment = async (item) => {
+    if (!item?.id || savingCommentEdit) return;
+    const trimmed = String(editingCommentText || '').trim();
+    if (!trimmed) {
+      toast({
+        variant: 'destructive',
+        title: t('feed_moments.comments_ui.edit_failed_title', {
+          defaultValue: 'Could not update comment',
+        }),
+        description: t('feed.errors.empty', { defaultValue: 'Comment cannot be empty.' }),
+      });
+      return;
+    }
+    if (trimmed === String(item.content || '').trim()) {
+      handleCancelEditComment();
+      return;
+    }
+    setSavingCommentEdit(true);
+    try {
+      const res = await updateComment(item.id, trimmed);
+      if (!res?.success) {
+        toast({
+          variant: 'destructive',
+          title: t('feed_moments.comments_ui.edit_failed_title', {
+            defaultValue: 'Could not update comment',
+          }),
+          description: res?.message || t('feed_moments.post_card.try_again'),
+        });
+        return;
+      }
+      const nextContent = res.content ?? trimmed;
+      const nextEditedAt = res.editedAt ?? new Date().toISOString();
+      setComments((prev) =>
+        prev.map((root) => ({
+          ...(String(root.id) === String(item.id)
+            ? { ...root, content: nextContent, edited_at: nextEditedAt, editedAt: nextEditedAt }
+            : root),
+          replies: (root.replies || []).map((r) =>
+            String(r.id) === String(item.id)
+              ? { ...r, content: nextContent, edited_at: nextEditedAt, editedAt: nextEditedAt }
+              : r
+          ),
+        }))
+      );
+      handleCancelEditComment();
+    } finally {
+      setSavingCommentEdit(false);
+    }
+  };
+
+  const handleCopyComment = async (item) => {
+    const text = String(item?.content || '').trim();
+    if (!text) return;
+    let copied = false;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied && typeof document !== 'undefined') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      setCopiedCommentId(item.id);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedCommentId(null);
+      }, 2000);
+      toast({
+        title: t('feed_moments.comments_ui.copied_toast', {
+          defaultValue: 'Comment copied',
+        }),
+      });
+    }
+  };
 
   const handleConfirmDeleteComment = async (item) => {
     if (!item?.id || deletingCommentId) return;
@@ -1071,119 +1167,132 @@ export default function PostCard({
         )}
 
         {currentUserId === post.user_id && (
-          <div className="relative" ref={ownerMenuRef}>
-            <button
-              onClick={() => setShowOwnerMenu(!showOwnerMenu)}
-              className="p-1 text-gray-400 transition hover:text-gray-600"
-              aria-label={t('feed_moments.post_card.owner_menu_aria')}
+          <DropdownMenu modal={false} dir={isRtl ? 'rtl' : 'ltr'}>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  'rounded-full p-1.5 transition',
+                  isDark
+                    ? 'text-white/75 hover:bg-white/10 hover:text-white'
+                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                )}
+                aria-label={t('feed_moments.post_card.owner_menu_aria')}
+              >
+                <MoreVertical className="h-4 w-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="z-[95] w-52 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1 text-slate-800 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             >
-              <MoreVertical className="h-4 w-4" />
-            </button>
-            {showOwnerMenu && (
-              <div className="absolute end-0 top-8 z-20 w-48 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl">
-                <button
-                  onClick={() => {
-                    setShowOwnerMenu(false);
-                    navigate(`/ads?format=promoted_post&post=${post.id}`);
-                  }}
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm font-medium text-amber-700 hover:bg-amber-50"
-                >
-                  <Megaphone className="h-4 w-4 text-amber-500" />
-                  <span>{t('phase6.ads.promote_this_post', { defaultValue: 'Promote Post' })}</span>
-                </button>
-                <button
-                  onClick={async () => {
-                    setShowOwnerMenu(false);
-                    await supabase
-                      .from('posts')
-                      .update({ is_pinned: !post.is_pinned })
-                      .eq('id', post.id);
-                    if (onUpdate) onUpdate();
-                  }}
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-gray-700 hover:bg-gray-50"
-                >
-                  📌 {post.is_pinned ? t('feed_moments.post_card.unpin') : t('feed_moments.post_card.pin_post')}
-                </button>
+              <DropdownMenuItem
+                onSelect={() => navigate(`/ads?format=promoted_post&post=${post.id}`)}
+                className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-amber-700 focus:bg-amber-50 focus:text-amber-800 dark:text-amber-300 dark:focus:bg-amber-950/50 dark:focus:text-amber-200"
+              >
+                <Megaphone className="h-4 w-4 text-amber-500" />
+                <span>{t('phase6.ads.promote_this_post', { defaultValue: 'Promote Post' })}</span>
+              </DropdownMenuItem>
 
-                <button
-                  onClick={() => {
-                    setShowOwnerMenu(false);
-                    setShowPrivacyModal(true);
-                  }}
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-gray-700 hover:bg-gray-50"
-                >
-                  🔒 {t('feed_moments.post_card.privacy')}
-                </button>
-                <button
-                  onClick={() => {
-                    setShowOwnerMenu(false);
-                    setShowPostPermissions(true);
-                  }}
-                  className="w-full px-4 py-3 text-start text-sm text-gray-700 hover:bg-gray-50"
-                >
-                  {t('feed_moments.post_card.interaction_privacy')}
-                </button>
+              <DropdownMenuItem
+                onSelect={async () => {
+                  await supabase
+                    .from('posts')
+                    .update({ is_pinned: !post.is_pinned })
+                    .eq('id', post.id);
+                  if (onUpdate) onUpdate();
+                }}
+                className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:bg-slate-100 dark:text-slate-200 dark:focus:bg-slate-800"
+              >
+                <span aria-hidden="true">📌</span>
+                <span>{post.is_pinned ? t('feed_moments.post_card.unpin') : t('feed_moments.post_card.pin_post')}</span>
+              </DropdownMenuItem>
 
-                <button
-                  onClick={async () => {
-                    setShowOwnerMenu(false);
-                    if (!window.confirm(t('feed_moments.post_card.delete_confirm'))) return;
-                    const res = await deleteMyPost(post.id);
-                    if (!res.success) {
-                      toast({
-                        variant: 'destructive',
-                        title: t('feed_moments.post_card.delete_failed_title'),
-                        description: res.message || t('feed_moments.post_card.try_again'),
-                      });
-                      return;
-                    }
-                    if (onUpdate) onUpdate();
-                  }}
-                  className="flex w-full items-center gap-2 border-t border-gray-100 px-4 py-2.5 text-start text-sm text-red-600 hover:bg-red-50"
-                >
-                  🗑️ {t('feed_moments.post_card.delete')}
-                </button>
-              </div>
-            )}
-          </div>
+              <DropdownMenuItem
+                onSelect={() => setShowPrivacyModal(true)}
+                className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:bg-slate-100 dark:text-slate-200 dark:focus:bg-slate-800"
+              >
+                <span aria-hidden="true">🔒</span>
+                <span>{t('feed_moments.post_card.privacy')}</span>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                onSelect={() => setShowPostPermissions(true)}
+                className="cursor-pointer rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:bg-slate-100 dark:text-slate-200 dark:focus:bg-slate-800"
+              >
+                {t('feed_moments.post_card.interaction_privacy')}
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator className="my-1 bg-slate-100 dark:bg-slate-800" />
+
+              <DropdownMenuItem
+                onSelect={async () => {
+                  if (!window.confirm(t('feed_moments.post_card.delete_confirm'))) return;
+                  const res = await deleteMyPost(post.id);
+                  if (!res.success) {
+                    toast({
+                      variant: 'destructive',
+                      title: t('feed_moments.post_card.delete_failed_title'),
+                      description: res.message || t('feed_moments.post_card.try_again'),
+                    });
+                    return;
+                  }
+                  if (onUpdate) onUpdate();
+                }}
+                className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-600 focus:bg-rose-50 focus:text-rose-700 dark:text-rose-400 dark:focus:bg-rose-950/50 dark:focus:text-rose-300"
+              >
+                <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t('feed_moments.post_card.delete')}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
 
         {currentUserId && currentUserId !== post.user_id && (
-          <div className="relative ms-auto" ref={reportMenuRef}>
-            <button
-              onClick={() => setShowPostReport(!showPostReport)}
-              className="p-1 text-gray-300 transition hover:text-gray-500"
-              aria-label={t('feed_moments.post_card.report_post_aria')}
+          <DropdownMenu modal={false} dir={isRtl ? 'rtl' : 'ltr'}>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  'ms-auto rounded-full p-1.5 transition',
+                  isDark
+                    ? 'text-white/70 hover:bg-white/10 hover:text-white'
+                    : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                )}
+                aria-label={t('feed_moments.post_card.report_post_aria')}
+              >
+                <MoreVertical className="h-4 w-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="z-[95] w-52 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 text-slate-800 shadow-lg dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             >
-              <MoreVertical className="h-4 w-4" />
-            </button>
-            {showPostReport && (
-              <div className="absolute end-0 top-8 z-10 w-52 overflow-hidden rounded-xl border bg-white shadow-lg">
-                <button
-                  onClick={() => {
-                    setShowPostReport(false);
-                    setReportAudioMode(false);
-                    setShowReportModal(true);
-                  }}
-                  className="w-full px-4 py-2.5 text-start text-sm text-red-600 hover:bg-red-50"
-                >
-                  🚩 {t('feed_moments.post_card.report_post')}
-                </button>
-                {postAudio && (
-                  <button
-                    onClick={() => {
-                      setShowPostReport(false);
+              <DropdownMenuItem
+                onSelect={() => {
+                  setReportAudioMode(false);
+                  setShowReportModal(true);
+                }}
+                className="cursor-pointer rounded-lg px-3 py-2.5 text-sm font-medium text-rose-600 focus:bg-rose-50 focus:text-rose-700 dark:text-rose-400 dark:focus:bg-rose-950/50"
+              >
+                🚩 {t('feed_moments.post_card.report_post')}
+              </DropdownMenuItem>
+              {postAudio && (
+                <>
+                  <DropdownMenuSeparator className="my-1 bg-slate-100 dark:bg-slate-800" />
+                  <DropdownMenuItem
+                    onSelect={() => {
                       setReportAudioMode(true);
                       setShowReportModal(true);
                     }}
-                    className="w-full border-t border-gray-100 px-4 py-2.5 text-start text-sm text-gray-700 hover:bg-gray-50"
+                    className="cursor-pointer rounded-lg px-3 py-2.5 text-sm text-slate-700 focus:bg-slate-100 dark:text-slate-200 dark:focus:bg-slate-800"
                   >
                     🎵 {t('feed_moments.post_card.report_audio_copyright')}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
 
@@ -1859,8 +1968,12 @@ export default function PostCard({
                       highlightCommentId && String(highlightCommentId) === String(c.id);
                     const linkedVideoId = c.video_post_id || c.videoPostId || null;
                     const canDeleteRoot = canDeleteCommentItem(c);
+                    const canEditRoot = canEditCommentItem(c);
+                    const isEditingRoot = String(editingCommentId) === String(c.id);
+                    const isCopiedRoot = String(copiedCommentId) === String(c.id);
                     const isConfirmingRoot = String(confirmDeleteCommentId) === String(c.id);
                     const isDeletingRoot = String(deletingCommentId) === String(c.id);
+                    const isEditedRoot = Boolean(c.edited_at || c.editedAt);
                     return (
                       <div
                         key={c.id}
@@ -1876,10 +1989,74 @@ export default function PostCard({
                                 : 'bg-gray-50 dark:bg-slate-800/80'
                             )}
                           >
-                            <ProfileIdentity compact profile={identityFor({ ...c.profiles, id: c.user_id })} />
-                            <p className="text-sm text-gray-700 dark:text-slate-200" dir="auto">
-                              <PostCaption text={c.content || ''} />
-                            </p>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <ProfileIdentity compact profile={identityFor({ ...c.profiles, id: c.user_id })} />
+                              {isEditedRoot && (
+                                <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-700/80 dark:text-slate-300">
+                                  {t('feed_moments.comments_ui.edited_badge', { defaultValue: 'معدّل' })}
+                                </span>
+                              )}
+                            </div>
+
+                            {isEditingRoot ? (
+                              <div className="mt-2 space-y-2">
+                                <textarea
+                                  value={editingCommentText}
+                                  onChange={(e) => setEditingCommentText(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Escape') {
+                                      e.preventDefault();
+                                      handleCancelEditComment();
+                                    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                                      e.preventDefault();
+                                      void handleSaveEditComment(c);
+                                    }
+                                  }}
+                                  maxLength={1000}
+                                  rows={2}
+                                  dir="auto"
+                                  disabled={savingCommentEdit}
+                                  placeholder={t('feed_moments.comments_ui.edit_placeholder', {
+                                    defaultValue: 'عدّل تعليقك...',
+                                  })}
+                                  className="w-full resize-none rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-indigo-400 dark:border-indigo-500/60 dark:bg-slate-900 dark:text-slate-100"
+                                />
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={savingCommentEdit || !editingCommentText.trim()}
+                                    onClick={() => void handleSaveEditComment(c)}
+                                    className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-3 py-1 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+                                  >
+                                    {savingCommentEdit ? (
+                                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                    ) : (
+                                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                    )}
+                                    <span>
+                                      {t('feed_moments.comments_ui.save_edit_btn', {
+                                        defaultValue: 'حفظ',
+                                      })}
+                                    </span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={savingCommentEdit}
+                                    onClick={handleCancelEditComment}
+                                    className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                                  >
+                                    {t('feed_moments.comments_ui.cancel_edit_btn', {
+                                      defaultValue: 'إلغاء',
+                                    })}
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <p className="mt-1 text-sm text-gray-800 dark:text-slate-100" dir="auto">
+                                <PostCaption text={c.content || ''} />
+                              </p>
+                            )}
+
                             {linkedVideoId && (
                               <button
                                 type="button"
@@ -1900,7 +2077,7 @@ export default function PostCard({
                             )}
                           </div>
 
-                          <div className="ms-2 mt-1 flex flex-wrap items-center gap-3">
+                          <div className="ms-1 mt-1.5 flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => {
@@ -1911,18 +2088,64 @@ export default function PostCard({
                                 commentInput.current?.focus({ preventScroll: true });
                               }}
                               disabled={submittingComment}
-                              className="text-xs font-medium text-gray-400 transition hover:text-indigo-500 dark:text-slate-400 dark:hover:text-indigo-300"
+                              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-200"
                             >
-                              {t('feed_moments.post_card.reply')}
+                              <CornerDownLeft className="h-3 w-3" aria-hidden="true" />
+                              <span>{t('feed_moments.post_card.reply')}</span>
                             </button>
+
+                            {Boolean(String(c.content || '').trim()) && (
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyComment(c)}
+                                aria-label={t('feed_moments.comments_ui.copy_comment_aria', {
+                                  defaultValue: 'نسخ التعليق',
+                                })}
+                                className={cn(
+                                  'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition',
+                                  isCopiedRoot
+                                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/50 dark:bg-emerald-950/60 dark:text-emerald-200'
+                                    : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-500/50 dark:hover:bg-sky-950/60 dark:hover:text-sky-200'
+                                )}
+                              >
+                                {isCopiedRoot ? (
+                                  <Check className="h-3 w-3" aria-hidden="true" />
+                                ) : (
+                                  <Copy className="h-3 w-3" aria-hidden="true" />
+                                )}
+                                <span>
+                                  {isCopiedRoot
+                                    ? t('feed_moments.comments_ui.copied_btn', { defaultValue: 'تم النسخ' })
+                                    : t('feed_moments.comments_ui.copy_comment_btn', { defaultValue: 'نسخ' })}
+                                </span>
+                              </button>
+                            )}
+
+                            {canEditRoot && !isEditingRoot && (
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditComment(c)}
+                                aria-label={t('feed_moments.comments_ui.edit_comment_aria', {
+                                  defaultValue: 'تعديل التعليق',
+                                })}
+                                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-amber-500/50 dark:hover:bg-amber-950/60 dark:hover:text-amber-200"
+                              >
+                                <Pencil className="h-3 w-3" aria-hidden="true" />
+                                <span>
+                                  {t('feed_moments.comments_ui.edit_comment_btn', {
+                                    defaultValue: 'تعديل',
+                                  })}
+                                </span>
+                              </button>
+                            )}
 
                             {isPostOwner && postType === 'video' && (
                               <button
                                 type="button"
                                 onClick={() => handleStartVideoReplyToComment(c, c.id)}
-                                className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 transition hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
+                                className="inline-flex items-center gap-1 rounded-full border border-fuchsia-200 bg-fuchsia-50 px-2.5 py-1 text-[11px] font-bold text-fuchsia-700 transition hover:bg-fuchsia-100 dark:border-fuchsia-500/40 dark:bg-fuchsia-950/50 dark:text-fuchsia-200 dark:hover:bg-fuchsia-900/60"
                               >
-                                <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                                <Video className="h-3 w-3" aria-hidden="true" />
                                 <span>
                                   {t('feed_moments.comments_ui.creator_reply_video_btn', {
                                     defaultValue: 'الرد بفيديو',
@@ -1934,13 +2157,16 @@ export default function PostCard({
                             {canDeleteRoot && !isConfirmingRoot && (
                               <button
                                 type="button"
-                                onClick={() => setConfirmDeleteCommentId(c.id)}
+                                onClick={() => {
+                                  handleCancelEditComment();
+                                  setConfirmDeleteCommentId(c.id);
+                                }}
                                 aria-label={t('feed_moments.comments_ui.delete_comment_aria', {
                                   defaultValue: 'Delete comment',
                                 })}
-                                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
+                                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-rose-500/50 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
                               >
-                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                <Trash2 className="h-3 w-3" aria-hidden="true" />
                                 <span>
                                   {t('feed_moments.post_card.delete', { defaultValue: 'Delete' })}
                                 </span>
@@ -1985,8 +2211,12 @@ export default function PostCard({
                                   highlightCommentId && String(highlightCommentId) === String(r.id);
                                 const replyVideoId = r.video_post_id || r.videoPostId || null;
                                 const canDeleteReply = canDeleteCommentItem(r);
+                                const canEditReply = canEditCommentItem(r);
+                                const isEditingReply = String(editingCommentId) === String(r.id);
+                                const isCopiedReply = String(copiedCommentId) === String(r.id);
                                 const isConfirmingReply = String(confirmDeleteCommentId) === String(r.id);
                                 const isDeletingReply = String(deletingCommentId) === String(r.id);
+                                const isEditedReply = Boolean(r.edited_at || r.editedAt);
                                 return (
                                   <div
                                     key={r.id}
@@ -1995,16 +2225,80 @@ export default function PostCard({
                                   >
                                     <div
                                       className={cn(
-                                        'flex-1 rounded-2xl px-3 py-1.5 transition',
+                                        'flex-1 rounded-2xl px-3 py-2 transition',
                                         replyHighlighted
                                           ? 'bg-rose-50 ring-2 ring-rose-400 dark:bg-rose-950/50'
                                           : 'bg-indigo-50 dark:bg-indigo-950/45'
                                       )}
                                     >
-                                      <ProfileIdentity compact profile={identityFor(r.profiles)} />
-                                      <p className="text-xs text-gray-700 dark:text-slate-200" dir="auto">
-                                        <PostCaption text={r.content || ''} />
-                                      </p>
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <ProfileIdentity compact profile={identityFor(r.profiles)} />
+                                        {isEditedReply && (
+                                          <span className="rounded-full bg-indigo-100/90 px-2 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200">
+                                            {t('feed_moments.comments_ui.edited_badge', { defaultValue: 'معدّل' })}
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      {isEditingReply ? (
+                                        <div className="mt-1.5 space-y-2">
+                                          <textarea
+                                            value={editingCommentText}
+                                            onChange={(e) => setEditingCommentText(e.target.value)}
+                                            onKeyDown={(e) => {
+                                              if (e.key === 'Escape') {
+                                                e.preventDefault();
+                                                handleCancelEditComment();
+                                              } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                                                e.preventDefault();
+                                                void handleSaveEditComment(r);
+                                              }
+                                            }}
+                                            maxLength={1000}
+                                            rows={2}
+                                            dir="auto"
+                                            disabled={savingCommentEdit}
+                                            placeholder={t('feed_moments.comments_ui.edit_placeholder', {
+                                              defaultValue: 'عدّل تعليقك...',
+                                            })}
+                                            className="w-full resize-none rounded-xl border border-indigo-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-indigo-400 dark:border-indigo-500/60 dark:bg-slate-900 dark:text-slate-100"
+                                          />
+                                          <div className="flex flex-wrap items-center gap-1.5">
+                                            <button
+                                              type="button"
+                                              disabled={savingCommentEdit || !editingCommentText.trim()}
+                                              onClick={() => void handleSaveEditComment(r)}
+                                              className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[11px] font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+                                            >
+                                              {savingCommentEdit ? (
+                                                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                                              ) : (
+                                                <Check className="h-3 w-3" aria-hidden="true" />
+                                              )}
+                                              <span>
+                                                {t('feed_moments.comments_ui.save_edit_btn', {
+                                                  defaultValue: 'حفظ',
+                                                })}
+                                              </span>
+                                            </button>
+                                            <button
+                                              type="button"
+                                              disabled={savingCommentEdit}
+                                              onClick={handleCancelEditComment}
+                                              className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                                            >
+                                              {t('feed_moments.comments_ui.cancel_edit_btn', {
+                                                defaultValue: 'إلغاء',
+                                              })}
+                                            </button>
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <p className="mt-1 text-xs text-gray-800 dark:text-slate-100" dir="auto">
+                                          <PostCaption text={r.content || ''} />
+                                        </p>
+                                      )}
+
                                       {replyVideoId && (
                                         <button
                                           type="button"
@@ -2022,14 +2316,59 @@ export default function PostCard({
                                           </span>
                                         </button>
                                       )}
-                                      <div className="mt-1 flex flex-wrap items-center gap-3">
+                                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                        {Boolean(String(r.content || '').trim()) && (
+                                          <button
+                                            type="button"
+                                            onClick={() => void handleCopyComment(r)}
+                                            aria-label={t('feed_moments.comments_ui.copy_comment_aria', {
+                                              defaultValue: 'نسخ التعليق',
+                                            })}
+                                            className={cn(
+                                              'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition',
+                                              isCopiedReply
+                                                ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/50 dark:bg-emerald-950/60 dark:text-emerald-200'
+                                                : 'border-slate-200/90 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-500/50 dark:hover:bg-sky-950/60 dark:hover:text-sky-200'
+                                            )}
+                                          >
+                                            {isCopiedReply ? (
+                                              <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                                            ) : (
+                                              <Copy className="h-2.5 w-2.5" aria-hidden="true" />
+                                            )}
+                                            <span>
+                                              {isCopiedReply
+                                                ? t('feed_moments.comments_ui.copied_btn', { defaultValue: 'تم النسخ' })
+                                                : t('feed_moments.comments_ui.copy_comment_btn', { defaultValue: 'نسخ' })}
+                                            </span>
+                                          </button>
+                                        )}
+
+                                        {canEditReply && !isEditingReply && (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleStartEditComment(r)}
+                                            aria-label={t('feed_moments.comments_ui.edit_comment_aria', {
+                                              defaultValue: 'تعديل التعليق',
+                                            })}
+                                            className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-amber-500/50 dark:hover:bg-amber-950/60 dark:hover:text-amber-200"
+                                          >
+                                            <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
+                                            <span>
+                                              {t('feed_moments.comments_ui.edit_comment_btn', {
+                                                defaultValue: 'تعديل',
+                                              })}
+                                            </span>
+                                          </button>
+                                        )}
+
                                         {isPostOwner && postType === 'video' && (
                                           <button
                                             type="button"
                                             onClick={() => handleStartVideoReplyToComment(r, c.id)}
-                                            className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400"
+                                            className="inline-flex items-center gap-1 rounded-full border border-fuchsia-200 bg-white px-2 py-0.5 text-[10px] font-bold text-fuchsia-700 transition hover:bg-fuchsia-50 dark:border-fuchsia-500/40 dark:bg-fuchsia-950/60 dark:text-fuchsia-200"
                                           >
-                                            <Video className="h-3 w-3" aria-hidden="true" />
+                                            <Video className="h-2.5 w-2.5" aria-hidden="true" />
                                             <span>
                                               {t('feed_moments.comments_ui.creator_reply_video_btn', {
                                                 defaultValue: 'الرد بفيديو',
@@ -2040,13 +2379,16 @@ export default function PostCard({
                                         {canDeleteReply && !isConfirmingReply && (
                                           <button
                                             type="button"
-                                            onClick={() => setConfirmDeleteCommentId(r.id)}
+                                            onClick={() => {
+                                              handleCancelEditComment();
+                                              setConfirmDeleteCommentId(r.id);
+                                            }}
                                             aria-label={t('feed_moments.comments_ui.delete_comment_aria', {
                                               defaultValue: 'Delete comment',
                                             })}
-                                            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 transition hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
+                                            className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-rose-500/50 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
                                           >
-                                            <Trash2 className="h-3 w-3" aria-hidden="true" />
+                                            <Trash2 className="h-2.5 w-2.5" aria-hidden="true" />
                                             <span>
                                               {t('feed_moments.post_card.delete', { defaultValue: 'Delete' })}
                                             </span>

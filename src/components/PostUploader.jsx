@@ -18,11 +18,14 @@ import {
   getMaxVideoDurationSeconds,
   getMyPostCapabilities,
   licenseLabel,
+  materializeLicensedTrackFile,
   newRequestId,
   resolveLanguageCode,
   updateMomentCreativeMeta,
   uploadToPostBucket,
 } from '@/lib/studioService';
+import { composeOnDevice, deviceCompositionSupported } from '@/lib/audioStudio/deviceComposition.mjs';
+import { getPublishMergeBlockReason } from '@/lib/studioMergeGuard';
 import { addComment, managePostSeries } from '@/lib/postsService';
 import {
   extensionForMime,
@@ -154,6 +157,10 @@ export default function PostUploader({
   // Live Camera Studio, Slideshow Studio & AI Video Generator state
   const [cameraStudioOpen, setCameraStudioOpen] = useState(Boolean(defaultOpenCamera));
   const [slideshowStudioOpen, setSlideshowStudioOpen] = useState(false);
+  const [slideshowBusy, setSlideshowBusy] = useState(false);
+  const [mergingPhotoAudio, setMergingPhotoAudio] = useState(false);
+  const [photoAudioMergeProgress, setPhotoAudioMergeProgress] = useState(0);
+  const photoAudioAbortRef = useRef(null);
   const [aiModalOpen, setAiModalOpen] = useState(Boolean(defaultOpenAiModal));
   const { keyboardHeight, viewportHeight, isKeyboardOpen } = useVisualViewportKeyboard();
 
@@ -362,6 +369,7 @@ export default function PostUploader({
     draftActive.current = true;
     return () => {
       draftActive.current = false;
+      photoAudioAbortRef.current?.abort();
     };
   }, []);
 
@@ -513,6 +521,11 @@ export default function PostUploader({
     setCompositionConfig(DEFAULT_COMPOSITION_CONFIG);
     setReplyStickerPos({ x: 0.5, y: 0.22, scale: 0.72, bakedInVideo: false });
     bakedVisualsRef.current = false;
+    photoAudioAbortRef.current?.abort();
+    photoAudioAbortRef.current = null;
+    setMergingPhotoAudio(false);
+    setPhotoAudioMergeProgress(0);
+    setSlideshowBusy(false);
     setBakingBg(false);
     setBakingProgress(0);
     setTextOverlays([]);
@@ -1162,9 +1175,132 @@ export default function PostUploader({
     }
   }
 
+  const handleMergePhotoWithAudio = useCallback(async () => {
+    const basePhoto = sourceFile || file;
+    if (type !== 'photo' || !basePhoto || !selectedTrack || mergingPhotoAudio) return;
+    if (!deviceCompositionSupported()) {
+      const msg = t('studio_ai.composition.unsupported_notice', {
+        defaultValue: 'متصفحك لا يدعم دمج الفيديو محلياً.',
+      });
+      setSubmitError(msg);
+      toast({ title: msg, variant: 'destructive' });
+      return;
+    }
+
+    photoAudioAbortRef.current?.abort();
+    const controller = new AbortController();
+    photoAudioAbortRef.current = controller;
+    setSubmitError('');
+    setMergingPhotoAudio(true);
+    setPhotoAudioMergeProgress(0.04);
+
+    try {
+      const soundFile = await materializeLicensedTrackFile(selectedTrack);
+      if (!draftActive.current || controller.signal.aborted) return;
+
+      const mergedVideo = await composeOnDevice({
+        photos: [basePhoto],
+        secondsPerPhoto: 10,
+        soundFile,
+        mix: { original: 0, added: audioVolume, offset: 0 },
+        fitMode: 'contain_blur',
+        signal: controller.signal,
+        onProgress: (p) => setPhotoAudioMergeProgress(p),
+      });
+
+      if (!draftActive.current || controller.signal.aborted) return;
+      if (!validateVideoFileSize(mergedVideo)) {
+        throw new Error(t('studio_ai.uploader.err_video_size', { maxMb: maxVideoMb }));
+      }
+
+      const nextEditorState = {
+        ...(editorState || {}),
+        embeddedAudio: true,
+        compositionAssembled: true,
+      };
+      if (draftMode && onLocalDraftChange) {
+        await onLocalDraftChange({
+          type: 'video',
+          file: mergedVideo,
+          sourceFile: mergedVideo,
+          caption,
+          tagDraft,
+          visibility,
+          editorState: nextEditorState,
+          publishAttempt: attempt.current,
+        });
+      }
+      if (!draftActive.current) return;
+
+      setType('video');
+      setFile(mergedVideo);
+      setSourceFile(mergedVideo);
+      setPreview(URL.createObjectURL(mergedVideo));
+      setSelectedTrack(null);
+      setEditorState(nextEditorState);
+      toast({
+        title: t('studio_ai.uploader.photo_audio_merged_toast', {
+          defaultValue: 'تم دمج الصورة مع الصوت في فيديو واحد بنجاح — يمكنك النشر الآن',
+        }),
+      });
+    } catch (err) {
+      if (draftActive.current && !controller.signal.aborted) {
+        const msg = err?.message || t('studio_ai.uploader.err_share_generic');
+        setSubmitError(msg);
+        toast({ title: msg, variant: 'destructive' });
+      }
+    } finally {
+      if (photoAudioAbortRef.current === controller) {
+        photoAudioAbortRef.current = null;
+      }
+      if (draftActive.current) {
+        setMergingPhotoAudio(false);
+        setPhotoAudioMergeProgress(0);
+      }
+    }
+  }, [
+    sourceFile,
+    file,
+    type,
+    selectedTrack,
+    mergingPhotoAudio,
+    audioVolume,
+    editorState,
+    draftMode,
+    onLocalDraftChange,
+    caption,
+    tagDraft,
+    visibility,
+    validateVideoFileSize,
+    maxVideoMb,
+    t,
+    toast,
+  ]);
+
+  const publishMergeBlockReason = getPublishMergeBlockReason({
+    type,
+    selectedTrack,
+    editorState,
+    slideshowStudioOpen,
+    slideshowBusy,
+    mergingPhotoAudio,
+    bakingBg,
+    customVideoOverlay,
+  });
+
   const handleSubmit = async () => {
-    if (momentLayout && editorState?.composition?.sound) {
-      setSubmitError(t('studio_ai.uploader.err_prepare_music_video'));
+    if (publishMergeBlockReason) {
+      const errMsg =
+        publishMergeBlockReason === 'unmerged_photo_audio'
+          ? t('studio_ai.uploader.err_photo_audio_merge_required', {
+              defaultValue: 'يجب دمج الصورة مع الصوت في فيديو واحد قبل النشر حتى لا يُنشرا منفصلين.',
+            })
+          : publishMergeBlockReason === 'merging_in_progress'
+            ? t('studio_ai.uploader.err_merge_in_progress', {
+                defaultValue: 'جاري دمج الفيديو حالياً — انتظر اكتمال الدمج قبل النشر.',
+              })
+            : t('studio_ai.uploader.err_prepare_music_video');
+      setSubmitError(errMsg);
       return;
     }
     if (draftMode && attempt.current) {
@@ -1580,9 +1716,9 @@ export default function PostUploader({
         event.preventDefault();
         return handleSubmit();
       }}
-      className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
+      className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
     >
-      <fieldset disabled={uploading || draftTransition || attemptBlocked || bakingBg} className="min-w-0">
+      <fieldset disabled={uploading || draftTransition || attemptBlocked || bakingBg || mergingPhotoAudio} className="min-w-0">
         {/* Video Comment / Creator Video Reply Context Banner */}
         {sourceVideoPost?.id && (
           <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-fuchsia-200 bg-gradient-to-r from-fuchsia-50 via-purple-50 to-indigo-50 px-3 py-2 text-xs text-purple-950">
@@ -1635,10 +1771,10 @@ export default function PostUploader({
                 handleRemoveFile();
               }}
               className={cn(
-                'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition cursor-pointer',
                 type === 'photo'
                   ? 'bg-rose-500 text-white shadow-sm'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
               )}
             >
               <Image className="h-4 w-4" />
@@ -1652,10 +1788,10 @@ export default function PostUploader({
                 handleRemoveFile();
               }}
               className={cn(
-                'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition cursor-pointer',
                 type === 'video'
                   ? 'bg-purple-600 text-white shadow-sm'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
               )}
             >
               <Video className="h-4 w-4" />
@@ -1672,10 +1808,10 @@ export default function PostUploader({
                   handleRemoveFile();
                 }}
                 className={cn(
-                  'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                  'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition cursor-pointer',
                   type === 'text'
                     ? 'bg-amber-500 text-white shadow-sm'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                 )}
               >
                 <span className="text-base" aria-hidden="true">✍️</span>
@@ -1694,6 +1830,7 @@ export default function PostUploader({
             draftSaved: localDraftSaved,
             hasPendingProject,
             onResetProject: handleResetProject,
+            onBusyChange: setSlideshowBusy,
             compositionConfig,
             onCompositionChange: setCompositionConfig,
             replyStickerPos,
@@ -1771,15 +1908,15 @@ export default function PostUploader({
         {!preview &&
           !(draftMode && renderRecorder && type === 'video') &&
           (hasPendingComposition || Boolean(editorState?.sound) || Boolean(caption.trim()) || Boolean(tagDraft.trim())) && (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-orange-50/70 to-rose-50/70 px-3 py-2.5 text-xs shadow-sm">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-orange-50/70 to-rose-50/70 px-3 py-2.5 text-xs shadow-sm dark:border-amber-500/40 dark:from-amber-950/60 dark:via-orange-950/50 dark:to-rose-950/50 dark:text-amber-100">
               <div className="min-w-0">
-                <p className="font-bold text-amber-950">
+                <p className="font-bold text-amber-950 dark:text-amber-100">
                   {t('studio_ai.uploader.pending_project_notice', {
                     defaultValue: 'لديك مشروع معلق غير مكتمل',
                   })}
                 </p>
                 {hasPendingComposition && (
-                  <p className="truncate text-[11px] text-amber-800">
+                  <p className="truncate text-[11px] text-amber-800 dark:text-amber-200/90">
                     {editorState?.composition?.photos?.length
                       ? `${editorState.composition.photos.length} ${t('studio_ai.composition.slides_unit', { defaultValue: 'صور' })}`
                       : ''}
@@ -1808,7 +1945,7 @@ export default function PostUploader({
                 <button
                   type="button"
                   onClick={() => void handleResetProject()}
-                  className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm hover:bg-rose-700 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm hover:bg-rose-700 dark:border-rose-500/40 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
@@ -1831,7 +1968,7 @@ export default function PostUploader({
                     type="button"
                     disabled={draftMode && !localDraftSaved}
                     onClick={() => setCameraStudioOpen(true)}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-purple-100 py-3 px-3 text-sm font-semibold text-purple-800 transition hover:bg-purple-200 cursor-pointer"
+                    className="flex items-center justify-center gap-2 rounded-xl bg-purple-100 py-3 px-3 text-sm font-semibold text-purple-800 transition hover:bg-purple-200 dark:border dark:border-purple-500/40 dark:bg-purple-950/60 dark:text-purple-100 dark:hover:bg-purple-900/70 cursor-pointer"
                   >
                     <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span className="truncate">{t('studio_ai.uploader.record_video_btn')}</span>
@@ -1847,7 +1984,7 @@ export default function PostUploader({
                       onChange={handleFileSelect}
                       className="hidden"
                     />
-                    <span className="flex h-full items-center justify-center gap-2 rounded-xl bg-gray-100 py-3 px-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-200">
+                    <span className="flex h-full items-center justify-center gap-2 rounded-xl bg-gray-100 py-3 px-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-200 dark:border dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
                       <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span className="truncate">{t('studio_ai.uploader.upload_video_btn')}</span>
                     </span>
@@ -1857,9 +1994,9 @@ export default function PostUploader({
                     type="button"
                     disabled={draftMode && !localDraftSaved}
                     onClick={() => setSlideshowStudioOpen(true)}
-                    className="flex items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 py-3 px-3 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 py-3 px-3 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 dark:border-amber-500/45 dark:bg-amber-950/60 dark:text-amber-100 dark:hover:bg-amber-900/70 cursor-pointer"
                   >
-                    <ImagePlus className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                    <ImagePlus className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
                     <span className="truncate">
                       {t('studio_ai.moment_entry.photos_slideshow_btn', {
                         defaultValue: 'صور + موسيقى',
@@ -1928,10 +2065,10 @@ export default function PostUploader({
                   onChange={handleFileSelect}
                   className="hidden"
                 />
-                <div className="rounded-xl border-2 border-dashed border-gray-200 p-8 text-center transition hover:border-indigo-300 hover:bg-indigo-50/30">
-                  <Upload className="mx-auto mb-2 h-8 w-8 text-gray-300" />
-                  <p className="text-sm font-medium text-gray-600">{t('studio_ai.uploader.upload_photo_btn')}</p>
-                  <p className="mt-1 text-xs text-gray-400">{t('studio_ai.uploader.upload_photo_hint')}</p>
+                <div className="rounded-xl border-2 border-dashed border-gray-200 p-8 text-center transition hover:border-indigo-300 hover:bg-indigo-50/30 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-indigo-400 dark:hover:bg-indigo-950/30">
+                  <Upload className="mx-auto mb-2 h-8 w-8 text-gray-300 dark:text-slate-500" />
+                  <p className="text-sm font-medium text-gray-600 dark:text-slate-200">{t('studio_ai.uploader.upload_photo_btn')}</p>
+                  <p className="mt-1 text-xs text-gray-400 dark:text-slate-400">{t('studio_ai.uploader.upload_photo_hint')}</p>
                 </div>
               </label>
 
@@ -1939,9 +2076,9 @@ export default function PostUploader({
                 type="button"
                 disabled={draftMode && !localDraftSaved}
                 onClick={() => setSlideshowStudioOpen(true)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 px-4 py-2.5 text-xs font-bold text-amber-900 transition hover:brightness-95 cursor-pointer"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 px-4 py-2.5 text-xs font-bold text-amber-900 shadow-sm transition hover:brightness-95 dark:border-amber-500/45 dark:from-amber-950/80 dark:via-orange-950/75 dark:to-rose-950/75 dark:text-amber-100 dark:hover:brightness-110 cursor-pointer"
               >
-                <ImagePlus className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                <ImagePlus className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
                 <span>
                   {t('studio_ai.uploader.photo_tab_slideshow_cta', {
                     defaultValue: 'أو اجمع عدة صور مع موسيقى في فيديو واحد (Photos + Music Slideshow)',
@@ -1961,8 +2098,8 @@ export default function PostUploader({
             className="famo-studio-modern mb-3 space-y-2.5"
           >
             {/* Current Video Project Header + 1-Tap Full Clear & Start Fresh */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-              <span className="font-bold text-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/80">
+              <span className="font-bold text-slate-800 dark:text-slate-100">
                 {t('studio_ai.uploader.current_project_label', {
                   defaultValue: 'مشروع الفيديو الحالي',
                 })}
@@ -1970,7 +2107,7 @@ export default function PostUploader({
               <button
                 type="button"
                 onClick={() => void handleResetProject()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-950/60 dark:text-rose-200 dark:hover:bg-rose-900/70 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>
@@ -2087,8 +2224,8 @@ export default function PostUploader({
                       enhanceOpen && enhanceTab === 'ar'
                         ? 'border-fuchsia-600 bg-fuchsia-600 text-white'
                         : activeAr
-                          ? 'border-fuchsia-300 bg-fuchsia-50 text-fuchsia-800'
-                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                          ? 'border-fuchsia-300 bg-fuchsia-50 text-fuchsia-800 dark:border-fuchsia-500/50 dark:bg-fuchsia-950/60 dark:text-fuchsia-200'
+                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                     )}
                   >
                     <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -2112,8 +2249,8 @@ export default function PostUploader({
                       enhanceOpen && enhanceTab === 'filters'
                         ? 'border-purple-600 bg-purple-600 text-white'
                         : filterPreset !== 'none'
-                          ? 'border-purple-300 bg-purple-50 text-purple-800'
-                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                          ? 'border-purple-300 bg-purple-50 text-purple-800 dark:border-purple-500/50 dark:bg-purple-950/60 dark:text-purple-200'
+                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                     )}
                   >
                     <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -2135,8 +2272,8 @@ export default function PostUploader({
                       enhanceOpen && enhanceTab === 'bg'
                         ? 'border-indigo-600 bg-indigo-600 text-white'
                         : bgPreset !== 'none'
-                          ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
-                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                          ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-500/50 dark:bg-indigo-950/60 dark:text-indigo-200'
+                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                     )}
                   >
                     <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -2150,7 +2287,7 @@ export default function PostUploader({
                       'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
                       selectedTrack
                         ? 'border-rose-600 bg-rose-600 text-white'
-                        : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                        : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                     )}
                   >
                     <Music className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -2178,8 +2315,8 @@ export default function PostUploader({
                       enhanceOpen && enhanceTab === 'text'
                         ? 'border-amber-600 bg-amber-600 text-white'
                         : totalOverlayCount > 0
-                          ? 'border-amber-300 bg-amber-50 text-amber-800'
-                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                          ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/50 dark:bg-amber-950/60 dark:text-amber-200'
+                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                     )}
                   >
                     <Type className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -2206,8 +2343,8 @@ export default function PostUploader({
                           enhanceOpen && enhanceTab === 'voiceover'
                             ? 'border-rose-600 bg-rose-600 text-white'
                             : voiceoverRecordedFlag
-                              ? 'border-rose-300 bg-rose-50 text-rose-800'
-                              : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                              ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-500/50 dark:bg-rose-950/60 dark:text-rose-200'
+                              : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                         )}
                       >
                         <Mic className="h-3.5 w-3.5 shrink-0 text-rose-500" aria-hidden="true" />
@@ -2231,8 +2368,8 @@ export default function PostUploader({
                           enhanceOpen && enhanceTab === 'speed'
                             ? 'border-cyan-600 bg-cyan-600 text-white'
                             : hasActiveSpeed
-                              ? 'border-cyan-300 bg-cyan-50 text-cyan-800'
-                              : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                              ? 'border-cyan-300 bg-cyan-50 text-cyan-800 dark:border-cyan-500/50 dark:bg-cyan-950/60 dark:text-cyan-200'
+                              : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                         )}
                       >
                         <Gauge className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -2259,7 +2396,7 @@ export default function PostUploader({
                         'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
                         enhanceOpen && enhanceTab === 'composition'
                           ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                          : 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-950/60 dark:text-emerald-200'
                       )}
                     >
                       <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -2284,8 +2421,8 @@ export default function PostUploader({
                         className={cn(
                           'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
                           enhanceOpen && enhanceTab === 'trim'
-                            ? 'border-gray-900 bg-gray-900 text-white'
-                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                            ? 'border-gray-900 bg-gray-900 text-white dark:border-indigo-500 dark:bg-indigo-600'
+                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                         )}
                       >
                         <Scissors className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -2305,8 +2442,8 @@ export default function PostUploader({
                         className={cn(
                           'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
                           enhanceOpen && enhanceTab === 'cover'
-                            ? 'border-gray-900 bg-gray-900 text-white'
-                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                            ? 'border-gray-900 bg-gray-900 text-white dark:border-indigo-500 dark:bg-indigo-600'
+                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                         )}
                       >
                         <Film className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -2347,7 +2484,7 @@ export default function PostUploader({
                     maxLength={captionLimit}
                     rows={3}
                     dir="auto"
-                    className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-300"
+                    className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-indigo-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400"
                   />
                   <div className="flex items-center gap-1">
                     <input
@@ -2359,7 +2496,7 @@ export default function PostUploader({
                       }}
                       placeholder="#hashtags"
                       maxLength={200}
-                      className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs"
+                      className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400"
                     />
                     {tagDraft.trim() && (
                       <button
@@ -2667,18 +2804,18 @@ export default function PostUploader({
 
             {/* Pro Visual Editor Toolbar — Standard Post Mode */}
             {(type === 'photo' || type === 'video') && preview && (
-              <div className="mb-3 rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50/60 via-white to-indigo-50/40 p-3">
+              <div className="mb-3 rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50/60 via-white to-indigo-50/40 p-3 dark:border-slate-700 dark:from-slate-800/90 dark:via-slate-900 dark:to-indigo-950/60">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => setEnhanceOpen((v) => !v)}
                     aria-expanded={enhanceOpen}
-                    className="inline-flex items-center gap-2 text-start text-xs font-bold text-gray-800 hover:text-rose-600 focus-visible:outline-none"
+                    className="inline-flex items-center gap-2 text-start text-xs font-bold text-gray-800 hover:text-rose-600 focus-visible:outline-none dark:text-slate-100 dark:hover:text-rose-300"
                   >
                     <Sparkles className="h-4 w-4 text-rose-500" aria-hidden="true" />
                     <span>{t('studio_ai.uploader.pro_editor_title')}</span>
                     <ChevronDown
-                      className={cn('h-4 w-4 text-gray-500 transition-transform', enhanceOpen && 'rotate-180')}
+                      className={cn('h-4 w-4 text-gray-500 transition-transform dark:text-slate-400', enhanceOpen && 'rotate-180')}
                       aria-hidden="true"
                     />
                   </button>
@@ -2687,7 +2824,7 @@ export default function PostUploader({
                     <button
                       type="button"
                       onClick={() => setFullscreenEditorOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white transition hover:bg-slate-800"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
                     >
                       <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
@@ -2700,7 +2837,7 @@ export default function PostUploader({
                     <button
                       type="button"
                       onClick={() => void handleResetProject()}
-                      className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-white px-2.5 py-1 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
+                      className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-white px-2.5 py-1 text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-500/40 dark:bg-rose-950/60 dark:text-rose-200 dark:hover:bg-rose-900/70"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
@@ -2718,7 +2855,7 @@ export default function PostUploader({
                           'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition',
                           selectedTrack
                             ? 'bg-rose-500 text-white shadow-sm hover:bg-rose-600'
-                            : 'border border-rose-200 bg-white text-rose-600 hover:bg-rose-50'
+                            : 'border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 dark:border-rose-500/40 dark:bg-slate-800 dark:text-rose-200 dark:hover:bg-slate-700'
                         )}
                       >
                         <Music className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2734,8 +2871,8 @@ export default function PostUploader({
                   </div>
                 </div>
 
-                {selectedTrack && !enhanceOpen && (
-                  <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-rose-100 bg-white/80 px-2.5 py-1.5 text-xs text-gray-700">
+                    {selectedTrack && !enhanceOpen && (
+                  <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-rose-100 bg-white/80 px-2.5 py-1.5 text-xs text-gray-700 dark:border-rose-500/35 dark:bg-slate-800/90 dark:text-slate-100">
                     <span className="truncate font-medium">
                       🎵 {preferArMeta && selectedTrack.title_ar ? selectedTrack.title_ar : selectedTrack.title} ·{' '}
                       {licenseLabel(selectedTrack.license_type)}
@@ -2743,7 +2880,7 @@ export default function PostUploader({
                     <button
                       type="button"
                       onClick={() => setSelectedTrack(null)}
-                      className="text-gray-400 hover:text-rose-600"
+                      className="text-gray-400 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-300"
                       aria-label={t('studio_ai.uploader.remove_music_aria')}
                     >
                       <X className="h-3.5 w-3.5" />
@@ -2752,7 +2889,7 @@ export default function PostUploader({
                 )}
 
                 {enhanceOpen && (
-                  <div className="mt-3 space-y-3 border-t border-rose-100 pt-3">
+                  <div className="mt-3 space-y-3 border-t border-rose-100 pt-3 dark:border-slate-700">
                     <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
@@ -2761,7 +2898,7 @@ export default function PostUploader({
                           'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                           enhanceTab === 'ar'
                             ? 'bg-fuchsia-600 text-white'
-                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                         )}
                       >
                         <Crown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2775,8 +2912,8 @@ export default function PostUploader({
                         className={cn(
                           'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                           enhanceTab === 'filters'
-                            ? 'bg-gray-900 text-white'
-                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                            ? 'bg-gray-900 text-white dark:bg-indigo-600'
+                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                         )}
                       >
                         <Palette className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2790,8 +2927,8 @@ export default function PostUploader({
                         className={cn(
                           'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                           enhanceTab === 'bg'
-                            ? 'bg-gray-900 text-white'
-                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                            ? 'bg-gray-900 text-white dark:bg-indigo-600'
+                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                         )}
                       >
                         <Layers className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2805,8 +2942,8 @@ export default function PostUploader({
                         className={cn(
                           'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                           enhanceTab === 'text'
-                            ? 'bg-gray-900 text-white'
-                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                            ? 'bg-gray-900 text-white dark:bg-indigo-600'
+                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                         )}
                       >
                         <Type className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2823,8 +2960,8 @@ export default function PostUploader({
                             enhanceTab === 'speed_voice'
                               ? 'bg-rose-600 text-white'
                               : hasActiveSpeed
-                                ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-                                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                                ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-950/60 dark:text-rose-200'
+                                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                           )}
                         >
                           <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2841,7 +2978,7 @@ export default function PostUploader({
                             'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                             enhanceTab === 'composition'
                               ? 'bg-emerald-600 text-white'
-                              : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                              : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-200'
                           )}
                         >
                           <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2856,7 +2993,7 @@ export default function PostUploader({
                           'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                           selectedTrack
                             ? 'bg-rose-600 text-white'
-                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                         )}
                       >
                         <Music className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2872,8 +3009,8 @@ export default function PostUploader({
                             className={cn(
                               'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                               enhanceTab === 'trim'
-                                ? 'bg-gray-900 text-white'
-                                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                                ? 'bg-gray-900 text-white dark:bg-indigo-600'
+                                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                             )}
                           >
                             <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2889,8 +3026,8 @@ export default function PostUploader({
                             className={cn(
                               'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                               enhanceTab === 'cover'
-                                ? 'bg-gray-900 text-white'
-                                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                                ? 'bg-gray-900 text-white dark:bg-indigo-600'
+                                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                             )}
                           >
                             <Film className="h-3.5 w-3.5" aria-hidden="true" />
@@ -3194,15 +3331,15 @@ export default function PostUploader({
               maxLength={captionLimit}
               rows={2}
               dir="auto"
-              className="mt-2 w-full resize-none rounded-xl bg-gray-50 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-300"
+              className="mt-2 w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-indigo-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400"
             />
-            <p className="text-end text-[11px] text-gray-400">
+            <p className="text-end text-[11px] text-gray-400 dark:text-slate-400">
               {caption.length}/{captionLimit}
             </p>
 
             <TagsContainer className="mb-2 mt-2">
-              {momentLayout && <summary className="cursor-pointer text-xs font-semibold text-gray-600">{t('studio_ai.uploader.hashtags_optional_summary')}</summary>}
-              <label className="text-sm font-medium" htmlFor="post-hashtags">
+              {momentLayout && <summary className="cursor-pointer text-xs font-semibold text-gray-600 dark:text-slate-300">{t('studio_ai.uploader.hashtags_optional_summary')}</summary>}
+              <label className="text-sm font-medium text-slate-800 dark:text-slate-200" htmlFor="post-hashtags">
                 {t('studio_ai.uploader.hashtags_label')}
               </label>
               <div className="mt-1 flex gap-2">
@@ -3215,12 +3352,12 @@ export default function PostUploader({
                   }}
                   placeholder={t('studio_ai.uploader.hashtags_placeholder')}
                   maxLength={500}
-                  className="min-w-0 flex-1 rounded-xl border bg-transparent p-2 text-sm"
+                  className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-transparent p-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400"
                 />
                 <button
                   type="button"
                   disabled={!tagDraft.trim()}
-                  className="rounded-xl border px-3 text-xs font-semibold disabled:opacity-50"
+                  className="rounded-xl border border-gray-200 bg-white px-3 text-xs font-semibold text-slate-800 transition hover:bg-gray-50 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                   onClick={() => {
                     try {
                       setCaption(addHashtags(caption, tagDraft));
@@ -3498,10 +3635,10 @@ export default function PostUploader({
               aria-pressed={visibility === v.key}
               onClick={() => setVisibility(v.key)}
               className={cn(
-                'flex-1 rounded-xl py-2 px-2 text-xs font-medium transition',
+                'flex-1 rounded-xl py-2 px-2 text-xs font-medium transition cursor-pointer',
                 visibility === v.key
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
               )}
             >
               {v.label}
@@ -3510,18 +3647,135 @@ export default function PostUploader({
         </div>
       </fieldset>
 
+      {/* Merge Lock & Interactive Photo+Audio Video Merge Banner (FAMO-000028) */}
+      {publishMergeBlockReason && (
+        <div
+          role="status"
+          className="mt-3 space-y-2.5 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 p-3.5 text-xs shadow-sm dark:border-amber-500/50 dark:from-amber-950/75 dark:via-orange-950/70 dark:to-rose-950/70 dark:text-amber-100"
+        >
+          {publishMergeBlockReason === 'merging_in_progress' ? (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 font-bold text-amber-950 dark:text-amber-100">
+                  <Loader2 className="h-4 w-4 animate-spin text-amber-600 dark:text-amber-300" aria-hidden="true" />
+                  <span>
+                    {mergingPhotoAudio
+                      ? t('studio_ai.uploader.merging_photo_audio_pct', {
+                          percent: Math.round(photoAudioMergeProgress * 100),
+                          defaultValue: `جاري دمج الصورة مع الصوت في فيديو واحد (${Math.round(photoAudioMergeProgress * 100)}%)... النشر متوقف لحين الاكتمال`,
+                        })
+                      : t('studio_ai.uploader.err_merge_in_progress', {
+                          defaultValue: 'جاري دمج الفيديو حالياً — انتظر اكتمال الدمج قبل النشر.',
+                        })}
+                  </span>
+                </span>
+                {mergingPhotoAudio && (
+                  <button
+                    type="button"
+                    onClick={() => photoAudioAbortRef.current?.abort()}
+                    className="rounded-xl border border-rose-300 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-50 dark:border-rose-500/40 dark:bg-rose-950/60 dark:text-rose-200 dark:hover:bg-rose-900/70"
+                  >
+                    {t('studio_ai.uploader.stop_merge_btn', { defaultValue: 'إيقاف' })}
+                  </button>
+                )}
+              </div>
+              {mergingPhotoAudio && (
+                <div className="h-2 w-full overflow-hidden rounded-full bg-amber-200/70 dark:bg-slate-800">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-amber-500 via-rose-500 to-indigo-600 transition-all duration-150"
+                    style={{ width: `${Math.max(5, Math.round(photoAudioMergeProgress * 100))}%` }}
+                  />
+                </div>
+              )}
+            </div>
+          ) : publishMergeBlockReason === 'unmerged_photo_audio' ? (
+            <div className="space-y-2">
+              <div>
+                <p className="font-bold text-amber-950 dark:text-amber-100">
+                  🎬{' '}
+                  {t('studio_ai.uploader.merge_photo_audio_title', {
+                    defaultValue: 'يجب دمج الصورة مع الصوت كفيديو قبل النشر',
+                  })}
+                </p>
+                <p className="mt-0.5 text-[11px] text-amber-900/90 dark:text-amber-200/90">
+                  {t('studio_ai.uploader.merge_photo_audio_desc', {
+                    defaultValue:
+                      'تم إيقاف النشر مؤقتاً حتى يتم دمج الصورة والموسيقى معاً في فيديو واحد ولا يظهرا منفصلين.',
+                  })}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleMergePhotoWithAudio()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:brightness-110 cursor-pointer"
+                >
+                  <Film className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {t('studio_ai.uploader.merge_photo_audio_cta', {
+                      defaultValue: 'دمج الصورة مع الصوت الآن',
+                    })}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTrack(null)}
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+                >
+                  {t('studio_ai.uploader.remove_audio_publish_photo_btn', {
+                    defaultValue: 'إزالة الصوت والنشر كصورة فقط',
+                  })}
+                </button>
+              </div>
+            </div>
+          ) : publishMergeBlockReason === 'unmerged_photo_video' ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-amber-950 dark:text-amber-100">
+                {t('studio_ai.uploader.err_merge_before_publish', {
+                  defaultValue: 'أكمل دمج الوسائط قبل النشر حتى لا يتم نشر العناصر منفصلة.',
+                })}
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleBakeBackground()}
+                className="rounded-xl bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-700 cursor-pointer"
+              >
+                {t('studio_ai.uploader.merge_photo_audio_cta', {
+                  defaultValue: 'دمج وتجهيز الفيديو الآن',
+                })}
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-amber-950 dark:text-amber-100">
+                {t('studio_ai.uploader.err_prepare_music_video')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSlideshowStudioOpen(true)}
+                className="rounded-xl bg-amber-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-amber-700 cursor-pointer"
+              >
+                {t('studio_ai.uploader.resume_pending_draft', {
+                  defaultValue: 'استكمال المشروع',
+                })}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       {attemptBlocked && (
-        <p role="status" className="mt-3 text-xs text-amber-800">
+        <p role="status" className="mt-3 text-xs text-amber-800 dark:text-amber-300">
           {t('studio_ai.uploader.attempt_blocked_status')}
         </p>
       )}
       {submitError && (
-        <p role="alert" className="mt-3 text-sm text-red-600">
+        <p role="alert" className="mt-3 text-sm text-red-600 dark:text-rose-400">
           {submitError}
         </p>
       )}
       {receiptStatus && (
-        <p role="status" className="studio-publication-result mt-2 text-sm font-medium text-emerald-700">
+        <p role="status" className="studio-publication-result mt-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
           {receiptStatus}
         </p>
       )}
@@ -3562,10 +3816,11 @@ export default function PostUploader({
       <button
         type="submit"
         disabled={
-          Boolean(momentLayout && editorState?.composition?.sound) ||
+          Boolean(publishMergeBlockReason) ||
           attemptBlocked ||
           localReview ||
           bakingBg ||
+          mergingPhotoAudio ||
           (draftMode && (!localDraftSaved || draftTransition)) ||
           (type !== 'text' && !file) ||
           uploading ||
@@ -4052,18 +4307,43 @@ export default function PostUploader({
               />
               <button
                 type="button"
+                disabled={mergingPhotoAudio}
                 onClick={() => {
+                  if (publishMergeBlockReason === 'unmerged_photo_audio') {
+                    void handleMergePhotoWithAudio().then(() => {
+                      setFullscreenTool('none');
+                    });
+                    return;
+                  }
                   setFullscreenTool('none');
                   setFullscreenEditorOpen(false);
                 }}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 px-4 py-2.5 text-xs font-bold text-white shadow-lg transition hover:opacity-95"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 px-4 py-2.5 text-xs font-bold text-white shadow-lg transition hover:opacity-95 disabled:opacity-60"
               >
-                <Check className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {t('studio_ai.uploader.done_fullscreen_btn', {
-                    defaultValue: 'اعتماد ومتابعة النشر',
-                  })}
-                </span>
+                {mergingPhotoAudio ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>{Math.round(photoAudioMergeProgress * 100)}%</span>
+                  </>
+                ) : publishMergeBlockReason === 'unmerged_photo_audio' ? (
+                  <>
+                    <Film className="h-4 w-4" aria-hidden="true" />
+                    <span>
+                      {t('studio_ai.uploader.merge_photo_audio_cta', {
+                        defaultValue: 'دمج الصورة مع الصوت',
+                      })}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    <span>
+                      {t('studio_ai.uploader.done_fullscreen_btn', {
+                        defaultValue: 'اعتماد ومتابعة النشر',
+                      })}
+                    </span>
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -4092,6 +4372,7 @@ export default function PostUploader({
         initialEditorState={editorState}
         commitEditorState={changeEditorState}
         draftSaved={localDraftSaved}
+        onBusyChange={setSlideshowBusy}
         onCancel={() => setSlideshowStudioOpen(false)}
         onCommit={handleCameraRecorded}
       />
