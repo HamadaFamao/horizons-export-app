@@ -3,8 +3,8 @@ import {createVoiceReconnect} from '@/lib/voiceReconnect.mjs';
 import VoiceConnectionStatus from '@/components/room/VoiceConnectionStatus';
 import {changeVoiceMicrophone} from '@/lib/voiceMicrophone.mjs';
 import { withCanonicalPkScores, createPkReadFence } from '@/lib/staffPkScores';
-import GiftPresentation from '@/components/gifts/GiftPresentation';
-import SeatSlapGiftLayer from '@/components/gifts/SeatSlapGiftLayer';
+const GiftPresentation = lazy(() => import('@/components/gifts/GiftPresentation'));
+const SeatSlapGiftLayer = lazy(() => import('@/components/gifts/SeatSlapGiftLayer'));
 import { isSeatSlapGift } from '@/lib/giftPresentation';
 import { createChatInvalidator, readCanonicalChat, roomBroadcastFields } from '@/lib/messageAuthority';
 import { createRoomReadQueue, startRoomMicReconciliation } from '@/lib/roomMicSync.mjs';
@@ -11428,12 +11428,14 @@ useEffect(() => {
         />
       ) : null}
       {!isMinimized && stageState.active?.kind === 'gift' && (
-        <GiftPresentation
-          key={stageState.active.id}
-          gift={stageState.active.payload}
-          surface="room"
-          onComplete={() => handleStageItemComplete(stageState.active?.id)}
-        />
+        <Suspense fallback={null}>
+          <GiftPresentation
+            key={stageState.active.id}
+            gift={stageState.active.payload}
+            surface="room"
+            onComplete={() => handleStageItemComplete(stageState.active?.id)}
+          />
+        </Suspense>
       )}
       {stageState.active?.kind === 'vehicle' && (
         <Suspense fallback={null}>
@@ -12052,11 +12054,13 @@ useEffect(() => {
       />
 
       {!isMinimized && (
-        <SeatSlapGiftLayer
-          bursts={seatSlapBursts}
-          micSeatRefs={micSeatRefs}
-          onBurstComplete={handleSeatSlapBurstComplete}
-        />
+        <Suspense fallback={null}>
+          <SeatSlapGiftLayer
+            bursts={seatSlapBursts}
+            micSeatRefs={micSeatRefs}
+            onBurstComplete={handleSeatSlapBurstComplete}
+          />
+        </Suspense>
       )}
 
       {giftPanelOpen && (

@@ -3,14 +3,17 @@ import {
   loadStageGiftCatalog,
 } from '@/lib/stageGiftCatalog';
 import { giftRequest, giftRequestBatch } from '@/lib/giftRequest';
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { GIFT_CATEGORIES } from '@/lib/giftCategories';
 import { Loader2, X, Sparkles, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { roomGiftErrorMessage } from '@/lib/roomGiftErrors';
-import LegacyGiftMedia from '@/components/gifts/LegacyGiftMedia';
+import { resolveVideoAlphaLayout } from '@/lib/giftPresentation';
+import { detectSuggestedAlphaLayout } from '@/lib/adminGiftPayload';
+
+const LegacyGiftMedia = lazy(() => import('@/components/gifts/LegacyGiftMedia'));
 import {
   useFeaturedCompetitionGift,
   isFeaturedCompetitionGift,
@@ -47,7 +50,7 @@ export function extractGiftEventIds(data) {
   ];
 }
 
-export const GiftAsset = ({ url, fallbackUrl, alt, className }) => {
+export const GiftAsset = ({ url, fallbackUrl, alt, className, alphaLayout = 'none' }) => {
   const [lottieFailed, setLottieFailed] = useState(false);
 
   useEffect(() => {
@@ -71,18 +74,41 @@ export const GiftAsset = ({ url, fallbackUrl, alt, className }) => {
     }
     return (
       <div className={className} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <LegacyGiftMedia
-          src={resolvedUrl}
-          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-          onReady={() => {}}
-          onComplete={() => {}}
-          onError={() => setLottieFailed(true)}
-        />
+        <Suspense fallback={null}>
+          <LegacyGiftMedia
+            src={resolvedUrl}
+            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            onReady={() => {}}
+            onComplete={() => {}}
+            onError={() => setLottieFailed(true)}
+          />
+        </Suspense>
       </div>
     );
   }
 
   if (isVideoAsset(resolvedUrl)) {
+    const isRgbAlphaVideo =
+      alphaLayout === 'sbs_rgb_alpha' ||
+      detectSuggestedAlphaLayout(resolvedUrl) === 'sbs_rgb_alpha';
+    if (isRgbAlphaVideo) {
+      if (fallbackUrl && !isVideoAsset(fallbackUrl)) {
+        return (
+          <img
+            src={fallbackUrl}
+            alt={alt}
+            className={className}
+            loading="lazy"
+            decoding="async"
+          />
+        );
+      }
+      return (
+        <span className="text-3xl" aria-label={alt}>
+          🎁
+        </span>
+      );
+    }
     return (
       <video
         src={resolvedUrl}
@@ -1092,6 +1118,7 @@ export default function GiftPanel({
                           fallbackUrl={gift.icon_url}
                           alt={giftName}
                           className="w-full h-full object-contain"
+                          alphaLayout={resolveVideoAlphaLayout(gift)}
                         />
                       </div>
 
@@ -1212,6 +1239,7 @@ export default function GiftPanel({
                 fallbackUrl={selectedGift.icon_url}
                 alt={getGiftDisplayName(selectedGift)}
                 className="w-10 h-10 object-contain shrink-0"
+                alphaLayout={resolveVideoAlphaLayout(selectedGift)}
               />
               <div className="min-w-0 flex-1">
                 <p className="text-white text-xs font-bold truncate">

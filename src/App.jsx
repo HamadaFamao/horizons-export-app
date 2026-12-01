@@ -5,16 +5,26 @@ import { Toaster } from '@/components/ui/toaster';
 
 import { createHostedIdentitySource } from '@/features/competitions/hosted-identity-source';
 import CompetitionPublicBridge from '@/features/competitions/CompetitionPublicBridge';
-import { CompetitionAdminSessionBridge } from '@/features/competitions/CompetitionAdminSessionBridge';
 
 import WebsiteLayout from '@/components/WebsiteLayout';
-import InvitationCenter, { InvitationPopup } from '@/components/collaboration/InvitationCenter';
 import { CollaborationInvitationProvider } from '@/hooks/useCollaborationInvitations';
-import AdminErrorBoundary from '@/components/AdminErrorBoundary';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { QualityGateProvider } from '@/contexts/QualityGateContext';
-import MiniRoomBar from '@/components/MiniRoomBar';
-import PwaInstallButton from '@/components/PwaInstallButton';
+
+const CompetitionAdminSessionBridge = lazy(() =>
+  import('@/features/competitions/CompetitionAdminSessionBridge').then((m) => ({
+    default: m.CompetitionAdminSessionBridge,
+  }))
+);
+const InvitationCenter = lazy(() => import('@/components/collaboration/InvitationCenter'));
+const InvitationPopup = lazy(() =>
+  import('@/components/collaboration/InvitationCenter').then((m) => ({
+    default: m.InvitationPopup,
+  }))
+);
+const AdminErrorBoundary = lazy(() => import('@/components/AdminErrorBoundary'));
+const MiniRoomBar = lazy(() => import('@/components/MiniRoomBar'));
+const PwaInstallButton = lazy(() => import('@/components/PwaInstallButton'));
 
 import { supabase } from '@/lib/supabaseClient';
 
@@ -330,7 +340,8 @@ function AppContent() {
   usePageVisibility();
 
   const { user } = useAuth();
-  const { activeRoomId } = useMiniRoom();
+  const { activeRoomId, miniRoomActive, roomData } = useMiniRoom();
+  const hasMinimizedRoom = Boolean(miniRoomActive && (activeRoomId || roomData?.roomId));
   const location = useLocation();
   const navigate = useNavigate();
   const pendingSwReloadRef = useRef(false);
@@ -479,8 +490,14 @@ function AppContent() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col relative overflow-visible">
-      <PwaInstallButton />
-      <MiniRoomBar />
+      <Suspense fallback={null}>
+        <PwaInstallButton />
+      </Suspense>
+      {hasMinimizedRoom && (
+        <Suspense fallback={null}>
+          <MiniRoomBar />
+        </Suspense>
+      )}
       <CompetitionPublicBridge identitySourceFactory={createHostedIdentitySource}>
         <PersistentVoiceRoomHost />
         <Suspense fallback={<RouteLoadingFallback />}>
@@ -518,7 +535,9 @@ function AppContent() {
                 path="/invitations"
                 element={
                   <ProtectedRoute>
-                    <InvitationCenter />
+                    <Suspense fallback={null}>
+                      <InvitationCenter />
+                    </Suspense>
                   </ProtectedRoute>
                 }
               />
@@ -852,11 +871,15 @@ function AppContent() {
               path="/admin"
               element={
                 <ProtectedRoute adminOnly={true}>
-                  <AdminErrorBoundary>
-                    <CompetitionAdminSessionBridge identitySourceFactory={createHostedIdentitySource}>
-                      <AdminLayout />
-                    </CompetitionAdminSessionBridge>
-                  </AdminErrorBoundary>
+                  <Suspense fallback={null}>
+                    <AdminErrorBoundary>
+                      <CompetitionAdminSessionBridge identitySourceFactory={createHostedIdentitySource}>
+                        <Suspense fallback={<RouteLoadingFallback />}>
+                          <AdminLayout />
+                        </Suspense>
+                      </CompetitionAdminSessionBridge>
+                    </AdminErrorBoundary>
+                  </Suspense>
                 </ProtectedRoute>
               }
             >
@@ -913,7 +936,11 @@ function AppContent() {
         </Suspense>
       )}
 
-      <InvitationPopup />
+      {user?.id && (
+        <Suspense fallback={null}>
+          <InvitationPopup />
+        </Suspense>
+      )}
       <Toaster />
     </div>
   );

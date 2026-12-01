@@ -1511,6 +1511,12 @@ export default function AdminGiftsPage() {
                             </span>
                           )}
 
+                          {resolveVideoAlphaLayout(gift) === 'sbs_rgb_alpha' && (
+                            <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px] font-bold">
+                              ✨ RGB + Alpha
+                            </span>
+                          )}
+
                           {gift.is_exclusive && gift.exclusive_valid_until && (
                             <span
                               className={cn(

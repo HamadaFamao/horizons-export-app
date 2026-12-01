@@ -30,6 +30,7 @@ import {
   detectAnimationAssetType,
   detectSuggestedAlphaLayout,
 } from '../../src/lib/adminGiftPayload.js';
+import { GiftAsset } from '../../src/components/room/GiftPanel.jsx';
 import { supabase } from '../../src/lib/supabaseClient.js';
 
 let i18nReady = null;
@@ -1381,5 +1382,74 @@ describe('Mounted DOM audio & media player verification', () => {
     assert.match(adminPremiumIdsSrc, /detectSuggestedAlphaLayout/);
     assert.match(adminPremiumIdsSrc, /alpha_layout:\s*'none'/);
     assert.match(adminPremiumIdsSrc, /buildVehicleStyleMeta[\s\S]*alpha_layout/);
+  });
+
+  test('GiftAsset suppresses raw <video> for sbs_rgb_alpha and *-rgb-alpha.mp4 while preserving non-alpha <video>, and AdminGiftsPage renders RGB + Alpha badge', () => {
+    // 1. Explicit alphaLayout="sbs_rgb_alpha" with static fallbackUrl renders <img> and never <video>
+    const explicitWithFallbackHtml = renderToStaticMarkup(
+      <GiftAsset
+        url="https://cdn.example.com/gifts/lion.mp4"
+        fallbackUrl="https://cdn.example.com/gifts/lion.png"
+        alt="Royal Lion"
+        className="w-full h-full object-contain"
+        alphaLayout="sbs_rgb_alpha"
+      />
+    );
+    assert.doesNotMatch(explicitWithFallbackHtml, /<video\b/i);
+    assert.match(explicitWithFallbackHtml, /<img\b/i);
+    assert.match(explicitWithFallbackHtml, /src="https:\/\/cdn\.example\.com\/gifts\/lion\.png"/);
+    assert.match(explicitWithFallbackHtml, /alt="Royal Lion"/);
+
+    // 2. Auto-detected *-rgb-alpha.mp4 with no non-video fallbackUrl renders 🎁 gift icon and never <video>
+    const autoDetectedNoFallbackHtml = renderToStaticMarkup(
+      <GiftAsset
+        url="https://cdn.example.com/gifts/dragon-rgb-alpha.mp4"
+        fallbackUrl="https://cdn.example.com/gifts/dragon-rgb-alpha.mp4"
+        alt="Alpha Dragon"
+        className="w-full h-full object-contain"
+      />
+    );
+    assert.doesNotMatch(autoDetectedNoFallbackHtml, /<video\b/i);
+    assert.doesNotMatch(autoDetectedNoFallbackHtml, /<img\b/i);
+    assert.match(autoDetectedNoFallbackHtml, /aria-label="Alpha Dragon"/);
+    assert.match(autoDetectedNoFallbackHtml, /🎁/);
+
+    // 3. Auto-detected *-rgb-alpha.mp4 with omitted fallbackUrl also renders 🎁 and never <video>
+    const autoDetectedOmittedFallbackHtml = renderToStaticMarkup(
+      <GiftAsset
+        url="https://cdn.example.com/gifts/phoenix-rgb-alpha.mp4"
+        alt="Alpha Phoenix"
+        className="w-10 h-10 object-contain"
+      />
+    );
+    assert.doesNotMatch(autoDetectedOmittedFallbackHtml, /<video\b/i);
+    assert.match(autoDetectedOmittedFallbackHtml, /🎁/);
+
+    // 4. Non-alpha legacy .mp4 keeps rendering <video>
+    const legacyVideoHtml = renderToStaticMarkup(
+      <GiftAsset
+        url="https://cdn.example.com/gifts/rose.mp4"
+        fallbackUrl="https://cdn.example.com/gifts/rose.png"
+        alt="Classic Rose"
+        className="w-full h-full object-contain"
+        alphaLayout="none"
+      />
+    );
+    assert.match(legacyVideoHtml, /<video\b/i);
+    assert.match(legacyVideoHtml, /src="https:\/\/cdn\.example\.com\/gifts\/rose\.mp4"/);
+
+    // 5. GiftPanel.jsx lazy-loads LegacyGiftMedia inside Suspense and passes resolveVideoAlphaLayout
+    const giftPanelSrc = fs.readFileSync(path.resolve('src/components/room/GiftPanel.jsx'), 'utf8');
+    assert.match(giftPanelSrc, /const LegacyGiftMedia = lazy\(\(\) => import\('@\/components\/gifts\/LegacyGiftMedia'\)\)/);
+    assert.match(giftPanelSrc, /<Suspense fallback=\{null\}>[\s\S]*<LegacyGiftMedia/);
+    assert.match(giftPanelSrc, /alphaLayout=\{resolveVideoAlphaLayout\(gift\)\}/);
+    assert.match(giftPanelSrc, /alphaLayout=\{resolveVideoAlphaLayout\(selectedGift\)\}/);
+
+    // 6. AdminGiftsPage.jsx includes the ✨ RGB + Alpha pill badge in the gifts table
+    const adminGiftsSrc = fs.readFileSync(path.resolve('src/pages/AdminGiftsPage.jsx'), 'utf8');
+    assert.match(
+      adminGiftsSrc,
+      /resolveVideoAlphaLayout\(gift\)\s*===\s*'sbs_rgb_alpha'[\s\S]{0,160}bg-emerald-100 text-emerald-800 px-2 py-0\.5 rounded-full text-\[10px\] font-bold[\s\S]{0,80}✨ RGB \+ Alpha/
+    );
   });
 });

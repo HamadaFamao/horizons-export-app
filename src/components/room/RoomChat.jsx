@@ -5,15 +5,50 @@ import useRoomEmojiInteraction from '@/hooks/useRoomEmojiInteraction';
 import VipBadge from '@/components/VipBadge';
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { Input } from "@/components/ui/input";
-import Lottie from "lottie-react";
 import { Loader2, Send, Mic, MicOff, Gift, Trash2 } from "lucide-react";
 import { ROOM_EMOJIS } from "@/lib/roomEmojis";
 import SlotGameIcon from "@/components/games/SlotGameIcon";
 import { resolveSlotGiftName } from "@/lib/slotPolicy";
 import CrackGameIcon from "@/components/games/CrackGameIcon";
 import { resolveCrackGiftName } from "@/lib/crackPolicy";
+
+let lottieLoaderPromise = null;
+let cachedLottie = null;
+let dotLottieLoaderPromise = null;
+let cachedDotLottie = null;
+
+function loadLottie() {
+  if (cachedLottie) return Promise.resolve(cachedLottie);
+  if (!lottieLoaderPromise) {
+    lottieLoaderPromise = import("lottie-react")
+      .then((mod) => {
+        cachedLottie = mod?.default || mod;
+        return cachedLottie;
+      })
+      .catch((err) => {
+        lottieLoaderPromise = null;
+        throw err;
+      });
+  }
+  return lottieLoaderPromise;
+}
+
+function loadDotLottie() {
+  if (cachedDotLottie) return Promise.resolve(cachedDotLottie);
+  if (!dotLottieLoaderPromise) {
+    dotLottieLoaderPromise = import("@lottiefiles/dotlottie-react")
+      .then((mod) => {
+        cachedDotLottie = mod?.DotLottieReact || mod?.default?.DotLottieReact || mod?.default;
+        return cachedDotLottie;
+      })
+      .catch((err) => {
+        dotLottieLoaderPromise = null;
+        throw err;
+      });
+  }
+  return dotLottieLoaderPromise;
+}
 
 export function RoomEmojiAsset({
   src,
@@ -24,6 +59,8 @@ export function RoomEmojiAsset({
   autoplay = true,
 }) {
   const [animationData, setAnimationData] = React.useState(null);
+  const [LottieComponent, setLottieComponent] = React.useState(() => cachedLottie);
+  const [DotLottieComponent, setDotLottieComponent] = React.useState(() => cachedDotLottie);
   const srcStr = String(src || "").toLowerCase();
   const isJsonLottie = srcStr.endsWith(".json");
   const isDotLottie = srcStr.endsWith(".lottie");
@@ -31,18 +68,46 @@ export function RoomEmojiAsset({
   React.useEffect(() => {
     let cancelled = false;
 
-    if (!isJsonLottie || !src) {
-      setAnimationData(null);
-      return;
+    if (!isDotLottie || !src) {
+      return undefined;
     }
 
-    fetch(src)
-      .then((res) => {
+    if (cachedDotLottie) {
+      setDotLottieComponent(() => cachedDotLottie);
+      return undefined;
+    }
+
+    loadDotLottie()
+      .then((Comp) => {
+        if (!cancelled) setDotLottieComponent(() => Comp);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [src, isDotLottie]);
+
+  React.useEffect(() => {
+    let cancelled = false;
+
+    if (!isJsonLottie || !src) {
+      setAnimationData(null);
+      return undefined;
+    }
+
+    Promise.all([
+      loadLottie(),
+      fetch(src).then((res) => {
         if (!res.ok) throw new Error("lottie_load_failed");
         return res.json();
-      })
-      .then((json) => {
-        if (!cancelled) setAnimationData(json);
+      }),
+    ])
+      .then(([Comp, json]) => {
+        if (!cancelled) {
+          setLottieComponent(() => Comp);
+          setAnimationData(json);
+        }
       })
       .catch(() => {
         if (!cancelled) setAnimationData(null);
@@ -54,8 +119,12 @@ export function RoomEmojiAsset({
   }, [src, isJsonLottie]);
 
   if (isDotLottie) {
+    if (!DotLottieComponent) {
+      return <div className={className} style={style} aria-label={alt} />;
+    }
+
     return (
-      <DotLottieReact
+      <DotLottieComponent
         src={src}
         autoplay={autoplay}
         loop={loop}
@@ -69,12 +138,12 @@ export function RoomEmojiAsset({
   }
 
   if (isJsonLottie) {
-    if (!animationData) {
+    if (!animationData || !LottieComponent) {
       return <div className={className} style={style} aria-label={alt} />;
     }
 
     return (
-      <Lottie
+      <LottieComponent
         animationData={animationData}
         loop={loop}
         autoplay={autoplay}

@@ -1,8 +1,28 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import Lottie from 'lottie-react';
 import { useGiftAudio } from '@/contexts/GiftAudioContext';
 import { isTrustedSoundUrl, playGiftSound } from '@/lib/giftSoundEngine';
+
+let lottieLoaderPromise = null;
+let cachedLottieComponent = null;
+
+function loadLottieComponent() {
+  if (cachedLottieComponent) {
+    return Promise.resolve(cachedLottieComponent);
+  }
+  if (!lottieLoaderPromise) {
+    lottieLoaderPromise = import('lottie-react')
+      .then((mod) => {
+        cachedLottieComponent = mod?.default || mod;
+        return cachedLottieComponent;
+      })
+      .catch((err) => {
+        lottieLoaderPromise = null;
+        throw err;
+      });
+  }
+  return lottieLoaderPromise;
+}
 
 const LOTTIE_BASE_WIDTH = 360;
 const LOTTIE_BASE_HEIGHT = 400;
@@ -252,6 +272,8 @@ function SeatSlapBurstRunner({
   muted,
   reducedMotion,
   viewport,
+  LottieComponent,
+  lottieLoadFailed,
   onBurstComplete,
 }) {
   const [lottieData, setLottieData] = useState(() => {
@@ -376,6 +398,13 @@ function SeatSlapBurstRunner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [burst.id]);
 
+  useEffect(() => {
+    if (lottieLoadFailed && !completedFlagRef.current) {
+      ensureAudioSyncedStart();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lottieLoadFailed]);
+
   const handleTargetComplete = (targetIdx) => {
     finishedTargetsRef.current.add(targetIdx);
     if (finishedTargetsRef.current.size >= targets.length) {
@@ -405,8 +434,8 @@ function SeatSlapBurstRunner({
           filter: 'drop-shadow(0 3px 6px rgba(0, 0, 0, 0.34))',
         }}
       >
-        {!lottieFailed && animData && !reducedMotion ? (
-          <Lottie
+        {!lottieFailed && !lottieLoadFailed && LottieComponent && animData && !reducedMotion ? (
+          <LottieComponent
             animationData={animData}
             autoplay
             loop={false}
@@ -489,6 +518,33 @@ export default function SeatSlapGiftLayer({
 
   const activeBursts = Array.isArray(bursts) ? bursts.filter(Boolean) : [];
   const hasBursts = activeBursts.length > 0;
+  const [LottieComponent, setLottieComponent] = useState(() => cachedLottieComponent);
+  const [lottieLoadFailed, setLottieLoadFailed] = useState(false);
+
+  useEffect(() => {
+    if (!hasBursts) return undefined;
+    if (cachedLottieComponent) {
+      setLottieComponent((prev) => prev || cachedLottieComponent);
+      setLottieLoadFailed(false);
+      return undefined;
+    }
+    let cancelled = false;
+    loadLottieComponent()
+      .then((Comp) => {
+        if (!cancelled) {
+          setLottieComponent(() => Comp);
+          setLottieLoadFailed(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLottieLoadFailed(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasBursts]);
 
   useLayoutEffect(() => {
     if (!hasBursts || typeof window === 'undefined') return undefined;
@@ -534,6 +590,8 @@ export default function SeatSlapGiftLayer({
             muted={isMuted}
             reducedMotion={reducedMotion}
             viewport={viewport}
+            LottieComponent={LottieComponent}
+            lottieLoadFailed={lottieLoadFailed}
             onBurstComplete={onBurstComplete}
           />
         ))}

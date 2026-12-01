@@ -757,6 +757,31 @@ export default defineConfig({
 				'@babel/generator',
 				'@babel/types'
 			],
+			output: {
+				manualChunks(id) {
+					const normalizedId = id.replace(/\\/g, '/');
+					if (normalizedId.includes('commonjsHelpers')) {
+						return 'react-vendor';
+					}
+					if (!normalizedId.includes('/node_modules/')) return undefined;
+					if (/\/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(normalizedId)) {
+						return 'react-vendor';
+					}
+					if (/\/node_modules\/@supabase\//.test(normalizedId)) {
+						return 'supabase-vendor';
+					}
+					if (/\/node_modules\/@radix-ui\//.test(normalizedId)) {
+						return 'radix-vendor';
+					}
+					if (/\/node_modules\/(lottie-web|lottie-react|@lottiefiles)\//.test(normalizedId)) {
+						return 'lottie-vendor';
+					}
+					if (/\/node_modules\/(livekit-client|@livekit)\//.test(normalizedId)) {
+						return 'livekit-vendor';
+					}
+					return undefined;
+				},
+			},
 		},
 	}
 });
