@@ -3196,4 +3196,16 @@ describe('Phase 10.28: Voice Rooms Final Touch — Footer, Global Marquee, Seat 
     const afterAvatar = seatsHtml.slice(avatarIdx);
     assert.doesNotMatch(afterAvatar, /data-testid="seat-role-badge"/);
   });
+
+  test('LiveRoomPage auto-dismisses transient seat errors, clears on seat success, and exposes dismiss button', () => {
+    const liveRoomSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'pages', 'LiveRoomPage.jsx'), 'utf8');
+    assert.match(liveRoomSrc, /const errTimerRef = useRef\(null\);/);
+    assert.match(liveRoomSrc, /const clearErr = useCallback\(/);
+    assert.match(liveRoomSrc, /const showTransientErr = useCallback\(/);
+    assert.match(liveRoomSrc, /const isSeatedNow = Boolean\(/);
+    assert.match(liveRoomSrc, /const takeSeat = async[\s\S]{0,1600}showTransientErr\(/);
+    assert.match(liveRoomSrc, /const takeSeat = async[\s\S]{0,1600}clearErr\(\);[\s\S]{0,120}await loadMicSeats\(\);/);
+    assert.match(liveRoomSrc, /data-testid="room-error-banner"/);
+    assert.match(liveRoomSrc, /data-testid="room-error-dismiss"/);
+  });
 });

@@ -890,6 +890,7 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
+  const errTimerRef = useRef(null);
   const [successMsg, setSuccessMsg] = useState("");
   const [isFollowingRoom, setIsFollowingRoom] = useState(false);
   const [followsCount, setFollowsCount] = useState(0);
@@ -3346,9 +3347,63 @@ useEffect(() => {
     );
   };
 
-  const toast = (msg, ms = 1400) => {
+  const clearErr = useCallback(() => {
+    if (errTimerRef.current) {
+      clearTimeout(errTimerRef.current);
+      errTimerRef.current = null;
+    }
+    setErr("");
+  }, []);
+
+  const showTransientErr = useCallback((msg, ms = 3200) => {
+    if (errTimerRef.current) {
+      clearTimeout(errTimerRef.current);
+      errTimerRef.current = null;
+    }
     setErr(msg);
-    setTimeout(() => mountedRef.current && setErr(""), ms);
+    if (msg && ms > 0) {
+      errTimerRef.current = setTimeout(() => {
+        errTimerRef.current = null;
+        if (mountedRef.current) setErr("");
+      }, ms);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (errTimerRef.current) {
+        clearTimeout(errTimerRef.current);
+        errTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const isSeatedNow = Boolean(
+    user?.id && (micSeats || []).some((s) => String(s.user_id) === String(user.id))
+  );
+  useEffect(() => {
+    if (!err) return;
+    if (
+      isSeatedNow &&
+      (errTimerRef.current ||
+        err === t("s2.liveRoom.failedTakeSeat") ||
+        err === t("s2.liveRoom.notActiveInRoom") ||
+        err === t("s2.liveRoom.notInRoomError") ||
+        err === t("s2.liveRoom.failedRequestMic"))
+    ) {
+      clearErr();
+      return;
+    }
+    if (
+      isJoinedToRoom &&
+      (err === t("s2.liveRoom.notActiveInRoom") || err === t("s2.liveRoom.notInRoomError"))
+    ) {
+      clearErr();
+    }
+  }, [isSeatedNow, isJoinedToRoom, err, clearErr, t]);
+
+  const toast = (msg, ms = 1400) => {
+    showTransientErr(msg, ms);
   };
 
   const toastSuccess = (msg, ms = 1400) => {
@@ -6670,7 +6725,7 @@ useEffect(() => {
 
   const sendText = async () => {
     if (!isJoinedToRoom) {
-      setErr(t('s2.liveRoom.notInRoomError'));
+      showTransientErr(t('s2.liveRoom.notInRoomError'), 3200);
       return;
     }
 
@@ -6678,7 +6733,7 @@ useEffect(() => {
     if (!v || !user?.id || !roomId) return;
 
     setSending(true);
-    setErr('');
+    clearErr();
 
     try {
       const { data, error } = await supabase.rpc('send_live_room_message', {
@@ -6695,7 +6750,7 @@ useEffect(() => {
 
       setText('');
     } catch (e) {
-      setErr(getLocalizedRpcError(e, 's2.liveRoom.failedSendMessage'));
+      showTransientErr(getLocalizedRpcError(e, 's2.liveRoom.failedSendMessage'), 3200);
     } finally {
       setSending(false);
     }
@@ -6706,7 +6761,7 @@ useEffect(() => {
 
     const myParticipant = participantsMap[user.id] || activeParticipants.find(p => String(p.user_id) === String(user.id));
     if (!myParticipant && !isJoinedToRoom && admittedContext !== `${roomId}:${user.id}`) {
-      setErr(t("s2.liveRoom.notActiveInRoom"));
+      showTransientErr(t("s2.liveRoom.notActiveInRoom"), 2800);
       return;
     }
 
@@ -6737,13 +6792,14 @@ useEffect(() => {
         throw new Error(data?.error || "failed_take_seat");
       }
 
+      clearErr();
       await loadMicSeats();
     } catch (e) {
       const localized = getLocalizedRpcError(e, "s2.liveRoom.failedTakeSeat");
       if (localized.startsWith("🔒 ")) {
         toast(localized, 1400);
       } else {
-        setErr(localized);
+        showTransientErr(localized, 3200);
       }
     }
   };
@@ -6775,6 +6831,7 @@ useEffect(() => {
         throw new Error(data?.error || "failed_take_seat");
       }
 
+      clearErr();
       await loadMicSeats();
     } catch (err) {
       throw new Error(getLocalizedRpcError(err, "s2.liveRoom.failedTakeSeat"));
@@ -6841,7 +6898,7 @@ useEffect(() => {
 
     const myParticipant = participantsMap[user.id] || activeParticipants.find(p => String(p.user_id) === String(user.id));
     if (!myParticipant && !isJoinedToRoom && admittedContext !== `${roomId}:${user.id}`) {
-      setErr(t("s2.liveRoom.notActiveInRoom"));
+      showTransientErr(t("s2.liveRoom.notActiveInRoom"), 2800);
       return;
     }
 
@@ -6888,7 +6945,7 @@ useEffect(() => {
       toastSuccess(t("s2.liveRoom.micRequestSent"), 1400);
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
-      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedRequestMic"));
+      showTransientErr(getLocalizedRpcError(e, "s2.liveRoom.failedRequestMic"), 3200);
     }
   };
 
@@ -6948,7 +7005,7 @@ useEffect(() => {
 
       await loadMicSeats();
     } catch (e) {
-      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedRemoveFromMic"));
+      showTransientErr(getLocalizedRpcError(e, "s2.liveRoom.failedRemoveFromMic"), 3200);
     }
   };
 
@@ -6989,7 +7046,7 @@ useEffect(() => {
       void loadMicSeats();
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== operation.scope || leaveSeatPendingRef.current !== operation) return;
-      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedLeaveSeat"));
+      showTransientErr(getLocalizedRpcError(e, "s2.liveRoom.failedLeaveSeat"), 3200);
     } finally {
       if (leaveSeatPendingRef.current === operation) {
         leaveSeatPendingRef.current = null;
@@ -7023,7 +7080,7 @@ useEffect(() => {
       if (mountedRef.current) setMutesMap(nextMutes);
       toastSuccess(t("s2.liveRoom.userMutedToast"), 1200);
     } catch (e) {
-      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedMuteUser"));
+      showTransientErr(getLocalizedRpcError(e, "s2.liveRoom.failedMuteUser"), 3200);
     }
   };
 
@@ -7050,7 +7107,7 @@ useEffect(() => {
       if (mountedRef.current) setMutesMap(nextMutes);
       toastSuccess(t("s2.liveRoom.userUnmutedToast"), 1200);
     } catch (e) {
-      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedUnmuteUser"));
+      showTransientErr(getLocalizedRpcError(e, "s2.liveRoom.failedUnmuteUser"), 3200);
     }
   };
 
@@ -7089,7 +7146,7 @@ useEffect(() => {
         1200
       );
     } catch (e) {
-      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedAssignModerator"));
+      showTransientErr(getLocalizedRpcError(e, "s2.liveRoom.failedAssignModerator"), 3200);
     }
   };
 
@@ -7122,7 +7179,7 @@ useEffect(() => {
       }
       toastSuccess(t("s2.liveRoom.moderatorRemoved"), 1200);
     } catch (e) {
-      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedRemoveModerator"));
+      showTransientErr(getLocalizedRpcError(e, "s2.liveRoom.failedRemoveModerator"), 3200);
     }
   };
 
@@ -7241,7 +7298,7 @@ useEffect(() => {
       toastSuccess(data.already_on_mic ? t("s2.liveRoom.alreadyOnMicCleared") : t("s2.liveRoom.micRequestApproved"), 1600);
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
-      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedApproveMicRequest"));
+      showTransientErr(getLocalizedRpcError(e, "s2.liveRoom.failedApproveMicRequest"), 3200);
     }
   };
 
@@ -7266,7 +7323,7 @@ useEffect(() => {
       toast(t("s2.liveRoom.micRequestRejected"), 1400);
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
-      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedRejectMicRequest"));
+      showTransientErr(getLocalizedRpcError(e, "s2.liveRoom.failedRejectMicRequest"), 3200);
     }
   };
 
@@ -11575,7 +11632,24 @@ useEffect(() => {
         className="relative flex-1 min-h-0 flex flex-col bg-transparent sm:border sm:rounded-xl sm:mx-4 sm:mb-4 overflow-hidden"
       >
 
-        {err ? <div className="shrink-0 px-4 py-2 text-sm border-b bg-rose-50 text-rose-700">{err}</div> : null}
+        {err ? (
+          <div
+            role="alert"
+            data-testid="room-error-banner"
+            className="shrink-0 px-4 py-2 text-sm border-b bg-rose-50 text-rose-700 flex items-center justify-between gap-3"
+          >
+            <span className="min-w-0 flex-1">{err}</span>
+            <button
+              type="button"
+              data-testid="room-error-dismiss"
+              onClick={clearErr}
+              aria-label={t("common.close", { defaultValue: "Close" })}
+              className="shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full text-rose-600 hover:bg-rose-100 transition"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : null}
         {successMsg ? (
           <div className="shrink-0 px-4 py-2 text-sm border-b bg-emerald-50 text-emerald-700">
             {successMsg}
