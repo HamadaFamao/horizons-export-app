@@ -197,12 +197,25 @@ export function computeSeatSlapLayout({
   const resolved = [];
 
   for (const uid of uniqueIds) {
-    const seatEl = micSeatRefs?.current?.[uid];
+    let seatEl = micSeatRefs?.current?.[uid];
+    if (
+      (!seatEl ||
+        (seatEl.isConnected === false) ||
+        typeof seatEl.getBoundingClientRect !== 'function' ||
+        seatEl.getBoundingClientRect().width <= 0) &&
+      typeof document !== 'undefined' &&
+      typeof document.querySelector === 'function'
+    ) {
+      const escapedUid = uid.replace(/"/g, '\\"');
+      seatEl = document.querySelector(`[data-seat-user-id="${escapedUid}"]`);
+    }
     if (!seatEl || typeof seatEl.getBoundingClientRect !== 'function') {
       continue;
     }
     const avatarEl =
-      typeof seatEl.querySelector === 'function' ? seatEl.querySelector('img') || seatEl : seatEl;
+      typeof seatEl.querySelector === 'function'
+        ? seatEl.querySelector('[data-seat-avatar="true"]') || seatEl.querySelector('img') || seatEl
+        : seatEl;
     const avatarRect =
       typeof avatarEl.getBoundingClientRect === 'function'
         ? avatarEl.getBoundingClientRect()
@@ -217,11 +230,14 @@ export function computeSeatSlapLayout({
     const seatX = rect.left + rect.width / 2;
     const seatY = rect.top + rect.height / 2;
 
+    const isDesktopViewport = vw >= 1024;
     const boxW = Math.round(
-      Math.min(
-        216,
-        Math.max(144, Math.min(vw * 0.46, Math.max(seatRect.width * 2.0, rect.width * 2.75)))
-      )
+      isDesktopViewport
+        ? Math.min(168, Math.max(116, Math.max(seatRect.width * 1.45, rect.width * 2.2)))
+        : Math.min(
+            216,
+            Math.max(144, Math.min(vw * 0.46, Math.max(seatRect.width * 2.0, rect.width * 2.75)))
+          )
     );
     const boxH = Math.round(boxW * (LOTTIE_BASE_HEIGHT / LOTTIE_BASE_WIDTH));
     const flipped = seatX < boxW * 0.62;
@@ -291,16 +307,27 @@ function SeatSlapBurstRunner({
   const soundHandleRef = useRef(null);
   const finishedTargetsRef = useRef(new Set());
   const finishTimerRef = useRef(null);
+  const [layoutTick, setLayoutTick] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+      return undefined;
+    }
+    const rafId = window.requestAnimationFrame(() => setLayoutTick((n) => n + 1));
+    return () => window.cancelAnimationFrame?.(rafId);
+  }, [burst.id]);
 
   const targets = useMemo(
     () =>
-      computeSeatSlapLayout({
-        recipientIds: burst.recipientIds,
-        micSeatRefs,
-        viewportWidth: viewport.width,
-        viewportHeight: viewport.height,
-      }),
-    [burst.recipientIds, micSeatRefs, viewport.width, viewport.height]
+      layoutTick >= 0
+        ? computeSeatSlapLayout({
+            recipientIds: burst.recipientIds,
+            micSeatRefs,
+            viewportWidth: viewport.width,
+            viewportHeight: viewport.height,
+          })
+        : [],
+    [burst.recipientIds, micSeatRefs, viewport.width, viewport.height, layoutTick]
   );
 
   const clonedAnimations = useMemo(() => {

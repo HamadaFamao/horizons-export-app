@@ -52,25 +52,58 @@ export function extractGiftEventIds(data) {
 
 export const GiftAsset = ({ url, fallbackUrl, alt, className, alphaLayout = 'none' }) => {
   const [lottieFailed, setLottieFailed] = useState(false);
-
-  useEffect(() => {
-    setLottieFailed(false);
-  }, [url]);
+  const [imgErrorCount, setImgErrorCount] = useState(0);
 
   const resolvedUrl = url || fallbackUrl;
+  useEffect(() => {
+    setLottieFailed(false);
+    setImgErrorCount(0);
+  }, [resolvedUrl, fallbackUrl]);
+
   if (!resolvedUrl) return <span className="text-3xl">🎁</span>;
+
+  const handleImageError = () => {
+    setImgErrorCount((count) => count + 1);
+  };
+
+  const renderResilientImage = (candidateUrl) => {
+    const canRetryPrimary =
+      imgErrorCount === 1 && /^https?:\/\//i.test(String(candidateUrl || ''));
+    const hasDistinctFallback =
+      Boolean(fallbackUrl) &&
+      fallbackUrl !== candidateUrl &&
+      !isVideoAsset(fallbackUrl) &&
+      !isLottieAsset(fallbackUrl);
+
+    if (imgErrorCount >= (hasDistinctFallback ? 3 : 2)) {
+      return (
+        <span className="text-3xl" aria-label={alt}>
+          🎁
+        </span>
+      );
+    }
+
+    let imgSrc = candidateUrl;
+    if (canRetryPrimary) {
+      imgSrc = `${candidateUrl}${candidateUrl.includes('?') ? '&' : '?'}_r=1`;
+    } else if (imgErrorCount >= 2 && hasDistinctFallback) {
+      imgSrc = fallbackUrl;
+    }
+
+    return (
+      <img
+        src={imgSrc}
+        alt={alt}
+        className={className}
+        decoding="async"
+        onError={handleImageError}
+      />
+    );
+  };
 
   if (isLottieAsset(resolvedUrl)) {
     if (lottieFailed && fallbackUrl && fallbackUrl !== resolvedUrl) {
-      return (
-        <img
-          src={fallbackUrl}
-          alt={alt}
-          className={className}
-          loading="lazy"
-          decoding="async"
-        />
-      );
+      return renderResilientImage(fallbackUrl);
     }
     return (
       <div className={className} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -93,15 +126,7 @@ export const GiftAsset = ({ url, fallbackUrl, alt, className, alphaLayout = 'non
       detectSuggestedAlphaLayout(resolvedUrl) === 'sbs_rgb_alpha';
     if (isRgbAlphaVideo) {
       if (fallbackUrl && !isVideoAsset(fallbackUrl)) {
-        return (
-          <img
-            src={fallbackUrl}
-            alt={alt}
-            className={className}
-            loading="lazy"
-            decoding="async"
-          />
-        );
+        return renderResilientImage(fallbackUrl);
       }
       return (
         <span className="text-3xl" aria-label={alt}>
@@ -122,15 +147,7 @@ export const GiftAsset = ({ url, fallbackUrl, alt, className, alphaLayout = 'non
     );
   }
 
-  return (
-    <img
-      src={resolvedUrl}
-      alt={alt}
-      className={className}
-      loading="lazy"
-      decoding="async"
-    />
-  );
+  return renderResilientImage(resolvedUrl);
 };
 
 export default function GiftPanel({

@@ -5,7 +5,7 @@ import {changeVoiceMicrophone} from '@/lib/voiceMicrophone.mjs';
 import { withCanonicalPkScores, createPkReadFence } from '@/lib/staffPkScores';
 const GiftPresentation = lazy(() => import('@/components/gifts/GiftPresentation'));
 const SeatSlapGiftLayer = lazy(() => import('@/components/gifts/SeatSlapGiftLayer'));
-import { isSeatSlapGift } from '@/lib/giftPresentation';
+import { isSeatSlapGift, shouldPlayGiftRepeatSound } from '@/lib/giftPresentation';
 import { createChatInvalidator, readCanonicalChat, roomBroadcastFields } from '@/lib/messageAuthority';
 import { createRoomReadQueue, startRoomMicReconciliation } from '@/lib/roomMicSync.mjs';
 import { createVoiceSeatCleanupGate } from '@/lib/voiceSeatCleanup';
@@ -3901,12 +3901,26 @@ useEffect(() => {
 
   const getSeatScreenPosition = (userId) => {
     if (!userId) return null;
-    const el = micSeatRefs.current[String(userId)];
-    if (!el) return null;
-    const rect = el.getBoundingClientRect();
+    const uid = String(userId);
+    let el = micSeatRefs.current[uid];
+    if ((!el || !el.isConnected) && typeof document !== 'undefined') {
+      const escapedUid = uid.replace(/"/g, '\\"');
+      el = document.querySelector(`[data-seat-user-id="${escapedUid}"]`);
+    }
+    if (!el || typeof el.getBoundingClientRect !== 'function') return null;
+    const avatarEl =
+      typeof el.querySelector === 'function'
+        ? el.querySelector('[data-seat-avatar="true"]') || el.querySelector('img') || el
+        : el;
+    const rect =
+      typeof avatarEl.getBoundingClientRect === 'function'
+        ? avatarEl.getBoundingClientRect()
+        : el.getBoundingClientRect();
+    const targetRect = rect && rect.width > 0 && rect.height > 0 ? rect : el.getBoundingClientRect();
+    if (!targetRect || !(targetRect.width > 0 && targetRect.height > 0)) return null;
     return {
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
+      x: targetRect.left + targetRect.width / 2,
+      y: targetRect.top + targetRect.height / 2,
     };
   };
 
@@ -3977,6 +3991,7 @@ useEffect(() => {
     durationMs = 2000,
     recipientIds = [],
     isRepeat = false,
+    repeatSound,
   } = {}) => {
     const uniqueRecipients = [
       ...new Set((Array.isArray(recipientIds) ? recipientIds : []).map((id) => String(id)).filter(Boolean)),
@@ -3986,7 +4001,13 @@ useEffect(() => {
     const now = Date.now();
     const mapKey = comboKey ? String(comboKey) : null;
     const lastSoundAt = mapKey ? seatSlapSoundAtByComboRef.current.get(mapKey) || 0 : 0;
-    const playAudio = !isRepeat && (!mapKey || now - lastSoundAt > 10000);
+    const allowRepeatSound =
+      typeof repeatSound === 'boolean'
+        ? repeatSound
+        : shouldPlayGiftRepeatSound({ gift_id: giftId, gift_code: giftCode });
+    const playAudio = allowRepeatSound
+      ? true
+      : !isRepeat && (!mapKey || now - lastSoundAt > 10000);
     if (mapKey) {
       if (playAudio || isRepeat) {
         seatSlapSoundAtByComboRef.current.set(mapKey, now);
@@ -4280,6 +4301,7 @@ useEffect(() => {
             durationMs: effectToAdd.animation_duration_ms || 2000,
             recipientIds: slapRecipientIds,
             isRepeat: false,
+            repeatSound: shouldPlayGiftRepeatSound(effectToAdd),
           });
         } else {
           triggerSeatGiftVisuals({
@@ -9576,6 +9598,7 @@ useEffect(() => {
                   durationMs: Number(payload?.animation_duration_ms || 2000),
                   recipientIds: uniqueRecipientIds,
                   isRepeat: Boolean(payload?.is_repeat),
+                  repeatSound: shouldPlayGiftRepeatSound(payload),
                 });
               }
             } else {
@@ -9641,6 +9664,7 @@ useEffect(() => {
                 show_in_room_overlay: payload?.show_in_room_overlay !== false,
                 show_in_global_ticker: Boolean(payload?.show_in_global_ticker),
                 sound_key: payload?.sound_key || null,
+                repeat_sound: shouldPlayGiftRepeatSound(payload),
                 metadata: payload?.metadata || null,
                 quantity: batchQuantity,
                 coins_spent: totalCoins,
@@ -11002,6 +11026,7 @@ useEffect(() => {
               show_in_room_chat: gift.show_in_room_chat,
               show_in_global_ticker: Boolean(gift.show_in_global_ticker),
               sound_key: gift.sound_key || null,
+              repeat_sound: shouldPlayGiftRepeatSound(gift),
               is_repeat: true,
               metadata: gift.metadata || null,
               quantity: totalQuantity,
@@ -12179,6 +12204,7 @@ useEffect(() => {
                           show_in_room_chat: gift.show_in_room_chat,
                           show_in_global_ticker: Boolean(gift.show_in_global_ticker),
                           sound_key: gift.sound_key || null,
+                          repeat_sound: shouldPlayGiftRepeatSound(gift),
                           is_repeat: false,
                           metadata: gift.metadata || null,
                           quantity: resolvedTotalQty,

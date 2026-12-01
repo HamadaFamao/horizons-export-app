@@ -14,6 +14,7 @@ import {
   resolveVideoAlphaLayout,
   giftFrame,
   isSeatSlapGift,
+  shouldPlayGiftRepeatSound,
 } from '../../src/lib/giftPresentation.js';
 import AlphaMatteVideo, {
   computeSbsVisibleDimensions,
@@ -3102,5 +3103,97 @@ describe('Phase 10.28: Voice Rooms Final Touch — Footer, Global Marquee, Seat 
     const appSrc = fs.readFileSync(path.join(REPO_ROOT, 'src', 'App.jsx'), 'utf8');
     assert.match(appSrc, /export function isLocalPilotRouteAllowed\(/);
     assert.match(appSrc, /path="\/dev\/alpha-pilot"[\s\S]*?isLocalPilotRouteAllowed\(\)\s*\?\s*\(\s*<AlphaPilotLabPage\s*\/>\s*\)\s*:\s*\(\s*<Navigate to="\/" replace \/>/);
+  });
+
+  test('Desktop SeatSlap targeting uses DOM/avatar anchors, RoomSeats keeps role badge off avatar face, and repeat_sound defaults to Slipper/Sneaker', () => {
+    // 1. shouldPlayGiftRepeatSound defaults to Slipper/Sneaker only and honors explicit boolean overrides
+    assert.equal(shouldPlayGiftRepeatSound({ id: 140, code: 'FAMO_FLYING_SLIPPER' }), true);
+    assert.equal(shouldPlayGiftRepeatSound({ gift_id: 141 }), true);
+    assert.equal(shouldPlayGiftRepeatSound({ id: 1, code: 'ROSE' }), false);
+    assert.equal(
+      shouldPlayGiftRepeatSound({
+        id: 1,
+        code: 'ROSE',
+        metadata: { presentation: { repeat_sound: true } },
+      }),
+      true
+    );
+    assert.equal(
+      shouldPlayGiftRepeatSound({
+        id: 140,
+        code: 'FAMO_FLYING_SLIPPER',
+        metadata: { presentation: { repeat_sound: false } },
+      }),
+      false
+    );
+
+    // 2. Desktop computeSeatSlapLayout falls back to [data-seat-user-id] + [data-seat-avatar="true"] and stays compact
+    const shim = installDomShim();
+    try {
+      const seatCard = shim.doc.createElement('div');
+      seatCard.setAttribute('data-seat-user-id', 'u-desktop-host');
+      seatCard.getBoundingClientRect = () => ({
+        left: 20,
+        top: 90,
+        width: 112,
+        height: 118,
+        right: 132,
+        bottom: 208,
+      });
+
+      const avatarBox = shim.doc.createElement('div');
+      avatarBox.setAttribute('data-seat-avatar', 'true');
+      avatarBox.getBoundingClientRect = () => ({
+        left: 52,
+        top: 120,
+        width: 48,
+        height: 48,
+        right: 100,
+        bottom: 168,
+      });
+      seatCard.appendChild(avatarBox);
+      shim.doc.body.appendChild(seatCard);
+
+      const desktopLayout = computeSeatSlapLayout({
+        recipientIds: ['u-desktop-host'],
+        micSeatRefs: { current: {} },
+        viewportWidth: 1366,
+        viewportHeight: 768,
+      });
+      assert.equal(desktopLayout.length, 1);
+      assert.equal(desktopLayout[0].fallback, false, 'Must anchor to DOM seat instead of falling back to room center');
+      assert.equal(desktopLayout[0].uid, 'u-desktop-host');
+      assert.equal(desktopLayout[0].seatX, 76);
+      assert.equal(desktopLayout[0].seatY, 144);
+      assert.ok(desktopLayout[0].width <= 168, `Expected desktop boxW <= 168, got ${desktopLayout[0].width}`);
+    } finally {
+      shim.restore();
+    }
+
+    // 3. RoomSeats places seat-role-badge above avatar container, never overlaid inside data-seat-avatar="true"
+    const seatsHtml = renderToStaticMarkup(
+      <RoomSeats
+        room={{ id: 'room-1', owner_user_id: 'host-1', mic_mode: 'open' }}
+        effectiveSeats={[
+          {
+            room_id: 'room-1',
+            seat_no: 1,
+            user_id: 'host-1',
+            is_muted: false,
+            occupant: { display_name: 'Joe', avatar_url: '/a.png' },
+          },
+        ]}
+        user={{ id: 'viewer-2' }}
+        isOwner={false}
+        canModerate={false}
+        renderRoleBadge={() => <span>مضيف</span>}
+      />
+    );
+    const badgeIdx = seatsHtml.indexOf('data-testid="seat-role-badge"');
+    const avatarIdx = seatsHtml.indexOf('data-seat-avatar="true"');
+    assert.ok(badgeIdx > -1 && avatarIdx > -1, 'Both role badge and seat avatar marker must render');
+    assert.ok(badgeIdx < avatarIdx, 'Role badge must render in seat header BEFORE avatar container');
+    const afterAvatar = seatsHtml.slice(avatarIdx);
+    assert.doesNotMatch(afterAvatar, /data-testid="seat-role-badge"/);
   });
 });

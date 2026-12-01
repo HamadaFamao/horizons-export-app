@@ -12,6 +12,7 @@ import {
   giftProfile,
   resolveRoomGiftTier,
   resolveVideoAlphaLayout,
+  shouldPlayGiftRepeatSound,
   videoStallLimit,
 } from '../../lib/giftPresentation.js';
 
@@ -101,6 +102,7 @@ function StandardGiftPresentation({
   const holdTimer = useRef(null);
   const media = useRef(null);
   const soundRef = useRef(null);
+  const lastQtyRef = useRef(Math.max(1, Number(gift?.quantity || 1) || 1));
   const autoplayFallbackMutedRef = useRef(false);
   const playPendingRef = useRef(false);
   const [autoplayMuted, setAutoplayMuted] = useState(false);
@@ -396,6 +398,25 @@ function StandardGiftPresentation({
     }
     soundRef.current?.setMuted?.(isMuted);
   }, [isMuted, effectiveMuted]);
+
+  useEffect(() => {
+    const nextQty = Math.max(1, Number(gift?.quantity || 1) || 1);
+    if (nextQty <= lastQtyRef.current) return;
+    lastQtyRef.current = nextQty;
+    const soundUrl = gift?.metadata?.sound_url || gift?.sound_key || '';
+    if (
+      loaded.current &&
+      !completed.current &&
+      source.kind !== 'video' &&
+      shouldPlayGiftRepeatSound(gift) &&
+      isTrustedSoundUrl(soundUrl)
+    ) {
+      try {
+        soundRef.current?.stop?.();
+      } catch {}
+      soundRef.current = playGiftSound(soundUrl, { muted: isMutedRef.current });
+    }
+  }, [gift?.quantity, gift, source.kind]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {

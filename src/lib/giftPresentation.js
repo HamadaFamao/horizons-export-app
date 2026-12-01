@@ -23,6 +23,14 @@ export function isSeatSlapGift(gift = {}) {
   return false;
 }
 
+export function shouldPlayGiftRepeatSound(giftOrPayload = {}) {
+  if (!giftOrPayload || typeof giftOrPayload !== 'object') return false;
+  const explicit =
+    giftOrPayload?.repeat_sound ?? giftOrPayload?.metadata?.presentation?.repeat_sound;
+  if (typeof explicit === 'boolean') return explicit;
+  return isSeatSlapGift(giftOrPayload);
+}
+
 // Existing metadata may opt in; legacy size/effect tiers are intentionally ignored.
 // WEARABLE is reserved: unsupported profiles safely use ordinary presentation.
 const catalogProfiles = { FIREWORK_BLOOM: 'EFFECT', GOLDEN_SPARK_FOUNTAIN: 'EFFECT',

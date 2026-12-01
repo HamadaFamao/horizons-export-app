@@ -1451,5 +1451,40 @@ describe('Mounted DOM audio & media player verification', () => {
       adminGiftsSrc,
       /resolveVideoAlphaLayout\(gift\)\s*===\s*'sbs_rgb_alpha'[\s\S]{0,160}bg-emerald-100 text-emerald-800 px-2 py-0\.5 rounded-full text-\[10px\] font-bold[\s\S]{0,80}✨ RGB \+ Alpha/
     );
+    assert.match(adminGiftsSrc, /data-testid="admin-gift-repeat-sound"/);
+
+    // 7. Admin repeat_sound defaults & metadata preservation
+    const slipper = {
+      id: 140,
+      code: 'FAMO_FLYING_SLIPPER',
+      name_en: 'Flying Slipper',
+      cost: 1,
+      gems_awarded: 1,
+      reward_level: 1,
+      metadata: { tier_group: 'small', presentation: { blend_mode: 'screen' } },
+    };
+    const galaxy = {
+      id: 125,
+      code: 'FAMO_UNIVERSE_GALAXY',
+      name_en: 'Famo Sovereign Galaxy',
+      cost: 30000,
+      gems_awarded: 30000,
+      reward_level: 30,
+      icon_url: 'https://cdn.example.com/galaxy.webp',
+      metadata: { tier_group: 'grand', presentation: { blend_mode: 'normal', alpha_layout: 'sbs_rgb_alpha' } },
+    };
+    assert.equal(giftToFormState(slipper).repeat_sound, true);
+    assert.equal(giftToFormState(galaxy).repeat_sound, false);
+    assert.deepEqual(buildGiftUpdatePatch(galaxy, giftToFormState(galaxy)), {});
+    const galaxyWithRepeat = buildGiftUpdatePatch(galaxy, { ...giftToFormState(galaxy), repeat_sound: true });
+    assert.deepEqual(galaxyWithRepeat, {
+      metadata: {
+        tier_group: 'grand',
+        presentation: { blend_mode: 'normal', alpha_layout: 'sbs_rgb_alpha', repeat_sound: true },
+      },
+    });
+    assert.equal('reward_level' in galaxyWithRepeat, false);
+    assert.equal('cost' in galaxyWithRepeat, false);
+    assert.equal('icon_url' in galaxyWithRepeat, false);
   });
 });

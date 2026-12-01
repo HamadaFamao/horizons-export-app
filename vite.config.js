@@ -663,11 +663,27 @@ export default defineConfig({
 						urlPattern: ({ request }) => request.destination === 'image',
 						handler: 'CacheFirst',
 						options: {
-							cacheName: 'images-cache',
+							cacheName: 'images-cache-v2',
 							expiration: {
 								maxEntries: 200,
 								maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
 							},
+							plugins: [
+								{
+									cacheWillUpdate: async ({ response }) => {
+										if (!response || response.status !== 200) return null;
+										const ct = (response.headers.get('content-type') || '').toLowerCase();
+										if (ct.includes('text/html')) return null;
+										return response;
+									},
+									cachedResponseWillBeUsed: async ({ cachedResponse }) => {
+										if (!cachedResponse || cachedResponse.status !== 200) return null;
+										const ct = (cachedResponse.headers.get('content-type') || '').toLowerCase();
+										if (ct.includes('text/html')) return null;
+										return cachedResponse;
+									},
+								},
+							],
 						},
 					},
 					{

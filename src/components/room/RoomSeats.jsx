@@ -242,6 +242,7 @@ const RoomSeats = React.memo(function RoomSeats({
                 return (
                   <div
                     key={`${s.room_id || "room"}_${s.seat_no}`}
+                    data-seat-user-id={s.user_id ? String(s.user_id) : undefined}
                     className={`relative rounded-xl border ${
                       compactGrid ? "p-1" : "p-1.5"
                     } transition-all duration-300 ${
@@ -270,17 +271,28 @@ const RoomSeats = React.memo(function RoomSeats({
                     }
                     ref={(el) => {
                       if (s?.user_id && micSeatRefs?.current) {
+                        const uid = String(s.user_id);
                         if (el) {
-                          micSeatRefs.current[String(s.user_id)] = el;
-                        } else {
-                          delete micSeatRefs.current[String(s.user_id)];
+                          micSeatRefs.current[uid] = el;
+                        } else if (!micSeatRefs.current[uid] || !micSeatRefs.current[uid].isConnected) {
+                          delete micSeatRefs.current[uid];
                         }
                       }
                     }}
                   >
                     {/* Header controls — sibling buttons, NEVER nested inside another button */}
-                    <div className="mb-1 flex items-start justify-between gap-1">
-                      <div className="text-[9px] text-white/70">#{s.seat_no}</div>
+                    <div className="mb-1 flex items-center justify-between gap-1">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <div className="text-[9px] text-white/70 shrink-0">#{s.seat_no}</div>
+                        {s.user_id && roleBadgeEl ? (
+                          <div
+                            data-testid="seat-role-badge"
+                            className="shrink-0 inline-flex items-center leading-none pointer-events-none [&_span]:px-1.5 [&_span]:py-0.5 [&_span]:text-[9px] [&_span]:leading-none"
+                          >
+                            {roleBadgeEl}
+                          </div>
+                        ) : null}
+                      </div>
 
                       <div className="flex items-center gap-1">
                         {pkSide === "A" && (
@@ -376,7 +388,7 @@ const RoomSeats = React.memo(function RoomSeats({
                       }
                     >
                       <div className="flex flex-col items-center text-center">
-                        <div className="relative flex items-center justify-center shrink-0">
+                        <div className="relative flex items-center justify-center shrink-0" data-seat-avatar="true">
                           {activeEffect ? (
                             <div
                               key={activeEffect.id}
@@ -395,12 +407,6 @@ const RoomSeats = React.memo(function RoomSeats({
                                   transform: activeEffect.flip ? "scaleX(-1)" : undefined,
                                 }}
                               />
-                            </div>
-                          ) : null}
-
-                          {s.user_id && roleBadgeEl ? (
-                            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
-                              {roleBadgeEl}
                             </div>
                           ) : null}
 

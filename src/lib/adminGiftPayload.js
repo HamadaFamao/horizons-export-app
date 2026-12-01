@@ -1,3 +1,5 @@
+import { isSeatSlapGift } from './giftPresentation';
+
 export const calculateRewardLevel = (cost) => {
   if (cost < 10) return 1;
   if (cost < 50) return Math.ceil(cost / 10);
@@ -22,6 +24,12 @@ function normalizeAlphaLayout(value) {
   return normalized === 'sbs_rgb_alpha' || normalized === 'rgb_alpha_sbs'
     ? 'sbs_rgb_alpha'
     : 'none';
+}
+
+function resolveDefaultRepeatSound(gift = {}) {
+  const explicit = gift?.metadata?.presentation?.repeat_sound;
+  if (typeof explicit === 'boolean') return explicit;
+  return isSeatSlapGift(gift);
 }
 
 export function detectAnimationAssetType(fileOrUrl = '', explicitMime = '') {
@@ -129,6 +137,7 @@ export function giftToFormState(gift = {}) {
     overlay_image_url: gift.overlay_image_url ?? '',
     ticker_image_url: gift.ticker_image_url ?? '',
     sound_key: gift.sound_key ?? '',
+    repeat_sound: resolveDefaultRepeatSound(gift),
     blend_mode: gift.metadata?.presentation?.blend_mode === 'normal' ? 'normal' : 'screen',
     alpha_layout: normalizeAlphaLayout(
       gift.metadata?.presentation?.alpha_layout || gift.video_alpha_layout
@@ -172,6 +181,9 @@ export function buildGiftCreatePayload(form = {}) {
     baseMeta.presentation.alpha_layout = 'sbs_rgb_alpha';
   } else {
     delete baseMeta.presentation.alpha_layout;
+  }
+  if (typeof form.repeat_sound === 'boolean') {
+    baseMeta.presentation.repeat_sound = form.repeat_sound;
   }
 
   if (form.live_ar_enabled) {
@@ -387,7 +399,15 @@ export function buildGiftUpdatePatch(originalGift = {}, form = {}) {
   );
   const nextAlpha =
     form.alpha_layout === undefined ? origAlpha : normalizeAlphaLayout(form.alpha_layout);
-  if (nextBlend !== origBlend || nextAlpha !== origAlpha || origMeta.presentation) {
+  const origRepeat = resolveDefaultRepeatSound(originalGift);
+  const nextRepeat =
+    typeof form.repeat_sound === 'boolean' ? form.repeat_sound : origRepeat;
+  if (
+    nextBlend !== origBlend ||
+    nextAlpha !== origAlpha ||
+    nextRepeat !== origRepeat ||
+    origMeta.presentation
+  ) {
     nextMeta.presentation = {
       ...(nextMeta.presentation || {}),
       blend_mode: nextBlend,
@@ -396,6 +416,9 @@ export function buildGiftUpdatePatch(originalGift = {}, form = {}) {
       nextMeta.presentation.alpha_layout = 'sbs_rgb_alpha';
     } else if (nextAlpha !== origAlpha) {
       delete nextMeta.presentation.alpha_layout;
+    }
+    if (nextRepeat !== origRepeat) {
+      nextMeta.presentation.repeat_sound = nextRepeat;
     }
   }
 

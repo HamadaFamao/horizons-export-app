@@ -251,6 +251,7 @@ export default function AdminGiftsPage() {
       overlay_image_url: '',
       ticker_image_url: '',
       sound_key: '',
+      repeat_sound: false,
       blend_mode: 'screen',
       alpha_layout: 'none',
       is_room_gift_enabled: true,
@@ -1291,6 +1292,30 @@ export default function AdminGiftsPage() {
                 {uploadingSound ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Upload className="w-4 h-4 me-1" /> {t('phase8.common.upload')}</>}
               </span>
             </Button>
+          </label>
+        </div>
+        <div className="pt-1">
+          <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs cursor-pointer">
+            <Checkbox
+              data-testid="admin-gift-repeat-sound"
+              checked={Boolean(form.repeat_sound)}
+              onCheckedChange={(checked) => setForm({ ...form, repeat_sound: Boolean(checked) })}
+              className="mt-0.5"
+            />
+            <span className="leading-snug">
+              <span className="block font-semibold text-slate-800">
+                {t('phase8.admin_gifts.repeat_sound', {
+                  defaultValue: isAr ? 'تشغيل الصوت مع تكرار الهدية' : 'Play sound when repeating gift',
+                })}
+              </span>
+              <span className="block text-[11px] text-slate-500">
+                {t('phase8.admin_gifts.repeat_sound_hint', {
+                  defaultValue: isAr
+                    ? 'مفعّل افتراضياً للشبشب والحذاء، واختياري لباقي الهدايا.'
+                    : 'Enabled by default for Slipper & Sneaker; optional for other gifts.',
+                })}
+              </span>
+            </span>
           </label>
         </div>
       </div>
