@@ -99,7 +99,7 @@ export function ActiveCircleStrip({ className = '' }) {
 
       try {
         const { data, error } = await supabase.rpc('get_active_social_circle', {
-          p_limit: 30,
+          p_limit: 80,
         });
         if (!mountedRef.current) return;
         if (!error && data?.success && Array.isArray(data.people)) {
@@ -152,6 +152,22 @@ export function ActiveCircleStrip({ className = '' }) {
       document.addEventListener('visibilitychange', handleVisibility);
     }
 
+    const settingsChannel = supabase
+      .channel(`active-circle-demo-settings-${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'demo_visitor_settings',
+          filter: 'id=eq.1',
+        },
+        () => {
+          void fetchCircle(true);
+        }
+      )
+      .subscribe();
+
     return () => {
       clearInterval(intervalId);
       if (typeof window !== 'undefined') {
@@ -160,6 +176,7 @@ export function ActiveCircleStrip({ className = '' }) {
       if (typeof document !== 'undefined') {
         document.removeEventListener('visibilitychange', handleVisibility);
       }
+      void supabase.removeChannel(settingsChannel);
     };
   }, [userId, fetchCircle]);
 

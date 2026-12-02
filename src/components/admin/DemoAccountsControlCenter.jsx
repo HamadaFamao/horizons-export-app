@@ -560,8 +560,11 @@ export default function DemoAccountsControlCenter({
             {activeTab === 'online' && (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
-                    <div className="space-y-0.5 min-w-0">
+                  <div className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
+                    <div className="space-y-1.5 min-w-0">
+                      <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                        {isAr ? 'المفتاح الرئيسي — التطبيق بالكامل' : 'Master Switch — App-Wide'}
+                      </span>
                       <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                         <Wifi
                           className={`h-4 w-4 shrink-0 ${
@@ -570,14 +573,14 @@ export default function DemoAccountsControlCenter({
                         />
                         <span>
                           {t('s4.admin.demoControl.onlineToggleTitle', {
-                            defaultValue: isAr ? 'تشغيل الإظهار أونلاين' : 'Online Presence Status',
+                            defaultValue: isAr ? 'تشغيل الظهور أونلاين' : 'Enable Online Presence',
                           })}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-white/60">
+                      <p className="text-[11px] leading-relaxed text-slate-600 dark:text-white/65">
                         {isAr
-                          ? 'تفعيل أو إيقاف فوري: عند الإيقاف تصبح جميع الحسابات أوفلاين وتختفي من الدائرة النشطة.'
-                          : 'Instant switch: turning OFF sets all demo accounts offline immediately.'}
+                          ? 'يتحكم في حالة «متصل الآن» (النقطة الخضراء) للحسابات التجريبية في كامل التطبيق (البروفايلات، البحث، المنشورات، والدائرة النشطة). إيقافه يحول جميع الحسابات إلى أوفلاين فوراً.'
+                          : 'Controls the "Online now" green status of demo accounts across the entire app (profiles, search, posts, and Active Circle). Turning OFF sets all demo accounts offline immediately.'}
                       </p>
                     </div>
                     <Button
@@ -610,42 +613,86 @@ export default function DemoAccountsControlCenter({
                     </Button>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
-                    <div className="space-y-0.5 min-w-0">
+                  <div className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
+                    <div className="space-y-1.5 min-w-0">
+                      <span className="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-2 py-0.5 text-[10px] font-bold text-cyan-800 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-cyan-300">
+                        {isAr ? 'خيار فرعي — شريط الرئيسية' : 'Sub-Option — Home Strip'}
+                      </span>
                       <div className="text-sm font-bold text-slate-900 dark:text-white">
                         {t('s4.admin.demoControl.circleToggleTitle', {
-                          defaultValue: isAr ? 'الظهور في الدائرة النشطة' : 'Show in Active Circle',
+                          defaultValue: isAr ? 'إظهار المتصلين في شريط «الدائرة النشطة»' : 'Show Online Accounts in Active Circle',
                         })}
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-white/60">
+                      <p className="text-[11px] leading-relaxed text-slate-600 dark:text-white/65">
                         {isAr
-                          ? 'يظهر المتصلون فقط ضمن المقترحين بعد الأصدقاء الحقيقيين (بحد أقصى 8) عند التفعيل.'
-                          : 'Shown after real friends/live hosts (max 8) only when online presence is ON.'}
+                          ? 'يتحكم فقط في ظهور الحسابات المتصلة أونلاين داخل شريط «الدائرة النشطة» بالصفحة الرئيسية (بنفس العدد المحدد أدناه). عند إيقافه تبقى الحسابات أونلاين في البروفايلات والبحث لكنها تُخفى من شريط الدائرة النشطة.'
+                          : 'Controls only whether online demo accounts appear inside the Home page Active Circle strip (matching the Min–Max wave below). Turning OFF keeps them online on profiles/search while hiding them from the Home strip.'}
                       </p>
+                      {demoConfig.online_presence_enabled && demoConfig.show_in_active_circle ? (
+                        <div className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-cyan-50/80 px-2 py-1 text-[11px] font-semibold text-cyan-800 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-200">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                          <span>
+                            {isAr
+                              ? `يظهر الآن في الدائرة النشطة (${Number(demoConfig.online_now_count || 0)} متصل)`
+                              : `Visible in Active Circle (${Number(demoConfig.online_now_count || 0)} online)`}
+                          </span>
+                        </div>
+                      ) : !demoConfig.online_presence_enabled ? (
+                        <div className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                          <span>
+                            {isAr
+                              ? 'متوقف لأن «الظهور أونلاين» مغلق — الضغط على تفعيل سيُشغّل الاثنين معاً'
+                              : 'Paused while Online Presence is OFF — enabling will turn both ON'}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700 dark:border-white/15 dark:bg-white/10 dark:text-white/75">
+                          <span>
+                            {isAr
+                              ? `مخفي من الشريط الرئيسي (${Number(demoConfig.online_now_count || 0)} أونلاين في باقي التطبيق)`
+                              : `Hidden from Home strip (${Number(demoConfig.online_now_count || 0)} online elsewhere)`}
+                          </span>
+                        </div>
+                      )}
                     </div>
                     <Button
                       type="button"
                       size="sm"
-                      variant={demoConfig.show_in_active_circle ? 'default' : 'outline'}
+                      variant={demoConfig.online_presence_enabled && demoConfig.show_in_active_circle ? 'default' : 'outline'}
                       disabled={Boolean(busyKey)}
-                      onClick={() =>
+                      onClick={() => {
+                        const bothActive = Boolean(demoConfig.online_presence_enabled && demoConfig.show_in_active_circle);
+                        if (!demoConfig.online_presence_enabled) {
+                          void patchAndSaveConfig(
+                            { online_presence_enabled: true, show_in_active_circle: true },
+                            'toggle_circle',
+                            isAr
+                              ? 'تم تفعيل الظهور أونلاين والإظهار في الدائرة النشطة معاً'
+                              : 'Enabled Online Presence and Active Circle visibility'
+                          );
+                          return;
+                        }
+                        const nextCircle = !bothActive;
                         void patchAndSaveConfig(
-                          { show_in_active_circle: !demoConfig.show_in_active_circle },
+                          { show_in_active_circle: nextCircle },
                           'toggle_circle',
-                          !demoConfig.show_in_active_circle
+                          nextCircle
                             ? isAr ? 'تم تفعيل الظهور في الدائرة النشطة' : 'Enabled in Active Circle'
-                            : isAr ? 'تم الإخفاء من الدائرة النشطة' : 'Hidden from Active Circle'
-                        )
-                      }
+                            : isAr ? 'تم الإخفاء من الدائرة النشطة (مع بقاء الحسابات أونلاين)' : 'Hidden from Active Circle (accounts stay online)'
+                        );
+                      }}
                       className={
-                        demoConfig.show_in_active_circle
+                        demoConfig.online_presence_enabled && demoConfig.show_in_active_circle
                           ? 'shrink-0 bg-cyan-600 hover:bg-cyan-700 text-white font-bold'
-                          : 'shrink-0 border-slate-300 dark:border-white/20 font-bold'
+                          : 'shrink-0 border-slate-300 text-slate-800 hover:bg-slate-100 dark:border-white/25 dark:text-white dark:hover:bg-white/10 font-bold'
                       }
                     >
-                      {demoConfig.show_in_active_circle
+                      {busyKey === 'toggle_circle' && <Loader2 className="h-4 w-4 animate-spin me-1.5" />}
+                      {demoConfig.online_presence_enabled && demoConfig.show_in_active_circle
                         ? isAr ? 'مفعّل ✓' : 'ON ✓'
-                        : isAr ? 'موقوف' : 'OFF'}
+                        : demoConfig.online_presence_enabled
+                          ? isAr ? 'مخفي — تفعيل' : 'Hidden — Enable'
+                          : isAr ? 'تفعيل' : 'Enable'}
                     </Button>
                   </div>
                 </div>

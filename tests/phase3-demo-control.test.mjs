@@ -85,6 +85,29 @@ test('DemoAccountsControlCenter exposes all 4 Phase 3 sections cleanly', () => {
   assert.match(ctrlSrc, /stopDemoTargetedVisit/);
   assert.match(ctrlSrc, /runDemoPostEngagement/);
   assert.match(ctrlSrc, /detectPostLanguage/);
+  assert.match(ctrlSrc, /Master Switch — App-Wide/);
+  assert.match(ctrlSrc, /Sub-Option — Home Strip/);
+  assert.match(ctrlSrc, /online_presence_enabled:\s*true,\s*show_in_active_circle:\s*true/);
+});
+
+test('ActiveCircleStrip and SQL migration show full online wave without LIMIT 8 starvation', () => {
+  const stripSrc = fs.readFileSync(
+    path.join(repoRoot, 'src', 'components', 'home', 'ActiveCircleStrip.jsx'),
+    'utf8'
+  );
+  assert.match(stripSrc, /get_active_social_circle[\s\S]*p_limit:\s*80/);
+  assert.match(stripSrc, /demo_visitor_settings/);
+  assert.match(stripSrc, /removeChannel/);
+
+  const sqlSrc = fs.readFileSync(
+    path.join(repoRoot, 'supabase', 'migrations', '20261202070000_phase32_active_circle_online_fix.sql'),
+    'utf8'
+  );
+  assert.doesNotMatch(sqlSrc, /LIMIT\s+8\b/i);
+  const scoredSection = sqlSrc.slice(sqlSrc.indexOf('scored AS ('));
+  const onlineSortIdx = scoredSection.indexOf("e.last_active_at > now() - interval '3 minutes'");
+  const demoRankSortIdx = scoredSection.indexOf('(e.demo_rank = 0) DESC');
+  assert.ok(onlineSortIdx > 0 && demoRankSortIdx > onlineSortIdx, 'Online ordering must come before demo_rank');
 });
 
 test('all 21 locale files include required s4.admin.demoControl keys', () => {
