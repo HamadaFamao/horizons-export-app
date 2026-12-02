@@ -64,6 +64,6 @@
 .dark .famo-comments-heading,.dark .famo-comments-compose { border-color:#414954; }
 .dark .famo-comments-heading h2,.dark .famo-comments-list p,.dark .famo-comments-list a,.dark .famo-comment-mentions .famo-share-person { color:#eef2f6; }
 .dark .famo-comments-list .bg-indigo-50 { background:#303944; }
-.dark .famo-comments-list button,.dark .famo-comment-mentions .famo-share-hint { color:#bac6d4; }
+.dark .famo-comment-mentions .famo-share-hint { color:#bac6d4; }
 .dark .famo-comment-mentions .famo-share-search { background:#303944; border-color:#566272; }
 .dark .famo-comment-mentions .famo-share-search input { color:#eef2f6; }

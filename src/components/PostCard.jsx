@@ -318,6 +318,7 @@ export default function PostCard({
   const commentsButton = useRef(null);
   const commentInput = useRef(null);
   const commentsClose = useRef(null);
+  const commentsListRef = useRef(null);
   const commentsPosition = useRef(0);
   const postElement = useRef(null);
   const commentViewport = useCommentViewport(showComments, postElement);
@@ -636,15 +637,54 @@ export default function PostCard({
 
   const handleStartEditComment = (item) => {
     if (!item?.id) return;
+    const initialText = String(item.content || '');
     setConfirmDeleteCommentId(null);
+    setReplyTo(null);
+    setReplyContent('');
+    setMentionOpen(false);
+    setCommentError('');
     setEditingCommentId(item.id);
-    setEditingCommentText(String(item.content || ''));
+    setEditingCommentText(initialText);
+    if (typeof requestAnimationFrame !== 'undefined') {
+      requestAnimationFrame(() => {
+        const input = commentInput.current;
+        if (input) {
+          input.focus({ preventScroll: true });
+          try {
+            input.setSelectionRange(initialText.length, initialText.length);
+          } catch {
+            /* ignore selection error on unsupported inputs */
+          }
+        }
+        document
+          .getElementById(`post-comment-${item.id}`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
   };
 
   const handleCancelEditComment = () => {
     setEditingCommentId(null);
     setEditingCommentText('');
+    setCommentError('');
   };
+
+  let editingCommentItem = null;
+  if (editingCommentId != null) {
+    for (const root of comments) {
+      if (String(root.id) === String(editingCommentId)) {
+        editingCommentItem = root;
+        break;
+      }
+      const matchedReply = (root.replies || []).find(
+        (r) => String(r.id) === String(editingCommentId)
+      );
+      if (matchedReply) {
+        editingCommentItem = matchedReply;
+        break;
+      }
+    }
+  }
 
   const handleSaveEditComment = async (item) => {
     if (!item?.id || savingCommentEdit) return;
@@ -776,6 +816,13 @@ export default function PostCard({
   }, [initialOpenComments, highlightCommentId, fetchComments]);
 
   useEffect(() => {
+    if (!showComments || highlightCommentId) return;
+    if (commentsListRef.current) {
+      commentsListRef.current.scrollTop = commentsPosition.current;
+    }
+  }, [showComments, highlightCommentId]);
+
+  useEffect(() => {
     if (!showComments || !highlightCommentId || comments.length === 0) return undefined;
     const timer = window.setTimeout(() => {
       const targetEl = document.getElementById(`post-comment-${highlightCommentId}`);
@@ -820,7 +867,8 @@ export default function PostCard({
 
   const selectCommentFriend = (person) => {
     const input = commentInput.current;
-    const text = replyTo ? replyContent : newComment;
+    const isEditing = Boolean(editingCommentItem);
+    const text = isEditing ? editingCommentText : replyTo ? replyContent : newComment;
     try {
       const next = insertCommentMention(
         text,
@@ -828,7 +876,8 @@ export default function PostCard({
         input?.selectionStart ?? text.length,
         input?.selectionEnd ?? text.length
       );
-      if (replyTo) setReplyContent(next.text);
+      if (isEditing) setEditingCommentText(next.text);
+      else if (replyTo) setReplyContent(next.text);
       else setNewComment(next.text);
       setMentionOpen(false);
       setCommentError('');
@@ -843,14 +892,16 @@ export default function PostCard({
 
   const handleSelectCommentEmoji = (emoji) => {
     const input = commentInput.current;
-    const text = replyTo ? replyContent : newComment;
+    const isEditing = Boolean(editingCommentItem);
+    const text = isEditing ? editingCommentText : replyTo ? replyContent : newComment;
     const next = insertCommentEmoji(
       text,
       emoji,
       input?.selectionStart ?? text.length,
       input?.selectionEnd ?? text.length
     );
-    if (replyTo) setReplyContent(next.text);
+    if (isEditing) setEditingCommentText(next.text);
+    else if (replyTo) setReplyContent(next.text);
     else setNewComment(next.text);
     setCommentError('');
     requestAnimationFrame(() => {
@@ -1898,7 +1949,13 @@ export default function PostCard({
         </div>
 
         {/* Comments Sheet */}
-        <Dialog.Root open={showComments} onOpenChange={setShowComments}>
+        <Dialog.Root
+          open={showComments}
+          onOpenChange={(nextOpen) => {
+            setShowComments(nextOpen);
+            if (!nextOpen) handleCancelEditComment();
+          }}
+        >
           <Dialog.Portal>
             <Dialog.Overlay className="famo-comments-overlay" />
             <Dialog.Content
@@ -1943,9 +2000,7 @@ export default function PostCard({
               </header>
               <div
                 className="famo-comments-list space-y-3"
-                ref={(node) => {
-                  if (node && !highlightCommentId) node.scrollTop = commentsPosition.current;
-                }}
+                ref={commentsListRef}
                 onScroll={(event) => {
                   commentsPosition.current = event.currentTarget.scrollTop;
                 }}
@@ -1984,78 +2039,32 @@ export default function PostCard({
                           <div
                             className={cn(
                               'rounded-2xl px-3 py-2 transition',
-                              isHighlighted
-                                ? 'bg-rose-50 ring-2 ring-rose-400 dark:bg-rose-950/50'
-                                : 'bg-gray-50 dark:bg-slate-800/80'
+                              isEditingRoot
+                                ? 'bg-amber-50/90 ring-2 ring-amber-400 dark:bg-amber-950/40 dark:ring-amber-400/80'
+                                : isHighlighted
+                                  ? 'bg-rose-50 ring-2 ring-rose-400 dark:bg-rose-950/50'
+                                  : 'bg-gray-50 dark:bg-slate-800/80'
                             )}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <ProfileIdentity compact profile={identityFor({ ...c.profiles, id: c.user_id })} />
-                              {isEditedRoot && (
-                                <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-700/80 dark:text-slate-300">
-                                  {t('feed_moments.comments_ui.edited_badge', { defaultValue: 'معدّل' })}
-                                </span>
-                              )}
+                              <div className="flex items-center gap-1.5">
+                                {isEditingRoot && (
+                                  <span className="rounded-full bg-amber-200/90 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-500/30 dark:text-amber-200">
+                                    {t('feed_moments.comments_ui.editing_now_badge', { defaultValue: 'جاري التعديل...' })}
+                                  </span>
+                                )}
+                                {isEditedRoot && (
+                                  <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-700/80 dark:text-slate-300">
+                                    {t('feed_moments.comments_ui.edited_badge', { defaultValue: 'معدّل' })}
+                                  </span>
+                                )}
+                              </div>
                             </div>
 
-                            {isEditingRoot ? (
-                              <div className="mt-2 space-y-2">
-                                <textarea
-                                  value={editingCommentText}
-                                  onChange={(e) => setEditingCommentText(e.target.value)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Escape') {
-                                      e.preventDefault();
-                                      handleCancelEditComment();
-                                    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                                      e.preventDefault();
-                                      void handleSaveEditComment(c);
-                                    }
-                                  }}
-                                  maxLength={1000}
-                                  rows={2}
-                                  dir="auto"
-                                  disabled={savingCommentEdit}
-                                  placeholder={t('feed_moments.comments_ui.edit_placeholder', {
-                                    defaultValue: 'عدّل تعليقك...',
-                                  })}
-                                  className="w-full resize-none rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-indigo-400 dark:border-indigo-500/60 dark:bg-slate-900 dark:text-slate-100"
-                                />
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    disabled={savingCommentEdit || !editingCommentText.trim()}
-                                    onClick={() => void handleSaveEditComment(c)}
-                                    className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-3 py-1 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-                                  >
-                                    {savingCommentEdit ? (
-                                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                                    ) : (
-                                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                    )}
-                                    <span>
-                                      {t('feed_moments.comments_ui.save_edit_btn', {
-                                        defaultValue: 'حفظ',
-                                      })}
-                                    </span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={savingCommentEdit}
-                                    onClick={handleCancelEditComment}
-                                    className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                                  >
-                                    {t('feed_moments.comments_ui.cancel_edit_btn', {
-                                      defaultValue: 'إلغاء',
-                                    })}
-                                  </button>
-                                </div>
-                              </div>
-                            ) : (
-                              <p className="mt-1 text-sm text-gray-800 dark:text-slate-100" dir="auto">
-                                <PostCaption text={c.content || ''} />
-                              </p>
-                            )}
+                            <p className="mt-1 text-sm text-gray-800 dark:text-slate-100" dir="auto">
+                              <PostCaption text={c.content || ''} />
+                            </p>
 
                             {linkedVideoId && (
                               <button
@@ -2081,13 +2090,14 @@ export default function PostCard({
                             <button
                               type="button"
                               onClick={() => {
+                                handleCancelEditComment();
                                 setReplyTo((prev) => (prev === c.id ? null : c.id));
                                 setReplyContent('');
                                 setMentionOpen(false);
                                 setCommentError('');
                                 commentInput.current?.focus({ preventScroll: true });
                               }}
-                              disabled={submittingComment}
+                              disabled={submittingComment || savingCommentEdit}
                               className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-200"
                             >
                               <CornerDownLeft className="h-3 w-3" aria-hidden="true" />
@@ -2226,78 +2236,32 @@ export default function PostCard({
                                     <div
                                       className={cn(
                                         'flex-1 rounded-2xl px-3 py-2 transition',
-                                        replyHighlighted
-                                          ? 'bg-rose-50 ring-2 ring-rose-400 dark:bg-rose-950/50'
-                                          : 'bg-indigo-50 dark:bg-indigo-950/45'
+                                        isEditingReply
+                                          ? 'bg-amber-50/90 ring-2 ring-amber-400 dark:bg-amber-950/40 dark:ring-amber-400/80'
+                                          : replyHighlighted
+                                            ? 'bg-rose-50 ring-2 ring-rose-400 dark:bg-rose-950/50'
+                                            : 'bg-indigo-50 dark:bg-indigo-950/45'
                                       )}
                                     >
                                       <div className="flex flex-wrap items-center justify-between gap-2">
                                         <ProfileIdentity compact profile={identityFor(r.profiles)} />
-                                        {isEditedReply && (
-                                          <span className="rounded-full bg-indigo-100/90 px-2 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200">
-                                            {t('feed_moments.comments_ui.edited_badge', { defaultValue: 'معدّل' })}
-                                          </span>
-                                        )}
+                                        <div className="flex items-center gap-1.5">
+                                          {isEditingReply && (
+                                            <span className="rounded-full bg-amber-200/90 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-500/30 dark:text-amber-200">
+                                              {t('feed_moments.comments_ui.editing_now_badge', { defaultValue: 'جاري التعديل...' })}
+                                            </span>
+                                          )}
+                                          {isEditedReply && (
+                                            <span className="rounded-full bg-indigo-100/90 px-2 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200">
+                                              {t('feed_moments.comments_ui.edited_badge', { defaultValue: 'معدّل' })}
+                                            </span>
+                                          )}
+                                        </div>
                                       </div>
 
-                                      {isEditingReply ? (
-                                        <div className="mt-1.5 space-y-2">
-                                          <textarea
-                                            value={editingCommentText}
-                                            onChange={(e) => setEditingCommentText(e.target.value)}
-                                            onKeyDown={(e) => {
-                                              if (e.key === 'Escape') {
-                                                e.preventDefault();
-                                                handleCancelEditComment();
-                                              } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                                                e.preventDefault();
-                                                void handleSaveEditComment(r);
-                                              }
-                                            }}
-                                            maxLength={1000}
-                                            rows={2}
-                                            dir="auto"
-                                            disabled={savingCommentEdit}
-                                            placeholder={t('feed_moments.comments_ui.edit_placeholder', {
-                                              defaultValue: 'عدّل تعليقك...',
-                                            })}
-                                            className="w-full resize-none rounded-xl border border-indigo-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-indigo-400 dark:border-indigo-500/60 dark:bg-slate-900 dark:text-slate-100"
-                                          />
-                                          <div className="flex flex-wrap items-center gap-1.5">
-                                            <button
-                                              type="button"
-                                              disabled={savingCommentEdit || !editingCommentText.trim()}
-                                              onClick={() => void handleSaveEditComment(r)}
-                                              className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[11px] font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-                                            >
-                                              {savingCommentEdit ? (
-                                                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                                              ) : (
-                                                <Check className="h-3 w-3" aria-hidden="true" />
-                                              )}
-                                              <span>
-                                                {t('feed_moments.comments_ui.save_edit_btn', {
-                                                  defaultValue: 'حفظ',
-                                                })}
-                                              </span>
-                                            </button>
-                                            <button
-                                              type="button"
-                                              disabled={savingCommentEdit}
-                                              onClick={handleCancelEditComment}
-                                              className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                                            >
-                                              {t('feed_moments.comments_ui.cancel_edit_btn', {
-                                                defaultValue: 'إلغاء',
-                                              })}
-                                            </button>
-                                          </div>
-                                        </div>
-                                      ) : (
-                                        <p className="mt-1 text-xs text-gray-800 dark:text-slate-100" dir="auto">
-                                          <PostCaption text={r.content || ''} />
-                                        </p>
-                                      )}
+                                      <p className="mt-1 text-xs text-gray-800 dark:text-slate-100" dir="auto">
+                                        <PostCaption text={r.content || ''} />
+                                      </p>
 
                                       {replyVideoId && (
                                         <button
@@ -2439,8 +2403,39 @@ export default function PostCard({
 
               {currentUserId && (
                 <div className="famo-comments-compose">
-                  {replyTo && (
-                    <div className="flex items-center justify-between text-xs text-indigo-600">
+                  {editingCommentItem ? (
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-950 dark:border-amber-500/45 dark:bg-amber-950/60 dark:text-amber-100">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <Pencil className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
+                        <span className="shrink-0 font-bold">
+                          {t('feed_moments.comments_ui.editing_banner_title', {
+                            defaultValue: 'تعديل التعليق',
+                          })}
+                          :
+                        </span>
+                        <span className="truncate opacity-80" dir="auto">
+                          {editingCommentItem.content}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={savingCommentEdit}
+                        onClick={handleCancelEditComment}
+                        aria-label={t('feed_moments.comments_ui.cancel_edit_btn', {
+                          defaultValue: 'إلغاء',
+                        })}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-amber-900 hover:bg-white dark:bg-slate-800 dark:text-amber-200 dark:hover:bg-slate-700"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                        <span>
+                          {t('feed_moments.comments_ui.cancel_edit_btn', {
+                            defaultValue: 'إلغاء',
+                          })}
+                        </span>
+                      </button>
+                    </div>
+                  ) : replyTo ? (
+                    <div className="flex items-center justify-between text-xs text-indigo-600 dark:text-indigo-300">
                       <span>
                         {t('feed_moments.post_card.replying_to', {
                           name:
@@ -2449,6 +2444,7 @@ export default function PostCard({
                         })}
                       </span>
                       <button
+                        type="button"
                         disabled={submittingComment}
                         onClick={() => {
                           setReplyTo(null);
@@ -2460,14 +2456,14 @@ export default function PostCard({
                         <X size={16} />
                       </button>
                     </div>
-                  )}
+                  ) : null}
                   {mentionOpen && (
                     <div className="famo-comment-mentions">
                       <Suspense fallback={null}>
                         <FriendsPicker
                           variant="share"
                           actionLabel={t('feed_moments.post_card.mention_action')}
-                          disabled={submittingComment}
+                          disabled={submittingComment || savingCommentEdit}
                           hint={t('feed_moments.post_card.mention_hint')}
                           onSelect={selectCommentFriend}
                         />
@@ -2475,7 +2471,7 @@ export default function PostCard({
                     </div>
                   )}
                   {commentError && (
-                    <p role="alert" className="text-sm text-red-600">
+                    <p role="alert" className="text-sm text-red-600 dark:text-rose-400">
                       {commentError}
                     </p>
                   )}
@@ -2486,9 +2482,9 @@ export default function PostCard({
                       <button
                         key={emoji}
                         type="button"
-                        disabled={submittingComment}
+                        disabled={submittingComment || savingCommentEdit}
                         onClick={() => handleSelectCommentEmoji(emoji)}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-50 text-base transition hover:scale-110 hover:bg-amber-50"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-50 text-base transition hover:scale-110 hover:bg-amber-50 dark:bg-slate-800 dark:hover:bg-slate-700"
                       >
                         {emoji}
                       </button>
@@ -2497,7 +2493,7 @@ export default function PostCard({
 
                   <div className="famo-comments-compose-row">
                     <CommentEmojiPopover
-                      disabled={submittingComment}
+                      disabled={submittingComment || savingCommentEdit}
                       onSelectEmoji={handleSelectCommentEmoji}
                     />
                     <button
@@ -2505,7 +2501,7 @@ export default function PostCard({
                       className="famo-comment-mention-toggle"
                       aria-label={t('feed_moments.post_card.mention_friend_aria')}
                       aria-expanded={mentionOpen}
-                      disabled={submittingComment}
+                      disabled={submittingComment || savingCommentEdit}
                       onClick={() => setMentionOpen((v) => !v)}
                     >
                       {' '}
@@ -2513,36 +2509,90 @@ export default function PostCard({
                     </button>
                     <input
                       type="text"
-                      value={replyTo ? replyContent : newComment}
+                      value={
+                        editingCommentItem
+                          ? editingCommentText
+                          : replyTo
+                            ? replyContent
+                            : newComment
+                      }
                       onChange={(e) => {
                         const val = e.target.value;
-                        if (replyTo) setReplyContent(val);
+                        if (editingCommentItem) setEditingCommentText(val);
+                        else if (replyTo) setReplyContent(val);
                         else setNewComment(val);
                         if (/(?:^|\s)@$/.test(val)) {
                           setMentionOpen(true);
                         }
                       }}
-                      onKeyDown={(e) =>
-                        e.key === 'Enter' &&
-                        !e.nativeEvent.isComposing &&
-                        (replyTo ? handleSubmitReply(replyTo) : handleSubmitComment())
-                      }
-                      disabled={submittingComment}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape' && editingCommentItem) {
+                          e.preventDefault();
+                          handleCancelEditComment();
+                          return;
+                        }
+                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          if (editingCommentItem) void handleSaveEditComment(editingCommentItem);
+                          else if (replyTo) void handleSubmitReply(replyTo);
+                          else void handleSubmitComment();
+                        }
+                      }}
+                      disabled={submittingComment || savingCommentEdit}
+                      maxLength={1000}
                       ref={commentInput}
                       dir="auto"
-                      aria-label={t('feed_moments.post_card.add_comment_aria')}
-                      placeholder={t('feed_moments.post_card.add_comment_placeholder')}
-                      className="flex-1 rounded-full bg-gray-100 px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-300"
+                      aria-label={
+                        editingCommentItem
+                          ? t('feed_moments.comments_ui.edit_comment_aria', {
+                              defaultValue: 'تعديل التعليق',
+                            })
+                          : t('feed_moments.post_card.add_comment_aria')
+                      }
+                      placeholder={
+                        editingCommentItem
+                          ? t('feed_moments.comments_ui.edit_placeholder', {
+                              defaultValue: 'عدّل تعليقك...',
+                            })
+                          : t('feed_moments.post_card.add_comment_placeholder')
+                      }
+                      className={cn(
+                        'flex-1 rounded-full px-4 py-2 text-sm text-slate-900 outline-none focus:ring-2 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400',
+                        editingCommentItem
+                          ? 'bg-amber-50 ring-2 ring-amber-400 focus:ring-amber-500 dark:bg-amber-950/35 dark:ring-amber-500/70'
+                          : 'bg-gray-100 focus:ring-indigo-300'
+                      )}
                     />
                     <button
                       type="button"
-                      onClick={() => (replyTo ? handleSubmitReply(replyTo) : handleSubmitComment())}
-                      disabled={!(replyTo ? replyContent : newComment).trim() || submittingComment}
-                      className="rounded-full bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-600 disabled:opacity-50"
+                      onClick={() => {
+                        if (editingCommentItem) void handleSaveEditComment(editingCommentItem);
+                        else if (replyTo) void handleSubmitReply(replyTo);
+                        else void handleSubmitComment();
+                      }}
+                      disabled={
+                        editingCommentItem
+                          ? !editingCommentText.trim() || savingCommentEdit
+                          : !(replyTo ? replyContent : newComment).trim() || submittingComment
+                      }
+                      className={cn(
+                        'inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-2 text-sm font-medium text-white transition disabled:opacity-50',
+                        editingCommentItem
+                          ? 'bg-amber-600 hover:bg-amber-700'
+                          : 'bg-indigo-500 hover:bg-indigo-600'
+                      )}
                     >
-                      {replyTo
-                        ? t('feed_moments.post_card.reply')
-                        : t('feed_moments.post_card.post_comment')}
+                      {editingCommentItem ? (
+                        savingCommentEdit ? (
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        ) : (
+                          t('feed_moments.comments_ui.save_edit_btn', { defaultValue: 'حفظ' })
+                        )
+                      ) : replyTo ? (
+                        t('feed_moments.post_card.reply')
+                      ) : (
+                        t('feed_moments.post_card.post_comment')
+                      )}
                     </button>
                   </div>
                 </div>

@@ -1390,7 +1390,9 @@
       "copy_comment_aria": "نسخ التعليق",
       "copied_btn": "تم النسخ",
       "copied_toast": "تم نسخ التعليق",
-      "edit_placeholder": "عدّل تعليقك..."
+      "edit_placeholder": "عدّل تعليقك...",
+      "editing_now_badge": "جاري التعديل...",
+      "editing_banner_title": "تعديل التعليق"
     },
     "video_reply": {
       "commenting_on_badge": "تعليق بفيديو على @{{author}}",

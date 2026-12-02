@@ -154,19 +154,25 @@ test('FAMO-000026: normalizeComment exposes editedAt & canEdit and updateComment
   });
 });
 
-test('FAMO-000021 & FAMO-000026 structural checks in PostCard & HashtagPage', () => {
+test('FAMO-000021 & FAMO-000026 structural checks in PostCard, wall-experience CSS & HashtagPage', () => {
   const postCard = fs.readFileSync(path.join(ROOT, 'src/components/PostCard.jsx'), 'utf8');
+  const wallCss = fs.readFileSync(path.join(ROOT, 'src/components/wall-experience.css'), 'utf8');
   const hashtagPage = fs.readFileSync(path.join(ROOT, 'src/pages/HashtagPage.jsx'), 'utf8');
 
   // Portal-backed Radix DropdownMenu so owner delete menu is never clipped on short text posts
   assert.match(postCard, /DropdownMenu/);
   assert.match(postCard, /DropdownMenuContent[^>]*z-\[95\][^>]*dark:bg-slate-900/s);
   assert.match(postCard, /deleteMyPost\(post\.id\)/);
-  // Dark mode + comment edit & copy actions
+  // Dark mode + unified bottom composer comment editing & copy actions
   assert.match(postCard, /updateComment\(/);
   assert.match(postCard, /handleCopyComment\(/);
   assert.match(postCard, /handleStartEditComment\(/);
+  assert.match(postCard, /let editingCommentItem = null/);
+  assert.match(postCard, /value=\{[\s\S]*editingCommentItem[\s\S]*editingCommentText[\s\S]*\}/);
+  assert.match(postCard, /if \(isEditing\) setEditingCommentText\(next\.text\)/);
+  assert.match(postCard, /ref=\{commentsListRef\}/);
   assert.match(postCard, /feed_moments\.comments_ui\.edited_badge/);
+  assert.doesNotMatch(wallCss, /\.dark \.famo-comments-list button/);
   // HashtagPage refreshes/removes deleted post via onUpdate
   assert.match(hashtagPage, /onUpdate=\{?\(\)\s*=>\s*refreshPost\(post\.id\)\}?/);
 });

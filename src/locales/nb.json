@@ -1390,7 +1390,9 @@
       "copy_comment_aria": "Copy comment",
       "copied_btn": "Copied",
       "copied_toast": "Comment copied",
-      "edit_placeholder": "Edit your comment..."
+      "edit_placeholder": "Edit your comment...",
+      "editing_now_badge": "Editing...",
+      "editing_banner_title": "Editing comment"
     },
     "video_reply": {
       "commenting_on_badge": "Videokommentar til @{{author}}",
