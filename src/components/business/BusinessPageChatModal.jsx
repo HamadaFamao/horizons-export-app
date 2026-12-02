@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Building2, Loader2, Lock, MessageCircle, Send, X } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
+import useVisualViewportKeyboard from '@/hooks/useVisualViewportKeyboard';
 import {
   getOrCreateBusinessPageThread,
   listBusinessPageMessages,
@@ -31,6 +32,7 @@ export default function BusinessPageChatModal({ open, onOpenChange, page }) {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const endRef = useRef(null);
+  const { viewportHeight, offsetTop, isKeyboardOpen, isMobileViewport } = useVisualViewportKeyboard();
 
   const loadChat = useCallback(async () => {
     if (!open || !page?.id || !user?.id) return;
@@ -95,6 +97,11 @@ export default function BusinessPageChatModal({ open, onOpenChange, page }) {
   }, [messages.length, open]);
 
   useEffect(() => {
+    if (!open || !isMobileViewport) return;
+    endRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+  }, [open, isMobileViewport, isKeyboardOpen, viewportHeight]);
+
+  useEffect(() => {
     if (!open) return undefined;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -108,7 +115,16 @@ export default function BusinessPageChatModal({ open, onOpenChange, page }) {
     };
   }, [open, sending, onOpenChange]);
 
+  const handleInputFocus = () => {
+    setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 120);
+    setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }), 320);
+  };
+
   if (!open || !page) return null;
+
+  const mobileSheetHeight = isKeyboardOpen
+    ? viewportHeight
+    : Math.min(Math.round(viewportHeight * 0.88), Math.max(260, viewportHeight - 16));
 
   const handleSend = async (e) => {
     e.preventDefault();
@@ -144,6 +160,11 @@ export default function BusinessPageChatModal({ open, onOpenChange, page }) {
 
   return createPortal(
     <div
+      style={
+        isMobileViewport
+          ? { top: `${offsetTop}px`, height: `${viewportHeight}px`, bottom: 'auto' }
+          : undefined
+      }
       className="fixed inset-0 z-[130] bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget && !sending) onOpenChange?.(false);
@@ -153,7 +174,14 @@ export default function BusinessPageChatModal({ open, onOpenChange, page }) {
         role="dialog"
         aria-modal="true"
         dir={isRtl ? 'rtl' : 'ltr'}
-        className="w-full sm:max-w-lg h-[84dvh] sm:h-[600px] max-h-[90dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-white/15 dark:bg-[#0f111a] dark:text-white"
+        style={
+          isMobileViewport
+            ? { height: `${mobileSheetHeight}px`, maxHeight: `${viewportHeight}px` }
+            : undefined
+        }
+        className={`w-full sm:max-w-lg sm:h-[600px] sm:max-h-[90dvh] flex flex-col overflow-hidden border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-white/15 dark:bg-[#0f111a] dark:text-white ${
+          isMobileViewport && isKeyboardOpen ? 'rounded-none' : 'rounded-t-3xl sm:rounded-3xl'
+        }`}
       >
         {/* Header */}
         <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-white/10">
@@ -259,17 +287,21 @@ export default function BusinessPageChatModal({ open, onOpenChange, page }) {
         {/* Composer */}
         <form
           onSubmit={handleSend}
-          className="shrink-0 flex items-center gap-2 border-t border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#0f111a]"
+          className={`shrink-0 flex items-center gap-2 border-t border-slate-200 bg-white px-3 pt-2.5 dark:border-white/10 dark:bg-[#0f111a] ${
+            isKeyboardOpen ? 'pb-2.5' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+          }`}
         >
           <input
             type="text"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onFocus={handleInputFocus}
+            enterKeyHint="send"
             maxLength={2000}
             placeholder={t('phase6.chat.input_placeholder', {
               defaultValue: isAr ? 'اكتب رسالتك للصفحة...' : 'Write a message to the page...',
             })}
-            className="flex-1 h-10 rounded-full border border-slate-200 bg-slate-50 px-4 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-white dark:placeholder:text-white/40"
+            className="flex-1 h-10 rounded-full border border-slate-200 bg-slate-50 px-4 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-white dark:placeholder:text-white/40"
           />
           <button
             type="submit"

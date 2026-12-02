@@ -175,6 +175,8 @@ test('all 21 locale files are valid JSON and include required Phase 2 keys', () 
     assert.ok(data?.phase6?.analytics?.title, `${file} missing analytics.title`);
     assert.ok(data?.phase6?.analytics?.geo_title, `${file} missing analytics.geo_title`);
     assert.ok(data?.phase6?.analytics?.geo_countries_reached, `${file} missing analytics.geo_countries_reached`);
+    assert.ok(data?.phase6?.followers?.title, `${file} missing followers.title`);
+    assert.ok(data?.phase6?.followers?.view_list, `${file} missing followers.view_list`);
     assert.ok(data?.phase6?.settings?.btn, `${file} missing settings.btn`);
     assert.ok(data?.phase7?.business_share?.followers_label, `${file} missing followers_label`);
     assert.ok(data?.phase7?.business_share?.visit_btn, `${file} missing visit_btn`);
@@ -194,4 +196,21 @@ test('businessGeoHelpers formats flags and localized country names safely', () =
   assert.ok(noEn && /Norway/i.test(noEn));
   assert.equal(getCountryDisplayName('bad', 'en'), 'BAD');
   assert.equal(getCountryDisplayName(null, 'en'), '');
+});
+
+test('Business Page chat surfaces wire useVisualViewportKeyboard and >=16px mobile input font', () => {
+  const chatModalSrc = fs.readFileSync(
+    path.join(repoRoot, 'src', 'components', 'business', 'BusinessPageChatModal.jsx'),
+    'utf8'
+  );
+  const inboxPanelSrc = fs.readFileSync(
+    path.join(repoRoot, 'src', 'components', 'business', 'BusinessPageInboxPanel.jsx'),
+    'utf8'
+  );
+  for (const src of [chatModalSrc, inboxPanelSrc]) {
+    assert.match(src, /useVisualViewportKeyboard/);
+    assert.match(src, /viewportHeight/);
+    assert.match(src, /offsetTop/);
+    assert.match(src, /text-base sm:text-sm/);
+  }
 });

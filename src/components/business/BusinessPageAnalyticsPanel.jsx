@@ -29,7 +29,7 @@ const PERIODS = [7, 30, 90];
 /**
  * Full real-data analytics dashboard for Business Page performance and post engagement.
  */
-export default function BusinessPageAnalyticsPanel({ pageId }) {
+export default function BusinessPageAnalyticsPanel({ pageId, onOpenFollowers }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const isRtl = i18n.dir() === 'rtl';
@@ -191,23 +191,50 @@ export default function BusinessPageAnalyticsPanel({ pageId }) {
 
       {/* KPI Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {kpis.map(({ key, label, value, sub, Icon, cls }) => (
-          <div
-            key={key}
-            className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-white/10 dark:bg-[#10131e]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-white/60 truncate">{label}</span>
-              <Icon className={`h-4 w-4 shrink-0 ${cls}`} />
+        {kpis.map(({ key, label, value, sub, Icon, cls }) => {
+          const isFollowersClickable = key === 'followers' && typeof onOpenFollowers === 'function';
+          if (isFollowersClickable) {
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={onOpenFollowers}
+                className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs text-start transition hover:border-amber-400 hover:bg-amber-50/40 dark:border-white/10 dark:bg-[#10131e] dark:hover:border-amber-400/50 dark:hover:bg-white/[0.04]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-white/60 truncate">{label}</span>
+                  <Icon className={`h-4 w-4 shrink-0 ${cls}`} />
+                </div>
+                <div className="mt-1.5 text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">
+                  {value}
+                </div>
+                <div className="mt-0.5 flex items-center justify-between gap-1 text-[11px] font-medium text-slate-500 dark:text-white/55">
+                  <span>{sub}</span>
+                  <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                    {t('phase6.followers.view_list', { defaultValue: isAr ? 'عرض القائمة' : 'View list' })}
+                  </span>
+                </div>
+              </button>
+            );
+          }
+          return (
+            <div
+              key={key}
+              className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-white/10 dark:bg-[#10131e]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-white/60 truncate">{label}</span>
+                <Icon className={`h-4 w-4 shrink-0 ${cls}`} />
+              </div>
+              <div className="mt-1.5 text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">
+                {value}
+              </div>
+              <div className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-white/55">
+                {sub}
+              </div>
             </div>
-            <div className="mt-1.5 text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">
-              {value}
-            </div>
-            <div className="mt-0.5 text-[11px] font-medium text-slate-500 dark:text-white/55">
-              {sub}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Daily Activity Chart */}

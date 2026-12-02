@@ -743,3 +743,27 @@ export async function getBusinessPageAnalytics(pageId, days = 30) {
   }
   return data;
 }
+
+export async function listBusinessPageFollowers(
+  pageId,
+  { search = '', limit = 50, offset = 0 } = {}
+) {
+  if (!pageId) {
+    return { totalCount: 0, filteredCount: 0, followers: [] };
+  }
+  const { data, error } = await supabase.rpc('list_business_page_followers', {
+    p_page_id: pageId,
+    p_search: search?.trim() || null,
+    p_limit: Number(limit || 50),
+    p_offset: Number(offset || 0),
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'list_followers_failed');
+  }
+  return {
+    totalCount: Number(data?.total_count || 0),
+    filteredCount: Number(data?.filtered_count || 0),
+    followers: Array.isArray(data?.followers) ? data.followers : [],
+  };
+}

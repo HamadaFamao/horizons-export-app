@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Building2, Inbox, Loader2, MessageCircle, Send, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Building2, Inbox, Loader2, Lock, MessageCircle, Send, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
+import useVisualViewportKeyboard from '@/hooks/useVisualViewportKeyboard';
 import {
   listBusinessPageMessages,
   listBusinessPageThreads,
@@ -28,6 +30,7 @@ export default function BusinessPageInboxPanel({ page, onUnreadUpdated }) {
   const [replyText, setReplyText] = useState('');
   const [sending, setSending] = useState(false);
   const endRef = useRef(null);
+  const { viewportHeight, offsetTop, isKeyboardOpen, isMobileViewport } = useVisualViewportKeyboard();
 
   const loadThreads = useCallback(async () => {
     if (!page?.id) return;
@@ -127,7 +130,32 @@ export default function BusinessPageInboxPanel({ page, onUnreadUpdated }) {
     }
   }, [activeThreadId, messages.length]);
 
+  useEffect(() => {
+    if (!activeThreadId || !isMobileViewport) return;
+    endRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+  }, [activeThreadId, isMobileViewport, isKeyboardOpen, viewportHeight]);
+
   const activeThread = threads.find((th) => String(th.id) === String(activeThreadId)) || null;
+  const mobileThreadOpen = Boolean(isMobileViewport && activeThread);
+
+  useEffect(() => {
+    if (!mobileThreadOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !sending) setActiveThreadId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [mobileThreadOpen, sending]);
+
+  const handleReplyFocus = () => {
+    setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 120);
+    setTimeout(() => endRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' }), 320);
+  };
 
   const handleSendReply = async (e) => {
     e.preventDefault();
@@ -173,6 +201,117 @@ export default function BusinessPageInboxPanel({ page, onUnreadUpdated }) {
     }
   };
 
+  const conversationContent = activeThread ? (
+    <>
+      <div className="shrink-0 px-4 py-3 border-b border-slate-200 dark:border-white/10 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setActiveThreadId(null)}
+          className="md:hidden rounded-full p-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-white"
+          aria-label={t('s1.common.back', { defaultValue: 'Back' })}
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </button>
+        <img
+          src={activeThread.visitor?.avatar_url || '/default-avatar.svg'}
+          alt={activeThread.visitor?.name || ''}
+          className="h-9 w-9 rounded-full object-cover border border-slate-200 dark:border-white/15 shrink-0"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-bold text-slate-900 dark:text-white">
+            {activeThread.visitor?.name || t('feed_moments.common.famo_member')}
+          </div>
+          <div className="text-[11px] text-amber-700 dark:text-amber-300 truncate">
+            {t('phase6.inbox.replying_as_page', {
+              name: page.name,
+              defaultValue: isAr ? `الرد سيظهر باسم صفحة: ${page.name}` : `Replying as: ${page.name}`,
+            })}
+          </div>
+        </div>
+      </div>
+
+      {mobileThreadOpen && (
+        <div className="shrink-0 flex items-center gap-2 border-b border-emerald-200/80 bg-emerald-50/90 px-4 py-1.5 text-[11px] font-medium text-emerald-900 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200">
+          <Lock className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-300" />
+          <span className="truncate">
+            {t('phase6.chat.privacy_banner', {
+              defaultValue: isAr
+                ? 'محادثة خاصة وسرية 1-على-1 بينك وبين هذا العميل فقط.'
+                : 'Private 1-on-1 conversation with this customer.',
+            })}
+          </span>
+        </div>
+      )}
+
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-2.5 bg-slate-50/60 dark:bg-[#0b0d14]">
+        {loadingMsgs ? (
+          <div className="h-full flex items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-amber-500" />
+          </div>
+        ) : (
+          messages.map((msg) => {
+            const isPageReply = msg.sender_type === 'page';
+            return (
+              <div key={msg.id} className={`flex flex-col ${isPageReply ? 'items-end' : 'items-start'}`}>
+                <div
+                  className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-xs sm:text-sm leading-relaxed shadow-xs ${
+                    isPageReply
+                      ? 'rounded-ee-md bg-gradient-to-r from-amber-500 to-orange-500 text-white'
+                      : 'rounded-es-md border border-slate-200 bg-white text-slate-900 dark:border-white/10 dark:bg-[#171a26] dark:text-white'
+                  }`}
+                >
+                  {isPageReply && msg.staff_name && (
+                    <div className="mb-0.5 text-[10px] font-semibold text-white/85">
+                      {page.name} • {msg.staff_name}
+                    </div>
+                  )}
+                  <p className="whitespace-pre-wrap break-words" dir="auto">
+                    {msg.body}
+                  </p>
+                </div>
+                <span className="mt-1 px-1 text-[10px] text-slate-400 dark:text-white/45">
+                  {formatTimeAgo(msg.created_at, locale)}
+                </span>
+              </div>
+            );
+          })
+        )}
+        <div ref={endRef} />
+      </div>
+
+      <form
+        onSubmit={handleSendReply}
+        className={`shrink-0 flex items-center gap-2 border-t border-slate-200 bg-white px-3 pt-2.5 dark:border-white/10 dark:bg-[#10131e] ${
+          mobileThreadOpen && !isKeyboardOpen
+            ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+            : 'pb-2.5'
+        }`}
+      >
+        <input
+          type="text"
+          value={replyText}
+          onChange={(e) => setReplyText(e.target.value)}
+          onFocus={handleReplyFocus}
+          enterKeyHint="send"
+          maxLength={2000}
+          placeholder={t('phase6.inbox.reply_placeholder', {
+            name: page.name,
+            defaultValue: isAr ? `اكتب ردك باسم ${page.name}...` : `Reply as ${page.name}...`,
+          })}
+          className="flex-1 h-10 rounded-full border border-slate-200 bg-slate-50 px-4 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-white dark:placeholder:text-white/40"
+        />
+        <button
+          type="submit"
+          disabled={sending || !replyText.trim()}
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm transition hover:opacity-95 disabled:opacity-45"
+          aria-label={t('phase6.chat.send_btn', { defaultValue: isAr ? 'إرسال' : 'Send' })}
+        >
+          {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+        </button>
+      </form>
+    </>
+  ) : null;
+
   return (
     <div
       dir={isRtl ? 'rtl' : 'ltr'}
@@ -192,7 +331,7 @@ export default function BusinessPageInboxPanel({ page, onUnreadUpdated }) {
         {/* Threads List */}
         <div
           className={`md:col-span-5 border-b md:border-b-0 md:border-e border-slate-200 dark:border-white/10 flex flex-col overflow-hidden ${
-            activeThread ? 'hidden md:flex' : 'flex'
+            activeThread && !mobileThreadOpen ? 'hidden md:flex' : 'flex'
           }`}
         >
           <div className="px-4 py-3 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-2">
@@ -271,8 +410,8 @@ export default function BusinessPageInboxPanel({ page, onUnreadUpdated }) {
           </div>
         </div>
 
-        {/* Active Conversation */}
-        <div className={`md:col-span-7 flex flex-col overflow-hidden ${!activeThread ? 'hidden md:flex' : 'flex'}`}>
+        {/* Active Conversation (Desktop Split View) */}
+        <div className="hidden md:flex md:col-span-7 flex-col overflow-hidden">
           {!activeThread ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-500 dark:text-white/50 space-y-2">
               <Building2 className="h-10 w-10 text-amber-500/60" />
@@ -281,98 +420,25 @@ export default function BusinessPageInboxPanel({ page, onUnreadUpdated }) {
               </p>
             </div>
           ) : (
-            <>
-              <div className="shrink-0 px-4 py-3 border-b border-slate-200 dark:border-white/10 flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setActiveThreadId(null)}
-                  className="md:hidden rounded-full p-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-white"
-                  aria-label={t('s1.common.back', { defaultValue: 'Back' })}
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </button>
-                <img
-                  src={activeThread.visitor?.avatar_url || '/default-avatar.svg'}
-                  alt={activeThread.visitor?.name || ''}
-                  className="h-9 w-9 rounded-full object-cover border border-slate-200 dark:border-white/15 shrink-0"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                    {activeThread.visitor?.name || t('feed_moments.common.famo_member')}
-                  </div>
-                  <div className="text-[11px] text-amber-700 dark:text-amber-300 truncate">
-                    {t('phase6.inbox.replying_as_page', {
-                      name: page.name,
-                      defaultValue: isAr ? `الرد سيظهر باسم صفحة: ${page.name}` : `Replying as: ${page.name}`,
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-2.5 bg-slate-50/60 dark:bg-[#0b0d14]">
-                {loadingMsgs ? (
-                  <div className="h-full flex items-center justify-center">
-                    <Loader2 className="h-6 w-6 animate-spin text-amber-500" />
-                  </div>
-                ) : (
-                  messages.map((msg) => {
-                    const isPageReply = msg.sender_type === 'page';
-                    return (
-                      <div key={msg.id} className={`flex flex-col ${isPageReply ? 'items-end' : 'items-start'}`}>
-                        <div
-                          className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-xs sm:text-sm leading-relaxed shadow-xs ${
-                            isPageReply
-                              ? 'rounded-ee-md bg-gradient-to-r from-amber-500 to-orange-500 text-white'
-                              : 'rounded-es-md border border-slate-200 bg-white text-slate-900 dark:border-white/10 dark:bg-[#171a26] dark:text-white'
-                          }`}
-                        >
-                          {isPageReply && msg.staff_name && (
-                            <div className="mb-0.5 text-[10px] font-semibold text-white/85">
-                              {page.name} • {msg.staff_name}
-                            </div>
-                          )}
-                          <p className="whitespace-pre-wrap break-words" dir="auto">
-                            {msg.body}
-                          </p>
-                        </div>
-                        <span className="mt-1 px-1 text-[10px] text-slate-400 dark:text-white/45">
-                          {formatTimeAgo(msg.created_at, locale)}
-                        </span>
-                      </div>
-                    );
-                  })
-                )}
-                <div ref={endRef} />
-              </div>
-
-              <form
-                onSubmit={handleSendReply}
-                className="shrink-0 flex items-center gap-2 border-t border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#10131e]"
-              >
-                <input
-                  type="text"
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  maxLength={2000}
-                  placeholder={t('phase6.inbox.reply_placeholder', {
-                    name: page.name,
-                    defaultValue: isAr ? `اكتب ردك باسم ${page.name}...` : `Reply as ${page.name}...`,
-                  })}
-                  className="flex-1 h-10 rounded-full border border-slate-200 bg-slate-50 px-4 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-white dark:placeholder:text-white/40"
-                />
-                <button
-                  type="submit"
-                  disabled={sending || !replyText.trim()}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm transition hover:opacity-95 disabled:opacity-45"
-                  aria-label={t('phase6.chat.send_btn', { defaultValue: isAr ? 'إرسال' : 'Send' })}
-                >
-                  {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                </button>
-              </form>
-            </>
+            conversationContent
           )}
         </div>
       </div>
+
+      {/* Full Visual-Viewport Overlay on Mobile so soft keyboard never hides composer */}
+      {mobileThreadOpen &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            dir={isRtl ? 'rtl' : 'ltr'}
+            style={{ top: `${offsetTop}px`, height: `${viewportHeight}px` }}
+            className="fixed inset-x-0 z-[130] flex flex-col overflow-hidden bg-white text-slate-900 dark:bg-[#0f111a] dark:text-white"
+          >
+            {conversationContent}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

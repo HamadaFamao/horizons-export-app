@@ -53,6 +53,7 @@ import BusinessPageChatModal from '@/components/business/BusinessPageChatModal';
 import BusinessPageInboxPanel from '@/components/business/BusinessPageInboxPanel';
 import BusinessPageAnalyticsPanel from '@/components/business/BusinessPageAnalyticsPanel';
 import BusinessPageSettingsModal from '@/components/business/BusinessPageSettingsModal';
+import BusinessPageFollowersModal from '@/components/business/BusinessPageFollowersModal';
 import KycVerificationModal from '@/components/verification/KycVerificationModal';
 import CountrySelect from '@/components/CountrySelect';
 import { Button } from '@/components/ui/button';
@@ -122,6 +123,7 @@ export default function BusinessPagesHub() {
   const [shareTarget, setShareTarget] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [followersModalOpen, setFollowersModalOpen] = useState(false);
   const [unreadInboxCount, setUnreadInboxCount] = useState(0);
   const [visitorUnreadCount, setVisitorUnreadCount] = useState(0);
 
@@ -747,12 +749,22 @@ export default function BusinessPagesHub() {
                         <span>{detail.working_hours}</span>
                       </span>
                     )}
-                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 border border-slate-200 px-3 py-1.5 dark:bg-white/[0.04] dark:border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => setFollowersModalOpen(true)}
+                      aria-label={t('phase6.followers.view_list', {
+                        defaultValue: isAr ? 'عرض قائمة المتابعين' : 'View followers list',
+                      })}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 border border-slate-200 px-3 py-1.5 hover:border-amber-400 hover:bg-amber-50/70 transition cursor-pointer dark:bg-white/[0.04] dark:border-white/10 dark:hover:border-amber-400/50 dark:hover:bg-white/[0.08]"
+                    >
                       <Users className="w-3.5 h-3.5 text-fuchsia-500 shrink-0" />
-                      <span>
+                      <span className="font-semibold text-slate-800 dark:text-white">
                         {Number(detail.followers_count || 0).toLocaleString(locale)} {isAr ? 'متابع' : 'Followers'}
                       </span>
-                    </span>
+                      <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                        • {t('phase6.followers.view_list', { defaultValue: isAr ? 'عرض' : 'View' })}
+                      </span>
+                    </button>
                   </div>
                 </div>
 
@@ -942,7 +954,10 @@ export default function BusinessPagesHub() {
                 )}
 
                 {detailTab === 'analytics' && canViewAnalytics && (
-                  <BusinessPageAnalyticsPanel pageId={detail.id} />
+                  <BusinessPageAnalyticsPanel
+                    pageId={detail.id}
+                    onOpenFollowers={() => setFollowersModalOpen(true)}
+                  />
                 )}
               </div>
             </>
@@ -1434,6 +1449,15 @@ export default function BusinessPagesHub() {
           onOpenEdit={() => openEditModal(detail)}
           onOpenKyc={() => setKycOpen(true)}
           onTeamChanged={fetchDetail}
+        />
+      )}
+
+      {/* Business Page Followers List Modal */}
+      {detail && (
+        <BusinessPageFollowersModal
+          open={followersModalOpen}
+          onOpenChange={setFollowersModalOpen}
+          page={detail}
         />
       )}
 

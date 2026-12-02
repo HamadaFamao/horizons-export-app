@@ -11473,6 +11473,17 @@
       "mod_added": "Moderator assigned",
       "mod_removed": "Moderator removed",
       "mod_failed": "Failed to update moderator"
+    },
+    "followers": {
+      "title": "{{name}} Followers",
+      "subtitle": "Tap any follower to view their profile.",
+      "search_placeholder": "Search by name or ID...",
+      "empty_title": "No followers yet",
+      "empty_hint": "Share your page and posts so followers appear here.",
+      "no_results": "No matching followers found",
+      "load_more": "Load More",
+      "load_failed": "Failed to load followers",
+      "view_list": "View list"
     }
   },
   "phase7": {
