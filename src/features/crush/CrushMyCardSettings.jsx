@@ -1,6 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Bell,
+  BellOff,
   Check,
   CheckCircle2,
   Eye,
@@ -33,8 +35,16 @@ import {
   SAFE_FALLBACK_PHOTO,
 } from './crushConstants';
 
-export default function CrushMyCardSettings({ card, onStateUpdated, onWiped }) {
+export default function CrushMyCardSettings({
+  card,
+  onStateUpdated,
+  onWiped,
+  notificationsEnabled = true,
+  onToggleNotifications,
+  togglingNotifications = false,
+}) {
   const { t, i18n } = useTranslation();
+  const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
   const isRtl = i18n.dir() === 'rtl';
   const fileRef = useRef(null);
 
@@ -285,6 +295,48 @@ export default function CrushMyCardSettings({ card, onStateUpdated, onWiped }) {
             </p>
           </div>
         </div>
+
+        {typeof onToggleNotifications === 'function' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/95 p-3 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="flex items-center gap-2.5">
+              {notificationsEnabled ? (
+                <Bell className="h-4 w-4 text-rose-500 shrink-0" />
+              ) : (
+                <BellOff className="h-4 w-4 text-slate-400 shrink-0" />
+              )}
+              <div className="text-xs">
+                <p className="font-bold text-slate-900 dark:text-slate-100">
+                  {isAr ? 'إشعارات رسائل نبض فامو' : 'Famo Crush Message Notifications'}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {notificationsEnabled
+                    ? isAr
+                      ? 'مفعّلة — تظهر شارة الرسائل الجديدة على أيقونة نبض فامو.'
+                      : 'Enabled — unread badge appears on the Famo Crush navigation icon.'
+                    : isAr
+                      ? 'متوقفة — تم كتم إشعارات الرسائل في شريط التطبيق.'
+                      : 'Muted — nav notification badges for Crush are hidden.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={togglingNotifications}
+              onClick={() => onToggleNotifications(!notificationsEnabled)}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition shrink-0 ${
+                notificationsEnabled
+                  ? 'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                  : 'bg-rose-600 text-white hover:bg-rose-700'
+              }`}
+            >
+              {togglingNotifications
+                ? '...'
+                : notificationsEnabled
+                  ? isAr ? 'إيقاف الإشعارات' : 'Mute'
+                  : isAr ? 'تفعيل الإشعارات' : 'Enable'}
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Photos Manager */}

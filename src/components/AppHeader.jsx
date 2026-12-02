@@ -36,6 +36,7 @@ import Logo from '@/components/Logo';
 import NotificationBell from '@/components/NotificationBell';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useUnread } from '@/context/UnreadContext';
+import { useCrushUnread } from '@/hooks/useCrushUnread';
 
 const AGENCY_DASHBOARD_PATH = '/agency/dashboard';
 
@@ -88,6 +89,7 @@ const AppHeader = ({ onOpenSearch } = {}) => {
 
   const sessionUser = session?.user ?? null;
   const isAuthed = !!sessionUser;
+  const { crushBadge } = useCrushUnread(sessionUser?.id);
 
   useEffect(() => {
     let mounted = true;
@@ -229,7 +231,7 @@ const AppHeader = ({ onOpenSearch } = {}) => {
     { name: t('s1.header.home'), href: '/', icon: Home },
     { name: t('s1.header.rooms'), href: '/rooms', icon: Mic },
     { name: t('s1.header.championships'), href: '/championships', icon: Trophy },
-    { name: t('s1.header.crush'), href: '/crush', icon: Flame },
+    { name: t('s1.header.crush'), href: '/crush', icon: Flame, badge: crushBadge },
     { name: t('s1.header.messages'), href: '/messages', icon: Mail, badge: totalUnread },
   ];
 
@@ -395,6 +397,11 @@ const AppHeader = ({ onOpenSearch } = {}) => {
                     <DropdownMenuItem onClick={() => navigate('/crush')} className="cursor-pointer">
                       <Flame className="me-2 h-4 w-4 text-rose-500" />
                       <span>{t('s1.header.crush')}</span>
+                      {crushBadge > 0 && (
+                        <span className="ms-auto bg-rose-500 text-white text-[10px] px-1.5 rounded-full">
+                          {crushBadge > 99 ? '99+' : crushBadge}
+                        </span>
+                      )}
                     </DropdownMenuItem>
 
                     <DropdownMenuItem onClick={() => navigate('/messages')} className="cursor-pointer">

@@ -307,6 +307,33 @@ export async function adminManageCrushGame(action, payload = {}) {
   return data;
 }
 
+export const CRUSH_UNREAD_EVENT = 'famo-crush-unread-changed';
+
+export function emitCrushUnreadChanged(detail = {}) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(CRUSH_UNREAD_EVENT, { detail }));
+  }
+}
+
+export async function getCrushUnreadSummary() {
+  const { data, error } = await supabase.rpc('dating_get_unread_summary');
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function setCrushNotificationsEnabled(enabled) {
+  const nextVal = Boolean(enabled);
+  const { data, error } = await supabase.rpc('dating_set_notifications_enabled', {
+    p_enabled: nextVal,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  if (data && data.success === false) {
+    throw new Error(data.error || 'update_notifications_failed');
+  }
+  emitCrushUnreadChanged({ notificationsEnabled: nextVal });
+  return data;
+}
+
 export async function requestCrushAiReply(matchId, locale = 'ar') {
   if (!matchId) return { ok: false, skipped: 'missing_match_id' };
   const { data, error } = await supabase.functions.invoke('crush-ai-reply', {

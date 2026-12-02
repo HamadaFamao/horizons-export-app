@@ -31,13 +31,16 @@ import {
 import CountryDisplay from '@/components/CountryDisplay';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
 import { useCoins } from '@/contexts/CoinsContext';
+import { supabase } from '@/lib/supabaseClient';
 import {
   useVisualViewportKeyboard,
   useKeepFocusedInputVisible,
 } from '@/hooks/useVisualViewportKeyboard';
 import {
   blockOrReportCrushPlayer,
+  emitCrushUnreadChanged,
   getCrushMessages,
   listCrushMatchesAndLikes,
   parseCrushProfileShareBody,
@@ -81,7 +84,11 @@ export default function CrushMatchesAndChat({
   const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
   const isRtl = i18n.dir() === 'rtl';
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { fetchWalletData } = useCoins();
+
+  const inputRef = useRef(null);
+  const sendingRef = useRef(false);
 
   const callbacksRef = useRef({
     onEntitlementsUpdate,
@@ -280,6 +287,7 @@ export default function CrushMatchesAndChat({
               prev.map((m) => (m.match_id === matchId ? { ...m, unread_count: 0 } : m))
             );
             callbacksRef.current.onCountersRefresh?.();
+            emitCrushUnreadChanged();
           }
           if (
             res.peer?.ai_reply_enabled &&
@@ -303,6 +311,60 @@ export default function CrushMatchesAndChat({
     [scheduleHumanAiTurn]
   );
   loadThreadRef.current = loadThread;
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+
+    const refreshLive = (signalMatchId = null) => {
+      void loadInbox({ silent: true });
+      callbacksRef.current.onCountersRefresh?.();
+      emitCrushUnreadChanged();
+      if (
+        activeMatchRef.current &&
+        (!signalMatchId || signalMatchId === activeMatchRef.current)
+      ) {
+        void loadThreadRef.current?.(activeMatchRef.current, { background: true });
+      }
+    };
+
+    const channel = supabase
+      .channel(`crush_chat_live_${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'crush_message_signals',
+          filter: `recipient_user_id=eq.${user.id}`,
+        },
+        (payload) => {
+          refreshLive(payload?.new?.match_id || null);
+        }
+      )
+      .subscribe();
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        refreshLive(null);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadInbox({ silent: true });
+        if (activeMatchRef.current) {
+          void loadThreadRef.current?.(activeMatchRef.current, { background: true });
+        }
+      }
+    }, 15000);
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      supabase.removeChannel(channel);
+    };
+  }, [user?.id, loadInbox]);
 
   useEffect(() => {
     setAiTyping(Boolean(selectedMatchId && pendingAiStages.get(selectedMatchId)?.typing));
@@ -370,8 +432,9 @@ export default function CrushMatchesAndChat({
     e?.preventDefault();
     const text = (overrideText ?? draftMsg).trim();
     const targetMatchId = selectedMatchId;
-    if (!text || !targetMatchId || sending) return;
+    if (!text || !targetMatchId || sendingRef.current || sending) return;
 
+    sendingRef.current = true;
     setSending(true);
     try {
       const res = await sendCrushMessage(targetMatchId, text, kind);
@@ -406,6 +469,7 @@ export default function CrushMatchesAndChat({
         )
       );
       callbacksRef.current.onCountersRefresh?.();
+      emitCrushUnreadChanged();
 
       if (res?.needs_ai_reply) {
         scheduleHumanAiTurn(targetMatchId, { isWelcome: false });
@@ -413,6 +477,7 @@ export default function CrushMatchesAndChat({
     } catch (err) {
       toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
@@ -1148,6 +1213,7 @@ export default function CrushMatchesAndChat({
                         <button
                           key={em}
                           type="button"
+                          onMouseDown={(e) => e.preventDefault()}
                           onClick={() => setDraftMsg((prev) => `${prev}${em}`)}
                           className="rounded-full bg-rose-50 px-2 py-0.5 text-sm hover:bg-rose-100 transition shrink-0"
                         >
@@ -1157,6 +1223,7 @@ export default function CrushMatchesAndChat({
                       {activePeer.icebreaker_question && (
                         <button
                           type="button"
+                          onMouseDown={(e) => e.preventDefault()}
                           onClick={(e) =>
                             handleSendMessage(
                               e,
@@ -1174,7 +1241,9 @@ export default function CrushMatchesAndChat({
 
                   <form onSubmit={(e) => handleSendMessage(e)} className="flex items-center gap-2">
                     <input
+                      ref={inputRef}
                       type="text"
+                      enterKeyHint="send"
                       maxLength={1000}
                       value={draftMsg}
                       onChange={(e) => setDraftMsg(e.target.value)}
@@ -1184,6 +1253,18 @@ export default function CrushMatchesAndChat({
                     <Button
                       type="submit"
                       disabled={!draftMsg.trim() || sending}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onTouchStart={(e) => {
+                        if (draftMsg.trim() && !sendingRef.current) {
+                          e.preventDefault();
+                        }
+                      }}
+                      onTouchEnd={(e) => {
+                        if (draftMsg.trim() && !sendingRef.current) {
+                          e.preventDefault();
+                          void handleSendMessage(e);
+                        }
+                      }}
                       className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-r from-rose-500 to-pink-600 p-0 text-white"
                       aria-label={t('common.send')}
                     >

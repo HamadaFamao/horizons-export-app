@@ -10653,7 +10653,7 @@
     "privacy_badge": "100% Isolated Private Identity",
     "tabs": {
       "discover": "Discover",
-      "matches": "Matches & Chat",
+      "matches": "Messages",
       "my_card": "My Game Card"
     },
     "home_shelf": {
@@ -10777,15 +10777,15 @@
     "matches": {
       "likes_you_title": "People Who Liked You ({{count}})",
       "likes_you_clear_hint": "Tap Like Back to start an instant chat.",
-      "likes_you_vip_hint": "Upgrade to VIP to reveal everyone who liked you clearly.",
-      "list_title": "Your Matches ({{count}})",
-      "empty_title": "No matches yet",
+      "likes_you_vip_hint": "Subscribe to Famo Crush to reveal everyone who liked you clearly.",
+      "list_title": "Messages ({{count}})",
+      "empty_title": "No messages yet",
       "empty_desc": "Swipe Like on cards in Discover to match and start chatting privately!"
     },
     "chat": {
       "isolated_badge": "Text & Emoji Only · Private",
       "say_hi_preview": "Say hello to break the ice!",
-      "select_match_title": "Select a match to chat",
+      "select_match_title": "Select a conversation to chat",
       "no_attachments_notice": "For privacy, game chat supports text & emojis only. Manage photo visibility for each person individually above.",
       "view_card_btn": "View Card",
       "vip_unlimited_active": "VIP Diamond / Staff — Unlimited Free Messaging",

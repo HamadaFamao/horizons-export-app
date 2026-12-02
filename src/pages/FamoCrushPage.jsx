@@ -2,18 +2,25 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  Bell,
+  BellOff,
   Crown,
   Flame,
-  HeartHandshake,
   Home,
   Loader2,
+  MessageCircle,
   Search,
   ShieldCheck,
   Sparkles,
   UserCircle2,
 } from 'lucide-react';
 import { toast } from '@/components/ui/use-toast';
-import { getCrushState, prepareCrushOnboarding } from '@/lib/crushApi';
+import {
+  emitCrushUnreadChanged,
+  getCrushState,
+  prepareCrushOnboarding,
+  setCrushNotificationsEnabled,
+} from '@/lib/crushApi';
 import CrushOnboarding from '@/features/crush/CrushOnboarding';
 import CrushDiscoverDeck from '@/features/crush/CrushDiscoverDeck';
 import CrushBrowseResults from '@/features/crush/CrushBrowseResults';
@@ -41,6 +48,7 @@ export default function FamoCrushPage() {
   const [activeTab, setActiveTab] = useState(initialMatch ? 'matches' : initialTab);
   const [selectedMatchId, setSelectedMatchId] = useState(initialMatch);
   const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
+  const [togglingNotifications, setTogglingNotifications] = useState(false);
 
   const mainScrollRef = useRef(null);
   const {
@@ -99,6 +107,7 @@ export default function FamoCrushPage() {
           counters: res.counters || prev.counters,
         };
       });
+      emitCrushUnreadChanged();
     } catch {
       // Background refresh error should never clear active UI state
     }
@@ -151,6 +160,42 @@ export default function FamoCrushPage() {
     setState((prev) => (prev ? { ...prev, entitlements: nextEntitlements } : prev));
   }, []);
 
+  const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
+  const notificationsEnabled = state?.card?.notifications_enabled !== false;
+
+  const handleToggleNotifications = useCallback(
+    async (nextEnabled) => {
+      if (togglingNotifications || !state?.enrolled) return;
+      setTogglingNotifications(true);
+      try {
+        await setCrushNotificationsEnabled(nextEnabled);
+        setState((prev) =>
+          prev?.card
+            ? { ...prev, card: { ...prev.card, notifications_enabled: Boolean(nextEnabled) } }
+            : prev
+        );
+        toast({
+          title: nextEnabled
+            ? isAr
+              ? 'تم تفعيل إشعارات رسائل نبض فامو'
+              : 'Famo Crush notifications enabled'
+            : isAr
+              ? 'تم إيقاف إشعارات رسائل نبض فامو'
+              : 'Famo Crush notifications muted',
+        });
+      } catch (err) {
+        toast({
+          title: tRef.current('common.error'),
+          description: err.message,
+          variant: 'destructive',
+        });
+      } finally {
+        setTogglingNotifications(false);
+      }
+    },
+    [togglingNotifications, state?.enrolled, isAr]
+  );
+
   const entitlements = state?.entitlements || {};
   const counters = state?.counters || {};
   const unreadAndLikes =
@@ -168,7 +213,6 @@ export default function FamoCrushPage() {
     );
   }
 
-  const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
   const hasSub = Boolean(entitlements?.has_active_subscription);
 
   const tabs = [
@@ -186,7 +230,7 @@ export default function FamoCrushPage() {
     },
     {
       key: 'matches',
-      icon: HeartHandshake,
+      icon: MessageCircle,
       label: t('crush.tabs.matches'),
       badge: unreadAndLikes,
     },
@@ -292,31 +336,62 @@ export default function FamoCrushPage() {
               </nav>
             )}
 
-            {/* Subscription Status Badge */}
-            <button
-              type="button"
-              onClick={() => setSubscriptionModalOpen(true)}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition shrink-0 ${
-                isUnlimited
-                  ? 'bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 text-white'
-                  : hasSub
-                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 hover:bg-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800/60'
-                    : 'bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-xs hover:opacity-95'
-              }`}
-            >
-              {isUnlimited || hasSub ? (
-                <Crown className="h-3.5 w-3.5" />
-              ) : (
-                <Sparkles className="h-3.5 w-3.5" />
+            {/* Notifications Toggle + Subscription Status Badge */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {state?.enrolled && (
+                <button
+                  type="button"
+                  disabled={togglingNotifications}
+                  onClick={() => handleToggleNotifications(!notificationsEnabled)}
+                  aria-label={
+                    notificationsEnabled
+                      ? isAr ? 'إيقاف إشعارات نبض فامو' : 'Mute Famo Crush notifications'
+                      : isAr ? 'تفعيل إشعارات نبض فامو' : 'Enable Famo Crush notifications'
+                  }
+                  title={
+                    notificationsEnabled
+                      ? isAr ? 'إيقاف إشعارات الرسائل' : 'Mute message notifications'
+                      : isAr ? 'تفعيل إشعارات الرسائل' : 'Enable message notifications'
+                  }
+                  className={`flex h-7 w-7 items-center justify-center rounded-full border transition shrink-0 ${
+                    notificationsEnabled
+                      ? 'border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-300'
+                      : 'border-slate-200 bg-slate-100 text-slate-400 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
+                  }`}
+                >
+                  {notificationsEnabled ? (
+                    <Bell className="h-3.5 w-3.5" />
+                  ) : (
+                    <BellOff className="h-3.5 w-3.5" />
+                  )}
+                </button>
               )}
-              <span>
-                {isUnlimited
-                  ? t('crush.vip.unlimited_short')
-                  : hasSub
-                    ? isAr ? 'مشترك ✓' : 'Subscribed ✓'
-                    : isAr ? 'اشتراك نبض فامو' : 'Subscribe'}
-              </span>
-            </button>
+
+              <button
+                type="button"
+                onClick={() => setSubscriptionModalOpen(true)}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition shrink-0 ${
+                  isUnlimited
+                    ? 'bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 text-white'
+                    : hasSub
+                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 hover:bg-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800/60'
+                      : 'bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-xs hover:opacity-95'
+                }`}
+              >
+                {isUnlimited || hasSub ? (
+                  <Crown className="h-3.5 w-3.5" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {isUnlimited
+                    ? t('crush.vip.unlimited_short')
+                    : hasSub
+                      ? isAr ? 'مشترك ✓' : 'Subscribed ✓'
+                      : isAr ? 'اشتراك نبض فامو' : 'Subscribe'}
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* Mobile Compact Tab Bar */}
@@ -421,6 +496,9 @@ export default function FamoCrushPage() {
             {activeTab === 'card' && (
               <CrushMyCardSettings
                 card={state.card}
+                notificationsEnabled={notificationsEnabled}
+                onToggleNotifications={handleToggleNotifications}
+                togglingNotifications={togglingNotifications}
                 onStateUpdated={(nextState) => setState(nextState)}
                 onWiped={() => {
                   setSelectedMatchId(null);

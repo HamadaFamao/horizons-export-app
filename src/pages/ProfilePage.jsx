@@ -2,14 +2,14 @@ import useCosmeticAppearance from '@/features/inventory/useCosmeticAppearance';
 import { CosmeticAvatar, CosmeticBadge } from '@/features/inventory/CosmeticAppearance';
 import usePremiumId from '@/hooks/usePremiumId';
 import ProfileIdBadge from '@/components/ProfileIdBadge';
-import ProfileCollectionsEntry from '@/components/profile/ProfileCollectionsEntry';
 import PersistentProfileCover from '@/components/profile/PersistentProfileCover';
 import { PublicProfilePhoto } from '@/components/profile/PublicProfilePhoto';
 import ProfileStoryVideos from '@/components/profile/ProfileStoryVideos';
 import FamoEmptyState from '@/components/FamoEmptyState';
-import OwnerProfileLinks from '@/components/profile/OwnerProfileLinks';
 import ProfileSocialSummary from '@/components/profile/ProfileSocialSummary';
 import VipBadge from '@/components/VipBadge';
+import ProfileInventory from '@/features/inventory/ProfileInventory';
+import WithdrawalModal from '@/components/agency/WithdrawalModal';
 import '@/components/profile/owner-profile.css';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -56,6 +56,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
+  Backpack,
+  Banknote,
   Loader2,
   History,
   Zap,
@@ -67,15 +69,19 @@ import {
   Trophy,
   Settings,
   Pencil,
+  ShoppingBag,
   Sparkles,
   Clapperboard,
   BadgeCheck,
   Globe,
+  User,
+  Wallet,
 } from 'lucide-react';
 
 export default function ProfilePage() {
   const { t, i18n } = useTranslation();
   const activeLocale = i18n.resolvedLanguage || i18n.language || 'en';
+  const isAr = activeLocale.toLowerCase().startsWith('ar');
   const isRtl = i18n.dir() === 'rtl';
 
   const navigate = useNavigate();
@@ -139,11 +145,14 @@ export default function ProfilePage() {
   const [isRechargeAgent, setIsRechargeAgent] = useState(false);
   const [hasDivisionAccess, setHasDivisionAccess] = useState(false);
 
-  // Conversion States
+  // Conversion & Quick Panel States
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
   const [conversionAmount, setConversionAmount] = useState('');
   const [isConverting, setIsConverting] = useState(false);
   const [gemsPer1000, setGemsPer1000] = useState(600);
+  const [activeQuickSection, setActiveQuickSection] = useState(null); // null | 'about' | 'wallet'
+  const [isBagModalOpen, setIsBagModalOpen] = useState(false);
+  const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
 
   const profileTabs = useMemo(
     () => [
@@ -798,97 +807,177 @@ export default function ProfilePage() {
             aria-label={t('feed_moments.profile_owner.overview_aria')}
           >
             <ProfileSocialSummary profileId={profile.profile_id} />
-            <details className="owner-profile__extras owner-profile__disclosure">
-              <summary>
-                {t('feed_moments.profile_owner.details_and_tools')}
-              </summary>
-              <div className="owner-profile__extras-content">
-                <details className="owner-profile__about owner-profile__disclosure">
-                  <summary>
-                    {t('feed_moments.profile_owner.about_and_interests')}
-                  </summary>
-                  {profile.bio && (
-                    <p
-                      dir="auto"
-                      className="mt-5 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-600 sm:text-base"
-                    >
-                      {profile.bio}
-                    </p>
-                  )}
-                  {interests.length > 0 && (
-                    <div
-                      aria-label={t('feed_moments.profile_owner.interests_aria')}
-                      className="mt-4 flex flex-wrap gap-2"
-                    >
-                      {interests.map((interest, index) => (
-                        <span
-                          key={index}
-                          className="rounded-full border border-indigo-100/50 bg-gradient-to-r from-indigo-50 to-purple-50 px-3 py-1 text-xs font-semibold text-indigo-700"
-                        >
-                          {interest}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </details>
-                <details className="owner-profile__wallet owner-profile__disclosure">
-                  <summary>
-                    {t('feed_moments.profile_owner.wallet_and_growth')}
-                  </summary>
-                  <OwnerProfileStats
-                    profile={profile}
-                    levelStats={levelStats}
-                    onCoins={() => navigate('/plans?tab=coins')}
-                    onConvert={handleConversionClick}
-                  />
-                  <div className="owner-profile__wallet-actions">
+
+            {/* Direct Quick-Access Badges replacing closed Tools & Explore drawers */}
+            <div
+              role="region"
+              aria-label={isAr ? 'أدوات الملف الشخصي السريعة' : 'Quick profile tools'}
+              className="grid grid-cols-4 gap-2"
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveQuickSection((prev) => (prev === 'about' ? null : 'about'))
+                }
+                aria-expanded={activeQuickSection === 'about'}
+                className={cn(
+                  'flex flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-center transition shadow-2xs',
+                  activeQuickSection === 'about'
+                    ? 'border-cyan-500 bg-cyan-50 text-cyan-800 dark:border-cyan-500 dark:bg-cyan-950/60 dark:text-cyan-200'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                )}
+              >
+                <User className="h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" />
+                <span className="text-[11px] font-bold leading-tight truncate max-w-full">
+                  {isAr ? 'نبذة عني' : 'About Me'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveQuickSection((prev) => (prev === 'wallet' ? null : 'wallet'))
+                }
+                aria-expanded={activeQuickSection === 'wallet'}
+                className={cn(
+                  'flex flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-center transition shadow-2xs',
+                  activeQuickSection === 'wallet'
+                    ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-500 dark:bg-emerald-950/60 dark:text-emerald-200'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                )}
+              >
+                <Wallet className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span className="text-[11px] font-bold leading-tight truncate max-w-full">
+                  {isAr ? 'محفظتي' : 'My Wallet'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsBagModalOpen(true)}
+                className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-indigo-200 bg-white px-2 py-2.5 text-center text-slate-700 transition hover:bg-indigo-50 shadow-2xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <Backpack className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />
+                <span className="text-[11px] font-bold leading-tight truncate max-w-full">
+                  {t('s1.collections_entry.inventory_bag')}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/store')}
+                className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/70 to-orange-50/60 px-2 py-2.5 text-center text-slate-700 transition hover:bg-amber-50 shadow-2xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <ShoppingBag className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span className="text-[11px] font-bold leading-tight truncate max-w-full">
+                  {t('s1.collections_entry.store')}
+                </span>
+              </button>
+            </div>
+
+            {activeQuickSection === 'about' && (
+              <div className="owner-profile__about space-y-3">
+                <div className="owner-profile__section-heading !mb-1">
+                  <h2>{t('feed_moments.profile_owner.about_and_interests')}</h2>
+                </div>
+                {profile.bio ? (
+                  <p
+                    dir="auto"
+                    className="whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-600 dark:text-slate-300"
+                  >
+                    {profile.bio}
+                  </p>
+                ) : (
+                  <p className="text-xs text-gray-400">
+                    {isAr
+                      ? 'لم تُضف نبذة شخصية بعد. يمكنك تعديلها من زر تعديل الملف.'
+                      : 'No bio added yet. Tap Edit Profile to add one.'}
+                  </p>
+                )}
+                {interests.length > 0 && (
+                  <div
+                    aria-label={t('feed_moments.profile_owner.interests_aria')}
+                    className="flex flex-wrap gap-2"
+                  >
+                    {interests.map((interest, index) => (
+                      <span
+                        key={index}
+                        className="rounded-full border border-indigo-100/50 bg-gradient-to-r from-indigo-50 to-purple-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:border-indigo-800/40 dark:from-indigo-950/60 dark:to-purple-950/50 dark:text-indigo-200"
+                      >
+                        {interest}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeQuickSection === 'wallet' && (
+              <div className="owner-profile__wallet space-y-3">
+                <div className="owner-profile__section-heading !mb-1">
+                  <h2>{t('feed_moments.profile_owner.wallet_and_growth')}</h2>
+                </div>
+                <OwnerProfileStats
+                  profile={profile}
+                  levelStats={levelStats}
+                  onCoins={() => navigate('/wallet?tab=coins')}
+                  onConvert={handleConversionClick}
+                  onWithdraw={() => setIsWithdrawModalOpen(true)}
+                />
+                <div className="owner-profile__wallet-actions">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setIsWithdrawModalOpen(true)}
+                    className="self-center rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                  >
+                    <Banknote className="me-1.5 h-4 w-4" />
+                    {isAr ? 'سحب الأرباح (وسائل السحب)' : 'Withdraw Cash Earnings'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate('/business')}
+                    className="self-center rounded-xl border-amber-200 text-amber-700"
+                  >
+                    {t('phase6.links.business_pages', { defaultValue: 'Business Pages' })}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => navigate('/wallet-activity')}
+                    className="self-center rounded-xl text-gray-500 sm:ms-auto"
+                  >
+                    <History className="me-1.5 h-4 w-4" />
+                    {t('feed_moments.profile_owner.wallet_activity')}
+                  </Button>
+                  {isRechargeAgent && (
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => navigate('/business')}
-                      className="self-center rounded-xl border-amber-200 text-amber-700"
+                      onClick={() => navigate('/recharge-agent')}
+                      className="self-center rounded-xl border-indigo-100 text-indigo-600"
                     >
-                      {t('phase6.links.business_pages', { defaultValue: 'Business Pages' })}
+                      <Zap className="me-1.5 h-4 w-4" />
+                      {t('feed_moments.profile_owner.recharge_agent')}
                     </Button>
+                  )}
+                  {hasDivisionAccess && (
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
-                      onClick={() => navigate('/wallet-activity')}
-                      className="self-center rounded-xl text-gray-500 sm:ms-auto"
+                      onClick={() => navigate('/partner/division')}
+                      className="self-center rounded-xl border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
                     >
-                      <History className="me-1.5 h-4 w-4" />
-                      {t('feed_moments.profile_owner.wallet_activity')}
+                      <Globe className="me-1.5 h-4 w-4" />
+                      {t('phase21.divisions.profileShortcut', {
+                        defaultValue: 'Regional Division Portal',
+                      })}
                     </Button>
-                    {isRechargeAgent && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => navigate('/recharge-agent')}
-                        className="self-center rounded-xl border-indigo-100 text-indigo-600"
-                      >
-                        <Zap className="me-1.5 h-4 w-4" />
-                        {t('feed_moments.profile_owner.recharge_agent')}
-                      </Button>
-                    )}
-                    {hasDivisionAccess && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => navigate('/partner/division')}
-                        className="self-center rounded-xl border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
-                      >
-                        <Globe className="me-1.5 h-4 w-4" />
-                        {t('phase21.divisions.profileShortcut', {
-                          defaultValue: 'Regional Division Portal',
-                        })}
-                      </Button>
-                    )}
-                  </div>
-                </details>
-                <OwnerProfileLinks profileId={profile.profile_id} />
-                <ProfileCollectionsEntry />
+                  )}
+                </div>
               </div>
-            </details>
+            )}
           </aside>
 
           <section
@@ -1190,6 +1279,32 @@ export default function ProfilePage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Inventory Bag Modal */}
+      <Dialog open={isBagModalOpen} onOpenChange={setIsBagModalOpen}>
+        <DialogContent
+          dir={isRtl ? 'rtl' : 'ltr'}
+          className="sm:max-w-2xl max-h-[88dvh] overflow-y-auto"
+        >
+          <DialogHeader>
+            <DialogTitle>{t('s1.collections_entry.inventory_bag')}</DialogTitle>
+            <DialogDescription>
+              {t('s1.collections_entry.manage_desc')}
+            </DialogDescription>
+          </DialogHeader>
+          <ProfileInventory />
+        </DialogContent>
+      </Dialog>
+
+      {/* User Gems Cash Withdrawal Modal */}
+      <WithdrawalModal
+        isOpen={isWithdrawModalOpen}
+        onClose={() => setIsWithdrawModalOpen(false)}
+        onSuccess={() => {
+          refreshUserProfile(authUser?.id);
+          emitWalletUpdated();
+        }}
+      />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { Home, Flame, Plus, MessageCircle, User, Mic } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUnreadMessages } from '@/hooks/useUnreadMessages';
+import { useCrushUnread } from '@/hooks/useCrushUnread';
 import { useVisualViewportKeyboard } from '@/hooks/useVisualViewportKeyboard';
 
 export default function MobileBottomNav() {
@@ -14,6 +15,7 @@ export default function MobileBottomNav() {
   const isRoomPage = location.pathname.startsWith('/rooms/');
   const { user } = useAuth();
   const { totalUnread } = useUnreadMessages(user?.id);
+  const { crushBadge } = useCrushUnread(user?.id);
   const { isKeyboardOpen, isTextInputFocused } = useVisualViewportKeyboard();
   const { t } = useTranslation('common');
 
@@ -55,6 +57,7 @@ export default function MobileBottomNav() {
       icon: Flame,
       label: t('nav.crush', 'Crush'),
       match: (path) => path.startsWith('/crush'),
+      badge: crushBadge,
     },
     {
       path: '/live?create=1',

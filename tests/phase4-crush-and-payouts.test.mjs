@@ -221,3 +221,50 @@ test('Phase 4.1 removes VIP bypass from Famo Crush, removes manual Shuffle, adds
   assert.match(walletSrc, /convertGemsToCoins/);
   assert.match(walletSrc, /withdrawModalOpen/);
 });
+
+test('Phase 4.2 adds Crush Realtime signals, nav badges + mute toggle, single-tap mobile send, Messages rename, and direct Profile quick-badges with Withdrawal', () => {
+  const rtSql = fs.readFileSync(
+    path.join(repoRoot, 'supabase', 'migrations', '20261202100000_phase42_crush_realtime_and_notifications.sql'),
+    'utf8'
+  );
+  assert.match(rtSql, /crush_message_signals/);
+  assert.match(rtSql, /supabase_realtime/);
+  assert.match(rtSql, /dating_get_unread_summary/);
+  assert.match(rtSql, /dating_set_notifications_enabled/);
+  assert.match(rtSql, /notifications_enabled/);
+
+  const arJson = JSON.parse(fs.readFileSync(path.join(repoRoot, 'src', 'locales', 'ar.json'), 'utf8'));
+  const enJson = JSON.parse(fs.readFileSync(path.join(repoRoot, 'src', 'locales', 'en.json'), 'utf8'));
+  assert.equal(arJson.crush.tabs.matches, 'الرسائل');
+  assert.equal(enJson.crush.tabs.matches, 'Messages');
+
+  const hookSrc = fs.readFileSync(path.join(repoRoot, 'src', 'hooks', 'useCrushUnread.js'), 'utf8');
+  assert.match(hookSrc, /crush_message_signals/);
+  assert.match(hookSrc, /crushBadge/);
+
+  const navSrc = fs.readFileSync(path.join(repoRoot, 'src', 'components', 'MobileBottomNav.jsx'), 'utf8');
+  assert.match(navSrc, /useCrushUnread/);
+  assert.match(navSrc, /badge:\s*crushBadge/);
+
+  const hdrSrc = fs.readFileSync(path.join(repoRoot, 'src', 'components', 'AppHeader.jsx'), 'utf8');
+  assert.match(hdrSrc, /useCrushUnread/);
+  assert.match(hdrSrc, /badge:\s*crushBadge/);
+
+  const crushPageSrc = fs.readFileSync(path.join(repoRoot, 'src', 'pages', 'FamoCrushPage.jsx'), 'utf8');
+  assert.match(crushPageSrc, /setCrushNotificationsEnabled/);
+  assert.match(crushPageSrc, /handleToggleNotifications/);
+
+  const chatSrc = fs.readFileSync(path.join(repoRoot, 'src', 'features', 'crush', 'CrushMatchesAndChat.jsx'), 'utf8');
+  assert.match(chatSrc, /crush_message_signals/);
+  assert.match(chatSrc, /onTouchStart/);
+  assert.match(chatSrc, /onTouchEnd/);
+  assert.match(chatSrc, /sendingRef/);
+
+  const profileSrc = fs.readFileSync(path.join(repoRoot, 'src', 'pages', 'ProfilePage.jsx'), 'utf8');
+  assert.doesNotMatch(profileSrc, /details_and_tools/);
+  assert.doesNotMatch(profileSrc, /OwnerProfileLinks/);
+  assert.match(profileSrc, /activeQuickSection/);
+  assert.match(profileSrc, /WithdrawalModal/);
+  assert.match(profileSrc, /setIsBagModalOpen/);
+  assert.match(profileSrc, /onWithdraw/);
+});
