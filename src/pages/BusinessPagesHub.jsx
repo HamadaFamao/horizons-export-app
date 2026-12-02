@@ -18,6 +18,7 @@ import {
   Inbox,
   Info,
   Loader2,
+  Lock,
   Mail,
   MapPin,
   MessageCircle,
@@ -122,6 +123,7 @@ export default function BusinessPagesHub() {
   const [chatOpen, setChatOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [unreadInboxCount, setUnreadInboxCount] = useState(0);
+  const [visitorUnreadCount, setVisitorUnreadCount] = useState(0);
 
   const fetchPages = useCallback(async () => {
     if ((tab === 'mine' || tab === 'following') && !user?.id) {
@@ -158,6 +160,7 @@ export default function BusinessPagesHub() {
       const res = await getBusinessPageDetail(slugOrId);
       setDetail(res);
       setUnreadInboxCount(Number(res?.unread_messages_count || 0));
+      setVisitorUnreadCount(Number(res?.visitor_unread_count || 0));
       if (res?.id) {
         recordBusinessPageEvent(res.id, 'view');
         const rawPosts = await listBusinessPagePosts(res.id, 36).catch(() => []);
@@ -334,6 +337,7 @@ export default function BusinessPagesHub() {
     if (targetPage?.id) {
       recordBusinessPageEvent(targetPage.id, 'cta_click');
     }
+    setVisitorUnreadCount(0);
     setChatOpen(true);
   };
 
@@ -684,7 +688,12 @@ export default function BusinessPagesHub() {
                             className="bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold hover:opacity-95"
                           >
                             <MessageCircle className="w-3.5 h-3.5 me-1.5" />
-                            {t('phase6.chat.message_page_btn', { defaultValue: isAr ? 'مراسلة الصفحة' : 'Message Page' })}
+                            <span>{t('phase6.chat.message_page_btn', { defaultValue: isAr ? 'مراسلة الصفحة' : 'Message Page' })}</span>
+                            {visitorUnreadCount > 0 && (
+                              <span className="ms-1.5 rounded-full bg-rose-600 px-1.5 py-0.2 text-[10px] font-extrabold text-white">
+                                {visitorUnreadCount}
+                              </span>
+                            )}
                           </Button>
                           {hasSecondaryCta && (
                             <Button
@@ -753,8 +762,41 @@ export default function BusinessPagesHub() {
                     { id: 'posts', label: isAr ? 'المنشورات' : 'Posts', Icon: Newspaper },
                     { id: 'media', label: isAr ? 'الصور والفيديو' : 'Media', Icon: Image },
                     { id: 'about', label: isAr ? 'عن الصفحة' : 'About', Icon: Info },
+                  ].map(({ id, label, Icon }) => {
+                    const active = detailTab === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setDetailTab(id)}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                          active
+                            ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-2xs'
+                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-white/75 dark:hover:bg-white/10'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+
+                  {(canReplyMessages || canViewAnalytics) && (
+                    <span className="h-5 w-px bg-slate-200 dark:bg-white/15 mx-1 shrink-0" aria-hidden="true" />
+                  )}
+
+                  {[
                     ...(canReplyMessages
-                      ? [{ id: 'inbox', label: isAr ? 'الرسائل' : 'Messages', Icon: Inbox, badge: unreadInboxCount }]
+                      ? [
+                          {
+                            id: 'inbox',
+                            label: t('phase6.inbox.private_tab_label', {
+                              defaultValue: isAr ? 'رسائل العملاء' : 'Customer Inbox',
+                            }),
+                            Icon: Inbox,
+                            badge: unreadInboxCount,
+                          },
+                        ]
                       : []),
                     ...(canViewAnalytics
                       ? [{ id: 'analytics', label: isAr ? 'الإحصائيات' : 'Analytics', Icon: BarChart3 }]
@@ -768,10 +810,11 @@ export default function BusinessPagesHub() {
                         onClick={() => setDetailTab(id)}
                         className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
                           active
-                            ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-2xs'
-                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-white/75 dark:hover:bg-white/10'
+                            ? 'border-emerald-500 bg-emerald-500 text-white shadow-2xs dark:bg-emerald-500 dark:text-slate-950'
+                            : 'border-emerald-200/80 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100/80 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-200 dark:hover:bg-emerald-500/20'
                         }`}
                       >
+                        <Lock className="w-3 h-3 shrink-0 opacity-85" />
                         <Icon className="w-3.5 h-3.5 shrink-0" />
                         <span>{label}</span>
                         {badge > 0 && (
@@ -1032,95 +1075,98 @@ export default function BusinessPagesHub() {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {pages.map((page) => (
                 <div
                   key={page.id}
                   onClick={() => navigate(`/business/${page.slug || page.id}`)}
-                  className="cursor-pointer rounded-3xl overflow-hidden border border-slate-200 bg-white shadow-xs hover:border-amber-400 hover:shadow-md transition flex flex-col dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-amber-400/40"
+                  className="group cursor-pointer rounded-3xl overflow-hidden border border-slate-200 bg-white shadow-xs hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md transition flex flex-col dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-amber-400/40"
                 >
-                  <div className="h-28 bg-gradient-to-r from-amber-100 via-orange-50 to-indigo-100 dark:from-amber-900/35 dark:via-slate-900 dark:to-indigo-900/35 relative">
-                    {page.cover_url && (
-                      <img src={page.cover_url} alt={page.name} className="w-full h-full object-cover" />
-                    )}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                    <div className="absolute top-2.5 start-2.5">
-                      <BusinessCategoryChip category={page.category} compact className="bg-white/90 dark:bg-slate-900/85" />
-                    </div>
-                  </div>
-                  <div className="p-4 -mt-7 relative space-y-2.5 flex-1 flex flex-col justify-between">
-                    <div className="flex items-end justify-between gap-2">
-                      <div className="flex items-end gap-3 min-w-0">
-                        <div className="w-14 h-14 rounded-2xl border-2 border-white bg-white shadow-md overflow-hidden shrink-0 flex items-center justify-center dark:border-[#08090f] dark:bg-[#161926]">
-                          {page.logo_url ? (
-                            <img src={page.logo_url} alt={page.name} className="w-full h-full object-cover" />
-                          ) : (
-                            <Building2 className="w-6 h-6 text-amber-500" />
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <h3 className="font-bold text-sm text-slate-900 dark:text-white truncate">{page.name}</h3>
-                            <VerifiedCheckBadge verified={page.is_verified} size="sm" />
-                          </div>
-                          {(page.city || page.country_code) && (
-                            <div className="text-[11px] text-slate-500 dark:text-white/55 truncate">
-                              {[page.city, page.country_code].filter(Boolean).join(' • ')}
-                            </div>
-                          )}
-                        </div>
+                  <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 shrink-0" />
+
+                  <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-2.5 text-center">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="min-w-0 truncate">
+                        <BusinessCategoryChip category={page.category} compact />
                       </div>
-                      <span className="text-[11px] text-slate-500 dark:text-white/60 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShareTarget(page);
+                        }}
+                        title={isAr ? 'نشر ومشاركة الصفحة' : 'Publish & Share Page'}
+                        aria-label={isAr ? 'نشر ومشاركة الصفحة' : 'Publish & Share Page'}
+                        className="inline-flex shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 p-1.5 transition dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15 dark:text-white/80 dark:hover:text-white"
+                      >
+                        <Share2 className="w-3 h-3" />
+                      </button>
+                    </div>
+
+                    <div className="flex flex-col items-center">
+                      <div className="mb-2.5 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-slate-200 bg-slate-50 p-1.5 shadow-xs overflow-hidden shrink-0 flex items-center justify-center transition group-hover:scale-[1.03] dark:border-white/15 dark:bg-[#161926]">
+                        {page.logo_url ? (
+                          <img
+                            src={page.logo_url}
+                            alt={page.name}
+                            loading="lazy"
+                            className="w-full h-full rounded-xl object-contain"
+                          />
+                        ) : (
+                          <Building2 className="w-7 h-7 sm:w-8 sm:h-8 text-amber-500" />
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-center gap-1 max-w-full min-w-0">
+                        <h3 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
+                          {page.name}
+                        </h3>
+                        <VerifiedCheckBadge verified={page.is_verified} size="sm" />
+                      </div>
+
+                      {(page.city || page.country_code) && (
+                        <div className="mt-1 flex items-center justify-center gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-white/55 truncate max-w-full">
+                          <MapPin className="w-3 h-3 shrink-0 text-rose-500/80" />
+                          <span className="truncate">{[page.city, page.country_code].filter(Boolean).join(' • ')}</span>
+                        </div>
+                      )}
+
+                      <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-white/75 tabular-nums">
+                        <Users className="w-3 h-3 text-amber-500" />
                         {Number(page.followers_count || 0).toLocaleString(locale)} {isAr ? 'متابع' : 'followers'}
                       </span>
+
+                      {(page.tagline || page.bio) && (
+                        <p className="mt-1.5 text-[11px] text-slate-600 dark:text-white/70 line-clamp-1">
+                          {page.tagline || page.bio}
+                        </p>
+                      )}
                     </div>
 
-                    {(page.tagline || page.bio) && (
-                      <p className="text-xs text-slate-600 dark:text-white/70 line-clamp-2">{page.tagline || page.bio}</p>
-                    )}
-
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-white/5">
-                      <span className="text-[11px] text-amber-700 dark:text-amber-300 font-semibold flex items-center gap-1 truncate">
-                        <MessageCircle className="w-3 h-3 shrink-0" />
-                        {page.cta_label || (isAr ? 'عرض الصفحة والتفاصيل' : 'Open Business Page')}
-                      </span>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="pt-2 border-t border-slate-100 dark:border-white/10 flex items-center justify-center">
+                      {page.owner_user_id === user?.id || page.is_manager ? (
+                        <span className="w-full text-center text-[11px] rounded-full bg-slate-100 px-3 py-1.5 text-slate-700 font-bold dark:bg-white/10 dark:text-white/85">
+                          {page.owner_user_id === user?.id
+                            ? isAr ? 'صفحتك' : 'Your Page'
+                            : isAr ? 'مشرف' : 'Managed'}
+                        </span>
+                      ) : (
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            setShareTarget(page);
+                            handleToggleFollow(page);
                           }}
-                          title={isAr ? 'نشر ومشاركة الصفحة' : 'Publish & Share Page'}
-                          aria-label={isAr ? 'نشر ومشاركة الصفحة' : 'Publish & Share Page'}
-                          className="inline-flex items-center justify-center rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 p-1.5 transition dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15 dark:text-white/80 dark:hover:text-white"
+                          className={`w-full inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold border transition ${
+                            page.is_following
+                              ? 'border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200 dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:bg-white/15'
+                              : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-400/35 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30'
+                          }`}
                         >
-                          <Share2 className="w-3 h-3" />
+                          {page.is_following ? <UserCheck className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
+                          {page.is_following ? (isAr ? 'متابع' : 'Following') : (isAr ? 'متابعة' : 'Follow')}
                         </button>
-                        {page.owner_user_id === user?.id || page.is_manager ? (
-                          <span className="text-[10px] rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700 font-semibold shrink-0 dark:bg-white/10 dark:text-white/80">
-                            {page.owner_user_id === user?.id
-                              ? isAr ? 'صفحتك' : 'Your Page'
-                              : isAr ? 'مشرف' : 'Managed'}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleToggleFollow(page);
-                            }}
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border transition shrink-0 ${
-                              page.is_following
-                                ? 'border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200 dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:bg-white/15'
-                                : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-400/35 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30'
-                            }`}
-                          >
-                            {page.is_following ? <UserCheck className="w-3 h-3" /> : <UserPlus className="w-3 h-3" />}
-                            {page.is_following ? (isAr ? 'متابع' : 'Following') : (isAr ? 'متابعة' : 'Follow')}
-                          </button>
-                        )}
-                      </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1395,7 +1441,10 @@ export default function BusinessPagesHub() {
       {detail && (
         <BusinessPageChatModal
           open={chatOpen}
-          onOpenChange={setChatOpen}
+          onOpenChange={(nextOpen) => {
+            setChatOpen(nextOpen);
+            if (!nextOpen) setVisitorUnreadCount(0);
+          }}
           page={detail}
         />
       )}

@@ -104,9 +104,9 @@ export default function HomeBusinessPagesShelf({ pages = [], signedIn = false })
         {signedIn && (
           <Link
             to="/business?create=1"
-            className="group flex w-[132px] sm:w-[144px] shrink-0 snap-start flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-amber-300 bg-gradient-to-b from-amber-50 via-white to-orange-50 p-3 text-center shadow-sm transition hover:border-amber-400 hover:shadow-md dark:border-amber-500/45 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/35"
+            className="group flex w-[144px] sm:w-[160px] shrink-0 snap-start flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-amber-300 bg-gradient-to-b from-amber-50 via-white to-orange-50 p-3 text-center shadow-sm transition hover:border-amber-400 hover:shadow-md dark:border-amber-500/45 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/35"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm transition group-hover:scale-105">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm transition group-hover:scale-105">
               <Plus className="h-5 w-5" />
             </span>
             <span className="text-xs font-extrabold leading-snug text-slate-800 dark:text-slate-100">
@@ -122,65 +122,52 @@ export default function HomeBusinessPagesShelf({ pages = [], signedIn = false })
           <Link
             key={page.id}
             to={`/business/${page.slug || page.id}`}
-            className="group flex w-[212px] sm:w-[228px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md dark:border-slate-700/80 dark:bg-slate-900/95 dark:hover:border-amber-500/60"
+            className="group flex w-[152px] sm:w-[168px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md dark:border-slate-700/80 dark:bg-slate-900/95 dark:hover:border-amber-500/60"
           >
-            <div className="relative h-24 w-full overflow-hidden bg-gradient-to-r from-amber-100 via-orange-50 to-amber-50 dark:from-amber-900/35 dark:via-slate-900 dark:to-indigo-950/40">
-              {page.cover_url ? (
-                <img
-                  src={page.cover_url}
-                  alt={page.name}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center">
-                  <Building2 className="h-7 w-7 text-amber-500/50" />
-                </div>
-              )}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
-              <div className="absolute top-2 start-2 max-w-[85%]">
-                <BusinessCategoryChip category={page.category} compact className="bg-white/90 dark:bg-slate-900/85" />
-              </div>
-            </div>
+            <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 shrink-0" />
 
-            <div className="relative flex flex-1 flex-col justify-between p-3 pt-0">
-              <div>
-                <div className="-mt-6 mb-2 flex items-end justify-between gap-2">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-white bg-white shadow-md dark:border-slate-900 dark:bg-slate-800">
-                    {page.logo_url ? (
-                      <img src={page.logo_url} alt={page.name} className="h-full w-full object-cover" loading="lazy" />
-                    ) : (
-                      <Building2 className="h-5 w-5 text-amber-500" />
-                    )}
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <div className="flex flex-1 flex-col justify-between p-3 text-center">
+              <div className="flex flex-col items-center">
+                <div className="mb-2 flex w-full items-center justify-end">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300 tabular-nums">
                     <Users className="h-3 w-3 text-amber-600 dark:text-amber-400" />
                     {Number(page.followers_count || 0).toLocaleString()}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1 min-w-0">
-                  <span className="truncate text-sm font-bold text-slate-900 group-hover:text-amber-700 dark:text-white dark:group-hover:text-amber-300">
+                <div className="mb-2.5 flex h-16 w-16 sm:h-[72px] sm:w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-50 p-1 shadow-xs transition group-hover:scale-[1.03] dark:border-slate-700 dark:bg-slate-800/90">
+                  {page.logo_url ? (
+                    <img
+                      src={page.logo_url}
+                      alt={page.name}
+                      loading="lazy"
+                      className="h-full w-full rounded-xl object-contain"
+                    />
+                  ) : (
+                    <Building2 className="h-7 w-7 text-amber-500" />
+                  )}
+                </div>
+
+                <div className="flex w-full items-center justify-center gap-1 min-w-0">
+                  <span className="truncate text-xs sm:text-[13px] font-extrabold text-slate-900 group-hover:text-amber-700 dark:text-white dark:group-hover:text-amber-300">
                     {page.name}
                   </span>
                   <VerifiedCheckBadge verified={Boolean(page.is_verified)} size="sm" />
                 </div>
 
+                <div className="mt-1.5 flex max-w-full justify-center">
+                  <BusinessCategoryChip category={page.category} compact />
+                </div>
+
                 {(page.city || page.country_code) && (
-                  <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  <div className="mt-1.5 flex w-full items-center justify-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 truncate">
                     <MapPin className="h-3 w-3 shrink-0 text-rose-500/80" />
                     <span className="truncate">{[page.city, page.country_code].filter(Boolean).join(' • ')}</span>
                   </div>
                 )}
-
-                {(page.tagline || page.bio) && (
-                  <p className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
-                    {page.tagline || page.bio}
-                  </p>
-                )}
               </div>
 
-              <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] font-bold text-amber-700 dark:border-slate-800 dark:text-amber-300">
+              <div className="mt-2.5 flex items-center justify-center gap-1 rounded-xl bg-amber-50/90 py-1.5 px-2 text-[11px] font-bold text-amber-800 transition group-hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-300 dark:group-hover:bg-amber-500/25">
                 <span className="truncate">
                   {page.cta_label || t('phase6.home_shelf.visit_page', { defaultValue: 'Open Page' })}
                 </span>

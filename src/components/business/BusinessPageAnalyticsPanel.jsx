@@ -9,8 +9,10 @@ import {
   Eye,
   Film,
   Gift,
+  Globe,
   Heart,
   Loader2,
+  MapPin,
   MessageCircle,
   MousePointerClick,
   Share2,
@@ -18,6 +20,7 @@ import {
   Users,
 } from 'lucide-react';
 import { getBusinessPageAnalytics } from '@/lib/phase6Service';
+import { countryCodeToFlag, getCountryDisplayName } from '@/lib/businessGeoHelpers';
 import { formatCount } from '@/lib/postsService';
 import { toast } from '@/components/ui/use-toast';
 
@@ -35,6 +38,7 @@ export default function BusinessPageAnalyticsPanel({ pageId }) {
 
   const [days, setDays] = useState(30);
   const [metric, setMetric] = useState('views'); // 'views' | 'cta_clicks' | 'new_followers'
+  const [geoScopeChoice, setGeoScopeChoice] = useState('auto'); // 'auto' | 'period' | 'all_time'
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -71,6 +75,23 @@ export default function BusinessPageAnalyticsPanel({ pageId }) {
   const breakdown = data?.content_breakdown || {};
   const daily = Array.isArray(data?.daily_series) ? data.daily_series : [];
   const topPosts = Array.isArray(data?.top_posts) ? data.top_posts : [];
+  const geoRaw = data?.geo_breakdown || {};
+  const geoPeriod = geoRaw?.period || { countries_reached: 0, attributed_total: 0, unattributed_total: 0, countries: [] };
+  const geoAllTime = geoRaw?.all_time || { countries_reached: 0, attributed_total: 0, unattributed_total: 0, countries: [] };
+  const activeGeoScope =
+    geoScopeChoice === 'auto'
+      ? (geoPeriod.countries?.length || 0) > 0
+        ? 'period'
+        : (geoAllTime.countries?.length || 0) > 0
+          ? 'all_time'
+          : 'period'
+      : geoScopeChoice;
+  const activeGeo = activeGeoScope === 'all_time' ? geoAllTime : geoPeriod;
+  const geoCountries = Array.isArray(activeGeo?.countries) ? activeGeo.countries : [];
+  const geoAttributed = Number(activeGeo?.attributed_total || 0);
+  const geoUnattributed = Number(activeGeo?.unattributed_total || 0);
+  const geoGrandTotal = geoAttributed + geoUnattributed;
+  const geoAttributedPct = geoGrandTotal > 0 ? Math.round((geoAttributed / geoGrandTotal) * 100) : 0;
 
   const maxDailyVal = Math.max(
     1,
@@ -244,6 +265,173 @@ export default function BusinessPageAnalyticsPanel({ pageId }) {
             <span>{daily[0]?.day}</span>
             <span>{daily[daily.length - 1]?.day}</span>
           </div>
+        )}
+      </div>
+
+      {/* Geographic Audience & Promotion Verification */}
+      <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-xs space-y-3.5 dark:border-white/10 dark:bg-[#10131e]">
+        <div className="flex flex-wrap items-start justify-between gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300">
+              <Globe className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                {t('phase6.analytics.geo_title', {
+                  defaultValue: isAr ? 'التوزيع الجغرافي للجمهور والترويج' : 'Geographic Audience & Reach',
+                })}
+              </h4>
+              <p className="text-[11px] text-slate-500 dark:text-white/60">
+                {t('phase6.analytics.geo_subtitle', {
+                  defaultValue: isAr
+                    ? 'مصدر المشاهدات والنقرات والمتابعين حسب الدولة لمتابعة دقة ومصداقية الترويج'
+                    : 'Verified country breakdown across page views, clicks, followers, and posts',
+                })}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setGeoScopeChoice('period')}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border transition ${
+                activeGeoScope === 'period'
+                  ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-200'
+                  : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-white/65'
+              }`}
+            >
+              {t('phase6.analytics.geo_period_btn', {
+                days,
+                defaultValue: isAr ? `آخر ${days} يوم` : `Last ${days}d`,
+              })}
+            </button>
+            <button
+              type="button"
+              onClick={() => setGeoScopeChoice('all_time')}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border transition ${
+                activeGeoScope === 'all_time'
+                  ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-200'
+                  : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-white/65'
+              }`}
+            >
+              {t('phase6.analytics.geo_all_time_btn', {
+                defaultValue: isAr ? 'الإجمالي' : 'All Time',
+              })}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-bold text-slate-800 dark:border-white/10 dark:bg-white/5 dark:text-white">
+            <MapPin className="h-3.5 w-3.5 text-rose-500" />
+            <span>
+              {t('phase6.analytics.geo_countries_reached', {
+                count: Number(activeGeo?.countries_reached || 0),
+                defaultValue: isAr
+                  ? `${Number(activeGeo?.countries_reached || 0)} دولة تم الوصول إليها`
+                  : `${Number(activeGeo?.countries_reached || 0)} countries reached`,
+              })}
+            </span>
+          </span>
+          {geoGrandTotal > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-bold text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-200">
+              <span>
+                {t('phase6.analytics.geo_attributed_pct', {
+                  pct: geoAttributedPct,
+                  defaultValue: isAr ? `${geoAttributedPct}% موثّق جغرافياً` : `${geoAttributedPct}% geo-verified`,
+                })}
+              </span>
+            </span>
+          )}
+        </div>
+
+        {geoCountries.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center text-xs text-slate-500 dark:border-white/10 dark:bg-white/[0.02] dark:text-white/55">
+            {t('phase6.analytics.geo_empty', {
+              defaultValue: isAr
+                ? 'لا توجد بيانات جغرافية محددة في هذه الفترة بعد؛ ستظهر الدول تلقائياً مع تفاعل الزوار.'
+                : 'No country-attributed reach recorded in this window yet.',
+            })}
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {geoCountries.map((row) => {
+              const code = String(row.country_code || '').toUpperCase();
+              const sharePct = Number(row.share_pct || 0);
+              const barPct = Math.max(4, Math.min(100, sharePct));
+              const countryName = getCountryDisplayName(code, locale);
+              return (
+                <div
+                  key={code}
+                  className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-3 space-y-2 dark:border-white/10 dark:bg-white/[0.03]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-base leading-none shrink-0" aria-hidden="true">
+                        {countryCodeToFlag(code)}
+                      </span>
+                      <span className="truncate text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                        {countryName}
+                      </span>
+                      <span className="shrink-0 rounded-md bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-white/75 tabular-nums">
+                        {code}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                      <span className="text-xs font-extrabold text-amber-700 dark:text-amber-300">
+                        {sharePct}%
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-white/60">
+                        ({formatCount(row.total_reach || 0, locale)})
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
+                    <div
+                      style={{ width: `${barPct}%` }}
+                      className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] sm:text-[11px] text-slate-600 dark:text-white/65 tabular-nums">
+                    <span>
+                      {t('phase6.analytics.geo_page_views', { defaultValue: isAr ? 'زيارات الصفحة:' : 'Page views:' })}{' '}
+                      <strong className="text-slate-900 dark:text-white">{formatCount(row.page_views || 0, locale)}</strong>
+                    </span>
+                    <span>
+                      {t('phase6.analytics.geo_clicks', { defaultValue: isAr ? 'نقرات:' : 'Clicks:' })}{' '}
+                      <strong className="text-slate-900 dark:text-white">{formatCount(row.cta_clicks || 0, locale)}</strong>
+                    </span>
+                    <span>
+                      {t('phase6.analytics.geo_followers', { defaultValue: isAr ? 'متابعون:' : 'Followers:' })}{' '}
+                      <strong className="text-slate-900 dark:text-white">{formatCount(row.followers || 0, locale)}</strong>
+                    </span>
+                    <span>
+                      {t('phase6.analytics.geo_post_views', { defaultValue: isAr ? 'مشاهدات المنشورات:' : 'Post views:' })}{' '}
+                      <strong className="text-slate-900 dark:text-white">{formatCount(row.post_views || 0, locale)}</strong>
+                    </span>
+                    <span>
+                      {t('phase6.analytics.geo_post_engagements', { defaultValue: isAr ? 'تفاعلات:' : 'Engagements:' })}{' '}
+                      <strong className="text-slate-900 dark:text-white">{formatCount(row.post_engagements || 0, locale)}</strong>
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {geoUnattributed > 0 && (
+          <p className="text-[11px] text-slate-500 dark:text-white/55">
+            {t('phase6.analytics.geo_unattributed_note', {
+              count: geoUnattributed,
+              defaultValue: isAr
+                ? `ملاحظة: توجد ${formatCount(geoUnattributed, locale)} تفاعلات/زيارات بدون دولة محددة في ملف الزائر.`
+                : `Note: ${formatCount(geoUnattributed, locale)} interactions came from guests or profiles without a country code.`,
+            })}
+          </p>
         )}
       </div>
 

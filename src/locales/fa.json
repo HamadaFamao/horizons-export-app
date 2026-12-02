@@ -11422,7 +11422,8 @@
       "input_placeholder": "Write a message to the page...",
       "send_btn": "Send",
       "load_failed": "Could not open chat",
-      "send_failed": "Send failed"
+      "send_failed": "Send failed",
+      "privacy_banner": "Private 1-on-1 chat — your messages and replies are strictly visible only to you and the page team."
     },
     "inbox": {
       "title": "Page Inbox",
@@ -11431,7 +11432,9 @@
       "select_thread": "Select a conversation to reply as the Page",
       "replying_as_page": "Replying as: {{name}}",
       "reply_placeholder": "Reply as {{name}}...",
-      "load_failed": "Failed to load inbox"
+      "load_failed": "Failed to load inbox",
+      "privacy_banner": "Private team inbox — visitors never see this tab; each customer only sees their own 1-on-1 chat with your page.",
+      "private_tab_label": "Customer Inbox"
     },
     "analytics": {
       "title": "Page & Content Analytics",
@@ -11445,7 +11448,20 @@
       "daily_trend": "Daily Activity",
       "top_posts": "Top Performing Page Posts & Moments",
       "no_posts": "No posts yet to analyze.",
-      "load_failed": "Failed to load analytics"
+      "load_failed": "Failed to load analytics",
+      "geo_title": "Geographic Audience & Reach",
+      "geo_subtitle": "Verified country breakdown across page views, clicks, followers, and posts",
+      "geo_countries_reached": "{{count}} countries reached",
+      "geo_attributed_pct": "{{pct}}% geo-verified",
+      "geo_period_btn": "Last {{days}}d",
+      "geo_all_time_btn": "All Time",
+      "geo_unattributed_note": "Note: {{count}} interactions came from guests or profiles without a country code.",
+      "geo_empty": "No country-attributed reach recorded in this window yet.",
+      "geo_page_views": "Page views:",
+      "geo_clicks": "Clicks:",
+      "geo_followers": "Followers:",
+      "geo_post_views": "Post views:",
+      "geo_post_engagements": "Engagements:"
     },
     "settings": {
       "btn": "Settings",

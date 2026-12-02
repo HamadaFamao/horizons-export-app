@@ -34,7 +34,6 @@ export default function BusinessPageEmbedCard({ slugOrId, isDark, compact = fals
 
   if (!slugOrId || !page) return null;
 
-  const visualBanner = page.cover_url || (compact ? page.logo_url : null);
   const badgeTone = isDark === true && !compact ? 'dark' : isDark === false ? 'light' : undefined;
 
   return (
@@ -64,32 +63,18 @@ export default function BusinessPageEmbedCard({ slugOrId, isDark, compact = fals
             }`
       }
     >
-      {visualBanner ? (
-        <div className={`${compact ? 'h-24' : 'h-28'} w-full overflow-hidden bg-slate-900 relative`}>
-          <img
-            src={visualBanner}
-            alt={page.name}
-            className={
-              page.cover_url
-                ? 'w-full h-full object-cover'
-                : 'w-full h-full object-cover blur-md scale-110 opacity-80'
-            }
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-        </div>
-      ) : null}
-
+      <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500" />
       <div className={compact ? 'p-2.5 flex items-center justify-between gap-2' : 'p-3.5 flex items-center justify-between gap-3'}>
         <div className="flex items-center gap-2.5 min-w-0">
           <div
-            className={`${compact ? 'w-9 h-9 rounded-lg' : 'w-12 h-12 rounded-xl'} overflow-hidden shrink-0 flex items-center justify-center border ${
+            className={`${compact ? 'w-10 h-10 rounded-xl p-0.5' : 'w-14 h-14 rounded-xl p-1'} overflow-hidden shrink-0 flex items-center justify-center border ${
               isDark === true && !compact
                 ? 'border-white/15 bg-slate-900'
                 : 'border-slate-200 bg-white dark:border-white/15 dark:bg-slate-900'
             }`}
           >
             {page.logo_url ? (
-              <img src={page.logo_url} alt={page.name} className="w-full h-full object-cover" />
+              <img src={page.logo_url} alt={page.name} className="w-full h-full rounded-lg object-contain" />
             ) : (
               <Building2 className={compact ? 'w-4 h-4 text-amber-500' : 'w-6 h-6 text-amber-500'} />
             )}

@@ -57,6 +57,7 @@ const { resolvePostDisplayIdentity, hydrateMissingPostBusinessPages } = await im
   '../src/lib/postsService.js'
 );
 const { buildHomeFeedInterleaveMap } = await import('../src/lib/homeExperience.js');
+const { countryCodeToFlag, getCountryDisplayName } = await import('../src/lib/businessGeoHelpers.js');
 
 test('resolvePostDisplayIdentity prioritizes Business Page over owner personal identity', () => {
   const identity = resolvePostDisplayIdentity({
@@ -167,10 +168,30 @@ test('all 21 locale files are valid JSON and include required Phase 2 keys', () 
     assert.ok(data?.phase6?.badges?.officially_verified, `${file} missing badges.officially_verified`);
     assert.ok(data?.phase6?.home_shelf?.title, `${file} missing home_shelf.title`);
     assert.ok(data?.phase6?.chat?.message_page_btn, `${file} missing chat.message_page_btn`);
+    assert.ok(data?.phase6?.chat?.privacy_banner, `${file} missing chat.privacy_banner`);
     assert.ok(data?.phase6?.inbox?.title, `${file} missing inbox.title`);
+    assert.ok(data?.phase6?.inbox?.privacy_banner, `${file} missing inbox.privacy_banner`);
+    assert.ok(data?.phase6?.inbox?.private_tab_label, `${file} missing inbox.private_tab_label`);
     assert.ok(data?.phase6?.analytics?.title, `${file} missing analytics.title`);
+    assert.ok(data?.phase6?.analytics?.geo_title, `${file} missing analytics.geo_title`);
+    assert.ok(data?.phase6?.analytics?.geo_countries_reached, `${file} missing analytics.geo_countries_reached`);
     assert.ok(data?.phase6?.settings?.btn, `${file} missing settings.btn`);
     assert.ok(data?.phase7?.business_share?.followers_label, `${file} missing followers_label`);
     assert.ok(data?.phase7?.business_share?.visit_btn, `${file} missing visit_btn`);
   }
+});
+
+test('businessGeoHelpers formats flags and localized country names safely', () => {
+  assert.equal(countryCodeToFlag('sa'), '🇸🇦');
+  assert.equal(countryCodeToFlag('NO'), '🇳🇴');
+  assert.equal(countryCodeToFlag('eg'), '🇪🇬');
+  assert.equal(countryCodeToFlag(''), '🌐');
+  assert.equal(countryCodeToFlag('INVALID'), '🌐');
+
+  const saAr = getCountryDisplayName('SA', 'ar');
+  const noEn = getCountryDisplayName('NO', 'en');
+  assert.ok(saAr && saAr.length >= 2);
+  assert.ok(noEn && /Norway/i.test(noEn));
+  assert.equal(getCountryDisplayName('bad', 'en'), 'BAD');
+  assert.equal(getCountryDisplayName(null, 'en'), '');
 });

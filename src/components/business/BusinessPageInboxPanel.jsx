@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Building2, Inbox, Loader2, MessageCircle, Send } from 'lucide-react';
+import { ArrowLeft, Building2, Inbox, Loader2, MessageCircle, Send, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import {
   listBusinessPageMessages,
@@ -178,6 +178,16 @@ export default function BusinessPageInboxPanel({ page, onUnreadUpdated }) {
       dir={isRtl ? 'rtl' : 'ltr'}
       className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden dark:border-white/10 dark:bg-[#10131e]"
     >
+      <div className="flex items-center gap-2 border-b border-emerald-200/80 bg-emerald-50/90 px-4 py-2.5 text-[11px] font-medium text-emerald-900 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
+        <span>
+          {t('phase6.inbox.privacy_banner', {
+            defaultValue: isAr
+              ? 'صندوق رسائل خاص بالإدارة فقط — هذا التبويب لا يظهر للزوار، وكل عميل يرى محادثته الخاصة معك فقط.'
+              : 'Private team inbox — visitors never see this tab; each customer only sees their own 1-on-1 chat with your page.',
+          })}
+        </span>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-12 min-h-[460px] max-h-[640px]">
         {/* Threads List */}
         <div

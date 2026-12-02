@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Building2, Loader2, MessageCircle, Send, X } from 'lucide-react';
+import { Building2, Loader2, Lock, MessageCircle, Send, X } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -189,6 +189,18 @@ export default function BusinessPageChatModal({ open, onOpenChange, page }) {
           </button>
         </div>
 
+        {/* Private 1-on-1 Privacy Assurance */}
+        <div className="shrink-0 flex items-center gap-2 border-b border-emerald-200/80 bg-emerald-50/90 px-4 py-2 text-[11px] font-medium text-emerald-900 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200">
+          <Lock className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-300" />
+          <span>
+            {t('phase6.chat.privacy_banner', {
+              defaultValue: isAr
+                ? 'محادثة خاصة وسرية 1-على-1 — رسائلك وردود الصفحة تظهر لك ولإدارة الصفحة فقط ولا يراها أي مستخدم آخر.'
+                : 'Private 1-on-1 chat — your messages and replies are strictly visible only to you and the page team.',
+            })}
+          </span>
+        </div>
+
         {/* Messages */}
         <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-2.5 bg-slate-50/70 dark:bg-[#0b0d14]">
           {loading ? (
@@ -204,8 +216,8 @@ export default function BusinessPageChatModal({ open, onOpenChange, page }) {
               <p className="text-xs">
                 {t('phase6.chat.empty_hint', {
                   defaultValue: isAr
-                    ? 'اكتب استفسارك وسيرد عليك فريق إدارة الصفحة باسمها الرسمي.'
-                    : 'Send your inquiry and the page team will reply under the Business Page identity.',
+                    ? 'اكتب استفسارك في محادثة خاصة وسرية، وسيرد عليك فريق إدارة الصفحة باسمها الرسمي.'
+                    : 'Send your private inquiry and the page team will reply under the Business Page identity.',
                 })}
               </p>
             </div>
