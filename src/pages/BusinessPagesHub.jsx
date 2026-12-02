@@ -1136,7 +1136,7 @@ export default function BusinessPagesHub() {
           dir={isAr ? 'rtl' : 'ltr'}
           className="max-w-xl w-[95vw] max-h-[88dvh] overflow-y-auto bg-white border border-slate-200 text-slate-900 p-4 sm:p-6 dark:bg-[#0f111a] dark:border-white/15 dark:text-white"
         >
-          <DialogHeader>
+          <DialogHeader className="rtl:ps-8 ltr:pe-8">
             <DialogTitle className="flex items-center gap-2 text-base font-bold">
               <Building2 className="w-5 h-5 text-amber-500" />
               {form.id

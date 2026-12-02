@@ -202,7 +202,7 @@ export default function BusinessPageSettingsModal({
         dir={isRtl ? 'rtl' : 'ltr'}
         className="max-w-xl w-[95vw] max-h-[88dvh] overflow-y-auto border border-slate-200 bg-white text-slate-900 p-4 sm:p-6 dark:border-white/15 dark:bg-[#0f111a] dark:text-white"
       >
-        <DialogHeader>
+        <DialogHeader className="rtl:ps-8 ltr:pe-8">
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <Settings className="w-5 h-5 text-amber-500" />
             <span>{t('phase6.settings.title', { defaultValue: isAr ? 'إعدادات وإدارة الصفحة' : 'Page Settings & Team' })}</span>

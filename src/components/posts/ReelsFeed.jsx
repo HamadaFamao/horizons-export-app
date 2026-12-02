@@ -318,7 +318,7 @@ function MomentSlideBase({
                 />
               </span>
               {isBusinessAuthor && displayIdentity.category && (
-                <BusinessCategoryChip category={displayIdentity.category} compact />
+                <BusinessCategoryChip category={displayIdentity.category} compact tone="dark" />
               )}
               {creatorTierMeta && (
                 <span

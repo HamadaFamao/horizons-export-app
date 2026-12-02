@@ -122,15 +122,19 @@ export function VerifiedCheckBadge({ verified, size = 'sm', label, tone, classNa
   );
 }
 
-export function BusinessCategoryChip({ category, compact = false, className = '' }) {
+export function BusinessCategoryChip({ category, compact = false, tone = 'auto', className = '' }) {
   const { i18n } = useTranslation();
   if (!category) return null;
   const meta = getBusinessCategoryMeta(category, i18n.resolvedLanguage || i18n.language || 'en');
   const Icon = CATEGORY_ICONS[meta.icon] || Store;
+  const toneCls =
+    tone === 'dark'
+      ? 'border-white/30 bg-black/60 text-white shadow-sm'
+      : `bg-gradient-to-r ${meta.color}`;
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border bg-gradient-to-r px-2 py-0.5 font-semibold backdrop-blur-sm ${meta.color} ${
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold backdrop-blur-sm ${toneCls} ${
         compact ? 'text-[10px]' : 'text-[11px]'
       } ${className}`}
     >
