@@ -1,11 +1,41 @@
 import { supabase } from './supabaseClient.js';
 
 const VALID_SURFACES = new Set(['voice_room', 'broadcast']);
+const SUPPORTED_POST_LANGS = new Set(['ar', 'en', 'fr', 'tr', 'es', 'de', 'nb']);
 
 function normalizeSurface(surface) {
   if (!surface) return null;
   const val = String(surface).trim().toLowerCase();
   return VALID_SURFACES.has(val) ? val : null;
+}
+
+/**
+ * Detect a post's language from explicit language metadata or caption text.
+ * Supports: 'ar', 'en', 'fr', 'tr', 'es', 'de', 'nb'.
+ */
+export function detectPostLanguage(caption = '', explicitLanguage = null) {
+  const rawExplicit = String(explicitLanguage || '').trim().toLowerCase();
+  if (rawExplicit && rawExplicit !== 'auto') {
+    const base = rawExplicit.split(/[-_]/)[0];
+    const normalized = base === 'no' ? 'nb' : base;
+    if (SUPPORTED_POST_LANGS.has(normalized)) {
+      return normalized;
+    }
+  }
+
+  const text = String(caption || '').trim();
+  if (!text) return 'ar';
+
+  if (/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(text)) return 'ar';
+  if (/[ğşıİçöüĞŞIÇÖÜ]/.test(text) && /[ğşıİ]/.test(text)) return 'tr';
+  if (/[æøåÆØÅ]/.test(text)) return 'nb';
+  if (/[ñ¿¡]/.test(text) || /\b(hola|gracias|buenos|hermoso|excelente|amigos|muy)\b/i.test(text)) return 'es';
+  if (/ß/.test(text) || /[äöüÄÖÜ]/.test(text) || /\b(hallo|danke|schön|wunderbar|super|heute|liebe)\b/i.test(text)) return 'de';
+  if (/[éèêëàâùûôîïçœ]/i.test(text) || /\b(bonjour|merci|magnifique|superbe|bravo|salut|avec)\b/i.test(text)) return 'fr';
+  if (/[çöüÇÖÜ]/.test(text) && /\b(merhaba|harika|teşekkürler|güzel|çok)\b/i.test(text)) return 'tr';
+  if (/[a-zA-Z]/.test(text)) return 'en';
+
+  return 'ar';
 }
 
 /**
@@ -22,6 +52,14 @@ export async function fetchDemoVisitorConfig() {
     max_visitors_per_surface: 6,
     min_stay_seconds: 45,
     max_stay_seconds: 420,
+    online_presence_enabled: false,
+    online_min_count: 12,
+    online_max_count: 28,
+    online_rotation_minutes: 8,
+    show_in_active_circle: true,
+    online_now_count: 0,
+    online_last_tick_at: null,
+    active_targeted_visits_count: 0,
     pool_count: 0,
     active_sessions_count: 0,
     voice_room_sessions_count: 0,
@@ -117,4 +155,115 @@ export async function fetchActiveDemoVisitorCounts(surface = 'voice_room') {
   } catch {
     return {};
   }
+}
+
+/**
+ * Immediately rotate/refresh online presence for demo accounts (admin/staff).
+ */
+export async function triggerDemoOnlineRefresh() {
+  const { data, error } = await supabase.rpc('trigger_demo_online_refresh');
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Fetch active rooms, active broadcasts, and active targeted demo visit campaigns (admin/staff).
+ */
+export async function fetchDemoVisitTargets() {
+  const { data, error } = await supabase.rpc('list_demo_visit_targets');
+  if (error) throw error;
+  return {
+    activeRooms: Array.isArray(data?.active_rooms) ? data.active_rooms : [],
+    activeBroadcasts: Array.isArray(data?.active_broadcasts) ? data.active_broadcasts : [],
+    targetedVisits: Array.isArray(data?.targeted_visits) ? data.targeted_visits : [],
+  };
+}
+
+/**
+ * Start or update a targeted demo visit campaign for a specific active room or broadcast.
+ */
+export async function upsertDemoTargetedVisit({
+  surface,
+  contextId,
+  targetCount = 5,
+  durationMinutes = 15,
+}) {
+  const normalizedSurface = normalizeSurface(surface);
+  if (!normalizedSurface || !contextId) {
+    throw new Error('invalid_target');
+  }
+  const { data, error } = await supabase.rpc('upsert_demo_targeted_visit', {
+    p_surface: normalizedSurface,
+    p_context_id: contextId,
+    p_target_count: Number(targetCount || 5),
+    p_duration_minutes: Number(durationMinutes || 15),
+  });
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Immediately stop and evacuate a targeted demo visit campaign.
+ */
+export async function stopDemoTargetedVisit({
+  visitId = null,
+  surface = null,
+  contextId = null,
+} = {}) {
+  const { data, error } = await supabase.rpc('stop_demo_targeted_visit', {
+    p_visit_id: visitId || null,
+    p_surface: normalizeSurface(surface),
+    p_context_id: contextId || null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * List recent active posts and engagement logs for Admin Demo Post Engagement.
+ */
+export async function fetchDemoEngagementPosts(search = '', limit = 20) {
+  const { data, error } = await supabase.rpc('list_demo_engagement_posts', {
+    p_search: search?.trim() || null,
+    p_limit: Number(limit || 20),
+  });
+  if (error) throw error;
+  return {
+    posts: Array.isArray(data?.posts) ? data.posts : [],
+    recentLogs: Array.isArray(data?.recent_logs) ? data.recent_logs : [],
+  };
+}
+
+/**
+ * Execute demo engagement (views, likes, language-matched comments) on a specific post.
+ */
+export async function runDemoPostEngagement({
+  postId,
+  views = 0,
+  likes = 0,
+  comments = 0,
+  language = 'auto',
+  customComments = null,
+}) {
+  const cleanId = Number(postId);
+  if (!Number.isFinite(cleanId) || cleanId <= 0) {
+    throw new Error('invalid_post_id');
+  }
+  const cleanCustom = Array.isArray(customComments)
+    ? customComments.map((c) => String(c || '').trim()).filter(Boolean)
+    : null;
+
+  const { data, error } = await supabase.rpc('run_demo_post_engagement', {
+    p_post_id: Math.trunc(cleanId),
+    p_views: Math.max(0, Math.trunc(Number(views) || 0)),
+    p_likes: Math.max(0, Math.trunc(Number(likes) || 0)),
+    p_comments: Math.max(0, Math.trunc(Number(comments) || 0)),
+    p_language: String(language || 'auto').trim().toLowerCase() || 'auto',
+    p_custom_comments: cleanCustom && cleanCustom.length > 0 ? cleanCustom : null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'demo_engagement_failed');
+  }
+  return data;
 }

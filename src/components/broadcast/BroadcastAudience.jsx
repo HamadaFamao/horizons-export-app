@@ -4,6 +4,7 @@ import ParticipantRosterRow from '@/components/room/ParticipantRosterRow';
 import useSharedIdentities from '@/hooks/useParticipantIdentities';
 import { rankedAudience } from '@/lib/liveUx';
 import { broadcast, broadcastMessage } from '@/lib/broadcast';
+import { supabase } from '@/lib/supabaseClient';
 import { tickSurfaceDemoVisitors } from '@/lib/demoVisitorsService';
 
 const DEMO_POLL_MS = 25000;
@@ -89,11 +90,34 @@ export default function BroadcastAudience({ state, isHost, canModerate, busy, ac
         return filtered.length === prev.length ? prev : filtered;
       });
     }, DEMO_PRUNE_MS);
+    const realtimeChannel = supabase
+      .channel(`demo-visitors-broadcast-${broadcastId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'demo_visitor_settings' },
+        () => {
+          void pollDemoVisitors();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'demo_targeted_visits',
+          filter: `context_id=eq.${broadcastId}`,
+        },
+        () => {
+          void pollDemoVisitors();
+        }
+      )
+      .subscribe();
 
     return () => {
       active = false;
       clearInterval(pollTimer);
       clearInterval(pruneTimer);
+      void supabase.removeChannel(realtimeChannel);
     };
   }, [broadcastId, broadcastState]);
 

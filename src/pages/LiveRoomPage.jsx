@@ -8924,9 +8924,46 @@ useEffect(() => {
 
     void syncDemoAndStale();
     const interval = setInterval(syncDemoAndStale, 30000);
+    const pruneInterval = setInterval(() => {
+      const nowMs = Date.now();
+      setDemoVisitors((prev) => {
+        if (!Array.isArray(prev) || prev.length === 0) return prev;
+        const filtered = prev.filter((v) => {
+          if (!v?.leave_after) return true;
+          const leaveMs = Date.parse(v.leave_after);
+          return !Number.isFinite(leaveMs) || leaveMs > nowMs;
+        });
+        return filtered.length === prev.length ? prev : filtered;
+      });
+    }, 5000);
+    const realtimeChannel = supabase
+      .channel(`demo-visitors-room-${roomId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'demo_visitor_settings' },
+        () => {
+          void syncDemoAndStale();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'demo_targeted_visits',
+          filter: `context_id=eq.${roomId}`,
+        },
+        () => {
+          void syncDemoAndStale();
+        }
+      )
+      .subscribe();
+
     return () => {
       cancelled = true;
       clearInterval(interval);
+      clearInterval(pruneInterval);
+      void supabase.removeChannel(realtimeChannel);
     };
   }, [roomId, user?.id, isJoinedToRoom]);
 

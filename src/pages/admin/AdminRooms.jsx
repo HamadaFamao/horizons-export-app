@@ -550,6 +550,17 @@ export default function AdminRooms() {
                   {t('s4.admin.demoVisitors.broadcastsSurfaceShort')}:{' '}
                   <strong>{demoConfig.apply_to_broadcasts ? 'ON' : 'OFF'}</strong>
                 </span>
+                <span>·</span>
+                <span>
+                  {t('s4.admin.demoControl.onlineShort', {
+                    defaultValue: 'Online',
+                  })}:{' '}
+                  <strong>
+                    {demoConfig.online_presence_enabled
+                      ? `ON (${Number(demoConfig.online_now_count || 0)})`
+                      : 'OFF'}
+                  </strong>
+                </span>
               </div>
             ) : null}
           </div>

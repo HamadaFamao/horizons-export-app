@@ -12,19 +12,14 @@ import {
   Flame,
   Heart,
   Loader2,
-  LogOut,
   Mail,
   MailWarning,
   MessageSquare,
-  Mic,
   PauseCircle,
   Pencil,
   PlayCircle,
-  Power,
-  Radio,
   RefreshCw,
   RotateCcw,
-  Save,
   Search,
   ShieldCheck,
   Trash2,
@@ -34,14 +29,10 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/use-toast';
 import { adminManageCrushGame } from '@/lib/crushApi';
-import {
-  evacuateDemoVisitors,
-  fetchDemoVisitorConfig,
-  updateDemoVisitorConfig,
-} from '@/lib/demoVisitorsService';
+import { fetchDemoVisitorConfig } from '@/lib/demoVisitorsService';
+import DemoAccountsControlCenter from '@/components/admin/DemoAccountsControlCenter';
 import CountryDisplay from '@/components/CountryDisplay';
 import AdminCrushProfileModal from '@/features/crush/AdminCrushProfileModal';
 import AdminCrushReportsPanel from '@/features/crush/AdminCrushReportsPanel';
@@ -75,8 +66,6 @@ export default function AdminSeed() {
   const [accountsWithoutEmail, setAccountsWithoutEmail] = useState([]);
 
   const [demoLoading, setDemoLoading] = useState(true);
-  const [demoSaving, setDemoSaving] = useState(false);
-  const [demoEvacuating, setDemoEvacuating] = useState(false);
   const [demoConfig, setDemoConfig] = useState({
     enabled: false,
     apply_to_voice_rooms: true,
@@ -85,6 +74,14 @@ export default function AdminSeed() {
     max_visitors_per_surface: 6,
     min_stay_seconds: 45,
     max_stay_seconds: 420,
+    online_presence_enabled: false,
+    online_min_count: 12,
+    online_max_count: 28,
+    online_rotation_minutes: 8,
+    show_in_active_circle: true,
+    online_now_count: 0,
+    online_last_tick_at: null,
+    active_targeted_visits_count: 0,
     pool_count: 0,
     active_sessions_count: 0,
     updated_at: null,
@@ -105,6 +102,13 @@ export default function AdminSeed() {
           max_visitors_per_surface: Number(cfg.max_visitors_per_surface ?? 6),
           min_stay_seconds: Number(cfg.min_stay_seconds ?? 45),
           max_stay_seconds: Number(cfg.max_stay_seconds ?? 420),
+          online_presence_enabled: Boolean(cfg.online_presence_enabled),
+          online_min_count: Number(cfg.online_min_count ?? 12),
+          online_max_count: Number(cfg.online_max_count ?? 28),
+          online_rotation_minutes: Number(cfg.online_rotation_minutes ?? 8),
+          show_in_active_circle: cfg.show_in_active_circle !== false,
+          online_now_count: Number(cfg.online_now_count ?? 0),
+          active_targeted_visits_count: Number(cfg.active_targeted_visits_count ?? 0),
           pool_count: Number(cfg.pool_count ?? 0),
           active_sessions_count: Number(cfg.active_sessions_count ?? 0),
         }));
@@ -151,77 +155,6 @@ export default function AdminSeed() {
     loadDashboard('');
     loadDemoConfig();
   }, [loadDashboard, loadDemoConfig]);
-
-  const handleSaveDemoConfig = async () => {
-    const minVisitors = Math.max(0, Math.floor(Number(demoConfig.min_visitors_per_surface) || 0));
-    const maxVisitors = Math.max(0, Math.floor(Number(demoConfig.max_visitors_per_surface) || 0));
-    const minStay = Math.floor(Number(demoConfig.min_stay_seconds) || 0);
-    const maxStay = Math.floor(Number(demoConfig.max_stay_seconds) || 0);
-
-    if (maxVisitors < minVisitors) {
-      toast({
-        title: t('common.error'),
-        description: t('s4.admin.demoVisitors.validationMinMaxVisitors'),
-        variant: 'destructive',
-      });
-      return;
-    }
-    if (minStay < 10 || maxStay < minStay) {
-      toast({
-        title: t('common.error'),
-        description: t('s4.admin.demoVisitors.validationMinMaxStay'),
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    setDemoSaving(true);
-    try {
-      const updated = await updateDemoVisitorConfig({
-        enabled: Boolean(demoConfig.enabled),
-        apply_to_voice_rooms: Boolean(demoConfig.apply_to_voice_rooms),
-        apply_to_broadcasts: Boolean(demoConfig.apply_to_broadcasts),
-        min_visitors_per_surface: minVisitors,
-        max_visitors_per_surface: maxVisitors,
-        min_stay_seconds: minStay,
-        max_stay_seconds: maxStay,
-      });
-      if (updated && typeof updated === 'object') {
-        setDemoConfig((prev) => ({ ...prev, ...updated }));
-      } else {
-        await loadDemoConfig();
-      }
-      toast({ title: t('s4.admin.demoVisitors.savedToast') });
-    } catch (err) {
-      toast({
-        title: t('common.error'),
-        description: err.message,
-        variant: 'destructive',
-      });
-    } finally {
-      setDemoSaving(false);
-    }
-  };
-
-  const handleEvacuateDemoVisitors = async () => {
-    setDemoEvacuating(true);
-    try {
-      const res = await evacuateDemoVisitors(null);
-      const count = Number(res?.evacuated_count ?? res?.count ?? 0);
-      toast({
-        title: t('s4.admin.demoVisitors.evacuatedToast', { count }),
-      });
-      await loadDemoConfig();
-    } catch (err) {
-      toast({
-        title: t('common.error'),
-        description: err.message,
-        variant: 'destructive',
-      });
-    } finally {
-      setDemoEvacuating(false);
-    }
-  };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -453,241 +386,13 @@ export default function AdminSeed() {
         </Card>
       </div>
 
-      {/* Demo Visitors Simulation Control (Voice Rooms & Live Broadcasts) */}
-      <Card
-        id="demo-visitors"
-        className={demoConfig.enabled ? 'border-emerald-200 shadow-sm' : 'border-slate-200'}
-      >
-        <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <CardTitle className="text-base font-bold flex flex-wrap items-center gap-2">
-                <Users className="h-4 w-4 text-emerald-600" />
-                <span>{t('s4.admin.demoVisitors.title')}</span>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
-                    demoConfig.enabled
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-slate-100 text-slate-600 border-slate-200'
-                  }`}
-                >
-                  {demoConfig.enabled
-                    ? t('s4.admin.demoVisitors.statusActive')
-                    : t('s4.admin.demoVisitors.statusOff')}
-                </span>
-              </CardTitle>
-              <p className="text-xs text-gray-500 mt-1">{t('s4.admin.demoVisitors.subtitle')}</p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
-                <span className="text-slate-500">{t('s4.admin.demoVisitors.poolCountLabel')}: </span>
-                <strong className="text-slate-900">{demoConfig.pool_count}</strong>
-              </div>
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs">
-                <span className="text-emerald-700">
-                  {t('s4.admin.demoVisitors.activeSessionsLabel')}:{' '}
-                </span>
-                <strong className="text-emerald-900">{demoConfig.active_sessions_count}</strong>
-              </div>
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          {demoLoading ? (
-            <div className="py-6 flex items-center justify-center gap-2 text-sm text-gray-500">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>{t('common.loading', { defaultValue: 'Loading...' })}</span>
-            </div>
-          ) : (
-            <>
-              {/* Master Toggle + Independent Surface Toggles */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <label className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 cursor-pointer hover:bg-slate-50">
-                  <div className="space-y-0.5">
-                    <div className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-                      <Power
-                        className={`h-4 w-4 ${
-                          demoConfig.enabled ? 'text-emerald-600' : 'text-slate-400'
-                        }`}
-                      />
-                      <span>{t('s4.admin.demoVisitors.masterSwitchLabel')}</span>
-                    </div>
-                    <p className="text-[11px] text-slate-500">
-                      {t('s4.admin.demoVisitors.masterSwitchHint')}
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(demoConfig.enabled)}
-                    disabled={demoSaving || demoEvacuating}
-                    onChange={(e) =>
-                      setDemoConfig((prev) => ({ ...prev, enabled: e.target.checked }))
-                    }
-                    className="mt-1 h-4 w-4 rounded border-slate-300 accent-emerald-600 shrink-0"
-                  />
-                </label>
-
-                <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 cursor-pointer hover:bg-slate-50">
-                  <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
-                    <Mic className="h-4 w-4 text-violet-600 shrink-0" />
-                    <span>{t('s4.admin.demoVisitors.voiceRoomsSwitch')}</span>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(demoConfig.apply_to_voice_rooms)}
-                    disabled={demoSaving || demoEvacuating}
-                    onChange={(e) =>
-                      setDemoConfig((prev) => ({
-                        ...prev,
-                        apply_to_voice_rooms: e.target.checked,
-                      }))
-                    }
-                    className="h-4 w-4 rounded border-slate-300 accent-violet-600 shrink-0"
-                  />
-                </label>
-
-                <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 cursor-pointer hover:bg-slate-50">
-                  <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
-                    <Radio className="h-4 w-4 text-rose-600 shrink-0" />
-                    <span>{t('s4.admin.demoVisitors.broadcastsSwitch')}</span>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(demoConfig.apply_to_broadcasts)}
-                    disabled={demoSaving || demoEvacuating}
-                    onChange={(e) =>
-                      setDemoConfig((prev) => ({
-                        ...prev,
-                        apply_to_broadcasts: e.target.checked,
-                      }))
-                    }
-                    className="h-4 w-4 rounded border-slate-300 accent-rose-600 shrink-0"
-                  />
-                </label>
-              </div>
-
-              {/* Numeric Limits */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-slate-700 block">
-                    {t('s4.admin.demoVisitors.minVisitorsLabel')}
-                  </span>
-                  <Input
-                    type="number"
-                    min={0}
-                    max={50}
-                    value={demoConfig.min_visitors_per_surface}
-                    disabled={demoSaving || demoEvacuating}
-                    onChange={(e) =>
-                      setDemoConfig((prev) => ({
-                        ...prev,
-                        min_visitors_per_surface: e.target.value,
-                      }))
-                    }
-                  />
-                </label>
-
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-slate-700 block">
-                    {t('s4.admin.demoVisitors.maxVisitorsLabel')}
-                  </span>
-                  <Input
-                    type="number"
-                    min={0}
-                    max={50}
-                    value={demoConfig.max_visitors_per_surface}
-                    disabled={demoSaving || demoEvacuating}
-                    onChange={(e) =>
-                      setDemoConfig((prev) => ({
-                        ...prev,
-                        max_visitors_per_surface: e.target.value,
-                      }))
-                    }
-                  />
-                </label>
-
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-slate-700 block">
-                    {t('s4.admin.demoVisitors.minStayLabel')}
-                  </span>
-                  <Input
-                    type="number"
-                    min={10}
-                    max={3600}
-                    value={demoConfig.min_stay_seconds}
-                    disabled={demoSaving || demoEvacuating}
-                    onChange={(e) =>
-                      setDemoConfig((prev) => ({
-                        ...prev,
-                        min_stay_seconds: e.target.value,
-                      }))
-                    }
-                  />
-                </label>
-
-                <label className="space-y-1 text-xs">
-                  <span className="font-semibold text-slate-700 block">
-                    {t('s4.admin.demoVisitors.maxStayLabel')}
-                  </span>
-                  <Input
-                    type="number"
-                    min={10}
-                    max={7200}
-                    value={demoConfig.max_stay_seconds}
-                    disabled={demoSaving || demoEvacuating}
-                    onChange={(e) =>
-                      setDemoConfig((prev) => ({
-                        ...prev,
-                        max_stay_seconds: e.target.value,
-                      }))
-                    }
-                  />
-                </label>
-              </div>
-
-              {/* Actions */}
-              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={demoSaving || demoEvacuating}
-                  onClick={handleEvacuateDemoVisitors}
-                  className="gap-1.5 border-rose-200 text-rose-700 hover:bg-rose-50"
-                >
-                  {demoEvacuating ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <LogOut className="h-4 w-4" />
-                  )}
-                  {demoEvacuating
-                    ? t('s4.admin.demoVisitors.evacuatingBtn')
-                    : t('s4.admin.demoVisitors.evacuateBtn')}
-                </Button>
-
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={demoSaving || demoEvacuating}
-                  onClick={handleSaveDemoConfig}
-                  className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
-                >
-                  {demoSaving ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Save className="h-4 w-4" />
-                  )}
-                  {demoSaving
-                    ? t('s4.admin.demoVisitors.savingBtn')
-                    : t('s4.admin.demoVisitors.saveBtn')}
-                </Button>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+      {/* Phase 3 Full Demo Accounts Control Center */}
+      <DemoAccountsControlCenter
+        demoConfig={demoConfig}
+        setDemoConfig={setDemoConfig}
+        demoLoading={demoLoading}
+        onReloadConfig={loadDemoConfig}
+      />
 
       {/* Famo Crush Reports & Chat Moderation */}
       <Card className={stats.pending_reports > 0 ? 'border-rose-200 shadow-sm' : undefined}>

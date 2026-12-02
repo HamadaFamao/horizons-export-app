@@ -10213,6 +10213,25 @@
         "validationMinMaxStay": "Maks oppholdstid må være større enn eller lik minste oppholdstid (minimum 10 s).",
         "validationMinMaxVisitors": "Maks besøkende må være større enn eller lik min besøkende.",
         "voiceRoomsSwitch": "Bruk på lydrom"
+      },
+      "demoControl": {
+        "centerTitle": "Demo Accounts Control Center",
+        "centerSubtitle": "Instant control for Online Presence, Active Circle, Random & Targeted Room/Live Visits, and Post Engagement.",
+        "tabOnline": "Online Presence",
+        "tabRandom": "Random Visits",
+        "tabTargeted": "Targeted Visits",
+        "tabPosts": "Post Engagement",
+        "onlineToggleTitle": "Online Presence Status",
+        "circleToggleTitle": "Show in Active Circle",
+        "onlineSaved": "Online presence policy saved.",
+        "onlineRefreshed": "Online wave refreshed ({{count}} online now)",
+        "onlineShort": "Online",
+        "selectTargetRequired": "Select an active room or broadcast first.",
+        "targetedStarted": "Targeted visit started and visitors dispatched.",
+        "targetedStopped": "Stopped targeted visit and evacuated {{count}} visitors.",
+        "selectPostRequired": "Select a post or enter a Post ID.",
+        "zeroEngagementErr": "Specify at least one view, like, or comment count.",
+        "engagementDoneTitle": "Post engagement applied"
       }
     },
     "dualTrack": {
