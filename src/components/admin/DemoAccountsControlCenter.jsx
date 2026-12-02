@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Clock,
+  ExternalLink,
   Eye,
   Heart,
   Loader2,
@@ -18,6 +19,7 @@ import {
   Target,
   Users,
   Wifi,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,6 +28,7 @@ import { toast } from '@/components/ui/use-toast';
 import {
   detectPostLanguage,
   evacuateDemoVisitors,
+  extractPostIdFromInput,
   fetchDemoEngagementPosts,
   fetchDemoVisitTargets,
   runDemoPostEngagement,
@@ -46,11 +49,29 @@ const LANG_OPTIONS = [
   { id: 'nb', labelAr: 'النرويجية (NB)', labelEn: 'Norwegian (NB)' },
 ];
 
-function extractPostId(raw) {
-  const s = String(raw || '').trim();
-  if (!s) return '';
-  const match = s.match(/(\d{1,12})(?:\D*$)/);
-  return match ? match[1] : s.replace(/\D/g, '');
+function getPostKindBadge(post, isAr) {
+  if (post?.content_kind === 'moment') {
+    return {
+      label: isAr ? 'لحظة' : 'Moment',
+      cls: 'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/20 dark:text-fuchsia-200',
+    };
+  }
+  if (post?.type === 'photo') {
+    return {
+      label: isAr ? 'منشور صورة' : 'Photo Post',
+      cls: 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200',
+    };
+  }
+  if (post?.type === 'video') {
+    return {
+      label: isAr ? 'منشور فيديو' : 'Video Post',
+      cls: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
+    };
+  }
+  return {
+    label: isAr ? 'منشور نصي' : 'Text Post',
+    cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200',
+  };
 }
 
 export default function DemoAccountsControlCenter({
@@ -81,6 +102,8 @@ export default function DemoAccountsControlCenter({
   // Post Engagement State
   const [postsLoading, setPostsLoading] = useState(false);
   const [postSearch, setPostSearch] = useState('');
+  const [postKindFilter, setPostKindFilter] = useState('standard'); // 'standard' | 'moment' | 'all'
+  const [postCounts, setPostCounts] = useState({ standard: 0, moment: 0 });
   const [postsList, setPostsList] = useState([]);
   const [recentLogs, setRecentLogs] = useState([]);
   const [selectedPostId, setSelectedPostId] = useState('');
@@ -111,13 +134,17 @@ export default function DemoAccountsControlCenter({
   }, [targetSurface, t]);
 
   const loadEngagementPosts = useCallback(
-    async (query = '') => {
+    async (query = '', kind = 'standard') => {
       setPostsLoading(true);
       try {
-        const res = await fetchDemoEngagementPosts(query, 20);
+        const res = await fetchDemoEngagementPosts(query, 50, kind);
         setPostsList(res.posts);
         setRecentLogs(res.recentLogs);
+        if (res.counts) setPostCounts(res.counts);
         setSelectedPostId((prev) => {
+          if (res.extractedId && res.posts.some((p) => String(p.id) === String(res.extractedId))) {
+            return String(res.extractedId);
+          }
           if (prev && res.posts.some((p) => String(p.id) === String(prev))) return prev;
           return res.posts[0]?.id ? String(res.posts[0].id) : prev;
         });
@@ -132,8 +159,14 @@ export default function DemoAccountsControlCenter({
 
   useEffect(() => {
     void loadTargets();
-    void loadEngagementPosts('');
-  }, [loadTargets, loadEngagementPosts]);
+  }, [loadTargets]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadEngagementPosts(postSearch, postKindFilter);
+    }, postSearch.trim() ? 260 : 0);
+    return () => clearTimeout(timer);
+  }, [postSearch, postKindFilter, loadEngagementPosts]);
 
   // Keep selected context synced when switching surface tab
   useEffect(() => {
@@ -332,7 +365,7 @@ export default function DemoAccountsControlCenter({
 
   const handleRunPostEngagement = async (e) => {
     e.preventDefault();
-    const postIdNum = Number(extractPostId(selectedPostId));
+    const postIdNum = Number(extractPostIdFromInput(selectedPostId));
     if (!postIdNum) {
       toast({
         title: t('common.error'),
@@ -382,7 +415,7 @@ export default function DemoAccountsControlCenter({
           : `+${res.views_added} views · +${res.likes_added} likes · +${res.comments_added} comments (${res.detected_language.toUpperCase()})`,
       });
       setCustomCommentsRaw('');
-      await loadEngagementPosts(postSearch);
+      await loadEngagementPosts(postSearch, postKindFilter);
     } catch (err) {
       toast({ title: t('common.error'), description: err?.message, variant: 'destructive' });
     } finally {
@@ -1092,29 +1125,85 @@ export default function DemoAccountsControlCenter({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 {/* Post Selector */}
                 <div className="lg:col-span-6 space-y-2.5">
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      {
+                        id: 'standard',
+                        label: isAr
+                          ? `منشورات عادية (${postCounts.standard || 0})`
+                          : `Standard Posts (${postCounts.standard || 0})`,
+                      },
+                      {
+                        id: 'moment',
+                        label: isAr
+                          ? `اللحظات (${postCounts.moment || 0})`
+                          : `Moments (${postCounts.moment || 0})`,
+                      },
+                      {
+                        id: 'all',
+                        label: isAr ? 'الكل' : 'All',
+                      },
+                    ].map((pill) => (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        onClick={() => setPostKindFilter(pill.id)}
+                        className={`rounded-full px-3 py-1 text-[11px] font-bold border transition ${
+                          postKindFilter === pill.id
+                            ? 'border-amber-500 bg-amber-500 text-slate-950'
+                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-white/75'
+                        }`}
+                      >
+                        {pill.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void loadEngagementPosts(postSearch, postKindFilter);
+                    }}
+                    className="flex gap-2"
+                  >
                     <div className="relative flex-1">
                       <Search className="h-4 w-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3" />
                       <Input
                         value={postSearch}
-                        onChange={(e) => setPostSearch(e.target.value)}
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          setPostSearch(nextVal);
+                          const parsed = extractPostIdFromInput(nextVal);
+                          if (parsed) setSelectedPostId(parsed);
+                        }}
                         placeholder={
-                          isAr ? 'ابحث بنص المنشور أو رقم المنشور أو اسم الناشر...' : 'Search post ID, caption, author...'
+                          isAr
+                            ? 'الصق رابط المنشور أو ابحث باسم الناشر أو النص أو #رقم...'
+                            : 'Paste post URL, author name, caption, or #ID...'
                         }
-                        className="ps-9 h-9 text-xs bg-slate-50 border-slate-200 dark:bg-white/5 dark:border-white/15 dark:text-white"
+                        className="ps-9 pe-8 h-9 text-xs bg-slate-50 border-slate-200 dark:bg-white/5 dark:border-white/15 dark:text-white"
                       />
+                      {postSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setPostSearch('')}
+                          aria-label={isAr ? 'مسح البحث' : 'Clear search'}
+                          className="absolute top-1/2 -translate-y-1/2 end-2 rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                     <Button
-                      type="button"
+                      type="submit"
                       size="sm"
                       variant="outline"
                       disabled={postsLoading}
-                      onClick={() => void loadEngagementPosts(postSearch)}
                       className="h-9 text-xs dark:border-white/20 dark:bg-white/5 dark:text-white"
                     >
                       {postsLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
                     </Button>
-                  </div>
+                  </form>
 
                   <div className="max-h-[360px] overflow-y-auto divide-y divide-slate-100 dark:divide-white/5 rounded-2xl border border-slate-200 dark:border-white/10">
                     {postsLoading && postsList.length === 0 ? (
@@ -1122,19 +1211,34 @@ export default function DemoAccountsControlCenter({
                         <Loader2 className="h-5 w-5 animate-spin text-amber-500" />
                       </div>
                     ) : postsList.length === 0 ? (
-                      <div className="py-10 text-center text-xs text-slate-500 dark:text-white/55">
-                        {isAr ? 'لا توجد منشورات مطابقة' : 'No matching posts'}
+                      <div className="py-10 px-4 text-center text-xs text-slate-500 dark:text-white/55 space-y-1">
+                        <p>{isAr ? 'لا توجد منشورات مطابقة للبحث' : 'No matching posts'}</p>
+                        {postSearch && (
+                          <p className="text-[11px] opacity-80">
+                            {isAr
+                              ? 'تأكد من اسم الناشر أو الصق رابط المنشور مثل: https://getfamo.com/post/386'
+                              : 'Try another author name or paste the full post URL (e.g. https://getfamo.com/post/386).'}
+                          </p>
+                        )}
                       </div>
                     ) : (
                       postsList.map((post) => {
                         const isSel = String(post.id) === String(selectedPostId);
                         const postLang = detectPostLanguage(post.caption || '', post.language).toUpperCase();
+                        const kindBadge = getPostKindBadge(post, isAr);
                         return (
-                          <button
+                          <div
                             key={post.id}
-                            type="button"
+                            role="button"
+                            tabIndex={0}
                             onClick={() => setSelectedPostId(String(post.id))}
-                            className={`w-full p-3 flex items-center gap-3 text-start transition ${
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setSelectedPostId(String(post.id));
+                              }
+                            }}
+                            className={`w-full p-3 flex items-center gap-3 text-start transition cursor-pointer ${
                               isSel
                                 ? 'bg-amber-50 dark:bg-amber-500/15'
                                 : 'hover:bg-slate-50 dark:hover:bg-white/[0.04]'
@@ -1156,9 +1260,24 @@ export default function DemoAccountsControlCenter({
                                 <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
                                   {post.author_name} · #{post.id}
                                 </span>
-                                <span className="shrink-0 rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-white/80">
-                                  {postLang}
-                                </span>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${kindBadge.cls}`}>
+                                    {kindBadge.label}
+                                  </span>
+                                  <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-white/80">
+                                    {postLang}
+                                  </span>
+                                  <a
+                                    href={`/post/${post.id}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    title={isAr ? 'فتح المنشور' : 'Open post'}
+                                    className="rounded p-0.5 text-slate-400 hover:text-amber-600 dark:hover:text-amber-300"
+                                  >
+                                    <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                </div>
                               </div>
                               <p className="mt-0.5 truncate text-[11px] text-slate-600 dark:text-white/65">
                                 {post.caption || (isAr ? 'بدون نص' : 'No caption')}
@@ -1169,7 +1288,7 @@ export default function DemoAccountsControlCenter({
                                 <span className="inline-flex items-center gap-1"><MessageCircle className="h-3 w-3" /> {post.comments_count}</span>
                               </div>
                             </div>
-                          </button>
+                          </div>
                         );
                       })
                     )}
@@ -1178,15 +1297,48 @@ export default function DemoAccountsControlCenter({
 
                 {/* Engagement Controls */}
                 <form onSubmit={handleRunPostEngagement} className="lg:col-span-6 space-y-3">
+                  {selectedPostObj && (
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-2.5 flex items-center justify-between gap-2.5 dark:border-amber-500/30 dark:bg-amber-500/10">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                          <span className="truncate">{selectedPostObj.author_name}</span>
+                          <span className="text-slate-400">· #{selectedPostObj.id}</span>
+                          <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${getPostKindBadge(selectedPostObj, isAr).cls}`}>
+                            {getPostKindBadge(selectedPostObj, isAr).label}
+                          </span>
+                        </div>
+                        <p className="truncate text-[11px] text-slate-600 dark:text-white/70">
+                          {selectedPostObj.caption || (isAr ? 'بدون نص' : 'No caption')}
+                        </p>
+                      </div>
+                      <a
+                        href={`/post/${selectedPostObj.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-amber-800 border border-amber-200 hover:bg-amber-100 dark:bg-white/10 dark:text-amber-200 dark:border-amber-400/30"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        <span>{isAr ? 'معاينة' : 'Open'}</span>
+                      </a>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-2 gap-3">
                     <label className="space-y-1 text-xs">
                       <span className="font-semibold text-slate-700 dark:text-white/80 block">
-                        {isAr ? 'رقم المنشور أو الرابط' : 'Post ID or URL'}
+                        {isAr ? 'رقم أو رابط المنشور' : 'Post ID or URL'}
                       </span>
                       <Input
                         value={selectedPostId}
-                        onChange={(e) => setSelectedPostId(extractPostId(e.target.value))}
-                        placeholder="e.g. 386"
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          const parsed = extractPostIdFromInput(raw);
+                          setSelectedPostId(parsed || raw);
+                          if (parsed && !postsList.some((p) => String(p.id) === String(parsed))) {
+                            void loadEngagementPosts(parsed, 'all');
+                          }
+                        }}
+                        placeholder="https://getfamo.com/post/386"
                         dir="ltr"
                         className="bg-slate-50 border-slate-200 dark:bg-white/5 dark:border-white/15 dark:text-white"
                       />

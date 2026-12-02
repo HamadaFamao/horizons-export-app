@@ -27,7 +27,20 @@ registerHooks({
   },
 });
 
-const { detectPostLanguage } = await import('../src/lib/demoVisitorsService.js');
+const { detectPostLanguage, extractPostIdFromInput } = await import('../src/lib/demoVisitorsService.js');
+
+test('extractPostIdFromInput extracts IDs from URLs and raw IDs without breaking plain text', () => {
+  assert.equal(extractPostIdFromInput('https://getfamo.com/post/386'), '386');
+  assert.equal(extractPostIdFromInput('https://getfamo.com/post/386?ref=share&utm=1'), '386');
+  assert.equal(extractPostIdFromInput('https://getfamo.com/moments/465/'), '465');
+  assert.equal(extractPostIdFromInput('/post/366'), '366');
+  assert.equal(extractPostIdFromInput('https://getfamo.com/?postId=308'), '308');
+  assert.equal(extractPostIdFromInput('#386'), '386');
+  assert.equal(extractPostIdFromInput('386'), '386');
+  assert.equal(extractPostIdFromInput('Doaa M'), '');
+  assert.equal(extractPostIdFromInput('تجربة المنشورات'), '');
+  assert.equal(extractPostIdFromInput(''), '');
+});
 
 test('detectPostLanguage accurately detects post languages and respects explicit post.language', () => {
   assert.equal(detectPostLanguage('أهلا بكم في مطعمنا الجديد بالرياض'), 'ar');

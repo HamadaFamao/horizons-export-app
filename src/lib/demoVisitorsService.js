@@ -220,15 +220,35 @@ export async function stopDemoTargetedVisit({
 }
 
 /**
+ * Extract a numeric Post ID from a pasted Famo post/moment URL, `#ID`, or bare digits.
+ * Returns empty string for plain text author/caption queries.
+ */
+export function extractPostIdFromInput(raw = '') {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^\d{1,12}$/.test(s)) return s;
+  const hashMatch = s.match(/^#\s*(\d{1,12})$/);
+  if (hashMatch) return hashMatch[1];
+  const urlMatch = s.match(
+    /(?:\/(?:post|posts|moment|moments|reel|reels)\/|[?&](?:id|post|postId|moment)=|#)\s*(\d{1,12})(?:[^0-9]|$)/i
+  );
+  if (urlMatch) return urlMatch[1];
+  return '';
+}
+
+/**
  * List recent active posts and engagement logs for Admin Demo Post Engagement.
  */
-export async function fetchDemoEngagementPosts(search = '', limit = 20) {
+export async function fetchDemoEngagementPosts(search = '', limit = 50, kind = 'all') {
   const { data, error } = await supabase.rpc('list_demo_engagement_posts', {
     p_search: search?.trim() || null,
-    p_limit: Number(limit || 20),
+    p_limit: Number(limit || 50),
+    p_kind: String(kind || 'all').trim().toLowerCase() || 'all',
   });
   if (error) throw error;
   return {
+    extractedId: data?.extracted_id ? String(data.extracted_id) : '',
+    counts: data?.counts || { standard: 0, moment: 0 },
     posts: Array.isArray(data?.posts) ? data.posts : [],
     recentLogs: Array.isArray(data?.recent_logs) ? data.recent_logs : [],
   };
