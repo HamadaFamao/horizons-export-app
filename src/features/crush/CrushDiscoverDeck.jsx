@@ -104,7 +104,7 @@ export default function CrushDiscoverDeck({
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
   const navigate = useNavigate();
-  const { fetchWalletData } = useCoins();
+  const { fetchWalletData, balance } = useCoins();
 
   const callbacksRef = useRef({ onEntitlementsUpdate, onMatchCreated, t });
   callbacksRef.current = { onEntitlementsUpdate, onMatchCreated, t };
@@ -130,6 +130,7 @@ export default function CrushDiscoverDeck({
   const [matchPopup, setMatchPopup] = useState(null);
   const [unlockPrompt, setUnlockPrompt] = useState(null);
   const [unlockingFeature, setUnlockingFeature] = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null); // { kind: 'super_like' | 'rewind' }
 
   const dragStartRef = useRef(null);
   const filterFormScrollRef = useRef(null);
@@ -153,11 +154,10 @@ export default function CrushDiscoverDeck({
   const freeLikes = entitlements?.free_likes !== false;
   const freeSuperRemaining = Number(entitlements?.welcome_super_likes_remaining ?? 0);
   const freeRewindRemaining = Number(entitlements?.welcome_rewinds_remaining ?? 0);
-  const vipTier = Number(entitlements?.vip_tier || 0);
   const likesRemaining = Number(entitlements?.likes_remaining ?? 0);
   const likesLimit = Number(entitlements?.daily_likes_limit ?? 25);
   const messagesLimit = Number(entitlements?.daily_messages_limit ?? 5);
-  const walletCoins = Number(entitlements?.wallet_coins ?? 0);
+  const walletCoins = Math.max(Number(entitlements?.wallet_coins ?? 0), Number(balance ?? 0));
   const prices = { ...DEFAULT_PRICES, ...(entitlements?.prices || {}) };
 
   const isBoostedNow =
@@ -389,7 +389,7 @@ export default function CrushDiscoverDeck({
           toast({
             title: t('crush.errors.insufficient_coins'),
             description: t('crush.errors.need_coins_hint', {
-              coins: res.required_coins || prices.super_like_coins || 20,
+              coins: res.required_coins || prices.super_like_coins || 300,
             }),
             variant: 'destructive',
           });
@@ -442,7 +442,7 @@ export default function CrushDiscoverDeck({
           toast({
             title: t('crush.errors.insufficient_coins'),
             description: t('crush.errors.need_coins_hint', {
-              coins: res.required_coins || prices.rewind_coins || 10,
+              coins: res.required_coins || prices.rewind_coins || 150,
             }),
             variant: 'destructive',
           });
@@ -477,21 +477,8 @@ export default function CrushDiscoverDeck({
     }
   };
 
-  const handleBoostClick = async () => {
-    if (isUnlimited) {
-      setUnlockingFeature(true);
-      try {
-        const res = await unlockCrushFeature('boost', null);
-        if (res?.entitlements) onEntitlementsUpdate?.(res.entitlements);
-        toast({ title: t('crush.toasts.boost_activated') });
-      } catch (err) {
-        toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
-      } finally {
-        setUnlockingFeature(false);
-      }
-      return;
-    }
-    openUnlockModal('boost', prices.boost_coins || 60);
+  const handleBoostClick = () => {
+    openUnlockModal('boost', isUnlimited ? 0 : prices.boost_coins || 1200);
   };
 
   const onPointerDownCard = (e) => {
@@ -646,9 +633,9 @@ export default function CrushDiscoverDeck({
           {/* Coins Balance */}
           <button
             type="button"
-            onClick={() => navigate('/plans')}
+            onClick={() => navigate('/wallet')}
             className="inline-flex items-center gap-1 rounded-full bg-gray-900 px-2 py-1 text-[11px] font-semibold text-amber-300 hover:bg-gray-800 dark:bg-slate-800 dark:border dark:border-slate-700 dark:hover:bg-slate-700"
-            title={t('crush.vip.wallet_hint')}
+            title={isAr ? 'شحن العملات من المحفظة' : 'Top up coins in Wallet'}
           >
             <Coins className="h-3 w-3" />
             <span>{walletCoins}</span>
@@ -962,12 +949,12 @@ export default function CrushDiscoverDeck({
             <div className="shrink-0 flex items-center justify-center gap-3.5 border-t border-rose-50 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900">
               <button
                 type="button"
-                onClick={handleRewind}
+                onClick={() => setConfirmAction({ kind: 'rewind' })}
                 disabled={busyAction}
                 title={
-                  isUnlimited || vipTier >= 2
+                  isUnlimited || freeRewindRemaining > 0
                     ? t('crush.discover.rewind_free')
-                    : t('crush.discover.rewind_coins', { coins: prices.rewind_coins || 10 })
+                    : t('crush.discover.rewind_coins', { coins: prices.rewind_coins || 150 })
                 }
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-600 shadow-xs transition hover:scale-105 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-900/50"
               >
@@ -986,22 +973,22 @@ export default function CrushDiscoverDeck({
 
               <button
                 type="button"
-                onClick={() => handleSwipe('super_like')}
+                onClick={() => setConfirmAction({ kind: 'super_like' })}
                 disabled={busyAction}
                 title={
-                  isUnlimited
+                  isUnlimited || freeSuperRemaining > 0
                     ? t('crush.discover.super_like_free')
                     : t('crush.discover.super_like_coins', {
-                        coins: prices.super_like_coins || 20,
+                        coins: prices.super_like_coins || 300,
                       })
                 }
                 aria-label={t('crush.discover.super_like_btn')}
                 className="relative flex h-10 w-10 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-sky-600 shadow-xs transition hover:scale-105 hover:bg-sky-100 disabled:opacity-50 dark:border-sky-800/60 dark:bg-sky-950/50 dark:text-sky-300 dark:hover:bg-sky-900/50"
               >
                 <Star className="h-4 w-4 fill-sky-500" />
-                {!isUnlimited && (
+                {!isUnlimited && freeSuperRemaining <= 0 && (
                   <span className="absolute -bottom-1.5 rounded-full bg-gray-900 px-1 text-[8px] font-bold text-amber-300 dark:bg-slate-950">
-                    {prices.super_like_coins || 20}
+                    {prices.super_like_coins || 300}
                   </span>
                 )}
               </button>
@@ -1436,9 +1423,13 @@ export default function CrushDiscoverDeck({
 
             <p className="text-sm text-gray-600 dark:text-slate-300">{unlockPrompt.desc}</p>
 
-            <div className="rounded-2xl bg-purple-50 p-3 text-xs text-purple-900 flex items-center gap-2 border border-purple-100 dark:bg-purple-950/40 dark:text-purple-200 dark:border-purple-800/60">
-              <Crown className="h-4 w-4 shrink-0 text-purple-600" />
-              <span>{t('crush.vip.upgrade_banner')}</span>
+            <div className="rounded-2xl bg-rose-50 p-3 text-xs text-rose-900 flex items-center gap-2 border border-rose-100 dark:bg-rose-950/40 dark:text-rose-200 dark:border-rose-800/60">
+              <Crown className="h-4 w-4 shrink-0 text-rose-600" />
+              <span>
+                {isAr
+                  ? 'اشترك في نبض فامو لقراءة وإرسال جميع الرسائل وكشف المعجبين بحرية.'
+                  : 'Subscribe to Famo Crush to read & send unlimited messages and reveal likes.'}
+              </span>
             </div>
 
             <div className="flex flex-col gap-2">
@@ -1450,18 +1441,20 @@ export default function CrushDiscoverDeck({
                   className="w-full rounded-full bg-gradient-to-r from-amber-500 to-rose-500 text-white font-bold"
                 >
                   {unlockingFeature ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
-                  {t('crush.unlock.confirm_coins_btn', { coins: unlockPrompt.requiredCoins })}
+                  {unlockPrompt.requiredCoins === 0
+                    ? isAr ? 'تأكيد التفعيل المجاني' : 'Confirm Free Activation'
+                    : t('crush.unlock.confirm_coins_btn', { coins: unlockPrompt.requiredCoins })}
                 </Button>
               ) : (
                 <Button
                   type="button"
                   onClick={() => {
                     setUnlockPrompt(null);
-                    navigate('/plans');
+                    navigate('/wallet');
                   }}
-                  className="w-full rounded-full bg-gradient-to-r from-purple-600 to-rose-600 text-white font-bold"
+                  className="w-full rounded-full bg-gradient-to-r from-amber-500 to-rose-600 text-white font-bold"
                 >
-                  {t('crush.unlock.topup_or_vip_btn')}
+                  {isAr ? 'شحن عملات من المحفظة' : 'Top up Coins in Wallet'}
                 </Button>
               )}
               <Button
@@ -1477,17 +1470,149 @@ export default function CrushDiscoverDeck({
         </div>
       )}
 
-      {/* Collapsible Famo Crush Pricing & VIP Perks Guide Drawer */}
+      {/* Super Like & Rewind Confirmation Modal */}
+      {confirmAction && (() => {
+        const isSuperConfirm = confirmAction.kind === 'super_like';
+        const isFreeTrial = isSuperConfirm
+          ? freeSuperRemaining > 0
+          : freeRewindRemaining > 0;
+        const cost = isUnlimited || isFreeTrial
+          ? 0
+          : isSuperConfirm
+            ? Number(prices.super_like_coins || 300)
+            : Number(prices.rewind_coins || 150);
+        const hasEnough = cost === 0 || walletCoins >= cost;
+        const remaining = Math.max(0, walletCoins - cost);
+
+        return (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-sm rounded-3xl border border-rose-200 bg-white p-5 text-slate-900 shadow-2xl space-y-4 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-100 text-sky-600 dark:bg-sky-950/60 dark:text-sky-300">
+                    {isSuperConfirm ? <Star className="h-5 w-5" /> : <Undo2 className="h-5 w-5" />}
+                  </div>
+                  <div>
+                    <h4 className="text-base font-extrabold">
+                      {isSuperConfirm
+                        ? isAr
+                          ? `تأكيد إرسال سوبر لايك${currentCard?.display_name ? ` إلى ${currentCard.display_name}` : ''}`
+                          : `Confirm Super Like${currentCard?.display_name ? ` for ${currentCard.display_name}` : ''}`
+                        : isAr
+                          ? 'تأكيد التراجع عن آخر تخطي'
+                          : 'Confirm Rewind Last Pass'}
+                    </h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {isAr ? 'يرجى التأكيد قبل تنفيذ العملية' : 'Please confirm before proceeding'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setConfirmAction(null)}
+                  className="rounded-full p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {isAr ? 'التكلفة:' : 'Cost:'}
+                  </span>
+                  <strong className="text-sm font-black text-rose-600 dark:text-rose-400" dir="ltr">
+                    {isUnlimited
+                      ? isAr ? 'مجاني (طاقم الإدارة)' : 'Free (Staff)'
+                      : isFreeTrial
+                        ? isAr
+                          ? `مجاني (تجربة ترحيبية · متاح ${isSuperConfirm ? freeSuperRemaining : freeRewindRemaining})`
+                          : `Free (${isSuperConfirm ? freeSuperRemaining : freeRewindRemaining} trial left)`
+                        : `${cost.toLocaleString()} ${isAr ? 'عملة' : 'Coins'}`}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {isAr ? 'رصيدك الحالي:' : 'Current Balance:'}
+                  </span>
+                  <strong className="font-bold" dir="ltr">
+                    {walletCoins.toLocaleString()} {isAr ? 'عملة' : 'Coins'}
+                  </strong>
+                </div>
+                {hasEnough && cost > 0 && (
+                  <div className="flex items-center justify-between border-t border-slate-200 pt-2 dark:border-slate-800">
+                    <span className="text-slate-500 dark:text-slate-400">
+                      {isAr ? 'الرصيد بعد الخصم:' : 'Remaining Balance:'}
+                    </span>
+                    <strong className="font-extrabold text-emerald-600 dark:text-emerald-400" dir="ltr">
+                      {remaining.toLocaleString()} {isAr ? 'عملة' : 'Coins'}
+                    </strong>
+                  </div>
+                )}
+              </div>
+
+              {!hasEnough && (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+                  {isAr
+                    ? `رصيدك الحالي غير كافٍ — تحتاج إلى ${(cost - walletCoins).toLocaleString()} عملة إضافية.`
+                    : `Insufficient coins — need ${(cost - walletCoins).toLocaleString()} more coins.`}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2">
+                {hasEnough ? (
+                  <Button
+                    type="button"
+                    disabled={busyAction}
+                    onClick={() => {
+                      const target = confirmAction;
+                      setConfirmAction(null);
+                      if (target.kind === 'super_like') {
+                        void handleSwipe('super_like');
+                      } else {
+                        void handleRewind();
+                      }
+                    }}
+                    className="w-full rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-extrabold"
+                  >
+                    {isAr ? 'تأكيد التنفيذ' : 'Confirm'}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setConfirmAction(null);
+                      navigate('/wallet');
+                    }}
+                    className="w-full rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold"
+                  >
+                    {isAr ? 'شحن عملات من المحفظة' : 'Top up Coins in Wallet'}
+                  </Button>
+                )}
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setConfirmAction(null)}
+                  className="w-full rounded-xl"
+                >
+                  {t('common.cancel')}
+                </Button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Collapsible Famo Crush Pricing & Subscription Guide Drawer */}
       {pricingGuideOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-3 backdrop-blur-xs">
           <div className="w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:border dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-rose-100 px-5 py-3.5 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <Crown className="h-5 w-5 text-purple-600 dark:text-purple-400" aria-hidden="true" />
+                <Crown className="h-5 w-5 text-rose-600 dark:text-rose-400" aria-hidden="true" />
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                  {t('phase21.crush.pricing.guide_title', {
-                    defaultValue: 'Famo Crush Pricing & VIP Perks Guide',
-                  })}
+                  {isAr ? 'أسعار واشتراكات نبض فامو' : 'Famo Crush Pricing & Subscription'}
                 </h3>
               </div>
               <button
@@ -1544,19 +1669,16 @@ export default function CrushDiscoverDeck({
                 </div>
               </div>
 
-              {/* VIP Platinum & Diamond Perks */}
-              <div className="rounded-2xl border border-purple-200 bg-purple-50/70 p-3.5 space-y-1.5 dark:border-purple-900/50 dark:bg-purple-950/30">
-                <p className="font-bold text-purple-950 dark:text-purple-200 flex items-center gap-1.5">
-                  <Crown className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
-                  {t('phase21.crush.pricing.vip_perks_title', {
-                    defaultValue: 'VIP Platinum & Diamond Perks',
-                  })}
+              {/* Standalone Famo Crush Subscription Box */}
+              <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-3.5 space-y-1.5 dark:border-rose-900/50 dark:bg-rose-950/30">
+                <p className="font-bold text-rose-950 dark:text-rose-200 flex items-center gap-1.5">
+                  <Crown className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+                  {isAr ? 'اشتراك نبض فامو المستقل' : 'Standalone Famo Crush Subscription'}
                 </p>
-                <p className="text-purple-900 dark:text-purple-300 leading-relaxed">
-                  {t('phase21.crush.pricing.vip_perks_desc', {
-                    defaultValue:
-                      'VIP tiers unlock clear Who-Liked-You photos, higher daily limits, free Rewinds (VIP 2+), free Super Likes (Platinum VIP 3+), and completely unlimited likes, messages, boosts, and rewinds on Diamond VIP 5.',
-                  })}
+                <p className="text-rose-900 dark:text-rose-300 leading-relaxed">
+                  {isAr
+                    ? 'نبض فامو له اشتراكه المستقل (باقات شهر / 3 / 6 / 12 شهر)، ولا يمنح VIP استخداماً مجانياً للمراسلة أو المزايا المدفوعة. يفتح الاشتراك قراءة وإرسال الرسائل بلا حدود وكشف المعجبين بوضوح.'
+                    : 'Famo Crush uses its own standalone subscription (1/3/6/12-month plans) separate from VIP tiers. Subscribing unlocks full reading/sending of messages and clear Likes You previews.'}
                 </p>
               </div>
             </div>
@@ -1566,11 +1688,11 @@ export default function CrushDiscoverDeck({
                 type="button"
                 onClick={() => {
                   setPricingGuideOpen(false);
-                  navigate('/plans');
+                  onOpenSubscriptionModal?.();
                 }}
-                className="flex-1 rounded-full bg-gradient-to-r from-purple-600 to-rose-600 text-xs font-bold text-white"
+                className="flex-1 rounded-full bg-gradient-to-r from-rose-500 to-pink-600 text-xs font-bold text-white"
               >
-                {t('crush.unlock.topup_or_vip_btn')}
+                {isAr ? 'عرض باقات نبض فامو' : 'View Crush Plans'}
               </Button>
               <Button
                 type="button"

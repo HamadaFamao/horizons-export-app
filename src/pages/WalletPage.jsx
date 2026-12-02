@@ -6,16 +6,23 @@ import {
   ArrowLeft,
   ArrowRightLeft,
   Award,
+  Banknote,
+  Bookmark,
+  CheckCircle2,
+  Clock,
   Coins,
+  CreditCard,
   Crown,
   Gem,
   Gift,
   Globe2,
   History,
+  Landmark,
   Loader2,
   Send,
   ShieldCheck,
   ShoppingCart,
+  Smartphone,
   Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,26 +34,48 @@ import CoinPacksSection from '@/components/CoinPacksSection';
 import RechargeEscrowAgentsPanel from '@/components/recharge/RechargeEscrowAgentsPanel';
 import CreatorMonetizationPanel from '@/components/monetization/CreatorMonetizationPanel';
 import RecipientGiftPicker from '@/components/economy/RecipientGiftPicker';
+import WithdrawalModal from '@/components/agency/WithdrawalModal';
 import {
   convertGemsToCoins,
   fetchEconomyConfig,
   giftWalletCoins,
   preloadPayPalSdk,
 } from '@/lib/economyService';
+import {
+  fetchPayoutMethodsConfig,
+  fetchSavedPayoutMethods,
+} from '@/lib/payoutMethodsService';
 import { getVipInfo, getVipStyle } from '@/utils/vip';
+
+function getPayoutMethodIcon(code) {
+  switch (code) {
+    case 'paypal':
+      return CreditCard;
+    case 'bank_transfer':
+      return Landmark;
+    case 'local_wallet':
+      return Smartphone;
+    case 'crypto':
+      return Coins;
+    default:
+      return Globe2;
+  }
+}
 
 export default function WalletPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const isAr = locale.toLowerCase().startsWith('ar');
   const { user, profile, refreshUserProfile } = useAuth();
   const { balance, gems, transactions, loading: walletLoading, fetchWalletData } = useCoins();
   const { toast } = useToast();
 
-  const initialTab = searchParams.get('tab') || 'coins';
+  const rawInitialTab = searchParams.get('tab') || 'coins';
+  const normalizedInitialTab = rawInitialTab === 'withdraw' ? 'convert' : rawInitialTab;
   const [activeTab, setActiveTab] = useState(
-    ['coins', 'agents', 'convert', 'activity'].includes(initialTab) ? initialTab : 'coins'
+    ['coins', 'agents', 'convert', 'activity'].includes(normalizedInitialTab) ? normalizedInitialTab : 'coins'
   );
 
   const [econConfig, setEconConfig] = useState({
@@ -66,6 +95,11 @@ export default function WalletPage() {
   const [gemsInput, setGemsInput] = useState('1000');
   const [converting, setConverting] = useState(false);
 
+  const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
+  const [payoutMethods, setPayoutMethods] = useState([]);
+  const [savedPayoutMethods, setSavedPayoutMethods] = useState([]);
+  const [loadingPayoutMethods, setLoadingPayoutMethods] = useState(false);
+
   const loadConfig = useCallback(async () => {
     try {
       const cfg = await fetchEconomyConfig();
@@ -75,15 +109,33 @@ export default function WalletPage() {
     }
   }, []);
 
+  const loadPayoutMeta = useCallback(async () => {
+    setLoadingPayoutMethods(true);
+    try {
+      const [cfg, saved] = await Promise.all([
+        fetchPayoutMethodsConfig(false),
+        fetchSavedPayoutMethods().catch(() => []),
+      ]);
+      setPayoutMethods(Array.isArray(cfg) ? cfg : []);
+      setSavedPayoutMethods(Array.isArray(saved) ? saved : []);
+    } catch {
+      setPayoutMethods([]);
+    } finally {
+      setLoadingPayoutMethods(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadConfig();
+    loadPayoutMeta();
     preloadPayPalSdk();
-  }, [loadConfig]);
+  }, [loadConfig, loadPayoutMeta]);
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam && ['coins', 'agents', 'convert', 'activity'].includes(tabParam)) {
-      setActiveTab(tabParam);
+    const mappedTab = tabParam === 'withdraw' ? 'convert' : tabParam;
+    if (mappedTab && ['coins', 'agents', 'convert', 'activity'].includes(mappedTab)) {
+      setActiveTab(mappedTab);
     }
   }, [searchParams]);
 
@@ -190,7 +242,7 @@ export default function WalletPage() {
   const TABS = [
     { id: 'coins', label: t('phase7.wallet.tabs.coins'), Icon: ShoppingCart },
     { id: 'agents', label: t('phase7.wallet.tabs.agents'), Icon: Globe2 },
-    { id: 'convert', label: t('phase7.wallet.tabs.convert'), Icon: ArrowRightLeft },
+    { id: 'convert', label: isAr ? 'تحويل وسحب الجواهر' : 'Convert & Withdraw Gems', Icon: ArrowRightLeft },
     { id: 'activity', label: t('phase7.wallet.tabs.activity'), Icon: History },
   ];
 
@@ -242,21 +294,33 @@ export default function WalletPage() {
                 <p className="text-xs text-slate-300 mt-1.5">{t('phase7.wallet.coins_usage_hint')}</p>
               </div>
 
-              <div className="rounded-3xl border border-cyan-400/25 bg-white/[0.06] backdrop-blur-md p-5">
-                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-cyan-300">
-                  <span>{t('phase7.wallet.gems_balance')}</span>
-                  <Gem className="w-5 h-5 text-cyan-400" />
+              <div className="rounded-3xl border border-cyan-400/25 bg-white/[0.06] backdrop-blur-md p-5 flex flex-col justify-between gap-2">
+                <div>
+                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-cyan-300">
+                    <span>{t('phase7.wallet.gems_balance')}</span>
+                    <Gem className="w-5 h-5 text-cyan-400" />
+                  </div>
+                  <div className="mt-2 text-3xl sm:text-4xl font-black text-white" dir="ltr">
+                    {walletLoading ? '...' : gems.toLocaleString(locale)}
+                  </div>
                 </div>
-                <div className="mt-2 text-3xl sm:text-4xl font-black text-white" dir="ltr">
-                  {walletLoading ? '...' : gems.toLocaleString(locale)}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange('convert')}
+                    className="text-xs font-bold text-cyan-300 hover:text-cyan-200 hover:underline"
+                  >
+                    {t('phase7.wallet.convert_rate_short', { coins: per1000 })}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWithdrawModalOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/30 transition"
+                  >
+                    <Banknote className="w-3.5 h-3.5" />
+                    {isAr ? 'سحب الأرباح' : 'Withdraw'}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleTabChange('convert')}
-                  className="text-xs font-bold text-cyan-300 hover:text-cyan-200 hover:underline mt-1.5"
-                >
-                  {t('phase7.wallet.convert_rate_short', { coins: per1000 })}
-                </button>
               </div>
 
               <div className="rounded-3xl border border-fuchsia-400/25 bg-white/[0.06] backdrop-blur-md p-5 flex flex-col justify-between">
@@ -447,83 +511,217 @@ export default function WalletPage() {
             <RechargeEscrowAgentsPanel onBalanceChanged={fetchWalletData} />
           )}
 
-          {/* TAB 3: GEMS TO COINS CONVERTER (60%) */}
+          {/* TAB 3: GEMS TO COINS CONVERTER & CASH WITHDRAWAL METHODS */}
           {activeTab === 'convert' && (
-            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/60 p-6 sm:p-8 shadow-sm max-w-2xl mx-auto space-y-5">
-              <div className="flex items-start gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                  <Sparkles className="w-6 h-6" />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+              {/* Card A: Gems to Coins Converter */}
+              <div className="rounded-3xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/60 p-6 sm:p-7 shadow-sm space-y-5">
+                <div className="flex items-start gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">
+                      {t('phase7.wallet.convert_title')}
+                    </h2>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+                      {t('phase7.wallet.convert_desc', {
+                        min: minGems.toLocaleString(locale),
+                        coins: per1000.toLocaleString(locale),
+                      })}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">
-                    {t('phase7.wallet.convert_title')}
-                  </h2>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-                    {t('phase7.wallet.convert_desc', {
-                      min: minGems.toLocaleString(locale),
-                      coins: per1000.toLocaleString(locale),
-                    })}
-                  </p>
-                </div>
-              </div>
 
-              <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-between text-sm">
-                <span className="text-slate-600 dark:text-slate-300">{t('feed_moments.profile_owner.available_gems')}</span>
-                <span className="font-black text-indigo-700 dark:text-indigo-300 text-lg" dir="ltr">
-                  {gems.toLocaleString(locale)} <Gem className="inline w-4 h-4" />
-                </span>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {[1000, 5000, 10000, Math.floor(gems / 10) * 10]
-                  .filter((val, idx, arr) => val >= minGems && arr.indexOf(val) === idx)
-                  .map((preset) => (
-                    <Button
-                      key={preset}
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setGemsInput(String(preset))}
-                    >
-                      {preset === Math.floor(gems / 10) * 10 && preset > 10000
-                        ? t('phase7.wallet.max_amount')
-                        : preset.toLocaleString(locale)}
-                    </Button>
-                  ))}
-              </div>
-
-              <div className="space-y-2">
-                <Input
-                  type="number"
-                  min={minGems}
-                  step={10}
-                  value={gemsInput}
-                  onChange={(e) => setGemsInput(e.target.value)}
-                  className="text-lg font-bold h-12"
-                />
-                <div className="flex items-center justify-between text-sm bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl px-4 py-3.5">
-                  <span className="font-bold text-amber-900 dark:text-amber-200">
-                    {t('feed_moments.profile_owner.will_receive')}
-                  </span>
-                  <span className="text-xl font-black text-amber-600 dark:text-amber-400 flex items-center gap-1.5" dir="ltr">
-                    +{previewConvertedCoins.toLocaleString(locale)} <Coins className="w-5 h-5" />
+                <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-between text-sm">
+                  <span className="text-slate-600 dark:text-slate-300">{t('feed_moments.profile_owner.available_gems')}</span>
+                  <span className="font-black text-indigo-700 dark:text-indigo-300 text-lg" dir="ltr">
+                    {gems.toLocaleString(locale)} <Gem className="inline w-4 h-4" />
                   </span>
                 </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {[1000, 5000, 10000, Math.floor(gems / 10) * 10]
+                    .filter((val, idx, arr) => val >= minGems && arr.indexOf(val) === idx)
+                    .map((preset) => (
+                      <Button
+                        key={preset}
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setGemsInput(String(preset))}
+                      >
+                        {preset === Math.floor(gems / 10) * 10 && preset > 10000
+                          ? t('phase7.wallet.max_amount')
+                          : preset.toLocaleString(locale)}
+                      </Button>
+                    ))}
+                </div>
+
+                <div className="space-y-2">
+                  <Input
+                    type="number"
+                    min={minGems}
+                    step={10}
+                    value={gemsInput}
+                    onChange={(e) => setGemsInput(e.target.value)}
+                    className="text-lg font-bold h-12"
+                  />
+                  <div className="flex items-center justify-between text-sm bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl px-4 py-3.5">
+                    <span className="font-bold text-amber-900 dark:text-amber-200">
+                      {t('feed_moments.profile_owner.will_receive')}
+                    </span>
+                    <span className="text-xl font-black text-amber-600 dark:text-amber-400 flex items-center gap-1.5" dir="ltr">
+                      +{previewConvertedCoins.toLocaleString(locale)} <Coins className="w-5 h-5" />
+                    </span>
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  disabled={converting || previewConvertedCoins <= 0 || parsedGems > gems}
+                  onClick={handleConvertGems}
+                  className="w-full h-12 rounded-2xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white font-bold text-base"
+                >
+                  {converting ? (
+                    <Loader2 className="w-5 h-5 animate-spin me-2" />
+                  ) : (
+                    <ArrowRightLeft className="w-5 h-5 me-2" />
+                  )}
+                  {t('feed_moments.profile_owner.convert_now')}
+                </Button>
               </div>
 
-              <Button
-                type="button"
-                disabled={converting || previewConvertedCoins <= 0 || parsedGems > gems}
-                onClick={handleConvertGems}
-                className="w-full h-12 rounded-2xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white font-bold text-base"
-              >
-                {converting ? (
-                  <Loader2 className="w-5 h-5 animate-spin me-2" />
-                ) : (
-                  <ArrowRightLeft className="w-5 h-5 me-2" />
-                )}
-                {t('feed_moments.profile_owner.convert_now')}
-              </Button>
+              {/* Card B: Withdraw Gems Earnings (Dynamic Global & Local Payout Methods) */}
+              <div className="rounded-3xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/60 p-6 sm:p-7 shadow-sm space-y-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <Banknote className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-black text-slate-900 dark:text-slate-100">
+                        {isAr ? 'سحب أرباح الجواهر نقداً' : 'Withdraw Gems Earnings'}
+                      </h2>
+                      <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+                        {isAr
+                          ? 'اسحب جواهرك مباشرة عبر وكيل الشحن أو وسائل السحب العالمية والمحلية المعتمدة، كبديل نقدي عن التحويل لعملات.'
+                          : 'Withdraw your Gems directly via Recharge Agent or approved global & local payout methods.'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <div>
+                    <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 block">
+                      {isAr ? 'الحد الأدنى للسحب النقدي' : 'Minimum Cash Payout'}
+                    </span>
+                    <span className="font-black text-emerald-900 dark:text-emerald-100 text-base" dir="ltr">
+                      $100 USD
+                    </span>
+                  </div>
+                  {savedPayoutMethods.length > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-700 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                      <Bookmark className="w-3.5 h-3.5" />
+                      {isAr
+                        ? `${savedPayoutMethods.length} وسيلة محفوظة`
+                        : `${savedPayoutMethods.length} saved`}
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    <span>{isAr ? 'وسائل السحب المتاحة الآن' : 'Available Payout Methods'}</span>
+                    <span>{payoutMethods.length}</span>
+                  </div>
+
+                  {loadingPayoutMethods ? (
+                    <div className="flex items-center justify-center py-8 text-slate-500">
+                      <Loader2 className="w-5 h-5 animate-spin me-2" />
+                      <span className="text-xs">{isAr ? 'جاري تحميل وسائل السحب...' : 'Loading payout methods...'}</span>
+                    </div>
+                  ) : payoutMethods.length === 0 ? (
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50/70 dark:border-amber-800/60 dark:bg-amber-950/30 p-4 text-xs text-amber-800 dark:text-amber-200">
+                      {isAr
+                        ? 'لا توجد وسائل سحب مفعّلة حالياً من الإدارة. يمكنك التحويل إلى عملات أو المحاولة لاحقاً.'
+                        : 'No payout methods are currently enabled. You can convert Gems to Coins or check back later.'}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {payoutMethods.map((method) => {
+                        const IconComp = getPayoutMethodIcon(method.method_code);
+                        const subs = Array.isArray(method.sub_providers)
+                          ? method.sub_providers.filter((sp) => sp.is_visible !== false)
+                          : [];
+                        const eta = isAr ? method.processing_eta_ar : method.processing_eta_en;
+                        const feePctMethod = Number(method.fee_percent || 0);
+                        const feeFixedMethod = Number(method.fee_fixed_usd || 0);
+                        return (
+                          <div
+                            key={method.method_code}
+                            className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 p-3.5"
+                          >
+                            <div className="flex items-start gap-3 min-w-0">
+                              <div className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                <IconComp className="w-4 h-4" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <p className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                                    {isAr ? method.title_ar : method.title_en}
+                                  </p>
+                                  <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    {isAr ? 'متاح' : 'Active'}
+                                  </span>
+                                </div>
+                                {subs.length > 0 ? (
+                                  <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                                    {subs
+                                      .slice(0, 4)
+                                      .map((sp) => (isAr ? sp.label_ar || sp.label_en : sp.label_en || sp.label_ar))
+                                      .join(' · ')}
+                                  </p>
+                                ) : (
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                    {isAr ? method.description_ar : method.description_en}
+                                  </p>
+                                )}
+                                <div className="flex flex-wrap items-center gap-3 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                  {eta && (
+                                    <span className="inline-flex items-center gap-1">
+                                      <Clock className="w-3 h-3" />
+                                      {eta}
+                                    </span>
+                                  )}
+                                  {(feePctMethod > 0 || feeFixedMethod > 0) && (
+                                    <span dir="ltr">
+                                      {isAr ? 'رسوم:' : 'Fee:'} {feePctMethod}%
+                                      {feeFixedMethod > 0 ? ` + $${feeFixedMethod.toFixed(2)}` : ''}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <Button
+                  type="button"
+                  disabled={payoutMethods.length === 0}
+                  onClick={() => setWithdrawModalOpen(true)}
+                  className="w-full h-12 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-base shadow-sm"
+                >
+                  <Banknote className="w-5 h-5 me-2" />
+                  {isAr ? 'طلب سحب الأرباح الآن' : 'Request Cash Withdrawal'}
+                </Button>
+              </div>
             </div>
           )}
 
@@ -591,6 +789,15 @@ export default function WalletPage() {
           )}
         </div>
       </div>
+
+      <WithdrawalModal
+        isOpen={withdrawModalOpen}
+        onClose={() => setWithdrawModalOpen(false)}
+        onSuccess={() => {
+          fetchWalletData();
+          loadPayoutMeta();
+        }}
+      />
     </>
   );
 }

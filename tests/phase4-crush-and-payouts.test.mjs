@@ -182,3 +182,42 @@ test('Phase 4 frontend & Edge Function implement Crush redesign, locked chat, an
   assert.match(payoutFn, /direct_payout_batch_id/);
   assert.match(payoutFn, /paypal_payouts_not_enabled/);
 });
+
+test('Phase 4.1 removes VIP bypass from Famo Crush, removes manual Shuffle, adds confirmation modals, and exposes Payout Methods in Gems Wallet', () => {
+  const noVipSql = fs.readFileSync(
+    path.join(repoRoot, 'supabase', 'migrations', '20261202090000_phase41_crush_no_vip_bypass.sql'),
+    'utf8'
+  );
+  assert.doesNotMatch(noVipSql, /v_vip_tier\s*>=/);
+  assert.doesNotMatch(noVipSql, /v_vip_tier\s*</);
+  assert.doesNotMatch(noVipSql, /resolve_active_vip_tier\(v_uid\)\s*>=/);
+  assert.match(noVipSql, /v_is_unlimited boolean := v_is_staff;/);
+  assert.match(noVipSql, /'can_see_likes_clear',\s*v_can_chat/);
+
+  const crushPage = fs.readFileSync(path.join(repoRoot, 'src', 'pages', 'FamoCrushPage.jsx'), 'utf8');
+  assert.doesNotMatch(crushPage, /vipTier/);
+
+  const browseSrc = fs.readFileSync(path.join(repoRoot, 'src', 'features', 'crush', 'CrushBrowseResults.jsx'), 'utf8');
+  assert.doesNotMatch(browseSrc, /\bShuffle\b/);
+  assert.doesNotMatch(browseSrc, /تبديل الترتيب/);
+  assert.match(browseSrc, /visibilitychange/);
+  assert.match(browseSrc, /confirmAction/);
+
+  const subModalSrc = fs.readFileSync(path.join(repoRoot, 'src', 'features', 'crush', 'CrushSubscriptionModal.jsx'), 'utf8');
+  assert.match(subModalSrc, /pendingConfirm/);
+  assert.match(subModalSrc, /setPendingConfirm/);
+
+  const deckSrc = fs.readFileSync(path.join(repoRoot, 'src', 'features', 'crush', 'CrushDiscoverDeck.jsx'), 'utf8');
+  assert.doesNotMatch(deckSrc, /vipTier/);
+  assert.match(deckSrc, /confirmAction/);
+  assert.match(deckSrc, /onOpenSubscriptionModal/);
+
+  const matchesSrc = fs.readFileSync(path.join(repoRoot, 'src', 'features', 'crush', 'CrushMatchesAndChat.jsx'), 'utf8');
+  assert.doesNotMatch(matchesSrc, /navigate\('\/plans'\)/);
+
+  const walletSrc = fs.readFileSync(path.join(repoRoot, 'src', 'pages', 'WalletPage.jsx'), 'utf8');
+  assert.match(walletSrc, /WithdrawalModal/);
+  assert.match(walletSrc, /fetchPayoutMethodsConfig/);
+  assert.match(walletSrc, /convertGemsToCoins/);
+  assert.match(walletSrc, /withdrawModalOpen/);
+});

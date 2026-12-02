@@ -577,11 +577,11 @@ export default function CrushMatchesAndChat({
               <Button
                 type="button"
                 size="sm"
-                onClick={() => navigate('/plans')}
+                onClick={() => onOpenSubscriptionModal?.()}
                 className="h-6 rounded-full bg-gradient-to-r from-amber-500 to-rose-600 px-2.5 text-[10px] text-white gap-1 shrink-0"
               >
                 <Crown className="h-3 w-3" />
-                {t('crush.vip.unlock_likes_vip')}
+                {isAr ? 'اشترك لكشف المعجبين' : 'Subscribe to Reveal'}
               </Button>
             )}
           </div>
@@ -595,7 +595,7 @@ export default function CrushMatchesAndChat({
                 <button
                   type="button"
                   onClick={() =>
-                    item.blurred ? navigate('/plans') : setPreviewLikeItem(item)
+                    item.blurred ? onOpenSubscriptionModal?.() : setPreviewLikeItem(item)
                   }
                   className="flex items-center gap-2 text-start"
                 >
@@ -656,10 +656,10 @@ export default function CrushMatchesAndChat({
                 ) : (
                   <button
                     type="button"
-                    onClick={() => navigate('/plans')}
-                    className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-900"
+                    onClick={() => onOpenSubscriptionModal?.()}
+                    className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-900 hover:bg-amber-200"
                   >
-                    VIP
+                    {isAr ? 'اشتراك' : 'Subscribe'}
                   </button>
                 )}
               </div>
@@ -1479,18 +1479,22 @@ export default function CrushMatchesAndChat({
                 type="button"
                 onClick={() => {
                   setQuotaModalOpen(false);
-                  navigate('/plans');
+                  onOpenSubscriptionModal?.();
                 }}
-                className="w-full flex items-center justify-between rounded-2xl border border-purple-200 bg-purple-50 p-3.5 text-start hover:bg-purple-100 transition"
+                className="w-full flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-start hover:bg-rose-100 transition"
               >
                 <div>
-                  <p className="text-sm font-bold text-purple-950 flex items-center gap-1.5">
-                    <Crown className="h-4 w-4 text-purple-600" />
-                    {t('crush.chat.option_vip_title')}
+                  <p className="text-sm font-bold text-rose-950 flex items-center gap-1.5">
+                    <Crown className="h-4 w-4 text-rose-600" />
+                    {isAr ? 'اشتراك نبض فامو (قراءة وإرسال الرسائل)' : 'Famo Crush Subscription'}
                   </p>
-                  <p className="text-xs text-purple-800">{t('crush.vip.upgrade_banner')}</p>
+                  <p className="text-xs text-rose-800">
+                    {isAr
+                      ? 'اشتراك خاص بنبض فامو لفتح جميع الرسائل الواردة والدردشة بلا حدود.'
+                      : 'Standalone Famo Crush subscription to read and send unlimited messages.'}
+                  </p>
                 </div>
-                <InfinityIcon className="h-5 w-5 text-purple-600 shrink-0" />
+                <InfinityIcon className="h-5 w-5 text-rose-600 shrink-0" />
               </button>
             </div>
           </div>

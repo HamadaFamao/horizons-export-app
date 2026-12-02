@@ -42,6 +42,7 @@ export default function CrushSubscriptionModal({
 
   const [busyPlan, setBusyPlan] = useState(null);
   const [busyBoost, setBusyBoost] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState(null); // { kind: 'plan', plan } | { kind: 'boost' }
 
   if (!open) return null;
 
@@ -260,7 +261,7 @@ export default function CrushSubscriptionModal({
                     <Button
                       type="button"
                       disabled={Boolean(busyPlan) || busyBoost}
-                      onClick={() => handleSubscribe(plan)}
+                      onClick={() => setPendingConfirm({ kind: 'plan', plan })}
                       className={`w-full rounded-xl text-xs font-extrabold ${
                         canAfford
                           ? 'bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white'
@@ -300,7 +301,7 @@ export default function CrushSubscriptionModal({
                 type="button"
                 size="sm"
                 disabled={busyBoost || Boolean(busyPlan)}
-                onClick={handleBoost24h}
+                onClick={() => setPendingConfirm({ kind: 'boost' })}
                 className="rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold gap-1.5 shrink-0"
               >
                 {busyBoost ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
@@ -362,6 +363,134 @@ export default function CrushSubscriptionModal({
           )}
         </div>
       </div>
+
+      {/* Purchase / Subscription Confirmation Step */}
+      {pendingConfirm && (() => {
+        const isPlanConfirm = pendingConfirm.kind === 'plan';
+        const cost = isUnlimited
+          ? 0
+          : isPlanConfirm
+            ? Number(pendingConfirm.plan?.coins || 0)
+            : Number(prices.boost_coins || 1200);
+        const hasEnough = isUnlimited || walletCoins >= cost;
+        const remaining = Math.max(0, walletCoins - cost);
+        const title = isPlanConfirm
+          ? isAr
+            ? `تأكيد الاشتراك (${pendingConfirm.plan?.months} ${pendingConfirm.plan?.months === 1 ? 'شهر' : 'أشهر'})`
+            : `Confirm ${pendingConfirm.plan?.months}-Month Subscription`
+          : isAr
+            ? 'تأكيد تفعيل تعزيز الظهور 24 ساعة'
+            : 'Confirm 24h Interactive Strip Boost';
+
+        return (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-sm rounded-3xl border border-rose-200 bg-white p-5 text-slate-900 shadow-2xl space-y-4 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300">
+                    {isPlanConfirm ? <Crown className="h-5 w-5" /> : <Zap className="h-5 w-5" />}
+                  </div>
+                  <div>
+                    <h4 className="text-base font-extrabold">{title}</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {isAr ? 'مراجعة التكلفة قبل الخصم من رصيدك' : 'Review cost before deducting coins'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPendingConfirm(null)}
+                  className="rounded-full p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {isAr ? 'التكلفة المطلوبة:' : 'Cost:'}
+                  </span>
+                  <strong className="text-sm font-black text-rose-600 dark:text-rose-400" dir="ltr">
+                    {cost === 0
+                      ? isAr ? 'مجاني (طاقم الإدارة)' : 'Free (Staff)'
+                      : `${cost.toLocaleString()} ${isAr ? 'عملة' : 'Coins'}`}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {isAr ? 'رصيدك الحالي:' : 'Current Balance:'}
+                  </span>
+                  <strong className="font-bold" dir="ltr">
+                    {walletCoins.toLocaleString()} {isAr ? 'عملة' : 'Coins'}
+                  </strong>
+                </div>
+                {hasEnough && (
+                  <div className="flex items-center justify-between border-t border-slate-200 pt-2 dark:border-slate-800">
+                    <span className="text-slate-500 dark:text-slate-400">
+                      {isAr ? 'الرصيد المتبقي بعد التأكيد:' : 'Balance After:'}
+                    </span>
+                    <strong className="font-extrabold text-emerald-600 dark:text-emerald-400" dir="ltr">
+                      {remaining.toLocaleString()} {isAr ? 'عملة' : 'Coins'}
+                    </strong>
+                  </div>
+                )}
+              </div>
+
+              {!hasEnough && (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+                  {isAr
+                    ? `رصيدك الحالي غير كافٍ — تحتاج إلى ${(cost - walletCoins).toLocaleString()} عملة إضافية.`
+                    : `Insufficient coins — you need ${(cost - walletCoins).toLocaleString()} more coins.`}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2">
+                {hasEnough ? (
+                  <Button
+                    type="button"
+                    disabled={Boolean(busyPlan) || busyBoost}
+                    onClick={() => {
+                      const target = pendingConfirm;
+                      setPendingConfirm(null);
+                      if (target.kind === 'plan') {
+                        void handleSubscribe(target.plan);
+                      } else {
+                        void handleBoost24h();
+                      }
+                    }}
+                    className="w-full rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-extrabold"
+                  >
+                    {isAr ? 'تأكيد الشراء والدفع' : 'Confirm & Pay'}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setPendingConfirm(null);
+                      onClose?.();
+                      navigate('/wallet');
+                    }}
+                    className="w-full rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold gap-1.5"
+                  >
+                    <Wallet className="h-4 w-4" />
+                    {isAr ? 'شحن عملات من المحفظة' : 'Top up Coins in Wallet'}
+                  </Button>
+                )}
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setPendingConfirm(null)}
+                  className="w-full rounded-xl"
+                >
+                  {isAr ? 'إلغاء' : 'Cancel'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

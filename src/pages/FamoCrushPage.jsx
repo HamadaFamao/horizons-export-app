@@ -155,7 +155,6 @@ export default function FamoCrushPage() {
   const counters = state?.counters || {};
   const unreadAndLikes =
     Number(counters.unread_messages || 0) + Number(counters.likes_received || 0);
-  const vipTier = Number(entitlements.vip_tier || 0);
   const isUnlimited = Boolean(entitlements.is_unlimited);
 
   if (loading) {
@@ -293,7 +292,7 @@ export default function FamoCrushPage() {
               </nav>
             )}
 
-            {/* Subscription / VIP Status Badge */}
+            {/* Subscription Status Badge */}
             <button
               type="button"
               onClick={() => setSubscriptionModalOpen(true)}
@@ -302,12 +301,10 @@ export default function FamoCrushPage() {
                   ? 'bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 text-white'
                   : hasSub
                     ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 hover:bg-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800/60'
-                    : vipTier > 0
-                      ? 'bg-purple-100 text-purple-800 border border-purple-200 hover:bg-purple-200 dark:bg-purple-950/60 dark:text-purple-200 dark:border-purple-800/60 dark:hover:bg-purple-900/60'
-                      : 'bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-xs hover:opacity-95'
+                    : 'bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-xs hover:opacity-95'
               }`}
             >
-              {isUnlimited || hasSub || vipTier > 0 ? (
+              {isUnlimited || hasSub ? (
                 <Crown className="h-3.5 w-3.5" />
               ) : (
                 <Sparkles className="h-3.5 w-3.5" />
@@ -317,9 +314,7 @@ export default function FamoCrushPage() {
                   ? t('crush.vip.unlimited_short')
                   : hasSub
                     ? isAr ? 'مشترك ✓' : 'Subscribed ✓'
-                    : vipTier > 0
-                      ? t('crush.vip.vip_badge', { tier: vipTier })
-                      : isAr ? 'اشتراك نبض فامو' : 'Subscribe'}
+                    : isAr ? 'اشتراك نبض فامو' : 'Subscribe'}
               </span>
             </button>
           </div>

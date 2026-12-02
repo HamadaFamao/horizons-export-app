@@ -14,7 +14,6 @@ import {
   MessageCircle,
   RotateCcw,
   Search,
-  Shuffle,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -125,7 +124,7 @@ export default function CrushBrowseResults({
   const { t, i18n } = useTranslation();
   const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
   const isRtl = i18n.dir() === 'rtl';
-  const { fetchWalletData } = useCoins();
+  const { balance, fetchWalletData } = useCoins();
 
   const callbacksRef = useRef({ onEntitlementsUpdate, onMatchCreated, onOpenMatch, t });
   callbacksRef.current = { onEntitlementsUpdate, onMatchCreated, onOpenMatch, t };
@@ -143,6 +142,7 @@ export default function CrushBrowseResults({
   const [favBusyId, setFavBusyId] = useState(null);
   const [openingChatId, setOpeningChatId] = useState(null);
   const [boosting, setBoosting] = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null); // { kind: 'boost' } | { kind: 'super_like', card }
 
   const [detailCard, setDetailCard] = useState(null);
   const [matchPopup, setMatchPopup] = useState(null);
@@ -150,6 +150,7 @@ export default function CrushBrowseResults({
 
   const matchIdByPlayerRef = useRef(new Map());
   const requestSeqRef = useRef(0);
+  const hiddenAtRef = useRef(0);
 
   const prices = entitlements?.prices || {
     super_like_coins: 300,
@@ -157,6 +158,26 @@ export default function CrushBrowseResults({
     rewind_coins: 150,
   };
   const hasSub = Boolean(entitlements?.has_active_subscription || entitlements?.is_unlimited);
+  const isUnlimited = Boolean(entitlements?.is_unlimited);
+  const freeSuperRemaining = Number(entitlements?.welcome_super_likes_remaining ?? 0);
+  const walletCoins = Math.max(Number(entitlements?.wallet_coins ?? 0), Number(balance ?? 0));
+
+  useEffect(() => {
+    const onVisChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAtRef.current = Date.now();
+      } else if (
+        document.visibilityState === 'visible' &&
+        hiddenAtRef.current > 0 &&
+        Date.now() - hiddenAtRef.current >= 5000
+      ) {
+        hiddenAtRef.current = 0;
+        setBrowseSeed(makeBrowseSeed());
+      }
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => document.removeEventListener('visibilitychange', onVisChange);
+  }, []);
 
   const activeFilterCount = useMemo(
     () =>
@@ -465,17 +486,6 @@ export default function CrushBrowseResults({
             <Button
               type="button"
               variant="outline"
-              onClick={() => setBrowseSeed(makeBrowseSeed())}
-              className="h-10 rounded-2xl gap-1.5 px-3 text-xs font-bold border-slate-200 dark:border-slate-700"
-              title={isAr ? 'تبديل ترتيب الكروت عشوائياً' : 'Shuffle card positions'}
-            >
-              <Shuffle className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
-              <span>{isAr ? 'تبديل الترتيب' : 'Shuffle'}</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
               onClick={() => setShowFilters((v) => !v)}
               className={`h-10 rounded-2xl gap-1.5 px-3.5 text-xs font-bold ${
                 activeFilterCount > 0
@@ -531,7 +541,7 @@ export default function CrushBrowseResults({
             <button
               type="button"
               disabled={boosting}
-              onClick={handleBoostStrip}
+              onClick={() => setConfirmAction({ kind: 'boost' })}
               className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-300"
             >
               {boosting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Zap className="h-3 w-3 fill-amber-500 text-amber-500" />}
@@ -1042,7 +1052,7 @@ export default function CrushBrowseResults({
               <button
                 type="button"
                 disabled={busyPlayerId === detailCard.player_id}
-                onClick={() => handleCardSwipe(detailCard, 'super_like')}
+                onClick={() => setConfirmAction({ kind: 'super_like', card: detailCard })}
                 aria-label={t('crush.discover.super_like_btn')}
                 className="flex h-11 w-11 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-sky-600 shadow-sm dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-300"
                 title={isAr ? `سوبر لايك (${prices.super_like_coins || 300})` : 'Super Like'}
@@ -1077,6 +1087,136 @@ export default function CrushBrowseResults({
           </div>
         </div>
       )}
+
+      {/* Paid Feature / Boost / Super Like Confirmation Step */}
+      {confirmAction && (() => {
+        const isBoostConfirm = confirmAction.kind === 'boost';
+        const isFreeTrial = !isBoostConfirm && !isUnlimited && freeSuperRemaining > 0;
+        const cost = isUnlimited || isFreeTrial
+          ? 0
+          : isBoostConfirm
+            ? Number(prices.boost_coins || 1200)
+            : Number(prices.super_like_coins || 300);
+        const hasEnough = cost === 0 || walletCoins >= cost;
+        const remaining = Math.max(0, walletCoins - cost);
+
+        return (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
+            <div className="w-full max-w-sm rounded-3xl border border-rose-200 bg-white p-5 text-slate-900 shadow-2xl space-y-4 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300">
+                    <Zap className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-base font-extrabold">
+                      {isBoostConfirm
+                        ? isAr ? 'تأكيد تعزيز الظهور 24 ساعة' : 'Confirm 24h Interactive Strip Boost'
+                        : isAr
+                          ? `تأكيد إرسال سوبر لايك إلى ${confirmAction.card?.display_name || ''}`
+                          : `Confirm Super Like for ${confirmAction.card?.display_name || ''}`}
+                    </h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {isAr ? 'يرجى التأكيد قبل تنفيذ العملية' : 'Please confirm before proceeding'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setConfirmAction(null)}
+                  className="rounded-full p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {isAr ? 'التكلفة:' : 'Cost:'}
+                  </span>
+                  <strong className="text-sm font-black text-rose-600 dark:text-rose-400" dir="ltr">
+                    {isUnlimited
+                      ? isAr ? 'مجاني (طاقم الإدارة)' : 'Free (Staff)'
+                      : isFreeTrial
+                        ? isAr
+                          ? `مجاني (تجربة ترحيبية · متاح ${freeSuperRemaining})`
+                          : `Free (${freeSuperRemaining} trial left)`
+                        : `${cost.toLocaleString()} ${isAr ? 'عملة' : 'Coins'}`}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {isAr ? 'رصيدك الحالي:' : 'Current Balance:'}
+                  </span>
+                  <strong className="font-bold" dir="ltr">
+                    {walletCoins.toLocaleString()} {isAr ? 'عملة' : 'Coins'}
+                  </strong>
+                </div>
+                {hasEnough && cost > 0 && (
+                  <div className="flex items-center justify-between border-t border-slate-200 pt-2 dark:border-slate-800">
+                    <span className="text-slate-500 dark:text-slate-400">
+                      {isAr ? 'الرصيد بعد الخصم:' : 'Remaining Balance:'}
+                    </span>
+                    <strong className="font-extrabold text-emerald-600 dark:text-emerald-400" dir="ltr">
+                      {remaining.toLocaleString()} {isAr ? 'عملة' : 'Coins'}
+                    </strong>
+                  </div>
+                )}
+              </div>
+
+              {!hasEnough && (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+                  {isAr
+                    ? `رصيدك الحالي غير كافٍ — تحتاج إلى ${(cost - walletCoins).toLocaleString()} عملة إضافية.`
+                    : `Insufficient coins — need ${(cost - walletCoins).toLocaleString()} more coins.`}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2">
+                {hasEnough ? (
+                  <Button
+                    type="button"
+                    disabled={boosting || Boolean(busyPlayerId)}
+                    onClick={() => {
+                      const target = confirmAction;
+                      setConfirmAction(null);
+                      if (target.kind === 'boost') {
+                        void handleBoostStrip();
+                      } else if (target.card) {
+                        void handleCardSwipe(target.card, 'super_like');
+                      }
+                    }}
+                    className="w-full rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-extrabold"
+                  >
+                    {isAr ? 'تأكيد التنفيذ' : 'Confirm Purchase'}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setConfirmAction(null);
+                      onOpenSubscriptionModal?.();
+                    }}
+                    className="w-full rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold"
+                  >
+                    {isAr ? 'عرض الباقات وشحن العملات' : 'View Plans & Top Up'}
+                  </Button>
+                )}
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setConfirmAction(null)}
+                  className="w-full rounded-xl"
+                >
+                  {isAr ? 'إلغاء' : 'Cancel'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Match Celebration Modal */}
       {matchPopup && (
