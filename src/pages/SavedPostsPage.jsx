@@ -9,7 +9,11 @@ import PostCard from '@/components/PostCard';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import { attachPublicIdentity } from '@/lib/publicIdentity';
 import { loadPostEngagement, mergePostEngagement } from '@/lib/postEngagement';
-import { hydrateMissingPostAudio, normalizePost } from '@/lib/postsService';
+import {
+  hydrateMissingPostAudio,
+  hydrateMissingPostBusinessPages,
+  normalizePost,
+} from '@/lib/postsService';
 import { cn } from '@/lib/utils';
 
 const TAB_DEFS = [
@@ -87,7 +91,7 @@ export default function SavedPostsPage() {
           .from('posts')
           .select(
             `
-            id, user_id, type, caption, media_url,
+            id, user_id, business_page_id, type, caption, media_url,
             thumbnail_url, duration_seconds, view_count,
             visibility, is_pinned, repost_of,
             filter_preset, text_overlays, trim_start_sec, trim_end_sec,
@@ -148,7 +152,10 @@ export default function SavedPostsPage() {
           identity: item.identity || item.profiles || null,
         }));
 
-        await hydrateMissingPostAudio(normalized);
+        await Promise.all([
+          hydrateMissingPostAudio(normalized),
+          hydrateMissingPostBusinessPages(normalized),
+        ]);
 
         if (reset) {
           setPosts(normalized);

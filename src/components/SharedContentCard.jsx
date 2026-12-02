@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Play, Lock, Radio, User, Mic, Loader2, Building2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { sharePath } from '@/lib/sharedContent';
+import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 
 export default function SharedContentCard(props) {
   return props.content.kind === 'live' ? (
@@ -159,6 +160,11 @@ function OrdinarySharedContentCard({ content, compact = false }) {
                   result?.title ||
                   t('s2.chatPage.famoSharedTitle', { kind: kindLabel })}
               </span>
+              <VerifiedCheckBadge
+                verified={Boolean(result?.business_page_verified || result?.is_verified)}
+                size="sm"
+                tone="light"
+              />
             </div>
             {result?.caption && (
               <p className="mt-1 line-clamp-2 break-words text-xs text-slate-600">

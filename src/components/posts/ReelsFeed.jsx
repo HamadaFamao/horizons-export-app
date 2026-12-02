@@ -43,13 +43,16 @@ import {
   getPostById,
   hashtagSearchPath,
   hydrateMissingPostAudio,
+  hydrateMissingPostBusinessPages,
   normalizePost,
+  resolvePostDisplayIdentity,
   safeMediaUrl,
   toggleFollow,
   toggleLike,
   toggleSave,
   tokenizeCaption,
 } from '@/lib/postsService';
+import { getBusinessPageDetail, toggleFollowBusinessPage } from '@/lib/phase6Service';
 import { loadHomeMoments, recordFeedImpressions } from '@/lib/homeApi';
 import { createSessionSeed } from '@/lib/homeExperience';
 import VideoPostPlayer from '@/components/posts/VideoPostPlayer';
@@ -63,7 +66,7 @@ import ContentShareDialog from '@/components/ContentShareDialog';
 import FriendsPicker from '@/components/FriendsPicker';
 import PostCaption from '@/components/PostCaption';
 import PostGiftPanel from '@/components/PostGiftPanel';
-import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import { BusinessCategoryChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { creatorHonorTierMeta } from '@/features/competitions/model';
 import { activeCreatorHonorTier, useCreatorHonors } from '@/features/competitions/useCreatorHonors';
 import HonorTierBadgeIcon from '@/features/competitions/HonorTierBadgeIcon';
@@ -87,7 +90,7 @@ async function fetchPublicMomentsFallback(offset, limit, userId, momentsOnly, de
     .from('posts')
     .select(
       `
-      id, user_id, type, content_kind, expires_at, caption, media_url, thumbnail_url, duration_seconds, visibility,
+      id, user_id, business_page_id, type, content_kind, expires_at, caption, media_url, thumbnail_url, duration_seconds, visibility,
       is_active, is_public, is_pinned, created_at, view_count,
       filter_preset, text_overlays, trim_start_sec, trim_end_sec,
       audio_track_id, audio_volume, original_audio, repost_of, hashtags
@@ -128,7 +131,10 @@ async function fetchPublicMomentsFallback(offset, limit, userId, momentsOnly, de
     counts
   );
   const normalized = merged.map((r) => normalizePost(r)).filter(Boolean);
-  await hydrateMissingPostAudio(normalized);
+  await Promise.all([
+    hydrateMissingPostAudio(normalized),
+    hydrateMissingPostBusinessPages(normalized),
+  ]);
   return {
     posts: normalized,
     hasMore: (rows || []).length >= limit,
@@ -186,6 +192,7 @@ function MomentSlideBase({
   currentUserId,
   language,
   creatorHonor = null,
+  businessPageFollowing = undefined,
   onLike,
   onOpenLikers,
   onSave,
@@ -203,16 +210,28 @@ function MomentSlideBase({
   const { t } = useTranslation();
   const poster = safeMediaUrl(post.thumbnailUrl ?? post.thumbnail_url);
   const isMomentSlide = momentsOnly || (post.contentKind ?? post.content_kind) === 'moment';
-  const authorName =
-    post.author?.name || post.user_name || t('feed_moments.common.famo_member');
-  const authorAvatar = post.author?.avatarUrl || post.user_avatar || '/default-avatar.svg';
-  const authorProfileId = post.author?.profileId ?? post.user_profile_id;
+  const displayIdentity = resolvePostDisplayIdentity(
+    post,
+    t('feed_moments.common.famo_member')
+  );
+  const isBusinessAuthor = displayIdentity.isBusiness;
+  const authorName = displayIdentity.name;
+  const authorAvatar = displayIdentity.avatarUrl || '/default-avatar.svg';
+  const authorProfileId = displayIdentity.profileId;
   const authorId = post.author?.id || post.user_id;
   const isSelf = Boolean(currentUserId && authorId && String(currentUserId) === String(authorId));
-  const creatorTierMeta = creatorHonorTierMeta(activeCreatorHonorTier(creatorHonor));
+  const creatorTierMeta = !isBusinessAuthor
+    ? creatorHonorTierMeta(activeCreatorHonorTier(creatorHonor))
+    : null;
   const liked = Boolean(post.viewerLiked ?? post.is_liked);
   const saved = Boolean(post.viewerSaved ?? post.is_saved);
-  const following = Boolean(post.viewerFollowing);
+  const following = isBusinessAuthor
+    ? Boolean(
+        businessPageFollowing !== undefined
+          ? businessPageFollowing
+          : post.business_page?.is_following
+      )
+    : Boolean(post.viewerFollowing);
   const likesCount = Number(post.likesCount ?? post.like_count ?? 0);
   const commentsCount = Number(post.commentsCount ?? post.comment_count ?? 0);
   const savesCount = Number(post.savesCount ?? post.save_count ?? 0);
@@ -264,7 +283,9 @@ function MomentSlideBase({
           <button
             type="button"
             onClick={() => {
-              if (authorProfileId) {
+              if (displayIdentity.href) {
+                onNavigateProfile(displayIdentity.href);
+              } else if (authorProfileId) {
                 onNavigateProfile(authorProfileId);
               }
             }}
@@ -273,7 +294,10 @@ function MomentSlideBase({
             <img
               src={authorAvatar}
               alt={authorName}
-              className="h-10 w-10 shrink-0 rounded-full border border-white/40 bg-gray-800 object-cover"
+              className={cn(
+                'h-10 w-10 shrink-0 border border-white/40 bg-gray-800 object-cover',
+                isBusinessAuthor ? 'rounded-xl' : 'rounded-full'
+              )}
               onError={(e) => {
                 if (!e.currentTarget.src.endsWith('/default-avatar.svg')) {
                   e.currentTarget.src = '/default-avatar.svg';
@@ -284,10 +308,18 @@ function MomentSlideBase({
               <span className="inline-flex min-w-0 max-w-full items-center gap-1" dir="auto">
                 <span className="truncate">{authorName}</span>
                 <VerifiedCheckBadge
-                  verified={Boolean(post.author?.verified || post.user_verified || post.profiles?.verified)}
+                  verified={
+                    isBusinessAuthor
+                      ? displayIdentity.verified
+                      : Boolean(post.author?.verified || post.user_verified || post.profiles?.verified)
+                  }
                   size="sm"
+                  tone="dark"
                 />
               </span>
+              {isBusinessAuthor && displayIdentity.category && (
+                <BusinessCategoryChip category={displayIdentity.category} compact />
+              )}
               {creatorTierMeta && (
                 <span
                   className="inline-flex max-w-[155px] shrink-0 items-center gap-1 rounded-full border border-violet-400/55 bg-gradient-to-r from-violet-950/85 via-fuchsia-900/80 to-amber-500/30 px-2 py-0.5 text-[10px] font-bold leading-tight text-amber-200 shadow-[0_2px_10px_rgba(124,58,237,0.4)] backdrop-blur-sm"
@@ -538,6 +570,8 @@ export default function ReelsFeed({
   const [sharePost, setSharePost] = useState(null);
   const [likersPost, setLikersPost] = useState(null);
   const [reportTarget, setReportTarget] = useState(null); // { post, audioMode }
+  const [bpFollowingMap, setBpFollowingMap] = useState({});
+  const fetchedBpFollowRef = useRef(new Set());
 
   const offsetRef = useRef(0);
   const busyRef = useRef(false);
@@ -546,6 +580,22 @@ export default function ReelsFeed({
     [open, posts]
   );
   const creatorHonors = useCreatorHonors(creatorIds);
+
+  useEffect(() => {
+    if (!open || !user?.id) return;
+    const activePost = posts[activeIndex];
+    const bp = activePost?.business_page;
+    const bpId = bp?.id || activePost?.business_page_id;
+    if (!bpId || fetchedBpFollowRef.current.has(String(bpId))) return;
+    fetchedBpFollowRef.current.add(String(bpId));
+    getBusinessPageDetail(bp?.slug || bpId)
+      .then((res) => {
+        if (res && typeof res.is_following === 'boolean') {
+          setBpFollowingMap((prev) => ({ ...prev, [String(bpId)]: res.is_following }));
+        }
+      })
+      .catch(() => {});
+  }, [open, user?.id, activeIndex, posts]);
 
   useEffect(() => {
     if (seed) setViewerSeed(seed);
@@ -835,10 +885,14 @@ export default function ReelsFeed({
   }, [scroller, loadMomentsPage]);
 
   const handleNavigateProfile = useCallback(
-    (profileId) => {
+    (targetOrProfileId) => {
       stopAllPostPlayback();
       onClose?.();
-      navigate(`/user/${profileId}`);
+      if (typeof targetOrProfileId === 'string' && targetOrProfileId.startsWith('/')) {
+        navigate(targetOrProfileId);
+      } else {
+        navigate(`/user/${targetOrProfileId}`);
+      }
     },
     [onClose, navigate]
   );
@@ -920,12 +974,31 @@ export default function ReelsFeed({
   const handleFollow = useCallback(
     async (post) => {
       if (!requireSignedIn()) return;
+      const bpId = post.business_page?.id || post.business_page_id;
+      if (post.business_page && bpId) {
+        const key = String(bpId);
+        const wasFollowing = Boolean(
+          bpFollowingMap[key] !== undefined ? bpFollowingMap[key] : post.business_page?.is_following
+        );
+        setBpFollowingMap((prev) => ({ ...prev, [key]: !wasFollowing }));
+        try {
+          const res = await toggleFollowBusinessPage(bpId);
+          setBpFollowingMap((prev) => ({
+            ...prev,
+            [key]: typeof res?.following === 'boolean' ? res.following : !wasFollowing,
+          }));
+        } catch {
+          setBpFollowingMap((prev) => ({ ...prev, [key]: wasFollowing }));
+        }
+        return;
+      }
+
       const authorId = post.author?.id || post.user_id;
       if (!authorId) return;
       const wasFollowing = Boolean(post.viewerFollowing);
       setPosts((prev) =>
         prev.map((p) =>
-          String(p.author?.id || p.user_id) === String(authorId)
+          String(p.author?.id || p.user_id) === String(authorId) && !p.business_page
             ? { ...p, viewerFollowing: !wasFollowing }
             : p
         )
@@ -934,14 +1007,14 @@ export default function ReelsFeed({
       if (!res.success) {
         setPosts((prev) =>
           prev.map((p) =>
-            String(p.author?.id || p.user_id) === String(authorId)
+            String(p.author?.id || p.user_id) === String(authorId) && !p.business_page
               ? { ...p, viewerFollowing: wasFollowing }
               : p
           )
         );
       }
     },
-    [requireSignedIn]
+    [requireSignedIn, bpFollowingMap]
   );
 
   const handleOpenComments = useCallback(async (post) => {
@@ -1366,6 +1439,7 @@ export default function ReelsFeed({
           >
             {posts.map((post, index) => {
               const postAuthorId = post?.author?.id || post?.user_id;
+              const postBpId = post?.business_page?.id || post?.business_page_id;
               return (
                 <MomentSlide
                   key={post.id}
@@ -1378,6 +1452,9 @@ export default function ReelsFeed({
                   currentUserId={user?.id}
                   language={i18n.resolvedLanguage || i18n.language || 'en'}
                   creatorHonor={postAuthorId ? creatorHonors[String(postAuthorId)] || null : null}
+                  businessPageFollowing={
+                    postBpId ? bpFollowingMap[String(postBpId)] : undefined
+                  }
                   onLike={handleLike}
                   onOpenLikers={handleOpenLikers}
                   onSave={handleSave}

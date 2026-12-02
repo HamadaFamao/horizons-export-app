@@ -34,6 +34,7 @@ import HomeEntrance from '@/components/home/HomeEntrance';
 import ActiveCircleStrip from '@/components/home/ActiveCircleStrip';
 import SuggestedAccountsStrip from '@/components/home/SuggestedAccountsStrip';
 import HomeMomentsShelf from '@/components/home/HomeMomentsShelf';
+import HomeBusinessPagesShelf from '@/components/home/HomeBusinessPagesShelf';
 import AppHeader from '@/components/AppHeader';
 import PostCard from '@/components/PostCard';
 const HomeChampionshipsStrip = lazy(() => import('@/features/competitions/HomeChampionshipsStrip'));
@@ -339,6 +340,7 @@ function HomeExperience() {
       buildHomeFeedInterleaveMap({
         postCount: posts.length,
         hasMoments: true,
+        hasBusinessPages: Boolean(invitations?.businessPages?.length),
         hasSuggestedAccounts: Boolean(user?.id),
         hasChampionships: true,
         discoveryTypes: frozenAvailable || [],
@@ -347,7 +349,7 @@ function HomeExperience() {
         adsenseEnabled: Boolean(adsBundle?.adsense?.enabled),
         seed: numericSeed,
       }),
-    [posts.length, user?.id, frozenAvailable, adsBundle, numericSeed]
+    [posts.length, invitations?.businessPages?.length, user?.id, frozenAvailable, adsBundle, numericSeed]
   );
 
   const handleToggleInlineComposer = useCallback(() => {
@@ -1035,6 +1037,13 @@ function HomeExperience() {
 
                   {slot?.kind === 'suggested_accounts' && <SuggestedAccountsStrip />}
 
+                  {slot?.kind === 'business_pages' && (
+                    <HomeBusinessPagesShelf
+                      pages={invitations?.businessPages || []}
+                      signedIn={Boolean(user?.id)}
+                    />
+                  )}
+
                   {slot?.kind === 'championships' && (
                     <Suspense fallback={null}>
                       <HomeChampionshipsStrip />
@@ -1245,7 +1254,8 @@ function HomeExperience() {
               <span>
                 {t('feed_moments.home.continue_watching')}
                 <small>
-                  {continueItem.creator?.name ||
+                  {continueItem.creator?.business_page?.name ||
+                    continueItem.creator?.name ||
                     t('feed_moments.home.video_fallback')}
                 </small>
               </span>
@@ -1273,9 +1283,10 @@ function HomeExperience() {
               album_id: post.album_id,
               creator: {
                 id: post.user_id,
-                name: post.user_name,
-                avatar_url: post.user_avatar,
+                name: post.business_page?.name || post.user_name,
+                avatar_url: post.business_page?.logo_url || post.user_avatar,
                 profile_id: post.user_profile_id,
+                business_page: post.business_page || null,
                 ...post.identity,
               },
               onPlay: () => recordView(post.id),

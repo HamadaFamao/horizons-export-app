@@ -7,8 +7,11 @@ import {
   extractRows,
   getPostById,
   hydrateMissingPostAudio,
+  hydrateMissingPostBusinessPages,
   normalizePost,
+  resolvePostDisplayIdentity,
 } from './postsService';
+import { listBusinessPages } from './phase6Service';
 import { supabase } from '@/lib/supabaseClient';
 import {
   HOME_PAGE_SIZE,
@@ -288,7 +291,7 @@ export async function loadHomePosts({
     .from('posts')
     .select(
       `
-      id,user_id,type,content_kind,expires_at,caption,media_url,thumbnail_url,duration_seconds,visibility,
+      id,user_id,business_page_id,type,content_kind,expires_at,caption,media_url,thumbnail_url,duration_seconds,visibility,
       is_active,is_public,is_pinned,created_at,view_count,
       filter_preset,text_overlays,trim_start_sec,trim_end_sec,
       audio_track_id,audio_volume,original_audio,repost_of,hashtags,language,country_code,
@@ -384,7 +387,10 @@ export async function loadHomePosts({
     normalized = applyClientSeedJitter(normalized, seed, kind).slice(0, limit);
   }
 
-  await hydrateMissingPostAudio(normalized);
+  await Promise.all([
+    hydrateMissingPostAudio(normalized),
+    hydrateMissingPostBusinessPages(normalized),
+  ]);
 
   return {
     posts: normalized,
@@ -490,17 +496,30 @@ function mapStoryRow(raw, defaultMember) {
 
   if (Date.parse(expiresAt) <= Date.now()) return null;
 
+  const display = resolvePostDisplayIdentity(
+    {
+      ...base,
+      user_id: userId,
+      user_name: name,
+      user_avatar: avatar,
+      user_profile_id: profileId,
+    },
+    defaultMember
+  );
+  const resolvedName = display.isBusiness ? display.name : name;
+  const resolvedAvatar = display.isBusiness ? display.avatarUrl || avatar : avatar;
+
   return {
     id,
     postId: id,
     url: mediaUrl,
     media_url: mediaUrl,
     type,
-    name,
-    avatar,
-    thumbnail: base.thumbnail_url ?? base.thumbnailUrl ?? avatar ?? null,
+    name: resolvedName,
+    avatar: resolvedAvatar,
+    thumbnail: base.thumbnail_url ?? base.thumbnailUrl ?? resolvedAvatar ?? null,
     poster: base.thumbnail_url ?? base.thumbnailUrl ?? undefined,
-    title: base.caption || name,
+    title: base.caption || resolvedName,
     caption: base.caption || '',
     createdAt: base.created_at || base.createdAt || new Date(createdMs).toISOString(),
     expiresAt,
@@ -509,11 +528,14 @@ function mapStoryRow(raw, defaultMember) {
     view_count: Number(base.view_count ?? 0),
     user_id: userId,
     profile_id: profileId,
+    business_page_id: base.business_page_id ?? base.businessPageId ?? base.business_page?.id ?? null,
+    business_page: display.businessPage || null,
     creator: {
       id: userId,
-      name,
-      avatar_url: avatar,
+      name: resolvedName,
+      avatar_url: resolvedAvatar,
       profile_id: profileId,
+      business_page: display.businessPage || null,
     },
   };
 }
@@ -530,7 +552,7 @@ export async function loadActiveHomeStories(limit = 30) {
         .map((row) => mapStoryRow(row, defaultMember))
         .filter(Boolean);
       const missingIdentity = stories.some(
-        (s) => s.user_id && (!s.avatar || s.name === defaultMember)
+        (s) => s.user_id && !s.business_page && (!s.avatar || s.name === defaultMember)
       );
       if (missingIdentity) {
         const byId = await loadPublicIdentity(
@@ -538,6 +560,7 @@ export async function loadActiveHomeStories(limit = 30) {
           stories.map((s) => s.user_id).filter(Boolean)
         );
         return stories.map((story) => {
+          if (story.business_page) return story;
           const pub = story.user_id ? byId.get(story.user_id) : null;
           if (!pub) return story;
           const resolvedName = pub.name || story.name;
@@ -569,7 +592,7 @@ export async function loadActiveHomeStories(limit = 30) {
     const { data: rows, error } = await supabase
       .from('posts')
       .select(
-        'id,user_id,type,content_kind,caption,media_url,thumbnail_url,created_at,expires_at,filter_preset,text_overlays,view_count'
+        'id,user_id,business_page_id,type,content_kind,caption,media_url,thumbnail_url,created_at,expires_at,filter_preset,text_overlays,view_count'
       )
       .eq('content_kind', 'story')
       .eq('is_active', true)
@@ -580,6 +603,7 @@ export async function loadActiveHomeStories(limit = 30) {
       .limit(limit);
     if (error || !Array.isArray(rows)) return [];
     const withIdentity = await attachPublicIdentity(supabase, rows);
+    await hydrateMissingPostBusinessPages(withIdentity);
     return withIdentity
       .map((row) => mapStoryRow(row, defaultMember))
       .filter(Boolean);
@@ -620,7 +644,7 @@ export async function findHomeContent(value = '') {
   if (!text) return [];
   let request = supabase
     .from('posts')
-    .select('id,user_id,caption,type,created_at')
+    .select('id,user_id,business_page_id,caption,type,created_at')
     .eq('is_public', true)
     .eq('is_active', true)
     .eq('visibility', 'public');
@@ -641,7 +665,8 @@ export async function findHomeContent(value = '') {
       .order('id', { ascending: false })
       .limit(18)
   );
-  return (await attachPublicIdentity(supabase, rows)).filter((row) => row.profiles);
+  const enriched = (await attachPublicIdentity(supabase, rows)).filter((row) => row.profiles);
+  return hydrateMissingPostBusinessPages(enriched);
 }
 
 export async function suggestHomeCountries(value = '') {
@@ -840,6 +865,7 @@ export async function loadHomeInvitations(userId) {
     loadActiveHomeStories(30),
     loadHomeCrushShowcase(12),
     loadHomeGamesShowcase(),
+    listBusinessPages({ limit: 12 }),
   ]);
   const ownProfileId =
     results[2].status === 'fulfilled' ? results[2].value[0]?.profile_id : null;
@@ -847,11 +873,13 @@ export async function loadHomeInvitations(userId) {
   const stories = results[3].status === 'fulfilled' ? results[3].value : [];
   const crush = results[4].status === 'fulfilled' ? results[4].value : [];
   const games = results[5].status === 'fulfilled' ? results[5].value : [];
+  const businessPages = results[6].status === 'fulfilled' ? results[6].value : [];
   return {
     people: userId && !ownProfileId ? [] : eligibleHomePeople(people, ownProfileId),
     rooms: results[1].status === 'fulfilled' ? results[1].value : [],
     crush,
     games,
+    businessPages: Array.isArray(businessPages) ? businessPages : [],
     stories,
     moments: [],
     context: { mode: 'latest-public' },

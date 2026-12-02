@@ -12,7 +12,8 @@ import {
   Plus,
   Sparkles,
 } from 'lucide-react';
-import { formatCount, safeMediaUrl } from '@/lib/postsService';
+import { formatCount, resolvePostDisplayIdentity, safeMediaUrl } from '@/lib/postsService';
+import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { ensureStudioSvgFilters, getFilterCss } from '@/lib/postFilters';
 import { creatorHonorTierMeta } from '@/features/competitions/model';
 import { activeCreatorHonorTier, useCreatorHonors } from '@/features/competitions/useCreatorHonors';
@@ -25,14 +26,12 @@ function MomentPreviewCard({ moment, language, creatorHonor = null, onSelect }) 
 
   const mediaUrl = safeMediaUrl(moment.media_url ?? moment.mediaUrl);
   const posterUrl = safeMediaUrl(moment.thumbnail_url ?? moment.thumbnailUrl);
-  const authorName =
-    moment.author?.name ||
-    moment.user_name ||
-    t('feed_moments.common.famo_member');
-  const authorAvatar =
-    moment.author?.avatarUrl ||
-    moment.user_avatar ||
-    '/default-avatar.svg';
+  const displayIdentity = resolvePostDisplayIdentity(
+    moment,
+    t('feed_moments.common.famo_member')
+  );
+  const authorName = displayIdentity.name;
+  const authorAvatar = displayIdentity.avatarUrl || '/default-avatar.svg';
   const viewCount = Number(moment.view_count ?? moment.counts?.views ?? 0);
   const likeCount = Number(moment.like_count ?? moment.counts?.likes ?? 0);
   const hasAudio = Boolean(moment.audio?.title || moment.audio_track_id);
@@ -171,6 +170,9 @@ function MomentPreviewCard({ moment, language, creatorHonor = null, onSelect }) 
             >
               {authorName}
             </span>
+            {displayIdentity.isBusiness && displayIdentity.verified && (
+              <VerifiedCheckBadge verified size="sm" tone="dark" className="pointer-events-auto" />
+            )}
           </div>
           {likeCount > 0 && (
             <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-rose-200">

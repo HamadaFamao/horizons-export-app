@@ -1163,7 +1163,7 @@ export default function PostCard({
                   <span className={cn('font-bold text-sm group-hover:underline truncate', isDark ? 'text-white' : 'text-gray-900')}>
                     {post.business_page.name}
                   </span>
-                  <VerifiedCheckBadge verified={post.business_page.is_verified} size="sm" />
+                  <VerifiedCheckBadge verified={post.business_page.is_verified} size="sm" tone={isDark ? 'dark' : 'light'} />
                   <BusinessCategoryChip category={post.business_page.category} compact />
                 </div>
                 <div className={cn('text-[11px]', isDark ? 'text-white/55' : 'text-gray-500')}>
@@ -1641,8 +1641,8 @@ export default function PostCard({
                 />
               )}
 
-              {/* View count */}
-              <div className="pointer-events-none absolute start-3 top-3 z-10 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold tabular-nums text-white backdrop-blur-sm">
+              {/* View count (pinned opposite to VideoSoundButton on the right edge) */}
+              <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold tabular-nums text-white backdrop-blur-sm">
                 <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{viewCount.toLocaleString(activeLocale)}</span>
               </div>

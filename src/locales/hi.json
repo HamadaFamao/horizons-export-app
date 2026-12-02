@@ -11401,6 +11401,62 @@
       "welcome_body": "Famo में आपका स्वागत है! हमारे समुदाय से जुड़ने के लिए धन्यवाद।",
       "getting_ready_title": "🎊 Famo हर दिन बेहतर हो रहा है!",
       "getting_ready_body": "हम हर दिन आपके लिए Famo को बेहतर बना रहे हैं।"
+    },
+    "badges": {
+      "officially_verified": "Officially Verified"
+    },
+    "home_shelf": {
+      "aria_label": "Business Pages",
+      "title": "Business Pages",
+      "subtitle": "Verified stores, studios, and services on Famo",
+      "explore_all": "Explore All",
+      "create_card_title": "Create Business Page",
+      "create_card_hint": "Free storefront",
+      "visit_page": "Open Page"
+    },
+    "chat": {
+      "message_page_btn": "Message Page",
+      "direct_page_chat": "Official Page Chat",
+      "empty_title": "Message this page directly",
+      "empty_hint": "Send your inquiry and the page team will reply under the Business Page identity.",
+      "input_placeholder": "Write a message to the page...",
+      "send_btn": "Send",
+      "load_failed": "Could not open chat",
+      "send_failed": "Send failed"
+    },
+    "inbox": {
+      "title": "Page Inbox",
+      "empty_title": "No incoming messages yet",
+      "empty_hint": "Visitor inquiries will appear here so you and your moderators can reply as the Page.",
+      "select_thread": "Select a conversation to reply as the Page",
+      "replying_as_page": "Replying as: {{name}}",
+      "reply_placeholder": "Reply as {{name}}...",
+      "load_failed": "Failed to load inbox"
+    },
+    "analytics": {
+      "title": "Page & Content Analytics",
+      "subtitle": "Real-time metrics calculated from verified page & post interactions",
+      "kpi_page_views": "Page Views",
+      "kpi_cta_clicks": "CTA Clicks",
+      "kpi_followers": "Followers",
+      "kpi_post_views": "Content Views",
+      "kpi_engagement": "Engagement Rate",
+      "kpi_threads": "Customer Chats",
+      "daily_trend": "Daily Activity",
+      "top_posts": "Top Performing Page Posts & Moments",
+      "no_posts": "No posts yet to analyze.",
+      "load_failed": "Failed to load analytics"
+    },
+    "settings": {
+      "btn": "Settings",
+      "title": "Page Settings & Team",
+      "subtitle": "Manage promotion, agency delegation, verification, and page moderators in one place.",
+      "growth_heading": "Promotion, Agencies & Identity",
+      "mods_heading": "Page Moderators & Team",
+      "no_mods": "No moderators assigned yet.",
+      "mod_added": "Moderator assigned",
+      "mod_removed": "Moderator removed",
+      "mod_failed": "Failed to update moderator"
     }
   },
   "phase7": {
@@ -11689,7 +11745,9 @@
       "quality_required_hint": "Complete your profile photo, bio, and interests first to publish posts to the Feed.",
       "send_chat_heading": "Send Inside Famo Chats",
       "share_outside_heading": "Share Outside Famo",
-      "copied_btn": "Link Copied"
+      "copied_btn": "Link Copied",
+      "followers_label": "followers",
+      "visit_btn": "Visit"
     }
   },
   "phase8": {

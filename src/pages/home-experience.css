@@ -1628,6 +1628,7 @@ html.dark .home-stories span {
 }
 
 .home-district--crush { --district-accent:#c83e63; --district-wash:#fdebf0; }
+.home-district--business { --district-accent:#d97706; --district-wash:#fef3c7; }
 .home-invitation--crush {
   --home-accent:#c83e63;
   --showcase-wash:#fdf0f3;

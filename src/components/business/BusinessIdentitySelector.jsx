@@ -6,15 +6,15 @@ import { listBusinessPages } from '@/lib/phase6Service';
 import { BusinessCategoryChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 
 /**
- * Lets owners toggle between publishing as their personal account or one of their active Business Pages.
- * Selecting a Business Page automatically enforces commercial-licensed audio tracks in studio/upload flows.
+ * Lets owners and authorized moderators toggle between publishing as their personal account
+ * or one of their active Business Pages. Automatically adapts to Light & Dark modes.
  */
 export default function BusinessIdentitySelector({
   value,
   onChange,
   showCommercialNotice = true,
   compact = false,
-  light = false,
+  light = null,
   className = '',
 }) {
   const { user } = useAuth();
@@ -51,16 +51,32 @@ export default function BusinessIdentitySelector({
   }
 
   const selectedPage = pages.find((p) => p.id === value) || null;
+  const forceLight = light === true;
+  const forceDark = light === false;
+
+  const containerTone = forceLight
+    ? 'border-slate-200 bg-slate-50/80'
+    : forceDark
+      ? 'border-white/10 bg-white/[0.04]'
+      : 'border-slate-200 bg-slate-50/80 dark:border-white/10 dark:bg-white/[0.04]';
+
+  const headingTone = forceLight
+    ? 'text-slate-800'
+    : forceDark
+      ? 'text-white/85'
+      : 'text-slate-800 dark:text-white/85';
+
+  const iconTone = forceLight
+    ? 'text-amber-600'
+    : forceDark
+      ? 'text-amber-400'
+      : 'text-amber-600 dark:text-amber-400';
 
   return (
-    <div
-      className={`rounded-2xl border p-3 space-y-2 ${
-        light ? 'border-slate-200 bg-slate-50/80' : 'border-white/10 bg-white/[0.04]'
-      } ${className}`}
-    >
+    <div className={`rounded-2xl border p-3 space-y-2 ${containerTone} ${className}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className={`text-xs font-semibold flex items-center gap-1.5 ${light ? 'text-slate-800' : 'text-white/85'}`}>
-          <Building2 className={`w-3.5 h-3.5 ${light ? 'text-amber-600' : 'text-amber-400'}`} />
+        <span className={`text-xs font-semibold flex items-center gap-1.5 ${headingTone}`}>
+          <Building2 className={`w-3.5 h-3.5 ${iconTone}`} />
           {isAr ? 'هوية النشر' : 'Publish Identity'}
         </span>
         {selectedPage && (
@@ -77,12 +93,16 @@ export default function BusinessIdentitySelector({
           onClick={() => onChange?.(null, null)}
           className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium border transition ${
             !value
-              ? light
+              ? forceLight
                 ? 'border-fuchsia-400 bg-fuchsia-50 text-fuchsia-800'
-                : 'border-fuchsia-500/60 bg-fuchsia-500/20 text-white'
-              : light
+                : forceDark
+                  ? 'border-fuchsia-500/60 bg-fuchsia-500/20 text-white'
+                  : 'border-fuchsia-400 bg-fuchsia-50 text-fuchsia-800 dark:border-fuchsia-500/60 dark:bg-fuchsia-500/20 dark:text-white'
+              : forceLight
                 ? 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-                : 'border-white/10 bg-white/5 text-white/70 hover:bg-white/10'
+                : forceDark
+                  ? 'border-white/10 bg-white/5 text-white/70 hover:bg-white/10'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-white/70 dark:hover:bg-white/10'
           }`}
         >
           <UserCheck className="w-3.5 h-3.5" />
@@ -98,18 +118,22 @@ export default function BusinessIdentitySelector({
               onClick={() => onChange?.(page.id, page)}
               className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium border transition ${
                 isSelected
-                  ? light
+                  ? forceLight
                     ? 'border-amber-400 bg-amber-50 text-amber-900'
-                    : 'border-amber-400/70 bg-amber-500/20 text-amber-100'
-                  : light
+                    : forceDark
+                      ? 'border-amber-400/70 bg-amber-500/20 text-amber-100'
+                      : 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-400/70 dark:bg-amber-500/20 dark:text-amber-100'
+                  : forceLight
                     ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                    : 'border-white/10 bg-white/5 text-white/75 hover:bg-white/10'
+                    : forceDark
+                      ? 'border-white/10 bg-white/5 text-white/75 hover:bg-white/10'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-white/75 dark:hover:bg-white/10'
               }`}
             >
               {page.logo_url ? (
                 <img src={page.logo_url} alt={page.name} className="w-4 h-4 rounded-full object-cover" />
               ) : (
-                <Building2 className={`w-3.5 h-3.5 ${light ? 'text-amber-600' : 'text-amber-300'}`} />
+                <Building2 className={`w-3.5 h-3.5 ${iconTone}`} />
               )}
               <span className="max-w-[140px] truncate">{page.name}</span>
               <VerifiedCheckBadge verified={page.is_verified} size="sm" />
@@ -121,12 +145,14 @@ export default function BusinessIdentitySelector({
       {showCommercialNotice && selectedPage && (
         <div
           className={`flex items-start gap-2 rounded-xl border px-2.5 py-2 text-[11px] ${
-            light
+            forceLight
               ? 'border-amber-200 bg-amber-50 text-amber-900'
-              : 'border-amber-400/25 bg-amber-500/10 text-amber-100/90'
+              : forceDark
+                ? 'border-amber-400/25 bg-amber-500/10 text-amber-100/90'
+                : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-400/25 dark:bg-amber-500/10 dark:text-amber-100/90'
           }`}
         >
-          <Music2 className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${light ? 'text-amber-600' : 'text-amber-300'}`} />
+          <Music2 className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${iconTone}`} />
           <span>
             {isAr
               ? 'النشر بصفة صفحة أعمال يقيّد الصوتيات تلقائياً بالمقاطع المرخصة للاستخدام التجاري فقط، مع إبقاء محتواك في التدفق العام للمستخدمين.'
@@ -136,7 +162,7 @@ export default function BusinessIdentitySelector({
       )}
 
       {loading && (
-        <div className={`text-[11px] flex items-center gap-1.5 ${light ? 'text-slate-500' : 'text-white/50'}`}>
+        <div className="text-[11px] flex items-center gap-1.5 text-slate-500 dark:text-white/50">
           <ShieldAlert className="w-3 h-3" />
           <span>{isAr ? 'جارٍ تحميل صفحات الأعمال...' : 'Loading business pages...'}</span>
         </div>

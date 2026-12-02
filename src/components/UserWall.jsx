@@ -11,7 +11,11 @@ import MediaViewer from '@/components/MediaViewer';
 import HomeMomentsShelf from '@/components/home/HomeMomentsShelf';
 import ReelsFeed from '@/components/posts/ReelsFeed';
 import { nextViewCount } from '@/lib/postMedia';
-import { hydrateMissingPostAudio, normalizePost } from '@/lib/postsService';
+import {
+  hydrateMissingPostAudio,
+  hydrateMissingPostBusinessPages,
+  normalizePost,
+} from '@/lib/postsService';
 import { attachPublicIdentity } from '@/lib/publicIdentity';
 import { loadPostEngagement, mergePostEngagement } from '@/lib/postEngagement';
 import { Loader2, Grid, Film, Image, Megaphone } from 'lucide-react';
@@ -118,7 +122,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
           .from('posts')
           .select(
             `
-            id, user_id, type, content_kind, expires_at, caption, media_url, thumbnail_url,
+            id, user_id, business_page_id, type, content_kind, expires_at, caption, media_url, thumbnail_url,
             duration_seconds, visibility, is_active, is_public, is_pinned, created_at, view_count,
             filter_preset, text_overlays, trim_start_sec, trim_end_sec,
             audio_track_id, audio_volume, original_audio, repost_of, hashtags
@@ -161,7 +165,10 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
               return norm ? { ...norm, content_kind: r.content_kind ?? 'moment' } : null;
             })
             .filter(Boolean);
-          await hydrateMissingPostAudio(loadedMoments);
+          await Promise.all([
+            hydrateMissingPostAudio(loadedMoments),
+            hydrateMissingPostBusinessPages(loadedMoments),
+          ]);
         }
       }
 
@@ -226,7 +233,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
             const { data: extraRows } = await supabase
               .from('posts')
               .select(
-                'id, content_kind, filter_preset, text_overlays, trim_start_sec, trim_end_sec, audio_track_id, audio_volume, original_audio'
+                'id, business_page_id, content_kind, filter_preset, text_overlays, trim_start_sec, trim_end_sec, audio_track_id, audio_volume, original_audio'
               )
               .in('id', postIds);
             (extraRows || []).forEach((row) => {
@@ -241,6 +248,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
             return {
               id: p.post_id,
               user_id: p.post_user_id,
+              business_page_id: extra.business_page_id ?? null,
               user_name: p.post_user_name,
               user_avatar: p.post_user_avatar,
               user_profile_id: p.post_user_profile_id,
@@ -293,7 +301,10 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
           if (collected.length > 0 || !moreAvailable) break;
         }
 
-        await hydrateMissingPostAudio(collected);
+        await Promise.all([
+          hydrateMissingPostAudio(collected),
+          hydrateMissingPostBusinessPages(collected),
+        ]);
 
         offsetRef.current = cursor;
         if (reset) {

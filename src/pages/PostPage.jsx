@@ -7,7 +7,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import { loadPostEngagement } from '@/lib/postEngagement';
 import { loadPublicIdentity } from '@/lib/publicIdentity';
-import { getPostById, hydrateMissingPostAudio, normalizePost } from '@/lib/postsService';
+import {
+  getPostById,
+  hydrateMissingPostAudio,
+  hydrateMissingPostBusinessPages,
+  normalizePost,
+} from '@/lib/postsService';
 import PostCard from '@/components/PostCard';
 import PostSeriesBar from '@/components/posts/PostSeriesBar';
 
@@ -75,7 +80,7 @@ export default function PostPage() {
       supabase
         .from('posts')
         .select(
-          'id, view_count, filter_preset, text_overlays, trim_start_sec, trim_end_sec, audio_track_id, audio_volume, original_audio, repost_of'
+          'id, business_page_id, view_count, filter_preset, text_overlays, trim_start_sec, trim_end_sec, audio_track_id, audio_volume, original_audio, repost_of'
         )
         .eq('id', data.id)
         .maybeSingle(),
@@ -121,6 +126,7 @@ export default function PostPage() {
       audio_volume: extra.audio_volume ?? 1,
       original_audio: extra.original_audio ?? true,
       repost_of: extra.repost_of ?? null,
+      business_page_id: extra.business_page_id ?? null,
       ...engagement,
       save_count: 0,
       gift_count: 0,
@@ -129,7 +135,10 @@ export default function PostPage() {
     };
 
     const normalized = normalizePost(rawCombined);
-    await hydrateMissingPostAudio([normalized]);
+    await Promise.all([
+      hydrateMissingPostAudio([normalized]),
+      hydrateMissingPostBusinessPages([normalized]),
+    ]);
     return {
       ...rawCombined,
       ...normalized,

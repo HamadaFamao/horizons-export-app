@@ -1,17 +1,17 @@
 import { supabase } from '@/lib/supabaseClient';
 
 export const BUSINESS_CATEGORIES = [
-  { id: 'restaurant_cafe', icon: 'Utensils', color: 'from-orange-500/20 to-amber-500/10 text-amber-300 border-amber-500/30', labelAr: 'مطعم وكافيه', labelEn: 'Restaurant & Cafe' },
-  { id: 'store', icon: 'ShoppingBag', color: 'from-emerald-500/20 to-teal-500/10 text-emerald-300 border-emerald-500/30', labelAr: 'متجر وتجارة', labelEn: 'Store & Retail' },
-  { id: 'creative_content', icon: 'Sparkles', color: 'from-fuchsia-500/20 to-pink-500/10 text-pink-300 border-pink-500/30', labelAr: 'محتوى إبداعي', labelEn: 'Creative Content' },
-  { id: 'services', icon: 'Briefcase', color: 'from-sky-500/20 to-blue-500/10 text-sky-300 border-sky-500/30', labelAr: 'خدمات مهنية', labelEn: 'Services' },
-  { id: 'real_estate', icon: 'Building2', color: 'from-indigo-500/20 to-violet-500/10 text-indigo-300 border-indigo-500/30', labelAr: 'عقارات', labelEn: 'Real Estate' },
-  { id: 'tech', icon: 'Cpu', color: 'from-cyan-500/20 to-blue-500/10 text-cyan-300 border-cyan-500/30', labelAr: 'تقنية وبرمجيات', labelEn: 'Technology' },
-  { id: 'fashion', icon: 'Shirt', color: 'from-rose-500/20 to-pink-500/10 text-rose-300 border-rose-500/30', labelAr: 'أزياء وموضة', labelEn: 'Fashion' },
-  { id: 'beauty', icon: 'Wand2', color: 'from-purple-500/20 to-fuchsia-500/10 text-purple-300 border-purple-500/30', labelAr: 'تجميل وعناية', labelEn: 'Beauty & Care' },
-  { id: 'education', icon: 'GraduationCap', color: 'from-lime-500/20 to-emerald-500/10 text-lime-300 border-lime-500/30', labelAr: 'تعليم وتدريب', labelEn: 'Education' },
-  { id: 'entertainment', icon: 'Clapperboard', color: 'from-amber-500/20 to-red-500/10 text-amber-300 border-amber-500/30', labelAr: 'ترفيه وفعاليات', labelEn: 'Entertainment' },
-  { id: 'other', icon: 'Store', color: 'from-slate-500/20 to-slate-600/10 text-slate-300 border-slate-500/30', labelAr: 'نشاط آخر', labelEn: 'Other Business' },
+  { id: 'restaurant_cafe', icon: 'Utensils', color: 'from-orange-500/15 to-amber-500/10 text-amber-800 border-amber-500/35 dark:from-orange-500/20 dark:to-amber-500/10 dark:text-amber-300 dark:border-amber-500/30', labelAr: 'مطعم وكافيه', labelEn: 'Restaurant & Cafe' },
+  { id: 'store', icon: 'ShoppingBag', color: 'from-emerald-500/15 to-teal-500/10 text-emerald-800 border-emerald-500/35 dark:from-emerald-500/20 dark:to-teal-500/10 dark:text-emerald-300 dark:border-emerald-500/30', labelAr: 'متجر وتجارة', labelEn: 'Store & Retail' },
+  { id: 'creative_content', icon: 'Sparkles', color: 'from-fuchsia-500/15 to-pink-500/10 text-pink-800 border-pink-500/35 dark:from-fuchsia-500/20 dark:to-pink-500/10 dark:text-pink-300 dark:border-pink-500/30', labelAr: 'محتوى إبداعي', labelEn: 'Creative Content' },
+  { id: 'services', icon: 'Briefcase', color: 'from-sky-500/15 to-blue-500/10 text-sky-800 border-sky-500/35 dark:from-sky-500/20 dark:to-blue-500/10 dark:text-sky-300 dark:border-sky-500/30', labelAr: 'خدمات مهنية', labelEn: 'Services' },
+  { id: 'real_estate', icon: 'Building2', color: 'from-indigo-500/15 to-violet-500/10 text-indigo-800 border-indigo-500/35 dark:from-indigo-500/20 dark:to-violet-500/10 dark:text-indigo-300 dark:border-indigo-500/30', labelAr: 'عقارات', labelEn: 'Real Estate' },
+  { id: 'tech', icon: 'Cpu', color: 'from-cyan-500/15 to-blue-500/10 text-cyan-800 border-cyan-500/35 dark:from-cyan-500/20 dark:to-blue-500/10 dark:text-cyan-300 dark:border-cyan-500/30', labelAr: 'تقنية وبرمجيات', labelEn: 'Technology' },
+  { id: 'fashion', icon: 'Shirt', color: 'from-rose-500/15 to-pink-500/10 text-rose-800 border-rose-500/35 dark:from-rose-500/20 dark:to-pink-500/10 dark:text-rose-300 dark:border-rose-500/30', labelAr: 'أزياء وموضة', labelEn: 'Fashion' },
+  { id: 'beauty', icon: 'Wand2', color: 'from-purple-500/15 to-fuchsia-500/10 text-purple-800 border-purple-500/35 dark:from-purple-500/20 dark:to-fuchsia-500/10 dark:text-purple-300 dark:border-purple-500/30', labelAr: 'تجميل وعناية', labelEn: 'Beauty & Care' },
+  { id: 'education', icon: 'GraduationCap', color: 'from-lime-500/15 to-emerald-500/10 text-emerald-800 border-lime-600/35 dark:from-lime-500/20 dark:to-emerald-500/10 dark:text-lime-300 dark:border-lime-500/30', labelAr: 'تعليم وتدريب', labelEn: 'Education' },
+  { id: 'entertainment', icon: 'Clapperboard', color: 'from-amber-500/15 to-red-500/10 text-amber-800 border-amber-500/35 dark:from-amber-500/20 dark:to-red-500/10 dark:text-amber-300 dark:border-amber-500/30', labelAr: 'ترفيه وفعاليات', labelEn: 'Entertainment' },
+  { id: 'other', icon: 'Store', color: 'from-slate-500/15 to-slate-600/10 text-slate-700 border-slate-400/40 dark:from-slate-500/20 dark:to-slate-600/10 dark:text-slate-300 dark:border-slate-500/30', labelAr: 'نشاط آخر', labelEn: 'Other Business' },
 ];
 
 export const BUSINESS_CATEGORY_MAP = Object.fromEntries(BUSINESS_CATEGORIES.map((c) => [c.id, c]));
@@ -617,5 +617,129 @@ export async function adminUpdateRechargeAgent(agentId, { name, countryCode, con
   });
   if (error) throw error;
   if (data && data.success === false) throw new Error(data.error || 'admin_update_recharge_agent_failed');
+  return data;
+}
+
+// ---------------------------------------------------------------------------
+// Business Page Moderators, Dedicated Chat & Analytics Wrappers
+// ---------------------------------------------------------------------------
+
+export async function listBusinessPageModerators(pageId) {
+  if (!pageId) return [];
+  const { data, error } = await supabase.rpc('list_business_page_moderators', {
+    p_page_id: pageId,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'list_moderators_failed');
+  }
+  return Array.isArray(data?.moderators) ? data.moderators : [];
+}
+
+export async function upsertBusinessPageModerator(
+  pageId,
+  {
+    userId,
+    role = 'moderator',
+    canPublish = true,
+    canReplyMessages = true,
+    canViewAnalytics = true,
+    canEditPage = false,
+  }
+) {
+  const { data, error } = await supabase.rpc('upsert_business_page_moderator', {
+    p_page_id: pageId,
+    p_user_id: userId,
+    p_role: role,
+    p_can_publish: Boolean(canPublish),
+    p_can_reply_messages: Boolean(canReplyMessages),
+    p_can_view_analytics: Boolean(canViewAnalytics),
+    p_can_edit_page: Boolean(canEditPage),
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'upsert_moderator_failed');
+  }
+  return data;
+}
+
+export async function removeBusinessPageModerator(pageId, userId) {
+  const { data, error } = await supabase.rpc('remove_business_page_moderator', {
+    p_page_id: pageId,
+    p_user_id: userId,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'remove_moderator_failed');
+  }
+  return data;
+}
+
+export async function getOrCreateBusinessPageThread(pageId) {
+  const { data, error } = await supabase.rpc('get_or_create_business_page_thread', {
+    p_page_id: pageId,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'thread_failed');
+  }
+  return data?.thread || null;
+}
+
+export async function listBusinessPageThreads(pageId, limit = 40) {
+  const { data, error } = await supabase.rpc('list_business_page_threads', {
+    p_page_id: pageId,
+    p_limit: limit,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'list_threads_failed');
+  }
+  return Array.isArray(data?.threads) ? data.threads : [];
+}
+
+export async function listBusinessPageMessages(threadId, limit = 80) {
+  const { data, error } = await supabase.rpc('list_business_page_messages', {
+    p_thread_id: threadId,
+    p_limit: limit,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'list_messages_failed');
+  }
+  return {
+    thread: data?.thread || null,
+    messages: Array.isArray(data?.messages) ? data.messages : [],
+  };
+}
+
+export async function sendBusinessPageMessage({
+  pageId,
+  body,
+  threadId = null,
+  asPage = false,
+}) {
+  const { data, error } = await supabase.rpc('send_business_page_message', {
+    p_page_id: pageId,
+    p_body: body,
+    p_thread_id: threadId || null,
+    p_as_page: Boolean(asPage),
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'send_message_failed');
+  }
+  return data;
+}
+
+export async function getBusinessPageAnalytics(pageId, days = 30) {
+  const { data, error } = await supabase.rpc('get_business_page_analytics', {
+    p_page_id: pageId,
+    p_days: Number(days || 30),
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'analytics_failed');
+  }
   return data;
 }

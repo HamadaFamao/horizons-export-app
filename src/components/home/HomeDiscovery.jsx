@@ -343,7 +343,8 @@ export function HomeSearch({ open, onOpenChange }) {
                   >
                     <span>
                       <strong>
-                        {row.profiles?.name ||
+                        {row.business_page?.name ||
+                          row.profiles?.name ||
                           t('feed_moments.common.famo_member')}
                       </strong>
                       <br />

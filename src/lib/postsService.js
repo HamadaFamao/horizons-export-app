@@ -540,6 +540,112 @@ export async function hydrateMissingPostAudio(posts) {
   }
 }
 
+/**
+ * Resolves the public display identity of a post/moment, prioritizing its
+ * Business Page (name, logo, category, verified badge, route) over the owner's personal profile.
+ */
+export function resolvePostDisplayIdentity(post, fallbackMember = 'Famo member') {
+  const bp = asObject(post?.business_page) || asObject(post?.businessPage) || null;
+  if (bp && (bp.id || bp.slug || bp.name)) {
+    const bpId = bp.id ?? post?.business_page_id ?? post?.businessPageId ?? null;
+    const slug = bp.slug || null;
+    const verifiedFlag = asBool(bp.is_verified, false);
+    const notExpired =
+      !bp.verified_until ||
+      (Number.isFinite(Date.parse(bp.verified_until)) && Date.parse(bp.verified_until) > Date.now());
+    const name = String(bp.name || fallbackMember).trim() || fallbackMember;
+    const avatarUrl =
+      safeMediaUrl(bp.logo_url || bp.logoUrl) ||
+      safeMediaUrl(post?.author?.avatarUrl || post?.user_avatar) ||
+      null;
+    const href = slug || bpId ? `/business/${slug || bpId}` : null;
+    return {
+      isBusiness: true,
+      id: bpId,
+      slug,
+      name,
+      avatarUrl,
+      verified: verifiedFlag && notExpired,
+      category: bp.category || null,
+      ownerUserId: bp.owner_user_id || bp.ownerUserId || post?.user_id || post?.author?.id || null,
+      profileId: null,
+      href,
+      businessPage: bp,
+    };
+  }
+
+  const authorObj = asObject(post?.author) || asObject(post?.profiles) || asObject(post?.identity) || {};
+  const id = pickFirst(authorObj.id, post?.user_id, post?.author_id) ?? null;
+  const profileId = pickFirst(authorObj.profileId, authorObj.profile_id, post?.user_profile_id) ?? null;
+  const name =
+    pickFirst(authorObj.name, authorObj.display_name, post?.user_name, fallbackMember) || fallbackMember;
+  const avatarUrl =
+    pickFirst(authorObj.avatarUrl, authorObj.avatar_url, post?.user_avatar) ?? null;
+  const verified = asBool(pickFirst(authorObj.verified, post?.user_verified), false);
+  const href = profileId ? `/user/${profileId}` : id ? `/user/${id}` : null;
+
+  return {
+    isBusiness: false,
+    id,
+    slug: null,
+    name,
+    avatarUrl,
+    verified,
+    category: null,
+    ownerUserId: id,
+    profileId,
+    href,
+    businessPage: null,
+  };
+}
+
+/**
+ * Hydrates `post.business_page` in place (and returns the normalized array)
+ * for direct `posts` table rows that carry `business_page_id` without a nested `business_page` object.
+ */
+export async function hydrateMissingPostBusinessPages(posts) {
+  if (!Array.isArray(posts) || posts.length === 0) return posts || [];
+  const missingIds = [
+    ...new Set(
+      posts
+        .filter((p) => (p?.business_page_id || p?.businessPageId) && !p?.business_page && !p?.businessPage)
+        .map((p) => String(p.business_page_id || p.businessPageId))
+    ),
+  ];
+  if (missingIds.length === 0) return posts;
+
+  try {
+    const { data, error } = await supabase
+      .from('business_pages')
+      .select('id, slug, name, category, logo_url, is_verified, verified_until, cta_type, cta_label, cta_value, owner_user_id')
+      .in('id', missingIds)
+      .eq('is_active', true);
+    if (error || !Array.isArray(data) || data.length === 0) return posts;
+    const now = Date.now();
+    const byId = new Map(
+      data.map((bp) => [
+        String(bp.id),
+        {
+          ...bp,
+          is_verified:
+            Boolean(bp.is_verified) &&
+            (!bp.verified_until || Date.parse(bp.verified_until) > now),
+        },
+      ])
+    );
+    posts.forEach((post) => {
+      if (!post || post.business_page) return;
+      const bpid = String(post.business_page_id || post.businessPageId || '');
+      if (byId.has(bpid)) {
+        post.business_page = byId.get(bpid);
+      }
+    });
+    return posts;
+  } catch {
+    return posts;
+  }
+}
+
 /** Accepts `jsonb[]`, table rows, `{posts:[]}` and `{data:[]}` result shapes. */
 export function extractRows(data) {
   if (Array.isArray(data)) {
