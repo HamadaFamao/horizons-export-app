@@ -237,6 +237,38 @@ export async function unlockCrushFeature(feature, matchId = null) {
   return data;
 }
 
+export async function subscribeCrushPlan(planCode) {
+  const { data, error } = await supabase.rpc('dating_subscribe', {
+    p_plan_code: planCode,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function toggleCrushFavorite(targetPlayerId) {
+  const { data, error } = await supabase.rpc('dating_toggle_favorite', {
+    p_target_player_id: targetPlayerId,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function openCrushChatThread(targetPlayerId) {
+  const { data, error } = await supabase.rpc('dating_open_chat_thread', {
+    p_target_player_id: targetPlayerId,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function adminUpdateCrushEconomy(patch = {}) {
+  const { data, error } = await supabase.rpc('admin_update_crush_economy', {
+    p_patch: patch,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
 export async function setCrushPersonPhotoPermission(targetPlayerId, accessState) {
   const { data, error } = await supabase.rpc('dating_set_person_photo_permission', {
     p_target_player_id: targetPlayerId,

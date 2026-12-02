@@ -75,8 +75,10 @@ export default function CrushMatchesAndChat({
   entitlements,
   onEntitlementsUpdate,
   onCountersRefresh,
+  onOpenSubscriptionModal,
 }) {
   const { t, i18n } = useTranslation();
+  const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
   const isRtl = i18n.dir() === 'rtl';
   const navigate = useNavigate();
   const { fetchWalletData } = useCoins();
@@ -150,12 +152,15 @@ export default function CrushMatchesAndChat({
   const loadThreadRef = useRef(null);
 
   const isUnlimited = Boolean(entitlements?.is_unlimited);
-  const messagesRemaining = Number(entitlements?.messages_remaining ?? 0);
-  const messagesLimit = Number(entitlements?.daily_messages_limit ?? 5);
+  const canReadAndSend = Boolean(
+    entitlements?.can_read_and_send_messages ||
+      entitlements?.has_active_subscription ||
+      isUnlimited
+  );
   const walletCoins = Number(entitlements?.wallet_coins ?? 0);
   const prices = entitlements?.prices || {
-    thread_unlock_coins: 50,
-    message_pack_coins: 35,
+    thread_unlock_coins: 750,
+    message_pack_coins: 500,
     message_pack_amount: 30,
   };
 
@@ -371,9 +376,9 @@ export default function CrushMatchesAndChat({
     try {
       const res = await sendCrushMessage(targetMatchId, text, kind);
       if (res?.success === false) {
-        if (res.error === 'message_quota_reached') {
+        if (res.error === 'subscription_required' || res.error === 'message_quota_reached') {
           if (res.entitlements) callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
-          setQuotaModalOpen(true);
+          onOpenSubscriptionModal?.();
           return;
         }
         throw new Error(res.error || 'send_failed');
@@ -738,13 +743,18 @@ export default function CrushMatchesAndChat({
                           </span>
                         )}
                       </div>
-                      <p className="truncate text-[11px] text-gray-500">
-                        {m.last_message?.kind === 'profile_share' ||
-                        parseCrushProfileShareBody(m.last_message?.body)
-                          ? t('phase21.crush.chat.shared_profile_preview', {
-                              defaultValue: 'Shared main FAMO profile',
-                            })
-                          : m.last_message?.body || t('crush.chat.say_hi_preview')}
+                      <p className="truncate text-[11px] text-gray-500 flex items-center gap-1">
+                        {!canReadAndSend && m.last_message && !m.last_message.is_mine && (
+                          <Lock className="h-3 w-3 text-amber-500 shrink-0" />
+                        )}
+                        <span className="truncate">
+                          {m.last_message?.kind === 'profile_share' ||
+                          parseCrushProfileShareBody(m.last_message?.body)
+                            ? t('phase21.crush.chat.shared_profile_preview', {
+                                defaultValue: 'Shared main FAMO profile',
+                              })
+                            : m.last_message?.body || t('crush.chat.say_hi_preview')}
+                        </span>
                       </p>
                     </div>
                   </button>
@@ -913,36 +923,38 @@ export default function CrushMatchesAndChat({
                 )}
               </div>
 
-              {/* Message Quota Notice Banner */}
+              {/* Subscription / Chat Access Notice Banner */}
               {!keyboardActive && (
-                <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 bg-gray-50 px-3 py-1 text-[11px] text-gray-600 border-b border-gray-100">
-                  <span>
-                    {isThreadOpenUnlimited ? (
-                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                        <Unlock className="h-3 w-3" />
-                        {isUnlimited
-                          ? t('crush.chat.vip_unlimited_active')
-                          : t('crush.chat.thread_unlocked_active')}
+                <div
+                  className={`shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-[11px] border-b ${
+                    canReadAndSend
+                      ? 'bg-emerald-50/70 text-emerald-800 border-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-900/40'
+                      : 'bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-900/50'
+                  }`}
+                >
+                  {canReadAndSend ? (
+                    <span className="inline-flex items-center gap-1 font-semibold">
+                      <Unlock className="h-3 w-3" />
+                      {isAr
+                        ? 'اشتراك نبض فامو مفعّل — قراءة وإرسال غير محدود'
+                        : 'Famo Crush Subscription Active — Unlimited Chat'}
+                    </span>
+                  ) : (
+                    <>
+                      <span className="inline-flex items-center gap-1 font-bold">
+                        <Lock className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                        {isAr
+                          ? 'الرسائل الواردة مقفلة — يظهر أولها فقط حتى الاشتراك'
+                          : 'Incoming messages locked — preview only until subscribed'}
                       </span>
-                    ) : (
-                      t('crush.chat.quota_remaining', {
-                        remaining: messagesRemaining,
-                        limit: messagesLimit,
-                      })
-                    )}
-                  </span>
-
-                  {!isThreadOpenUnlimited && (
-                    <button
-                      type="button"
-                      onClick={() => setQuotaModalOpen(true)}
-                      className="font-semibold text-rose-600 hover:underline flex items-center gap-1"
-                    >
-                      <Coins className="h-3 w-3" />
-                      {t('crush.chat.unlock_thread_link', {
-                        coins: prices.thread_unlock_coins || 50,
-                      })}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenSubscriptionModal?.()}
+                        className="rounded-full bg-gradient-to-r from-rose-500 to-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-2xs hover:opacity-95"
+                      >
+                        {isAr ? 'اشترك الآن' : 'Subscribe'}
+                      </button>
+                    </>
                   )}
                 </div>
               )}
@@ -1038,6 +1050,34 @@ export default function CrushMatchesAndChat({
                     );
                   }
 
+                  const isLockedMsg = Boolean(msg.is_locked || (!canReadAndSend && !msg.is_mine));
+                  if (isLockedMsg) {
+                    return (
+                      <div key={msg.id} className="flex justify-start">
+                        <button
+                          type="button"
+                          onClick={() => onOpenSubscriptionModal?.()}
+                          className="max-w-[82%] rounded-2xl rounded-bs-sm border border-amber-200 bg-amber-50/90 px-3 py-2 text-start shadow-2xs hover:bg-amber-100/80 transition space-y-1.5"
+                        >
+                          {msg.preview_snippet && (
+                            <p className="text-xs font-semibold text-slate-700">
+                              {msg.preview_snippet}
+                            </p>
+                          )}
+                          <div className="flex items-center gap-2 rounded-xl bg-white/80 px-2.5 py-1.5 border border-amber-200/70">
+                            <span className="select-none blur-xs text-xs text-slate-400">
+                              ••••••••••••••••••••••••
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-800 shrink-0">
+                              <Lock className="h-3 w-3" />
+                              {isAr ? 'اشترك لقراءة الرسالة' : 'Subscribe to read'}
+                            </span>
+                          </div>
+                        </button>
+                      </div>
+                    );
+                  }
+
                   return (
                     <div
                       key={msg.id}
@@ -1077,61 +1117,85 @@ export default function CrushMatchesAndChat({
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Pinned Text + Emoji Composer */}
-              <div className="shrink-0 border-t border-rose-100 bg-white p-2.5 space-y-1.5">
-                {!keyboardActive && (
-                  <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
-                    {QUICK_EMOJIS.map((em) => (
-                      <button
-                        key={em}
-                        type="button"
-                        onClick={() => setDraftMsg((prev) => `${prev}${em}`)}
-                        className="rounded-full bg-rose-50 px-2 py-0.5 text-sm hover:bg-rose-100 transition shrink-0"
-                      >
-                        {em}
-                      </button>
-                    ))}
-                    {activePeer.icebreaker_question && (
-                      <button
-                        type="button"
-                        onClick={(e) =>
-                          handleSendMessage(
-                            e,
-                            `${activePeer.icebreaker_question} 😊`,
-                            'icebreaker'
-                          )
-                        }
-                        className="ms-auto shrink-0 rounded-full border border-rose-200 bg-rose-50/70 px-2.5 py-0.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
-                      >
-                        ✨ {t('crush.chat.send_icebreaker')}
-                      </button>
-                    )}
+              {/* Pinned Text + Emoji Composer OR Subscribe CTA */}
+              {!canReadAndSend || threadData?.messages_locked ? (
+                <div className="shrink-0 border-t border-amber-200 bg-gradient-to-r from-amber-50 to-rose-50 p-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Lock className="h-4 w-4 text-rose-600 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-slate-900 truncate">
+                        {isAr ? 'اشترك لقراءة الرسائل كاملة والرد بحرية' : 'Subscribe to read & reply freely'}
+                      </p>
+                      <p className="text-[11px] text-slate-600 truncate">
+                        {isAr ? 'باقات شهرية وموفرة (1 / 3 / 6 / 12 شهر)' : 'Monthly & multi-month savings plans (1/3/6/12m)'}
+                      </p>
+                    </div>
                   </div>
-                )}
-
-                <form onSubmit={(e) => handleSendMessage(e)} className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    maxLength={1000}
-                    value={draftMsg}
-                    onChange={(e) => setDraftMsg(e.target.value)}
-                    placeholder={t('crush.chat.input_placeholder')}
-                    className="flex-1 rounded-full border border-gray-200 bg-gray-50 px-3.5 py-2 text-base sm:text-sm focus:border-rose-400 focus:bg-white focus:outline-none"
-                  />
                   <Button
-                    type="submit"
-                    disabled={!draftMsg.trim() || sending}
-                    className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-r from-rose-500 to-pink-600 p-0 text-white"
-                    aria-label={t('common.send')}
+                    type="button"
+                    onClick={() => onOpenSubscriptionModal?.()}
+                    className="rounded-full bg-gradient-to-r from-rose-500 to-amber-500 text-xs font-extrabold text-white gap-1.5 shadow-sm shrink-0"
                   >
-                    {sending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Send className="h-4 w-4" />
-                    )}
+                    <Crown className="h-3.5 w-3.5" />
+                    {isAr ? 'تفعيل الاشتراك الآن' : 'Subscribe Now'}
                   </Button>
-                </form>
-              </div>
+                </div>
+              ) : (
+                <div className="shrink-0 border-t border-rose-100 bg-white p-2.5 space-y-1.5">
+                  {!keyboardActive && (
+                    <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+                      {QUICK_EMOJIS.map((em) => (
+                        <button
+                          key={em}
+                          type="button"
+                          onClick={() => setDraftMsg((prev) => `${prev}${em}`)}
+                          className="rounded-full bg-rose-50 px-2 py-0.5 text-sm hover:bg-rose-100 transition shrink-0"
+                        >
+                          {em}
+                        </button>
+                      ))}
+                      {activePeer.icebreaker_question && (
+                        <button
+                          type="button"
+                          onClick={(e) =>
+                            handleSendMessage(
+                              e,
+                              `${activePeer.icebreaker_question} 😊`,
+                              'icebreaker'
+                            )
+                          }
+                          className="ms-auto shrink-0 rounded-full border border-rose-200 bg-rose-50/70 px-2.5 py-0.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
+                        >
+                          ✨ {t('crush.chat.send_icebreaker')}
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <form onSubmit={(e) => handleSendMessage(e)} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      maxLength={1000}
+                      value={draftMsg}
+                      onChange={(e) => setDraftMsg(e.target.value)}
+                      placeholder={t('crush.chat.input_placeholder')}
+                      className="flex-1 rounded-full border border-gray-200 bg-gray-50 px-3.5 py-2 text-base sm:text-sm focus:border-rose-400 focus:bg-white focus:outline-none"
+                    />
+                    <Button
+                      type="submit"
+                      disabled={!draftMsg.trim() || sending}
+                      className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-r from-rose-500 to-pink-600 p-0 text-white"
+                      aria-label={t('common.send')}
+                    >
+                      {sending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Send className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </form>
+                </div>
+              )}
             </>
           ) : null}
         </div>

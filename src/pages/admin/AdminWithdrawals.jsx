@@ -37,15 +37,20 @@ import {
   DollarSign,
   RotateCcw,
   CalendarClock,
-  Coins
+  Coins,
+  Copy,
+  Send,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import OpenWithdrawalCycleModal from '@/components/admin/OpenWithdrawalCycleModal';
+import PayoutMethodsAdminPanel from '@/components/admin/PayoutMethodsAdminPanel';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import { getWithdrawalGroupItems } from '@/lib/phase6Service';
+import { adminGetRequestSplitsDetails, triggerDirectPayPalPayout } from '@/lib/payoutMethodsService';
 
 const FILTERS = [
   { label: 'All', value: 'all' },
@@ -82,6 +87,130 @@ const ESCROW_STATUS_STYLES = {
   cancelled:
     'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
 };
+
+function RequestPayoutDetailsBreakdown({ requestId, toast }) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [sendingPayPal, setSendingPayPal] = useState(false);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    adminGetRequestSplitsDetails(requestId)
+      .then((res) => setData(res || null))
+      .catch(() => setData(null))
+      .finally(() => setLoading(false));
+  }, [requestId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const copyText = (val) => {
+    if (!val) return;
+    navigator.clipboard?.writeText(String(val));
+    toast({ title: 'Copied', description: String(val) });
+  };
+
+  const handlePayPalDirectPayout = async () => {
+    if (!window.confirm(`Send live PayPal Payout for Request #${requestId}?`)) return;
+    setSendingPayPal(true);
+    try {
+      const res = await triggerDirectPayPalPayout(requestId);
+      if (res?.ok) {
+        toast({
+          title: 'PayPal Direct Payout Sent',
+          description: `Batch ID: ${res.batch_id} (${res.payout_status})`,
+          className: 'bg-green-50 border-green-200 text-green-800',
+        });
+        load();
+      } else {
+        toast({
+          title: res?.code === 'paypal_payouts_not_enabled' ? 'PayPal Payouts Not Enabled' : 'PayPal Payout Failed',
+          description: res?.error || 'Could not process PayPal payout.',
+          variant: 'destructive',
+        });
+      }
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    } finally {
+      setSendingPayPal(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="md:col-span-3 pt-2 text-xs text-slate-400 flex items-center gap-1.5">
+        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading payout split details...
+      </div>
+    );
+  }
+  const splits = Array.isArray(data?.splits) ? data.splits : [];
+  if (!splits.length) return null;
+
+  const hasApprovedPayPal =
+    data?.status === 'approved' &&
+    !data?.direct_payout_batch_id &&
+    splits.some((s) => s.payout_method === 'paypal' && s.status === 'approved' && s.payout_details?.paypal_email);
+
+  return (
+    <div className="mt-3 pt-3 border-t border-slate-200 md:col-span-3 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-slate-700 uppercase">Payout Split Destinations ({splits.length})</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {data?.direct_payout_batch_id && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+              <CheckCircle2 className="w-3 h-3" /> PayPal Batch: {data.direct_payout_batch_id} ({data.direct_payout_status})
+            </span>
+          )}
+          {hasApprovedPayPal && (
+            <Button
+              type="button"
+              size="sm"
+              disabled={sendingPayPal}
+              onClick={handlePayPalDirectPayout}
+              className="h-7 bg-sky-600 hover:bg-sky-700 text-white text-xs gap-1"
+            >
+              {sendingPayPal ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              صرف مباشر عبر PayPal
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+        {splits.map((sp) => {
+          const d = sp.payout_details || {};
+          const entries = Object.entries(d).filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '');
+          return (
+            <div key={sp.split_id} className="rounded-lg border border-slate-200 bg-white p-2.5 text-xs space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold capitalize text-slate-900">
+                  {String(sp.payout_method || '').replace(/_/g, ' ')} · 💎 {Number(sp.gems_amount || 0).toLocaleString()} (${Number(sp.payout_usd || 0).toFixed(2)})
+                </span>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold">{sp.status}</span>
+              </div>
+              {entries.map(([k, v]) => (
+                <div key={k} className="flex items-center justify-between gap-2 text-slate-600">
+                  <span className="truncate">
+                    <strong className="text-slate-700">{k}:</strong> <span className="font-mono">{String(v)}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => copyText(v)}
+                    className="text-slate-400 hover:text-slate-800 shrink-0"
+                    title="Copy"
+                  >
+                    <Copy className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function WithdrawalGroupBreakdown({ requestId }) {
   const [items, setItems] = useState([]);
@@ -753,7 +882,18 @@ export default function AdminWithdrawals() {
             </span>
           )}
         </Button>
+        <Button
+          variant={activeTab === 'payout_methods' ? 'default' : 'ghost'}
+          size="sm"
+          onClick={() => setActiveTab('payout_methods')}
+          className="relative gap-1.5"
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+          <span>{locale.toLowerCase().startsWith('ar') ? 'وسائل السحب (إظهار / إخفاء)' : 'Payout Methods (Show / Hide)'}</span>
+        </Button>
       </div>
+
+      {activeTab === 'payout_methods' && <PayoutMethodsAdminPanel />}
 
       {activeTab === 'requests' && (
       <Card className="border-t-4 border-t-rose-500 shadow-sm">
@@ -994,6 +1134,7 @@ export default function AdminWithdrawals() {
                                   </span>
                                 </div>
                               </div>
+                              <RequestPayoutDetailsBreakdown requestId={req.id} toast={toast} />
                               <WithdrawalGroupBreakdown requestId={req.id} />
                             </div>
                           </TableCell>
@@ -1123,56 +1264,137 @@ export default function AdminWithdrawals() {
               </div>
             ) : (
               <div className="divide-y border rounded-xl overflow-hidden">
-                {directSplits.map((s) => (
-                  <div key={s.split_id} className="px-4 py-3 flex items-center gap-3 hover:bg-gray-50">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                          s.payout_method === 'bank_transfer' ? 'bg-blue-50 text-blue-700' :
-                          s.payout_method === 'paypal' ? 'bg-sky-50 text-sky-700' :
-                          s.payout_method === 'crypto' ? 'bg-purple-50 text-purple-700' :
-                          'bg-gray-50 text-gray-700'
-                        }`}>
-                          {s.payout_method?.replace('_', ' ')}
-                        </span>
-                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                          s.status === 'approved' ? 'bg-blue-50 text-blue-700' : 'bg-green-50 text-green-700'
-                        }`}>
-                          {s.status}
-                        </span>
+                {directSplits.map((s) => {
+                  const detailEntries = Object.entries(s.payout_details || {}).filter(
+                    ([, v]) => v !== null && v !== undefined && String(v).trim() !== ''
+                  );
+                  const canDirectPayPal =
+                    s.payout_method === 'paypal' &&
+                    s.status === 'approved' &&
+                    !s.direct_payout_batch_id &&
+                    Boolean(s.payout_details?.paypal_email);
+
+                  return (
+                    <div key={s.split_id} className="px-4 py-3 flex flex-wrap items-center gap-3 hover:bg-gray-50">
+                      <div className="flex-1 min-w-[220px]">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                            s.payout_method === 'bank_transfer' ? 'bg-blue-50 text-blue-700' :
+                            s.payout_method === 'paypal' ? 'bg-sky-50 text-sky-700' :
+                            s.payout_method === 'local_wallet' ? 'bg-emerald-50 text-emerald-700' :
+                            s.payout_method === 'crypto' ? 'bg-purple-50 text-purple-700' :
+                            'bg-gray-50 text-gray-700'
+                          }`}>
+                            {s.payout_method?.replace('_', ' ')}
+                          </span>
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                            s.status === 'approved' ? 'bg-blue-50 text-blue-700' : 'bg-green-50 text-green-700'
+                          }`}>
+                            {s.status}
+                          </span>
+                          {s.direct_payout_batch_id && (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">
+                              PayPal Batch: {s.direct_payout_batch_id}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm font-medium">
+                          {s.agency_name || '—'}
+                          <span className="text-xs text-gray-400 ml-1">• {s.agent_name}</span>
+                        </p>
+                        {detailEntries.length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {detailEntries.map(([k, v]) => (
+                              <button
+                                key={k}
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(String(v));
+                                  toast({ title: 'Copied', description: String(v) });
+                                }}
+                                className="inline-flex items-center gap-1 rounded bg-slate-100 hover:bg-slate-200 px-2 py-0.5 text-[11px] text-slate-700"
+                                title="Click to copy"
+                              >
+                                <span className="font-semibold">{k}:</span>
+                                <span className="font-mono">{String(v)}</span>
+                                <Copy className="w-2.5 h-2.5 text-slate-400" />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {s.note && (
+                          <p className="text-xs text-gray-500 mt-0.5">"{s.note}"</p>
+                        )}
                       </div>
-                      <p className="text-sm font-medium">
-                        {s.agency_name || '—'}
-                        <span className="text-xs text-gray-400 ml-1">• {s.agent_name}</span>
-                      </p>
-                      {s.note && (
-                        <p className="text-xs text-gray-500 mt-0.5">"{s.note}"</p>
+                      <div className="text-right shrink-0">
+                        <p className="font-bold text-sm">💎 {s.gems_amount?.toLocaleString()}</p>
+                        <p className="text-xs text-green-700 font-semibold">
+                          ${Number(s.payout_usd || 0).toFixed(2)}
+                        </p>
+                      </div>
+                      {s.status === 'approved' ? (
+                        <div className="flex items-center gap-2 shrink-0">
+                          {canDirectPayPal && (
+                            <Button
+                              size="sm"
+                              className="bg-sky-600 hover:bg-sky-700 text-white gap-1"
+                              disabled={markingPaid === `paypal:${s.request_id}`}
+                              onClick={async () => {
+                                if (!window.confirm(`Send direct PayPal Payout for Request #${s.request_id}?`)) return;
+                                setMarkingPaid(`paypal:${s.request_id}`);
+                                try {
+                                  const res = await triggerDirectPayPalPayout(s.request_id);
+                                  if (res?.ok) {
+                                    toast({
+                                      title: 'PayPal Direct Payout Sent',
+                                      description: `Batch ${res.batch_id} (${res.payout_status})`,
+                                      className: 'bg-green-50 border-green-200 text-green-800',
+                                    });
+                                    await fetchDirectSplits();
+                                    await fetchRequests(true);
+                                  } else {
+                                    toast({
+                                      title: res?.code === 'paypal_payouts_not_enabled' ? 'PayPal Payouts Not Enabled' : 'PayPal Payout Failed',
+                                      description: res?.error || 'Could not trigger PayPal payout.',
+                                      variant: 'destructive',
+                                    });
+                                  }
+                                } catch (err) {
+                                  toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+                                } finally {
+                                  setMarkingPaid(null);
+                                }
+                              }}
+                            >
+                              {markingPaid === `paypal:${s.request_id}` ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <>
+                                  <Send className="w-3.5 h-3.5" />
+                                  <span>صرف مباشر عبر PayPal</span>
+                                </>
+                              )}
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            className="bg-blue-600 hover:bg-blue-700 text-white shrink-0"
+                            disabled={markingPaid === s.split_id}
+                            onClick={() => handleMarkDirectPaid(s.split_id)}
+                          >
+                            {markingPaid === s.split_id ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              '✅ Mark Paid'
+                            )}
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-green-600 font-bold shrink-0">✅ Done</span>
                       )}
                     </div>
-                    <div className="text-right shrink-0">
-                      <p className="font-bold text-sm">💎 {s.gems_amount?.toLocaleString()}</p>
-                      <p className="text-xs text-green-700 font-semibold">
-                        ${Number(s.payout_usd || 0).toFixed(2)}
-                      </p>
-                    </div>
-                    {s.status === 'approved' ? (
-                      <Button
-                        size="sm"
-                        className="bg-blue-600 hover:bg-blue-700 text-white shrink-0"
-                        disabled={markingPaid === s.split_id}
-                        onClick={() => handleMarkDirectPaid(s.split_id)}
-                      >
-                        {markingPaid === s.split_id ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          '✅ Mark Paid'
-                        )}
-                      </Button>
-                    ) : (
-                      <span className="text-xs text-green-600 font-bold shrink-0">✅ Done</span>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </CardContent>

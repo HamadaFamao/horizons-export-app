@@ -19,6 +19,7 @@ import CrushDiscoverDeck from '@/features/crush/CrushDiscoverDeck';
 import CrushBrowseResults from '@/features/crush/CrushBrowseResults';
 import CrushMatchesAndChat from '@/features/crush/CrushMatchesAndChat';
 import CrushMyCardSettings from '@/features/crush/CrushMyCardSettings';
+import CrushSubscriptionModal from '@/features/crush/CrushSubscriptionModal';
 import {
   useVisualViewportKeyboard,
   useKeepFocusedInputVisible,
@@ -32,13 +33,14 @@ export default function FamoCrushPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const initialTab = VALID_TABS.has(searchParams.get('tab')) ? searchParams.get('tab') : 'discover';
+  const initialTab = VALID_TABS.has(searchParams.get('tab')) ? searchParams.get('tab') : 'browse';
   const initialMatch = searchParams.get('match') || null;
 
   const [loading, setLoading] = useState(true);
   const [state, setState] = useState(null);
   const [activeTab, setActiveTab] = useState(initialMatch ? 'matches' : initialTab);
   const [selectedMatchId, setSelectedMatchId] = useState(initialMatch);
+  const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
 
   const mainScrollRef = useRef(null);
   const {
@@ -167,17 +169,20 @@ export default function FamoCrushPage() {
     );
   }
 
+  const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
+  const hasSub = Boolean(entitlements?.has_active_subscription);
+
   const tabs = [
-    {
-      key: 'discover',
-      icon: Flame,
-      label: t('crush.tabs.discover'),
-      badge: 0,
-    },
     {
       key: 'browse',
       icon: Search,
       label: t('phase21.crush.tabs.browse', { defaultValue: 'Browse All' }),
+      badge: 0,
+    },
+    {
+      key: 'discover',
+      icon: Flame,
+      label: t('crush.tabs.discover'),
       badge: 0,
     },
     {
@@ -288,19 +293,21 @@ export default function FamoCrushPage() {
               </nav>
             )}
 
-            {/* VIP / Tier Status Badge */}
+            {/* Subscription / VIP Status Badge */}
             <button
               type="button"
-              onClick={() => navigate('/plans')}
+              onClick={() => setSubscriptionModalOpen(true)}
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition shrink-0 ${
                 isUnlimited
                   ? 'bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 text-white'
-                  : vipTier > 0
-                    ? 'bg-purple-100 text-purple-800 border border-purple-200 hover:bg-purple-200 dark:bg-purple-950/60 dark:text-purple-200 dark:border-purple-800/60 dark:hover:bg-purple-900/60'
-                    : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800/60 dark:hover:bg-rose-900/60'
+                  : hasSub
+                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 hover:bg-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800/60'
+                    : vipTier > 0
+                      ? 'bg-purple-100 text-purple-800 border border-purple-200 hover:bg-purple-200 dark:bg-purple-950/60 dark:text-purple-200 dark:border-purple-800/60 dark:hover:bg-purple-900/60'
+                      : 'bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-xs hover:opacity-95'
               }`}
             >
-              {isUnlimited || vipTier > 0 ? (
+              {isUnlimited || hasSub || vipTier > 0 ? (
                 <Crown className="h-3.5 w-3.5" />
               ) : (
                 <Sparkles className="h-3.5 w-3.5" />
@@ -308,9 +315,11 @@ export default function FamoCrushPage() {
               <span>
                 {isUnlimited
                   ? t('crush.vip.unlimited_short')
-                  : vipTier > 0
-                    ? t('crush.vip.vip_badge', { tier: vipTier })
-                    : t('crush.vip.free_badge')}
+                  : hasSub
+                    ? isAr ? 'مشترك ✓' : 'Subscribed ✓'
+                    : vipTier > 0
+                      ? t('crush.vip.vip_badge', { tier: vipTier })
+                      : isAr ? 'اشتراك نبض فامو' : 'Subscribe'}
               </span>
             </button>
           </div>
@@ -365,7 +374,7 @@ export default function FamoCrushPage() {
               initialOnboarding={state?.onboarding}
               onCompleted={(nextState) => {
                 setState(nextState);
-                handleTabChange('discover');
+                handleTabChange('browse');
               }}
             />
           </div>
@@ -389,6 +398,7 @@ export default function FamoCrushPage() {
                 onOpenMatch={handleOpenMatchFromDiscover}
                 onOpenMyCardTab={handleOpenMyCardTab}
                 onOpenBrowseTab={() => handleTabChange('browse')}
+                onOpenSubscriptionModal={() => setSubscriptionModalOpen(true)}
               />
             )}
 
@@ -398,6 +408,7 @@ export default function FamoCrushPage() {
                 onEntitlementsUpdate={handleEntitlementsUpdate}
                 onMatchCreated={refreshSilent}
                 onOpenMatch={handleOpenMatchFromDiscover}
+                onOpenSubscriptionModal={() => setSubscriptionModalOpen(true)}
               />
             )}
 
@@ -408,6 +419,7 @@ export default function FamoCrushPage() {
                 entitlements={state.entitlements}
                 onEntitlementsUpdate={handleEntitlementsUpdate}
                 onCountersRefresh={refreshSilent}
+                onOpenSubscriptionModal={() => setSubscriptionModalOpen(true)}
               />
             )}
 
@@ -424,6 +436,14 @@ export default function FamoCrushPage() {
           </div>
         )}
       </div>
+
+      <CrushSubscriptionModal
+        open={subscriptionModalOpen}
+        onClose={() => setSubscriptionModalOpen(false)}
+        entitlements={state?.entitlements}
+        onEntitlementsUpdate={handleEntitlementsUpdate}
+        onSubscribed={refreshSilent}
+      />
     </div>
   );
 }

@@ -19,6 +19,7 @@ import {
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
 import SpinWheelIcon from '@/components/games/SpinWheelIcon';
+import AdminCrushEconomyPanel from '@/features/crush/AdminCrushEconomyPanel';
 import {
   adminDistributeArcadeWeeklyRewards,
   adminSaveArcadeRewardSettings,
@@ -542,6 +543,8 @@ export default function AdminGamesPage() {
               ) : null}
             </section>
           </div>
+
+          <AdminCrushEconomyPanel />
         </>
       )}
     </div>

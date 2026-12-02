@@ -81,14 +81,14 @@ function geoBadgeKey(tier) {
 }
 
 const DEFAULT_PRICES = {
-  daily_likes_pack_coins: 35,
+  daily_likes_pack_coins: 400,
   daily_likes_pack_amount: 40,
-  thread_unlock_coins: 50,
-  message_pack_coins: 35,
+  thread_unlock_coins: 750,
+  message_pack_coins: 500,
   message_pack_amount: 30,
-  super_like_coins: 20,
-  boost_coins: 60,
-  rewind_coins: 10,
+  super_like_coins: 300,
+  boost_coins: 1200,
+  rewind_coins: 150,
 };
 
 export default function CrushDiscoverDeck({
@@ -99,6 +99,7 @@ export default function CrushDiscoverDeck({
   onOpenMatch,
   onOpenMyCardTab,
   onOpenBrowseTab,
+  onOpenSubscriptionModal,
 }) {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
@@ -147,7 +148,11 @@ export default function CrushDiscoverDeck({
   useKeepFocusedInputVisible(filterFormScrollRef, { enabled: filtersOpen });
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0, active: false });
 
+  const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
   const isUnlimited = Boolean(entitlements?.is_unlimited);
+  const freeLikes = entitlements?.free_likes !== false;
+  const freeSuperRemaining = Number(entitlements?.welcome_super_likes_remaining ?? 0);
+  const freeRewindRemaining = Number(entitlements?.welcome_rewinds_remaining ?? 0);
   const vipTier = Number(entitlements?.vip_tier || 0);
   const likesRemaining = Number(entitlements?.likes_remaining ?? 0);
   const likesLimit = Number(entitlements?.daily_likes_limit ?? 25);
@@ -592,9 +597,10 @@ export default function CrushDiscoverDeck({
           {/* Likes Quota Pill */}
           <div className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 border border-rose-100 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-200">
             <Heart className="h-3 w-3 fill-rose-500 text-rose-500" />
-            {isUnlimited ? (
+            {isUnlimited || freeLikes ? (
               <span className="inline-flex items-center gap-1">
                 <InfinityIcon className="h-3 w-3" />
+                <span>{isAr ? 'مجاني' : 'Free'}</span>
               </span>
             ) : (
               <>
@@ -605,7 +611,7 @@ export default function CrushDiscoverDeck({
                   <button
                     type="button"
                     onClick={() =>
-                      openUnlockModal('daily_likes', prices.daily_likes_pack_coins || 35)
+                      openUnlockModal('daily_likes', prices.daily_likes_pack_coins || 400)
                     }
                     className="ms-0.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[9px] text-white hover:bg-rose-700"
                   >
@@ -633,7 +639,7 @@ export default function CrushDiscoverDeck({
                 ? t('crush.discover.boost_active')
                 : isUnlimited
                   ? t('crush.discover.boost_free')
-                  : `${t('crush.discover.boost_btn')} (${prices.boost_coins || 60})`}
+                  : `${t('crush.discover.boost_btn')} (${prices.boost_coins || 1200})`}
             </span>
           </button>
 
@@ -1497,92 +1503,42 @@ export default function CrushDiscoverDeck({
               {/* Daily Free Quotas */}
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 space-y-1.5 dark:border-emerald-900/50 dark:bg-emerald-950/30">
                 <p className="font-bold text-emerald-900 dark:text-emerald-200">
-                  {t('phase21.crush.pricing.free_daily_title', {
-                    defaultValue: 'Included Free Every Day',
-                  })}
+                  {isAr ? 'مشمول مجاناً دائماً' : 'Always Free in Famo Crush'}
                 </p>
                 <ul className="space-y-1 text-emerald-800 dark:text-emerald-300">
-                  <li>
-                    •{' '}
-                    {t('phase21.crush.pricing.free_likes_row', {
-                      count: isUnlimited ? 25 : likesLimit,
-                      defaultValue: `${isUnlimited ? 25 : likesLimit} free likes/day`,
-                    })}
-                  </li>
-                  <li>
-                    •{' '}
-                    {t('phase21.crush.pricing.free_msgs_row', {
-                      count: isUnlimited ? 5 : messagesLimit,
-                      defaultValue: `${isUnlimited ? 5 : messagesLimit} free messages/day`,
-                    })}
-                  </li>
+                  <li>• {isAr ? 'تصفح جميع الحسابات والبحث والفلترة مجاناً' : 'Browse all profiles & filters for free'}</li>
+                  <li>• {isAr ? 'الإعجاب والتخطي مجاني بدون حد يومي' : 'Free unlimited Likes & Passes'}</li>
                 </ul>
               </div>
 
               {/* Transparent Coin Packs & Power-Ups */}
               <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2 dark:border-slate-800 dark:bg-slate-800/60">
                 <p className="font-bold text-slate-900 dark:text-slate-100">
-                  {t('phase21.crush.pricing.coin_items_title', {
-                    defaultValue: 'Coin Packs & Power-Ups',
-                  })}
+                  {isAr ? 'الاشتراكات والمزايا المدفوعة' : 'Subscriptions & Add-ons'}
                 </p>
                 <div className="grid grid-cols-1 gap-1.5 text-slate-700 dark:text-slate-300">
                   <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-slate-900">
-                    <span>
-                      {t('phase21.crush.pricing.likes_pack_label', {
-                        amount: prices.daily_likes_pack_amount || 40,
-                        defaultValue: `+${prices.daily_likes_pack_amount || 40} Likes Pack`,
-                      })}
-                    </span>
+                    <span>{isAr ? 'اشتراك فتح الرسائل (شهري)' : 'Monthly Messaging Subscription'}</span>
                     <strong className="text-amber-600 dark:text-amber-400">
-                      {prices.daily_likes_pack_coins || 35} Coins
+                      {Number(prices.sub_1m_coins || 30000).toLocaleString()} {isAr ? 'عملة' : 'Coins'}
                     </strong>
                   </div>
                   <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-slate-900">
-                    <span>
-                      {t('phase21.crush.pricing.msgs_pack_label', {
-                        amount: prices.message_pack_amount || 30,
-                        defaultValue: `+${prices.message_pack_amount || 30} Messages Pack`,
-                      })}
-                    </span>
+                    <span>{t('phase21.crush.pricing.super_like_label', { defaultValue: 'Super Like' })}</span>
                     <strong className="text-amber-600 dark:text-amber-400">
-                      {prices.message_pack_coins || 35} Coins
+                      {Number(prices.super_like_coins || 300).toLocaleString()} {isAr ? 'عملة' : 'Coins'}
                     </strong>
                   </div>
                   <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-slate-900">
-                    <span>
-                      {t('phase21.crush.pricing.thread_unlock_label', {
-                        defaultValue: 'Permanent Thread Unlock',
-                      })}
-                    </span>
+                    <span>{t('phase21.crush.pricing.boost_label', { defaultValue: '24h Interactive Strip Boost' })}</span>
                     <strong className="text-amber-600 dark:text-amber-400">
-                      {prices.thread_unlock_coins || 50} Coins
+                      {Number(prices.boost_coins || 1200).toLocaleString()} {isAr ? 'عملة' : 'Coins'}
                     </strong>
                   </div>
                   <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-slate-900">
-                    <span>
-                      {t('phase21.crush.pricing.super_like_label', { defaultValue: 'Super Like' })}
-                    </span>
+                    <span>{t('phase21.crush.pricing.rewind_label', { defaultValue: 'Rewind Last Pass' })}</span>
                     <strong className="text-amber-600 dark:text-amber-400">
-                      {prices.super_like_coins || 20} Coins
-                    </strong>
-                  </div>
-                  <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-slate-900">
-                    <span>
-                      {t('phase21.crush.pricing.boost_label', { defaultValue: '24h Card Boost' })}
-                    </span>
-                    <strong className="text-amber-600 dark:text-amber-400">
-                      {prices.boost_coins || 60} Coins
-                    </strong>
-                  </div>
-                  <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 dark:bg-slate-900">
-                    <span>
-                      {t('phase21.crush.pricing.rewind_label', {
-                        defaultValue: 'Rewind Last Pass',
-                      })}
-                    </span>
-                    <strong className="text-amber-600 dark:text-amber-400">
-                      {prices.rewind_coins || 10} Coins
+                      {Number(prices.rewind_coins || 150).toLocaleString()} {isAr ? 'عملة' : 'Coins'}
                     </strong>
                   </div>
                 </div>

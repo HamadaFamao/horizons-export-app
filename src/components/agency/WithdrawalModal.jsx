@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
+  Bookmark,
   Loader2,
   Plus,
   Trash2,
@@ -24,7 +25,7 @@ import {
   ChevronDown,
   User,
   ExternalLink,
-  RefreshCw
+  RefreshCw,
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
@@ -33,25 +34,40 @@ import useWithdrawalPricing from '@/hooks/useWithdrawalPricing';
 import useWithdrawalSubmission from '@/hooks/useWithdrawalSubmission';
 import { quoteUsd, splitQuoteCents } from '@/lib/withdrawalPricing';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-
-const FILE_VERSION = '2025-12-31-C';
-
-const PAYOUT_METHOD_VALUES = [
-  'recharge_agent',
-  'bank_transfer',
-  'paypal',
-  'crypto'
-];
+import {
+  deleteSavedPayoutMethod,
+  fetchPayoutMethodsConfig,
+  fetchSavedPayoutMethods,
+  saveUserPayoutMethod,
+  validatePayoutSplitDetails,
+} from '@/lib/payoutMethodsService';
 
 const DEFAULT_SPLIT_STRUCTURE = {
   method: 'recharge_agent',
   gems: '',
   note: '',
   agentId: '',
+  saveMethod: false,
   bank: { full_name: '', bank_name: '', iban_or_account: '', swift_optional: '', country: '' },
-  paypal: { paypal_email: '' },
-  crypto: { network: '', wallet_address: '' },
-  manual: { details: '' }
+  paypal: { paypal_email: '', confirm_email: '' },
+  crypto: { network: 'TRC-20', wallet_address: '' },
+  local_wallet: {
+    country_code: 'EG',
+    provider_code: 'instapay',
+    provider_label: 'InstaPay',
+    account_holder_name: '',
+    wallet_identifier: '',
+  },
+};
+
+const COUNTRY_NAMES_AR = {
+  EG: 'مصر (Egypt)',
+  SA: 'السعودية (Saudi Arabia)',
+  JO: 'الأردن (Jordan)',
+  IQ: 'العراق (Iraq)',
+  TR: 'تركيا (Turkey)',
+  MA: 'المغرب (Morocco)',
+  AE: 'الإمارات (UAE)',
 };
 
 const getInitials = (name) => {
@@ -94,38 +110,55 @@ const SplitRow = ({
   split,
   onUpdate,
   onRemove,
+  methodsConfig,
   rechargeAgents,
   loadingAgents,
   agentsError,
   onRetryAgents,
   canRemove,
-  usdCents
+  usdCents,
+  isAr,
 }) => {
   const { t } = useTranslation();
 
-  const handleMethodChange = (val) => onUpdate(split.id, 'method', val);
+  const activeMethodCfg = useMemo(
+    () => methodsConfig.find((m) => m.method_code === split.method) || null,
+    [methodsConfig, split.method]
+  );
 
-  const handleGemsChange = (e) => {
-    const rawVal = e.target.value;
-    const val = rawVal.replace(/[^0-9]/g, '');
-    onUpdate(split.id, 'gems', val);
-  };
+  const visibleSubProviders = useMemo(() => {
+    const lw = methodsConfig.find((m) => m.method_code === 'local_wallet');
+    const subs = Array.isArray(lw?.sub_providers) ? lw.sub_providers : [];
+    return subs.filter((sp) => sp.is_visible !== false);
+  }, [methodsConfig]);
 
-  const handleAgentChange = (val) => onUpdate(split.id, 'agentId', val);
-  const handleNoteChange = (e) => onUpdate(split.id, 'note', e.target.value);
+  const localCountries = useMemo(
+    () => [...new Set(visibleSubProviders.map((sp) => sp.country).filter(Boolean))],
+    [visibleSubProviders]
+  );
+
+  const providersForCountry = useMemo(
+    () => visibleSubProviders.filter((sp) => sp.country === split.local_wallet?.country_code),
+    [visibleSubProviders, split.local_wallet?.country_code]
+  );
+
+  const activeProviderMeta = useMemo(
+    () => providersForCountry.find((sp) => sp.code === split.local_wallet?.provider_code) || providersForCountry[0] || null,
+    [providersForCountry, split.local_wallet?.provider_code]
+  );
 
   const selectedAgent = useMemo(
-    () => rechargeAgents.find(ag => String(ag.id) === String(split.agentId)),
+    () => rechargeAgents.find((ag) => String(ag.id) === String(split.agentId)),
     [rechargeAgents, split.agentId]
   );
 
   return (
-    <div className="p-4 rounded-xl border border-slate-200 bg-white shadow-sm space-y-4 relative group animate-in fade-in duration-300 pointer-events-auto">
+    <div className="p-4 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm space-y-4 relative group pointer-events-auto">
       {canRemove && (
         <Button
           variant="ghost"
           size="icon"
-          className="absolute top-2 end-2 h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50 z-10"
+          className="absolute top-2 end-2 h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50 z-10"
           onClick={() => onRemove(split.id)}
           title={t('s4.agency.withdrawalModal.removeSplit')}
           aria-label={t('s4.agency.withdrawalModal.removeSplit')}
@@ -137,27 +170,35 @@ const SplitRow = ({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-1.5 relative z-0">
-          <Label className="text-xs font-medium text-slate-500">
+          <Label className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t('s4.agency.withdrawalModal.payoutMethod')}
           </Label>
           <div className="relative">
             <select
-              className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer relative z-10 pointer-events-auto"
+              className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer relative z-10 pointer-events-auto dark:bg-slate-950 dark:border-slate-700"
               value={split.method}
-              onChange={(e) => handleMethodChange(e.target.value)}
+              onChange={(e) => onUpdate(split.id, 'method', e.target.value)}
             >
-              {PAYOUT_METHOD_VALUES.map(methodValue => (
-                <option key={methodValue} value={methodValue}>
-                  {t(`s4.agency.withdrawalModal.methods.${methodValue}`)}
+              {methodsConfig.map((m) => (
+                <option key={m.method_code} value={m.method_code}>
+                  {isAr ? m.title_ar : m.title_en}
                 </option>
               ))}
             </select>
             <ChevronDown className="absolute end-3 top-3 h-4 w-4 opacity-50 pointer-events-none z-0" />
           </div>
+          {activeMethodCfg && (
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {isAr ? activeMethodCfg.processing_eta_ar : activeMethodCfg.processing_eta_en}
+              {Number(activeMethodCfg.fee_percent || 0) > 0 || Number(activeMethodCfg.fee_fixed_usd || 0) > 0
+                ? ` · ${isAr ? 'الرسوم' : 'Fee'}: ${Number(activeMethodCfg.fee_percent || 0)}%${Number(activeMethodCfg.fee_fixed_usd || 0) > 0 ? ` + $${Number(activeMethodCfg.fee_fixed_usd).toFixed(2)}` : ''}`
+                : ''}
+            </p>
+          )}
         </div>
 
         <div className="space-y-1.5 relative z-0">
-          <Label className="text-xs font-medium text-slate-500">
+          <Label className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t('s4.agency.withdrawalModal.amountGems')}
           </Label>
           <div className="relative">
@@ -169,7 +210,7 @@ const SplitRow = ({
               placeholder="0"
               className="pl-9 font-semibold pointer-events-auto"
               value={split.gems}
-              onChange={handleGemsChange}
+              onChange={(e) => onUpdate(split.id, 'gems', e.target.value.replace(/[^0-9]/g, ''))}
             />
             <div className="absolute right-3 top-2.5 text-xs font-medium text-slate-400 pointer-events-none z-10">
               ${quoteUsd(usdCents)}
@@ -178,11 +219,11 @@ const SplitRow = ({
         </div>
       </div>
 
-      <div className="pt-2 border-t border-slate-100">
+      <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
         {split.method === 'recharge_agent' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-medium text-slate-500">
+              <Label className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {t('s4.agency.withdrawalModal.selectAgent')}
               </Label>
 
@@ -195,7 +236,7 @@ const SplitRow = ({
                 className="flex items-center gap-1 text-[10px] font-medium text-blue-600 hover:text-blue-700 hover:underline transition-colors disabled:opacity-50 pointer-events-auto"
                 disabled={loadingAgents}
               >
-                <RefreshCw className={cn("w-3 h-3", loadingAgents && "animate-spin")} />
+                <RefreshCw className={cn('w-3 h-3', loadingAgents && 'animate-spin')} />
                 {loadingAgents
                   ? t('s4.agency.withdrawalModal.loading')
                   : t('s4.agency.withdrawalModal.refreshList')}
@@ -205,11 +246,11 @@ const SplitRow = ({
             <div className="relative">
               <select
                 className={cn(
-                  "flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer relative z-10 pointer-events-auto",
-                  agentsError ? "border-red-300 bg-red-50 text-red-900" : ""
+                  'flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer relative z-10 pointer-events-auto dark:bg-slate-950 dark:border-slate-700',
+                  agentsError ? 'border-red-300 bg-red-50 text-red-900' : ''
                 )}
                 value={split.agentId}
-                onChange={(e) => handleAgentChange(e.target.value)}
+                onChange={(e) => onUpdate(split.id, 'agentId', e.target.value)}
                 disabled={loadingAgents}
               >
                 <option value="">
@@ -217,24 +258,26 @@ const SplitRow = ({
                     ? t('s4.agency.withdrawalModal.loadingAgents')
                     : agentsError
                       ? t('s4.agency.withdrawalModal.failedLoadAgents')
-                      : (rechargeAgents.length === 0
+                      : rechargeAgents.length === 0
                         ? t('s4.agency.withdrawalModal.noActiveAgents')
-                        : t('s4.agency.withdrawalModal.chooseAgent'))}
+                        : t('s4.agency.withdrawalModal.chooseAgent')}
                 </option>
 
-                {!loadingAgents && !agentsError && rechargeAgents.map(agent => {
-                  const availMeta = getAgentAvailabilityMeta(agent.availability_status, t);
-                  return (
-                    <option key={agent.id} value={agent.id}>
-                      {t('s4.agency.withdrawalModal.agentOption', {
-                        name: agent.name,
-                        country: agent.country_code ? ` (${agent.country_code})` : '',
-                        id: agent.profile_id ?? t('s4.agency.withdrawalModal.na'),
-                      })}{' '}
-                      · {availMeta.label}
-                    </option>
-                  );
-                })}
+                {!loadingAgents &&
+                  !agentsError &&
+                  rechargeAgents.map((agent) => {
+                    const availMeta = getAgentAvailabilityMeta(agent.availability_status, t);
+                    return (
+                      <option key={agent.id} value={agent.id}>
+                        {t('s4.agency.withdrawalModal.agentOption', {
+                          name: agent.name,
+                          country: agent.country_code ? ` (${agent.country_code})` : '',
+                          id: agent.profile_id ?? t('s4.agency.withdrawalModal.na'),
+                        })}{' '}
+                        · {availMeta.label}
+                      </option>
+                    );
+                  })}
               </select>
 
               {loadingAgents ? (
@@ -247,7 +290,7 @@ const SplitRow = ({
             {selectedAgent && !agentsError && (() => {
               const selectedAvail = getAgentAvailabilityMeta(selectedAgent.availability_status, t);
               return (
-                <div className="mt-3 p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-start gap-3">
+                <div className="mt-3 p-3 rounded-xl border border-slate-200 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-950/60 flex items-start gap-3">
                   <Avatar className="h-12 w-12 border-2 border-white shadow-sm shrink-0">
                     <AvatarImage src={selectedAgent.avatar_url} alt={selectedAgent.name} className="object-cover" />
                     <AvatarFallback className="bg-slate-200 text-slate-500 font-bold">
@@ -258,7 +301,7 @@ const SplitRow = ({
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-sm font-bold text-slate-900 truncate">
+                        <span className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                           {selectedAgent.name}
                           {selectedAgent.country_code ? ` (${selectedAgent.country_code})` : ''}
                         </span>
@@ -284,17 +327,6 @@ const SplitRow = ({
                         </Link>
                       )}
                     </div>
-
-                    <div className="text-xs text-slate-500 flex flex-col gap-0.5">
-                      {selectedAgent.profile_id && (
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-medium text-slate-600 min-w-[50px]">
-                            {t('s4.agency.withdrawalModal.idLabel')}
-                          </span>
-                          <span className="font-mono text-slate-700">{selectedAgent.profile_id}</span>
-                        </div>
-                      )}
-                    </div>
                   </div>
                 </div>
               );
@@ -302,12 +334,204 @@ const SplitRow = ({
           </div>
         )}
 
-        <div className="mt-3 pt-2">
+        {split.method === 'paypal' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">
+                {isAr ? 'بريد PayPal الإلكتروني' : 'PayPal Email'}
+              </Label>
+              <Input
+                type="email"
+                dir="ltr"
+                placeholder="creator@example.com"
+                value={split.paypal?.paypal_email || ''}
+                onChange={(e) => onUpdate(split.id, 'paypal', e.target.value, 'paypal_email')}
+                className="pointer-events-auto"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">
+                {isAr ? 'تأكيد بريد PayPal' : 'Confirm PayPal Email'}
+              </Label>
+              <Input
+                type="email"
+                dir="ltr"
+                placeholder="creator@example.com"
+                value={split.paypal?.confirm_email || ''}
+                onChange={(e) => onUpdate(split.id, 'paypal', e.target.value, 'confirm_email')}
+                className="pointer-events-auto"
+              />
+            </div>
+          </div>
+        )}
+
+        {split.method === 'local_wallet' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">{isAr ? 'الدولة' : 'Country'}</Label>
+              <select
+                value={split.local_wallet?.country_code || 'EG'}
+                onChange={(e) => {
+                  const cc = e.target.value;
+                  const firstProv = visibleSubProviders.find((sp) => sp.country === cc);
+                  onUpdate(split.id, 'local_wallet', {
+                    ...split.local_wallet,
+                    country_code: cc,
+                    provider_code: firstProv?.code || '',
+                    provider_label: firstProv ? (isAr ? firstProv.name_ar : firstProv.name_en) : '',
+                  });
+                }}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm dark:bg-slate-950 dark:border-slate-700"
+              >
+                {localCountries.map((cc) => (
+                  <option key={cc} value={cc}>
+                    {COUNTRY_NAMES_AR[cc] || cc}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">{isAr ? 'الوسيلة / المحفظة المحلية' : 'Local Provider'}</Label>
+              <select
+                value={split.local_wallet?.provider_code || ''}
+                onChange={(e) => {
+                  const prov = providersForCountry.find((sp) => sp.code === e.target.value);
+                  onUpdate(split.id, 'local_wallet', {
+                    ...split.local_wallet,
+                    provider_code: e.target.value,
+                    provider_label: prov ? (isAr ? prov.name_ar : prov.name_en) : e.target.value,
+                  });
+                }}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm dark:bg-slate-950 dark:border-slate-700"
+              >
+                {providersForCountry.map((sp) => (
+                  <option key={sp.code} value={sp.code}>
+                    {isAr ? sp.name_ar : sp.name_en}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">{isAr ? 'اسم صاحب الحساب' : 'Account Holder Name'}</Label>
+              <Input
+                placeholder={isAr ? 'الاسم كما يظهر عند التحويل' : 'Recipient full name'}
+                value={split.local_wallet?.account_holder_name || ''}
+                onChange={(e) => onUpdate(split.id, 'local_wallet', e.target.value, 'account_holder_name')}
+                className="pointer-events-auto"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">
+                {activeProviderMeta
+                  ? isAr ? activeProviderMeta.field_hint_ar : activeProviderMeta.field_hint_en
+                  : isAr ? 'رقم المحفظة / عنوان InstaPay' : 'Wallet Number / Alias'}
+              </Label>
+              <Input
+                dir="ltr"
+                placeholder={activeProviderMeta?.code === 'instapay' ? 'name@instapay or 010...' : '01xxxxxxxxx'}
+                value={split.local_wallet?.wallet_identifier || ''}
+                onChange={(e) => onUpdate(split.id, 'local_wallet', e.target.value, 'wallet_identifier')}
+                className="pointer-events-auto"
+              />
+            </div>
+          </div>
+        )}
+
+        {split.method === 'bank_transfer' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">{isAr ? 'اسم المستفيد الكامل' : 'Beneficiary Full Name'}</Label>
+              <Input
+                value={split.bank?.full_name || ''}
+                onChange={(e) => onUpdate(split.id, 'bank', e.target.value, 'full_name')}
+                className="pointer-events-auto"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">{isAr ? 'الدولة' : 'Country'}</Label>
+              <Input
+                value={split.bank?.country || ''}
+                onChange={(e) => onUpdate(split.id, 'bank', e.target.value, 'country')}
+                className="pointer-events-auto"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">{isAr ? 'اسم البنك / Wise' : 'Bank Name / Wise'}</Label>
+              <Input
+                value={split.bank?.bank_name || ''}
+                onChange={(e) => onUpdate(split.id, 'bank', e.target.value, 'bank_name')}
+                className="pointer-events-auto"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">{isAr ? 'IBAN أو رقم الحساب' : 'IBAN / Account Number'}</Label>
+              <Input
+                dir="ltr"
+                value={split.bank?.iban_or_account || ''}
+                onChange={(e) => onUpdate(split.id, 'bank', e.target.value, 'iban_or_account')}
+                className="pointer-events-auto"
+              />
+            </div>
+            <div className="space-y-1 sm:col-span-2">
+              <Label className="text-xs font-semibold">{isAr ? 'SWIFT / BIC (اختياري)' : 'SWIFT / BIC (Optional)'}</Label>
+              <Input
+                dir="ltr"
+                value={split.bank?.swift_optional || ''}
+                onChange={(e) => onUpdate(split.id, 'bank', e.target.value, 'swift_optional')}
+                className="pointer-events-auto"
+              />
+            </div>
+          </div>
+        )}
+
+        {split.method === 'crypto' && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">{isAr ? 'الشبكة' : 'Network'}</Label>
+              <select
+                value={split.crypto?.network || 'TRC-20'}
+                onChange={(e) => onUpdate(split.id, 'crypto', e.target.value, 'network')}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm dark:bg-slate-950 dark:border-slate-700"
+              >
+                <option value="TRC-20">USDT (TRC-20 / TRON)</option>
+                <option value="BEP-20">USDT (BEP-20 / BSC)</option>
+              </select>
+            </div>
+            <div className="space-y-1 sm:col-span-2">
+              <Label className="text-xs font-semibold">{isAr ? 'عنوان محفظة USDT' : 'USDT Wallet Address'}</Label>
+              <Input
+                dir="ltr"
+                placeholder={split.crypto?.network === 'BEP-20' ? '0x...' : 'T...'}
+                value={split.crypto?.wallet_address || ''}
+                onChange={(e) => onUpdate(split.id, 'crypto', e.target.value, 'wallet_address')}
+                className="font-mono text-xs pointer-events-auto"
+              />
+            </div>
+          </div>
+        )}
+
+        {split.method !== 'recharge_agent' && (
+          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer pt-1">
+            <input
+              type="checkbox"
+              checked={Boolean(split.saveMethod)}
+              onChange={(e) => onUpdate(split.id, 'saveMethod', e.target.checked)}
+              className="h-4 w-4 accent-purple-600"
+            />
+            <Bookmark className="h-3.5 w-3.5 text-purple-600" />
+            <span>{isAr ? 'حفظ هذه الوسيلة للاستخدام السريع في المرات القادمة' : 'Save this payout method for future withdrawals'}</span>
+          </label>
+        )}
+
+        <div className="pt-1">
           <Input
-            className="text-xs bg-slate-50 border-slate-200 pointer-events-auto"
+            className="text-xs bg-slate-50 border-slate-200 dark:bg-slate-950 dark:border-slate-700 pointer-events-auto"
             placeholder={t('s4.agency.withdrawalModal.splitNotePlaceholder')}
             value={split.note}
-            onChange={handleNoteChange}
+            onChange={(e) => onUpdate(split.id, 'note', e.target.value)}
           />
         </div>
       </div>
@@ -323,15 +547,15 @@ export default function WithdrawalRequestModalNew(props) {
 function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const isAr = locale.toLowerCase().startsWith('ar');
+  const { user } = useAuth();
   const submitWithdrawal = useWithdrawalSubmission();
   const pricing = useWithdrawalPricing(isOpen);
   const availableGems = Number(pricing.quote?.available_gems || 0);
   const { toast } = useToast();
 
-  useEffect(() => {
-    if (isOpen) console.log(`🔥 WithdrawalRequestModalNew RUNNING | v=${FILE_VERSION} 🔥`);
-  }, [isOpen]);
-
+  const [methodsConfig, setMethodsConfig] = useState([]);
+  const [savedMethods, setSavedMethods] = useState([]);
   const [splits, setSplits] = useState([{ ...DEFAULT_SPLIT_STRUCTURE, id: 'init-1' }]);
   const [overallNote, setOverallNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -344,6 +568,27 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
   const [existingRequest, setExistingRequest] = useState(null);
   const [cycleMonth] = useState(getCurrentCycleMonth());
 
+  const loadConfigAndSaved = useCallback(async () => {
+    try {
+      const [cfg, saved] = await Promise.all([
+        fetchPayoutMethodsConfig(false),
+        fetchSavedPayoutMethods().catch(() => []),
+      ]);
+      if (Array.isArray(cfg) && cfg.length > 0) {
+        setMethodsConfig(cfg);
+        const firstCode = cfg[0].method_code;
+        setSplits((prev) =>
+          prev.map((s) =>
+            cfg.some((m) => m.method_code === s.method) ? s : { ...s, method: firstCode }
+          )
+        );
+      }
+      setSavedMethods(Array.isArray(saved) ? saved : []);
+    } catch {
+      /* gracefully keep default list */
+    }
+  }, []);
+
   const fetchAgents = useCallback(async () => {
     setLoadingAgents(true);
     setAgentsError(false);
@@ -351,22 +596,15 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
     try {
       const { data, error } = await supabase.rpc('get_active_recharge_agents_for_user');
       if (error) throw error;
-
       setRechargeAgents(data || []);
     } catch (err) {
       console.error('[WithdrawalModal] Error fetching agents:', err);
       setAgentsError(true);
       setRechargeAgents([]);
-
-      toast({
-        title: t('s4.agency.withdrawalModal.toasts.connectionIssueTitle'),
-        description: t('s4.agency.withdrawalModal.toasts.connectionIssueDesc'),
-        variant: 'destructive',
-      });
     } finally {
       setLoadingAgents(false);
     }
-  }, [toast, t]);
+  }, []);
 
   const checkExistingRequestThisCycle = useCallback(async () => {
     setCheckingExisting(true);
@@ -374,7 +612,10 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
       const { data: userData, error: userErr } = await supabase.auth.getUser();
       if (userErr) throw userErr;
       const userId = userData?.user?.id;
-      if (!userId) { setExistingRequest(null); return; }
+      if (!userId) {
+        setExistingRequest(null);
+        return;
+      }
 
       const { data: cycleData } = await supabase
         .from('agency_withdrawal_cycles')
@@ -402,8 +643,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
 
       if (error) throw error;
       setExistingRequest(data || null);
-    } catch (err) {
-      console.error('[WithdrawalModal] checkExistingRequestThisCycle error:', err);
+    } catch {
       setExistingRequest(null);
     } finally {
       setCheckingExisting(false);
@@ -412,57 +652,94 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
 
   useEffect(() => {
     if (isOpen) {
-      fetchAgents();
-      checkExistingRequestThisCycle();
+      void loadConfigAndSaved();
+      void fetchAgents();
+      void checkExistingRequestThisCycle();
     }
-  }, [isOpen, fetchAgents, checkExistingRequestThisCycle]);
+  }, [isOpen, loadConfigAndSaved, fetchAgents, checkExistingRequestThisCycle]);
 
   const initialized = useRef(false);
   useEffect(() => {
-    if (!isOpen) { initialized.current = false; return; }
+    if (!isOpen) {
+      initialized.current = false;
+      return;
+    }
     if (pricing.quote && !initialized.current) {
       initialized.current = true;
       const initialAmount = pricing.quote.withdrawable_gems > 0 ? String(pricing.quote.withdrawable_gems) : '';
-      setSplits([{ ...DEFAULT_SPLIT_STRUCTURE, id: `reset-${Date.now()}`, gems: initialAmount }]);
+      const defaultMethod = methodsConfig[0]?.method_code || 'recharge_agent';
+      setSplits([{ ...DEFAULT_SPLIT_STRUCTURE, method: defaultMethod, id: `reset-${Date.now()}`, gems: initialAmount }]);
       setOverallNote('');
       setIsSubmitting(false);
     }
-  }, [isOpen, pricing.quote]);
+  }, [isOpen, pricing.quote, methodsConfig]);
 
   const addSplit = useCallback(() => {
-    setSplits(prev => [...prev, { ...DEFAULT_SPLIT_STRUCTURE, id: `split-${Date.now()}` }]);
-  }, []);
+    const defaultMethod = methodsConfig[0]?.method_code || 'recharge_agent';
+    setSplits((prev) => [...prev, { ...DEFAULT_SPLIT_STRUCTURE, method: defaultMethod, id: `split-${Date.now()}` }]);
+  }, [methodsConfig]);
 
   const removeSplit = useCallback((id) => {
-    setSplits(prev => prev.length > 1 ? prev.filter(s => s.id !== id) : prev);
+    setSplits((prev) => (prev.length > 1 ? prev.filter((s) => s.id !== id) : prev));
   }, []);
 
   const handleUpdateSplit = useCallback((id, field, value, nestedField = null) => {
-    setSplits(prev => prev.map(split => {
-      if (split.id !== id) return split;
-      if (nestedField) {
-        return { ...split, [field]: { ...split[field], [nestedField]: value } };
-      }
-      return { ...split, [field]: value };
-    }));
+    setSplits((prev) =>
+      prev.map((split) => {
+        if (split.id !== id) return split;
+        if (nestedField) {
+          return { ...split, [field]: { ...split[field], [nestedField]: value } };
+        }
+        return { ...split, [field]: value };
+      })
+    );
   }, []);
 
-  const totalRequested = useMemo(() => {
-    return splits.reduce((sum, split) => sum + (parseInt(split.gems, 10) || 0), 0);
-  }, [splits]);
+  const applySavedMethod = (saved) => {
+    const details = saved?.payout_details || {};
+    const targetMethod = saved?.method_code;
+    if (!methodsConfig.some((m) => m.method_code === targetMethod)) {
+      toast({
+        title: isAr ? 'هذه الوسيلة مخفية حالياً من الإدارة' : 'This payout method is currently hidden',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setSplits((prev) =>
+      prev.map((s, idx) => {
+        if (idx !== 0) return s;
+        const next = { ...s, method: targetMethod, saveMethod: false };
+        if (targetMethod === 'paypal') {
+          next.paypal = { paypal_email: details.paypal_email || '', confirm_email: details.paypal_email || '' };
+        } else if (targetMethod === 'bank_transfer') {
+          next.bank = { ...DEFAULT_SPLIT_STRUCTURE.bank, ...details };
+        } else if (targetMethod === 'crypto') {
+          next.crypto = { ...DEFAULT_SPLIT_STRUCTURE.crypto, ...details };
+        } else if (targetMethod === 'local_wallet') {
+          next.local_wallet = { ...DEFAULT_SPLIT_STRUCTURE.local_wallet, ...details };
+        }
+        return next;
+      })
+    );
+  };
+
+  const totalRequested = useMemo(
+    () => splits.reduce((sum, split) => sum + (parseInt(split.gems, 10) || 0), 0),
+    [splits]
+  );
 
   const remaining = useMemo(() => (availableGems || 0) - totalRequested, [availableGems, totalRequested]);
   const isOverLimit = remaining < 0;
-  const splitCents = splitQuoteCents(pricing.quote, splits.map(s => Number(s.gems)));
+  const splitCents = splitQuoteCents(pricing.quote, splits.map((s) => Number(s.gems)));
   const quoteReady = pricing.status === 'ready' && !!splitCents;
   const belowMinimum =
     pricing.status === 'ready' &&
     (pricing.quote?.meets_minimum === false || Number(pricing.quote?.usd_cents || 0) < 10000);
-
   const hasActiveRequestForThisCycle = !!existingRequest;
 
   const handleSubmit = async () => {
-    if (checkingExisting || !quoteReady) return;
+    if (checkingExisting || !quoteReady || methodsConfig.length === 0) return;
 
     if (hasActiveRequestForThisCycle) {
       toast({
@@ -490,41 +767,76 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
       return;
     }
 
+    const validatedSplits = [];
     for (const split of splits) {
-      if (split.method === 'recharge_agent' && !split.agentId) {
+      const gems = Number(split.gems) || 0;
+      if (gems <= 0) continue;
+
+      const rawDetails =
+        split.method === 'bank_transfer'
+          ? split.bank
+          : split.method === 'paypal'
+            ? split.paypal
+            : split.method === 'crypto'
+              ? split.crypto
+              : split.method === 'local_wallet'
+                ? split.local_wallet
+                : {};
+
+      const check = validatePayoutSplitDetails(split.method, rawDetails, { agentId: split.agentId });
+      if (!check.valid) {
         toast({
           title: t('s4.agency.withdrawalModal.toasts.validationErrorTitle'),
-          description: t('s4.agency.withdrawalModal.toasts.selectAgentForSplits'),
+          description: check.message,
           variant: 'destructive',
         });
         return;
       }
+      validatedSplits.push({ split, gems, normalizedDetails: check.normalized });
     }
 
     try {
       setIsSubmitting(true);
 
-      const cleanSplits = splits
-        .map(s => ({ ...s, gems: Number(s.gems) || 0 }))
-        .filter(s => s.gems > 0);
-
-      const payloadSplits = cleanSplits.map(split => ({
+      const payloadSplits = validatedSplits.map(({ split, gems, normalizedDetails }) => ({
         payout_method: split.method,
-        gems: split.gems,
+        gems,
         recharge_agent_id: split.method === 'recharge_agent' ? parseInt(split.agentId, 10) : null,
-        payout_details: split.method === 'bank_transfer' ? split.bank : split.method === 'paypal' ? split.paypal : split.method === 'crypto' ? split.crypto : {},
-        note: split.note || ''
+        payout_details: normalizedDetails,
+        note: split.note || '',
       }));
 
       const result = await submitWithdrawal({
         p_splits: payloadSplits,
-        p_note: overallNote || null
+        p_note: overallNote || null,
       });
       if (!result) return;
       const { data, error } = result;
 
       if (error) throw error;
       if (data && data.success === false) throw new Error(data.error);
+
+      // Persist saved payout details when user opted in
+      if (user?.id) {
+        for (const { split, normalizedDetails } of validatedSplits) {
+          if (split.saveMethod && split.method !== 'recharge_agent') {
+            const label =
+              split.method === 'paypal'
+                ? `PayPal: ${normalizedDetails.paypal_email}`
+                : split.method === 'crypto'
+                  ? `USDT ${normalizedDetails.network}: ${normalizedDetails.wallet_address.slice(0, 8)}...`
+                  : split.method === 'local_wallet'
+                    ? `${normalizedDetails.provider_label}: ${normalizedDetails.wallet_identifier}`
+                    : `${normalizedDetails.bank_name}: ${normalizedDetails.iban_or_account.slice(-6)}`;
+            await saveUserPayoutMethod({
+              userId: user.id,
+              methodCode: split.method,
+              label,
+              payoutDetails: normalizedDetails,
+            }).catch(() => {});
+          }
+        }
+      }
 
       toast({
         title: t('s4.agency.withdrawalModal.toasts.requestSubmittedTitle'),
@@ -533,39 +845,19 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
       });
 
       await checkExistingRequestThisCycle();
-
       if (!result.isCurrent()) return;
       if (onSuccess) onSuccess();
       onClose(false);
-
     } catch (err) {
-      console.error('[WithdrawalModal] Withdrawal error:', err);
       const rawMsg = err.message || '';
       let msg = rawMsg || t('s4.agency.withdrawalModal.errors.requestFailed');
-
-      const lower = String(rawMsg).toLowerCase();
-      if (rawMsg === 'insufficient_cycle_balance') {
+      if (rawMsg === 'payout_method_unavailable') {
+        msg = isAr ? 'وسيلة السحب المختارة مخفية أو معطلة حالياً.' : 'Selected payout method is currently unavailable.';
+      } else if (rawMsg === 'insufficient_cycle_balance') {
         msg = t('s4.agency.withdrawalModal.errors.insufficientCycleBalance');
-      }
-      if (rawMsg === 'insufficient_gems') {
+      } else if (rawMsg === 'insufficient_gems') {
         msg = t('s4.agency.withdrawalModal.errors.insufficientGems');
       }
-
-      if (
-        lower.includes('duplicate') ||
-        lower.includes('already exists') ||
-        lower.includes('unique') ||
-        lower.includes('active request')
-      ) {
-        toast({
-          title: t('s4.agency.withdrawalModal.toasts.alreadySubmittedTitle'),
-          description: t('s4.agency.withdrawalModal.toasts.alreadySubmittedMonth'),
-          variant: 'destructive',
-        });
-        await checkExistingRequestThisCycle();
-        return;
-      }
-
       toast({
         title: t('s4.agency.withdrawalModal.toasts.requestFailedTitle'),
         description: msg,
@@ -580,9 +872,9 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
     <Dialog open={isOpen} onOpenChange={(open) => !isSubmitting && onClose(open)}>
       <DialogContent
         dir={i18n.dir()}
-        className="max-w-3xl max-h-[90vh] flex flex-col p-0 bg-white z-50 pointer-events-auto"
+        className="max-w-3xl max-h-[90vh] flex flex-col p-0 bg-white dark:bg-slate-950 z-50 pointer-events-auto"
       >
-        <DialogHeader className="px-6 py-4 border-b shrink-0">
+        <DialogHeader className="px-6 py-4 border-b dark:border-slate-800 shrink-0">
           <DialogTitle>{t('s4.agency.withdrawalModal.title')}</DialogTitle>
           <DialogDescription>
             {isCycleWithdrawal
@@ -599,9 +891,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             <Alert className="bg-slate-50 border-slate-200">
               <Loader2 className="h-4 w-4 animate-spin" />
               <AlertTitle className="me-2">{t('s4.agency.withdrawalModal.checkingTitle')}</AlertTitle>
-              <AlertDescription className="me-2">
-                {t('s4.agency.withdrawalModal.checkingDesc')}
-              </AlertDescription>
+              <AlertDescription className="me-2">{t('s4.agency.withdrawalModal.checkingDesc')}</AlertDescription>
             </Alert>
           ) : hasActiveRequestForThisCycle ? (
             <Alert className="bg-amber-50 border-amber-200 text-amber-800">
@@ -613,61 +903,89 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             </Alert>
           ) : null}
 
-          <p role="status" className="text-sm">
-            {pricing.status === 'review_required'
-              ? t('s4.agency.withdrawalModal.pricingReviewRequired')
-              : pricing.status === 'ready'
-                ? t('s4.agency.withdrawalModal.pricingApprovedTier', {
-                    gems: Number(pricing.quote.withdrawable_gems || 0).toLocaleString(locale),
-                    usd: quoteUsd(pricing.quote.usd_cents),
-                    carryover: Number(pricing.quote.carried_gems || 0).toLocaleString(locale),
-                  })
-                : t('s4.agency.withdrawalModal.pricingUnavailable')}
-          </p>
-          <Button variant="outline" onClick={pricing.refresh} disabled={pricing.status === 'loading'}>
-            {t('s4.agency.withdrawalModal.refreshPrice')}
-          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p role="status" className="text-sm">
+              {pricing.status === 'review_required'
+                ? t('s4.agency.withdrawalModal.pricingReviewRequired')
+                : pricing.status === 'ready'
+                  ? t('s4.agency.withdrawalModal.pricingApprovedTier', {
+                      gems: Number(pricing.quote.withdrawable_gems || 0).toLocaleString(locale),
+                      usd: quoteUsd(pricing.quote.usd_cents),
+                      carryover: Number(pricing.quote.carried_gems || 0).toLocaleString(locale),
+                    })
+                  : t('s4.agency.withdrawalModal.pricingUnavailable')}
+            </p>
+            <Button variant="outline" size="sm" onClick={pricing.refresh} disabled={pricing.status === 'loading'}>
+              {t('s4.agency.withdrawalModal.refreshPrice')}
+            </Button>
+          </div>
 
-          <div className="grid grid-cols-3 gap-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
+          <div className="grid grid-cols-3 gap-4 p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
             <div>
               <Label className="text-xs text-slate-500 uppercase">
-                {isCycleWithdrawal
-                  ? t('s4.agency.withdrawalModal.cycleLimit')
-                  : t('s4.agency.withdrawalModal.available')}
+                {isCycleWithdrawal ? t('s4.agency.withdrawalModal.cycleLimit') : t('s4.agency.withdrawalModal.available')}
               </Label>
-              <div className="text-xl font-bold text-slate-900 flex items-center gap-1">
+              <div className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1">
                 {(availableGems || 0).toLocaleString(locale)}
                 <Diamond className="w-4 h-4 text-blue-500 fill-blue-500" />
               </div>
               <div className="text-xs text-slate-500 font-medium">${quoteUsd(pricing.quote?.usd_cents)}</div>
             </div>
             <div>
-              <Label className="text-xs text-slate-500 uppercase">
-                {t('s4.agency.withdrawalModal.requested')}
-              </Label>
-              <div className={cn("text-xl font-bold flex items-center gap-1", isOverLimit ? "text-red-600" : "text-slate-900")}>
+              <Label className="text-xs text-slate-500 uppercase">{t('s4.agency.withdrawalModal.requested')}</Label>
+              <div className={cn('text-xl font-bold flex items-center gap-1', isOverLimit ? 'text-red-600' : 'text-slate-900 dark:text-slate-100')}>
                 {totalRequested.toLocaleString(locale)}
                 <Diamond className="w-4 h-4 text-blue-500 fill-blue-500" />
               </div>
               <div className="text-xs text-slate-500 font-medium">
-                {quoteReady
-                  ? `$${quoteUsd(pricing.quote.usd_cents)}`
-                  : t('s4.agency.withdrawalModal.selectFullTier')}
+                {quoteReady ? `$${quoteUsd(pricing.quote.usd_cents)}` : t('s4.agency.withdrawalModal.selectFullTier')}
               </div>
             </div>
             <div>
-              <Label className="text-xs text-slate-500 uppercase">
-                {t('s4.agency.withdrawalModal.remaining')}
-              </Label>
-              <div className={cn("text-xl font-bold flex items-center gap-1", isOverLimit ? "text-red-600" : "text-green-600")}>
+              <Label className="text-xs text-slate-500 uppercase">{t('s4.agency.withdrawalModal.remaining')}</Label>
+              <div className={cn('text-xl font-bold flex items-center gap-1', isOverLimit ? 'text-red-600' : 'text-green-600')}>
                 {remaining.toLocaleString(locale)}
                 <Diamond className="w-4 h-4 text-blue-500 fill-blue-500" />
               </div>
-              <div className="text-xs text-slate-500 font-medium">
-                {t('s4.agency.withdrawalModal.carryoverHint')}
-              </div>
+              <div className="text-xs text-slate-500 font-medium">{t('s4.agency.withdrawalModal.carryoverHint')}</div>
             </div>
           </div>
+
+          {savedMethods.length > 0 && (
+            <div className="rounded-xl border border-purple-100 bg-purple-50/50 dark:border-purple-900/40 dark:bg-purple-950/20 p-3 space-y-2">
+              <p className="text-xs font-bold text-purple-900 dark:text-purple-200 flex items-center gap-1.5">
+                <Bookmark className="h-3.5 w-3.5" />
+                {isAr ? 'وسائل السحب المحفوظة (اختيار بنقرة واحدة):' : 'Saved Payout Methods (Quick Fill):'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {savedMethods.map((sv) => (
+                  <div
+                    key={sv.id}
+                    className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-white dark:border-purple-800 dark:bg-slate-900 px-2.5 py-1 text-xs"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => applySavedMethod(sv)}
+                      className="font-semibold text-purple-800 dark:text-purple-200 hover:underline"
+                    >
+                      {sv.label}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await deleteSavedPayoutMethod(sv.id).catch(() => {});
+                        setSavedMethods((prev) => prev.filter((item) => item.id !== sv.id));
+                      }}
+                      className="text-slate-400 hover:text-rose-600 ms-1"
+                      aria-label="Delete saved method"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {isOverLimit && (
             <div className="bg-red-50 text-red-700 p-3 rounded-lg flex items-start gap-2 text-sm border border-red-100">
@@ -678,7 +996,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
 
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {t('s4.agency.withdrawalModal.paymentSplits')}
               </h3>
               <Button onClick={addSplit} variant="outline" size="sm" className="h-8 gap-1 pointer-events-auto">
@@ -686,25 +1004,35 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
               </Button>
             </div>
 
-            <div className="space-y-4">
-              {splits.map((split, index) => (
-                <SplitRow
-                  key={split.id}
-                  split={split}
-                  usdCents={splitCents?.[index]}
-                  onUpdate={handleUpdateSplit}
-                  onRemove={removeSplit}
-                  rechargeAgents={rechargeAgents}
-                  loadingAgents={loadingAgents}
-                  agentsError={agentsError}
-                  onRetryAgents={fetchAgents}
-                  canRemove={splits.length > 1}
-                />
-              ))}
-            </div>
+            {methodsConfig.length === 0 ? (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs font-semibold text-amber-900">
+                {isAr
+                  ? 'لا توجد وسائل سحب متاحة حالياً. يرجى المحاولة لاحقاً.'
+                  : 'No payout methods are currently visible or enabled.'}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {splits.map((split, index) => (
+                  <SplitRow
+                    key={split.id}
+                    split={split}
+                    usdCents={splitCents?.[index]}
+                    onUpdate={handleUpdateSplit}
+                    onRemove={removeSplit}
+                    methodsConfig={methodsConfig}
+                    rechargeAgents={rechargeAgents}
+                    loadingAgents={loadingAgents}
+                    agentsError={agentsError}
+                    onRetryAgents={fetchAgents}
+                    canRemove={splits.length > 1}
+                    isAr={isAr}
+                  />
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="space-y-2 pt-4 border-t">
+          <div className="space-y-2 pt-4 border-t dark:border-slate-800">
             <Label>{t('s4.agency.withdrawalModal.requestNote')}</Label>
             <Textarea
               placeholder={t('s4.agency.withdrawalModal.requestNotePlaceholder')}
@@ -835,7 +1163,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
           })()}
         </div>
 
-        <DialogFooter className="px-6 py-4 border-t bg-slate-50 shrink-0 flex items-center justify-between sm:justify-end gap-2 pointer-events-auto">
+        <DialogFooter className="px-6 py-4 border-t bg-slate-50 dark:border-slate-800 dark:bg-slate-900 shrink-0 flex items-center justify-between sm:justify-end gap-2 pointer-events-auto">
           <Button
             variant="outline"
             onClick={() => onClose(false)}
@@ -851,18 +1179,17 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             disabled={
               !quoteReady ||
               belowMinimum ||
+              methodsConfig.length === 0 ||
               isSubmitting ||
               checkingExisting ||
               hasActiveRequestForThisCycle ||
               isOverLimit ||
               totalRequested <= 0
             }
-            className="bg-purple-600 hover:bg-purple-700 min-w-[120px] pointer-events-auto"
+            className="bg-purple-600 hover:bg-purple-700 text-white min-w-[120px] pointer-events-auto"
             type="submit"
           >
-            {isSubmitting
-              ? <Loader2 className="me-2 h-4 w-4 animate-spin" />
-              : t('s4.agency.withdrawalModal.submitRequest')}
+            {isSubmitting ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : t('s4.agency.withdrawalModal.submitRequest')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -37,6 +37,7 @@ import {
   testPayPalConnection,
 } from '@/lib/economyService';
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
+import AdminCrushEconomyPanel from '@/features/crush/AdminCrushEconomyPanel';
 
 const VIP_LABELS = {
   1: 'Spark Week',
@@ -639,6 +640,9 @@ export default function AdminPlans() {
                   )}
                   {t('phase7.admin_plans.save_settings')}
                 </Button>
+              </div>
+              <div className="lg:col-span-2">
+                <AdminCrushEconomyPanel />
               </div>
             </div>
           )}

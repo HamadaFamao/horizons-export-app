@@ -1,0 +1,184 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { registerHooks } from 'node:module';
+
+const repoRoot = path.resolve(import.meta.dirname, '..');
+
+const supabaseMockUrl =
+  'data:text/javascript,' +
+  encodeURIComponent(`
+    export const supabase = {
+      rpc: async () => ({ data: null, error: null }),
+      from: () => ({ select: () => ({ order: () => ({ order: async () => ({ data: [], error: null }) }) }) }),
+      functions: { invoke: async () => ({ data: { ok: false }, error: null }) },
+    };
+  `);
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === './supabaseClient.js' || specifier === '@/lib/supabaseClient') {
+      return { shortCircuit: true, url: supabaseMockUrl };
+    }
+    if (specifier.startsWith('@/')) {
+      const resolved = new URL(specifier.slice(2), `file://${repoRoot}/src/`).href;
+      return nextResolve(resolved, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { validatePayoutSplitDetails } = await import('../src/lib/payoutMethodsService.js');
+
+test('validatePayoutSplitDetails validates all 5 payout methods cleanly', () => {
+  // 1. Recharge Agent
+  assert.equal(validatePayoutSplitDetails('recharge_agent', {}, { agentId: '' }).valid, false);
+  assert.equal(validatePayoutSplitDetails('recharge_agent', {}, { agentId: '12' }).valid, true);
+
+  // 2. PayPal
+  assert.equal(
+    validatePayoutSplitDetails('paypal', { paypal_email: 'invalid-email' }).valid,
+    false
+  );
+  assert.equal(
+    validatePayoutSplitDetails('paypal', {
+      paypal_email: 'creator@getfamo.com',
+      confirm_email: 'other@getfamo.com',
+    }).valid,
+    false
+  );
+  const ppOk = validatePayoutSplitDetails('paypal', {
+    paypal_email: ' Creator@GetFamo.com ',
+    confirm_email: 'creator@getfamo.com',
+  });
+  assert.equal(ppOk.valid, true);
+  assert.equal(ppOk.normalized.paypal_email, 'creator@getfamo.com');
+
+  // 3. Bank Transfer (IBAN / SWIFT / Wise)
+  assert.equal(
+    validatePayoutSplitDetails('bank_transfer', {
+      full_name: 'Ahmed Ali',
+      country: 'SA',
+      bank_name: 'Al Rajhi Bank',
+      iban_or_account: '123',
+    }).valid,
+    false
+  );
+  assert.equal(
+    validatePayoutSplitDetails('bank_transfer', {
+      full_name: 'Ahmed Ali',
+      country: 'Saudi Arabia',
+      bank_name: 'Al Rajhi Bank',
+      iban_or_account: 'SA4420000001234567891234',
+      swift_optional: 'rjhisa11',
+    }).normalized.swift_optional,
+    'RJHISA11'
+  );
+
+  // 4. Crypto (USDT TRC-20 & BEP-20)
+  assert.equal(
+    validatePayoutSplitDetails('crypto', { network: 'TRC-20', wallet_address: '0x123' }).valid,
+    false
+  );
+  assert.equal(
+    validatePayoutSplitDetails('crypto', {
+      network: 'TRC-20',
+      wallet_address: 'TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE',
+    }).valid,
+    true
+  );
+  assert.equal(
+    validatePayoutSplitDetails('crypto', {
+      network: 'BEP-20',
+      wallet_address: '0x71C7656EC7ab88b098defB751B7401B5f6d8976F',
+    }).valid,
+    true
+  );
+
+  // 5. Local Wallet (Egypt InstaPay / Vodafone Cash, Saudi STC Pay)
+  assert.equal(
+    validatePayoutSplitDetails('local_wallet', {
+      country_code: 'EG',
+      provider_code: 'instapay',
+      account_holder_name: 'Y',
+      wallet_identifier: '010',
+    }).valid,
+    false
+  );
+  assert.equal(
+    validatePayoutSplitDetails('local_wallet', {
+      country_code: 'EG',
+      provider_code: 'instapay',
+      provider_label: 'InstaPay',
+      account_holder_name: 'Yousef Mohamed',
+      wallet_identifier: 'yousef@instapay',
+    }).valid,
+    true
+  );
+  assert.equal(
+    validatePayoutSplitDetails('local_wallet', {
+      country_code: 'SA',
+      provider_code: 'stc_pay',
+      provider_label: 'STC Pay',
+      account_holder_name: 'Fahad AlOtaibi',
+      wallet_identifier: '0551234567',
+    }).valid,
+    true
+  );
+});
+
+test('Phase 4 migration implements Crush subscriptions, free browse/likes, locked chat, and payout Show/Hide', () => {
+  const sqlSrc = fs.readFileSync(
+    path.join(repoRoot, 'supabase', 'migrations', '20261202080000_phase4_crush_subscriptions_and_payout_methods.sql'),
+    'utf8'
+  );
+  assert.match(sqlSrc, /sub_1m_coins.*30000/);
+  assert.match(sqlSrc, /sub_3m_coins.*75000/);
+  assert.match(sqlSrc, /sub_6m_coins.*135000/);
+  assert.match(sqlSrc, /sub_12m_coins.*240000/);
+  assert.match(sqlSrc, /rewind_coins.*150/);
+  assert.match(sqlSrc, /super_like_coins.*300/);
+  assert.match(sqlSrc, /boost_coins.*1200/);
+  assert.match(sqlSrc, /dating_subscribe/);
+  assert.match(sqlSrc, /dating_toggle_favorite/);
+  assert.match(sqlSrc, /dating_open_chat_thread/);
+  assert.match(sqlSrc, /dating_favorites/);
+  assert.match(sqlSrc, /messages_locked/);
+  assert.match(sqlSrc, /subscription_required/);
+  assert.match(sqlSrc, /payout_methods_config/);
+  assert.match(sqlSrc, /is_visible/);
+  assert.match(sqlSrc, /user_saved_payout_methods/);
+  assert.match(sqlSrc, /payout_method_unavailable/);
+});
+
+test('Phase 4 frontend & Edge Function implement Crush redesign, locked chat, and withdrawal controls', () => {
+  const crushPage = fs.readFileSync(path.join(repoRoot, 'src', 'pages', 'FamoCrushPage.jsx'), 'utf8');
+  assert.match(crushPage, /searchParams\.get\('tab'\)\)\s*\?\s*searchParams\.get\('tab'\)\s*:\s*'browse'/);
+  assert.match(crushPage, /CrushSubscriptionModal/);
+
+  const browseSrc = fs.readFileSync(path.join(repoRoot, 'src', 'features', 'crush', 'CrushBrowseResults.jsx'), 'utf8');
+  assert.match(browseSrc, /grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5/);
+  assert.match(browseSrc, /toggleCrushFavorite/);
+  assert.match(browseSrc, /openCrushChatThread/);
+  assert.match(browseSrc, /makeBrowseSeed/);
+
+  const chatSrc = fs.readFileSync(path.join(repoRoot, 'src', 'features', 'crush', 'CrushMatchesAndChat.jsx'), 'utf8');
+  assert.match(chatSrc, /canReadAndSend/);
+  assert.match(chatSrc, /blur-xs/);
+  assert.match(chatSrc, /onOpenSubscriptionModal/);
+
+  const wdModalSrc = fs.readFileSync(path.join(repoRoot, 'src', 'components', 'agency', 'WithdrawalModal.jsx'), 'utf8');
+  assert.match(wdModalSrc, /fetchPayoutMethodsConfig/);
+  assert.match(wdModalSrc, /fetchSavedPayoutMethods/);
+  assert.match(wdModalSrc, /validatePayoutSplitDetails/);
+  assert.match(wdModalSrc, /local_wallet/);
+
+  const panelSrc = fs.readFileSync(path.join(repoRoot, 'src', 'components', 'admin', 'PayoutMethodsAdminPanel.jsx'), 'utf8');
+  assert.match(panelSrc, /adminUpdatePayoutMethodConfig/);
+  assert.match(panelSrc, /is_visible/);
+
+  const payoutFn = fs.readFileSync(path.join(repoRoot, 'supabase', 'functions', 'paypal-payout', 'index.ts'), 'utf8');
+  assert.match(payoutFn, /direct_payout_batch_id/);
+  assert.match(payoutFn, /paypal_payouts_not_enabled/);
+});
