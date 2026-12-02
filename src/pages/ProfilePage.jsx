@@ -1284,15 +1284,17 @@ export default function ProfilePage() {
       <Dialog open={isBagModalOpen} onOpenChange={setIsBagModalOpen}>
         <DialogContent
           dir={isRtl ? 'rtl' : 'ltr'}
-          className="sm:max-w-2xl max-h-[88dvh] overflow-y-auto"
+          className="w-[calc(100vw-16px)] max-w-2xl max-h-[90dvh] p-0 overflow-hidden flex flex-col rounded-2xl"
         >
-          <DialogHeader>
+          <DialogHeader className="px-4 py-3 border-b dark:border-slate-800 shrink-0 text-start">
             <DialogTitle>{t('s1.collections_entry.inventory_bag')}</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-xs">
               {t('s1.collections_entry.manage_desc')}
             </DialogDescription>
           </DialogHeader>
-          <ProfileInventory />
+          <div className="flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-4">
+            <ProfileInventory embedded />
+          </div>
         </DialogContent>
       </Dialog>
 

@@ -30,6 +30,12 @@ registerHooks({
 });
 
 const { validatePayoutSplitDetails } = await import('../src/lib/payoutMethodsService.js');
+const {
+  estimateGemsUsdCents,
+  estimateSplitCentsList,
+  gemsForUsdAmount,
+  minGemsForMinimumPayout,
+} = await import('../src/lib/withdrawalPricing.js');
 
 test('validatePayoutSplitDetails validates all 5 payout methods cleanly', () => {
   // 1. Recharge Agent
@@ -267,4 +273,52 @@ test('Phase 4.2 adds Crush Realtime signals, nav badges + mute toggle, single-ta
   assert.match(profileSrc, /WithdrawalModal/);
   assert.match(profileSrc, /setIsBagModalOpen/);
   assert.match(profileSrc, /onWithdraw/);
+});
+
+test('Phase 4.3 supports partial Gems/USD conversion, mobile keyboard avoidance, balanced Gems buttons, and responsive Inventory Bag', () => {
+  const familyQuote = { withdrawable_gems: 810080, usd_cents: 40504 };
+  assert.equal(estimateGemsUsdCents(familyQuote, 4000), 200);
+  assert.equal(gemsForUsdAmount(familyQuote, '150'), 300000);
+  assert.equal(minGemsForMinimumPayout(familyQuote, 100), 200000);
+  assert.deepEqual(estimateSplitCentsList(familyQuote, [4000, 10000]), [200, 500]);
+
+  const userQuote = { withdrawable_gems: 150000, usd_cents: 10000 };
+  assert.equal(estimateGemsUsdCents(userQuote, 150000), 10000);
+  assert.equal(minGemsForMinimumPayout(userQuote, 100), 150000);
+
+  const partialSql = fs.readFileSync(
+    path.join(repoRoot, 'supabase', 'migrations', '20261202110000_phase43_partial_usd_withdrawal_support.sql'),
+    'utf8'
+  );
+  assert.match(partialSql, /v_total_gems > v_withdrawable/);
+  assert.match(partialSql, /minimum_payout_100_usd/);
+  assert.match(partialSql, /r\.gems_requested > v_withdrawable/);
+
+  const statsSrc = fs.readFileSync(
+    path.join(repoRoot, 'src', 'components', 'profile', 'OwnerProfileStats.jsx'),
+    'utf8'
+  );
+  assert.match(statsSrc, /bg-indigo-600/);
+  assert.match(statsSrc, /bg-emerald-600/);
+
+  const wdSrc = fs.readFileSync(
+    path.join(repoRoot, 'src', 'components', 'agency', 'WithdrawalModal.jsx'),
+    'utf8'
+  );
+  assert.match(wdSrc, /useVisualViewportKeyboard/);
+  assert.match(wdSrc, /useKeepFocusedInputVisible/);
+  assert.match(wdSrc, /estimateGemsUsdCents/);
+  assert.match(wdSrc, /gemsForUsdAmount/);
+
+  const invSrc = fs.readFileSync(
+    path.join(repoRoot, 'src', 'features', 'inventory', 'ProfileInventory.jsx'),
+    'utf8'
+  );
+  assert.match(invSrc, /embedded = false/);
+
+  const invCss = fs.readFileSync(
+    path.join(repoRoot, 'src', 'features', 'inventory', 'inventory.css'),
+    'utf8'
+  );
+  assert.match(invCss, /repeat\(2,minmax\(0,1fr\)\)/);
 });

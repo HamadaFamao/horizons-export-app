@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Banknote, Coins, Gem, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowRightLeft, Banknote, Coins, Gem, Sparkles, TrendingUp } from 'lucide-react';
 import { formatXp } from '@/utils/levels';
 
 export default function OwnerProfileStats({ profile, levelStats, onCoins, onConvert, onWithdraw }) {
@@ -35,23 +35,24 @@ export default function OwnerProfileStats({ profile, levelStats, onCoins, onConv
         <p className="text-xl sm:text-2xl font-extrabold text-gray-900 break-words mt-1">
           {formatXp(profile.gems || 0)}
         </p>
-        <div className="flex flex-wrap items-center gap-2 mt-2">
+        <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
           <button
             type="button"
             onClick={onConvert}
             disabled={(profile.gems || 0) < 1000}
-            className="text-xs font-semibold text-indigo-700 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:underline focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-2xs hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
-            {t('s1.owner_stats.convert_to_coins')}
+            <ArrowRightLeft className="h-3 w-3 shrink-0" />
+            <span>{t('s1.owner_stats.convert_to_coins')}</span>
           </button>
           {typeof onWithdraw === 'function' && (
             <button
               type="button"
               onClick={onWithdraw}
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition"
+              className="inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-2xs hover:bg-emerald-700 transition focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
-              <Banknote className="h-3 w-3" />
-              {isAr ? 'سحب الأرباح' : 'Withdraw'}
+              <Banknote className="h-3 w-3 shrink-0" />
+              <span>{isAr ? 'سحب الأرباح' : 'Withdraw'}</span>
             </button>
           )}
         </div>

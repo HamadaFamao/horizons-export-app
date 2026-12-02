@@ -21,6 +21,7 @@ import {
   Plus,
   Trash2,
   Diamond,
+  DollarSign,
   AlertTriangle,
   ChevronDown,
   User,
@@ -32,7 +33,17 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import useWithdrawalPricing from '@/hooks/useWithdrawalPricing';
 import useWithdrawalSubmission from '@/hooks/useWithdrawalSubmission';
-import { quoteUsd, splitQuoteCents } from '@/lib/withdrawalPricing';
+import {
+  useVisualViewportKeyboard,
+  useKeepFocusedInputVisible,
+} from '@/hooks/useVisualViewportKeyboard';
+import {
+  estimateGemsUsdCents,
+  estimateSplitCentsList,
+  gemsForUsdAmount,
+  minGemsForMinimumPayout,
+  quoteUsd,
+} from '@/lib/withdrawalPricing';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   deleteSavedPayoutMethod,
@@ -45,6 +56,7 @@ import {
 const DEFAULT_SPLIT_STRUCTURE = {
   method: 'recharge_agent',
   gems: '',
+  usdInput: '',
   note: '',
   agentId: '',
   saveMethod: false,
@@ -117,7 +129,10 @@ const SplitRow = ({
   onRetryAgents,
   canRemove,
   usdCents,
+  withdrawableGems,
+  canFillMax,
   isAr,
+  locale,
 }) => {
   const { t } = useTranslation();
 
@@ -152,8 +167,10 @@ const SplitRow = ({
     [rechargeAgents, split.agentId]
   );
 
+  const numericGems = parseInt(split.gems || '0', 10) || 0;
+
   return (
-    <div className="p-4 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm space-y-4 relative group pointer-events-auto">
+    <div className="p-3.5 sm:p-4 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm space-y-4 relative group pointer-events-auto">
       {canRemove && (
         <Button
           variant="ghost"
@@ -168,14 +185,14 @@ const SplitRow = ({
         </Button>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="space-y-3">
         <div className="space-y-1.5 relative z-0">
           <Label className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t('s4.agency.withdrawalModal.payoutMethod')}
           </Label>
           <div className="relative">
             <select
-              className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer relative z-10 pointer-events-auto dark:bg-slate-950 dark:border-slate-700"
+              className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer relative z-10 pointer-events-auto dark:bg-slate-950 dark:border-slate-700"
               value={split.method}
               onChange={(e) => onUpdate(split.id, 'method', e.target.value)}
             >
@@ -197,25 +214,65 @@ const SplitRow = ({
           )}
         </div>
 
-        <div className="space-y-1.5 relative z-0">
-          <Label className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {t('s4.agency.withdrawalModal.amountGems')}
-          </Label>
-          <div className="relative">
-            <Diamond className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 z-10 pointer-events-none" />
+        {/* Clean Dual-Mode Amount Controls (Gems <-> USD without overlapping icons inside inputs) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-xs font-medium text-slate-600 dark:text-slate-300 inline-flex items-center gap-1">
+                <Diamond className="h-3.5 w-3.5 text-blue-500 fill-blue-500 shrink-0" />
+                {t('s4.agency.withdrawalModal.amountGems')}
+              </Label>
+              {canFillMax && withdrawableGems > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onUpdate(split.id, 'gems', String(withdrawableGems))}
+                  className="text-[11px] font-bold text-indigo-600 hover:underline dark:text-indigo-400"
+                >
+                  {isAr ? 'الحد الأقصى' : 'Max'}
+                </button>
+              )}
+            </div>
             <Input
               type="text"
+              dir="ltr"
               inputMode="numeric"
               pattern="[0-9]*"
               placeholder="0"
-              className="pl-9 font-semibold pointer-events-auto"
+              className="font-semibold text-base sm:text-sm pointer-events-auto"
               value={split.gems}
               onChange={(e) => onUpdate(split.id, 'gems', e.target.value.replace(/[^0-9]/g, ''))}
             />
-            <div className="absolute right-3 top-2.5 text-xs font-medium text-slate-400 pointer-events-none z-10">
-              ${quoteUsd(usdCents)}
-            </div>
           </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-slate-600 dark:text-slate-300 inline-flex items-center gap-1">
+              <DollarSign className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+              {isAr ? 'أو حدد المبلغ بالدولار ($ USD)' : 'Or Amount in USD ($)'}
+            </Label>
+            <Input
+              type="text"
+              dir="ltr"
+              inputMode="decimal"
+              placeholder="0.00"
+              className="font-semibold text-base sm:text-sm pointer-events-auto"
+              value={split.usdInput ?? ''}
+              onChange={(e) => {
+                const sanitized = e.target.value.replace(/[^0-9.]/g, '');
+                const parts = sanitized.split('.');
+                const normalized = parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : sanitized;
+                onUpdate(split.id, 'usdInput', normalized);
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 px-3 py-2 text-xs">
+          <span className="text-slate-500 dark:text-slate-400">
+            {isAr ? 'القيمة المقابلة للمبلغ المطلوب:' : 'Equivalent payout value:'}
+          </span>
+          <strong className="font-extrabold text-emerald-700 dark:text-emerald-400" dir="ltr">
+            {numericGems.toLocaleString(locale)} {isAr ? 'جوهرة' : 'Gems'} = ${quoteUsd(usdCents)} USD
+          </strong>
         </div>
       </div>
 
@@ -346,7 +403,7 @@ const SplitRow = ({
                 placeholder="creator@example.com"
                 value={split.paypal?.paypal_email || ''}
                 onChange={(e) => onUpdate(split.id, 'paypal', e.target.value, 'paypal_email')}
-                className="pointer-events-auto"
+                className="text-base sm:text-sm pointer-events-auto"
               />
             </div>
             <div className="space-y-1">
@@ -359,7 +416,7 @@ const SplitRow = ({
                 placeholder="creator@example.com"
                 value={split.paypal?.confirm_email || ''}
                 onChange={(e) => onUpdate(split.id, 'paypal', e.target.value, 'confirm_email')}
-                className="pointer-events-auto"
+                className="text-base sm:text-sm pointer-events-auto"
               />
             </div>
           </div>
@@ -381,7 +438,7 @@ const SplitRow = ({
                     provider_label: firstProv ? (isAr ? firstProv.name_ar : firstProv.name_en) : '',
                   });
                 }}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm dark:bg-slate-950 dark:border-slate-700"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm dark:bg-slate-950 dark:border-slate-700"
               >
                 {localCountries.map((cc) => (
                   <option key={cc} value={cc}>
@@ -403,7 +460,7 @@ const SplitRow = ({
                     provider_label: prov ? (isAr ? prov.name_ar : prov.name_en) : e.target.value,
                   });
                 }}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm dark:bg-slate-950 dark:border-slate-700"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm dark:bg-slate-950 dark:border-slate-700"
               >
                 {providersForCountry.map((sp) => (
                   <option key={sp.code} value={sp.code}>
@@ -419,7 +476,7 @@ const SplitRow = ({
                 placeholder={isAr ? 'الاسم كما يظهر عند التحويل' : 'Recipient full name'}
                 value={split.local_wallet?.account_holder_name || ''}
                 onChange={(e) => onUpdate(split.id, 'local_wallet', e.target.value, 'account_holder_name')}
-                className="pointer-events-auto"
+                className="text-base sm:text-sm pointer-events-auto"
               />
             </div>
 
@@ -434,7 +491,7 @@ const SplitRow = ({
                 placeholder={activeProviderMeta?.code === 'instapay' ? 'name@instapay or 010...' : '01xxxxxxxxx'}
                 value={split.local_wallet?.wallet_identifier || ''}
                 onChange={(e) => onUpdate(split.id, 'local_wallet', e.target.value, 'wallet_identifier')}
-                className="pointer-events-auto"
+                className="text-base sm:text-sm pointer-events-auto"
               />
             </div>
           </div>
@@ -447,7 +504,7 @@ const SplitRow = ({
               <Input
                 value={split.bank?.full_name || ''}
                 onChange={(e) => onUpdate(split.id, 'bank', e.target.value, 'full_name')}
-                className="pointer-events-auto"
+                className="text-base sm:text-sm pointer-events-auto"
               />
             </div>
             <div className="space-y-1">
@@ -455,7 +512,7 @@ const SplitRow = ({
               <Input
                 value={split.bank?.country || ''}
                 onChange={(e) => onUpdate(split.id, 'bank', e.target.value, 'country')}
-                className="pointer-events-auto"
+                className="text-base sm:text-sm pointer-events-auto"
               />
             </div>
             <div className="space-y-1">
@@ -463,7 +520,7 @@ const SplitRow = ({
               <Input
                 value={split.bank?.bank_name || ''}
                 onChange={(e) => onUpdate(split.id, 'bank', e.target.value, 'bank_name')}
-                className="pointer-events-auto"
+                className="text-base sm:text-sm pointer-events-auto"
               />
             </div>
             <div className="space-y-1">
@@ -472,7 +529,7 @@ const SplitRow = ({
                 dir="ltr"
                 value={split.bank?.iban_or_account || ''}
                 onChange={(e) => onUpdate(split.id, 'bank', e.target.value, 'iban_or_account')}
-                className="pointer-events-auto"
+                className="text-base sm:text-sm pointer-events-auto"
               />
             </div>
             <div className="space-y-1 sm:col-span-2">
@@ -481,7 +538,7 @@ const SplitRow = ({
                 dir="ltr"
                 value={split.bank?.swift_optional || ''}
                 onChange={(e) => onUpdate(split.id, 'bank', e.target.value, 'swift_optional')}
-                className="pointer-events-auto"
+                className="text-base sm:text-sm pointer-events-auto"
               />
             </div>
           </div>
@@ -494,7 +551,7 @@ const SplitRow = ({
               <select
                 value={split.crypto?.network || 'TRC-20'}
                 onChange={(e) => onUpdate(split.id, 'crypto', e.target.value, 'network')}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm dark:bg-slate-950 dark:border-slate-700"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm dark:bg-slate-950 dark:border-slate-700"
               >
                 <option value="TRC-20">USDT (TRC-20 / TRON)</option>
                 <option value="BEP-20">USDT (BEP-20 / BSC)</option>
@@ -507,7 +564,7 @@ const SplitRow = ({
                 placeholder={split.crypto?.network === 'BEP-20' ? '0x...' : 'T...'}
                 value={split.crypto?.wallet_address || ''}
                 onChange={(e) => onUpdate(split.id, 'crypto', e.target.value, 'wallet_address')}
-                className="font-mono text-xs pointer-events-auto"
+                className="font-mono text-base sm:text-xs pointer-events-auto"
               />
             </div>
           </div>
@@ -528,7 +585,7 @@ const SplitRow = ({
 
         <div className="pt-1">
           <Input
-            className="text-xs bg-slate-50 border-slate-200 dark:bg-slate-950 dark:border-slate-700 pointer-events-auto"
+            className="text-base sm:text-xs bg-slate-50 border-slate-200 dark:bg-slate-950 dark:border-slate-700 pointer-events-auto"
             placeholder={t('s4.agency.withdrawalModal.splitNotePlaceholder')}
             value={split.note}
             onChange={(e) => onUpdate(split.id, 'note', e.target.value)}
@@ -552,7 +609,17 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
   const submitWithdrawal = useWithdrawalSubmission();
   const pricing = useWithdrawalPricing(isOpen);
   const availableGems = Number(pricing.quote?.available_gems || 0);
+  const withdrawableGems = Number(pricing.quote?.withdrawable_gems || 0);
   const { toast } = useToast();
+
+  const scrollBodyRef = useRef(null);
+  const {
+    isMobileViewport,
+    viewportHeight,
+    offsetTop,
+    isKeyboardOpen,
+  } = useVisualViewportKeyboard();
+  useKeepFocusedInputVisible(scrollBodyRef, { enabled: isOpen });
 
   const [methodsConfig, setMethodsConfig] = useState([]);
   const [savedMethods, setSavedMethods] = useState([]);
@@ -667,8 +734,19 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
     if (pricing.quote && !initialized.current) {
       initialized.current = true;
       const initialAmount = pricing.quote.withdrawable_gems > 0 ? String(pricing.quote.withdrawable_gems) : '';
+      const initialUsd = initialAmount
+        ? quoteUsd(estimateGemsUsdCents(pricing.quote, Number(initialAmount)))
+        : '';
       const defaultMethod = methodsConfig[0]?.method_code || 'recharge_agent';
-      setSplits([{ ...DEFAULT_SPLIT_STRUCTURE, method: defaultMethod, id: `reset-${Date.now()}`, gems: initialAmount }]);
+      setSplits([
+        {
+          ...DEFAULT_SPLIT_STRUCTURE,
+          method: defaultMethod,
+          id: `reset-${Date.now()}`,
+          gems: initialAmount,
+          usdInput: initialUsd === '—' ? '' : initialUsd,
+        },
+      ]);
       setOverallNote('');
       setIsSubmitting(false);
     }
@@ -683,17 +761,37 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
     setSplits((prev) => (prev.length > 1 ? prev.filter((s) => s.id !== id) : prev));
   }, []);
 
-  const handleUpdateSplit = useCallback((id, field, value, nestedField = null) => {
-    setSplits((prev) =>
-      prev.map((split) => {
-        if (split.id !== id) return split;
-        if (nestedField) {
-          return { ...split, [field]: { ...split[field], [nestedField]: value } };
-        }
-        return { ...split, [field]: value };
-      })
-    );
-  }, []);
+  const handleUpdateSplit = useCallback(
+    (id, field, value, nestedField = null) => {
+      setSplits((prev) =>
+        prev.map((split) => {
+          if (split.id !== id) return split;
+          if (nestedField) {
+            return { ...split, [field]: { ...split[field], [nestedField]: value } };
+          }
+          if (field === 'gems') {
+            const numeric = parseInt(value || '0', 10) || 0;
+            const centsVal = estimateGemsUsdCents(pricing.quote, numeric);
+            return {
+              ...split,
+              gems: value,
+              usdInput: value && numeric > 0 && centsVal != null ? quoteUsd(centsVal) : '',
+            };
+          }
+          if (field === 'usdInput') {
+            const nextGems = value ? gemsForUsdAmount(pricing.quote, value) : 0;
+            return {
+              ...split,
+              usdInput: value,
+              gems: nextGems > 0 ? String(nextGems) : '',
+            };
+          }
+          return { ...split, [field]: value };
+        })
+      );
+    },
+    [pricing.quote]
+  );
 
   const applySavedMethod = (saved) => {
     const details = saved?.payout_details || {};
@@ -730,12 +828,26 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
   );
 
   const remaining = useMemo(() => (availableGems || 0) - totalRequested, [availableGems, totalRequested]);
-  const isOverLimit = remaining < 0;
-  const splitCents = splitQuoteCents(pricing.quote, splits.map((s) => Number(s.gems)));
+  const isOverWithdrawable = pricing.status === 'ready' && totalRequested > withdrawableGems;
+  const isOverLimit = remaining < 0 || isOverWithdrawable;
+  const splitCents = estimateSplitCentsList(
+    pricing.quote,
+    splits.map((s) => Number(s.gems) || 0)
+  );
+  const totalRequestedCents = estimateGemsUsdCents(pricing.quote, totalRequested);
   const quoteReady = pricing.status === 'ready' && !!splitCents;
   const belowMinimum =
     pricing.status === 'ready' &&
     (pricing.quote?.meets_minimum === false || Number(pricing.quote?.usd_cents || 0) < 10000);
+  const requestedBelowMinimum =
+    pricing.status === 'ready' &&
+    !belowMinimum &&
+    totalRequested > 0 &&
+    Number(totalRequestedCents || 0) < 10000;
+  const minGemsNeeded = useMemo(
+    () => minGemsForMinimumPayout(pricing.quote, 100),
+    [pricing.quote]
+  );
   const hasActiveRequestForThisCycle = !!existingRequest;
 
   const handleSubmit = async () => {
@@ -762,6 +874,16 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
       toast({
         title: t('s4.agency.withdrawalModal.toasts.validationErrorTitle'),
         description: t('s4.agency.withdrawalModal.toasts.exceedsAvailable'),
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (requestedBelowMinimum || Number(totalRequestedCents || 0) < 10000) {
+      toast({
+        title: t('s4.agency.withdrawalModal.toasts.validationErrorTitle'),
+        description: isAr
+          ? `الحد الأدنى للسحب النقدي هو $100.00 (ما يعادل ${minGemsNeeded.toLocaleString(locale)} جوهرة).`
+          : `Minimum withdrawal is $100.00 (${minGemsNeeded.toLocaleString(locale)} Gems).`,
         variant: 'destructive',
       });
       return;
@@ -872,11 +994,23 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
     <Dialog open={isOpen} onOpenChange={(open) => !isSubmitting && onClose(open)}>
       <DialogContent
         dir={i18n.dir()}
-        className="max-w-3xl max-h-[90vh] flex flex-col p-0 bg-white dark:bg-slate-950 z-50 pointer-events-auto"
+        style={
+          isMobileViewport
+            ? {
+                top: `${offsetTop + 8}px`,
+                height: `${Math.max(260, viewportHeight - 16)}px`,
+                maxHeight: `${Math.max(260, viewportHeight - 16)}px`,
+              }
+            : undefined
+        }
+        className={cn(
+          'w-[calc(100vw-16px)] max-w-3xl flex flex-col p-0 bg-white dark:bg-slate-950 z-50 pointer-events-auto rounded-2xl',
+          isMobileViewport ? 'translate-y-0 max-h-none' : 'max-h-[90vh]'
+        )}
       >
-        <DialogHeader className="px-6 py-4 border-b dark:border-slate-800 shrink-0">
+        <DialogHeader className="px-4 sm:px-6 py-3.5 sm:py-4 border-b dark:border-slate-800 shrink-0">
           <DialogTitle>{t('s4.agency.withdrawalModal.title')}</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-xs sm:text-sm">
             {isCycleWithdrawal
               ? t('s4.agency.withdrawalModal.subtitleCycle')
               : t('s4.agency.withdrawalModal.subtitleSplit')}
@@ -886,7 +1020,13 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6 pointer-events-auto">
+        <div
+          ref={scrollBodyRef}
+          className={cn(
+            'flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 space-y-5 pointer-events-auto',
+            isMobileViewport && isKeyboardOpen ? 'pb-44' : ''
+          )}
+        >
           {checkingExisting ? (
             <Alert className="bg-slate-50 border-slate-200">
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -904,7 +1044,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p role="status" className="text-sm">
+            <p role="status" className="text-xs sm:text-sm">
               {pricing.status === 'review_required'
                 ? t('s4.agency.withdrawalModal.pricingReviewRequired')
                 : pricing.status === 'ready'
@@ -920,34 +1060,36 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             </Button>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
-            <div>
-              <Label className="text-xs text-slate-500 uppercase">
+          <div className="grid grid-cols-3 gap-2 sm:gap-4 p-3 sm:p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
+            <div className="min-w-0">
+              <Label className="text-[10px] sm:text-xs text-slate-500 uppercase">
                 {isCycleWithdrawal ? t('s4.agency.withdrawalModal.cycleLimit') : t('s4.agency.withdrawalModal.available')}
               </Label>
-              <div className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1">
+              <div className="text-sm sm:text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1 truncate">
                 {(availableGems || 0).toLocaleString(locale)}
-                <Diamond className="w-4 h-4 text-blue-500 fill-blue-500" />
+                <Diamond className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-500 fill-blue-500 shrink-0" />
               </div>
-              <div className="text-xs text-slate-500 font-medium">${quoteUsd(pricing.quote?.usd_cents)}</div>
+              <div className="text-[11px] sm:text-xs text-slate-500 font-medium">${quoteUsd(pricing.quote?.usd_cents)}</div>
             </div>
-            <div>
-              <Label className="text-xs text-slate-500 uppercase">{t('s4.agency.withdrawalModal.requested')}</Label>
-              <div className={cn('text-xl font-bold flex items-center gap-1', isOverLimit ? 'text-red-600' : 'text-slate-900 dark:text-slate-100')}>
+            <div className="min-w-0">
+              <Label className="text-[10px] sm:text-xs text-slate-500 uppercase">{t('s4.agency.withdrawalModal.requested')}</Label>
+              <div className={cn('text-sm sm:text-xl font-bold flex items-center gap-1 truncate', isOverLimit ? 'text-red-600' : 'text-slate-900 dark:text-slate-100')}>
                 {totalRequested.toLocaleString(locale)}
-                <Diamond className="w-4 h-4 text-blue-500 fill-blue-500" />
+                <Diamond className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-500 fill-blue-500 shrink-0" />
               </div>
-              <div className="text-xs text-slate-500 font-medium">
-                {quoteReady ? `$${quoteUsd(pricing.quote.usd_cents)}` : t('s4.agency.withdrawalModal.selectFullTier')}
+              <div className="text-[11px] sm:text-xs text-emerald-700 dark:text-emerald-400 font-bold">
+                {pricing.status === 'ready'
+                  ? `$${quoteUsd(totalRequestedCents)}`
+                  : t('s4.agency.withdrawalModal.selectFullTier')}
               </div>
             </div>
-            <div>
-              <Label className="text-xs text-slate-500 uppercase">{t('s4.agency.withdrawalModal.remaining')}</Label>
-              <div className={cn('text-xl font-bold flex items-center gap-1', isOverLimit ? 'text-red-600' : 'text-green-600')}>
+            <div className="min-w-0">
+              <Label className="text-[10px] sm:text-xs text-slate-500 uppercase">{t('s4.agency.withdrawalModal.remaining')}</Label>
+              <div className={cn('text-sm sm:text-xl font-bold flex items-center gap-1 truncate', isOverLimit ? 'text-red-600' : 'text-green-600')}>
                 {remaining.toLocaleString(locale)}
-                <Diamond className="w-4 h-4 text-blue-500 fill-blue-500" />
+                <Diamond className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-500 fill-blue-500 shrink-0" />
               </div>
-              <div className="text-xs text-slate-500 font-medium">{t('s4.agency.withdrawalModal.carryoverHint')}</div>
+              <div className="text-[11px] sm:text-xs text-slate-500 font-medium truncate">{t('s4.agency.withdrawalModal.carryoverHint')}</div>
             </div>
           </div>
 
@@ -988,9 +1130,15 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
           )}
 
           {isOverLimit && (
-            <div className="bg-red-50 text-red-700 p-3 rounded-lg flex items-start gap-2 text-sm border border-red-100">
+            <div className="bg-red-50 text-red-700 p-3 rounded-lg flex items-start gap-2 text-xs sm:text-sm border border-red-100">
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-              {t('s4.agency.withdrawalModal.overLimitBy', { gems: Math.abs(remaining).toLocaleString(locale) })}
+              <span>
+                {isOverWithdrawable && remaining >= 0
+                  ? isAr
+                    ? `الحد الأقصى القابل للسحب حالياً هو ${withdrawableGems.toLocaleString(locale)} جوهرة ($${quoteUsd(pricing.quote?.usd_cents)} USD).`
+                    : `Maximum withdrawable amount is ${withdrawableGems.toLocaleString(locale)} Gems ($${quoteUsd(pricing.quote?.usd_cents)} USD).`
+                  : t('s4.agency.withdrawalModal.overLimitBy', { gems: Math.abs(remaining).toLocaleString(locale) })}
+              </span>
             </div>
           )}
 
@@ -1017,6 +1165,9 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
                     key={split.id}
                     split={split}
                     usdCents={splitCents?.[index]}
+                    withdrawableGems={withdrawableGems}
+                    canFillMax={splits.length === 1}
+                    locale={locale}
                     onUpdate={handleUpdateSplit}
                     onRemove={removeSplit}
                     methodsConfig={methodsConfig}
@@ -1032,13 +1183,31 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             )}
           </div>
 
+          {requestedBelowMinimum && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs sm:text-sm text-amber-900 flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-600" />
+              <div className="space-y-0.5">
+                <p className="font-semibold">
+                  {isAr
+                    ? `المبلغ المطلوب حالياً $${quoteUsd(totalRequestedCents)} (${totalRequested.toLocaleString(locale)} جوهرة)`
+                    : `Requested amount is $${quoteUsd(totalRequestedCents)} (${totalRequested.toLocaleString(locale)} Gems)`}
+                </p>
+                <p className="text-xs text-amber-800">
+                  {isAr
+                    ? `الحد الأدنى للسحب النقدي هو $100.00 (ما يعادل ${minGemsNeeded.toLocaleString(locale)} جوهرة).`
+                    : `Minimum cash withdrawal is $100.00 (${minGemsNeeded.toLocaleString(locale)} Gems).`}
+                </p>
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2 pt-4 border-t dark:border-slate-800">
             <Label>{t('s4.agency.withdrawalModal.requestNote')}</Label>
             <Textarea
               placeholder={t('s4.agency.withdrawalModal.requestNotePlaceholder')}
               value={overallNote}
               onChange={(e) => setOverallNote(e.target.value)}
-              className="min-h-[60px] pointer-events-auto"
+              className="min-h-[60px] text-base sm:text-sm pointer-events-auto"
             />
           </div>
 
@@ -1163,7 +1332,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
           })()}
         </div>
 
-        <DialogFooter className="px-6 py-4 border-t bg-slate-50 dark:border-slate-800 dark:bg-slate-900 shrink-0 flex items-center justify-between sm:justify-end gap-2 pointer-events-auto">
+        <DialogFooter className="px-4 sm:px-6 py-3 sm:py-4 border-t bg-slate-50 dark:border-slate-800 dark:bg-slate-900 shrink-0 flex items-center justify-between sm:justify-end gap-2 pointer-events-auto">
           <Button
             variant="outline"
             onClick={() => onClose(false)}
@@ -1179,6 +1348,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             disabled={
               !quoteReady ||
               belowMinimum ||
+              requestedBelowMinimum ||
               methodsConfig.length === 0 ||
               isSubmitting ||
               checkingExisting ||

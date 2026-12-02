@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabaseClient';
 import Inventory from './Inventory';
 import { createInventoryAdapter } from './adapter';
 
-export default function ProfileInventory() {
+export default function ProfileInventory({ embedded = false }) {
   const { user, session } = useAuth();
   const adapter = useMemo(
     () => createInventoryAdapter(supabase, user?.id),
@@ -12,7 +12,7 @@ export default function ProfileInventory() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-4">
+    <div className={embedded ? 'w-full' : 'min-h-screen bg-slate-50 dark:bg-slate-950 py-4'}>
       <Inventory
         key={(user?.id || 'signed-out') + ':' + (session?.access_token || '')}
         adapter={adapter}
