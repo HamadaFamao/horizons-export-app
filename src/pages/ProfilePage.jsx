@@ -1228,7 +1228,7 @@ export default function ProfilePage() {
           dir={isRtl ? 'rtl' : 'ltr'}
           className="w-[calc(100vw-16px)] max-w-2xl max-h-[90dvh] p-0 overflow-hidden flex flex-col rounded-2xl"
         >
-          <DialogHeader className="px-4 py-3 pe-10 border-b dark:border-slate-800 shrink-0 text-start">
+          <DialogHeader className="px-4 py-3 pr-12 border-b dark:border-slate-800 shrink-0 text-start">
             <DialogTitle>{t('s1.collections_entry.inventory_bag')}</DialogTitle>
             <DialogDescription className="text-xs">
               {t('s1.collections_entry.manage_desc')}

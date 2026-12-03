@@ -672,7 +672,7 @@ export default function PhotoAlbumSection({
       {/* Upload Draft Modal (Preview + Caption + Privacy + Auto-Publish Toggle) */}
       <Dialog open={Boolean(uploadDraft)} onOpenChange={(next) => !next && closeUploadDraft()}>
         <DialogContent dir={isRtl ? 'rtl' : 'ltr'} className="sm:max-w-md rounded-2xl">
-          <DialogHeader className="pe-8 text-start">
+          <DialogHeader className="pr-10 text-start">
             <DialogTitle>{isAr ? 'رفع صور إلى الألبوم' : 'Upload Album Photos'}</DialogTitle>
             <DialogDescription className="text-xs">
               {isAr
@@ -797,7 +797,7 @@ export default function PhotoAlbumSection({
         onOpenChange={(next) => !next && !settingAvatarId && setAvatarConfirmPhoto(null)}
       >
         <DialogContent dir={isRtl ? 'rtl' : 'ltr'} className="sm:max-w-sm rounded-2xl">
-          <DialogHeader className="pe-8 text-start">
+          <DialogHeader className="pr-10 text-start">
             <DialogTitle>{isAr ? 'تعيين كصورة للبروفايل' : 'Set as Profile Photo'}</DialogTitle>
             <DialogDescription className="text-xs">
               {isAr
@@ -865,7 +865,7 @@ export default function PhotoAlbumSection({
         onOpenChange={(next) => !next && !publishingPost && setPublishDraftPhoto(null)}
       >
         <DialogContent dir={isRtl ? 'rtl' : 'ltr'} className="sm:max-w-md rounded-2xl">
-          <DialogHeader className="pe-8 text-start">
+          <DialogHeader className="pr-10 text-start">
             <DialogTitle>{isAr ? 'نشر الصورة كمنشور' : 'Publish Photo as Post'}</DialogTitle>
             <DialogDescription className="text-xs">
               {isAr
@@ -944,7 +944,7 @@ export default function PhotoAlbumSection({
         onOpenChange={(next) => !next && !savingPrivacy && setPrivacyPhoto(null)}
       >
         <DialogContent dir={isRtl ? 'rtl' : 'ltr'} className="sm:max-w-sm rounded-2xl">
-          <DialogHeader className="pe-8 text-start">
+          <DialogHeader className="pr-10 text-start">
             <DialogTitle>{isAr ? 'خصوصية الصورة' : 'Photo Privacy'}</DialogTitle>
             <DialogDescription className="text-xs">
               {isAr
@@ -1011,7 +1011,7 @@ export default function PhotoAlbumSection({
         onOpenChange={(next) => !next && !deletingPhoto && setDeleteConfirmPhoto(null)}
       >
         <DialogContent dir={isRtl ? 'rtl' : 'ltr'} className="sm:max-w-sm rounded-2xl">
-          <DialogHeader className="pe-8 text-start">
+          <DialogHeader className="pr-10 text-start">
             <DialogTitle>{isAr ? 'حذف الصورة' : 'Delete Photo'}</DialogTitle>
             <DialogDescription className="text-xs">
               {deleteConfirmPhoto?.linked_post_id
