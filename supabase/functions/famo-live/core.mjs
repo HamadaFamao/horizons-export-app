@@ -8,14 +8,14 @@ export function broadcastGrant(room,role,micBlocked=false,mediaSuspended=false,m
  const can=role==='host'||role==='guest';
  const allowCam=can&&!cameraBlocked&&!audioOnly;
  const allowMic=can&&!micBlocked;
- const sources=[...(musicAllowed===true&&allowMic?[0]:[]),...(allowCam?[1]:[]),...(allowMic?[2]:[])];
+ const sources=[...(musicAllowed===true&&allowMic?[0]:[]),...(allowCam?[1]:[]),...(allowMic?[2]:[]),...(role==='host'?[3,4]:[])];
  return {room,roomJoin:true,canSubscribe:true,canPublish:sources.length>0,canPublishSources:sources,canPublishData:false,canUpdateOwnMetadata:false};
 }
 const permissions=(role,micBlocked=false,musicAllowed=false,cameraBlocked=false,audioOnly=false)=>{
  const can=role==='host'||role==='guest';
  const allowCam=can&&!cameraBlocked&&!audioOnly;
  const allowMic=can&&!micBlocked;
- const sources=[...(musicAllowed===true&&allowMic?[0]:[]),...(allowCam?[1]:[]),...(allowMic?[2]:[])];
+ const sources=[...(musicAllowed===true&&allowMic?[0]:[]),...(allowCam?[1]:[]),...(allowMic?[2]:[]),...(role==='host'?[3,4]:[])];
  return {canSubscribe:true,canPublish:sources.length>0,canPublishSources:sources,canPublishData:false,canUpdateMetadata:false};
 };
 const actualActive=p=>p.state===2||p.state==='ACTIVE';
@@ -35,7 +35,7 @@ export async function reconcileBroadcast({id,worker,live,force=false}){
  if(claim.busy||claim.missing)return;
  // LiveKit errors are NOT an empty roster: preserve last observation on failure.
  const roster=(await live('ListParticipants',{room},true))?.participants||[];
- const participants=roster.map(p=>({identity:p.identity,active:actualActive(p),media:(p.tracks||[]).some(t=>[1,2,'CAMERA','MICROPHONE'].includes(t.source)&&!t.muted)}));
+ const participants=roster.map(p=>({identity:p.identity,active:actualActive(p),media:(p.tracks||[]).some(t=>[1,2,3,'CAMERA','MICROPHONE','SCREEN_SHARE'].includes(t.source)&&!t.muted)}));
  const result=await worker('sync',{broadcastId:id,lease:claim.lease,participants});
  if(result.stale)return;
  for(const identity of result.remove||[])await live('RemoveParticipant',{room,identity,revokeTokenTs:Math.floor(Date.now()/1000)+30},true);
@@ -67,6 +67,7 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  actions.push('enter','preview_join','preview_read','preview_leave','presentation_save','welcome_save','emoji_send');
  actions.push('context_read','context_switch','context_finish','viewer_resume','capabilities');
  actions.push('guest_camera_block','guest_camera_allow','guest_audio_mode','guest_set_turn','guests_mute_all','guests_clear_all','stage_seats_configure');
+ actions.push('like_burst','chat_pin','chat_settings','gift_goal_set','poll_create','poll_vote','poll_close','qa_toggle','qa_ask','qa_manage');
  if(!actions.includes(body?.action))throw Error('broadcast_invalid');
  if(body.action==='viewer_resume'){
   const input={broadcastId:body.broadcastId,contextGeneration:body.contextGeneration,identity:body.identity};
@@ -110,6 +111,13 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  if(body.action==='presentation_save')Object.assign(input,{scope:body.scope,background:body.background,...(Object.hasOwn(body,'coverUrl')?{coverUrl:body.coverUrl}:{})});
  if(body.action==='stage_seats_configure')Object.assign(input,{...(Object.hasOwn(body,'maxGuestSeats')?{maxGuestSeats:body.maxGuestSeats}:{}),...(Object.hasOwn(body,'lockedSeats')?{lockedSeats:body.lockedSeats}:{}),...(Object.hasOwn(body,'guestJoinMode')?{guestJoinMode:body.guestJoinMode}:{}),...(Object.hasOwn(body,'guestTurnSeconds')?{guestTurnSeconds:body.guestTurnSeconds}:{}),...(Object.hasOwn(body,'guestsEnabled')?{guestsEnabled:body.guestsEnabled}:{})});
  if(body.action==='guest_set_turn'&&Object.hasOwn(body,'seconds'))input.seconds=body.seconds;
+ if(body.action==='like_burst'&&Object.hasOwn(body,'count'))input.count=body.count;
+ if(body.action==='chat_settings')Object.assign(input,{...(Object.hasOwn(body,'slowModeSeconds')?{slowModeSeconds:body.slowModeSeconds}:{}),...(Object.hasOwn(body,'chatHistoryVisible')?{chatHistoryVisible:body.chatHistoryVisible}:{})});
+ if(body.action==='gift_goal_set')Object.assign(input,{...(Object.hasOwn(body,'clear')?{clear:body.clear}:{}),...(Object.hasOwn(body,'targetCoins')?{targetCoins:body.targetCoins}:{}),...(Object.hasOwn(body,'giftId')?{giftId:body.giftId}:{}),...(Object.hasOwn(body,'giftName')?{giftName:body.giftName}:{}),...(Object.hasOwn(body,'giftIcon')?{giftIcon:body.giftIcon}:{}),...(Object.hasOwn(body,'preserveProgress')?{preserveProgress:body.preserveProgress}:{})});
+ if(body.action==='poll_create')Object.assign(input,{...(Object.hasOwn(body,'question')?{question:body.question}:{}),...(Object.hasOwn(body,'options')?{options:body.options}:{}),...(Object.hasOwn(body,'durationSeconds')?{durationSeconds:body.durationSeconds}:{})});
+ if(body.action==='poll_vote')Object.assign(input,{...(Object.hasOwn(body,'pollId')?{pollId:body.pollId}:{}),...(Object.hasOwn(body,'optionId')?{optionId:body.optionId}:{})});
+ if(body.action==='poll_close'&&Object.hasOwn(body,'clear'))input.clear=body.clear;
+ if(body.action==='qa_manage')Object.assign(input,{...(Object.hasOwn(body,'questionId')?{questionId:body.questionId}:{}),...(Object.hasOwn(body,'qaAction')?{qaAction:body.qaAction}:{})});
  if(['stage_layout','stage_delegate','stage_reclaim','guest_accept','guest_invite','host_navigation_end'].includes(body.action)){
   // Verify API access before provider observation, then refresh Host connectivity.
   const current=await db(actor,'read',{broadcastId:input.broadcastId});
@@ -166,7 +174,7 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  }
  // These transactions do not change media rights. Their committed snapshot is
  // already authoritative; unrelated provider cleanup must not delay feedback.
- if(['chat_mute','chat_delete','join_audience','guest_request','guest_invite','guest_decline','guest_cancel','stage_layout','stage_delegate','stage_reclaim','allow','stage_seats_configure','guest_set_turn'].includes(body.action))return state;
+ if(['chat_mute','chat_delete','join_audience','guest_request','guest_invite','guest_decline','guest_cancel','stage_layout','stage_delegate','stage_reclaim','allow','stage_seats_configure','guest_set_turn','like_burst','chat_pin','chat_settings','gift_goal_set','poll_create','poll_vote','poll_close','qa_toggle','qa_ask','qa_manage'].includes(body.action))return state;
  const pendingCleanup=await drainBroadcastJobs({worker,live});
  if(['join','enter','preview_join'].includes(body.action)&&pendingCleanup)throw Error('broadcast_media_unavailable');
  if(['start','read','join','enter','preview_join','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action))await reconcileBroadcast({id,worker,live,force:['start','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action)});

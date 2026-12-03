@@ -1944,6 +1944,38 @@ export class RoomMusicPlayer {
     }
   }
 
+  setVoiceDucked(active) {
+    const next = Boolean(active);
+    if (this._voiceDucked === next) return;
+    this._voiceDucked = next;
+    this._applyCurrentGain();
+    this._emitState();
+  }
+
+  async playSoundboardFx(sfxId, synthFn) {
+    if (typeof window === 'undefined' || typeof synthFn !== 'function') return false;
+    const ctx = this.getContext();
+    if (!ctx) return false;
+
+    if (this.isPlaying) {
+      this._sfxDucked = true;
+      this._applyCurrentGain();
+      if (this._sfxDuckTimer) clearTimeout(this._sfxDuckTimer);
+      this._sfxDuckTimer = setTimeout(() => {
+        this._sfxDuckTimer = null;
+        this._sfxDucked = false;
+        this._applyCurrentGain();
+      }, 1450);
+    }
+
+    const targets = [this.sfxGainNode, this.destination].filter(Boolean);
+    return synthFn(sfxId, {
+      audioContext: ctx,
+      destinations: targets,
+      volume: Math.max(0.15, Math.min(1, Number(this.volume) || 0.85)),
+    });
+  }
+
   setDucked(ducked, duckRatio = 0.28) {
     const nextDucked = Boolean(ducked);
     const nextRatio = Math.max(0.05, Math.min(1, Number(duckRatio) || 0.28));

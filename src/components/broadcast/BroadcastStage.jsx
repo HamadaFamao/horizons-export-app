@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   Camera,
   CameraOff,
@@ -11,6 +11,7 @@ import {
   Star,
   Volume2,
   Clock,
+  MonitorUp,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import BroadcastVideo from './BroadcastVideo';
@@ -39,9 +40,12 @@ export default function BroadcastStage({
   onOpenGuests,
   onToggleSeatLock,
   onSpotlight,
+  onDoubleTapLike,
+  onStopScreenShare,
 }) {
   const { t, i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
+  const lastTapRef = useRef(0);
   const { mode, primary, all } = resolveStageLayout(state);
   const b = state.broadcast;
   const fallback =
@@ -299,9 +303,53 @@ export default function BroadcastStage({
   const visible = preLive ? all.filter((p) => p.host) : primary;
   const stageMode = preLive || totalRenderedTiles <= 1 ? 'solo' : mode;
   const totalGuestsRendered = Math.max(1, totalRenderedTiles - 1);
+  const screenTrackEntry = !preLive ? media.tracks.find((item) => item.screenTrack) : null;
+  const hostPerson = visible.find((p) => p.host) || all.find((p) => p.host);
+  const hostCameraTrack = hostPerson
+    ? media.tracks.find((item) => item.identity === hostPerson.identity && item.camera && item.track)
+    : null;
+
+  const handleStageClickCapture = (e) => {
+    if (preLive || typeof onDoubleTapLike !== 'function') return;
+    if (e.target.closest('button,a,input,select,textarea')) return;
+    const tapNow = Date.now();
+    if (tapNow - lastTapRef.current < 320) {
+      lastTapRef.current = 0;
+      onDoubleTapLike(e.clientX);
+    } else {
+      lastTapRef.current = tapNow;
+    }
+  };
+
+  if (screenTrackEntry?.screenTrack) {
+    return (
+      <div className="broadcast-stage" onClick={handleStageClickCapture}>
+        <div className="live-screen-stage">
+          <BroadcastVideo
+            track={screenTrackEntry.screenTrack}
+            local={Boolean(screenTrackEntry.local)}
+          />
+          <div className="live-screen-badge">
+            <MonitorUp size={13} />
+            <span>{isAr ? 'مشاركة الشاشة' : 'Screen Share'}</span>
+            {isHost && typeof onStopScreenShare === 'function' && (
+              <button type="button" onClick={onStopScreenShare}>
+                {isAr ? 'إيقاف' : 'Stop'}
+              </button>
+            )}
+          </div>
+          {hostCameraTrack?.track && (
+            <div className="live-screen-pip">
+              <BroadcastVideo track={hostCameraTrack.track} local={Boolean(hostCameraTrack.local)} />
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="broadcast-stage">
+    <div className="broadcast-stage" onClick={handleStageClickCapture}>
       <div
         style={{
           '--guest-count': totalGuestsRendered,

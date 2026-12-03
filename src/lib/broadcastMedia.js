@@ -10,6 +10,7 @@ import {createStageAudioProcessor} from './stageAudioProcessor.js';
 import {RoomMusicPlayer} from './roomMusic.js';
 import {normalizeVideoFilter,originalVideoFilter} from './liveVideoFilter.js';
 import {createVideoFilterBinding} from './liveVideoFilterBinding.js';
+import {playSynthesizedSfx} from './liveSoundboard.js';
 export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onSuspend,onNavigation,preferences={},musicPlayer=new RoomMusicPlayer(),prepareBackground=prepareLiveBackground,captureCamera=async options=>(await import('livekit-client')).createLocalVideoTrack(options)}){
  let room=null,generation=0,privacyEpoch=0,captureEpoch=0,presentationActive=true,host=false,micBlocked=false,disposed=false,facing=preferences.facing||'user',facingInitialized=!!preferences.facing,intendedCamera=!!preferences.intendedCamera,intendedMic=!!preferences.intendedMic;const audio=new Map();
  const emit=patch=>{if(!disposed){if(patch.status)recordBroadcastDiagnostic('media',patch.status);onChange(patch);}};
@@ -24,8 +25,9 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
   const track=room.localParticipant.isCameraEnabled?room.localParticipant.getTrackPublication(Track.Source.Camera)?.track:null;
   return filters.apply(track,videoFilter);
  };
- let audioEffect='none',audioProcessor=null,musicEpoch=0,musicAllowed=false;
- const stopMusic=()=>{++musicEpoch;audioProcessor?.attachMusic(null);void musicPlayer.stop();emit({musicTitle:null,musicPlaying:false,musicSongId:null});};
+ let audioEffect='none',audioProcessor=null,musicEpoch=0,musicAllowed=false,autoDucking=true,duckTimer=null;
+ const clearVoiceDuck=()=>{if(duckTimer){clearTimeout(duckTimer);duckTimer=null;}musicPlayer.setVoiceDucked?.(false);emit({musicDucked:false});};
+ const stopMusic=()=>{++musicEpoch;clearVoiceDuck();audioProcessor?.attachMusic(null);void musicPlayer.stop();emit({musicTitle:null,musicPlaying:false,musicSongId:null});};
  const trace=status=>recordBroadcastDiagnostic('lifecycle',status,0,{hidden:!!document.hidden,sleeping:!!navigation,camera:!!room?.localParticipant.isCameraEnabled,mic:!!room?.localParticipant.isMicrophoneEnabled,intendedCamera,intendedMic,owner,background:backgroundValue!=='none',navigationAllowed,cameraEnded:room?.localParticipant.getTrackPublication(Track.Source.Camera)?.track?.mediaStreamTrack?.readyState==='ended',micEnded:room?.localParticipant.getTrackPublication(Track.Source.Microphone)?.track?.mediaStreamTrack?.readyState==='ended',standalone:!!document.defaultView?.matchMedia?.('(display-mode: standalone)').matches});
  const cancelNavigation=(notify=true)=>{if(navigation&&notify)Promise.resolve(onNavigation?.('end',navigation.requestId)).catch(()=>trace('navigation_end_failed'));navigation=null;emit({sleeping:false});};
  const sleep=()=>{++privacyEpoch;const r=room;stopTracks(r);emit({camera:false,mic:false,sleeping:true,tracks:[]});sleepingStop=r?Promise.allSettled([r.localParticipant.setCameraEnabled(false),r.localParticipant.setMicrophoneEnabled(false)]):Promise.resolve();};
@@ -64,7 +66,7 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
   trace('return_result');
   }finally{returning=false;if(navigation&&transportConnected&&(navigation!==intent||room!==returnRoom||generation!==returnGeneration)&&!document.hidden&&viewing)void returnNavigation();}
  };
- const snapshot=()=>{if(!room)return;const people=[room.localParticipant,...room.remoteParticipants.values()];emit({mic:room.localParticipant.isMicrophoneEnabled,camera:room.localParticipant.isCameraEnabled,audio:room.canPlaybackAudio,facing,intendedCamera,intendedMic,tracks:people.map(p=>{const publication=p.getTrackPublication(Track.Source.Camera),track=publication?.track;return {identity:p.identity,local:p===room.localParticipant,camera:!!p.isCameraEnabled,mic:!!p.isMicrophoneEnabled,track:publication?.isMuted||track?.isMuted||track?.mediaStreamTrack?.readyState==='ended'?null:track};})});};
+ const snapshot=()=>{if(!room)return;const people=[room.localParticipant,...room.remoteParticipants.values()];emit({mic:room.localParticipant.isMicrophoneEnabled,camera:room.localParticipant.isCameraEnabled,screenSharing:Boolean(room.localParticipant.isScreenShareEnabled),audio:room.canPlaybackAudio,facing,intendedCamera,intendedMic,tracks:people.map(p=>{const publication=p.getTrackPublication(Track.Source.Camera),track=publication?.track;const sp=Track.Source.ScreenShare?p.getTrackPublication(Track.Source.ScreenShare):null,st=sp?.track;return {identity:p.identity,local:p===room.localParticipant,camera:!!p.isCameraEnabled,mic:!!p.isMicrophoneEnabled,track:publication?.isMuted||track?.isMuted||track?.mediaStreamTrack?.readyState==='ended'?null:track,screenTrack:sp?.isMuted||st?.isMuted||st?.mediaStreamTrack?.readyState==='ended'?null:st};})});};
  // Stop capture synchronously before any network operation. Invalidate in-flight
  // getUserMedia/restart requests too; their late tracks must never resume capture.
  const stopTracks=r=>{void filters.stop();stopMusic();for(const track of pendingCameras)track.stop();for(const p of r?.localParticipant.trackPublications.values()||[]){if(p.track?.mediaStreamTrack)p.track.mediaStreamTrack.enabled=false;p.track?.stop();}};
@@ -72,7 +74,7 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
   navigationAllowed=false;cancelNavigation();
   ++privacyEpoch;const r=room;intendedCamera=false;intendedMic=false;stopTracks(r);
   emit({mic:false,camera:false,intendedCamera:false,intendedMic:false});
-  if(r)await Promise.allSettled([r.localParticipant.setCameraEnabled(false),r.localParticipant.setMicrophoneEnabled(false)]);
+  if(r)await Promise.allSettled([r.localParticipant.setCameraEnabled(false),r.localParticipant.setMicrophoneEnabled(false),r.localParticipant.setScreenShareEnabled?.(false)]);
   if(room===r&&r)snapshot();
  };
  const suspend=async(reason='context-left')=>{
@@ -80,7 +82,7 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
   ++privacyEpoch;const r=room;stopTracks(r);emit({mic:false,camera:false,suspended:true,suspendReason:reason,tracks:[]});
   if(!r||!host)return;
   const notification=onSuspend?.(reason);
-  await Promise.allSettled([r.localParticipant.setCameraEnabled(false),r.localParticipant.setMicrophoneEnabled(false),notification]);
+  await Promise.allSettled([r.localParticipant.setCameraEnabled(false),r.localParticipant.setMicrophoneEnabled(false),r.localParticipant.setScreenShareEnabled?.(false),notification]);
   if(room===r){snapshot();emit({mic:false,camera:false,suspended:true,suspendReason:reason});}
  };
  // Returning to Home keeps the Viewer transport, but its detached presentation is
@@ -98,6 +100,7 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
   const r=new Room({adaptiveStream:true,dynacast:true,videoCaptureDefaults:{resolution:{width:1280,height:720,frameRate:24},facingMode:facing}});room=r;if(preserved)preserved.room=r;emit({status:'connecting',quality:'unknown',error:''});
   const current=()=>room===r&&generation===epoch&&!disposed;
   for(const event of [RoomEvent.ParticipantConnected,RoomEvent.ParticipantDisconnected,RoomEvent.TrackPublished,RoomEvent.TrackUnpublished,RoomEvent.LocalTrackUnpublished,RoomEvent.TrackMuted,RoomEvent.TrackUnmuted,RoomEvent.AudioPlaybackStatusChanged])r.on(event,()=>{if(current())snapshot();});
+  if(RoomEvent.ActiveSpeakersChanged)r.on(RoomEvent.ActiveSpeakersChanged,speakers=>{if(!current()||!owner||!autoDucking||!musicPlayer.isPlaying){if(!autoDucking)clearVoiceDuck();return;}const hostSpeaking=speakers.some(s=>s===r.localParticipant||s.identity===r.localParticipant.identity);if(hostSpeaking){if(duckTimer){clearTimeout(duckTimer);duckTimer=null;}musicPlayer.setVoiceDucked?.(true);emit({musicDucked:true});}else if(!duckTimer){duckTimer=setTimeout(()=>{duckTimer=null;if(current()){musicPlayer.setVoiceDucked?.(false);emit({musicDucked:false});}},600);}});
   if(RoomEvent.ParticipantPermissionsChanged)r.on(RoomEvent.ParticipantPermissionsChanged,(_previous,participant)=>{if(!current()||participant!==r.localParticipant)return;const p=participant.permissions;musicAllowed=!!p?.canPublish&&p.canPublishSources?.includes(0)===true;if(!musicAllowed)stopMusic();});
   r.on(RoomEvent.LocalTrackPublished,()=>{if(!current())return;if(!presentationActive||document.hidden||captureEpoch!==privacyEpoch)stopTracks(r);snapshot();});
   r.on(RoomEvent.TrackSubscribed,(track)=>{if(!current())return;if(track.kind===Track.Kind.Audio){const el=track.attach();el.autoplay=true;document.body.appendChild(el);audio.set(track,el);}snapshot();});
@@ -194,6 +197,28 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
   emit({musicPlaying:musicPlayer.isPlaying});return true;
  };
  const musicStatus=()=>({currentTime:musicPlayer.getCurrentTime(),duration:musicPlayer.getDuration(),playing:musicPlayer.isPlaying});
+ const setAutoDucking=enabled=>{autoDucking=Boolean(enabled);if(!autoDucking)clearVoiceDuck();emit({autoDucking});};
+ const playSoundboard=async sfxId=>{
+  if(!room||!host||document.hidden||!presentationActive||disposed)return false;
+  return musicPlayer.playSoundboardFx?.(sfxId,playSynthesizedSfx)??false;
+ };
+ const screenShare=async enabled=>{
+  if(!room||!owner||document.hidden||!presentationActive||disposed)return false;
+  if(enabled&&typeof document?.defaultView?.navigator?.mediaDevices?.getDisplayMedia!=='function'){
+   emit({error:'Screen sharing is not supported on this device/browser.'});
+   return false;
+  }
+  try{
+   await room.localParticipant.setScreenShareEnabled(Boolean(enabled),enabled?{audio:true,resolution:{width:1280,height:720,frameRate:24}}:undefined);
+   snapshot();
+   emit({error:''});
+   return true;
+  }catch(err){
+   if(err?.name!=='AbortError'&&err?.name!=='NotAllowedError')emit({error:'Could not toggle screen share right now.'});
+   snapshot();
+   return false;
+  }
+ };
  // Read-only, publication-bound telemetry. Does not change capture/encoding or expose the Room.
  const progressEpochs=new Map();let progressSequence=0;
  const sourceProgress=async()=>{
@@ -217,7 +242,7 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
   return room===r?{hostSid:r.localParticipant.sid,tracks:tracks.slice(0,3)}:null;
  };
 
- return {sourceProgress,connect,disconnect,device,background,switchCamera,setVideoFilter,effect,playMusic,stopMusic,musicControl,musicStatus,suspend,stopPublishing,beginNavigation,setNavigationRecoveryEnabled:value=>{navigationRecoveryEnabled=!!value;},setPresentationActive:active=>{viewing=active;presentationActive=active;if(!active)void suspend('navigation');else if(!host&&room&&transportConnected&&!document.hidden){snapshot();emit({suspended:false,suspendReason:null});}else void returnNavigation();},startAudio:async()=>{try{await room?.startAudio();snapshot();}catch{emit({error:'Tap Enable sound to allow audio playback.'});}},dispose:()=>{document.removeEventListener?.('visibilitychange',visibility);document.defaultView?.removeEventListener('pagehide',pagehide);disposed=true;void disconnect().finally(()=>musicPlayer.cleanup());}};
+ return {sourceProgress,connect,disconnect,device,background,switchCamera,setVideoFilter,effect,playMusic,stopMusic,musicControl,musicStatus,playSoundboard,setAutoDucking,screenShare,suspend,stopPublishing,beginNavigation,setNavigationRecoveryEnabled:value=>{navigationRecoveryEnabled=!!value;},setPresentationActive:active=>{viewing=active;presentationActive=active;if(!active)void suspend('navigation');else if(!host&&room&&transportConnected&&!document.hidden){snapshot();emit({suspended:false,suspendReason:null});}else void returnNavigation();},startAudio:async()=>{try{await room?.startAudio();snapshot();}catch{emit({error:'Tap Enable sound to allow audio playback.'});}},dispose:()=>{clearVoiceDuck();document.removeEventListener?.('visibilitychange',visibility);document.defaultView?.removeEventListener('pagehide',pagehide);disposed=true;void disconnect().finally(()=>musicPlayer.cleanup());}};
 }
 
 
