@@ -134,7 +134,7 @@ export default function ActiveBroadcastReturn(){
  const pipStyle=pos?{left:`${pos.x}px`,top:`${pos.y}px`,right:'auto',bottom:'auto'}:undefined;
 
  return <>
-  {id&&!onCurrent&&<aside
+  {id&&!onCurrent&&!dialog&&<aside
    ref={pipRef}
    className="live-mini-player"
    data-dragging={dragging?'true':undefined}

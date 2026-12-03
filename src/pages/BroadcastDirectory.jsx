@@ -102,7 +102,7 @@ function ClassicBroadcastDirectory(){
   window.addEventListener('online',wake);document.addEventListener('visibilitychange',wake);
   return()=>{loadMounted.current=false;loadPending.current=false;invalidate();clearInterval(timer);window.removeEventListener('online',wake);document.removeEventListener('visibilitychange',wake);};
  },[load,user.id,invalidate,creating]);
- useEffect(()=>{let active=true;setSetupReady(false);broadcast('setup_read').then(r=>{if(!active)return;if(r.setup){setChannelId(r.setup.id);setCover(r.setup.cover_url);setBackground(r.setup.background||'none');setTitle(r.setup.title);setVisibility(r.setup.visibility);setCategory(r.setup.category);setFacing(r.setup.camera_facing);setModerators(r.setup.moderators||[]);}setSetupReady(true);}).catch(e=>{if(active)setCreateError(broadcastMessage(e));});return()=>{active=false;};},[creating,user.id,setupAttempt]);
+ useEffect(()=>{let active=true;setSetupReady(false);broadcast('setup_read').then(r=>{if(!active)return;if(r.setup){setChannelId(r.setup.id);setCover(r.setup.cover_url);setBackground(r.setup.background||'none');setTitle(r.setup.title);setVisibility(r.setup.visibility);setCategory(r.setup.category);setFacing(r.setup.camera_facing);setModerators(r.setup.moderators||[]);}const schedTitle=params.get('scheduleTitle');const schedCat=params.get('scheduleCat');if(creating&&!schedulePrefillRef.current&&schedTitle){schedulePrefillRef.current=true;setTitle(schedTitle);if(schedCat)setCategory(schedCat);}setSetupReady(true);}).catch(e=>{if(active)setCreateError(broadcastMessage(e));});return()=>{active=false;};},[creating,user.id,setupAttempt,params]);
  const current=mine.find(b=>b.state!=='ended');
  const create=async devices=>{
   if(lock.current)return;lock.current=true;setBusy(true);setCreateError('');
@@ -112,6 +112,8 @@ function ClassicBroadcastDirectory(){
    const saved=await broadcast('setup_save',{title:title.trim(),category,visibility,cameraFacing:devices.facing||facing,moderatorIds:moderators.map(p=>p.id)});
    await broadcast('presentation_save',{channelId:saved.setup.id,coverUrl:cover,background});
    const s=await broadcast('create',{title:title.trim(),visibility,requestId:requestId.current});
+   const scheduleId=params.get('scheduleId');
+   if(scheduleId&&s?.broadcast?.id){try{await broadcast('schedule_mark_started',{scheduleId,broadcastId:s.broadcast.id});}catch{}}
    if(businessPageId&&s?.broadcast?.id){try{await setBroadcastBusinessPage(s.broadcast.id,businessPageId);}catch{}}
    navigate(
     broadcastPathFor(s.broadcast)+triviaSuffix,
@@ -125,10 +127,10 @@ function ClassicBroadcastDirectory(){
   }catch(e){setCreateError(broadcastMessage(e));}finally{lock.current=false;setBusy(false);}
  };
  return <main className="broadcast-page live-directory">
-  <header className="live-directory-top"><Link to="/" aria-label={t('s3.directory.backToHome')}><ArrowLeft size={20}/></Link><span>{t('s3.directory.brandEyebrow')}</span><Link className="live-create-link" to={current?broadcastPathFor(current)+triviaSuffix:'/live?create=1'+(nextGame==='trivia'?'&nextGame=trivia':'')}><Video size={18}/>{current?t('s3.directory.yourLive'):t('s3.directory.goLive')}</Link></header>
+  <header className="live-directory-top"><Link to="/" aria-label={t('s3.directory.backToHome')}><ArrowLeft size={20}/></Link><span>{t('s3.directory.brandEyebrow')}</span><div className="live-directory-top-actions">{!creating&&<button type="button" className="live-schedule-top-btn" onClick={()=>setScheduleModalOpen(true)}><Calendar size={16}/><span>{isAr?'جدولة':'Schedule'}</span></button>}<Link className="live-create-link" to={current?broadcastPathFor(current)+triviaSuffix:'/live?create=1'+(nextGame==='trivia'?'&nextGame=trivia':'')}><Video size={18}/>{current?t('s3.directory.yourLive'):t('s3.directory.goLive')}</Link></div></header>
   {creating?<>
    <div className="live-directory-intro"><span className="live-eyebrow">{t('s3.directory.yourMoment')}</span><h1>{t('s3.directory.makeItALive')}</h1><p>{t('s3.directory.createSubtitle')}</p></div>
-   {current?<section className="live-resume"><h2>{t('s3.directory.yourLiveIsWaiting')}</h2><p>{current.title}</p><Link to={broadcastPathFor(current)+triviaSuffix}>{t('s3.directory.returnToYourLive')} <ArrowUpRight size={18}/></Link></section>:<LivePreparation userId={user.id} title={title} onTitleChange={setTitle} category={category} onCategoryChange={setCategory} visibility={visibility} onVisibilityChange={setVisibility} facing={facing} ready={setupReady&&!loading} busy={busy} error={createError} avatar={user.avatar_url} onStart={create} onClose={()=>setParams({})}><div className="live-prepare-form" aria-busy={busy}>
+   {current?<section className="live-resume"><h2>{t('s3.directory.yourLiveIsWaiting')}</h2><p>{current.title}</p><Link to={broadcastPathFor(current)+triviaSuffix}>{t('s3.directory.returnToYourLive')} <ArrowUpRight size={18}/></Link></section>:<LivePreparation userId={user.id} title={title} onTitleChange={setTitle} category={category} onCategoryChange={setCategory} visibility={visibility} onVisibilityChange={setVisibility} facing={facing} ready={setupReady&&!loading} busy={busy} error={createError} avatar={user.avatar_url} onStart={create} onClose={()=>setParams({})} onSchedule={()=>{setParams({});setScheduleModalOpen(true);}}><div className="live-prepare-form" aria-busy={busy}>
     <BusinessIdentitySelector value={businessPageId} onChange={(id)=>setBusinessPageId(id)} showCommercialNotice={false} compact className="mb-2"/>
     {!setupReady&&<p role="status">{t('s3.directory.loadingSetup')} {createError&&<button type="button" onClick={()=>setSetupAttempt(n=>n+1)}>{t('s3.directory.retrySetup')}</button>}</p>}<label>{t('s3.directory.titleLabel')}<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)} placeholder={t('s3.directory.titlePlaceholder')} disabled={busy||!setupReady}/></label>
     <label>{t('s3.directory.categoryLabel')}<input maxLength={60} value={category} onChange={e=>setCategory(e.target.value)} disabled={busy} placeholder={t('s3.directory.categoryPlaceholder')}/></label>
