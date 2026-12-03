@@ -294,7 +294,7 @@ button:disabled { cursor: not-allowed; }
 
 /* Fix z-index issues for dropdowns and popovers */
 [data-radix-popper-content-wrapper] {
-  z-index: 9999 !important;
+  z-index: 10050 !important;
 }
 
 [role="dialog"] {
@@ -302,7 +302,7 @@ button:disabled { cursor: not-allowed; }
 }
 
 .cmdk-root {
-  z-index: 9999 !important;
+  z-index: 10050 !important;
 }
 
 /* Ensure dropdowns are clickable */
@@ -310,7 +310,7 @@ button:disabled { cursor: not-allowed; }
 [data-radix-dropdown-menu-content],
 [data-radix-popover-content] {
   pointer-events: auto !important;
-  z-index: 9999 !important;
+  z-index: 10050 !important;
 }
 
 /* Click-through class for decorative elements */
