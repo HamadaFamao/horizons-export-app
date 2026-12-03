@@ -4,7 +4,7 @@
 .live-hearts-layer {
   position: fixed;
   inset: 0;
-  pointer-events: none;
+  pointer-events: none !important;
   z-index: 22;
   overflow: hidden;
 }
@@ -60,7 +60,8 @@ main.invisible-live[data-ui1][data-ui11] .live-exit-btn {
   place-items: center !important;
 }
 
-.live-hud-right-rail > * {
+.live-hud-right-rail > button,
+.live-hud-right-rail > .live-quick-gift-wrap {
   pointer-events: auto;
 }
 
