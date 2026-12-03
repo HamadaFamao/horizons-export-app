@@ -106,6 +106,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
           .map((raw) => {
             const norm = normalizePost(raw);
             if (!norm) return null;
+            if (norm.business_page_id || norm.businessPageId || norm.business_page) return null;
             const base = raw.post && typeof raw.post === 'object' ? { ...raw, ...raw.post } : raw;
             return {
               ...norm,
@@ -130,6 +131,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
           `
           )
           .eq('user_id', targetUuid)
+          .is('business_page_id', null)
           .eq('content_kind', 'moment')
           .eq('is_active', true)
           .not('media_url', 'is', null);
@@ -286,9 +288,9 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
             };
           });
 
-          // Exclude Moments and Stories so Long Videos, Moments, and Stories each live in their own tab/shelf
+          // Exclude Business Page posts, Moments, and Stories from personal profile wall
           const standardOnly = mapped.filter(
-            (p) => p.content_kind !== 'moment' && p.content_kind !== 'story'
+            (p) => !p.business_page_id && p.content_kind !== 'moment' && p.content_kind !== 'story'
           );
 
           const filtered =

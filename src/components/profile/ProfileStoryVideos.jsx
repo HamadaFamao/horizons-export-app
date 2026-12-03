@@ -328,6 +328,7 @@ export default function ProfileStoryVideos({
               .map((raw) => {
                 const norm = normalizePost(raw);
                 if (!norm) return null;
+                if (norm.business_page_id || norm.businessPageId || norm.business_page) return null;
                 const base = raw.post && typeof raw.post === 'object' ? { ...raw, ...raw.post } : raw;
                 return {
                   ...norm,
@@ -356,6 +357,7 @@ export default function ProfileStoryVideos({
             `
             )
             .eq('user_id', targetUuid)
+            .is('business_page_id', null)
             .eq('content_kind', contentKind)
             .eq('is_active', true)
             .not('media_url', 'is', null);
