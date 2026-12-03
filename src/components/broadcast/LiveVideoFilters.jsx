@@ -37,11 +37,13 @@ export default function LiveVideoFilters({value,onChange,onClose,error}){
   {groupTab==='ar'?(
    <div style={{padding:'6px 0'}}>
     <FaceEffectsPicker
+     dark
      value={{
       accessory:selected.accessory||'none',
       makeupPreset:selected.makeupPreset||'none',
       makeupIntensity:selected.makeupIntensity??78,
       styleEffect:selected.styleEffect||'none',
+      interactiveExpressions:Boolean(selected.interactiveExpressions),
      }}
      onChange={nextAr=>onChange({
       ...selected,
@@ -49,6 +51,7 @@ export default function LiveVideoFilters({value,onChange,onClose,error}){
       makeupPreset:nextAr.makeupPreset,
       makeupIntensity:nextAr.makeupIntensity,
       styleEffect:nextAr.styleEffect,
+      interactiveExpressions:Boolean(nextAr.interactiveExpressions),
      })}
     />
    </div>

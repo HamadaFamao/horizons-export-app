@@ -52,7 +52,7 @@
  .invisible-live[data-ui1][data-classic] .live-identity{right:calc(var(--conversation) + 82px);max-width:480px}
  .invisible-live[data-ui1][data-classic] .live-filter-entry{right:calc(var(--conversation) + 16px)}
  .invisible-live[data-ui1][data-classic] .live-chrome-toggle{right:calc(var(--conversation) + 12px)}
- .live-tools-sheet.broadcast-page:not([data-panel=chat]):not([data-panel=gifts]){left:auto;right:24px;bottom:24px;transform:none;width:420px;border-radius:22px;max-height:calc(100dvh - 48px)}
+ .live-tools-sheet.broadcast-page:not([data-panel=chat]):not([data-panel=gifts]){left:auto;right:20px;bottom:24px;transform:none;width:400px;border-radius:22px;max-height:calc(100dvh - 48px)}
  .live-tools-sheet .live-sheet-handle{visibility:hidden;height:12px;min-height:12px}
 }
 @media(max-width:359px){
@@ -67,7 +67,9 @@
 .invisible-live[data-ui1]:not([data-pk]) .pk-entry{top:calc(204px + env(safe-area-inset-top,0px));font-size:11px;min-height:36px;padding:6px 10px;background:#101925a8;border-color:#ffffff24;box-shadow:none}
 @media(min-width:1000px){.invisible-live[data-ui1]:not([data-pk]) .pk-entry{right:calc(var(--conversation) + 16px)}}
 
-.invisible-live[data-ui1][data-classic] .live-topline>span{display:block}
-.invisible-live[data-ui1][data-classic] .live-hud-quality{position:absolute;right:52px;top:20px;margin:0}
+.invisible-live[data-ui1][data-classic] .live-hud-quality{display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;position:static;margin:0}
+.invisible-live[data-ui1][data-classic] .live-hud-quality[data-quality="good"]{color:#34d399;text-shadow:0 0 8px #10b98188}
+.invisible-live[data-ui1][data-classic] .live-hud-quality[data-quality="poor"]{color:#fbbf24;text-shadow:0 0 8px #f59e0b88}
+.invisible-live[data-ui1][data-classic] .live-hud-quality[data-quality="offline"]{color:#94a3b8}
 .invisible-live[data-ui1][data-classic] .live-identity{margin:0}
-.invisible-live[data-ui1][data-classic] .live-topline>button{margin-inline-start:auto}
+.invisible-live[data-ui1][data-classic] .live-topline>button:not(.live-exit-btn){margin-inline-start:auto}

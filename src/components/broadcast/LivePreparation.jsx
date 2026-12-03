@@ -1,9 +1,10 @@
 import LiveVideoFilters from './LiveVideoFilters';
 import {readVideoFilter,saveVideoFilter} from '@/lib/liveVideoFilter';
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Camera,CameraOff,Mic,MicOff,RefreshCw,Eye,Settings2,X,LayoutGrid} from 'lucide-react';
+import {Camera,CameraOff,Mic,MicOff,RefreshCw,Eye,Settings2,X,LayoutGrid,Sparkles,Globe,Link2,Lock} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {createLivePractice} from '@/lib/livePractice';
+import {formatLiveDuration} from '@/lib/liveUx';
 import {stageLayouts} from '@/lib/broadcastStageLayout';
 import PodcastStudio from './PodcastStudio';
 import {studioPresentation,studioPresets,studioShots} from '@/lib/liveStudioPresentation';
@@ -11,31 +12,119 @@ import BroadcastToolsSheet from './BroadcastToolsSheet';
 import './invisible-studio.css';
 import './live-shell.css';
 
+const PRELIVE_CATEGORIES=[
+ {id:'chat',ar:'دردشة',en:'Chat'},
+ {id:'music',ar:'موسيقى',en:'Music'},
+ {id:'games',ar:'ألعاب',en:'Games'},
+ {id:'pk',ar:'تحديات',en:'Challenges'},
+ {id:'podcast',ar:'بودكاست',en:'Podcast'},
+ {id:'talent',ar:'مواهب',en:'Talent'},
+ {id:'edu',ar:'تعليمي',en:'Education'},
+];
+
 // No LiveKit connection or server session exists in this local rehearsal.
-export default function LivePreparation({title,visibility,facing,ready,busy,error,children,onStart,onClose,avatar,userId}){
- const {t}=useTranslation();
- const [preview,setPreview]=useState({camera:false,mic:false,stream:null,pending:false,error:''}),[practice,setPractice]=useState(false),[audience,setAudience]=useState(false),[panel,setPanel]=useState(null),[layout,setLayout]=useState('solo'),[presentation,setPresentation]=useState(studioPresentation()),[studioFailed,setStudioFailed]=useState(false);
+export default function LivePreparation({title,onTitleChange,category='',onCategoryChange,visibility,onVisibilityChange,facing,ready,busy,error,children,onStart,onClose,avatar,userId}){
+ const {t,i18n}=useTranslation();
+ const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
+ const [preview,setPreview]=useState({camera:false,mic:false,stream:null,pending:false,error:''}),[practice,setPractice]=useState(false),[practiceSeconds,setPracticeSeconds]=useState(0),[micLevel,setMicLevel]=useState(0),[countdown,setCountdown]=useState(null),[titleNeeded,setTitleNeeded]=useState(false),[audience,setAudience]=useState(false),[panel,setPanel]=useState(null),[layout,setLayout]=useState('solo'),[presentation,setPresentation]=useState(studioPresentation()),[studioFailed,setStudioFailed]=useState(false);
  const filtersOpen=panel==='filters',setFiltersOpen=next=>setPanel(current=>(typeof next==='function'?next(current==='filters'):next)?'filters':null);
  const fallback=useCallback(()=>setStudioFailed(true),[]);
  const localTrack=useMemo(()=>preview.stream?{attach(element){element.srcObject=preview.stream;return element;},detach(element){element.srcObject=null;}}:null,[preview.stream]);
  const localState={broadcast:{host_id:'local',stage_layout:layout,stage_presentation:presentation,state:'preparing'},host:{name:t('s3.preparation.you'),avatar_url:avatar},hostIdentity:'local-camera',guests:[]};
- const controller=useRef(null),video=useRef(null),starting=useRef(false),initialFacing=useRef(facing);
+ const controller=useRef(null),video=useRef(null),starting=useRef(false),initialFacing=useRef(facing),titleInputRef=useRef(null);
  useEffect(()=>{const c=createLivePractice({mediaDevices:navigator.mediaDevices,document,onChange:patch=>setPreview(s=>({...s,...patch}))});controller.current=c;void c.setVideoFilter(readVideoFilter(userId));void c.open({camera:true,mic:false,cameraFacing:initialFacing.current});return()=>{c.dispose();controller.current=null;};},[]); // Opening Studio asks permission once; never re-open on foreground.
  useEffect(()=>{if(video.current)video.current.srcObject=preview.stream;},[preview.stream]);
+ useEffect(()=>{
+  if(!practice){setPracticeSeconds(0);return;}
+  const id=setInterval(()=>setPracticeSeconds(s=>s+1),1000);
+  return()=>clearInterval(id);
+ },[practice]);
+ useEffect(()=>{
+  if(!preview.mic||!preview.stream){setMicLevel(0);return;}
+  const tracks=preview.stream.getAudioTracks();
+  if(!tracks.length||typeof window==='undefined')return;
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  if(!Ctx)return;
+  let ctx=null,src=null,timer=null;
+  try{
+   ctx=new Ctx();
+   if(ctx.state==='suspended')void ctx.resume().catch(()=>{});
+   const analyser=ctx.createAnalyser();
+   analyser.fftSize=256;
+   src=ctx.createMediaStreamSource(new MediaStream([tracks[0]]));
+   src.connect(analyser);
+   const data=new Uint8Array(analyser.frequencyBinCount);
+   timer=setInterval(()=>{
+    analyser.getByteTimeDomainData(data);
+    let sum=0;
+    for(let i=0;i<data.length;i++){const v=(data[i]-128)/128;sum+=v*v;}
+    const rms=Math.sqrt(sum/data.length);
+    setMicLevel(Math.min(100,Math.round(rms*280)));
+   },120);
+  }catch{setMicLevel(0);}
+  return()=>{clearInterval(timer);try{src?.disconnect();}catch{}try{void ctx?.close();}catch{}};
+ },[preview.mic,preview.stream]);
  const device=(camera,mic,cameraFacing=preview.facing||facing)=>controller.current?.open({camera,mic,cameraFacing});
- const start=async()=>{if(starting.current||busy||!ready)return;if(!title.trim()){setPanel('settings');return;}starting.current=true;const devices={camera:preview.camera,mic:preview.mic,facing:preview.facing||facing,layout,presentation,videoFilter:preview.videoFilter};controller.current?.stop();try{await onStart(devices);}finally{starting.current=false;}};
+ const executeStart=useCallback(async()=>{
+  if(starting.current||busy||!ready)return;
+  starting.current=true;
+  const devices={camera:preview.camera,mic:preview.mic,facing:preview.facing||facing,layout,presentation,videoFilter:preview.videoFilter};
+  controller.current?.stop();
+  try{await onStart(devices);}finally{starting.current=false;}
+ },[busy,ready,preview.camera,preview.mic,preview.facing,preview.videoFilter,facing,layout,presentation,onStart]);
+ useEffect(()=>{
+  if(countdown===null)return;
+  if(countdown<=0){setCountdown(null);void executeStart();return;}
+  const timer=setTimeout(()=>setCountdown(c=>(c===null?null:c-1)),850);
+  return()=>clearTimeout(timer);
+ },[countdown,executeStart]);
+ const start=()=>{
+  if(starting.current||busy||!ready||countdown!==null)return;
+  if(!title.trim()){
+   setTitleNeeded(true);
+   setAudience(false);
+   setPractice(false);
+   setTimeout(()=>titleInputRef.current?.focus(),40);
+   return;
+  }
+  setTitleNeeded(false);
+  setCountdown(3);
+ };
  const previewErrorText=preview.error==='Camera or microphone unavailable. Check permission and try again.'?t('s3.preparation.device_unavailable'):preview.error;
  const visibilityLabel=t('s3.preparation.visibility_'+visibility,{defaultValue:visibility});
- return <section className="invisible-studio preparation-studio" data-audience={audience||undefined} aria-label={t('s3.preparation.aria_label')}>
+ const visibilityOptions=[
+  {id:'public',ar:'عام',en:'Public',Icon:Globe},
+  {id:'unlisted',ar:'غير مدرج',en:'Unlisted',Icon:Link2},
+  {id:'private',ar:'خاص',en:'Private',Icon:Lock},
+ ];
+ return <section className="invisible-studio preparation-studio" dir={isAr?'rtl':'ltr'} data-audience={audience||undefined} aria-label={t('s3.preparation.aria_label')}>
   <div className="studio-camera-canvas">{presentation.mode==='podcast'&&!studioFailed?<PodcastStudio state={localState} media={{tracks:[{identity:'local-camera',camera:preview.camera,track:localTrack}]}} onFallback={fallback}/>:<><video ref={video} autoPlay muted playsInline aria-label={t('s3.preparation.private_preview_aria')}/>{!preview.camera&&<div className="studio-fallback">{avatar&&<img src={avatar} alt=""/>}<CameraOff/><h2>{t('s3.preparation.camera_off')}</h2><p>{preview.mic?t('s3.preparation.mic_on_local'):t('s3.preparation.camera_mic_off')}</p></div>}</>}</div>
-  <header className="studio-top"><button onClick={onClose} aria-label={t('s3.preparation.close_studio')} disabled={busy}><X/></button><button className="studio-identity" onClick={()=>setPanel('settings')}><strong>{t('s3.preparation.brand')}</strong><span>{title||t('s3.preparation.name_your_live')} · {visibilityLabel}</span></button><span className={'studio-state '+(practice?'practice':'')}>{practice?t('s3.preparation.practice_not_live'):t('s3.preparation.not_live')}</span></header>
-  <p className="studio-local-notice">{t('s3.preparation.local_notice')}</p>
-  {audience?<button className="studio-audience-return" onClick={()=>setAudience(false)}>{t('s3.preparation.audience_return')}</button>:<>
-   <div className="studio-media-controls"><button aria-label={preview.camera?t('s3.preparation.turn_camera_off'):t('s3.preparation.turn_camera_on')} disabled={preview.pending||busy} onClick={()=>device(!preview.camera,preview.mic)}>{preview.camera?<Camera/>:<CameraOff/>}<span>{t('s3.preparation.camera')}</span></button><button aria-label={preview.mic?t('s3.preparation.mute_mic'):t('s3.preparation.enable_mic')} disabled={preview.pending||busy} onClick={()=>device(preview.camera,!preview.mic)}>{preview.mic?<Mic/>:<MicOff/>}<span>{t('s3.preparation.mic')}</span></button><button disabled={!preview.camera||preview.pending||busy} onClick={()=>device(true,preview.mic,preview.facing==='environment'?'user':'environment')}><RefreshCw/><span>{t('s3.preparation.flip')}</span></button><button onClick={()=>setAudience(true)}><Eye/><span>{t('s3.preparation.audience')}</span></button></div>
-   <div className="studio-prelive-bottom"><p>{t('s3.preparation.no_recording_notice')}</p><div className="studio-start-actions"><button className="studio-practice" disabled={busy} onClick={()=>setPractice(v=>!v)}>{practice?t('s3.preparation.back_to_setup'):t('s3.preparation.practice')}</button><button className="studio-start" disabled={busy||!ready||preview.pending||(!preview.camera&&!preview.mic)} onClick={start}>{busy?t('s3.preparation.preparing_live'):t('s3.preparation.start_live')}</button></div><nav className="studio-dock">{presentation.mode==='classic'&&<button onClick={()=>setFiltersOpen(v=>!v)}>{t('s3.preparation.filters')}</button>}<button onClick={()=>setPanel('layout')}><LayoutGrid/>{t('s3.preparation.composition')}</button><button onClick={()=>setPanel('settings')}><Settings2/>{t('s3.preparation.settings')}</button></nav></div>
+  <header className="studio-top"><button type="button" onClick={()=>{setCountdown(null);onClose();}} aria-label={t('s3.preparation.close_studio')} disabled={busy}><X/></button><button type="button" className="studio-identity" onClick={()=>setPanel('settings')}><strong>{t('s3.preparation.brand')}</strong><span>{title||t('s3.preparation.name_your_live')} · {visibilityLabel}</span></button><span className={'studio-state '+(practice?'practice':'')}>{practice?(isAr?`بروفة · ${formatLiveDuration(practiceSeconds)}`:`PRACTICE · ${formatLiveDuration(practiceSeconds)}`):t('s3.preparation.not_live')}</span></header>
+  {practice&&<div className="studio-practice-hud" role="status"><span className="studio-practice-dot"/><span>{isAr?'وضع البروفة المحلي — لا أحد يراك الآن':'Practice mode — only you can see & test audio'}</span>{preview.mic&&<span className="studio-mic-meter" aria-label={isAr?'مؤشر مستوى الميكروفون':'Microphone level'}>{[15,35,55,75,90].map(th=><i key={th} data-active={micLevel>=th||undefined}/>)}</span>}</div>}
+  {!audience&&!practice&&countdown===null&&<div className="studio-setup-card" data-invalid={titleNeeded||undefined}>
+   <div className="studio-setup-title-row">
+    <input ref={titleInputRef} type="text" maxLength={100} dir="auto" value={title} disabled={busy} onChange={e=>{onTitleChange?.(e.target.value);if(e.target.value.trim())setTitleNeeded(false);}} placeholder={isAr?'اكتب عنوان البث المباشر هنا...':t('s3.directory.titlePlaceholder')} aria-label={t('s3.directory.titleLabel')}/>
+    {preview.mic&&<span className="studio-mic-meter" aria-label={isAr?'مؤشر المايك':'Mic level'}>{[15,35,55,75,90].map(th=><i key={th} data-active={micLevel>=th||undefined}/>)}</span>}
+   </div>
+   {titleNeeded&&<small className="studio-title-warning">{isAr?'أدخل عنواناً واضحاً للبث قبل الانطلاق':'Enter a title before going live'}</small>}
+   <div className="studio-setup-chips" role="group" aria-label={t('s3.directory.categoryLabel')}>
+    {PRELIVE_CATEGORIES.map(c=>{const label=isAr?c.ar:c.en;const active=category.trim().toLowerCase()===label.toLowerCase();return <button key={c.id} type="button" aria-pressed={active} disabled={busy} onClick={()=>onCategoryChange?.(active?'':label)}>{label}</button>;})}
+   </div>
+   <div className="studio-visibility-pills" role="group" aria-label={t('s3.directory.whoCanWatch')}>
+    {visibilityOptions.map(({id,ar,en,Icon})=><button key={id} type="button" aria-pressed={visibility===id} disabled={busy} onClick={()=>onVisibilityChange?.(id)}><Icon size={13}/><span>{isAr?ar:en}</span></button>)}
+   </div>
+  </div>}
+  {audience?<button type="button" className="studio-audience-return" onClick={()=>setAudience(false)}>{t('s3.preparation.audience_return')}</button>:<>
+   <div className="studio-media-controls"><button type="button" aria-label={preview.camera?t('s3.preparation.turn_camera_off'):t('s3.preparation.turn_camera_on')} disabled={preview.pending||busy||countdown!==null} onClick={()=>device(!preview.camera,preview.mic)}>{preview.camera?<Camera/>:<CameraOff/>}<span>{t('s3.preparation.camera')}</span></button><button type="button" aria-label={preview.mic?t('s3.preparation.mute_mic'):t('s3.preparation.enable_mic')} disabled={preview.pending||busy||countdown!==null} onClick={()=>device(preview.camera,!preview.mic)}>{preview.mic?<Mic/>:<MicOff/>}<span>{t('s3.preparation.mic')}</span></button><button type="button" disabled={!preview.camera||preview.pending||busy||countdown!==null} onClick={()=>device(true,preview.mic,preview.facing==='environment'?'user':'environment')}><RefreshCw/><span>{t('s3.preparation.flip')}</span></button><button type="button" disabled={countdown!==null} onClick={()=>setAudience(true)}><Eye/><span>{t('s3.preparation.audience')}</span></button></div>
+   <div className="studio-prelive-bottom"><p>{t('s3.preparation.no_recording_notice')}</p><div className="studio-start-actions"><button type="button" className="studio-practice" disabled={busy||countdown!==null} onClick={()=>setPractice(v=>!v)}>{practice?t('s3.preparation.back_to_setup'):t('s3.preparation.practice')}</button><button type="button" className="studio-start" disabled={busy||!ready||preview.pending||countdown!==null||(!preview.camera&&!preview.mic)} onClick={start}>{busy?t('s3.preparation.preparing_live'):t('s3.preparation.start_live')}</button></div><nav className="studio-dock">{presentation.mode==='classic'&&<button type="button" onClick={()=>setFiltersOpen(v=>!v)}><Sparkles size={16}/><span>{t('s3.preparation.filters')}</span></button>}<button type="button" onClick={()=>setPanel('layout')}><LayoutGrid size={16}/><span>{t('s3.preparation.composition')}</span></button><button type="button" onClick={()=>setPanel('settings')}><Settings2 size={16}/><span>{t('s3.preparation.settings')}</span></button></nav></div>
   </>}
+  {countdown!==null&&<div className="studio-countdown-overlay" role="dialog" aria-modal="true" aria-label={isAr?'العد التنازلي لبدء البث':'Go live countdown'}>
+   <div className="studio-countdown-ring"><span>{countdown||1}</span></div>
+   <p>{isAr?'جاري تجهيز البث المباشر...':'Going live in moments...'}</p>
+   <button type="button" onClick={()=>setCountdown(null)}>{isAr?'إلغاء البدء':'Cancel'}</button>
+  </div>}
   {filtersOpen&&presentation.mode==='classic'&&<LiveVideoFilters value={preview.videoFilter} error={preview.videoFilterError} onClose={()=>setFiltersOpen(false)} onChange={value=>{saveVideoFilter(userId,value);void controller.current?.setVideoFilter(value);}}/>}
   {studioFailed&&<p className="studio-local-notice">{t('s3.preparation.shared_studio_unavailable')}</p>}{(previewErrorText||error)&&<p className="studio-error" role="alert">{previewErrorText||error}</p>}
-  <BroadcastToolsSheet panel={filtersOpen?null:panel} onClose={()=>setPanel(null)}>{panel==='settings'?children:<><h2>{t('s3.preparation.stage_composer')}</h2><div className="broadcast-controls"><button aria-pressed={presentation.mode==='classic'} onClick={()=>setPresentation(p=>({...p,mode:'classic'}))}>{t('s3.preparation.mode_classic')}</button><button aria-pressed={presentation.mode==='podcast'} onClick={()=>{setStudioFailed(false);setPresentation(p=>({...p,mode:'podcast'}));}}>{t('s3.preparation.mode_podcast')}</button></div>{presentation.mode==='podcast'&&<><div className="live-composition-picker">{studioPresets.map(p=><button key={p.id} aria-pressed={presentation.preset===p.id} onClick={()=>setPresentation(v=>({...v,preset:p.id}))}><img src={p.image} alt="" loading="lazy"/>{t('s3.layoutControls.preset_'+p.id,{defaultValue:p.name})}</button>)}</div><div className="broadcast-controls">{studioShots.map(([key,name])=><button key={key} aria-pressed={presentation.shot===key} onClick={()=>setPresentation(v=>({...v,shot:key}))}>{t('s3.layoutControls.shot_'+key,{defaultValue:name})}</button>)}</div></>}<h3>{t('s3.preparation.classic_composition')}</h3><div className="live-composition-picker">{stageLayouts.map(([key,label])=><button key={key} aria-pressed={layout===key} onClick={()=>setLayout(key)}><span className={'live-composition-thumbnail live-composition-thumbnail-'+key} aria-hidden="true">{[0,1,2,3].map(i=><i key={i}/>)}</span>{t('s3.layoutControls.layout_'+key,{defaultValue:label})}</button>)}</div><p>{t('s3.preparation.solo_preview_note')}</p></>}</BroadcastToolsSheet>
+  <BroadcastToolsSheet panel={filtersOpen?null:panel} onClose={()=>setPanel(null)}>{panel==='settings'?children:<><h2>{t('s3.preparation.stage_composer')}</h2><div className="broadcast-controls"><button type="button" aria-pressed={presentation.mode==='classic'} onClick={()=>setPresentation(p=>({...p,mode:'classic'}))}>{t('s3.preparation.mode_classic')}</button><button type="button" aria-pressed={presentation.mode==='podcast'} onClick={()=>{setStudioFailed(false);setPresentation(p=>({...p,mode:'podcast'}));}}>{t('s3.preparation.mode_podcast')}</button></div>{presentation.mode==='podcast'&&<><div className="live-composition-picker">{studioPresets.map(p=><button key={p.id} type="button" aria-pressed={presentation.preset===p.id} onClick={()=>setPresentation(v=>({...v,preset:p.id}))}><img src={p.image} alt="" loading="lazy"/>{t('s3.layoutControls.preset_'+p.id,{defaultValue:p.name})}</button>)}</div><div className="broadcast-controls">{studioShots.map(([key,name])=><button key={key} type="button" aria-pressed={presentation.shot===key} onClick={()=>setPresentation(v=>({...v,shot:key}))}>{t('s3.layoutControls.shot_'+key,{defaultValue:name})}</button>)}</div></>}{presentation.mode!=='podcast'&&<><h3>{t('s3.preparation.classic_composition')}</h3><div className="live-composition-picker">{stageLayouts.map(([key,label])=><button key={key} type="button" aria-pressed={layout===key} onClick={()=>setLayout(key)}><span className={'live-composition-thumbnail live-composition-thumbnail-'+key} aria-hidden="true">{[0,1,2,3].map(i=><i key={i}/>)}</span>{t('s3.layoutControls.layout_'+key,{defaultValue:label})}</button>)}</div></>}<p>{t('s3.preparation.solo_preview_note')}</p></>}</BroadcastToolsSheet>
  </section>;
 }

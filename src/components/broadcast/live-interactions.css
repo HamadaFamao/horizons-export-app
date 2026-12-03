@@ -1,8 +1,12 @@
 /* UI-1.1: the same interaction dock for Host and Viewer. */
 main.invisible-live[data-ui1][data-ui11][data-classic]{--dock:calc(236px + env(safe-area-inset-bottom,0px));--hud:calc(104px + env(safe-area-inset-top,0px))}
-main.invisible-live[data-ui1][data-ui11] .live-topline{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));height:44px}
-main.invisible-live[data-ui1][data-ui11] .live-topline>span{display:none}
-main.invisible-live[data-ui1][data-ui11] .live-identity{left:56px;right:10px;top:calc(8px + env(safe-area-inset-top,0px));height:44px;padding:0;max-width:650px;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;gap:6px}
+main.invisible-live[data-ui1][data-ui11] .live-topline{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));height:44px;gap:6px;align-items:center}
+main.invisible-live[data-ui1][data-ui11] .live-topline>span:not(.live-hud-quality){display:none}
+main.invisible-live[data-ui1][data-ui11] .live-topline-audio{pointer-events:auto;margin-inline-start:auto;flex:none}
+main.invisible-live[data-ui1][data-ui11] .live-exit-btn{flex:none;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border-radius:50%!important;border:1px solid #ffffff26;background:#0c1322b8;color:#f1f5f9;pointer-events:auto}
+main.invisible-live[data-ui1][data-ui11] .live-exit-btn[data-host-end]{background:#9d243eb8;border-color:#fb718566;color:#ffe4e6}
+main.invisible-live[data-ui1][data-ui11] .live-identity{inset-inline-start:56px;inset-inline-end:148px;top:calc(8px + env(safe-area-inset-top,0px));height:44px;padding:0;max-width:650px;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;gap:6px}
+main.invisible-live[data-ui1][data-ui11] .live-header-title{display:block!important;font-size:10px;color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 4px #000}
 main.invisible-live[data-ui1][data-ui11] .live-identity>button{flex:1;min-width:0;margin:0;gap:7px;background:none;border:0;padding:0;min-height:44px;text-align:start}
 main.invisible-live[data-ui1][data-ui11] .live-identity>button>span{flex:1;min-width:0}
 main.invisible-live[data-ui1][data-ui11] .live-identity strong{font-size:12px;max-width:none;text-shadow:0 1px 5px #000}
@@ -19,7 +23,7 @@ main.invisible-live[data-ui1][data-ui11] .live-social-actions>button{display:fle
 .live-social-actions b{font-size:9px;background:#794463;border-radius:10px;padding:1px 4px}
 main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form{display:flex;gap:5px;padding:0;margin:0;align-items:center;background:none}
 main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>button{flex:none;display:grid;place-items:center;min-width:38px;width:38px;height:42px;min-height:42px;padding:0;border-radius:13px}
-main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>input,main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>.classic-chat-join{flex:1;width:0;min-width:0;max-width:none;height:42px;border-radius:14px;border:1px solid #ffffff20;background:#ffffff06;padding:8px 10px;font-size:14px;color:#edf0f7;text-align:start}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>input,main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>.classic-chat-join{flex:1;width:0;min-width:0;max-width:none;height:42px;border-radius:14px;border:1px solid #ffffff20;background:#ffffff06;padding:8px 10px;font-size:16px;color:#edf0f7;text-align:start}
 main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>.live-emoji-entry{color:#cad5e4;border:0;background:transparent}
 main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>.live-gift-entry{color:#f6d491;border:1px solid #c2995559;background:linear-gradient(135deg,#564027,#32293c);border-radius:12px}
 main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>.live-send-entry{color:#c6e9f3;border:1px solid #497d9266;background:#204353;border-radius:50%}
@@ -44,7 +48,7 @@ main.invisible-live[data-ui1][data-ui11] .live-primary-controls:empty{display:no
 main.invisible-live[data-ui1][data-ui11][data-stage-guests] :is(.live-composed-grid,.live-composed-trio,.live-composed-split,.live-composed-duo){top:var(--hud);bottom:calc(236px + env(safe-area-inset-bottom,0px));height:calc(100% - var(--hud) - 236px - env(safe-area-inset-bottom,0px));--dock:8px}
 main.invisible-live[data-ui1][data-ui11][data-stage-guests] :is(.live-composed-grid,.live-composed-trio,.live-composed-split,.live-composed-duo) .live-participant-label{bottom:6px}
 @media(min-width:1000px){
- main.invisible-live[data-ui1][data-ui11] .live-identity{left:72px;right:24px}
+ main.invisible-live[data-ui1][data-ui11] .live-identity{inset-inline-start:72px;inset-inline-end:164px}
  main.invisible-live[data-ui1][data-ui11] .live-topline{left:24px;right:24px}
  main.invisible-live[data-ui1][data-ui11] .classic-chat-composer{left:24px;right:auto;bottom:16px;width:min(520px,46vw)}
  main.invisible-live[data-ui1][data-ui11] .classic-chat-stream{left:32px;right:auto;width:min(504px,45vw);bottom:124px;max-height:110px}
@@ -106,7 +110,7 @@ main.invisible-live[data-ui1][data-ui11] .classic-chat-welcome:not(:empty){
   box-shadow:0 3px 12px #02071120;text-shadow:0 1px 3px #020711a8
 }
 main.invisible-live[data-ui1][data-ui11] .classic-chat-welcome:not(:empty)::before{
-  content:"✦ Host welcome";flex:none;color:#b7dce8;font-size:9px;font-weight:700;letter-spacing:.025em
+  content:"✦";flex:none;color:#b7dce8;font-size:11px;font-weight:700
 }
 main.invisible-live[data-ui1][data-ui11] .live-label{
   min-width:52px;border:1px solid #ff91a53d;background:linear-gradient(145deg,#a52e49,#76263d);
@@ -211,13 +215,16 @@ main.invisible-live[data-ui1][data-ui11] .classic-chat-welcome:not(:empty)::befo
   main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>input{height:48px;font-size:16px}
 }
 
-/* Host controls sit over More, leaving the sender/chat side clear. */
-.classic-chat-composer .live-quick-media{position:absolute;right:10px;bottom:calc(100% + 10px);display:flex;flex-direction:column;gap:8px;pointer-events:auto}
-.classic-chat-composer .live-quick-media button{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1px solid #ffffff80;background:#163e49eF;color:#fff;box-shadow:0 3px 14px #00131f50;backdrop-filter:blur(12px)}
-.classic-chat-composer .live-quick-media button[aria-pressed="false"]{background:#fff2d9;color:#673f12;border-color:#e6c888}
-.classic-chat-composer .live-quick-media button:disabled{opacity:.55;cursor:wait}
-.classic-chat-composer .live-quick-media button:focus-visible{outline:3px solid #50e1db;outline-offset:3px}
-.classic-chat-composer .live-quick-media button:active{transform:scale(.94)}
+/* Host Quick Studio Rail anchors cleanly at the trailing viewport edge. */
+.live-quick-media{position:fixed;inset-inline-end:10px;bottom:calc(132px + env(safe-area-inset-bottom,0px));z-index:26;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+@media(min-width:1000px){.live-quick-media{inset-inline-end:24px;bottom:24px}}
+.live-quick-media button{position:relative;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1px solid #ffffff48;background:#0e1c2cd9;color:#f8fafc;box-shadow:0 4px 16px #0006;backdrop-filter:blur(12px)}
+.live-quick-media button[aria-pressed="true"]{background:#164e63eb;border-color:#67e8f988;color:#ecfeff}
+.live-quick-media button[aria-pressed="false"]{background:#fff2d9eb;color:#673f12;border-color:#e6c888}
+.live-quick-media button:disabled{opacity:.45;cursor:not-allowed}
+.live-quick-media button:focus-visible{outline:3px solid #50e1db;outline-offset:3px}
+.live-quick-media button:active{transform:scale(.94)}
+.live-quick-stage-btn b{position:absolute;top:-3px;inset-inline-end:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#0ea5e9;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;border:1.5px solid #0b1320}
 .live-device-spinner{animation:live-device-spin .8s linear infinite}
 @keyframes live-device-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.live-device-spinner{animation:none}}

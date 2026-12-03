@@ -1,4 +1,4 @@
-import {normalizeVideoFilter,originalVideoFilter} from './liveVideoFilter.js';
+import {hasExtraLiveAr,normalizeVideoFilter,originalVideoFilter} from './liveVideoFilter.js';
 import {createVideoFilterBinding} from './liveVideoFilterBinding.js';
 // Local capture only: no transport, backend, tokens, presence, or public session.
 export function createLivePractice({mediaDevices,onChange,document,createProcessor,getEligibility,makeStream=tracks=>new MediaStream(tracks)}) {
@@ -23,7 +23,7 @@ export function createLivePractice({mediaDevices,onChange,document,createProcess
     stop(){raw.stop();if(ticket===epoch)emit({camera:false});},
    };
    emit({stream,camera:!!raw,mic:captured.getAudioTracks().length>0,pending:false,facing,error:''});
-   if(raw&&videoFilter.id!=='original')await filters.apply(localTrack,videoFilter);
+   if(raw&&(videoFilter.id!=='original'||hasExtraLiveAr(videoFilter)))await filters.apply(localTrack,videoFilter);
    return ticket===epoch;
   } catch {if(ticket===epoch)emit({pending:false,error:'Camera or microphone unavailable. Check permission and try again.'});return false;}
  };

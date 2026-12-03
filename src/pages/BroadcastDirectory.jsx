@@ -1,7 +1,7 @@
-import React,{useCallback,useEffect,useRef,useState} from 'react';
+import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useNavigate,useSearchParams} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
-import {ArrowLeft,ArrowUpRight,Radio,Video} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,Radio,Search,Video,X} from 'lucide-react';
 import {useAuth} from '@/contexts/AuthContext';
 import useClassicLiveEligibility from '@/hooks/useClassicLiveEligibility';
 import {broadcast,broadcastMessage} from '@/lib/broadcast';
@@ -25,17 +25,46 @@ export default function BroadcastDirectory(){
  return <ClassicBroadcastDirectory/>;
 }
 function ClassicBroadcastDirectory(){
- const {t}=useTranslation();
+ const {t,i18n}=useTranslation();
+ const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
  const {user}=useAuth(),navigate=useNavigate(),[params,setParams]=useSearchParams();
  const creating=params.get('create')==='1';
  const nextGame=params.get('nextGame');
  const triviaSuffix=nextGame==='trivia'?'?game=trivia&create=1':'';
  const broadcastPathFor=(item)=>item?.channel_id?'/live/channel/'+item.channel_id:'/live/'+item?.id;
  const [mine,setMine]=useState([]),[publicLive,setPublic]=useState([]),[title,setTitle]=useState(''),[visibility,setVisibility]=useState('public');
+ const [searchQuery,setSearchQuery]=useState(''),[selectedCategory,setSelectedCategory]=useState('all');
  const [channelId,setChannelId]=useState(null),[cover,setCover]=useState(null),[background,setBackground]=useState('none');
  const [category,setCategory]=useState(''),[facing,setFacing]=useState('user'),[moderators,setModerators]=useState([]),[setupReady,setSetupReady]=useState(false),[setupAttempt,setSetupAttempt]=useState(0);
  const [businessPageId,setBusinessPageId]=useState(null);
  const [error,setError]=useState(''),[createError,setCreateError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
+ const directoryCategories=useMemo(()=>[
+  {id:'all',ar:'الكل',en:'All',match:[]},
+  {id:'chat',ar:'دردشة',en:'Chat',match:['دردشة','chat','talk','سوالف']},
+  {id:'music',ar:'موسيقى',en:'Music',match:['موسيقى','music','غناء','أغاني']},
+  {id:'games',ar:'ألعاب',en:'Games',match:['ألعاب','العاب','games','gaming','trivia']},
+  {id:'pk',ar:'تحديات',en:'Challenges',match:['تحديات','تحدي','pk','challenge','challenges']},
+  {id:'podcast',ar:'بودكاست',en:'Podcast',match:['بودكاست','podcast','حوار']},
+  {id:'talent',ar:'مواهب',en:'Talent',match:['مواهب','موهبة','talent']},
+  {id:'edu',ar:'تعليمي',en:'Education',match:['تعليمي','تعليم','education','learn']},
+ ],[]);
+ const filteredPublic=useMemo(()=>{
+  const q=searchQuery.trim().toLowerCase();
+  const catObj=directoryCategories.find(c=>c.id===selectedCategory);
+  return publicLive.filter(item=>{
+   if(catObj&&catObj.id!=='all'){
+    const rawCat=String(item.category||item.business_page?.category||'').trim().toLowerCase();
+    const rawTitle=String(item.title||'').toLowerCase();
+    const matched=catObj.match.some(m=>rawCat.includes(m)||rawTitle.includes(m));
+    if(!matched)return false;
+   }
+   if(q){
+    const hay=[item.title,item.name,item.category,item.business_page?.name,item.business_page?.category].filter(Boolean).join(' ').toLowerCase();
+    if(!hay.includes(q))return false;
+   }
+   return true;
+  });
+ },[publicLive,searchQuery,selectedCategory,directoryCategories]);
  const lock=useRef(false),requestId=useRef(crypto.randomUUID()),generation=useRef(0),fetching=useRef(false),loadPending=useRef(false),loadMounted=useRef(false);
  const invalidate=useCallback(()=>{generation.current++;},[]);
  const load=useCallback(async()=>{
@@ -96,7 +125,7 @@ function ClassicBroadcastDirectory(){
   <header className="live-directory-top"><Link to="/" aria-label={t('s3.directory.backToHome')}><ArrowLeft size={20}/></Link><span>{t('s3.directory.brandEyebrow')}</span><Link className="live-create-link" to={current?broadcastPathFor(current)+triviaSuffix:'/live?create=1'+(nextGame==='trivia'?'&nextGame=trivia':'')}><Video size={18}/>{current?t('s3.directory.yourLive'):t('s3.directory.goLive')}</Link></header>
   {creating?<>
    <div className="live-directory-intro"><span className="live-eyebrow">{t('s3.directory.yourMoment')}</span><h1>{t('s3.directory.makeItALive')}</h1><p>{t('s3.directory.createSubtitle')}</p></div>
-   {current?<section className="live-resume"><h2>{t('s3.directory.yourLiveIsWaiting')}</h2><p>{current.title}</p><Link to={broadcastPathFor(current)+triviaSuffix}>{t('s3.directory.returnToYourLive')} <ArrowUpRight size={18}/></Link></section>:<LivePreparation userId={user.id} title={title} visibility={visibility} facing={facing} ready={setupReady&&!loading} busy={busy} error={createError} avatar={user.avatar_url} onStart={create} onClose={()=>setParams({})}><div className="live-prepare-form" aria-busy={busy}>
+   {current?<section className="live-resume"><h2>{t('s3.directory.yourLiveIsWaiting')}</h2><p>{current.title}</p><Link to={broadcastPathFor(current)+triviaSuffix}>{t('s3.directory.returnToYourLive')} <ArrowUpRight size={18}/></Link></section>:<LivePreparation userId={user.id} title={title} onTitleChange={setTitle} category={category} onCategoryChange={setCategory} visibility={visibility} onVisibilityChange={setVisibility} facing={facing} ready={setupReady&&!loading} busy={busy} error={createError} avatar={user.avatar_url} onStart={create} onClose={()=>setParams({})}><div className="live-prepare-form" aria-busy={busy}>
     <BusinessIdentitySelector value={businessPageId} onChange={(id)=>setBusinessPageId(id)} showCommercialNotice={false} compact className="mb-2"/>
     {!setupReady&&<p role="status">{t('s3.directory.loadingSetup')} {createError&&<button type="button" onClick={()=>setSetupAttempt(n=>n+1)}>{t('s3.directory.retrySetup')}</button>}</p>}<label>{t('s3.directory.titleLabel')}<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)} placeholder={t('s3.directory.titlePlaceholder')} disabled={busy||!setupReady}/></label>
     <label>{t('s3.directory.categoryLabel')}<input maxLength={60} value={category} onChange={e=>setCategory(e.target.value)} disabled={busy} placeholder={t('s3.directory.categoryPlaceholder')}/></label>
@@ -112,7 +141,17 @@ function ClassicBroadcastDirectory(){
    {channelId&&!current&&<Link className="live-resume" to={'/live/channel/'+channelId}>{t('s3.directory.yourChannelOffline')}</Link>}
    {current&&<Link className="live-resume" to={'/live/'+current.id}><Video size={22}/><span><strong>{t('s3.directory.returnToYourLive')}</strong><small>{current.title}</small></span><ArrowUpRight size={20}/></Link>}
    <ChannelCollections/><div className="live-discovery-heading"><h2>{t('s3.directory.liveNow')}</h2><button onClick={load} disabled={loading}>{t('s3.directory.refresh')}</button></div>
-   {loading?<p role="status">{t('s3.directory.findingMoments')}</p>:publicLive.length?<div className="live-discovery-grid">{publicLive.map(b=><LivePreviewCard key={b.id} item={b}/>)}</div>:!error&&<section className="live-directory-empty"><Radio size={38}/><h2>{t('s3.directory.emptyTitle')}</h2><p>{t('s3.directory.emptyDescription')}</p><Link to="/live?create=1">{t('s3.directory.goLive')} <ArrowUpRight size={18}/></Link></section>}
+   <div className="live-discovery-filters" dir={isAr?'rtl':'ltr'}>
+    <div className="live-discovery-search">
+     <Search size={16} aria-hidden="true"/>
+     <input type="search" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} placeholder={isAr?'ابحث عن بث، مذيع أو تصنيف...':'Search lives, hosts or topics...'} aria-label={isAr?'بحث في البثوث المباشرة':'Search live broadcasts'}/>
+     {searchQuery&&<button type="button" onClick={()=>setSearchQuery('')} aria-label={isAr?'مسح البحث':'Clear search'}><X size={15}/></button>}
+    </div>
+    <div className="live-discovery-chips" role="tablist" aria-label={isAr?'تصنيفات البث':'Live categories'}>
+     {directoryCategories.map(cat=><button key={cat.id} type="button" role="tab" aria-selected={selectedCategory===cat.id} data-active={selectedCategory===cat.id||undefined} onClick={()=>setSelectedCategory(cat.id)}>{isAr?cat.ar:cat.en}</button>)}
+    </div>
+   </div>
+   {loading?<p role="status">{t('s3.directory.findingMoments')}</p>:filteredPublic.length?<div className="live-discovery-grid">{filteredPublic.map(b=><LivePreviewCard key={b.id} item={b}/>)}</div>:publicLive.length?<section className="live-directory-empty"><Search size={34}/><h2>{isAr?'لا توجد نتائج مطابقة':'No matching live streams'}</h2><p>{isAr?'جرّب كلمة بحث أخرى أو استعرض جميع التصنيفات.':'Try another keyword or clear category filters.'}</p><button type="button" onClick={()=>{setSearchQuery('');setSelectedCategory('all');}}>{isAr?'عرض الكل':'Show All'}</button></section>:!error&&<section className="live-directory-empty"><Radio size={38}/><h2>{t('s3.directory.emptyTitle')}</h2><p>{t('s3.directory.emptyDescription')}</p><Link to="/live?create=1">{t('s3.directory.goLive')} <ArrowUpRight size={18}/></Link></section>}
    {mine.some(b=>b.state==='ended')&&<details className="live-history"><summary>{t('s3.directory.recentLives')}</summary>{mine.filter(b=>b.state==='ended').slice(0,5).map(b=><Link className="broadcast-list-item" key={b.id} to={'/live/'+b.id}>{b.title}<small>{t('s3.directory.viewSummary')}</small></Link>)}</details>}
   </>}
   {error&&<p role="alert">{t('s3.directory.updatesUnavailable')} {error} <button onClick={load}>{t('s3.directory.tryAgain')}</button></p>}

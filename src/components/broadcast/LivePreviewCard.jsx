@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Room,RoomEvent,Track} from 'livekit-client';
-import {Crown,Volume2,VolumeX} from 'lucide-react';
+import {Crown,Eye,Volume2,VolumeX} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {broadcast} from '@/lib/broadcast';
 import {useAuth} from '@/contexts/AuthContext';
@@ -81,7 +81,7 @@ export default function LivePreviewCard({item,allowRetained=false}){
  const showStreak=maxStreak>=2;
  const honorRingClass=showHonor?` live-preview-card--honor-${honorTone}`:'';
  return <article ref={element} className={`live-discovery-card live-preview-card${honorRingClass}`} data-preview-silent={silent||undefined}><Link to={item.channel_id?'/live/channel/'+item.channel_id:'/live/'+item.id} onClick={()=>void livePreviewLease.stop()} aria-label={t('s3.previewCard.join_title',{title:item.title})}>
- <div className="live-discovery-art">{track?<BroadcastVideo track={track}/>:<img src={liveArtwork(item)} alt="" loading="lazy"/>}<span className="live-discovery-badge">{t('s3.previewCard.live_badge')}</span>{item.is_promoted&&<PromotedDisclosureChip className="absolute bottom-2 start-2"/>}</div>
+ <div className="live-discovery-art">{track?<BroadcastVideo track={track}/>:<img src={liveArtwork(item)} alt="" loading="lazy"/>}<span className="live-discovery-badge">{t('s3.previewCard.live_badge')}</span><span className="live-discovery-count" aria-label={t('s3.broadcastPage.joinedCountAria',{count:Number(item.viewer_count||0)})}><Eye size={12} aria-hidden="true"/><span>{Number(item.viewer_count||0)}</span></span>{item.is_promoted&&<PromotedDisclosureChip className="absolute bottom-2 start-2"/>}</div>
  <div className="live-discovery-copy"><img src={item.business_page?.logo_url||item.avatar_url||'/default-avatar.svg'} alt="" className="broadcast-avatar"/><div className="min-w-0 flex-1"><strong className="flex items-center gap-1">{item.title}{item.business_page?.is_verified&&<VerifiedCheckBadge verified size="sm"/>}</strong><span>{item.business_page?.name||item.name}</span>{item.business_page?.category&&<div className="mt-1"><BusinessCategoryChip category={item.business_page.category} compact/></div>}{(tierMeta||showStreak)&&<div className="live-preview-honor-row">{tierMeta&&<span className={`live-preview-honor-pill live-preview-honor-pill--${honorTone}`}><HonorTierBadgeIcon track="broadcaster" tier={tierMeta.tier} size={16} fallback={<Crown size={11} aria-hidden="true"/>}/><span>{t(tierMeta.titleKey)}</span></span>}{showStreak&&<span className="live-preview-streak-pill" title={t('s3.competitions.broadcasters.winStreakBadge',{count:maxStreak,defaultValue:`×${maxStreak}`})} aria-label={t('s3.competitions.broadcasters.winStreakBadge',{count:maxStreak,defaultValue:`×${maxStreak}`})}><span aria-hidden="true">🔥</span><bdi dir="ltr">×{maxStreak}</bdi></span>}</div>}</div></div></Link>
  {track&&!silent&&<button className="live-preview-sound" aria-label={muted?t('s3.previewCard.unmute_preview'):t('s3.previewCard.mute_preview')} onClick={toggle}>{muted?<VolumeX size={18}/>:<Volume2 size={18}/>}</button>}</article>;
 }

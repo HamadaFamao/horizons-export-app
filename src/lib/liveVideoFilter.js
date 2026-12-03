@@ -9,7 +9,8 @@ export function hasExtraLiveAr(value) {
   return Boolean(
     (value.accessory && value.accessory !== 'none') ||
     (value.makeupPreset && value.makeupPreset !== 'none') ||
-    (value.styleEffect && value.styleEffect !== 'none')
+    (value.styleEffect && value.styleEffect !== 'none') ||
+    value.interactiveExpressions
   );
 }
 
@@ -24,6 +25,7 @@ export function normalizeVideoFilter(value) {
     makeupPreset: value.makeupPreset || 'none',
     makeupIntensity: Number.isFinite(value.makeupIntensity) ? Math.max(15, Math.min(100, value.makeupIntensity)) : 78,
     styleEffect: value.styleEffect || 'none',
+    interactiveExpressions: Boolean(value.interactiveExpressions),
   };
 }
 export function readVideoFilter(userId,storage) {
