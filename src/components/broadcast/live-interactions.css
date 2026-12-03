@@ -50,8 +50,8 @@ main.invisible-live[data-ui1][data-ui11][data-stage-guests] :is(.live-composed-g
 @media(min-width:1000px){
  main.invisible-live[data-ui1][data-ui11] .live-identity{inset-inline-start:72px;inset-inline-end:164px}
  main.invisible-live[data-ui1][data-ui11] .live-topline{left:24px;right:24px}
- main.invisible-live[data-ui1][data-ui11] .classic-chat-composer{left:24px;right:auto;bottom:16px;width:min(520px,46vw)}
- main.invisible-live[data-ui1][data-ui11] .classic-chat-stream{left:32px;right:auto;width:min(504px,45vw);bottom:124px;max-height:110px}
+ main.invisible-live[data-ui1][data-ui11] .classic-chat-composer{left:auto;right:auto;inset-inline-start:24px;inset-inline-end:auto;bottom:16px;width:min(520px,46vw)}
+ main.invisible-live[data-ui1][data-ui11] .classic-chat-stream{left:auto;right:auto;inset-inline-start:32px;inset-inline-end:auto;width:min(504px,45vw);bottom:124px;max-height:110px}
  main.invisible-live[data-ui1][data-ui11][data-tool-open] .live-identity{right:442px}
  main.invisible-live[data-ui1][data-ui11] .classic-emoji-picker{max-height:320px}
 }
