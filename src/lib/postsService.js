@@ -246,10 +246,11 @@ export function normalizeAuthor(raw, fallback = {}) {
   const verifiedUntil = pickFirst(a.verified_until, a.verifiedUntil) ?? null;
   const isVip = asBool(pickFirst(a.is_vip, a.isVip), false);
   const isBusiness = asBool(pickFirst(a.is_business, a.isBusiness), false);
-  const canReceivePostGifts =
-    a.can_receive_post_gifts === undefined && a.canReceivePostGifts === undefined
-      ? true
-      : asBool(pickFirst(a.can_receive_post_gifts, a.canReceivePostGifts), true);
+  const hasGiftEligibilityField =
+    a.can_receive_post_gifts !== undefined || a.canReceivePostGifts !== undefined;
+  const canReceivePostGifts = !hasGiftEligibilityField
+    ? true
+    : asBool(pickFirst(a.can_receive_post_gifts, a.canReceivePostGifts), true);
   return {
     id,
     profileId,
@@ -261,6 +262,7 @@ export function normalizeAuthor(raw, fallback = {}) {
     isBusiness,
     can_receive_post_gifts: canReceivePostGifts,
     canReceivePostGifts,
+    giftEligibilityResolved: hasGiftEligibilityField,
   };
 }
 
@@ -418,6 +420,8 @@ export function normalizePost(input) {
     mediaKind,
     contentKind,
     content_kind: contentKind,
+    activityType: pickFirst(raw.activity_type, raw.activityType) ?? null,
+    activity_type: pickFirst(raw.activity_type, raw.activityType) ?? null,
     caption: String(pickFirst(raw.caption, raw.content) ?? ''),
 
     // Dual camelCase + snake_case media & studio fields
@@ -639,6 +643,51 @@ export async function hydrateMissingPostBusinessPages(posts) {
       if (byId.has(bpid)) {
         post.business_page = byId.get(bpid);
       }
+    });
+    return posts;
+  } catch {
+    return posts;
+  }
+}
+
+/**
+ * Hydrates `post.author.can_receive_post_gifts` for posts loaded via direct table
+ * queries / RPCs that omit the creator gift eligibility boolean.
+ */
+export async function hydrateMissingPostGiftEligibility(posts) {
+  if (!Array.isArray(posts) || posts.length === 0) return posts || [];
+  const unresolvedUserIds = [
+    ...new Set(
+      posts
+        .filter((p) => {
+          if (!p || p.business_page || p.business_page_id || p.businessPageId) return false;
+          return p.author?.giftEligibilityResolved === false && (p.user_id || p.author?.id);
+        })
+        .map((p) => String(p.user_id || p.author?.id))
+    ),
+  ];
+  if (unresolvedUserIds.length === 0) return posts;
+
+  try {
+    const { data, error } = await supabase.rpc('get_users_post_gift_eligibility', {
+      p_user_ids: unresolvedUserIds,
+    });
+    if (error || !Array.isArray(data)) return posts;
+
+    const byUid = new Map(
+      data.map((row) => [String(row.user_id), Boolean(row.can_receive_post_gifts)])
+    );
+    posts.forEach((post) => {
+      if (!post || post.business_page || post.business_page_id || post.businessPageId) return;
+      const uid = String(post.user_id || post.author?.id || '');
+      if (!uid || !byUid.has(uid)) return;
+      const eligible = byUid.get(uid);
+      if (!post.author || typeof post.author !== 'object') {
+        post.author = { id: uid };
+      }
+      post.author.can_receive_post_gifts = eligible;
+      post.author.canReceivePostGifts = eligible;
+      post.author.giftEligibilityResolved = true;
     });
     return posts;
   } catch {

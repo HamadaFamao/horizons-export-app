@@ -11,6 +11,7 @@ import {
   getPostById,
   hydrateMissingPostAudio,
   hydrateMissingPostBusinessPages,
+  hydrateMissingPostGiftEligibility,
   normalizePost,
 } from '@/lib/postsService';
 import PostCard from '@/components/PostCard';
@@ -80,7 +81,7 @@ export default function PostPage() {
       supabase
         .from('posts')
         .select(
-          'id, business_page_id, view_count, filter_preset, text_overlays, trim_start_sec, trim_end_sec, audio_track_id, audio_volume, original_audio, repost_of'
+          'id, business_page_id, activity_type, view_count, filter_preset, text_overlays, trim_start_sec, trim_end_sec, audio_track_id, audio_volume, original_audio, repost_of'
         )
         .eq('id', data.id)
         .maybeSingle(),
@@ -127,6 +128,7 @@ export default function PostPage() {
       original_audio: extra.original_audio ?? true,
       repost_of: extra.repost_of ?? null,
       business_page_id: extra.business_page_id ?? null,
+      activity_type: extra.activity_type ?? null,
       ...engagement,
       save_count: 0,
       gift_count: 0,
@@ -138,6 +140,7 @@ export default function PostPage() {
     await Promise.all([
       hydrateMissingPostAudio([normalized]),
       hydrateMissingPostBusinessPages([normalized]),
+      hydrateMissingPostGiftEligibility([normalized]),
     ]);
     return {
       ...rawCombined,

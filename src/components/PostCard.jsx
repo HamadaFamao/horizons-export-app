@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 const PostGiftPanel = lazy(() => import('@/components/PostGiftPanel'));
+const VideoGiftLockedModal = lazy(() => import('@/components/posts/VideoGiftLockedModal'));
 const FriendsPicker = lazy(() => import('./FriendsPicker'));
 const RepostDialog = lazy(() => import('./RepostDialog'));
 const ContentShareDialog = lazy(() => import('@/components/ContentShareDialog'));
@@ -44,6 +45,7 @@ import {
   Check,
   Copy,
   CornerDownLeft,
+  Lock,
   Pencil,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -283,6 +285,7 @@ export default function PostCard({
   const [loadingComments, setLoadingComments] = useState(false);
   const [submittingComment, setSubmittingComment] = useState(false);
   const [showGiftPanel, setShowGiftPanel] = useState(false);
+  const [showGiftLockedModal, setShowGiftLockedModal] = useState(false);
   const [postGifts, setPostGifts] = useState([]);
   const [showGifts, setShowGifts] = useState(false);
   const [loadingGifts, setLoadingGifts] = useState(false);
@@ -965,9 +968,17 @@ export default function PostCard({
 
   const overlayBoxWidth = mediaSize.width || 360;
   const giftCountNum = Number(post.gift_count || post.giftsCount || 0);
+  const isBusinessPost = Boolean(
+    post?.business_page || post?.business_page_id || post?.businessPageId
+  );
+  const creatorEligibleForGifts =
+    !isBusinessPost && post?.author?.can_receive_post_gifts !== false;
   const canGiftPost =
+    !isBusinessPost &&
     (postType === 'video' || postType === 'photo') &&
-    post?.author?.can_receive_post_gifts !== false;
+    creatorEligibleForGifts;
+  const showLockedVideoGift =
+    !isBusinessPost && postType === 'video' && !creatorEligibleForGifts;
 
   return (
     <div
@@ -1132,6 +1143,19 @@ export default function PostCard({
                 <span>{t('feed_moments.post_card.gift')}</span>
               </button>
             )}
+            {showLockedVideoGift && (
+              <button
+                type="button"
+                aria-label={isArabic ? 'صندوق الهدايا مقفل' : 'Gift box locked'}
+                onClick={() => openFromMedia(() => setShowGiftLockedModal(true))}
+              >
+                <span className="relative inline-flex">
+                  <Gift className="opacity-70" />
+                  <Lock className="absolute -bottom-1 -end-1 h-2.5 w-2.5 text-amber-300" />
+                </span>
+                <span>{t('feed_moments.post_card.gift')}</span>
+              </button>
+            )}
             <button
               aria-label={saved ? t('feed_moments.post_card.unsave') : t('feed_moments.post_card.save')}
               aria-pressed={saved}
@@ -1172,11 +1196,34 @@ export default function PostCard({
               </div>
             </button>
           ) : (
-            <ProfileIdentity
-              compact
-              profile={identityFor(author)}
-              subtitle={post.created_at ? formatTimeAgo(post.created_at, activeLocale) : ''}
-            />
+            <div className="min-w-0">
+              <ProfileIdentity
+                compact
+                profile={identityFor(author)}
+                subtitle={post.created_at ? formatTimeAgo(post.created_at, activeLocale) : ''}
+              />
+              {(post.activity_type === 'new_photo' || post.activity_type === 'avatar_update') && (
+                <p
+                  className={cn(
+                    'mt-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                    isDark ? 'bg-white/10 text-rose-200' : 'bg-rose-50 text-rose-700'
+                  )}
+                >
+                  <span aria-hidden="true">
+                    {post.activity_type === 'avatar_update' ? '✨' : '📷'}
+                  </span>
+                  <span>
+                    {post.activity_type === 'avatar_update'
+                      ? isArabic
+                        ? 'قام بتحديث صورة الملف الشخصي'
+                        : 'updated their profile photo'
+                      : isArabic
+                        ? 'نشر صورة جديدة'
+                        : 'shared a new photo'}
+                  </span>
+                </p>
+              )}
+            </div>
           )}
         </div>
 
@@ -1889,7 +1936,7 @@ export default function PostCard({
               {shareCount > 0 && <span>{shareCount.toLocaleString(activeLocale)}</span>}
             </button>
 
-            {/* Gift (video + photo posts when eligible) */}
+            {/* Gift (video + photo posts when eligible; locked indicator on videos if creator ineligible; disabled on business posts) */}
             {canGiftPost && currentUserId && currentUserId !== post.user_id && (
               <button
                 type="button"
@@ -1903,6 +1950,24 @@ export default function PostCard({
                 )}
               >
                 <Gift className="h-[18px] w-[18px]" />
+              </button>
+            )}
+
+            {showLockedVideoGift && (
+              <button
+                type="button"
+                aria-label={isArabic ? 'صندوق الهدايا مقفل' : 'Gift box locked'}
+                title={isArabic ? 'صندوق الهدايا مقفل — اضغط لمعرفة الشروط' : 'Gift box locked — tap for details'}
+                onClick={() => setShowGiftLockedModal(true)}
+                className={cn(
+                  'group relative inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition',
+                  isDark
+                    ? 'bg-white/5 text-slate-300/85 hover:bg-amber-500/15 hover:text-amber-200'
+                    : 'bg-slate-100/90 text-slate-500 hover:bg-amber-50 hover:text-amber-700'
+                )}
+              >
+                <Gift className="h-[18px] w-[18px] opacity-80" />
+                <Lock className="h-3 w-3 text-amber-500" aria-hidden="true" />
               </button>
             )}
 
@@ -2686,7 +2751,7 @@ export default function PostCard({
         )}
       </div>
 
-      {showGiftPanel && (
+      {showGiftPanel && canGiftPost && (
         <Suspense fallback={null}>
           <PostGiftPanel
             postId={post.id}
@@ -2696,6 +2761,20 @@ export default function PostCard({
             onGiftSent={() => {
               if (onUpdate) onUpdate();
             }}
+          />
+        </Suspense>
+      )}
+
+      {showGiftLockedModal && (
+        <Suspense fallback={null}>
+          <VideoGiftLockedModal
+            open={showGiftLockedModal}
+            onOpenChange={setShowGiftLockedModal}
+            isOwner={Boolean(
+              currentUserId && String(currentUserId) === String(post.user_id)
+            )}
+            authorName={post.business_page?.name || author?.name || ''}
+            onNavigateMonetization={() => navigate('/creator')}
           />
         </Suspense>
       )}

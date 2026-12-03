@@ -4,6 +4,7 @@ import usePremiumId from '@/hooks/usePremiumId';
 import ProfileIdBadge from '@/components/ProfileIdBadge';
 import PersistentProfileCover from '@/components/profile/PersistentProfileCover';
 import { PublicProfilePhoto } from '@/components/profile/PublicProfilePhoto';
+import PhotoAlbumSection from '@/components/profile/PhotoAlbumSection';
 import ProfileStoryVideos from '@/components/profile/ProfileStoryVideos';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import ProfileSocialSummary from '@/components/profile/ProfileSocialSummary';
@@ -305,6 +306,38 @@ export default function ProfilePage() {
       setProfile((previous) =>
         previous ? { ...previous, avatar_url: avatarUrl } : previous
       );
+      try {
+        const { data: pubRes } = await supabase.rpc('publish_avatar_update_post', {
+          p_avatar_url: avatarUrl,
+        });
+        if (pubRes?.photo_id) {
+          setGalleryPhotos((prev) => {
+            if (prev.some((p) => p.id === pubRes.photo_id || p.url === avatarUrl)) {
+              return prev.map((p) =>
+                p.id === pubRes.photo_id
+                  ? { ...p, is_primary: true, linked_post_id: pubRes.post_id || p.linked_post_id }
+                  : { ...p, is_primary: false }
+              );
+            }
+            return [
+              {
+                id: pubRes.photo_id,
+                user_id: authUser.id,
+                url: avatarUrl,
+                is_public: true,
+                visibility: 'public',
+                is_primary: true,
+                linked_post_id: pubRes.post_id || null,
+                created_at: new Date().toISOString(),
+              },
+              ...prev.map((p) => ({ ...p, is_primary: false })),
+            ];
+          });
+        }
+        window.dispatchEvent(new CustomEvent('famo-wall-refresh'));
+      } catch {
+        /* avatar update still succeeded */
+      }
       await refreshUserProfile(authUser.id);
       toast({ title: t('feed_moments.profile_owner.photo_updated_toast') });
     } catch (err) {
@@ -1052,109 +1085,18 @@ export default function ProfilePage() {
                   forceMount
                   className="mt-0 data-[state=inactive]:hidden"
                 >
-                  {canManagePhotos && (
-                    <div className="mb-5 rounded-2xl bg-white p-4 shadow-lg sm:p-6">
-                      <h2 className="mb-4 text-2xl font-bold text-gray-900">
-                        {t('feed_moments.profile_owner.add_photos_heading')}
-                      </h2>
-
-                      <button
-                        type="button"
-                        onClick={handleAddPhotosClick}
-                        disabled={uploadingPhotos}
-                        className="w-full cursor-pointer rounded-lg border-2 border-dashed border-gray-300 p-8 text-center transition-colors hover:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <p className="mb-2 text-4xl">
-                          {uploadingPhotos ? '⏳' : '📸'}
-                        </p>
-                        <p className="text-gray-600">
-                          {uploadingPhotos
-                            ? t('feed_moments.profile_owner.uploading')
-                            : t('feed_moments.profile_owner.click_to_upload_photos')}
-                        </p>
-                        <p className="mt-1 text-sm text-gray-500">
-                          {t('feed_moments.profile_owner.supported_image_formats')}
-                        </p>
-                      </button>
-
-                      {uploadErrorKey && (
-                        <p className="mt-2 text-sm text-red-600">
-                          {t(uploadErrorKey)}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {galleryPhotos.length > 0 && (
-                    <div className="mb-5 rounded-2xl bg-white p-4 shadow-lg sm:p-6">
-                      <h2 className="mb-6 text-2xl font-bold text-gray-900">
-                        {t('feed_moments.profile_owner.photos_heading')}
-                      </h2>
-
-                      <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-                        {galleryPhotos.map((photo, photoIndex) => (
-                          <div
-                            key={photo.id}
-                            className="group relative aspect-square overflow-hidden rounded-lg bg-gray-200"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => setGalleryIndex(photoIndex)}
-                              className="h-full w-full"
-                              aria-label={t(
-                                'feed_moments.profile_owner.view_photo_aria',
-                                { index: photoIndex + 1 }
-                              )}
-                            >
-                              <img
-                                src={photo.url}
-                                alt={t(
-                                  'feed_moments.profile_owner.gallery_photo_alt'
-                                )}
-                                loading="lazy"
-                                className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                              />
-                            </button>
-                            {canManagePhotos && (
-                              <div className="absolute bottom-2 end-2 flex items-center justify-center gap-2 opacity-100 transition-all sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-                                <button
-                                  type="button"
-                                  onClick={() => handleSetProfilePhoto(photo.url)}
-                                  disabled={settingProfilePhoto === photo.url}
-                                  className="rounded-full bg-blue-500 p-2 text-white transition-colors hover:bg-blue-600 disabled:bg-gray-500"
-                                  title={t(
-                                    'feed_moments.profile_owner.set_profile_photo_title'
-                                  )}
-                                >
-                                  {settingProfilePhoto === photo.url ? '⏳' : '✓'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleDeletePhoto(photo.id, photo.url)
-                                  }
-                                  className="rounded-full bg-red-500 p-2 text-white transition-colors hover:bg-red-600"
-                                  title={t(
-                                    'feed_moments.profile_owner.delete_photo_title'
-                                  )}
-                                >
-                                  ✕
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {!galleryPhotos.length && (
-                    <FamoEmptyState
-                      title={t('feed_moments.profile_owner.empty_photos_title')}
-                    >
-                      {t('feed_moments.profile_owner.empty_photos_desc')}
-                    </FamoEmptyState>
-                  )}
+                  <PhotoAlbumSection
+                    userId={authUser?.id}
+                    photos={galleryPhotos}
+                    onPhotosChange={setGalleryPhotos}
+                    avatarUrl={profile?.avatar_url}
+                    onAvatarUpdated={(nextUrl) => {
+                      setProfile((prev) => (prev ? { ...prev, avatar_url: nextUrl } : prev));
+                      if (authUser?.id) void refreshUserProfile(authUser.id);
+                    }}
+                    canManagePhotos={canManagePhotos}
+                    onOpenLightbox={(idx) => setGalleryIndex(idx)}
+                  />
                 </TabsContent>
 
                 <TabsContent
@@ -1286,7 +1228,7 @@ export default function ProfilePage() {
           dir={isRtl ? 'rtl' : 'ltr'}
           className="w-[calc(100vw-16px)] max-w-2xl max-h-[90dvh] p-0 overflow-hidden flex flex-col rounded-2xl"
         >
-          <DialogHeader className="px-4 py-3 border-b dark:border-slate-800 shrink-0 text-start">
+          <DialogHeader className="px-4 py-3 pe-10 border-b dark:border-slate-800 shrink-0 text-start">
             <DialogTitle>{t('s1.collections_entry.inventory_bag')}</DialogTitle>
             <DialogDescription className="text-xs">
               {t('s1.collections_entry.manage_desc')}

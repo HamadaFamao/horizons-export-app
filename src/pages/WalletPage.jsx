@@ -681,7 +681,12 @@ export default function WalletPage() {
                                   <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                                     {subs
                                       .slice(0, 4)
-                                      .map((sp) => (isAr ? sp.label_ar || sp.label_en : sp.label_en || sp.label_ar))
+                                      .map((sp) =>
+                                        isAr
+                                          ? sp.name_ar || sp.label_ar || sp.name_en || sp.label_en
+                                          : sp.name_en || sp.label_en || sp.name_ar || sp.label_ar
+                                      )
+                                      .filter(Boolean)
                                       .join(' · ')}
                                   </p>
                                 ) : (

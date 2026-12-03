@@ -14,6 +14,7 @@ import { nextViewCount } from '@/lib/postMedia';
 import {
   hydrateMissingPostAudio,
   hydrateMissingPostBusinessPages,
+  hydrateMissingPostGiftEligibility,
   normalizePost,
 } from '@/lib/postsService';
 import { attachPublicIdentity } from '@/lib/publicIdentity';
@@ -168,6 +169,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
           await Promise.all([
             hydrateMissingPostAudio(loadedMoments),
             hydrateMissingPostBusinessPages(loadedMoments),
+            hydrateMissingPostGiftEligibility(loadedMoments),
           ]);
         }
       }
@@ -233,7 +235,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
             const { data: extraRows } = await supabase
               .from('posts')
               .select(
-                'id, business_page_id, content_kind, filter_preset, text_overlays, trim_start_sec, trim_end_sec, audio_track_id, audio_volume, original_audio'
+                'id, business_page_id, content_kind, activity_type, filter_preset, text_overlays, trim_start_sec, trim_end_sec, audio_track_id, audio_volume, original_audio'
               )
               .in('id', postIds);
             (extraRows || []).forEach((row) => {
@@ -249,6 +251,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
               id: p.post_id,
               user_id: p.post_user_id,
               business_page_id: extra.business_page_id ?? null,
+              activity_type: extra.activity_type ?? null,
               user_name: p.post_user_name,
               user_avatar: p.post_user_avatar,
               user_profile_id: p.post_user_profile_id,
@@ -304,6 +307,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
         await Promise.all([
           hydrateMissingPostAudio(collected),
           hydrateMissingPostBusinessPages(collected),
+          hydrateMissingPostGiftEligibility(collected),
         ]);
 
         offsetRef.current = cursor;
@@ -337,6 +341,16 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
   useEffect(() => {
     void fetchUserMoments();
   }, [fetchUserMoments]);
+
+  useEffect(() => {
+    if (!isOwner) return undefined;
+    const onWallRefresh = () => {
+      offsetRef.current = 0;
+      void fetchPosts(true);
+    };
+    window.addEventListener('famo-wall-refresh', onWallRefresh);
+    return () => window.removeEventListener('famo-wall-refresh', onWallRefresh);
+  }, [isOwner, fetchPosts]);
 
   const handlePostCreated = () => {
     setShowUploader(false);

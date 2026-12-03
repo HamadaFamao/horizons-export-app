@@ -15,6 +15,7 @@ import {
   Gift,
   Heart,
   Loader2,
+  Lock,
   MessageCircle,
   Plus,
   RefreshCw,
@@ -44,6 +45,7 @@ import {
   hashtagSearchPath,
   hydrateMissingPostAudio,
   hydrateMissingPostBusinessPages,
+  hydrateMissingPostGiftEligibility,
   normalizePost,
   resolvePostDisplayIdentity,
   safeMediaUrl,
@@ -61,6 +63,7 @@ import CommentEmojiPopover, { QUICK_BAR_EMOJIS } from '@/components/posts/Commen
 import ReportPostDialog from '@/components/posts/ReportPostDialog';
 import PostLikersDialog from '@/components/posts/PostLikersDialog';
 import PostSeriesBar from '@/components/posts/PostSeriesBar';
+import VideoGiftLockedModal from '@/components/posts/VideoGiftLockedModal';
 import { stopAllPostPlayback } from '@/components/posts/postPlayback';
 import ContentShareDialog from '@/components/ContentShareDialog';
 import FriendsPicker from '@/components/FriendsPicker';
@@ -134,6 +137,7 @@ async function fetchPublicMomentsFallback(offset, limit, userId, momentsOnly, de
   await Promise.all([
     hydrateMissingPostAudio(normalized),
     hydrateMissingPostBusinessPages(normalized),
+    hydrateMissingPostGiftEligibility(normalized),
   ]);
   return {
     posts: normalized,
@@ -199,6 +203,7 @@ function MomentSlideBase({
   onFollow,
   onOpenComments,
   onOpenGift,
+  onOpenLockedGift,
   onOpenShare,
   onOpenReport,
   onOpenCopyright,
@@ -220,6 +225,16 @@ function MomentSlideBase({
   const authorProfileId = displayIdentity.profileId;
   const authorId = post.author?.id || post.user_id;
   const isSelf = Boolean(currentUserId && authorId && String(currentUserId) === String(authorId));
+  const isSelfOrOwnBusiness =
+    isSelf ||
+    Boolean(
+      isBusinessAuthor &&
+        post.business_page?.owner_user_id &&
+        currentUserId &&
+        String(post.business_page.owner_user_id) === String(currentUserId)
+    );
+  const canReceivePostGifts =
+    !isBusinessAuthor && post?.author?.can_receive_post_gifts !== false;
   const creatorTierMeta = !isBusinessAuthor
     ? creatorHonorTierMeta(activeCreatorHonorTier(creatorHonor))
     : null;
@@ -247,8 +262,8 @@ function MomentSlideBase({
     >
       <div
         className={cn(
-          'relative mx-auto h-full w-full overflow-hidden bg-black',
-          isMomentSlide ? 'max-w-[calc(100dvh*9/16)] shadow-2xl' : 'max-w-5xl'
+          'relative mx-auto h-full w-full overflow-hidden bg-black shadow-2xl',
+          isMomentSlide ? 'max-w-[calc(100dvh*9/16)]' : 'max-w-2xl'
         )}
       >
         {mounted ? (
@@ -279,7 +294,7 @@ function MomentSlideBase({
 
         {/* Bottom author + caption + licensed audio badge (safely elevated above seek bar & mobile footer) */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 space-y-2 bg-gradient-to-t from-black/90 via-black/45 to-transparent pb-[max(2.85rem,calc(2rem+env(safe-area-inset-bottom)))] pe-[4.75rem] ps-4 pt-20">
-        <div className="pointer-events-auto flex items-center gap-2.5">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-x-2.5 gap-y-2">
           <button
             type="button"
             onClick={() => {
@@ -289,7 +304,7 @@ function MomentSlideBase({
                 onNavigateProfile(authorProfileId);
               }
             }}
-            className="flex min-w-0 items-center gap-2.5 rounded-full text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="flex min-w-0 max-w-full items-center gap-2.5 rounded-full text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <img
               src={authorAvatar}
@@ -337,7 +352,7 @@ function MomentSlideBase({
             </span>
           </button>
 
-          {!isSelf && authorId && (
+          {!isSelfOrOwnBusiness && authorId && (
             <button
               type="button"
               onClick={() => onFollow(post)}
@@ -446,7 +461,7 @@ function MomentSlideBase({
           </span>
         </button>
 
-        {!isSelf && (
+        {!isBusinessAuthor && canReceivePostGifts && !isSelf && (
           <button
             type="button"
             onClick={() => onOpenGift(post)}
@@ -457,6 +472,28 @@ function MomentSlideBase({
               <Gift className="h-6 w-6 text-amber-300" aria-hidden="true" />
             </span>
             <span className="text-xs font-semibold drop-shadow">
+              {t('feed_moments.moments.gift_short')}
+            </span>
+          </button>
+        )}
+
+        {!isBusinessAuthor && !canReceivePostGifts && (
+          <button
+            type="button"
+            onClick={() => onOpenLockedGift?.(post)}
+            aria-label={
+              String(t('feed_moments.moments.gift_aria') || 'Gift') +
+              ' (Locked)'
+            }
+            className="flex flex-col items-center gap-1 text-white/85 focus-visible:outline-none"
+          >
+            <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-black/45 backdrop-blur-sm transition hover:bg-black/65">
+              <Gift className="h-5 w-5 text-white/65" aria-hidden="true" />
+              <span className="absolute -bottom-0.5 -end-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full border border-white/40 bg-slate-900/95 text-amber-300 shadow">
+                <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+              </span>
+            </span>
+            <span className="text-[10px] font-semibold text-white/75 drop-shadow">
               {t('feed_moments.moments.gift_short')}
             </span>
           </button>
@@ -567,6 +604,7 @@ export default function ReelsFeed({
   const commentsCloseRef = useRef(null);
   const reelCommentViewport = useCommentViewport(Boolean(commentPost), reelStageRef);
   const [giftPost, setGiftPost] = useState(null);
+  const [lockedGiftPost, setLockedGiftPost] = useState(null);
   const [sharePost, setSharePost] = useState(null);
   const [likersPost, setLikersPost] = useState(null);
   const [reportTarget, setReportTarget] = useState(null); // { post, audioMode }
@@ -582,20 +620,21 @@ export default function ReelsFeed({
   const creatorHonors = useCreatorHonors(creatorIds);
 
   useEffect(() => {
-    if (!open || !user?.id) return;
-    const activePost = posts[activeIndex];
-    const bp = activePost?.business_page;
-    const bpId = bp?.id || activePost?.business_page_id;
-    if (!bpId || fetchedBpFollowRef.current.has(String(bpId))) return;
-    fetchedBpFollowRef.current.add(String(bpId));
-    getBusinessPageDetail(bp?.slug || bpId)
-      .then((res) => {
-        if (res && typeof res.is_following === 'boolean') {
-          setBpFollowingMap((prev) => ({ ...prev, [String(bpId)]: res.is_following }));
-        }
-      })
-      .catch(() => {});
-  }, [open, user?.id, activeIndex, posts]);
+    if (!open || !user?.id || posts.length === 0) return;
+    posts.forEach((p) => {
+      const bp = p?.business_page;
+      const bpId = bp?.id || p?.business_page_id;
+      if (!bpId || fetchedBpFollowRef.current.has(String(bpId))) return;
+      fetchedBpFollowRef.current.add(String(bpId));
+      getBusinessPageDetail(bp?.slug || bpId)
+        .then((res) => {
+          if (res && typeof res.is_following === 'boolean') {
+            setBpFollowingMap((prev) => ({ ...prev, [String(bpId)]: res.is_following }));
+          }
+        })
+        .catch(() => {});
+    });
+  }, [open, user?.id, posts]);
 
   useEffect(() => {
     if (seed) setViewerSeed(seed);
@@ -642,7 +681,11 @@ export default function ReelsFeed({
 
         if (disablePagination && reset && (baseSeedList.length > 0 || anchorItem)) {
           const combined = anchorItem ? [anchorItem, ...baseSeedList] : baseSeedList;
-          setPosts(combined);
+          await Promise.all([
+            hydrateMissingPostBusinessPages(combined),
+            hydrateMissingPostGiftEligibility(combined),
+          ]);
+          setPosts([...combined]);
           setHasMore(false);
           setError(false);
           return;
@@ -696,6 +739,18 @@ export default function ReelsFeed({
               defaultMember
             );
           }
+        }
+
+        const toHydrate = [
+          ...(anchorItem ? [anchorItem] : []),
+          ...baseSeedList,
+          ...(fetched?.posts || []),
+        ];
+        if (toHydrate.length > 0) {
+          await Promise.all([
+            hydrateMissingPostBusinessPages(toHydrate),
+            hydrateMissingPostGiftEligibility(toHydrate),
+          ]);
         }
 
         setPosts((prev) => {
@@ -1255,11 +1310,21 @@ export default function ReelsFeed({
 
   const handleOpenGift = useCallback(
     (post) => {
+      if (post?.business_page || post?.business_page_id || post?.businessPageId) return;
+      if (post?.author?.can_receive_post_gifts === false) {
+        setLockedGiftPost(post);
+        return;
+      }
       if (!requireSignedIn()) return;
       setGiftPost(post);
     },
     [requireSignedIn]
   );
+
+  const handleOpenLockedGift = useCallback((post) => {
+    if (post?.business_page || post?.business_page_id || post?.businessPageId) return;
+    setLockedGiftPost(post);
+  }, []);
 
   const handleOpenShare = useCallback((post) => {
     setSharePost(post);
@@ -1308,7 +1373,7 @@ export default function ReelsFeed({
   if (!open) return null;
 
   const anyModalOpen = Boolean(
-    commentPost || giftPost || sharePost || likersPost || videoReplyChoice || reportTarget
+    commentPost || giftPost || lockedGiftPost || sharePost || likersPost || videoReplyChoice || reportTarget
   );
   const commentPostAuthorId = commentPost?.author?.id || commentPost?.user_id || null;
   const isCommentPostOwner = Boolean(
@@ -1461,6 +1526,7 @@ export default function ReelsFeed({
                   onFollow={handleFollow}
                   onOpenComments={handleOpenComments}
                   onOpenGift={handleOpenGift}
+                  onOpenLockedGift={handleOpenLockedGift}
                   onOpenShare={handleOpenShare}
                   onOpenReport={handleOpenReport}
                   onOpenCopyright={handleOpenCopyright}
@@ -1915,6 +1981,28 @@ export default function ReelsFeed({
           postType="video"
           onClose={() => setGiftPost(null)}
           onGiftSent={() => setGiftPost(null)}
+        />
+      )}
+
+      {/* Locked Video Gift Eligibility Modal */}
+      {lockedGiftPost && (
+        <VideoGiftLockedModal
+          open={Boolean(lockedGiftPost)}
+          onOpenChange={(next) => {
+            if (!next) setLockedGiftPost(null);
+          }}
+          isOwner={Boolean(
+            user?.id &&
+              lockedGiftPost &&
+              String(user.id) === String(lockedGiftPost.author?.id || lockedGiftPost.user_id)
+          )}
+          authorName={lockedGiftPost?.author?.name || ''}
+          onNavigateMonetization={() => {
+            setLockedGiftPost(null);
+            stopAllPostPlayback();
+            onClose?.();
+            navigate('/creator');
+          }}
         />
       )}
 

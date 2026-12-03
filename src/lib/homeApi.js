@@ -8,6 +8,7 @@ import {
   getPostById,
   hydrateMissingPostAudio,
   hydrateMissingPostBusinessPages,
+  hydrateMissingPostGiftEligibility,
   normalizePost,
   resolvePostDisplayIdentity,
 } from './postsService';
@@ -271,7 +272,10 @@ export async function loadHomePosts({
 
       if (feedRes.success) {
         const enriched = await enrichPostsWithPublicIdentity(feedRes.posts);
-        await hydrateMissingPostAudio(enriched);
+        await Promise.all([
+          hydrateMissingPostAudio(enriched),
+          hydrateMissingPostBusinessPages(enriched),
+        ]);
         return {
           posts: enriched,
           hasMore: feedRes.hasMore,
@@ -291,7 +295,7 @@ export async function loadHomePosts({
     .from('posts')
     .select(
       `
-      id,user_id,business_page_id,type,content_kind,expires_at,caption,media_url,thumbnail_url,duration_seconds,visibility,
+      id,user_id,business_page_id,type,content_kind,activity_type,expires_at,caption,media_url,thumbnail_url,duration_seconds,visibility,
       is_active,is_public,is_pinned,created_at,view_count,
       filter_preset,text_overlays,trim_start_sec,trim_end_sec,
       audio_track_id,audio_volume,original_audio,repost_of,hashtags,language,country_code,
@@ -390,6 +394,7 @@ export async function loadHomePosts({
   await Promise.all([
     hydrateMissingPostAudio(normalized),
     hydrateMissingPostBusinessPages(normalized),
+    hydrateMissingPostGiftEligibility(normalized),
   ]);
 
   return {

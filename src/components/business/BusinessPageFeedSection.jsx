@@ -404,6 +404,7 @@ export default function BusinessPageFeedSection({
           {pageStandardPosts.map((post) => (
             <PostCard
               key={post.id}
+              silentPreview
               post={post}
               variant={isDark ? 'dark' : 'light'}
               currentUserId={user?.id}

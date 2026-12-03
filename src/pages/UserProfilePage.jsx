@@ -292,7 +292,7 @@ export default function UserProfilePage() {
       try {
         const { data, error: fetchError } = await supabase
           .from('photos')
-          .select('id,url')
+          .select('id,url,caption,visibility,linked_post_id')
           .eq('user_id', profile.id)
           .order('created_at', { ascending: false });
         if (fetchError) throw fetchError;
