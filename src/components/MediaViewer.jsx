@@ -18,6 +18,9 @@ export default function MediaViewer({
   playbackBridge,
   rememberLast = false,
   onActionHost,
+  headerAction = null,
+  initialControlsVisible = false,
+  keepControlsVisible = false,
 }) {
   const { t } = useTranslation();
   const [lastUrl, setLastUrl] = useState(null);
@@ -103,6 +106,9 @@ export default function MediaViewer({
             }}
             transitioning={transitioning}
             actionHostRef={actionHostRef}
+            headerAction={headerAction}
+            initialControlsVisible={initialControlsVisible}
+            keepControlsVisible={keepControlsVisible}
             item={item}
             index={index}
             count={items.length}
@@ -146,6 +152,9 @@ const MediaSlide = React.forwardRef(function MediaSlide(
     onOpenProfile,
     transitioning,
     actionHostRef,
+    headerAction,
+    initialControlsVisible = false,
+    keepControlsVisible = false,
     item,
     index,
     count,
@@ -165,25 +174,25 @@ const MediaSlide = React.forwardRef(function MediaSlide(
   const lastTouch = useRef(0);
   const [zoom, setZoom] = useState(1);
   const [playing, setPlaying] = useState(false);
-  const [controlsVisible, setControlsVisible] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(Boolean(initialControlsVisible));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (!controlsVisible) return;
+    if (!controlsVisible || keepControlsVisible) return;
     const timer = setTimeout(() => setControlsVisible(false), 3500);
     return () => clearTimeout(timer);
-  }, [controlsVisible]);
+  }, [controlsVisible, keepControlsVisible]);
 
   useEffect(() => {
     setZoom(1);
     setLoading(true);
     setError(false);
-    setControlsVisible(false);
+    setControlsVisible(Boolean(initialControlsVisible));
     gesture.current = null;
     pinch.current = null;
     lastTap.current = null;
-  }, [item.url, index]);
+  }, [item.url, index, initialControlsVisible]);
 
   return (
     <Dialog.Content
@@ -227,6 +236,7 @@ const MediaSlide = React.forwardRef(function MediaSlide(
         >
           {index + 1} / {count}
         </span>
+        {headerAction}
         <Dialog.Close aria-label={t('s1.media_viewer.close_aria')}>
           <X size={22} />
         </Dialog.Close>

@@ -135,7 +135,7 @@ export default function ProfilePage() {
   });
   const cosmeticAppearance = appearanceMap[authUser?.id];
   const [galleryPhotos, setGalleryPhotos] = useState([]);
-  const [galleryIndex, setGalleryIndex] = useState(null);
+  const [galleryAlbums, setGalleryAlbums] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorKey, setErrorKey] = useState(null);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
@@ -246,18 +246,28 @@ export default function ProfilePage() {
       try {
         if (!authUser?.id) {
           setGalleryPhotos([]);
+          setGalleryAlbums([]);
           return;
         }
-        const { data: photos, error: photosError } = await supabase
-          .from('photos')
-          .select('*')
-          .eq('user_id', authUser.id)
-          .order('created_at', { ascending: false });
+        const [photosRes, albumsRes] = await Promise.all([
+          supabase
+            .from('photos')
+            .select('*')
+            .eq('user_id', authUser.id)
+            .order('created_at', { ascending: false }),
+          supabase
+            .from('photo_albums')
+            .select('*')
+            .eq('user_id', authUser.id)
+            .order('created_at', { ascending: false }),
+        ]);
 
-        if (photosError) throw photosError;
-        setGalleryPhotos(photos || []);
+        if (photosRes.error) throw photosRes.error;
+        setGalleryPhotos(photosRes.data || []);
+        setGalleryAlbums(albumsRes.error ? [] : albumsRes.data || []);
       } catch {
         setGalleryPhotos([]);
+        setGalleryAlbums([]);
       }
     };
     fetchGalleryPhotos();
@@ -1087,6 +1097,8 @@ export default function ProfilePage() {
                 >
                   <PhotoAlbumSection
                     userId={authUser?.id}
+                    albums={galleryAlbums}
+                    onAlbumsChange={setGalleryAlbums}
                     photos={galleryPhotos}
                     onPhotosChange={setGalleryPhotos}
                     avatarUrl={profile?.avatar_url}
@@ -1095,7 +1107,6 @@ export default function ProfilePage() {
                       if (authUser?.id) void refreshUserProfile(authUser.id);
                     }}
                     canManagePhotos={canManagePhotos}
-                    onOpenLightbox={(idx) => setGalleryIndex(idx)}
                   />
                 </TabsContent>
 
@@ -1137,14 +1148,6 @@ export default function ProfilePage() {
           </section>
         </div>
       </main>
-
-      <MediaViewer
-        rememberLast
-        items={galleryPhotos.map((photo) => ({ url: photo.url, type: 'photo' }))}
-        index={galleryIndex}
-        onIndexChange={setGalleryIndex}
-        onClose={() => setGalleryIndex(null)}
-      />
 
       {/* Convert modal */}
       <Dialog open={isConvertModalOpen} onOpenChange={setIsConvertModalOpen}>

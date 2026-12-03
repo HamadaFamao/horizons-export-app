@@ -1,13 +1,20 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  ArrowRight,
   ExternalLink,
+  FolderInput,
+  FolderOpen,
+  FolderPlus,
   Globe,
+  Image as ImageIcon,
   ImagePlus,
   Loader2,
   Lock,
   MoreVertical,
+  Pencil,
+  Plus,
   Send,
   Share2,
   Trash2,
@@ -17,6 +24,7 @@ import {
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
 import FamoEmptyState from '@/components/FamoEmptyState';
+import MediaViewer from '@/components/MediaViewer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -65,21 +73,22 @@ const VISIBILITY_OPTIONS = [
   },
 ];
 
-function resolvePhotoVisibility(photo) {
-  if (photo?.visibility === 'friends' || photo?.visibility === 'private' || photo?.visibility === 'public') {
-    return photo.visibility;
+function resolveVisibility(item) {
+  if (item?.visibility === 'friends' || item?.visibility === 'private' || item?.visibility === 'public') {
+    return item.visibility;
   }
-  return photo?.is_public === false ? 'private' : 'public';
+  return item?.is_public === false ? 'private' : 'public';
 }
 
 export default function PhotoAlbumSection({
   userId,
+  albums = [],
+  onAlbumsChange,
   photos = [],
   onPhotosChange,
   avatarUrl = null,
   onAvatarUpdated,
   canManagePhotos = false,
-  onOpenLightbox,
 }) {
   const { i18n } = useTranslation();
   const navigate = useNavigate();
@@ -88,8 +97,24 @@ export default function PhotoAlbumSection({
   const isAr = String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar');
 
   const fileInputRef = useRef(null);
-  const [uploadDraft, setUploadDraft] = useState(null); // { files: File[], previews: string[], caption, visibility, publishToFeed }
+  const [selectedAlbumId, setSelectedAlbumId] = useState(null); // null => all photos
+  const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [fullscreenMenuOpen, setFullscreenMenuOpen] = useState(false);
+
+  const [uploadDraft, setUploadDraft] = useState(null);
   const [uploading, setUploading] = useState(false);
+
+  const [albumEditor, setAlbumEditor] = useState(null); // null | { mode: 'create'|'edit', album?: obj, title, description, visibility }
+  const [savingAlbum, setSavingAlbum] = useState(false);
+
+  const [deleteAlbumTarget, setDeleteAlbumTarget] = useState(null);
+  const [deleteAlbumWithPhotos, setDeleteAlbumWithPhotos] = useState(false);
+  const [deletingAlbum, setDeletingAlbum] = useState(false);
+
+  const [movePhotoTarget, setMovePhotoTarget] = useState(null);
+  const [moveDestinationId, setMoveDestinationId] = useState('');
+  const [newQuickAlbumTitle, setNewQuickAlbumTitle] = useState('');
+  const [movingPhoto, setMovingPhoto] = useState(false);
 
   const [avatarConfirmPhoto, setAvatarConfirmPhoto] = useState(null);
   const [publishAvatarPost, setPublishAvatarPost] = useState(true);
@@ -110,6 +135,12 @@ export default function PhotoAlbumSection({
   const [sharePostId, setSharePostId] = useState(null);
 
   useEffect(() => {
+    if (selectedAlbumId && !albums.some((a) => a.id === selectedAlbumId)) {
+      setSelectedAlbumId(null);
+    }
+  }, [albums, selectedAlbumId]);
+
+  useEffect(() => {
     return () => {
       uploadDraft?.previews?.forEach((src) => {
         try {
@@ -120,6 +151,22 @@ export default function PhotoAlbumSection({
       });
     };
   }, [uploadDraft]);
+
+  const activeAlbum = useMemo(
+    () => (selectedAlbumId ? albums.find((a) => a.id === selectedAlbumId) || null : null),
+    [albums, selectedAlbumId]
+  );
+
+  const visiblePhotos = useMemo(
+    () => (selectedAlbumId ? photos.filter((p) => p.album_id === selectedAlbumId) : photos),
+    [photos, selectedAlbumId]
+  );
+
+  useEffect(() => {
+    if (lightboxIndex != null && lightboxIndex >= visiblePhotos.length) {
+      setLightboxIndex(visiblePhotos.length > 0 ? visiblePhotos.length - 1 : null);
+    }
+  }, [visiblePhotos.length, lightboxIndex]);
 
   const closeUploadDraft = () => {
     if (uploading) return;
@@ -140,12 +187,14 @@ export default function PhotoAlbumSection({
     event.target.value = '';
     if (!picked.length) return;
     const previews = picked.map((f) => URL.createObjectURL(f));
+    const activeAlbumVis = activeAlbum ? resolveVisibility(activeAlbum) : 'public';
     setUploadDraft({
       files: picked,
       previews,
       caption: '',
-      visibility: 'public',
-      publishToFeed: true,
+      albumId: selectedAlbumId || '',
+      visibility: activeAlbumVis,
+      publishToFeed: activeAlbumVis !== 'private',
     });
   };
 
@@ -153,6 +202,7 @@ export default function PhotoAlbumSection({
     if (!uploadDraft?.files?.length || !userId || uploading) return;
     setUploading(true);
     try {
+      const targetAlbumId = uploadDraft.albumId || null;
       const uploadedRows = [];
       for (let i = 0; i < uploadDraft.files.length; i += 1) {
         const file = uploadDraft.files[i];
@@ -172,6 +222,7 @@ export default function PhotoAlbumSection({
             visibility: uploadDraft.visibility,
             is_public: uploadDraft.visibility === 'public',
             is_primary: false,
+            album_id: targetAlbumId,
           });
         }
       }
@@ -206,6 +257,20 @@ export default function PhotoAlbumSection({
           }
         }
         finalPhotos = synced;
+      }
+
+      if (targetAlbumId && finalPhotos[0]?.url) {
+        const targetAlbumObj = albums.find((a) => a.id === targetAlbumId);
+        if (targetAlbumObj && !targetAlbumObj.cover_photo_url) {
+          const coverUrl = finalPhotos[0].url;
+          await supabase.rpc('update_photo_album', {
+            p_album_id: targetAlbumId,
+            p_cover_photo_url: coverUrl,
+          });
+          onAlbumsChange?.((prev) =>
+            prev.map((a) => (a.id === targetAlbumId ? { ...a, cover_photo_url: coverUrl } : a))
+          );
+        }
       }
 
       onPhotosChange?.((prev) => [...finalPhotos, ...prev]);
@@ -243,6 +308,167 @@ export default function PhotoAlbumSection({
         description: err?.message || (isAr ? 'حدث خطأ أثناء رفع الصور.' : 'An error occurred while uploading.'),
         variant: 'destructive',
       });
+    }
+  };
+
+  const handleSaveAlbum = async () => {
+    if (!albumEditor || savingAlbum) return;
+    const trimmedTitle = albumEditor.title.trim();
+    if (!trimmedTitle) {
+      toast({
+        title: isAr ? 'اسم الألبوم مطلوب' : 'Album title required',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setSavingAlbum(true);
+    try {
+      if (albumEditor.mode === 'edit' && albumEditor.album?.id) {
+        const { data, error } = await supabase.rpc('update_photo_album', {
+          p_album_id: albumEditor.album.id,
+          p_title: trimmedTitle,
+          p_description: albumEditor.description.trim(),
+          p_visibility: albumEditor.visibility,
+        });
+        if (error || data?.success === false) {
+          throw new Error(error?.message || data?.error || 'update_failed');
+        }
+        onAlbumsChange?.((prev) =>
+          prev.map((a) => (a.id === albumEditor.album.id ? data.album : a))
+        );
+        toast({ title: isAr ? 'تم تحديث الألبوم' : 'Album updated' });
+      } else {
+        const { data, error } = await supabase.rpc('create_photo_album', {
+          p_title: trimmedTitle,
+          p_description: albumEditor.description.trim() || null,
+          p_visibility: albumEditor.visibility,
+        });
+        if (error || data?.success === false) {
+          throw new Error(error?.message || data?.error || 'create_failed');
+        }
+        if (data?.album) {
+          onAlbumsChange?.((prev) => [data.album, ...prev]);
+          setSelectedAlbumId(data.album.id);
+        }
+        toast({ title: isAr ? 'تم إنشاء الألبوم الفرعي' : 'Sub-album created' });
+      }
+      setAlbumEditor(null);
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر حفظ الألبوم' : 'Could not save album',
+        description: err?.message || (isAr ? 'حاول مرة أخرى.' : 'Please try again.'),
+        variant: 'destructive',
+      });
+    } finally {
+      setSavingAlbum(false);
+    }
+  };
+
+  const handleConfirmDeleteAlbum = async () => {
+    if (!deleteAlbumTarget || deletingAlbum) return;
+    setDeletingAlbum(true);
+    try {
+      const { data, error } = await supabase.rpc('delete_photo_album', {
+        p_album_id: deleteAlbumTarget.id,
+        p_delete_photos: deleteAlbumWithPhotos,
+      });
+      if (error || data?.success === false) {
+        throw new Error(error?.message || data?.error || 'delete_album_failed');
+      }
+      onAlbumsChange?.((prev) => prev.filter((a) => a.id !== deleteAlbumTarget.id));
+      if (deleteAlbumWithPhotos) {
+        onPhotosChange?.((prev) => prev.filter((p) => p.album_id !== deleteAlbumTarget.id));
+        if (data?.cleared_avatar) onAvatarUpdated?.(null);
+        window.dispatchEvent(new CustomEvent('famo-wall-refresh'));
+      } else {
+        onPhotosChange?.((prev) =>
+          prev.map((p) => (p.album_id === deleteAlbumTarget.id ? { ...p, album_id: null } : p))
+        );
+      }
+      if (selectedAlbumId === deleteAlbumTarget.id) setSelectedAlbumId(null);
+      setDeleteAlbumTarget(null);
+      setDeleteAlbumWithPhotos(false);
+      toast({ title: isAr ? 'تم حذف الألبوم' : 'Album deleted' });
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر حذف الألبوم' : 'Could not delete album',
+        description: err?.message || (isAr ? 'حاول مرة أخرى.' : 'Please try again.'),
+        variant: 'destructive',
+      });
+    } finally {
+      setDeletingAlbum(false);
+    }
+  };
+
+  const handleConfirmMovePhoto = async () => {
+    if (!movePhotoTarget || movingPhoto) return;
+    setMovingPhoto(true);
+    try {
+      let destId = moveDestinationId || null;
+
+      if (destId === '__new__') {
+        const quickTitle = newQuickAlbumTitle.trim();
+        if (!quickTitle) {
+          toast({
+            title: isAr ? 'اكتب اسم الألبوم الجديد أولاً' : 'Enter a new album name first',
+            variant: 'destructive',
+          });
+          setMovingPhoto(false);
+          return;
+        }
+        const { data: createRes, error: createErr } = await supabase.rpc('create_photo_album', {
+          p_title: quickTitle,
+          p_description: null,
+          p_visibility: resolveVisibility(movePhotoTarget),
+        });
+        if (createErr || createRes?.success === false || !createRes?.album?.id) {
+          throw new Error(createErr?.message || createRes?.error || 'create_failed');
+        }
+        onAlbumsChange?.((prev) => [createRes.album, ...prev]);
+        destId = createRes.album.id;
+      }
+
+      const { data, error } = await supabase.rpc('move_photo_to_album', {
+        p_photo_id: movePhotoTarget.id,
+        p_album_id: destId,
+      });
+      if (error || data?.success === false) {
+        throw new Error(error?.message || data?.error || 'move_failed');
+      }
+
+      onPhotosChange?.((prev) =>
+        prev.map((p) => (p.id === movePhotoTarget.id ? { ...p, album_id: destId } : p))
+      );
+      if (destId && data?.cover_photo_url) {
+        onAlbumsChange?.((prev) =>
+          prev.map((a) =>
+            a.id === destId && !a.cover_photo_url
+              ? { ...a, cover_photo_url: data.cover_photo_url }
+              : a
+          )
+        );
+      }
+
+      setMovePhotoTarget(null);
+      setNewQuickAlbumTitle('');
+      toast({
+        title: destId
+          ? isAr
+            ? 'تم نقل الصورة إلى الألبوم'
+            : 'Moved to sub-album'
+          : isAr
+            ? 'تم إخراج الصورة من الألبوم الفرعي'
+            : 'Removed from sub-album',
+      });
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر نقل الصورة' : 'Could not move photo',
+        description: err?.message || (isAr ? 'حاول مرة أخرى.' : 'Please try again.'),
+        variant: 'destructive',
+      });
+    } finally {
+      setMovingPhoto(false);
     }
   };
 
@@ -457,8 +683,138 @@ export default function PhotoAlbumSection({
     }
   };
 
+  const renderPhotoActionsDropdown = (photo, { inFullscreen = false } = {}) => {
+    if (!canManagePhotos || !photo) return null;
+    const vis = resolveVisibility(photo);
+    const isCurrentAvatar = Boolean(avatarUrl && photo.url === avatarUrl);
+
+    return (
+      <DropdownMenu
+        modal={false}
+        dir={isRtl ? 'rtl' : 'ltr'}
+        onOpenChange={inFullscreen ? setFullscreenMenuOpen : undefined}
+      >
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            onClick={(e) => e.stopPropagation()}
+            aria-label={isAr ? 'خيارات الصورة' : 'Photo actions'}
+            className={cn(
+              'flex items-center justify-center rounded-full text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white',
+              inFullscreen
+                ? 'h-11 w-11 bg-white/15 hover:bg-white/25'
+                : 'h-8 w-8 bg-black/55 shadow-md backdrop-blur-md hover:bg-black/80'
+            )}
+          >
+            <MoreVertical className={inFullscreen ? 'h-5 w-5' : 'h-4 w-4'} />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          onClick={(e) => e.stopPropagation()}
+          className="z-[120] w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        >
+          <DropdownMenuItem
+            disabled={isCurrentAvatar || settingAvatarId === photo.id}
+            onSelect={() => {
+              setPublishAvatarPost(true);
+              setAvatarConfirmPhoto(photo);
+            }}
+            className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium focus:bg-rose-50 focus:text-rose-700 dark:focus:bg-rose-950/40 dark:focus:text-rose-200"
+          >
+            <UserCheck className="h-4 w-4 text-rose-500" />
+            <span>
+              {isCurrentAvatar
+                ? isAr
+                  ? 'صورة البروفايل الحالية'
+                  : 'Current Profile Photo'
+                : isAr
+                  ? 'تعيين كصورة للبروفايل'
+                  : 'Set as Profile Photo'}
+            </span>
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
+            onSelect={() => {
+              setMoveDestinationId(photo.album_id || '');
+              setNewQuickAlbumTitle('');
+              setMovePhotoTarget(photo);
+            }}
+            className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium focus:bg-slate-100 dark:focus:bg-slate-800"
+          >
+            <FolderInput className="h-4 w-4 text-amber-500" />
+            <span>{isAr ? 'نقل إلى ألبوم فرعي' : 'Move to Sub-Album'}</span>
+          </DropdownMenuItem>
+
+          {photo.linked_post_id ? (
+            <DropdownMenuItem
+              onSelect={() => {
+                setLightboxIndex(null);
+                navigate(`/post/${photo.linked_post_id}`);
+              }}
+              className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium focus:bg-slate-100 dark:focus:bg-slate-800"
+            >
+              <ExternalLink className="h-4 w-4 text-indigo-500" />
+              <span>{isAr ? 'عرض المنشور المرتبط' : 'View Linked Post'}</span>
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem
+              onSelect={() => {
+                setPublishCaption(photo.caption || '');
+                setPublishVisibility(vis === 'private' ? 'public' : vis);
+                setPublishDraftPhoto(photo);
+              }}
+              className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium focus:bg-slate-100 dark:focus:bg-slate-800"
+            >
+              <Send className="h-4 w-4 text-emerald-500" />
+              <span>{isAr ? 'نشر كمنشور' : 'Publish as Post'}</span>
+            </DropdownMenuItem>
+          )}
+
+          <DropdownMenuItem
+            onSelect={() => {
+              setPrivacySelection(vis);
+              setPrivacyPhoto(photo);
+            }}
+            className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium focus:bg-slate-100 dark:focus:bg-slate-800"
+          >
+            {vis === 'private' ? (
+              <Lock className="h-4 w-4 text-amber-500" />
+            ) : vis === 'friends' ? (
+              <Users className="h-4 w-4 text-sky-500" />
+            ) : (
+              <Globe className="h-4 w-4 text-sky-500" />
+            )}
+            <span>{isAr ? 'تغيير الخصوصية' : 'Privacy Settings'}</span>
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
+            onSelect={() => handleSharePhoto(photo)}
+            className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium focus:bg-slate-100 dark:focus:bg-slate-800"
+          >
+            <Share2 className="h-4 w-4 text-cyan-500" />
+            <span>{isAr ? 'مشاركة الصورة' : 'Share Photo'}</span>
+          </DropdownMenuItem>
+
+          <DropdownMenuSeparator className="my-1" />
+
+          <DropdownMenuItem
+            onSelect={() => setDeleteConfirmPhoto(photo)}
+            className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 focus:bg-red-50 focus:text-red-700 dark:text-red-400 dark:focus:bg-red-950/40 dark:focus:text-red-300"
+          >
+            <Trash2 className="h-4 w-4" />
+            <span>{isAr ? 'حذف الصورة' : 'Delete Photo'}</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
+
+  const activeLightboxPhoto =
+    lightboxIndex != null && lightboxIndex >= 0 ? visiblePhotos[lightboxIndex] || null : null;
+
   return (
-    <div dir={isRtl ? 'rtl' : 'ltr'} className="space-y-4">
+    <div dir={isRtl ? 'rtl' : 'ltr'} className="space-y-5">
       <input
         ref={fileInputRef}
         type="file"
@@ -468,185 +824,328 @@ export default function PhotoAlbumSection({
         onChange={handleFileChange}
       />
 
-      {photos.length > 0 ? (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-                {isAr ? 'ألبوم الصور' : 'Photo Album'}
-              </h2>
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300 tabular-nums">
+      {/* Header + Top Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
+            {isAr ? 'ألبوم الصور' : 'Photo Album'}
+          </h2>
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300 tabular-nums">
+            {photos.length}
+          </span>
+        </div>
+
+        {canManagePhotos && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setAlbumEditor({
+                  mode: 'create',
+                  title: '',
+                  description: '',
+                  visibility: 'public',
+                })
+              }
+              className="rounded-xl border-slate-200 font-bold dark:border-slate-700"
+            >
+              <FolderPlus className="me-1.5 h-4 w-4 text-amber-500" />
+              {isAr ? 'ألبوم جديد' : 'New Album'}
+            </Button>
+
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-bold shadow-sm hover:opacity-95"
+            >
+              <ImagePlus className="me-1.5 h-4 w-4" />
+              {activeAlbum
+                ? isAr
+                  ? 'إضافة صور للألبوم'
+                  : 'Add to Album'
+                : isAr
+                  ? 'إضافة صور'
+                  : 'Add Photos'}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Sub-Albums Shelf */}
+      {(albums.length > 0 || canManagePhotos) && (
+        <div className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button
+            type="button"
+            onClick={() => setSelectedAlbumId(null)}
+            className={cn(
+              'group flex w-[112px] shrink-0 flex-col overflow-hidden rounded-2xl border text-start transition',
+              selectedAlbumId === null
+                ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-500/20 dark:border-rose-400 dark:bg-rose-950/30'
+                : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
+            )}
+          >
+            <div className="relative h-20 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+              {photos[0]?.url ? (
+                <img
+                  src={photos[0].url}
+                  alt=""
+                  className="h-full w-full object-cover opacity-90 transition group-hover:scale-105"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-slate-400">
+                  <ImageIcon className="h-6 w-6" />
+                </div>
+              )}
+              <span className="absolute bottom-1.5 end-1.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm tabular-nums">
                 {photos.length}
               </span>
             </div>
+            <div className="p-2">
+              <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                {isAr ? 'كل الصور' : 'All Photos'}
+              </p>
+            </div>
+          </button>
 
-            {canManagePhotos && (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-                className="rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-bold shadow-sm hover:opacity-95"
+          {albums.map((alb) => {
+            const albumPhotos = photos.filter((p) => p.album_id === alb.id);
+            const cover = alb.cover_photo_url || albumPhotos[0]?.url || null;
+            const albVis = resolveVisibility(alb);
+            const active = selectedAlbumId === alb.id;
+            return (
+              <div
+                key={alb.id}
+                className={cn(
+                  'group relative flex w-[132px] shrink-0 flex-col overflow-hidden rounded-2xl border transition',
+                  active
+                    ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-500/20 dark:border-rose-400 dark:bg-rose-950/30'
+                    : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
+                )}
               >
-                <ImagePlus className="me-1.5 h-4 w-4" />
-                {isAr ? 'إضافة صور' : 'Add Photos'}
-              </Button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {photos.map((photo, photoIndex) => {
-              const vis = resolvePhotoVisibility(photo);
-              const isCurrentAvatar = Boolean(avatarUrl && photo.url === avatarUrl);
-              return (
-                <div
-                  key={photo.id}
-                  className="group relative aspect-square overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-xs transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+                <button
+                  type="button"
+                  onClick={() => setSelectedAlbumId(alb.id)}
+                  className="flex flex-1 flex-col text-start"
                 >
-                  <button
-                    type="button"
-                    onClick={() => onOpenLightbox?.(photoIndex)}
-                    className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-                    aria-label={isAr ? `عرض الصورة ${photoIndex + 1}` : `View photo ${photoIndex + 1}`}
-                  >
-                    <img
-                      src={photo.url}
-                      alt={photo.caption || (isAr ? 'صورة الألبوم' : 'Album photo')}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                    />
-                  </button>
-
-                  {/* Subtle top-start badge only for current avatar or restricted visibility */}
-                  <div className="pointer-events-none absolute start-2 top-2 z-10 flex flex-wrap gap-1">
-                    {isCurrentAvatar && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-600/90 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm backdrop-blur-sm">
-                        <UserCheck className="h-3 w-3" />
-                        {isAr ? 'البروفايل' : 'Profile'}
+                  <div className="relative h-20 w-full overflow-hidden bg-gradient-to-br from-amber-50 to-rose-50 dark:from-slate-800 dark:to-slate-900">
+                    {cover ? (
+                      <img
+                        src={cover}
+                        alt={alb.title}
+                        className="h-full w-full object-cover transition group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-amber-500/80">
+                        <FolderOpen className="h-7 w-7" />
+                      </div>
+                    )}
+                    {albVis !== 'public' && (
+                      <span className="absolute start-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm">
+                        {albVis === 'private' ? <Lock className="h-2.5 w-2.5" /> : <Users className="h-2.5 w-2.5" />}
                       </span>
                     )}
-                    {vis === 'private' && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
-                        <Lock className="h-3 w-3" />
-                        {isAr ? 'خاص' : 'Private'}
-                      </span>
-                    )}
-                    {vis === 'friends' && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
-                        <Users className="h-3 w-3" />
-                        {isAr ? 'أصدقاء' : 'Friends'}
-                      </span>
-                    )}
+                    <span className="absolute bottom-1.5 end-1.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm tabular-nums">
+                      {albumPhotos.length}
+                    </span>
                   </div>
+                  <div className="p-2">
+                    <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-100" dir="auto">
+                      {alb.title}
+                    </p>
+                  </div>
+                </button>
 
-                  {/* Corner Professional Actions Menu */}
-                  {canManagePhotos && (
-                    <div className="absolute end-2 top-2 z-20">
-                      <DropdownMenu modal={false} dir={isRtl ? 'rtl' : 'ltr'}>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            type="button"
-                            onClick={(e) => e.stopPropagation()}
-                            aria-label={isAr ? 'خيارات الصورة' : 'Photo actions'}
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white shadow-md backdrop-blur-md transition hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                          >
-                            <MoreVertical className="h-4 w-4" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                          align="end"
+                {canManagePhotos && (
+                  <div className="absolute end-1.5 top-1.5 z-10">
+                    <DropdownMenu modal={false} dir={isRtl ? 'rtl' : 'ltr'}>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
                           onClick={(e) => e.stopPropagation()}
-                          className="z-[95] w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                          aria-label={isAr ? 'خيارات الألبوم' : 'Album options'}
+                          className="flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm hover:bg-black/80"
                         >
-                          <DropdownMenuItem
-                            disabled={isCurrentAvatar || settingAvatarId === photo.id}
-                            onSelect={() => {
-                              setPublishAvatarPost(true);
-                              setAvatarConfirmPhoto(photo);
-                            }}
-                            className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium focus:bg-rose-50 focus:text-rose-700 dark:focus:bg-rose-950/40 dark:focus:text-rose-200"
-                          >
-                            <UserCheck className="h-4 w-4 text-rose-500" />
-                            <span>
-                              {isCurrentAvatar
-                                ? isAr
-                                  ? 'صورة البروفايل الحالية'
-                                  : 'Current Profile Photo'
-                                : isAr
-                                  ? 'تعيين كصورة للبروفايل'
-                                  : 'Set as Profile Photo'}
-                            </span>
-                          </DropdownMenuItem>
+                          <MoreVertical className="h-3.5 w-3.5" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        align="end"
+                        onClick={(e) => e.stopPropagation()}
+                        className="z-[120] w-48 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+                      >
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            setSelectedAlbumId(alb.id);
+                            setTimeout(() => fileInputRef.current?.click(), 50);
+                          }}
+                          className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold"
+                        >
+                          <ImagePlus className="h-3.5 w-3.5 text-rose-500" />
+                          <span>{isAr ? 'إضافة صور هنا' : 'Add Photos Here'}</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() =>
+                            setAlbumEditor({
+                              mode: 'edit',
+                              album: alb,
+                              title: alb.title || '',
+                              description: alb.description || '',
+                              visibility: albVis,
+                            })
+                          }
+                          className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold"
+                        >
+                          <Pencil className="h-3.5 w-3.5 text-indigo-500" />
+                          <span>{isAr ? 'تعديل الألبوم والخصوصية' : 'Edit Album & Privacy'}</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator className="my-1" />
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            setDeleteAlbumWithPhotos(false);
+                            setDeleteAlbumTarget(alb);
+                          }}
+                          className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-red-600 focus:bg-red-50 dark:text-red-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>{isAr ? 'حذف الألبوم' : 'Delete Album'}</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                )}
+              </div>
+            );
+          })}
 
-                          {photo.linked_post_id ? (
-                            <DropdownMenuItem
-                              onSelect={() => navigate(`/post/${photo.linked_post_id}`)}
-                              className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium focus:bg-slate-100 dark:focus:bg-slate-800"
-                            >
-                              <ExternalLink className="h-4 w-4 text-indigo-500" />
-                              <span>{isAr ? 'عرض المنشور المرتبط' : 'View Linked Post'}</span>
-                            </DropdownMenuItem>
-                          ) : (
-                            <DropdownMenuItem
-                              onSelect={() => {
-                                setPublishCaption(photo.caption || '');
-                                setPublishVisibility(vis === 'private' ? 'public' : vis);
-                                setPublishDraftPhoto(photo);
-                              }}
-                              className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium focus:bg-slate-100 dark:focus:bg-slate-800"
-                            >
-                              <Send className="h-4 w-4 text-emerald-500" />
-                              <span>{isAr ? 'نشر كمنشور' : 'Publish as Post'}</span>
-                            </DropdownMenuItem>
-                          )}
+          {canManagePhotos && (
+            <button
+              type="button"
+              onClick={() =>
+                setAlbumEditor({
+                  mode: 'create',
+                  title: '',
+                  description: '',
+                  visibility: 'public',
+                })
+              }
+              className="flex w-[96px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-2 text-center text-slate-600 transition hover:border-amber-400 hover:bg-amber-50/40 hover:text-amber-700 dark:border-slate-700 dark:bg-slate-800/40 dark:text-slate-300"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300">
+                <Plus className="h-4 w-4" />
+              </span>
+              <span className="text-[11px] font-bold leading-tight">
+                {isAr ? 'ألبوم جديد' : 'New Album'}
+              </span>
+            </button>
+          )}
+        </div>
+      )}
 
-                          <DropdownMenuItem
-                            onSelect={() => {
-                              setPrivacySelection(vis);
-                              setPrivacyPhoto(photo);
-                            }}
-                            className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium focus:bg-slate-100 dark:focus:bg-slate-800"
-                          >
-                            {vis === 'private' ? (
-                              <Lock className="h-4 w-4 text-amber-500" />
-                            ) : vis === 'friends' ? (
-                              <Users className="h-4 w-4 text-sky-500" />
-                            ) : (
-                              <Globe className="h-4 w-4 text-sky-500" />
-                            )}
-                            <span>{isAr ? 'تغيير الخصوصية' : 'Privacy Settings'}</span>
-                          </DropdownMenuItem>
+      {/* Selected Sub-Album Breadcrumb */}
+      {activeAlbum && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-800/60">
+          <div className="min-w-0 flex items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setSelectedAlbumId(null)}
+              className="inline-flex items-center gap-1 font-bold text-rose-600 hover:underline dark:text-rose-400"
+            >
+              <ArrowRight className={cn('h-3.5 w-3.5', !isRtl && 'rotate-180')} />
+              <span>{isAr ? 'كل الصور' : 'All Photos'}</span>
+            </button>
+            <span className="text-slate-400">/</span>
+            <span className="truncate font-extrabold text-slate-900 dark:text-white" dir="auto">
+              {activeAlbum.title}
+            </span>
+          </div>
+          {activeAlbum.description && (
+            <p className="w-full text-[11px] text-slate-500 dark:text-slate-400" dir="auto">
+              {activeAlbum.description}
+            </p>
+          )}
+        </div>
+      )}
 
-                          <DropdownMenuItem
-                            onSelect={() => handleSharePhoto(photo)}
-                            className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium focus:bg-slate-100 dark:focus:bg-slate-800"
-                          >
-                            <Share2 className="h-4 w-4 text-cyan-500" />
-                            <span>{isAr ? 'مشاركة الصورة' : 'Share Photo'}</span>
-                          </DropdownMenuItem>
+      {/* Photo Grid */}
+      {visiblePhotos.length > 0 ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {visiblePhotos.map((photo, photoIndex) => {
+            const vis = resolveVisibility(photo);
+            const isCurrentAvatar = Boolean(avatarUrl && photo.url === avatarUrl);
+            const photoAlbum = photo.album_id ? albums.find((a) => a.id === photo.album_id) : null;
+            return (
+              <div
+                key={photo.id}
+                className="group relative aspect-square overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-xs transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(photoIndex)}
+                  className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                  aria-label={isAr ? `عرض الصورة ${photoIndex + 1}` : `View photo ${photoIndex + 1}`}
+                >
+                  <img
+                    src={photo.url}
+                    alt={photo.caption || (isAr ? 'صورة الألبوم' : 'Album photo')}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                  />
+                </button>
 
-                          <DropdownMenuSeparator className="my-1" />
-
-                          <DropdownMenuItem
-                            onSelect={() => setDeleteConfirmPhoto(photo)}
-                            className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 focus:bg-red-50 focus:text-red-700 dark:text-red-400 dark:focus:bg-red-950/40 dark:focus:text-red-300"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            <span>{isAr ? 'حذف الصورة' : 'Delete Photo'}</span>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
+                {/* Subtle status badges */}
+                <div className="pointer-events-none absolute start-2 top-2 z-10 flex max-w-[75%] flex-wrap gap-1">
+                  {isCurrentAvatar && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-600/90 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm backdrop-blur-sm">
+                      <UserCheck className="h-3 w-3" />
+                      {isAr ? 'البروفايل' : 'Profile'}
+                    </span>
+                  )}
+                  {vis === 'private' && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                      <Lock className="h-3 w-3" />
+                      {isAr ? 'خاص' : 'Private'}
+                    </span>
+                  )}
+                  {vis === 'friends' && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                      <Users className="h-3 w-3" />
+                      {isAr ? 'أصدقاء' : 'Friends'}
+                    </span>
+                  )}
+                  {selectedAlbumId === null && photoAlbum && (
+                    <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                      <FolderOpen className="h-2.5 w-2.5 shrink-0 text-amber-300" />
+                      <span className="truncate">{photoAlbum.title}</span>
+                    </span>
                   )}
                 </div>
-              );
-            })}
-          </div>
+
+                {/* Corner Actions Menu */}
+                {canManagePhotos && (
+                  <div className="absolute end-2 top-2 z-20">
+                    {renderPhotoActionsDropdown(photo, { inFullscreen: false })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       ) : (
         <div className="space-y-4">
           <FamoEmptyState
-            title={isAr ? 'لا توجد صور في ألبومك بعد' : 'No photos in your album yet'}
+            title={
+              activeAlbum
+                ? isAr
+                  ? `لا توجد صور في ألبوم "${activeAlbum.title}" بعد`
+                  : `No photos in "${activeAlbum.title}" yet`
+                : isAr
+                  ? 'لا توجد صور في ألبومك بعد'
+                  : 'No photos in your album yet'
+            }
           >
             {isAr
               ? 'أضف صورك المفضلة ليتم عرضها بشكل منظم ويمكنك مشاركتها في الصفحة الرئيسية أو تعيينها كصورة للبروفايل.'
@@ -662,22 +1161,308 @@ export default function PhotoAlbumSection({
                 className="rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-6 py-2.5 text-white font-bold shadow-md hover:opacity-95"
               >
                 <ImagePlus className="me-2 h-4 w-4" />
-                {isAr ? 'رفع صور جديدة' : 'Upload New Photos'}
+                {activeAlbum
+                  ? isAr
+                    ? 'إضافة صور لهذا الألبوم'
+                    : 'Add Photos to Album'
+                  : isAr
+                    ? 'رفع صور جديدة'
+                    : 'Upload New Photos'}
               </Button>
             </div>
           )}
         </div>
       )}
 
-      {/* Upload Draft Modal (Preview + Caption + Privacy + Auto-Publish Toggle) */}
+      {/* Fullscreen Lightbox with Corner Settings Menu (⋮) */}
+      <MediaViewer
+        rememberLast={selectedAlbumId === null}
+        items={visiblePhotos.map((photo) => ({
+          url: photo.url,
+          type: 'photo',
+          title: photo.caption || activeAlbum?.title || '',
+        }))}
+        index={lightboxIndex}
+        onIndexChange={setLightboxIndex}
+        onClose={() => {
+          setFullscreenMenuOpen(false);
+          setLightboxIndex(null);
+        }}
+        initialControlsVisible
+        keepControlsVisible={
+          Boolean(
+            fullscreenMenuOpen ||
+              avatarConfirmPhoto ||
+              movePhotoTarget ||
+              publishDraftPhoto ||
+              privacyPhoto ||
+              deleteConfirmPhoto ||
+              sharePostId
+          ) || lightboxIndex !== null
+        }
+        headerAction={renderPhotoActionsDropdown(activeLightboxPhoto, { inFullscreen: true })}
+      />
+
+      {/* Create / Edit Sub-Album Modal */}
+      <Dialog
+        open={Boolean(albumEditor)}
+        onOpenChange={(next) => !next && !savingAlbum && setAlbumEditor(null)}
+      >
+        <DialogContent dir={isRtl ? 'rtl' : 'ltr'} className="sm:max-w-md rounded-2xl">
+          <DialogHeader className="pr-10 text-start">
+            <DialogTitle>
+              {albumEditor?.mode === 'edit'
+                ? isAr
+                  ? 'تعديل الألبوم الفرعي'
+                  : 'Edit Sub-Album'
+                : isAr
+                  ? 'إنشاء ألبوم فرعي جديد'
+                  : 'Create New Sub-Album'}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              {isAr
+                ? 'رتّب صورك المتصلة معاً في ألبوم مخصص مع تحديد الخصوصية.'
+                : 'Group related photos together in a dedicated sub-album.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {albumEditor && (
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  {isAr ? 'اسم الألبوم' : 'Album Title'}
+                </label>
+                <Input
+                  value={albumEditor.title}
+                  onChange={(e) =>
+                    setAlbumEditor((prev) => (prev ? { ...prev, title: e.target.value } : prev))
+                  }
+                  placeholder={isAr ? 'مثال: ذكريات السفر، لحظات العائلة...' : 'e.g., Travel, Family...'}
+                  maxLength={80}
+                  dir="auto"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  {isAr ? 'وصف قصير (اختياري)' : 'Description (optional)'}
+                </label>
+                <Input
+                  value={albumEditor.description}
+                  onChange={(e) =>
+                    setAlbumEditor((prev) =>
+                      prev ? { ...prev, description: e.target.value } : prev
+                    )
+                  }
+                  placeholder={isAr ? 'وصف مختصر لمحتوى الألبوم...' : 'Short description...'}
+                  maxLength={200}
+                  dir="auto"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  {isAr ? 'الخصوصية' : 'Privacy'}
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {VISIBILITY_OPTIONS.map(({ key, Icon, labelAr, labelEn }) => {
+                    const active = albumEditor.visibility === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() =>
+                          setAlbumEditor((prev) => (prev ? { ...prev, visibility: key } : prev))
+                        }
+                        className={cn(
+                          'flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-xs font-bold transition',
+                          active
+                            ? 'border-rose-500 bg-rose-50 text-rose-700 dark:border-rose-400 dark:bg-rose-950/40 dark:text-rose-200'
+                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                        )}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span>{isAr ? labelAr : labelEn}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setAlbumEditor(null)}
+              disabled={savingAlbum}
+            >
+              {isAr ? 'إلغاء' : 'Cancel'}
+            </Button>
+            <Button
+              onClick={handleSaveAlbum}
+              disabled={savingAlbum}
+              className="bg-rose-500 hover:bg-rose-600 text-white font-bold"
+            >
+              {savingAlbum && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
+              {albumEditor?.mode === 'edit'
+                ? isAr
+                  ? 'حفظ التغييرات'
+                  : 'Save Changes'
+                : isAr
+                  ? 'إنشاء الألبوم'
+                  : 'Create Album'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Sub-Album Confirmation Modal */}
+      <Dialog
+        open={Boolean(deleteAlbumTarget)}
+        onOpenChange={(next) => !next && !deletingAlbum && setDeleteAlbumTarget(null)}
+      >
+        <DialogContent dir={isRtl ? 'rtl' : 'ltr'} className="sm:max-w-sm rounded-2xl">
+          <DialogHeader className="pr-10 text-start">
+            <DialogTitle>{isAr ? 'حذف الألبوم الفرعي' : 'Delete Sub-Album'}</DialogTitle>
+            <DialogDescription className="text-xs">
+              {isAr
+                ? `اختر كيفية التعامل مع الصور الموجودة داخل "${deleteAlbumTarget?.title || ''}".`
+                : `Choose what happens to photos inside "${deleteAlbumTarget?.title || ''}".`}
+            </DialogDescription>
+          </DialogHeader>
+
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-red-200/80 bg-red-50/70 px-3 py-2.5 text-xs font-semibold text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">
+            <input
+              type="checkbox"
+              checked={deleteAlbumWithPhotos}
+              onChange={(e) => setDeleteAlbumWithPhotos(e.target.checked)}
+              className="h-4 w-4 rounded accent-red-600"
+            />
+            <span>
+              {isAr
+                ? 'حذف الصور الموجودة داخل الألبوم نهائياً أيضاً (بدون تحديد تبقى الصور في "كل الصور")'
+                : 'Also permanently delete photos inside this album (unchecked keeps them in All Photos)'}
+            </span>
+          </label>
+
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteAlbumTarget(null)}
+              disabled={deletingAlbum}
+            >
+              {isAr ? 'إلغاء' : 'Cancel'}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleConfirmDeleteAlbum}
+              disabled={deletingAlbum}
+            >
+              {deletingAlbum && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
+              {isAr ? 'حذف الألبوم' : 'Delete Album'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Move Photo to Sub-Album Modal */}
+      <Dialog
+        open={Boolean(movePhotoTarget)}
+        onOpenChange={(next) => !next && !movingPhoto && setMovePhotoTarget(null)}
+      >
+        <DialogContent dir={isRtl ? 'rtl' : 'ltr'} className="sm:max-w-sm rounded-2xl">
+          <DialogHeader className="pr-10 text-start">
+            <DialogTitle>{isAr ? 'نقل الصورة إلى ألبوم فرعي' : 'Move Photo to Sub-Album'}</DialogTitle>
+            <DialogDescription className="text-xs">
+              {isAr
+                ? 'اختر الألبوم المناسب لتجميع الصورة مع الصور المشابهة لها.'
+                : 'Select a sub-album to organize this photo.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="max-h-60 space-y-1.5 overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => setMoveDestinationId('')}
+              className={cn(
+                'flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-bold transition',
+                moveDestinationId === ''
+                  ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-200'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+              )}
+            >
+              <span>{isAr ? 'بدون ألبوم فرعي (كل الصور فقط)' : 'No Sub-Album (All Photos only)'}</span>
+              {moveDestinationId === '' && <span>✓</span>}
+            </button>
+
+            {albums.map((alb) => (
+              <button
+                key={alb.id}
+                type="button"
+                onClick={() => setMoveDestinationId(alb.id)}
+                className={cn(
+                  'flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-bold transition',
+                  moveDestinationId === alb.id
+                    ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-200'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                )}
+              >
+                <span className="truncate" dir="auto">{alb.title}</span>
+                {moveDestinationId === alb.id && <span>✓</span>}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              onClick={() => setMoveDestinationId('__new__')}
+              className={cn(
+                'flex w-full items-center gap-2 rounded-xl border border-dashed px-3 py-2.5 text-xs font-bold transition',
+                moveDestinationId === '__new__'
+                  ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
+                  : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+              )}
+            >
+              <FolderPlus className="h-4 w-4 text-amber-500" />
+              <span>{isAr ? '+ إنشاء ألبوم جديد ونقل الصورة إليه' : '+ Create new album & move here'}</span>
+            </button>
+          </div>
+
+          {moveDestinationId === '__new__' && (
+            <Input
+              value={newQuickAlbumTitle}
+              onChange={(e) => setNewQuickAlbumTitle(e.target.value)}
+              placeholder={isAr ? 'اسم الألبوم الجديد...' : 'New album title...'}
+              maxLength={80}
+              dir="auto"
+            />
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setMovePhotoTarget(null)}
+              disabled={movingPhoto}
+            >
+              {isAr ? 'إلغاء' : 'Cancel'}
+            </Button>
+            <Button onClick={handleConfirmMovePhoto} disabled={movingPhoto}>
+              {movingPhoto && <Loader2 className="me-1.5 h-4 w-4 animate-spin" />}
+              {isAr ? 'نقل وحفظ' : 'Move Photo'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Upload Draft Modal */}
       <Dialog open={Boolean(uploadDraft)} onOpenChange={(next) => !next && closeUploadDraft()}>
         <DialogContent dir={isRtl ? 'rtl' : 'ltr'} className="sm:max-w-md rounded-2xl">
           <DialogHeader className="pr-10 text-start">
             <DialogTitle>{isAr ? 'رفع صور إلى الألبوم' : 'Upload Album Photos'}</DialogTitle>
             <DialogDescription className="text-xs">
               {isAr
-                ? 'اختر الخصوصية وأضف وصفاً اختيارياً قبل النشر.'
-                : 'Choose privacy and add an optional caption before uploading.'}
+                ? 'اختر الألبوم والخصوصية وأضف وصفاً اختيارياً قبل النشر.'
+                : 'Choose a sub-album, privacy, and optional caption before uploading.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -693,6 +1478,32 @@ export default function PhotoAlbumSection({
                   />
                 ))}
               </div>
+
+              {albums.length > 0 && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    {isAr ? 'الألبوم الفرعي' : 'Sub-Album'}
+                  </label>
+                  <select
+                    value={uploadDraft.albumId}
+                    onChange={(e) =>
+                      setUploadDraft((prev) =>
+                        prev ? { ...prev, albumId: e.target.value } : prev
+                      )
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  >
+                    <option value="">
+                      {isAr ? 'بدون ألبوم فرعي (كل الصور فقط)' : 'No sub-album (All Photos)'}
+                    </option>
+                    {albums.map((alb) => (
+                      <option key={alb.id} value={alb.id}>
+                        {alb.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -725,7 +1536,12 @@ export default function PhotoAlbumSection({
                               ? {
                                   ...prev,
                                   visibility: key,
-                                  publishToFeed: key === 'private' ? false : key === 'public' ? true : prev.publishToFeed,
+                                  publishToFeed:
+                                    key === 'private'
+                                      ? false
+                                      : key === 'public'
+                                        ? true
+                                        : prev.publishToFeed,
                                 }
                               : prev
                           )
@@ -996,9 +1812,7 @@ export default function PhotoAlbumSection({
               {isAr ? 'إلغاء' : 'Cancel'}
             </Button>
             <Button onClick={handleSavePrivacy} disabled={savingPrivacy}>
-              {savingPrivacy ? (
-                <Loader2 className="me-1.5 h-4 w-4 animate-spin" />
-              ) : null}
+              {savingPrivacy ? <Loader2 className="me-1.5 h-4 w-4 animate-spin" /> : null}
               {isAr ? 'حفظ الخصوصية' : 'Save Privacy'}
             </Button>
           </DialogFooter>

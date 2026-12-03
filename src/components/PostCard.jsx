@@ -232,11 +232,28 @@ export default function PostCard({
         setShareCount(next);
       }
     };
+    const onEngagementUpdated = (event) => {
+      const detail = event?.detail;
+      if (!detail || String(detail.postId) !== String(post.id)) return;
+      if (typeof detail.liked === 'boolean') setLiked(detail.liked);
+      if (detail.likeCount != null && Number.isFinite(Number(detail.likeCount))) {
+        setLikeCount(Math.max(0, Number(detail.likeCount)));
+      }
+      if (typeof detail.saved === 'boolean') setSaved(detail.saved);
+      if (detail.saveCount != null && Number.isFinite(Number(detail.saveCount))) {
+        setSaveCount(Math.max(0, Number(detail.saveCount)));
+      }
+      if (detail.commentCount != null && Number.isFinite(Number(detail.commentCount))) {
+        setCommentCount(Math.max(0, Number(detail.commentCount)));
+      }
+    };
     window.addEventListener('famo-post-view-updated', onViewUpdated);
     window.addEventListener('famo-post-shared', onPostShared);
+    window.addEventListener('famo-post-engagement-updated', onEngagementUpdated);
     return () => {
       window.removeEventListener('famo-post-view-updated', onViewUpdated);
       window.removeEventListener('famo-post-shared', onPostShared);
+      window.removeEventListener('famo-post-engagement-updated', onEngagementUpdated);
     };
   }, [post.id]);
 

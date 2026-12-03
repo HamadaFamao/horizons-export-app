@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef } from 'react';
-import { Routes, Route, Navigate, useLocation, useNavigate, matchPath } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate, useParams, matchPath } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { Toaster } from '@/components/ui/toaster';
 
@@ -335,6 +335,11 @@ function PersistentVoiceRoomHost() {
   );
 }
 
+function CompetitionsRouteRedirect() {
+  const { competitionId } = useParams();
+  return <Navigate to={competitionId ? `/championships/${competitionId}` : '/championships'} replace />;
+}
+
 function AppContent() {
   useUpdateLastSeen();
   usePageVisibility();
@@ -508,6 +513,8 @@ function AppContent() {
               <Route path="/" element={<HomePage />} />
               <Route path="/championships" element={<ChampionshipsHub />} />
               <Route path="/championships/:competitionId" element={<WeeklyChampionship />} />
+              <Route path="/competitions" element={<Navigate to="/championships" replace />} />
+              <Route path="/competitions/:competitionId" element={<CompetitionsRouteRedirect />} />
               <Route path="/seasonal" element={<SeasonalCalendarsHub />} />
               <Route path="/seasonal/:slug" element={<SeasonalCalendarPage />} />
               <Route path="/weekly-vault" element={<WeeklyVaultPage />} />

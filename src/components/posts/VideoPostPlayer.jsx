@@ -286,7 +286,7 @@ export default function VideoPostPlayer({
   const filterCss = getFilterCss(post.filterPreset ?? post.filter_preset);
   const overlays = Array.isArray(post.textOverlays) ? post.textOverlays : Array.isArray(post.text_overlays) ? post.text_overlays : [];
   const isMoment = (post.contentKind ?? post.content_kind) === 'moment';
-  const effectiveFit = fit || (isMoment ? 'cover' : overlays.length > 0 || (aspect && aspect > 0.8) ? 'contain' : 'cover');
+  const effectiveFit = fit || (isMoment ? 'cover' : overlays.length > 0 || (aspect && aspect > 1.05) ? 'contain' : 'cover');
   const shouldPlay = Boolean(active && !userPaused && pageVisible && src && !failed);
   const effectiveSoundOn = soundOn && !voiceActive;
   const originalAudio = post.originalAudio ?? post.original_audio ?? true;

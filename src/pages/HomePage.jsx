@@ -284,11 +284,52 @@ function HomeExperience() {
       setMoments(patchShare);
     };
 
+    const handleEngagementUpdated = (event) => {
+      const detail = event?.detail;
+      const postId = detail?.postId;
+      if (!postId) return;
+      const patchPost = (list) =>
+        Array.isArray(list)
+          ? list.map((item) => {
+              if (String(item.id) !== String(postId)) return item;
+              const next = { ...item };
+              if (typeof detail.liked === 'boolean') {
+                next.is_liked = detail.liked;
+                if (next.viewerLiked !== undefined) next.viewerLiked = detail.liked;
+              }
+              if (detail.likeCount != null && Number.isFinite(Number(detail.likeCount))) {
+                const count = Math.max(0, Number(detail.likeCount));
+                next.like_count = count;
+                if (next.likesCount !== undefined) next.likesCount = count;
+              }
+              if (typeof detail.saved === 'boolean') {
+                next.is_saved = detail.saved;
+                if (next.viewerSaved !== undefined) next.viewerSaved = detail.saved;
+              }
+              if (detail.saveCount != null && Number.isFinite(Number(detail.saveCount))) {
+                const count = Math.max(0, Number(detail.saveCount));
+                next.save_count = count;
+                if (next.savesCount !== undefined) next.savesCount = count;
+              }
+              if (detail.commentCount != null && Number.isFinite(Number(detail.commentCount))) {
+                const count = Math.max(0, Number(detail.commentCount));
+                next.comment_count = count;
+                if (next.commentsCount !== undefined) next.commentsCount = count;
+              }
+              return next;
+            })
+          : list;
+      setPosts(patchPost);
+      setMoments(patchPost);
+    };
+
     window.addEventListener('famo-post-view-updated', handleViewUpdated);
     window.addEventListener('famo-post-shared', handlePostShared);
+    window.addEventListener('famo-post-engagement-updated', handleEngagementUpdated);
     return () => {
       window.removeEventListener('famo-post-view-updated', handleViewUpdated);
       window.removeEventListener('famo-post-shared', handlePostShared);
+      window.removeEventListener('famo-post-engagement-updated', handleEngagementUpdated);
     };
   }, [applyViewCountsMap]);
 

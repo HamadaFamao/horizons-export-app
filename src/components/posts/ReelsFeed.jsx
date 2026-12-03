@@ -976,6 +976,13 @@ export default function ReelsFeed({
           likesCount: resolvedCount,
           like_count: resolvedCount,
         }));
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('famo-post-engagement-updated', {
+              detail: { postId: post.id, liked: resolvedLiked, likeCount: resolvedCount },
+            })
+          );
+        }
       } else {
         patchPost(post.id, (p) => ({
           ...p,
@@ -1013,6 +1020,13 @@ export default function ReelsFeed({
           savesCount: resolvedCount,
           save_count: resolvedCount,
         }));
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('famo-post-engagement-updated', {
+              detail: { postId: post.id, saved: resolvedSaved, saveCount: resolvedCount },
+            })
+          );
+        }
       } else {
         patchPost(post.id, (p) => ({
           ...p,
@@ -1098,11 +1112,19 @@ export default function ReelsFeed({
       setCommentDraft('');
       setReplyTarget(null);
       setMentionOpen(false);
+      const nextCommentCount = Number(commentPost.commentsCount ?? commentPost.comment_count ?? 0) + 1;
       patchPost(commentPost.id, (p) => ({
         ...p,
         commentsCount: Number(p.commentsCount ?? p.comment_count ?? 0) + 1,
         comment_count: Number(p.commentsCount ?? p.comment_count ?? 0) + 1,
       }));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('famo-post-engagement-updated', {
+            detail: { postId: commentPost.id, commentCount: nextCommentCount },
+          })
+        );
+      }
       const refreshed = await getComments(commentPost.id, { limit: 50 });
       setComments(refreshed.comments || []);
     } catch (err) {

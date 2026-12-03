@@ -89,6 +89,8 @@ export default function UserProfilePage() {
   const premiumIdentity = usePremiumId(profile?.id);
   const [familyIdentity, setFamilyIdentity] = useState(null);
   const [photos, setPhotos] = useState([]);
+  const [photoAlbums, setPhotoAlbums] = useState([]);
+  const [selectedVisitorAlbumId, setSelectedVisitorAlbumId] = useState('all');
   const [photosLoading, setPhotosLoading] = useState(false);
   const [photosError, setPhotosError] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -283,6 +285,8 @@ export default function UserProfilePage() {
   useEffect(() => {
     let cancelled = false;
     setPhotos([]);
+    setPhotoAlbums([]);
+    setSelectedVisitorAlbumId('all');
     setPhotosError(null);
     if (!profile?.id || activeTab !== 'photos' || socialApiEnabled) {
       return undefined;
@@ -290,13 +294,23 @@ export default function UserProfilePage() {
     setPhotosLoading(true);
     (async () => {
       try {
-        const { data, error: fetchError } = await supabase
-          .from('photos')
-          .select('id,url,caption,visibility,linked_post_id')
-          .eq('user_id', profile.id)
-          .order('created_at', { ascending: false });
-        if (fetchError) throw fetchError;
-        if (!cancelled) setPhotos((data || []).map((photo) => photo.url));
+        const [photosRes, albumsRes] = await Promise.all([
+          supabase
+            .from('photos')
+            .select('id,url,caption,visibility,linked_post_id,album_id')
+            .eq('user_id', profile.id)
+            .order('created_at', { ascending: false }),
+          supabase
+            .from('photo_albums')
+            .select('id,title,description,visibility,cover_photo_url')
+            .eq('user_id', profile.id)
+            .order('created_at', { ascending: false }),
+        ]);
+        if (photosRes.error) throw photosRes.error;
+        if (!cancelled) {
+          setPhotos(photosRes.data || []);
+          setPhotoAlbums(albumsRes.error ? [] : albumsRes.data || []);
+        }
       } catch (fetchErr) {
         if (!cancelled) setPhotosError(fetchErr.message);
       } finally {
@@ -1149,11 +1163,49 @@ export default function UserProfilePage() {
                     })}
                   </p>
                 ) : (
-                  <PhotoGallery
-                    userId={profile.id}
-                    photos={photos}
-                    isOwner={false}
-                  />
+                  <div className="space-y-4">
+                    {photoAlbums.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedVisitorAlbumId('all')}
+                          className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
+                            selectedVisitorAlbumId === 'all'
+                              ? 'border-rose-500 bg-rose-500 text-white'
+                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                          }`}
+                        >
+                          {i18n.language?.startsWith('ar') ? 'كل الصور' : 'All Photos'} ({photos.length})
+                        </button>
+                        {photoAlbums.map((alb) => {
+                          const cnt = photos.filter((p) => p.album_id === alb.id).length;
+                          const active = selectedVisitorAlbumId === alb.id;
+                          return (
+                            <button
+                              key={alb.id}
+                              type="button"
+                              onClick={() => setSelectedVisitorAlbumId(alb.id)}
+                              className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
+                                active
+                                  ? 'border-rose-500 bg-rose-500 text-white'
+                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                              }`}
+                            >
+                              {alb.title} ({cnt})
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <PhotoGallery
+                      userId={profile.id}
+                      photos={(selectedVisitorAlbumId === 'all'
+                        ? photos
+                        : photos.filter((p) => p.album_id === selectedVisitorAlbumId)
+                      ).map((photo) => photo.url)}
+                      isOwner={false}
+                    />
+                  </div>
                 )}
               </div>
             )}
