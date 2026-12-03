@@ -2,12 +2,22 @@ export const BROADCAST_PREFIX = 'famo-live-';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function broadcastRoom(id){if(!uuid.test(id||''))throw Error('broadcast_invalid');return BROADCAST_PREFIX+id;}
 export function broadcastId(room){const id=String(room||'').slice(BROADCAST_PREFIX.length);return String(room).startsWith(BROADCAST_PREFIX)&&uuid.test(id)?id:null;}
-export function broadcastGrant(room,role,micBlocked=false,mediaSuspended=false,musicAllowed=false){
+export function broadcastGrant(room,role,micBlocked=false,mediaSuspended=false,musicAllowed=false,cameraBlocked=false,audioOnly=false){
  if(!broadcastId(room)||!['host','viewer','guest'].includes(role))throw Error('broadcast_invalid');
  if(mediaSuspended)return {room,roomJoin:true,canSubscribe:true,canPublish:false,canPublishSources:[],canPublishData:false,canUpdateOwnMetadata:false};
- return {room,roomJoin:true,canSubscribe:true,canPublish:role==='host'||role==='guest',canPublishSources:role==='host'||role==='guest'?(micBlocked?[1]:musicAllowed===true?[0,1,2]:[1,2]):[],canPublishData:false,canUpdateOwnMetadata:false};
+ const can=role==='host'||role==='guest';
+ const allowCam=can&&!cameraBlocked&&!audioOnly;
+ const allowMic=can&&!micBlocked;
+ const sources=[...(musicAllowed===true&&allowMic?[0]:[]),...(allowCam?[1]:[]),...(allowMic?[2]:[])];
+ return {room,roomJoin:true,canSubscribe:true,canPublish:sources.length>0,canPublishSources:sources,canPublishData:false,canUpdateOwnMetadata:false};
 }
-const permissions=(role,micBlocked=false,musicAllowed=false)=>({canSubscribe:true,canPublish:role==='host'||role==='guest',canPublishSources:role==='host'||role==='guest'?(micBlocked?[1]:musicAllowed===true?[0,1,2]:[1,2]):[],canPublishData:false,canUpdateMetadata:false});
+const permissions=(role,micBlocked=false,musicAllowed=false,cameraBlocked=false,audioOnly=false)=>{
+ const can=role==='host'||role==='guest';
+ const allowCam=can&&!cameraBlocked&&!audioOnly;
+ const allowMic=can&&!micBlocked;
+ const sources=[...(musicAllowed===true&&allowMic?[0]:[]),...(allowCam?[1]:[]),...(allowMic?[2]:[])];
+ return {canSubscribe:true,canPublish:sources.length>0,canPublishSources:sources,canPublishData:false,canUpdateMetadata:false};
+};
 const actualActive=p=>p.state===2||p.state==='ACTIVE';
 // Cloud's raw Twirp JSON uses snake_case and named protobuf enums. SDK objects
 // use camelCase and numeric enums. Compare the same effective grant, not wire form.
@@ -33,7 +43,7 @@ export async function reconcileBroadcast({id,worker,live,force=false}){
  // Correct accidental SDK/provider grant drift as well as denying forged roles.
  for(const person of roster){
   const member=result.permissions?.find(m=>m.identity===person.identity);if(!member)continue;
-  const desired=permissions(member.mediaSuspended?'viewer':member.role,member.micBlocked,member.musicAllowed),current=person.permission||{};
+  const desired=permissions(member.mediaSuspended?'viewer':member.role,member.micBlocked,member.musicAllowed,member.cameraBlocked,member.audioOnly),current=person.permission||{};
   if(!broadcastPermissionsMatch(current,desired)){
    await live('UpdateParticipant',{room,identity:person.identity,permission:desired});
   }
@@ -56,6 +66,7 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  actions.push('chat_react','host_navigation_start','host_navigation_end');
  actions.push('enter','preview_join','preview_read','preview_leave','presentation_save','welcome_save','emoji_send');
  actions.push('context_read','context_switch','context_finish','viewer_resume','capabilities');
+ actions.push('guest_camera_block','guest_camera_allow','guest_audio_mode','guest_set_turn','guests_mute_all','guests_clear_all','stage_seats_configure');
  if(!actions.includes(body?.action))throw Error('broadcast_invalid');
  if(body.action==='viewer_resume'){
   const input={broadcastId:body.broadcastId,contextGeneration:body.contextGeneration,identity:body.identity};
@@ -97,6 +108,8 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  if(body.action==='chat_read')input.history=body.history===true;
  if(['host_navigation_start','host_navigation_end'].includes(body.action))input.identity=body.identity;
  if(body.action==='presentation_save')Object.assign(input,{scope:body.scope,background:body.background,...(Object.hasOwn(body,'coverUrl')?{coverUrl:body.coverUrl}:{})});
+ if(body.action==='stage_seats_configure')Object.assign(input,{...(Object.hasOwn(body,'maxGuestSeats')?{maxGuestSeats:body.maxGuestSeats}:{}),...(Object.hasOwn(body,'lockedSeats')?{lockedSeats:body.lockedSeats}:{}),...(Object.hasOwn(body,'guestJoinMode')?{guestJoinMode:body.guestJoinMode}:{}),...(Object.hasOwn(body,'guestTurnSeconds')?{guestTurnSeconds:body.guestTurnSeconds}:{}),...(Object.hasOwn(body,'guestsEnabled')?{guestsEnabled:body.guestsEnabled}:{})});
+ if(body.action==='guest_set_turn'&&Object.hasOwn(body,'seconds'))input.seconds=body.seconds;
  if(['stage_layout','stage_delegate','stage_reclaim','guest_accept','guest_invite','host_navigation_end'].includes(body.action)){
   // Verify API access before provider observation, then refresh Host connectivity.
   const current=await db(actor,'read',{broadcastId:input.broadcastId});
@@ -153,24 +166,24 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  }
  // These transactions do not change media rights. Their committed snapshot is
  // already authoritative; unrelated provider cleanup must not delay feedback.
- if(['chat_mute','chat_delete','join_audience','guest_request','guest_invite','guest_decline','guest_cancel','stage_layout','stage_delegate','stage_reclaim','allow'].includes(body.action))return state;
+ if(['chat_mute','chat_delete','join_audience','guest_request','guest_invite','guest_decline','guest_cancel','stage_layout','stage_delegate','stage_reclaim','allow','stage_seats_configure','guest_set_turn'].includes(body.action))return state;
  const pendingCleanup=await drainBroadcastJobs({worker,live});
  if(['join','enter','preview_join'].includes(body.action)&&pendingCleanup)throw Error('broadcast_media_unavailable');
- if(['start','read','join','enter','preview_join','moderator_set'].includes(body.action))await reconcileBroadcast({id,worker,live,force:body.action==='start'||body.action==='moderator_set'});
+ if(['start','read','join','enter','preview_join','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action))await reconcileBroadcast({id,worker,live,force:['start','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action)});
  state=await db(actor,'read',{broadcastId:id});
  if(['join','enter','preview_join'].includes(body.action)){
   if(state.broadcast.state==='ended'||!state.self?.admitted)throw Error('broadcast_ended');
   const role=state.self.role,identity=state.self.identity;
   if(body.action==='preview_join'&&(role!=='viewer'||state.self.joined_at||state.broadcast.visibility!=='public'))throw Error('broadcast_preview_unavailable');
   if(role==='host'&&state.broadcast.host_id!==actor)throw Error('broadcast_host_required');
-  const authorizedBeforeSigning=broadcastGrant(broadcastRoom(id),role,state.self.mic_blocked,state.self.media_suspended,state.self.music_allowed);
+  const authorizedBeforeSigning=broadcastGrant(broadcastRoom(id),role,state.self.mic_blocked,state.self.media_suspended,state.self.music_allowed,state.self.camera_blocked,state.self.audio_only);
   // The pinned signing SDK supports only named camera/microphone sources.
   // Music is granted after connection by authoritative UpdateParticipant reconciliation.
-  const token=await sign({identity,name:role==='host'?state.host.name:role==='guest'?'Guest':'Viewer',grant:broadcastGrant(broadcastRoom(id),role,state.self.mic_blocked,state.self.media_suspended)});
+  const token=await sign({identity,name:role==='host'?state.host.name:role==='guest'?'Guest':'Viewer',grant:broadcastGrant(broadcastRoom(id),role,state.self.mic_blocked,state.self.media_suspended,false,state.self.camera_blocked,state.self.audio_only)});
   const fresh=await db(actor,'read',{broadcastId:id});
   if(fresh.broadcast.state==='ended'||!fresh.self?.admitted||fresh.self.identity!==identity||fresh.self.role!==role)throw Error('broadcast_changed');
   if(state.context&&(fresh.context?.phase!=='active'||fresh.context?.broadcastId!==id||fresh.context?.generation!==state.context.generation))throw Error('broadcast_context_changed');
-  if(JSON.stringify(broadcastGrant(broadcastRoom(id),role,fresh.self.mic_blocked,fresh.self.media_suspended,fresh.self.music_allowed))!==JSON.stringify(authorizedBeforeSigning))throw Error('broadcast_changed');
+  if(JSON.stringify(broadcastGrant(broadcastRoom(id),role,fresh.self.mic_blocked,fresh.self.media_suspended,fresh.self.music_allowed,fresh.self.camera_blocked,fresh.self.audio_only))!==JSON.stringify(authorizedBeforeSigning))throw Error('broadcast_changed');
   return {...fresh,token};
  }
  return state;

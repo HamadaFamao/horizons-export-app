@@ -5,7 +5,7 @@ import {Camera,CameraOff,Mic,MicOff,RefreshCw,Eye,Settings2,X,LayoutGrid,Sparkle
 import {useTranslation} from 'react-i18next';
 import {createLivePractice} from '@/lib/livePractice';
 import {formatLiveDuration} from '@/lib/liveUx';
-import {stageLayouts} from '@/lib/broadcastStageLayout';
+import StageLayoutPicker from './StageLayoutPicker';
 import PodcastStudio from './PodcastStudio';
 import {studioPresentation,studioPresets,studioShots} from '@/lib/liveStudioPresentation';
 import BroadcastToolsSheet from './BroadcastToolsSheet';
@@ -26,7 +26,7 @@ const PRELIVE_CATEGORIES=[
 export default function LivePreparation({title,onTitleChange,category='',onCategoryChange,visibility,onVisibilityChange,facing,ready,busy,error,children,onStart,onClose,avatar,userId}){
  const {t,i18n}=useTranslation();
  const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
- const [preview,setPreview]=useState({camera:false,mic:false,stream:null,pending:false,error:''}),[practice,setPractice]=useState(false),[practiceSeconds,setPracticeSeconds]=useState(0),[micLevel,setMicLevel]=useState(0),[countdown,setCountdown]=useState(null),[titleNeeded,setTitleNeeded]=useState(false),[audience,setAudience]=useState(false),[panel,setPanel]=useState(null),[layout,setLayout]=useState('solo'),[presentation,setPresentation]=useState(studioPresentation()),[studioFailed,setStudioFailed]=useState(false);
+ const [preview,setPreview]=useState({camera:false,mic:false,stream:null,pending:false,error:''}),[practice,setPractice]=useState(false),[practiceSeconds,setPracticeSeconds]=useState(0),[micLevel,setMicLevel]=useState(0),[countdown,setCountdown]=useState(null),[titleNeeded,setTitleNeeded]=useState(false),[audience,setAudience]=useState(false),[panel,setPanel]=useState(null),[layout,setLayout]=useState('solo'),[maxGuestSeats,setMaxGuestSeats]=useState(4),[presentation,setPresentation]=useState(studioPresentation()),[studioFailed,setStudioFailed]=useState(false);
  const filtersOpen=panel==='filters',setFiltersOpen=next=>setPanel(current=>(typeof next==='function'?next(current==='filters'):next)?'filters':null);
  const fallback=useCallback(()=>setStudioFailed(true),[]);
  const localTrack=useMemo(()=>preview.stream?{attach(element){element.srcObject=preview.stream;return element;},detach(element){element.srcObject=null;}}:null,[preview.stream]);
@@ -68,7 +68,7 @@ export default function LivePreparation({title,onTitleChange,category='',onCateg
  const executeStart=useCallback(async()=>{
   if(starting.current||busy||!ready)return;
   starting.current=true;
-  const devices={camera:preview.camera,mic:preview.mic,facing:preview.facing||facing,layout,presentation,videoFilter:preview.videoFilter};
+  const devices={camera:preview.camera,mic:preview.mic,facing:preview.facing||facing,layout,maxGuestSeats,presentation,videoFilter:preview.videoFilter};
   controller.current?.stop();
   try{await onStart(devices);}finally{starting.current=false;}
  },[busy,ready,preview.camera,preview.mic,preview.facing,preview.videoFilter,facing,layout,presentation,onStart]);
@@ -125,6 +125,6 @@ export default function LivePreparation({title,onTitleChange,category='',onCateg
   </div>}
   {filtersOpen&&presentation.mode==='classic'&&<LiveVideoFilters value={preview.videoFilter} error={preview.videoFilterError} onClose={()=>setFiltersOpen(false)} onChange={value=>{saveVideoFilter(userId,value);void controller.current?.setVideoFilter(value);}}/>}
   {studioFailed&&<p className="studio-local-notice">{t('s3.preparation.shared_studio_unavailable')}</p>}{(previewErrorText||error)&&<p className="studio-error" role="alert">{previewErrorText||error}</p>}
-  <BroadcastToolsSheet panel={filtersOpen?null:panel} onClose={()=>setPanel(null)}>{panel==='settings'?children:<><h2>{t('s3.preparation.stage_composer')}</h2><div className="broadcast-controls"><button type="button" aria-pressed={presentation.mode==='classic'} onClick={()=>setPresentation(p=>({...p,mode:'classic'}))}>{t('s3.preparation.mode_classic')}</button><button type="button" aria-pressed={presentation.mode==='podcast'} onClick={()=>{setStudioFailed(false);setPresentation(p=>({...p,mode:'podcast'}));}}>{t('s3.preparation.mode_podcast')}</button></div>{presentation.mode==='podcast'&&<><div className="live-composition-picker">{studioPresets.map(p=><button key={p.id} type="button" aria-pressed={presentation.preset===p.id} onClick={()=>setPresentation(v=>({...v,preset:p.id}))}><img src={p.image} alt="" loading="lazy"/>{t('s3.layoutControls.preset_'+p.id,{defaultValue:p.name})}</button>)}</div><div className="broadcast-controls">{studioShots.map(([key,name])=><button key={key} type="button" aria-pressed={presentation.shot===key} onClick={()=>setPresentation(v=>({...v,shot:key}))}>{t('s3.layoutControls.shot_'+key,{defaultValue:name})}</button>)}</div></>}{presentation.mode!=='podcast'&&<><h3>{t('s3.preparation.classic_composition')}</h3><div className="live-composition-picker">{stageLayouts.map(([key,label])=><button key={key} type="button" aria-pressed={layout===key} onClick={()=>setLayout(key)}><span className={'live-composition-thumbnail live-composition-thumbnail-'+key} aria-hidden="true">{[0,1,2,3].map(i=><i key={i}/>)}</span>{t('s3.layoutControls.layout_'+key,{defaultValue:label})}</button>)}</div></>}<p>{t('s3.preparation.solo_preview_note')}</p></>}</BroadcastToolsSheet>
+  <BroadcastToolsSheet panel={filtersOpen?null:panel} onClose={()=>setPanel(null)}>{panel==='settings'?children:<><h2>{t('s3.preparation.stage_composer')}</h2><div className="broadcast-controls"><button type="button" aria-pressed={presentation.mode==='classic'} onClick={()=>setPresentation(p=>({...p,mode:'classic'}))}>{t('s3.preparation.mode_classic')}</button><button type="button" aria-pressed={presentation.mode==='podcast'} onClick={()=>{setStudioFailed(false);setPresentation(p=>({...p,mode:'podcast'}));}}>{t('s3.preparation.mode_podcast')}</button></div>{presentation.mode==='podcast'&&<><div className="live-composition-picker">{studioPresets.map(p=><button key={p.id} type="button" aria-pressed={presentation.preset===p.id} onClick={()=>setPresentation(v=>({...v,preset:p.id}))}><img src={p.image} alt="" loading="lazy"/>{t('s3.layoutControls.preset_'+p.id,{defaultValue:p.name})}</button>)}</div><div className="broadcast-controls">{studioShots.map(([key,name])=><button key={key} type="button" aria-pressed={presentation.shot===key} onClick={()=>setPresentation(v=>({...v,shot:key}))}>{t('s3.layoutControls.shot_'+key,{defaultValue:name})}</button>)}</div></>}{presentation.mode!=='podcast'&&<><h3>{isAr?'تخطيط المنصة والمقاعد':t('s3.preparation.classic_composition')}</h3><StageLayoutPicker layout={layout} maxGuestSeats={maxGuestSeats} disabled={busy} onSelectLayout={setLayout} onChangeMaxSeats={setMaxGuestSeats}/></>}<p>{t('s3.preparation.solo_preview_note')}</p></>}</BroadcastToolsSheet>
  </section>;
 }
