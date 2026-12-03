@@ -40,15 +40,24 @@
 }
 
 .live-hud-right-rail {
-  position: absolute;
-  inset-inline-end: 12px;
-  bottom: calc(170px + env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  inset-inline-end: 10px;
+  bottom: calc(132px + env(safe-area-inset-bottom, 0px));
   z-index: 24;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
   pointer-events: none;
+}
+
+.live-hud-right-rail[data-has-media-rail='true'] {
+  inset-inline-end: 64px;
+}
+
+main.invisible-live[data-ui1][data-ui11] .live-exit-btn {
+  display: inline-grid !important;
+  place-items: center !important;
 }
 
 .live-hud-right-rail > * {
@@ -646,6 +655,9 @@
   .live-hud-right-rail {
     inset-inline-end: 24px;
     bottom: 24px;
+  }
+  .live-hud-right-rail[data-has-media-rail='true'] {
+    inset-inline-end: 82px;
   }
   .live-gift-goal-bar {
     inset-inline-start: 24px;
