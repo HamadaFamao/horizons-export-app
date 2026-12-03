@@ -94,6 +94,15 @@ import { useToast } from '@/components/ui/use-toast';
 
 const QUICK_EMOJI_STICKERS = ['🔥', '✨', '💬', '📍', '❤️', '🎬'];
 
+const DEFINITE_PUBLISH_REJECTION_RE =
+  /\b(rate_limited|posting_banned|invalid_business_page|caption_too_long|audio_track_not_allowed|audio_not_commercial|audio_not_available|profile_quality_required|studio_invalid_payload|studio_auth_required|account_unavailable|invalid_media_url|invalid_thumbnail_url|invalid_type|moment_requires_video|story_requires_media|invalid_visibility|invalid_duration|invalid_trim)\b/i;
+
+function isDefinitePublishRejection(err) {
+  const text = `${err?.message || ''} ${err?.details || ''}`;
+  if (DEFINITE_PUBLISH_REJECTION_RE.test(text)) return true;
+  return ['42501', '22023', '23514', 'P0002'].includes(String(err?.code || ''));
+}
+
 export default function PostUploader({
   onPostCreated,
   userId,
@@ -1146,6 +1155,15 @@ export default function PostUploader({
     onPostCreated?.({ postId: result.post_id, contentKind: effectiveContentKind, type });
   }
 
+  const formatPublishError = (err) => {
+    const rawMsg = String(err?.message || err?.details || '');
+    if (/\brate_limited\b/i.test(rawMsg)) {
+      return t('studio_ai.uploader.err_rate_limited');
+    }
+    if (err?.studioPosterError) return err.message;
+    return qualityError(err, t('studio_ai.uploader.err_share_generic'));
+  };
+
   async function recoverPublication(retry = false) {
     if (localReview || !receiptMode || !recoverableAttempt(attempt.current, targetUserId) || submitting.current) {
       return;
@@ -1164,10 +1182,27 @@ export default function PostUploader({
       } else {
         setReceiptStatus(t('studio_ai.uploader.receipt_not_confirmed'));
       }
-    } catch {
+    } catch (err) {
       if (draftActive.current) {
-        setReceiptStatus('');
-        setSubmitError(t('studio_ai.uploader.err_confirm_failed'));
+        if (retry && isDefinitePublishRejection(err)) {
+          attempt.current = null;
+          setAttemptBlocked(false);
+          onLocalDraftChange?.({
+            type,
+            file,
+            sourceFile,
+            caption,
+            tagDraft,
+            visibility,
+            editorState,
+            publishAttempt: null,
+          })?.catch?.(() => {});
+          setReceiptStatus('');
+          setSubmitError(formatPublishError(err));
+        } else {
+          setReceiptStatus('');
+          setSubmitError(t('studio_ai.uploader.err_confirm_failed'));
+        }
       }
     } finally {
       submitting.current = false;
@@ -1627,13 +1662,29 @@ export default function PostUploader({
       }
     } catch (err) {
       console.error('[POST_ERROR]', err);
-      const message = attempt.current
-        ? t('studio_ai.uploader.err_confirmation_pending')
-        : published.current
-          ? t('studio_ai.uploader.err_draft_clear_failed')
-          : err.studioPosterError
-            ? err.message
-            : qualityError(err, t('studio_ai.uploader.err_share_generic'));
+      let message;
+      if (attempt.current && isDefinitePublishRejection(err)) {
+        attempt.current = null;
+        setAttemptBlocked(false);
+        setReceiptStatus('');
+        onLocalDraftChange?.({
+          type,
+          file,
+          sourceFile,
+          caption,
+          tagDraft,
+          visibility,
+          editorState,
+          publishAttempt: null,
+        })?.catch?.(() => {});
+        message = formatPublishError(err);
+      } else {
+        message = attempt.current
+          ? t('studio_ai.uploader.err_confirmation_pending')
+          : published.current
+            ? t('studio_ai.uploader.err_draft_clear_failed')
+            : formatPublishError(err);
+      }
       setSubmitError(message);
       toast({ title: t('studio_ai.uploader.before_share_title'), description: message, variant: 'destructive' });
     } finally {

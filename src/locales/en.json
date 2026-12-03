@@ -2040,6 +2040,7 @@
       "err_prepare_music_video": "Prepare and save your music video before publishing.",
       "err_pub_not_confirmed": "Publication not confirmed yet.",
       "err_publish_failed": "Could not publish post.",
+      "err_rate_limited": "Publishing rate limit reached temporarily for this page. Please try again shortly.",
       "err_select_image": "Please select a valid image file.",
       "err_select_video": "Please select a valid video file.",
       "err_session_loading": "Your session is still loading. Please try again.",
