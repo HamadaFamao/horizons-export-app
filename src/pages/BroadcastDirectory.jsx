@@ -1,7 +1,7 @@
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useNavigate,useSearchParams} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
-import {ArrowLeft,ArrowUpRight,Radio,Search,Video,X} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,Calendar,Radio,Search,Video,X} from 'lucide-react';
 import {useAuth} from '@/contexts/AuthContext';
 import useClassicLiveEligibility from '@/hooks/useClassicLiveEligibility';
 import {broadcast,broadcastMessage} from '@/lib/broadcast';
@@ -12,6 +12,7 @@ import ChannelCollections from '@/components/broadcast/ChannelCollections';
 import LivePreparation from '@/components/broadcast/LivePreparation';
 import LiveAppearance from '@/components/broadcast/LiveAppearance';
 import LivePreviewCard from '@/components/broadcast/LivePreviewCard';
+import LiveSchedulesSection from '@/components/broadcast/LiveSchedulesSection';
 import BusinessIdentitySelector from '@/components/business/BusinessIdentitySelector';
 import { getBroadcastsBusinessMeta, setBroadcastBusinessPage } from '@/lib/phase6Service';
 import { fetchBroadcasterHonorsMap, honorPriorityScore } from '@/features/competitions/useBroadcasterHonors';
@@ -34,6 +35,8 @@ function ClassicBroadcastDirectory(){
  const broadcastPathFor=(item)=>item?.channel_id?'/live/channel/'+item.channel_id:'/live/'+item?.id;
  const [mine,setMine]=useState([]),[publicLive,setPublic]=useState([]),[title,setTitle]=useState(''),[visibility,setVisibility]=useState('public');
  const [searchQuery,setSearchQuery]=useState(''),[selectedCategory,setSelectedCategory]=useState('all');
+ const [scheduleModalOpen,setScheduleModalOpen]=useState(()=>params.get('schedule')==='1');
+ const schedulePrefillRef=useRef(false);
  const [channelId,setChannelId]=useState(null),[cover,setCover]=useState(null),[background,setBackground]=useState('none');
  const [category,setCategory]=useState(''),[facing,setFacing]=useState('user'),[moderators,setModerators]=useState([]),[setupReady,setSetupReady]=useState(false),[setupAttempt,setSetupAttempt]=useState(0);
  const [businessPageId,setBusinessPageId]=useState(null);
@@ -140,7 +143,9 @@ function ClassicBroadcastDirectory(){
    <div className="live-directory-intro"><span className="live-eyebrow"><Radio size={16}/> {t('s3.directory.rightHereNow')}</span><h1>{t('s3.directory.bePartOfMoment')}</h1><p>{t('s3.directory.discoverSubtitle')}</p></div>
    {channelId&&!current&&<Link className="live-resume" to={'/live/channel/'+channelId}>{t('s3.directory.yourChannelOffline')}</Link>}
    {current&&<Link className="live-resume" to={'/live/'+current.id}><Video size={22}/><span><strong>{t('s3.directory.returnToYourLive')}</strong><small>{current.title}</small></span><ArrowUpRight size={20}/></Link>}
-   <ChannelCollections/><div className="live-discovery-heading"><h2>{t('s3.directory.liveNow')}</h2><button onClick={load} disabled={loading}>{t('s3.directory.refresh')}</button></div>
+   <ChannelCollections/>
+   <LiveSchedulesSection user={user} scheduleModalOpen={scheduleModalOpen} onScheduleModalOpenChange={open=>{setScheduleModalOpen(open);if(!open&&params.get('schedule')==='1'){const next=new URLSearchParams(params);next.delete('schedule');setParams(next,{replace:true});}}}/>
+   <div className="live-discovery-heading"><h2>{t('s3.directory.liveNow')}</h2><button onClick={load} disabled={loading}>{t('s3.directory.refresh')}</button></div>
    <div className="live-discovery-filters" dir={isAr?'rtl':'ltr'}>
     <div className="live-discovery-search">
      <Search size={16} aria-hidden="true"/>

@@ -1,8 +1,9 @@
 import {endBroadcast} from '@/lib/endBroadcast';
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useCallback,useEffect,useRef,useState} from 'react';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
+import {GripHorizontal,Maximize2,Volume2,VolumeX,X} from 'lucide-react';
 import {useAuth} from '@/contexts/AuthContext';
 import useClassicLiveEligibility from '@/hooks/useClassicLiveEligibility';
 import {broadcastMediaSessions as sessions} from '@/lib/broadcastMediaSessions';
@@ -12,14 +13,19 @@ import {livePreviewLease} from '@/lib/livePreviewLease';
 import BroadcastVideo from './BroadcastVideo';
 import {restoreRetainedViewer} from '@/lib/retainedViewerRestore';
 import './live-context.css';
+
 export default function ActiveBroadcastReturn(){
- const {t}=useTranslation();
+ const {t,i18n}=useTranslation();
+ const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
  const {user}=useAuth(),location=useLocation(),navigate=useNavigate();
  const {classicEligible}=useClassicLiveEligibility();
  const [context,setContext]=useState(null),[dialog,setDialog]=useState(null),[intent,setIntent]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[,render]=useState(0);
+ const [pos,setPos]=useState(null),[dragging,setDragging]=useState(false);
+ const pipRef=useRef(null),suppressClickRef=useRef(false);
  const pending=useRef(null),mounted=useRef(true),lock=useRef(false),updates=useRef(0);
  const restoreAttempt=useRef(null),latest=useRef(null);
  latest.current={actor:user?.id,context,path:location.pathname};
+
  useEffect(()=>{
   if(!classicEligible||location.pathname!=='/'||context?.phase!=='active'||context.role!=='viewer'||context.state!=='live')return;
   const source=latest.current.context,key=user.id+':'+source.broadcastId+':'+source.generation;let controller=new AbortController();
@@ -31,6 +37,7 @@ export default function ActiveBroadcastReturn(){
   restore();document.addEventListener('visibilitychange',visibility);
   return()=>{controller.abort();document.removeEventListener('visibilitychange',visibility);};
  },[classicEligible,user?.id,context?.broadcastId,context?.generation,context?.phase,context?.role,context?.state,location.pathname]);
+
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pending.current?.resolve(null);};},[]);
  useEffect(()=>sessions.subscribe(()=>render(n=>n+1)),[]);
  useEffect(()=>{sessions.clearExcept(user?.id);setContext(null);let active=true,hasActiveContext=false,timer=null;
@@ -38,10 +45,63 @@ export default function ActiveBroadcastReturn(){
   void refresh();document.addEventListener('visibilitychange',refresh);
   return()=>{active=false;clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);};
  },[user?.id,location.pathname]);
+
  useEffect(()=>registerLiveSwitchPrompt((current,destination)=>new Promise(resolve=>{
   if(pending.current){resolve(null);return;}
   pending.current={resolve,current,destination,operationId:current.phase==='switching'?current.operationId:crypto.randomUUID()};setContext(current);setIntent({...current});setError('');setDialog('switch');
  })),[]);
+
+ useEffect(()=>{
+  if(!pos)return;
+  const onResize=()=>{
+   const el=pipRef.current;
+   const w=el?.offsetWidth||164,h=el?.offsetHeight||210;
+   setPos(p=>p?{x:Math.max(8,Math.min(p.x,window.innerWidth-w-8)),y:Math.max(8,Math.min(p.y,window.innerHeight-h-8))}:null);
+  };
+  window.addEventListener('resize',onResize);
+  return()=>window.removeEventListener('resize',onResize);
+ },[Boolean(pos)]);
+
+ const startDrag=useCallback(e=>{
+  if(e.button!==undefined&&e.button!==0)return;
+  if(e.target?.closest?.('.live-mini-actions button, .live-mini-close'))return;
+  const el=pipRef.current;
+  if(!el)return;
+  const rect=el.getBoundingClientRect();
+  const startX=e.clientX,startY=e.clientY,origX=rect.left,origY=rect.top;
+  let moved=false,latestX=origX,latestY=origY;
+  const onMove=ev=>{
+   const dx=ev.clientX-startX,dy=ev.clientY-startY;
+   if(!moved&&Math.hypot(dx,dy)>6){
+    moved=true;
+    suppressClickRef.current=true;
+    setDragging(true);
+   }
+   if(!moved)return;
+   const maxX=Math.max(8,window.innerWidth-rect.width-8);
+   const maxY=Math.max(8,window.innerHeight-rect.height-8);
+   latestX=Math.max(8,Math.min(origX+dx,maxX));
+   latestY=Math.max(8,Math.min(origY+dy,maxY));
+   setPos({x:latestX,y:latestY});
+  };
+  const onUp=()=>{
+   window.removeEventListener('pointermove',onMove);
+   window.removeEventListener('pointerup',onUp);
+   window.removeEventListener('pointercancel',onUp);
+   setDragging(false);
+   if(moved){
+    const maxX=Math.max(10,window.innerWidth-rect.width-10);
+    const snapX=latestX+rect.width/2<window.innerWidth/2?10:maxX;
+    const maxY=Math.max(10,window.innerHeight-rect.height-10);
+    setPos({x:snapX,y:Math.max(10,Math.min(latestY,maxY))});
+    setTimeout(()=>{suppressClickRef.current=false;},60);
+   }
+  };
+  window.addEventListener('pointermove',onMove);
+  window.addEventListener('pointerup',onUp);
+  window.addEventListener('pointercancel',onUp);
+ },[]);
+
  const cancel=()=>{if(lock.current)return;pending.current?.resolve(null);pending.current=null;setDialog(null);setError('');};
  const confirm=async()=>{if(lock.current||!user)return;lock.current=true;updates.current++;setBusy(true);setError('');
   try{
@@ -63,11 +123,64 @@ export default function ActiveBroadcastReturn(){
    }
   }catch(e){if(mounted.current)setError(broadcastMessage(e));}finally{lock.current=false;if(mounted.current)setBusy(false);}
  };
+
  const entry=user&&sessions.retained(user.id),id=context?.broadcastId;
  const inFeed=location.pathname.startsWith('/live/')&&(location.state?.viewerFeed||context?.role==='viewer');
  const onCurrent=inFeed||location.pathname==='/live/'+id||entry?.users>0&&entry?.key===user?.id+':'+id;
  const track=entry?.key===user?.id+':'+id&&!entry.state.sleeping&&!entry.state.suspended?entry.state.tracks?.find(t=>t.identity===entry.credential?.hostIdentity&&t.camera&&t.track)?.track:null;
  const switching=context?.phase==='switching',returnId=switching?context.destinationId:id;
- return <>{id&&!onCurrent&&<aside className="live-mini-player" aria-label={t('s3.activeReturn.currentLiveAria')}><Link to={'/live/'+returnId} className="live-mini-body">{track?<BroadcastVideo track={track}/>:<img src={context.host?.avatar_url||'/default-avatar.svg'} alt=""/>}<span><strong>{context.host?.name||t('s3.activeReturn.yourLive')}</strong><small>{switching?t('s3.activeReturn.switching'):context.state==='ended'?t('s3.activeReturn.closing'):entry?.state.sleeping||context.sleeping?t('s3.activeReturn.sleeping'):context.hostAway?t('s3.activeReturn.away'):t('s3.activeReturn.live')}</small>{context.role!=='viewer'&&<small>{entry?.state.mic?t('s3.activeReturn.micOn'):t('s3.activeReturn.micOff')}</small>}</span></Link><button disabled={switching} aria-label={t('s3.activeReturn.closeCurrentLiveAria')} onClick={()=>{setIntent({...context});setError('');setDialog('leave');}}>×</button></aside>}
- <AlertDialog.Root open={!!dialog} onOpenChange={open=>{if(!open)cancel();}}><AlertDialog.Portal><AlertDialog.Overlay className="live-context-backdrop"/><AlertDialog.Content className="live-context-dialog" onEscapeKeyDown={e=>{if(busy)e.preventDefault();}}><AlertDialog.Title>{switching?t('s3.activeReturn.finishSwitchingTitle'):dialog==='switch'?(intent?.role==='host'?t('s3.activeReturn.leaveCurrentLiveTitle'):t('s3.activeReturn.switchLiveTitle')):(intent?.role==='host'?t('s3.activeReturn.endYourLiveTitle'):t('s3.activeReturn.leaveThisLiveTitle'))}</AlertDialog.Title><AlertDialog.Description>{switching?t('s3.activeReturn.switchingDesc'):dialog==='switch'?(intent?.role==='host'?t('s3.activeReturn.hostMustEndDesc'):t('s3.activeReturn.leaveBeforeJoinDesc')):(intent?.role==='host'?t('s3.activeReturn.endForEveryoneDesc'):t('s3.activeReturn.leaveAndSeatDesc'))}</AlertDialog.Description>{error&&<p role="alert">{error}</p>}<div><AlertDialog.Cancel disabled={busy} onClick={()=>{cancel();if(dialog==='switch')navigate(switching||!id?'/live':'/live/'+id,{replace:true});}}>{switching?t('s3.activeReturn.close'):dialog==='leave'&&intent?.role==='host'?t('s3.activeReturn.cancel'):t('s3.activeReturn.stay')}</AlertDialog.Cancel><button disabled={busy||dialog==='switch'&&!pending.current} onClick={confirm}>{busy?t('s3.activeReturn.updating'):switching?t('s3.activeReturn.retrySwitch'):dialog==='switch'?(intent?.role==='host'?t('s3.activeReturn.endAndSwitch'):t('s3.activeReturn.leaveAndSwitch')):(intent?.role==='host'?t('s3.activeReturn.endLive'):t('s3.activeReturn.leaveLive'))}</button></div></AlertDialog.Content></AlertDialog.Portal></AlertDialog.Root></>;
+ const remoteMuted=Boolean(entry?.state?.remoteMuted);
+ const statusLabel=switching?t('s3.activeReturn.switching'):context?.state==='ended'?t('s3.activeReturn.closing'):entry?.state.sleeping||context?.sleeping?t('s3.activeReturn.sleeping'):context?.hostAway?t('s3.activeReturn.away'):t('s3.activeReturn.live');
+ const pipStyle=pos?{left:`${pos.x}px`,top:`${pos.y}px`,right:'auto',bottom:'auto'}:undefined;
+
+ return <>
+  {id&&!onCurrent&&<aside
+   ref={pipRef}
+   className="live-mini-player"
+   data-dragging={dragging?'true':undefined}
+   style={pipStyle}
+   onPointerDown={startDrag}
+   aria-label={t('s3.activeReturn.currentLiveAria')}
+  >
+   <Link
+    to={'/live/'+returnId}
+    className="live-mini-canvas"
+    onClick={e=>{if(suppressClickRef.current)e.preventDefault();}}
+   >
+    {track?<BroadcastVideo track={track}/>:<>
+     <img className="live-mini-backdrop" src={context.host?.avatar_url||'/default-avatar.svg'} alt=""/>
+     <img className="live-mini-avatar" src={context.host?.avatar_url||'/default-avatar.svg'} alt=""/>
+    </>}
+    <span className="live-mini-badge"><i/>{statusLabel}</span>
+    <span className="live-mini-grip" aria-hidden="true"><GripHorizontal size={14}/></span>
+   </Link>
+   <div className="live-mini-footer" dir={isAr?'rtl':'ltr'}>
+    <div className="live-mini-meta">
+     <strong>{context.host?.name||t('s3.activeReturn.yourLive')}</strong>
+     {context.role!=='viewer'&&<small>{entry?.state.mic?t('s3.activeReturn.micOn'):t('s3.activeReturn.micOff')}</small>}
+    </div>
+    <div className="live-mini-actions">
+     {context.role==='viewer'&&entry?.controller?.setRemoteMuted&&<button
+      type="button"
+      aria-pressed={remoteMuted}
+      aria-label={remoteMuted?(isAr?'تشغيل الصوت':'Unmute live audio'):(isAr?'كتم الصوت':'Mute live audio')}
+      onClick={e=>{e.stopPropagation();entry.controller.setRemoteMuted(!remoteMuted);}}
+     >{remoteMuted?<VolumeX size={14}/>:<Volume2 size={14}/>}</button>}
+     <button
+      type="button"
+      aria-label={isAr?'العودة للبث الكامل':'Expand full live'}
+      onClick={e=>{e.stopPropagation();navigate('/live/'+returnId);}}
+     ><Maximize2 size={14}/></button>
+     <button
+      type="button"
+      className="live-mini-close"
+      disabled={switching}
+      aria-label={t('s3.activeReturn.closeCurrentLiveAria')}
+      onClick={e=>{e.stopPropagation();setIntent({...context});setError('');setDialog('leave');}}
+     ><X size={14}/></button>
+    </div>
+   </div>
+  </aside>}
+  <AlertDialog.Root open={!!dialog} onOpenChange={open=>{if(!open)cancel();}}><AlertDialog.Portal><AlertDialog.Overlay className="live-context-backdrop"/><AlertDialog.Content className="live-context-dialog" onEscapeKeyDown={e=>{if(busy)e.preventDefault();}}><AlertDialog.Title>{switching?t('s3.activeReturn.finishSwitchingTitle'):dialog==='switch'?(intent?.role==='host'?t('s3.activeReturn.leaveCurrentLiveTitle'):t('s3.activeReturn.switchLiveTitle')):(intent?.role==='host'?t('s3.activeReturn.endYourLiveTitle'):t('s3.activeReturn.leaveThisLiveTitle'))}</AlertDialog.Title><AlertDialog.Description>{switching?t('s3.activeReturn.switchingDesc'):dialog==='switch'?(intent?.role==='host'?t('s3.activeReturn.hostMustEndDesc'):t('s3.activeReturn.leaveBeforeJoinDesc')):(intent?.role==='host'?t('s3.activeReturn.endForEveryoneDesc'):t('s3.activeReturn.leaveAndSeatDesc'))}</AlertDialog.Description>{error&&<p role="alert">{error}</p>}<div><AlertDialog.Cancel disabled={busy} onClick={()=>{cancel();if(dialog==='switch')navigate(switching||!id?'/live':'/live/'+id,{replace:true});}}>{switching?t('s3.activeReturn.close'):dialog==='leave'&&intent?.role==='host'?t('s3.activeReturn.cancel'):t('s3.activeReturn.stay')}</AlertDialog.Cancel><button disabled={busy||dialog==='switch'&&!pending.current} onClick={confirm}>{busy?t('s3.activeReturn.updating'):switching?t('s3.activeReturn.retrySwitch'):dialog==='switch'?(intent?.role==='host'?t('s3.activeReturn.endAndSwitch'):t('s3.activeReturn.leaveAndSwitch')):(intent?.role==='host'?t('s3.activeReturn.endLive'):t('s3.activeReturn.leaveLive'))}</button></div></AlertDialog.Content></AlertDialog.Portal></AlertDialog.Root>
+ </>;
 }

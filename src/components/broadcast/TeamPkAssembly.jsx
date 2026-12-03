@@ -11,9 +11,10 @@ import './team-pk-assembly.css';
 import TeamArenaPreparation from './TeamArenaPreparation';
 const SLOT_STATUS_KEYS={accepted:'slotAccepted',pending:'slotPending',empty:'slotEmpty',declined:'slotDeclined',expired:'slotExpired'};
 // Stage media is owned by useLivePk; this component owns explicit invitations and Ready intent.
-export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,active,entryTarget,onEntryOpen,openPlayers=false,onPlayersOpened}){
+export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,active,entryTarget,onEntryOpen,openPlayers=false,onPlayersOpened,guestCount=0,onClearGuests}){
  const {t,i18n}=useTranslation(),locale=i18n.resolvedLanguage||i18n.language||undefined;
- const [snapshot,setSnapshot]=useState(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[readError,setReadError]=useState(''),[slot,setSlot]=useState(null),[candidates,setCandidates]=useState([]),[pool,setPool]=useState('rivals'),[query,setQuery]=useState(''),[now,setNow]=useState(Date.now()),[teamA,setTeamA]=useState([]),[duration,setDuration]=useState(60);
+ const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
+ const [snapshot,setSnapshot]=useState(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[clearingGuests,setClearingGuests]=useState(false),[error,setError]=useState(''),[readError,setReadError]=useState(''),[slot,setSlot]=useState(null),[candidates,setCandidates]=useState([]),[pool,setPool]=useState('rivals'),[query,setQuery]=useState(''),[now,setNow]=useState(Date.now()),[teamA,setTeamA]=useState([]),[duration,setDuration]=useState(180);
  const [arenaOpen,setArenaOpen]=useState(false),[leaving,setLeaving]=useState(null);
  const [replacement,setReplacement]=useState(null);
  useEffect(()=>{const handleOpen=e=>{if(e.detail?.broadcastId===broadcastId){setReplacement(e.detail.openPlayers===false?null:{pkId:e.detail.pkId});void pk.refresh({fresh:true});}};window.addEventListener('famo:team-pk-replacement',handleOpen);return()=>window.removeEventListener('famo:team-pk-replacement',handleOpen);},[broadcastId,pk]);
@@ -74,6 +75,9 @@ export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,activ
  const choose=async name=>{setSlot(name);await discover(own);};
  const invite=async target=>{const value=await send(own?'team_invite':'lobby_invite',own?{...payload(own),slot,rivalId:target.broadcast_id}:{rivalId:target.broadcast_id,duration});if(value)setOpen(false);};
  const random=async()=>{const value=await send(own?'team_random':'lobby_random',own?{...payload(own),slot}:{duration});if(value)setOpen(false);};
+ const quickMatch=async()=>{if(busy||clearingGuests)return;if(guestCount>0&&!own&&onClearGuests){setClearingGuests(true);try{const cleared=await onClearGuests();if(!cleared)return;}finally{setClearingGuests(false);}}if(!pk.state?.accept_challenges){await pk.command('preference',{enabled:true});}await random();};
+ const clearGuestsAndRetry=async()=>{if(!onClearGuests||clearingGuests)return;setClearingGuests(true);setError('');setReadError('');try{const ok=await onClearGuests();if(ok){await refresh();await discover(own);}}finally{setClearingGuests(false);}};
+ const hasGuestBlock=guestCount>0&&!own||[error,readError,pk.error].some(msg=>/guest|ضيف|ضيوف|host_only/i.test(String(msg||'')));
  const allConnected=accepted.filter(q=>q.broadcast_id!==broadcastId).every(q=>pk.received?.[own?.id+':'+q.broadcast_id]?.status==='connected');
  const replacing=own&&pk.state?.arena?.pkId&&own.id!==pk.state.arena.pkId;
  const onstage=(!active||replacing)&&own&&['assembling','assembled','team_countdown','media_pending'].includes(own.state);
@@ -96,9 +100,24 @@ export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,activ
   {arenaOpen&&own?.state==='media_pending'&&<TeamArenaPreparation key={[broadcastId,own.id,own.revision,own.team_config_revision].join(':')} broadcastId={broadcastId} session={own} onClose={()=>{setArenaOpen(false);setOpen(true);}}/>}
   {!active&&(entryTarget===undefined?entry:entryTarget?createPortal(entry,entryTarget):null)}
   {!open&&invitationCards}
-  {open&&<section className="team-pk-panel pk-lobby-panel" role="dialog" aria-modal="true" aria-label={t('s3.pk.assembly.lobbyDialogAria')}><header className="pk-lobby-header"><h2>{t('s3.pk.assembly.lobbyTitle')}</h2><button aria-label={t('s3.pk.assembly.closeLobbyAria')} onClick={()=>setOpen(false)}>×</button></header>
+  {open&&<section className="team-pk-panel pk-lobby-panel" dir={isAr?'rtl':'ltr'} role="dialog" aria-modal="true" aria-label={t('s3.pk.assembly.lobbyDialogAria')}><header className="pk-lobby-header"><h2>{t('s3.pk.assembly.lobbyTitle')}</h2><button aria-label={t('s3.pk.assembly.closeLobbyAria')} onClick={()=>setOpen(false)}>×</button></header>
+   {hasGuestBlock&&onClearGuests&&<div className="pk-clear-guests-banner" role="alert">
+    <p>{isAr?`يوجد حالياً ${guestCount||''} ضيف على المنصة — يتطلب تحدي PK أن تكون المنصة للمضيف فقط.`:`${guestCount||'Active'} guest(s) currently on stage — PK requires a host-only stage.`}</p>
+    <button type="button" className="pk-clear-guests-btn" disabled={clearingGuests||busy} onClick={()=>{void clearGuestsAndRetry();}}>{clearingGuests?(isAr?'جاري إنزال الضيوف...':'Clearing guests...'):(isAr?'إنزال الضيوف وبدء PK':'Clear Guests & Start PK')}</button>
+   </div>}
    {invitationCards}
-   {!own&&!incoming.length&&!firstPending&&<><label className="pk-lobby-preference"><input type="checkbox" checked={!!pk.state?.accept_challenges} disabled={pk.busy} onChange={e=>pk.command('preference',{enabled:e.target.checked})}/>{t('s3.pk.assembly.acceptChallenges')}</label><label>{t('s3.pk.assembly.roundDuration')}<select aria-label={t('s3.pk.assembly.roundDuration')} value={duration} onChange={e=>setDuration(Number(e.target.value))}>{[60,180,300].map(d=><option key={d} value={d}>{t('s3.pk.assembly.durationMinutes',{minutes:d/60})}</option>)}</select></label></>}
+   {!own&&!incoming.length&&!firstPending&&<>
+    <label className="pk-lobby-preference"><input type="checkbox" checked={!!pk.state?.accept_challenges} disabled={pk.busy} onChange={e=>pk.command('preference',{enabled:e.target.checked})}/>{t('s3.pk.assembly.acceptChallenges')}</label>
+    <div className="pk-lobby-duration-row">
+     <span className="pk-lobby-duration-label">{t('s3.pk.assembly.roundDuration')}</span>
+     <div className="pk-duration-pills" role="group" aria-label={t('s3.pk.assembly.roundDuration')}>
+      {[60,180,300].map(d=><button key={d} type="button" className="pk-duration-pill" aria-pressed={duration===d} disabled={busy} onClick={()=>setDuration(d)}>{isAr?`${d/60} د`:`${d/60}m`}</button>)}
+     </div>
+    </div>
+    <button type="button" className="pk-quick-match-cta" disabled={busy||clearingGuests||pk.busy} onClick={()=>{void quickMatch();}}>
+     <span>⚡ {isAr?'مواجهة عشوائية سريعة (Quick Match)':'Quick Random Match'}</span>
+    </button>
+   </>}
    {own&&<><strong role="status">{own.state==='team_countdown'?t('s3.pk.assembly.startingInSeconds',{seconds:Math.max(1,Math.ceil((Date.parse(own.team_countdown_until)-now)/1000))}):own.state==='media_pending'?t('s3.pk.assembly.connectingFourHosts'):awaiting?t('s3.pk.assembly.awaitingReady'):arranging?t('s3.pk.assembly.arrangeYourTeams'):t('s3.pk.assembly.yourPkLobby')}</strong>
     {awaiting||own.state==='team_countdown'||own.state==='media_pending'||own.lobby_phase==='arranging'?<div className="pk-lobby-teams">{['A','B'].map(side=><section key={side} aria-label={t('s3.pk.assembly.teamHeading',{side})}><h3>{t('s3.pk.assembly.teamHeading',{side})}</h3><div className="team-pk-slots">{accepted.filter(q=>q.team_side===side).map(row)}</div></section>)}</div>:<div className="team-pk-slots">{own.slots.filter(q=>q.status!=='empty'||own.lobby_expanded).map(row)}</div>}
     {forming&&own.lobby_expanded&&controller&&accepted.length<4&&!slot&&<button disabled={busy||!own.slots.some(q=>['empty','declined','expired'].includes(q.status))} onClick={()=>choose(own.slots.find(q=>['empty','declined','expired'].includes(q.status))?.slot)}>{t('s3.pk.assembly.inviteAnotherPlayer')}</button>}

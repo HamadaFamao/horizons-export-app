@@ -1,0 +1,479 @@
+/* Phase 5.4: PK Polish & Penalty Phase + Scheduled Lives Rail + Modals */
+
+/* Clear Guests Banner inside PK Lobby */
+.pk-clear-guests-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.16), rgba(245, 158, 11, 0.14));
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+.pk-clear-guests-banner p {
+  margin: 0;
+  font-size: 12px;
+  color: #fde68a;
+  line-height: 1.45;
+}
+.pk-clear-guests-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px !important;
+  padding: 8px 12px !important;
+  border-radius: 11px !important;
+  background: linear-gradient(135deg, #f59e0b, #ea580c) !important;
+  border: 1px solid rgba(254, 243, 199, 0.4) !important;
+  color: #fff !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+/* Duration Preset Pills + Quick Match CTA inside PK Lobby */
+.pk-lobby-duration-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0;
+}
+.pk-lobby-duration-label {
+  font-size: 12px;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+.pk-duration-pills {
+  display: inline-flex;
+  gap: 6px;
+}
+.pk-duration-pill {
+  min-height: 34px !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(148, 163, 184, 0.35) !important;
+  background: rgba(30, 41, 59, 0.78) !important;
+  color: #e2e8f0 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+.pk-duration-pill[aria-pressed="true"] {
+  background: linear-gradient(135deg, #ec4899, #8b5cf6) !important;
+  border-color: rgba(244, 114, 182, 0.7) !important;
+  color: #fff !important;
+  box-shadow: 0 2px 10px rgba(236, 72, 153, 0.35);
+}
+.pk-quick-match-cta {
+  width: 100%;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px !important;
+  padding: 10px 14px !important;
+  margin: 8px 0 4px !important;
+  border-radius: 13px !important;
+  border: 1px solid rgba(56, 189, 248, 0.55) !important;
+  background: linear-gradient(135deg, #0ea5e9, #6366f1) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 16px rgba(14, 165, 233, 0.3);
+}
+
+/* Penalty Phase Launcher inside .pk-result */
+.pk-penalty-setup {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.76);
+  border: 1px solid rgba(251, 146, 60, 0.42);
+  display: grid;
+  gap: 8px;
+  text-align: start;
+}
+.pk-penalty-setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pk-penalty-setup-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: #fed7aa;
+}
+.pk-penalty-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pk-penalty-chip {
+  min-height: 32px !important;
+  margin: 0 !important;
+  padding: 5px 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(148, 163, 184, 0.32) !important;
+  background: rgba(30, 41, 59, 0.9) !important;
+  color: #e2e8f0 !important;
+  font-size: 11px !important;
+}
+.pk-penalty-chip[aria-pressed="true"] {
+  border-color: #fb923c !important;
+  background: rgba(234, 88, 12, 0.35) !important;
+  color: #fff7ed !important;
+}
+.pk-penalty-input {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.pk-penalty-start-btn {
+  width: 100%;
+  min-height: 40px !important;
+  margin: 2px 0 0 !important;
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #f97316, #dc2626) !important;
+  border: 1px solid rgba(254, 215, 170, 0.45) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+
+/* Active Live Penalty Phase Banner */
+.pk-penalty-banner {
+  position: absolute;
+  top: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 440px);
+  z-index: 44;
+  border-radius: 16px;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, rgba(67, 20, 7, 0.94), rgba(124, 45, 18, 0.94));
+  border: 1px solid rgba(251, 146, 60, 0.65);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  color: #fff;
+  display: grid;
+  gap: 6px;
+  backdrop-filter: blur(10px);
+}
+.pk-penalty-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pk-penalty-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fed7aa;
+}
+.pk-penalty-timer {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #fde047;
+}
+.pk-penalty-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff7ed;
+}
+.pk-penalty-meta {
+  font-size: 11px;
+  color: #fdba74;
+}
+.pk-penalty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.pk-penalty-actions button {
+  flex: 1;
+  min-height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.55);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+}
+
+/* Scheduled Lives Rail in BroadcastDirectory */
+.live-schedules-section {
+  margin: 14px 0 18px;
+  display: grid;
+  gap: 10px;
+}
+.live-schedules-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.live-schedules-header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.live-schedule-create-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 114, 182, 0.45);
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.24), rgba(139, 92, 246, 0.24));
+  color: #fdf2f8;
+  font-size: 12px;
+  font-weight: 700;
+}
+.live-schedules-rail {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scroll-snap-type: x proximity;
+}
+.live-schedules-rail::-webkit-scrollbar {
+  height: 4px;
+}
+.live-schedules-rail::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+.live-schedule-card {
+  flex: 0 0 min(285px, 82vw);
+  scroll-snap-align: start;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(22, 31, 48, 0.94), rgba(17, 24, 39, 0.96));
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: #f8fafc;
+}
+.live-schedule-host {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.live-schedule-host img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+.live-schedule-host > div {
+  min-width: 0;
+  flex: 1;
+}
+.live-schedule-host strong {
+  display: block;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-schedule-host small {
+  display: block;
+  font-size: 11px;
+  color: #94a3b8;
+}
+.live-schedule-countdown {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  color: #bae6fd;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.live-schedule-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #fff;
+}
+.live-schedule-desc {
+  margin: 0;
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+.live-schedule-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+.live-schedule-cat {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.22);
+  color: #ddd6fe;
+  font-weight: 600;
+}
+.live-schedule-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+.live-schedule-actions button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(30, 41, 59, 0.85);
+  color: #f1f5f9;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+}
+.live-schedule-actions button[data-reminded="true"] {
+  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+  border-color: rgba(244, 114, 182, 0.65);
+  color: #fff;
+}
+.live-schedule-actions button.live-schedule-start {
+  background: linear-gradient(135deg, #10b981, #059669);
+  border-color: rgba(110, 231, 183, 0.55);
+  color: #fff;
+}
+.live-schedule-empty {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px dashed rgba(148, 163, 184, 0.3);
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+/* Schedule Modal */
+.live-schedule-dialog {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3001;
+  width: min(calc(100vw - 28px), 440px);
+  max-height: 86dvh;
+  overflow: auto;
+  border-radius: 20px;
+  padding: 20px;
+  background: #111827;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #fff;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+  display: grid;
+  gap: 12px;
+}
+.live-schedule-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.live-schedule-dialog-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.live-schedule-dialog-head button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  display: inline-grid;
+  place-items: center;
+}
+.live-schedule-form {
+  display: grid;
+  gap: 10px;
+}
+.live-schedule-form label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.live-schedule-form input,
+.live-schedule-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: #1e293b;
+  color: #fff;
+  padding: 9px 11px;
+  font-size: 13px;
+}
+.live-schedule-submit {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 114, 182, 0.55);
+  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.live-directory-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.live-schedule-top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 114, 182, 0.45);
+  background: rgba(236, 72, 153, 0.18);
+  color: #fdf2f8;
+  font-size: 12px;
+  font-weight: 700;
+}
