@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, CheckCircle2, Gift, Loader2, Minus, Plus, Search, Target, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
@@ -106,33 +106,38 @@ export function LiveGiftGoalEditor({ currentGoal, busy, act, onClose }) {
   const [catalog, setCatalog] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const catalogFetchedRef = useRef(false);
 
   useEffect(() => {
-    if (!pickerOpen || catalog.length > 0 || catalogLoading) return;
-    let alive = true;
+    if (!pickerOpen || catalogFetchedRef.current) return;
+    let cancelled = false;
     setCatalogLoading(true);
     supabase
       .from('gift_catalog')
       .select('id,name_en,name_ar,cost,icon_url,category')
-      .eq('is_active', true)
+      .eq('is_room_gift_enabled', true)
+      .or('is_active.eq.true,is_exclusive.eq.true')
       .gt('cost', 0)
       .order('cost', { ascending: true })
-      .limit(120)
+      .limit(200)
       .then(
-        ({ data }) => {
-          if (!alive) return;
-          const items = (data || []).filter((g) => !['slot', 'crack'].includes(String(g.category || '').toLowerCase()));
-          setCatalog(items);
+        ({ data, error }) => {
+          if (cancelled) return;
+          if (!error) {
+            catalogFetchedRef.current = true;
+            const items = (data || []).filter((g) => !['slot', 'crack'].includes(String(g.category || '').toLowerCase()));
+            setCatalog(items);
+          }
           setCatalogLoading(false);
         },
         () => {
-          if (alive) setCatalogLoading(false);
+          if (!cancelled) setCatalogLoading(false);
         }
       );
     return () => {
-      alive = false;
+      cancelled = true;
     };
-  }, [pickerOpen, catalog.length, catalogLoading]);
+  }, [pickerOpen]);
 
   const filteredCatalog = useMemo(() => {
     const q = search.trim().toLowerCase();
