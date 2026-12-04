@@ -1,5 +1,7 @@
 import {getGiftTier} from './roomGiftTier.js';
 
+export const LIVE_GIFT_BANNER_MIN_COINS = 100;
+
 // Read-only presentation of confirmed state. No wallet or Gift mutation belongs here.
 export function collectLiveActivities(state,previous,seen,now=Date.now()){
  if(state.broadcast.state==='ended')return [];

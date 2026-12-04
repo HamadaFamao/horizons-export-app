@@ -13,7 +13,7 @@ import { getGiftTier } from '@/lib/roomGiftTier';
 import useParticipantIdentities from '@/hooks/useParticipantIdentities';
 import { useAuth } from '@/contexts/AuthContext';
 import useRoomGiftActivity from '@/hooks/useRoomGiftActivity';
-import { collectLiveActivities, globalGiftPayload } from '@/lib/liveActivityEvents';
+import { collectLiveActivities, globalGiftPayload, LIVE_GIFT_BANNER_MIN_COINS } from '@/lib/liveActivityEvents';
 import {
   fromGlobalBannerBroadcastPayload,
   isGameWinBanner,
@@ -138,19 +138,22 @@ export default function LiveActivityBar({ state, following, pkActive = false }) 
   const gift = activity?.gift;
   const global = activity?.global;
   const tier = getGiftTier(gift?.coins_spent);
+  const giftEligibleForBanner = Boolean(gift && Number(gift.coins_spent || 0) >= LIVE_GIFT_BANNER_MIN_COINS);
   const presentationGift =
     gift || (global?.animation_url ? { ...global, icon_url: global.gift_icon } : null);
   const banner = global
     ? fromGlobalBannerBroadcastPayload(global)
-    : gift && {
-        senderName: gift.sender_name,
-        senderAvatar: identityFor({ id: gift.sender_id })?.avatar_url,
-        receiverName: gift.recipient_name,
-        receiverAvatar: identityFor({ id: gift.recipient_id })?.avatar_url,
-        giftName: gift.gift_name,
-        giftIcon: gift.icon_url,
-        isGlobal: tier === 'global',
-      };
+    : giftEligibleForBanner
+      ? {
+          senderName: gift.sender_name,
+          senderAvatar: identityFor({ id: gift.sender_id })?.avatar_url,
+          receiverName: gift.recipient_name,
+          receiverAvatar: identityFor({ id: gift.recipient_id })?.avatar_url,
+          giftName: gift.gift_name,
+          giftIcon: gift.icon_url,
+          isGlobal: tier === 'global',
+        }
+      : null;
   const isGameWin = Boolean(banner && isGameWinBanner(banner));
   const gameBannerParts = isGameWin
     ? resolveGameBannerParts(t, banner, i18n.language)
@@ -195,7 +198,7 @@ export default function LiveActivityBar({ state, following, pkActive = false }) 
           joinedTarget,
           activity.key
         )}
-      {!ended && ((activity && !joined) || announcement) && (
+      {!ended && ((activity && !joined && (!gift || giftEligibleForBanner)) || announcement) && (
         <div className="live-parity-activity" role="status">
           {announcement ? (
             <GlobalMessageBanner

@@ -16,7 +16,7 @@ export function createVideoFilterBinding({createProcessor=createLiveVideoFilter,
     return enqueue(async()=>{
       if(ticket!==epoch||!current())return false;
       try {
-        if(active&&active.track!==track)await reset(active);
+        if(active&&(active.track!==track||active.needsAr!==needsAr))await reset(active);
         if(selection.id==='original'&&!needsAr){await reset(active);onChange({videoFilter:selection,videoFilterError:''});return true;}
         const eligibility=await getEligibility();
         if(ticket!==epoch||!current())return false;

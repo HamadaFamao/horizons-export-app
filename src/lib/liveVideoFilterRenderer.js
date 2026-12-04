@@ -34,26 +34,21 @@ float skinWeight(vec3 c){
 
 vec3 surfaceSmooth(vec3 c, float radius){
   vec2 d = texel * radius;
-  vec2 d2 = texel * (radius * 2.0);
+  vec2 dDiag = texel * (radius * 1.6);
   vec3 acc = c * 1.4;
   float sumW = 1.4;
   vec3 s;
   float w;
 
-  s = texture2D(image, uv + vec2(d.x, 0.0)).rgb;  w = max(0.0, 1.0 - length(s - c) * 6.0);        acc += s * w; sumW += w;
-  s = texture2D(image, uv - vec2(d.x, 0.0)).rgb;  w = max(0.0, 1.0 - length(s - c) * 6.0);        acc += s * w; sumW += w;
-  s = texture2D(image, uv + vec2(0.0, d.y)).rgb;  w = max(0.0, 1.0 - length(s - c) * 6.0);        acc += s * w; sumW += w;
-  s = texture2D(image, uv - vec2(0.0, d.y)).rgb;  w = max(0.0, 1.0 - length(s - c) * 6.0);        acc += s * w; sumW += w;
+  s = texture2D(image, uv + vec2(d.x, 0.0)).rgb;      w = max(0.0, 1.0 - length(s - c) * 6.0);       acc += s * w; sumW += w;
+  s = texture2D(image, uv - vec2(d.x, 0.0)).rgb;      w = max(0.0, 1.0 - length(s - c) * 6.0);       acc += s * w; sumW += w;
+  s = texture2D(image, uv + vec2(0.0, d.y)).rgb;      w = max(0.0, 1.0 - length(s - c) * 6.0);       acc += s * w; sumW += w;
+  s = texture2D(image, uv - vec2(0.0, d.y)).rgb;      w = max(0.0, 1.0 - length(s - c) * 6.0);       acc += s * w; sumW += w;
 
-  s = texture2D(image, uv + vec2(d.x, d.y)).rgb;  w = max(0.0, 1.0 - length(s - c) * 6.4) * 0.8;  acc += s * w; sumW += w;
-  s = texture2D(image, uv + vec2(-d.x, d.y)).rgb; w = max(0.0, 1.0 - length(s - c) * 6.4) * 0.8;  acc += s * w; sumW += w;
-  s = texture2D(image, uv + vec2(d.x, -d.y)).rgb; w = max(0.0, 1.0 - length(s - c) * 6.4) * 0.8;  acc += s * w; sumW += w;
-  s = texture2D(image, uv - vec2(d.x, d.y)).rgb;  w = max(0.0, 1.0 - length(s - c) * 6.4) * 0.8;  acc += s * w; sumW += w;
-
-  s = texture2D(image, uv + vec2(d2.x, 0.0)).rgb; w = max(0.0, 1.0 - length(s - c) * 7.2) * 0.55; acc += s * w; sumW += w;
-  s = texture2D(image, uv - vec2(d2.x, 0.0)).rgb; w = max(0.0, 1.0 - length(s - c) * 7.2) * 0.55; acc += s * w; sumW += w;
-  s = texture2D(image, uv + vec2(0.0, d2.y)).rgb; w = max(0.0, 1.0 - length(s - c) * 7.2) * 0.55; acc += s * w; sumW += w;
-  s = texture2D(image, uv - vec2(0.0, d2.y)).rgb; w = max(0.0, 1.0 - length(s - c) * 7.2) * 0.55; acc += s * w; sumW += w;
+  s = texture2D(image, uv + vec2(dDiag.x, dDiag.y)).rgb;  w = max(0.0, 1.0 - length(s - c) * 6.6) * 0.72; acc += s * w; sumW += w;
+  s = texture2D(image, uv + vec2(-dDiag.x, dDiag.y)).rgb; w = max(0.0, 1.0 - length(s - c) * 6.6) * 0.72; acc += s * w; sumW += w;
+  s = texture2D(image, uv + vec2(dDiag.x, -dDiag.y)).rgb; w = max(0.0, 1.0 - length(s - c) * 6.6) * 0.72; acc += s * w; sumW += w;
+  s = texture2D(image, uv - vec2(dDiag.x, dDiag.y)).rgb;  w = max(0.0, 1.0 - length(s - c) * 6.6) * 0.72; acc += s * w; sumW += w;
 
   return acc / sumW;
 }
@@ -128,7 +123,8 @@ void main(){
 
 // Same shader for publication and low-resolution captured-frame thumbnails.
 export function createVideoFilterRenderer(canvas){
- const gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
+ const opts={alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance',desynchronized:true};
+ const gl=canvas.getContext('webgl',opts)||canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
  if(!gl)throw Error('filter_gpu_unavailable');
  let program,buffer,texture,released=false;const shaders=[];
  const destroy=()=>{if(released)return;released=true;if(texture)gl.deleteTexture(texture);if(buffer)gl.deleteBuffer(buffer);if(program)gl.deleteProgram(program);shaders.forEach(s=>gl.deleteShader(s));gl.getExtension('WEBGL_lose_context')?.loseContext();canvas.width=canvas.height=1;};

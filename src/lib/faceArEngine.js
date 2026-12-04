@@ -205,8 +205,8 @@ let edgeOutImageData = null;
 let lastStyleComputeMs = 0;
 let lastStyleEffectCached = '';
 
-const DETECT_MAX_DIM = 256;
-const MIN_DETECT_INTERVAL_MS = 40; // ~25fps neural inference, 60fps smooth landmark rendering
+const DETECT_MAX_DIM = 192;
+const MIN_DETECT_INTERVAL_MS = 66; // ~15fps neural inference, 60fps smooth landmark rendering
 const MIN_STYLE_INTERVAL_MS = 32; // ~30fps cel-edge refresh, 60fps GPU bilinear composite
 
 function notifyLandmarkerListeners() {
@@ -359,7 +359,7 @@ function stabilizeLandmarks(rawFaces) {
     smoothedFaces = [];
     return [];
   }
-  const alpha = 0.68;
+  const alpha = 0.56;
   const next = rawFaces.map((pts, fIdx) => {
     const prev = smoothedFaces[fIdx];
     if (!prev || prev.length !== pts.length) {

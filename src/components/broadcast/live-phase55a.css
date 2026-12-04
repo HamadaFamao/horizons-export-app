@@ -559,3 +559,144 @@ main.broadcast-page.invisible-live[data-ui1][data-classic] .live-busy-pill {
     max-width: calc(100% - 110px);
   }
 }
+
+/* Package 5.5C: Multi-Gift Goal Picker (1-3 gifts via Gift Box button) */
+.live-goal-giftbox-trigger {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px !important;
+  padding: 5px 11px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.28), rgba(245, 158, 11, 0.28)) !important;
+  border: 1px solid rgba(251, 146, 60, 0.58) !important;
+  color: #fde68a !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+}
+
+.live-goal-selected-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.live-goal-selected-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.live-goal-selected-item img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.live-goal-selected-item button {
+  min-width: 26px !important;
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 0 5px !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  font-size: 12px !important;
+  font-weight: 800;
+}
+
+.live-goal-picker-box {
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(8, 13, 24, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.live-goal-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 176px;
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+
+.live-goal-picker-item {
+  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 3px !important;
+  min-height: 68px !important;
+  padding: 6px 4px !important;
+  border-radius: 11px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  text-align: center;
+  color: #f8fafc !important;
+}
+
+.live-goal-picker-item[aria-pressed="true"] {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(236, 72, 153, 0.24)) !important;
+  border-color: #fbbf24 !important;
+}
+
+.live-goal-picker-item img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.live-goal-picked-badge {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: #fbbf24;
+  color: #0f172a;
+  display: grid;
+  place-items: center;
+}
+
+.live-gift-goal-bar[data-multi-gifts="true"] {
+  max-width: min(275px, calc(100vw - 104px));
+}
+
+.live-goal-gift-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-block: 1px;
+}
+
+.live-goal-gift-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-goal-gift-mini img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}

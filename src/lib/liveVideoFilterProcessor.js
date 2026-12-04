@@ -15,12 +15,18 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
    await processor.destroy();if(selection.id==='original'&&!hasActiveArEffects(selection))return;
    if(!(await getVideoFilterEligibility(runtime)).eligible)throw Error('filter_runtime_unsupported');
    if(!runtime.MediaStreamTrackProcessor)throw Error('filter_unsupported');
+   const wantsAr=hasActiveArEffects(selection);
    const canvas=document.createElement('canvas');
    if(typeof canvas.captureStream!=='function')throw Error('filter_native_capture_unsupported');
-   const settings=track.getSettings();canvas.width=settings.width;canvas.height=settings.height;
-   const outCanvas=document.createElement('canvas');outCanvas.width=canvas.width;outCanvas.height=canvas.height;
-   const outCtx=outCanvas.getContext('2d',{alpha:false});
-   preloadFaceLandmarkerIdle();
+   const settings=track.getSettings();
+   const maxDim=wantsAr?640:720;
+   const initScale=Math.min(1,maxDim/Math.max(1,settings.width||640,settings.height||480));
+   canvas.width=Math.max(2,Math.round(((settings.width||640)*initScale)/2)*2);
+   canvas.height=Math.max(2,Math.round(((settings.height||480)*initScale)/2)*2);
+   const outCanvas=wantsAr?document.createElement('canvas'):null;
+   if(outCanvas){outCanvas.width=canvas.width;outCanvas.height=canvas.height;}
+   const outCtx=outCanvas?outCanvas.getContext('2d',{alpha:false,desynchronized:true}):null;
+   if(wantsAr)preloadFaceLandmarkerIdle();
    let renderer,reader,stream,output,task,watchdog,closed=false,failed=false,stopping;
    const owned=ownedResources=Object.fromEntries(Object.keys(resources).map(k=>[k,0]));
    const count=(key,n=1)=>{resources[key]+=n;owned[key]+=n;};
@@ -30,7 +36,7 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
     stream?.getTracks().forEach(t=>t.stop());
     stopping=(async()=>{await Promise.allSettled([reader?.cancel()]);await task;
      try{reader?.releaseLock();}catch{/* Already released. */}
-     try{renderer?.destroy();}finally{canvas.remove();outCanvas.remove();for(const key of Object.keys(owned)){resources[key]-=owned[key];owned[key]=0;}}
+     try{renderer?.destroy();}finally{canvas.remove();outCanvas?.remove();for(const key of Object.keys(owned)){resources[key]-=owned[key];owned[key]=0;}}
     })();return stopping;
    };
    const fail=()=>{if(closed||failed)return;failed=true;void release().then(()=>onFailure(),()=>onFailure());};
@@ -49,12 +55,15 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
      frame=result.value;if(closed)break;metrics.read++;const start=runtime.performance.now();
      if(output.readyState!=='live')throw Error('filter_capture_ended');
      const fw=frame.displayWidth,fh=frame.displayHeight;
-     renderer.draw(frame,selection,fw,fh);
+     const scale=Math.min(1,maxDim/Math.max(1,fw,fh));
+     const pw=Math.max(2,Math.round((fw*scale)/2)*2);
+     const ph=Math.max(2,Math.round((fh*scale)/2)*2);
+     renderer.draw(frame,selection,pw,ph);
      if(outCtx){
-      if(outCanvas.width!==fw||outCanvas.height!==fh){outCanvas.width=fw;outCanvas.height=fh;}
-      outCtx.drawImage(canvas,0,0,fw,fh);
+      if(outCanvas.width!==pw||outCanvas.height!==ph){outCanvas.width=pw;outCanvas.height=ph;}
+      outCtx.drawImage(canvas,0,0,pw,ph);
       if(hasActiveArEffects(selection)){
-       renderArEffectsOnCanvas(outCtx,fw,fh,selection,{timeSec:start/1000});
+       renderArEffectsOnCanvas(outCtx,pw,ph,selection,{timeSec:start/1000});
       }
      }
      output.requestFrame();metrics.written++;
@@ -72,4 +81,3 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
   },async restart(options){await processor.init(options);},async destroy(){const release=cleanup;cleanup=null;processor.processedTrack=undefined;if(release)closing=release();await closing;},
  };return processor;
 }
-
