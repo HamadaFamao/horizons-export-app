@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lock, Unlock, Star, Clock, Users, ArrowUp, ArrowDown } from 'lucide-react';
+import { Lock, Unlock, Star, Clock, Users, ArrowUp, ArrowDown, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   resolveSeatSlots,
@@ -60,6 +60,12 @@ export default function BroadcastLayoutControls({ state, busy, act, pkActive = f
 
   return (
     <section className="live-composer-tool" dir={isAr ? 'rtl' : 'ltr'} aria-label={t('s3.layoutControls.stageComposerAria')}>
+      {busy && (
+        <p className="live-composer-notice flex items-center gap-2" role="status">
+          <Loader2 size={14} className="live-spin shrink-0" />
+          <span>{isAr ? 'جارٍ تطبيق التغيير على المنصة…' : 'Applying stage update…'}</span>
+        </p>
+      )}
       {pkActive && (
         <p className="live-composer-notice" role="status">
           {isAr

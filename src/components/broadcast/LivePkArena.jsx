@@ -19,7 +19,7 @@ const PENALTY_PRESETS=[
  {id:'shoutout',ar:'تحية وشكر لأعلى الداعمين 👑',en:'Shoutout top fans 👑'},
  {id:'challenge',ar:'تحدي صريح من الفائز 😂',en:'Winner’s fun dare 😂'},
 ];
-export default function LivePkArena({pk,broadcastId,user,isHost,sourceProgress,entryTarget,onEntryOpen,teamActive=false,guestCount=0,onClearGuests,pkPenalty=null,onPkPenalty}){
+export default function LivePkArena({pk,broadcastId,user,isHost,sourceProgress,entryTarget,onEntryOpen,teamActive=false,guestCount=0,onClearGuests,pkPenalty=null,onPkPenalty,openLobbySignal=0}){
  const {t,i18n}=useTranslation(),locale=i18n.resolvedLanguage||i18n.language||undefined;
  const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
  const [openPlayers,setOpenPlayers]=useState(false);
@@ -74,7 +74,7 @@ export default function LivePkArena({pk,broadcastId,user,isHost,sourceProgress,e
  };
  return <>
   <PkStartEffect id={s?.id} state={s?.state} startsAt={s?.starts_at} now={now}/>
-  <TeamPkAssembly openPlayers={openPlayers} onPlayersOpened={()=>setOpenPlayers(false)} entryTarget={entryTarget} onEntryOpen={onEntryOpen} broadcastId={broadcastId} user={user} isHost={isHost} enabled={state?.enabled} sourceProgress={sourceProgress} pk={pk} active={active||teamActive} guestCount={guestCount} onClearGuests={onClearGuests}/>
+  <TeamPkAssembly openPlayers={openPlayers} onPlayersOpened={()=>setOpenPlayers(false)} entryTarget={entryTarget} onEntryOpen={onEntryOpen} broadcastId={broadcastId} user={user} isHost={isHost} enabled={state?.enabled} sourceProgress={sourceProgress} pk={pk} active={active||teamActive} guestCount={guestCount} onClearGuests={onClearGuests} openLobbySignal={openLobbySignal}/>
   {s?.state==='invited'&&<section className="pk-invite" aria-label={t('s3.pk.arena.invitationAria')}><strong>{s.invited_by===user.id?t('s3.pk.arena.challengeSent'):t('s3.pk.arena.challengeReceived')}</strong><span>{t('s3.pk.arena.inviteSummary',{name:rival?.name||'',minutes:s.duration_seconds/60,seconds:Math.max(0,Math.ceil((Date.parse(s.invite_until)-now)/1000))})}</span>{isHost&&(s.invited_by===user.id?<button disabled={pk.busy} onClick={()=>send('cancel')}>{t('s3.pk.arena.cancel')}</button>:<><button className="pk-accept-action" disabled={pk.busy} onClick={()=>send('accept')}>{t('s3.pk.arena.accept')}</button><button className="pk-decline-action" disabled={pk.busy} onClick={()=>send('decline')}>{t('s3.pk.arena.decline')}</button></>)}</section>}
   {active&&<section className="pk-arena" aria-label={t('s3.pk.arena.arenaAria')}>
    <div className="pk-hud" data-final={s.state==='battle'&&remaining<=10&&remaining>0||undefined}><strong>⚔ {s.state==='battle'&&remaining<=10&&remaining>0?t('s3.pk.arena.finalTen'):t('s3.pk.arena.pkBadge')}</strong><span>{s.state==='setup'?t('s3.pk.arena.setupStatus'):s.state==='countdown'&&now<Date.parse(s.starts_at)?Math.max(1,Math.ceil((Date.parse(s.starts_at)-now)/1000)):Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')}</span><small>{t('s3.pk.arena.durationMinutes',{minutes:s.duration_seconds/60})}</small></div>

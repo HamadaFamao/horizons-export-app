@@ -11,7 +11,7 @@ import './team-pk-assembly.css';
 import TeamArenaPreparation from './TeamArenaPreparation';
 const SLOT_STATUS_KEYS={accepted:'slotAccepted',pending:'slotPending',empty:'slotEmpty',declined:'slotDeclined',expired:'slotExpired'};
 // Stage media is owned by useLivePk; this component owns explicit invitations and Ready intent.
-export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,active,entryTarget,onEntryOpen,openPlayers=false,onPlayersOpened,guestCount=0,onClearGuests}){
+export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,active,entryTarget,onEntryOpen,openPlayers=false,onPlayersOpened,guestCount=0,onClearGuests,openLobbySignal=0}){
  const {t,i18n}=useTranslation(),locale=i18n.resolvedLanguage||i18n.language||undefined;
  const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
  const [snapshot,setSnapshot]=useState(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[clearingGuests,setClearingGuests]=useState(false),[error,setError]=useState(''),[readError,setReadError]=useState(''),[slot,setSlot]=useState(null),[candidates,setCandidates]=useState([]),[pool,setPool]=useState('rivals'),[query,setQuery]=useState(''),[now,setNow]=useState(Date.now()),[teamA,setTeamA]=useState([]),[duration,setDuration]=useState(180);
@@ -20,7 +20,7 @@ export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,activ
  useEffect(()=>{const handleOpen=e=>{if(e.detail?.broadcastId===broadcastId){setReplacement(e.detail.openPlayers===false?null:{pkId:e.detail.pkId});void pk.refresh({fresh:true});}};window.addEventListener('famo:team-pk-replacement',handleOpen);return()=>window.removeEventListener('famo:team-pk-replacement',handleOpen);},[broadcastId,pk]);
  const assemblyIds=snapshot?.server_time?snapshot?.assemblies?.map(s=>s.id).join(','):'';
  useEffect(()=>setLeaving(null),[broadcastId,assemblyIds]);
- const mounted=useRef(false),pending=useRef(new Map()),mutation=useRef(false),generation=useRef(0),lastTime=useRef(0),offset=useRef(0);
+ const mounted=useRef(false),pending=useRef(new Map()),mutation=useRef(false),generation=useRef(0),lastTime=useRef(0),offset=useRef(0),lastOpenLobbySignal=useRef(0);
  const apply=useCallback(value=>{const time=Date.parse(value.server_time);if(mounted.current&&value.assemblies&&time>=lastTime.current){lastTime.current=time;offset.current=time-Date.now();setSnapshot(value);}},[]);
  const refresh=useCallback(()=>pk.refresh({fresh:true}),[pk]);
  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()+offset.current),200);return()=>clearInterval(timer);},[]);
@@ -67,6 +67,15 @@ export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,activ
   let alive=true;void livePk('team_discover',{broadcastId,pkId:own.id}).then(value=>{if(alive){setCandidates(value.candidates||[]);onPlayersOpened?.();}}).catch(e=>{if(alive){setError(pkMessage(e));onPlayersOpened?.();}});
   return()=>{alive=false;};
  },[openPlayers,own?.id,own?.state,own?.slots,broadcastId,onPlayersOpened]);
+ useEffect(()=>{
+  if(!openLobbySignal||openLobbySignal===lastOpenLobbySignal.current)return;
+  lastOpenLobbySignal.current=openLobbySignal;
+  if(!enabled||!isHost||!snapshot?.enabled)return;
+  setArenaOpen(false);
+  setOpen(true);
+  if(!own)void discover();
+  onEntryOpen?.();
+ },[openLobbySignal,enabled,isHost,snapshot?.enabled,own,discover,onEntryOpen]);
  if(!enabled||!isHost||!snapshot?.enabled)return null;
  const firstPending=pk.state?.session?.state==='invited';
  const incoming=(snapshot.assemblies||[]).filter(s=>s.slots.some(q=>q.host_id===user.id&&q.status==='pending'));

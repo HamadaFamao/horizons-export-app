@@ -113,6 +113,13 @@ export default function LivePreparation({title,onTitleChange,category='',onCateg
    <div className="studio-visibility-pills" role="group" aria-label={t('s3.directory.whoCanWatch')}>
     {visibilityOptions.map(({id,ar,en,Icon})=><button key={id} type="button" aria-pressed={visibility===id} disabled={busy} onClick={()=>onVisibilityChange?.(id)}><Icon size={13}/><span>{isAr?ar:en}</span></button>)}
    </div>
+   <div className="live-visibility-helper" style={{marginTop:6,fontSize:'11.5px',color:'rgba(226,232,240,0.9)',background:'rgba(15,23,42,0.55)',border:'1px solid rgba(255,255,255,0.12)',borderRadius:10,padding:'6px 9px',lineHeight:1.4}}>
+    {visibility==='public'
+      ? (isAr?'عام: يظهر في صفحة البث المباشر الرئيسية والجميع يستطيع الدخول والمشاهدة.':'Public: Listed in Live Discovery so anyone can find and join.')
+      : visibility==='unlisted'
+      ? (isAr?'غير مدرج: لا يظهر في البحث أو القائمة العامة، ولا يدخله إلا من يملك رابط البث أو دعوته.':'Unlisted: Hidden from public feeds; anyone with the direct link can join.')
+      : (isAr?'خاص: مغلق ولا يدخله إلا المصرّح لهم أو من تدعوهم شخصيًا داخل البث.':'Private: Invite-only; blocked from discovery and locked to approved guests.')}
+   </div>
   </div>}
   {audience?<button type="button" className="studio-audience-return" onClick={()=>setAudience(false)}>{t('s3.preparation.audience_return')}</button>:<>
    <div className="studio-media-controls"><button type="button" aria-label={preview.camera?t('s3.preparation.turn_camera_off'):t('s3.preparation.turn_camera_on')} disabled={preview.pending||busy||countdown!==null} onClick={()=>device(!preview.camera,preview.mic)}>{preview.camera?<Camera/>:<CameraOff/>}<span>{t('s3.preparation.camera')}</span></button><button type="button" aria-label={preview.mic?t('s3.preparation.mute_mic'):t('s3.preparation.enable_mic')} disabled={preview.pending||busy||countdown!==null} onClick={()=>device(preview.camera,!preview.mic)}>{preview.mic?<Mic/>:<MicOff/>}<span>{t('s3.preparation.mic')}</span></button><button type="button" disabled={!preview.camera||preview.pending||busy||countdown!==null} onClick={()=>device(true,preview.mic,preview.facing==='environment'?'user':'environment')}><RefreshCw/><span>{t('s3.preparation.flip')}</span></button><button type="button" disabled={countdown!==null} onClick={()=>setAudience(true)}><Eye/><span>{t('s3.preparation.audience')}</span></button></div>

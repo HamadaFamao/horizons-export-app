@@ -68,7 +68,7 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  actions.push('context_read','context_switch','context_finish','viewer_resume','capabilities');
  actions.push('guest_camera_block','guest_camera_allow','guest_audio_mode','guest_set_turn','guests_mute_all','guests_clear_all','stage_seats_configure');
  actions.push('like_burst','chat_pin','chat_settings','gift_goal_set','poll_create','poll_vote','poll_close','qa_toggle','qa_ask','qa_manage');
- actions.push('schedule_list','schedule_create','schedule_cancel','schedule_remind_toggle','schedule_mark_started','pk_penalty_set');
+ actions.push('schedule_list','schedule_create','schedule_cancel','schedule_remind_toggle','schedule_mark_started','pk_penalty_set','visibility_set');
  if(!actions.includes(body?.action))throw Error('broadcast_invalid');
  if(body.action==='viewer_resume'){
   const input={broadcastId:body.broadcastId,contextGeneration:body.contextGeneration,identity:body.identity};
@@ -122,6 +122,7 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  if(body.action==='schedule_create')Object.assign(input,{description:body.description,coverUrl:body.coverUrl,scheduledAt:body.scheduledAt});
  if(['schedule_cancel','schedule_remind_toggle','schedule_mark_started'].includes(body.action))input.scheduleId=body.scheduleId;
  if(body.action==='pk_penalty_set')Object.assign(input,{...(Object.hasOwn(body,'clear')?{clear:body.clear}:{}),...(Object.hasOwn(body,'durationSeconds')?{durationSeconds:body.durationSeconds}:{}),...(Object.hasOwn(body,'winnerName')?{winnerName:body.winnerName}:{}),...(Object.hasOwn(body,'loserName')?{loserName:body.loserName}:{}),...(Object.hasOwn(body,'pkId')?{pkId:body.pkId}:{})});
+ if(body.action==='visibility_set'&&Object.hasOwn(body,'syncChannel'))input.syncChannel=body.syncChannel===true;
  if(['stage_layout','stage_delegate','stage_reclaim','guest_accept','guest_invite','host_navigation_end'].includes(body.action)){
   // Verify API access before provider observation, then refresh Host connectivity.
   const current=await db(actor,'read',{broadcastId:input.broadcastId});
@@ -132,7 +133,9 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
    const invitation=current.requests?.find(r=>r.id===input.invitationId);
    if(!invitation||!(invitation.kind==='invite'&&invitation.user_id===actor||invitation.kind==='request'&&(host||moderator)))throw Error('broadcast_host_required');
   }
-  await reconcileBroadcast({id:input.broadcastId,worker,live,force:true});
+  const obsAt=current.broadcast?.observed_at?Date.parse(current.broadcast.observed_at):0;
+  const skipStageReconcile=body.action==='stage_layout'&&current.broadcast?.host_connected===true&&obsAt>0&&(Date.now()-obsAt)<10000;
+  if(!skipStageReconcile)await reconcileBroadcast({id:input.broadcastId,worker,live,force:true});
  }
  // Validate the actor/source before querying provider state; no fixture or token yet.
  if(body.action==='preview_join'){
@@ -178,7 +181,7 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  }
  // These transactions do not change media rights. Their committed snapshot is
  // already authoritative; unrelated provider cleanup must not delay feedback.
- if(['chat_mute','chat_delete','join_audience','guest_request','guest_invite','guest_decline','guest_cancel','stage_layout','stage_delegate','stage_reclaim','allow','stage_seats_configure','guest_set_turn','like_burst','chat_pin','chat_settings','gift_goal_set','poll_create','poll_vote','poll_close','qa_toggle','qa_ask','qa_manage','pk_penalty_set'].includes(body.action))return state;
+ if(['chat_mute','chat_delete','join_audience','guest_request','guest_invite','guest_decline','guest_cancel','stage_layout','stage_delegate','stage_reclaim','allow','stage_seats_configure','guest_set_turn','like_burst','chat_pin','chat_settings','gift_goal_set','poll_create','poll_vote','poll_close','qa_toggle','qa_ask','qa_manage','pk_penalty_set','visibility_set'].includes(body.action))return state;
  const pendingCleanup=await drainBroadcastJobs({worker,live});
  if(['join','enter','preview_join'].includes(body.action)&&pendingCleanup)throw Error('broadcast_media_unavailable');
  if(['start','read','join','enter','preview_join','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action))await reconcileBroadcast({id,worker,live,force:['start','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action)});

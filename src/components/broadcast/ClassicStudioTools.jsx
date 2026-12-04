@@ -26,6 +26,10 @@ import {
   BarChart3,
   MonitorUp,
   MonitorOff,
+  Globe,
+  Link2,
+  Lock,
+  Loader2,
 } from 'lucide-react';
 import TriviaGameIcon from '@/components/games/TriviaGameIcon';
 import LiveAppearance from './LiveAppearance';
@@ -34,6 +38,32 @@ import { readBroadcastDiagnostics } from '@/lib/broadcastDiagnostics';
 import { useGiftAudio } from '@/contexts/GiftAudioContext';
 
 const SLOW_MODE_PRESETS = [0, 5, 10, 15, 30, 60];
+const VISIBILITY_INFO = [
+  {
+    id: 'public',
+    Icon: Globe,
+    ar: 'عام',
+    en: 'Public',
+    arHelp: 'يظهر في صفحة البث المباشر الرئيسية والجميع يستطيع الدخول والمشاهدة.',
+    enHelp: 'Listed in Live Discovery so anyone can find and join.',
+  },
+  {
+    id: 'unlisted',
+    Icon: Link2,
+    ar: 'غير مدرج',
+    en: 'Unlisted',
+    arHelp: 'لا يظهر في البحث أو القائمة العامة، ولا يدخله إلا من يملك الرابط أو الدعوة.',
+    enHelp: 'Hidden from discovery feeds; anyone with the link can join.',
+  },
+  {
+    id: 'private',
+    Icon: Lock,
+    ar: 'خاص',
+    en: 'Private',
+    arHelp: 'مغلق ولا يدخله إلا المصرّح لهم أو من تدعوهم شخصيًا.',
+    enHelp: 'Invite-only; locked to explicitly approved users.',
+  },
+];
 
 export default function ClassicStudioTools({
   state,
@@ -68,6 +98,8 @@ export default function ClassicStudioTools({
   canModerate = false,
   onChatSettings,
   onScreenShare,
+  onChangeVisibility,
+  visibilityBusy = false,
 }) {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
@@ -234,25 +266,25 @@ export default function ClassicStudioTools({
           </button>
         )}
         {publisher && (
-          <button disabled={!connected || !!b.host_away} onClick={() => setPanel('filters')}>
+          <button className="live-tool-tile--filters" disabled={!connected || !!b.host_away} onClick={() => setPanel('filters')}>
             <Sparkles />
             <span>{t('s3.studioTools.filters')}</span>
           </button>
         )}
         {isHost && (
-          <button onClick={() => setPanel('layout')}>
+          <button className="live-tool-tile--layout" onClick={() => setPanel('layout')}>
             <LayoutGrid />
             <span>{t('s3.studioTools.stageComposer')}</span>
           </button>
         )}
         {isHost && (
-          <button onClick={() => setPanel('goal')}>
+          <button className="live-tool-tile--goal" onClick={() => setPanel('goal')}>
             <Target />
             <span>{isAr ? 'هدف الهدايا' : 'Gift Goal'}</span>
           </button>
         )}
         {(canModerate || b.qa_enabled || Boolean(b.active_poll)) && (
-          <button onClick={() => setPanel('interact')}>
+          <button className="live-tool-tile--poll" onClick={() => setPanel('interact')}>
             <BarChart3 />
             <span>{isAr ? 'استطلاع وأسئلة' : 'Polls & Q&A'}</span>
           </button>
@@ -260,6 +292,7 @@ export default function ClassicStudioTools({
         {typeof onOpenTrivia === 'function' && (
           <button
             type="button"
+            className="live-tool-tile--dash"
             data-testid="broadcast-open-trivia-btn"
             disabled={Boolean(pkActive) || Boolean(b?.host_away)}
             aria-pressed={Boolean(triviaActive)}
@@ -276,6 +309,40 @@ export default function ClassicStudioTools({
           </button>
         )}
       </div>
+
+      {isHost && typeof onChangeVisibility === 'function' && (
+        <div className="live-sheet-card mt-3">
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <strong className="text-xs">{isAr ? 'خصوصية البث المباشر' : 'Live Visibility'}</strong>
+            {visibilityBusy && <Loader2 size={14} className="live-spin text-sky-400" />}
+          </div>
+          <div className="live-sheet-chip-row">
+            {VISIBILITY_INFO.map(({ id, Icon, ar, en }) => (
+              <button
+                key={id}
+                type="button"
+                className="live-sheet-chip inline-flex items-center gap-1"
+                aria-pressed={(b.visibility || 'public') === id}
+                disabled={busy || visibilityBusy || (pkActive && id !== (b.visibility || 'public'))}
+                onClick={() => void onChangeVisibility(id)}
+              >
+                <Icon size={13} />
+                <span>{isAr ? ar : en}</span>
+              </button>
+            ))}
+          </div>
+          <div className="live-visibility-helper mt-2">
+            {pkActive
+              ? isAr
+                ? 'لا يمكن تبديل الخصوصية أثناء معركة PK النشطة.'
+                : 'Privacy cannot change while a PK battle is active.'
+              : (() => {
+                  const cur = VISIBILITY_INFO.find((v) => v.id === (b.visibility || 'public')) || VISIBILITY_INFO[0];
+                  return isAr ? cur.arHelp : cur.enHelp;
+                })()}
+          </div>
+        </div>
+      )}
 
       {canModerate && typeof onChatSettings === 'function' && (
         <div className="live-sheet-card mt-3">
@@ -390,7 +457,7 @@ export default function ClassicStudioTools({
               </span>
             </button>
           )}
-          <button className="classic-end-action" onClick={onEnd}>
+          <button className="classic-end-action live-tool-tile--end" onClick={onEnd}>
             <Power />
             <span>{t('s3.studioTools.endLive')}</span>
           </button>

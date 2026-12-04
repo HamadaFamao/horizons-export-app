@@ -5,9 +5,11 @@ import { X } from 'lucide-react';
 import useShareViewport from '@/hooks/useShareViewport';
 
 // Only the overlay responds to the visual viewport; the stage never resizes.
-export default function BroadcastToolsSheet({ panel, onClose, children, classic = false }) {
+const TRANSPARENT_PANELS = new Set(['filters', 'layout', 'audio', 'soundboard']);
+export default function BroadcastToolsSheet({ panel, onClose, children, classic = false, transparent }) {
   const { t, i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
+  const isTransparent = typeof transparent === 'boolean' ? transparent : TRANSPARENT_PANELS.has(panel);
   const drag = useRef(null);
   const content = useRef(null);
   const input = useRef(null);
@@ -50,7 +52,7 @@ export default function BroadcastToolsSheet({ panel, onClose, children, classic 
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="live-sheet-overlay" />
+        <Dialog.Overlay className="live-sheet-overlay" data-transparent={isTransparent || undefined} />
         <Dialog.Content
           ref={content}
           onOpenAutoFocus={(e) => {
@@ -62,6 +64,7 @@ export default function BroadcastToolsSheet({ panel, onClose, children, classic 
           }}
           className="live-tools-sheet broadcast-page"
           data-panel={panel}
+          data-transparent={isTransparent || undefined}
           data-classic-management={classic || undefined}
           data-keyboard={viewport.typing || undefined}
           style={viewport.style}
