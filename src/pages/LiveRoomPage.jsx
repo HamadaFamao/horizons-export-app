@@ -9830,9 +9830,10 @@ useEffect(() => {
 
           const tier = getGiftTier(totalCoins);
           if (
-            payload?.show_in_global_ticker ||
-            resolvedTier === 'royal' ||
-            ['large', 'global'].includes(tier)
+            totalCoins >= 5000 &&
+            (payload?.show_in_global_ticker ||
+              resolvedTier === 'royal' ||
+              ['large', 'global'].includes(tier))
           ) {
             const globalEventKey = batchId
               ? 'room:' + roomId + ':batch:' + batchId
@@ -9841,6 +9842,7 @@ useEffect(() => {
                 : undefined;
             const globalPayload = {
               ...payload,
+              coins_spent: totalCoins,
               event_id: globalEventKey,
               animation_url: payload.gift_animation_url || payload.animation_asset_url || payload.gift_icon,
               is_global: tier === 'global' || resolvedTier === 'royal' || Boolean(payload?.show_in_global_ticker),

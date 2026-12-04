@@ -19,7 +19,7 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
    const canvas=document.createElement('canvas');
    if(typeof canvas.captureStream!=='function')throw Error('filter_native_capture_unsupported');
    const settings=track.getSettings();
-   const maxDim=wantsAr?640:720;
+   const maxDim=wantsAr?480:640;
    const initScale=Math.min(1,maxDim/Math.max(1,settings.width||640,settings.height||480));
    canvas.width=Math.max(2,Math.round(((settings.width||640)*initScale)/2)*2);
    canvas.height=Math.max(2,Math.round(((settings.height||480)*initScale)/2)*2);
@@ -49,11 +49,14 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
     if(!output||output.readyState!=='live'||typeof output.requestFrame!=='function')throw Error('filter_native_capture_unsupported');
     output.addEventListener('ended',fail,{once:true});count('listeners');processor.processedTrack=output;count('outputs');
     reader=new runtime.MediaStreamTrackProcessor({track,maxBufferSize:1}).readable.getReader();count('readers');count('loops');
-    const metrics=processor.metrics={read:0,written:0,backpressure:0};let frames=0,cost=0,maxCost=0,lastFrame=runtime.performance.now(),windowStart=lastFrame;
+    const metrics=processor.metrics={read:0,written:0,backpressure:0};const minFrameIntervalMs=wantsAr?38:30;let frames=0,cost=0,maxCost=0,lastDrawAt=0,lastDrawMs=0,lastFrame=runtime.performance.now(),windowStart=lastFrame;
     task=(async()=>{try{while(!closed){let frame;try{
      const result=await reader.read();if(result.done){if(!closed)queueMicrotask(track.readyState==='ended'?ended:fail);break;}
-     frame=result.value;if(closed)break;metrics.read++;const start=runtime.performance.now();
+     frame=result.value;if(closed)break;metrics.read++;const start=runtime.performance.now();lastFrame=start;
      if(output.readyState!=='live')throw Error('filter_capture_ended');
+     const pacingGap=lastDrawMs>28?Math.max(minFrameIntervalMs,45):minFrameIntervalMs;
+     if(lastDrawAt>0&&start-lastDrawAt<pacingGap){metrics.backpressure++;continue;}
+     lastDrawAt=start;
      const fw=frame.displayWidth,fh=frame.displayHeight;
      const scale=Math.min(1,maxDim/Math.max(1,fw,fh));
      const pw=Math.max(2,Math.round((fw*scale)/2)*2);
@@ -67,7 +70,7 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
       }
      }
      output.requestFrame();metrics.written++;
-     const ms=runtime.performance.now()-start;frames++;cost+=ms;maxCost=Math.max(maxCost,ms);lastFrame=runtime.performance.now();onProfile({totalMs:ms});
+     const ms=runtime.performance.now()-start;lastDrawMs=ms;frames++;cost+=ms;maxCost=Math.max(maxCost,ms);lastFrame=runtime.performance.now();onProfile({totalMs:ms});
     }catch{if(!closed)queueMicrotask(fail);break;}finally{frame?.close();}}}finally{if(owned.loops)count('loops',-1);}})();
     watchdog=runtime.setInterval(()=>{
      if(closed)return;

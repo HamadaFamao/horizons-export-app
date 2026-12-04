@@ -205,8 +205,8 @@ let edgeOutImageData = null;
 let lastStyleComputeMs = 0;
 let lastStyleEffectCached = '';
 
-const DETECT_MAX_DIM = 192;
-const MIN_DETECT_INTERVAL_MS = 66; // ~15fps neural inference, 60fps smooth landmark rendering
+const DETECT_MAX_DIM = 160;
+const MIN_DETECT_INTERVAL_MS = 100; // ~10fps neural inference, smooth interpolated landmark rendering
 const MIN_STYLE_INTERVAL_MS = 32; // ~30fps cel-edge refresh, 60fps GPU bilinear composite
 
 function notifyLandmarkerListeners() {

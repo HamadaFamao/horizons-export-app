@@ -13,6 +13,11 @@ export function createVideoFilterBinding({createProcessor=createLiveVideoFilter,
   };
   const apply=(track,value)=>{
     const ticket=epoch,selection=normalizeVideoFilter(value),needsAr=hasExtraLiveAr(selection);
+    if(active&&active.track===track&&active.needsAr===needsAr&&!(selection.id==='original'&&!needsAr)&&current()){
+      active.processor.update(selection);
+      onChange({videoFilter:selection,videoFilterError:''});
+      return Promise.resolve(true);
+    }
     return enqueue(async()=>{
       if(ticket!==epoch||!current())return false;
       try {

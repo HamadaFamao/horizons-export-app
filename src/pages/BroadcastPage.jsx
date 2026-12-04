@@ -59,6 +59,7 @@ import '@/components/broadcast/live-phase53.css';
 import '@/components/broadcast/live-phase54.css';
 import '@/components/broadcast/live-phase55a.css';
 import '@/components/broadcast/live-stage-layouts-55b.css';
+import '@/components/broadcast/live-phase55d.css';
 import LiveFloatingHearts from '@/components/broadcast/LiveFloatingHearts';
 import LiveQuickGift from '@/components/broadcast/LiveQuickGift';
 import { LiveGiftGoalBar, LiveGiftGoalEditor } from '@/components/broadcast/LiveGiftGoalBar';
@@ -110,6 +111,8 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  const podcast=state?.broadcast?.stage_presentation?.mode==='podcast'&&!podcastFailed;
  useEffect(()=>setPodcastFailed(false),[broadcastId,state?.broadcast?.stage_presentation?.mode]);
  const joining=useRef(false),autoPreview=useRef(false),credentialIdentity=useRef(null),wanted=useRef(false),deviceLock=useRef(false);
+ const autoRecoverMediaRef=useRef({camera:false,mic:false}),autoReconnectAttempts=useRef(0),autoReconnectTimer=useRef(null);
+ const [autoReconnecting,setAutoReconnecting]=useState(false);
  const b=state?.broadcast,isHost=b?.host_id===user.id,ended=b?.state==='ended',social=!!b?.qa_test||['friends_beta','classic'].includes(b?.rollout_scope),preLive=isHost&&b?.state==='preparing';
  const lobbyAudioHandoff=useRef(()=>{}),duelAudioHandoff=useRef(()=>{});
  const [duelHandoff,setDuelHandoff]=useState(null);
@@ -137,8 +140,8 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  const leaveMedia=media.leave,connectMedia=media.connect,enableMediaDevice=media.device;
  const feed=useLiveViewerFeed({userId:user.id,broadcastId,state,syncError,disabled:!!panel||filtersOpen||confirm||transition||busy||!!isHost||state?.self?.role==='guest',onRetire:()=>{wanted.current=false;autoPreview.current=true;credentialIdentity.current=null;}});
  useEffect(()=>{if(ended&&!endLock.current)onEnded?.();},[ended,onEnded]);
- useEffect(()=>{autoPreview.current=false;credentialIdentity.current=null;wanted.current=false;setDraft('');setPanel(null);},[broadcastId,user.id]);
- useEffect(()=>{if(ended){wanted.current=false;void leaveMedia();setPanel(null);setShowTriviaGame(false);setTriviaAutoOpenSetup(false);}},[ended,leaveMedia]);
+ useEffect(()=>{autoPreview.current=false;credentialIdentity.current=null;wanted.current=false;autoReconnectAttempts.current=0;setAutoReconnecting(false);clearTimeout(autoReconnectTimer.current);setDraft('');setPanel(null);},[broadcastId,user.id]);
+ useEffect(()=>{if(ended){wanted.current=false;autoReconnectAttempts.current=0;setAutoReconnecting(false);clearTimeout(autoReconnectTimer.current);void leaveMedia();setPanel(null);setShowTriviaGame(false);setTriviaAutoOpenSetup(false);}},[ended,leaveMedia]);
  useEffect(()=>{if(pkActive){setShowTriviaGame(false);setTriviaAutoOpenSetup(false);}},[pkActive]);
  useEffect(()=>{setShowTriviaGame(false);setTriviaMinimized(false);setActiveTriviaSession(null);setTriviaAutoOpenSetup(false);setDismissedTriviaSessionId(null);},[broadcastId,user.id]);
  useEffect(()=>{
@@ -210,7 +213,7 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
   }
  },[b?.id,ended,pkActive,location.search,location.pathname,location.state,navigate]);
  useEffect(()=>{if(ended)return;const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer);},[ended]);
- const join=useCallback(async()=>{if(joining.current||feed.blocked.current)return;joining.current=true;wanted.current=true;setTransition(true);try{await livePreviewLease.stop();const s=await act('enter');if(s?.token&&wanted.current){credentialIdentity.current=s.self.identity;await connectMedia(s);}else if(!s)feed.joinFailed();}finally{joining.current=false;setTransition(false);}},[act,connectMedia,feed]);
+ const join=useCallback(async()=>{if(joining.current||feed.blocked.current)return false;joining.current=true;wanted.current=true;setTransition(true);try{await livePreviewLease.stop();const s=await act('enter');if(s?.token&&wanted.current){credentialIdentity.current=s.self.identity;return Boolean(await connectMedia(s));}if(!s)feed.joinFailed();return false;}finally{joining.current=false;setTransition(false);}},[act,connectMedia,feed]);
  // One foreground recovery attempt per interruption, using the normal enter path.
  const sleepReconnect=useRef(false);
  useEffect(()=>{
@@ -225,8 +228,46 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  useEffect(()=>{if(!feed.blocked.current&&shouldAutoWatch(state,isHost)&&!autoPreview.current){autoPreview.current=true;if(state.self?.admitted&&media.retainedIdentity&&media.retainedIdentity===state.self?.identity&&['connected','reconnecting'].includes(media.status)){credentialIdentity.current=media.retainedIdentity;wanted.current=true;}else void join();}},[state,isHost,ended,join,media.retainedHost,media.retainedIdentity,media.status,feed.blocked]);
  // Reconnect to rotated server credentials, never automatically open devices.
  // A kick must not automatically re-admit the removed viewer.
- useEffect(()=>{if(feed.blocked.current||!credentialIdentity.current||state?.self?.identity===credentialIdentity.current||joining.current||busy)return;credentialIdentity.current=null;if(wanted.current&&state?.self?.admitted&&!ended)void join();else{wanted.current=false;void leaveMedia();}},[state?.self?.identity,state?.self?.admitted,ended,busy,join,leaveMedia,feed.blocked]);
+ useEffect(()=>{if(feed.blocked.current||!credentialIdentity.current||!state?.self?.identity||state?.self?.identity===credentialIdentity.current||joining.current||busy)return;credentialIdentity.current=null;if(wanted.current&&state?.self?.admitted&&!ended)void join();else{wanted.current=false;void leaveMedia();}},[state?.self?.identity,state?.self?.admitted,ended,busy,join,leaveMedia,feed.blocked]);
  const joined=!!state?.self?.joined_at,isGuest=state?.self?.role==='guest',publisher=isHost||isGuest,canModerate=isHost||!!state?.self?.moderator;
+ useEffect(()=>{if(media.status==='connected'&&publisher){autoRecoverMediaRef.current={camera:Boolean(media.camera||media.intendedCamera),mic:Boolean(media.mic||media.intendedMic)};}},[media.status,publisher,media.camera,media.intendedCamera,media.mic,media.intendedMic]);
+ useEffect(()=>{
+  if(media.status==='connected'){autoReconnectAttempts.current=0;setAutoReconnecting(false);clearTimeout(autoReconnectTimer.current);return undefined;}
+  if(ended||b?.host_away||document.hidden||!wanted.current||joining.current||busy||state?.retirementOnly||media.sleeping||feed.blocked.current||media.status!=='disconnected'||media.disconnectReason==='client_initiated')return undefined;
+  if(autoReconnectAttempts.current>=4){setAutoReconnecting(false);return undefined;}
+  const delay=[1200,2500,4500,7000][autoReconnectAttempts.current]||5000;
+  autoReconnectAttempts.current+=1;
+  setAutoReconnecting(true);
+  let cancelled=false;
+  autoReconnectTimer.current=setTimeout(()=>{
+   void(async()=>{
+    const ok=await join();
+    if(cancelled||!ok||document.hidden||b?.host_away)return;
+    if(publisher){
+     const want=autoRecoverMediaRef.current;
+     if(want.camera)await enableMediaDevice('camera',true);
+     if(!cancelled&&!document.hidden&&want.mic)await enableMediaDevice('mic',true);
+    }
+   })();
+  },delay);
+  return()=>{cancelled=true;clearTimeout(autoReconnectTimer.current);};
+ },[media.status,media.disconnectReason,media.sleeping,ended,b?.host_away,busy,state?.retirementOnly,join,publisher,enableMediaDevice,feed.blocked]);
+ useEffect(()=>{
+  const handleOnline=()=>{
+   if(ended||b?.host_away||document.hidden||!wanted.current||joining.current||state?.retirementOnly||media.status!=='disconnected'||media.disconnectReason==='client_initiated')return;
+   autoReconnectAttempts.current=0;setAutoReconnecting(true);
+   void(async()=>{
+    const ok=await join();
+    if(ok&&publisher&&!document.hidden&&!b?.host_away){
+     const want=autoRecoverMediaRef.current;
+     if(want.camera)await enableMediaDevice('camera',true);
+     if(!document.hidden&&want.mic)await enableMediaDevice('mic',true);
+    }
+   })();
+  };
+  window.addEventListener('online',handleOnline);
+  return()=>window.removeEventListener('online',handleOnline);
+ },[ended,b?.host_away,state?.retirementOnly,media.status,media.disconnectReason,join,publisher,enableMediaDevice]);
  const canPlayMusic=isHost||(canModerate&&state?.self?.music_allowed===true);
  const ChatComponent=podcast?BroadcastChat:ClassicLiveChat;
  const clock=liveClock(b,now);
@@ -278,7 +319,7 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  {!podcast&&!preLive&&social&&<div className="live-hud-right-rail" data-has-media-rail={isHost&&!b.host_away?'true':undefined}><LiveFloatingHearts ref={heartsRef} broadcastId={b.id} serverLikeCount={b.like_count||0} canLike={!panel&&!chatViewport.typing&&!chromeHidden&&(isHost||joined)} ended={ended}/>{!isHost&&!panel&&!chatViewport.typing&&!chromeHidden&&joined&&<LiveQuickGift state={state} user={user} pk={pk} onDelivered={()=>{void refresh();void pk.refresh();}} onOpenGiftSheet={()=>setPanel('gifts')}/>}</div>}
  {!preLive&&<button className="live-presence-bar" onClick={()=>social&&setPanel('audience')} aria-label={t('s3.broadcastPage.openAudience')}><span className="live-audience-faces">{rankedAudience(state.audience).slice(0,3).map(p=><img key={p.user_id} src={p.avatar_url||'/default-avatar.svg'} alt=""/>)}{counts.joined>3&&<small>+{counts.joined-3}</small>}</span><span aria-label={t('s3.broadcastPage.joinedCountAria',{count:social?counts.joined:b.viewer_count})}><Eye size={15}/>{social?counts.joined:b.viewer_count}</span></button>}
  {podcast&&!isHost&&channel&&onRelationship&&<div className="live-channel-actions"><button aria-pressed={channel.following} disabled={relationshipBusy} onClick={()=>onRelationship(true)}>{channel.following?t('s3.broadcastPage.followingBadge'):t('s3.broadcastPage.followBadge')}</button><button aria-pressed={channel.favorite} disabled={relationshipBusy} onClick={()=>onRelationship(false)}>{channel.favorite?t('s3.broadcastPage.savedBadge'):t('s3.broadcastPage.saveBadge')}</button></div>}
- <div className="live-connection" role="status">{transition?(isHost?t('s3.broadcastPage.preparingLive'):t('s3.broadcastPage.openingLive')):media.status==='reconnecting'?t('s3.broadcastPage.reconnectingMedia'):!connected?(b.state==='preparing'&&!isHost?t('s3.broadcastPage.hostGettingReady'):t('s3.broadcastPage.connectionPaused')):!isHost&&!state.presence?.connected?t('s3.broadcastPage.confirmingPresence'):isGuest?t('s3.broadcastPage.guestSeatConnected'):isHost?(preLive?t('s3.broadcastPage.onlyYouSeePreview'):t('s3.broadcastPage.youAreHosting')):joined?t('s3.broadcastPage.joinedCanChat'):t('s3.broadcastPage.joiningConversation')}{b.state==='reconnecting'&&<span> {Date.parse(b.host_navigation_until)>now?t('s3.broadcastPage.sleepingReturnWithin',{seconds:Math.max(0,Math.ceil((Date.parse(b.host_navigation_until)-now)/1000))}):t('s3.broadcastPage.hostCanReturnIn',{seconds:Math.max(0,Math.ceil((Date.parse(b.disconnect_deadline)-now)/1000))})}</span>}</div>
+ <div className="live-connection" role="status">{transition?(isHost?t('s3.broadcastPage.preparingLive'):t('s3.broadcastPage.openingLive')):autoReconnecting?(isAr?'جارٍ استعادة اتصال البث تلقائياً…':'Reconnecting live automatically…'):media.status==='reconnecting'?t('s3.broadcastPage.reconnectingMedia'):!connected?(b.state==='preparing'&&!isHost?t('s3.broadcastPage.hostGettingReady'):t('s3.broadcastPage.connectionPaused')):!isHost&&!state.presence?.connected?t('s3.broadcastPage.confirmingPresence'):isGuest?t('s3.broadcastPage.guestSeatConnected'):isHost?(preLive?t('s3.broadcastPage.onlyYouSeePreview'):t('s3.broadcastPage.youAreHosting')):joined?t('s3.broadcastPage.joinedCanChat'):t('s3.broadcastPage.joiningConversation')}{b.state==='reconnecting'&&<span> {Date.parse(b.host_navigation_until)>now?t('s3.broadcastPage.sleepingReturnWithin',{seconds:Math.max(0,Math.ceil((Date.parse(b.host_navigation_until)-now)/1000))}):t('s3.broadcastPage.hostCanReturnIn',{seconds:Math.max(0,Math.ceil((Date.parse(b.disconnect_deadline)-now)/1000))})}</span>}</div>
  {pending.some(r=>r.user_id===user.id&&r.kind==='invite')&&<button className="live-invitation" onClick={()=>setPanel('guests')}>{t('s3.broadcastPage.invitedGuestSeatReview')}</button>}
  <div className="live-primary-controls" data-recovery={!podcast&&!preLive&&social&&!connected?true:undefined}>{isHost&&!preLive&&b.host_away&&(<><p className="live-away-notice" role="status">{t('s3.broadcastPage.awayDevicesOff',{time:clock.text})}</p><button className="live-return-cta" disabled={busy} onClick={()=>act('host_return',{identity:state.self.identity})}>{t('s3.broadcastPage.returnKeepMediaOff')}</button></>)}{!connected&&!['connecting','reconnecting'].includes(media.status)&&<button disabled={busy||transition} onClick={join}>{isHost?t('s3.broadcastPage.retryPreparation'):t('s3.broadcastPage.watchLive')}</button>}{connected&&!media.audio&&<button onClick={media.startAudio}>{t('s3.broadcastPage.enableSound')}</button>}
  {publisher&&connected&&!b.host_away&&(media.intendedCamera&&!media.camera||media.intendedMic&&!media.mic)&&<p className="live-hint">{t('s3.broadcastPage.previousPreferencesHint')}</p>}{publisher&&connected&&(podcast||preLive)&&(!isHost||!b.host_away)&&<><button className={!media.camera?'live-device-off':''} aria-pressed={media.camera} disabled={!!deviceBusy} onClick={()=>device('camera',()=>toggleDevice('camera',!media.camera))}>{media.camera?<Camera size={20}/>:<CameraOff size={20}/>} {deviceBusy==='camera'?t('s3.broadcastPage.updating'):media.camera?t('s3.broadcastPage.cameraOn'):t('s3.broadcastPage.cameraOff')}</button><button className={!media.mic?'live-device-off':''} aria-pressed={media.mic} disabled={!!deviceBusy||(state.self.mic_blocked&&!media.mic)} onClick={()=>device('mic',()=>toggleDevice('mic',!media.mic))}>{media.mic?<Mic size={20}/>:<MicOff size={20}/>} {deviceBusy==='mic'?t('s3.broadcastPage.updating'):media.mic?t('s3.broadcastPage.micOn'):t('s3.broadcastPage.micOff')}</button><button disabled={!!deviceBusy||!media.camera} onClick={()=>device('switch',media.switchCamera)}><RefreshCw size={20}/>{t('s3.broadcastPage.switch')}</button></>}

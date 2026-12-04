@@ -27,27 +27,23 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
   const prevServerCountRef = useRef(Number(serverLikeCount || 0));
   const idSeqRef = useRef(0);
 
-  const spawnHearts = useCallback((count = 1, clientX = null) => {
-    const safeCount = Math.max(1, Math.min(12, count));
+  const spawnHearts = useCallback((count = 1) => {
+    const safeCount = Math.max(1, Math.min(4, count));
     const now = Date.now();
     const created = [];
     for (let i = 0; i < safeCount; i += 1) {
       idSeqRef.current += 1;
-      const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
-      const defaultLeft = vw - 52 + (Math.random() * 28 - 14);
-      const leftPx =
-        clientX !== null && Number.isFinite(clientX)
-          ? Math.max(24, Math.min(vw - 24, clientX + (Math.random() * 34 - 17)))
-          : Math.max(24, Math.min(vw - 24, defaultLeft));
+      // Confine floating icons strictly inside the dedicated narrow empty side lane.
+      const laneOffsetPx = Math.round(6 + Math.random() * 24);
       created.push({
         id: `h-${now}-${idSeqRef.current}`,
         glyph: HEART_GLYPHS[Math.floor(Math.random() * HEART_GLYPHS.length)],
-        leftPx,
-        driftPx: Math.round(Math.random() * 64 - 32),
+        offsetPx: laneOffsetPx,
+        driftPx: Math.round(Math.random() * 20 - 10),
         delayMs: i * 55,
       });
     }
-    setHearts((prev) => [...prev.slice(-28), ...created]);
+    setHearts((prev) => [...prev.slice(-14), ...created].slice(-18));
   }, []);
 
   useEffect(() => {
@@ -131,7 +127,7 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
             key={h.id}
             className="live-floating-heart"
             style={{
-              left: `${h.leftPx}px`,
+              insetInlineStart: `${h.offsetPx}px`,
               '--hx': `${h.driftPx}px`,
               animationDelay: `${h.delayMs}ms`,
             }}

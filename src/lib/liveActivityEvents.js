@@ -1,6 +1,6 @@
 import {getGiftTier} from './roomGiftTier.js';
 
-export const LIVE_GIFT_BANNER_MIN_COINS = 100;
+export const LIVE_GIFT_BANNER_MIN_COINS = 5000;
 
 // Read-only presentation of confirmed state. No wallet or Gift mutation belongs here.
 export function collectLiveActivities(state,previous,seen,now=Date.now()){
@@ -29,9 +29,11 @@ export function collectLiveActivities(state,previous,seen,now=Date.now()){
 }
 
 export function globalGiftPayload(state,gift,actorId,identityFor){
- const tier=getGiftTier(gift.coins_spent);
- if(state.broadcast.visibility!=='public'||state.broadcast.state==='ended'||gift.sender_id!==actorId||!['large','global'].includes(tier))return null;
+ const coinsSpent=Number(gift?.coins_spent||0);
+ const tier=getGiftTier(coinsSpent);
+ if(state.broadcast.visibility!=='public'||state.broadcast.state==='ended'||gift.sender_id!==actorId||coinsSpent<LIVE_GIFT_BANNER_MIN_COINS||!['large','global'].includes(tier))return null;
  return {event_id:'broadcast:'+state.broadcast.id+':'+gift.id,broadcast_id:state.broadcast.id,
+  coins_spent:coinsSpent,
   sender_name:gift.sender_name,sender_avatar:identityFor({id:gift.sender_id})?.avatar_url,
   receiver_name:gift.recipient_name,receiver_avatar:identityFor({id:gift.recipient_id})?.avatar_url,
   gift_id:gift.gift_id,animation_duration_ms:gift.animation_duration_ms,gift_name:gift.gift_name,gift_icon:gift.icon_url,animation_url:gift.animation_url||gift.icon_url,

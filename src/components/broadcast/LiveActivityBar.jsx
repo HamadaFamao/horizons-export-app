@@ -49,6 +49,10 @@ export default function LiveActivityBar({ state, following, pkActive = false }) 
   const [queue, setQueue] = useState([]);
   const publishGlobal = useRoomGiftActivity(!ended, (p) => {
     if (p.broadcast_id === state.broadcast.id) return;
+    const rawCoins = p.coins_spent ?? p.total_coins ?? p.coins;
+    if (!isGameWinBanner(p) && rawCoins != null && Number.isFinite(Number(rawCoins)) && Number(rawCoins) < LIVE_GIFT_BANNER_MIN_COINS) {
+      return;
+    }
     setQueue((v) => [...v, { key: p.event_id || 'global:' + p.ts, global: p }].slice(-20));
   });
 

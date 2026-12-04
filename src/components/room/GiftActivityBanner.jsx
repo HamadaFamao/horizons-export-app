@@ -29,6 +29,10 @@ function isTickerAllowed(banner) {
   if (banner.showInGlobalTicker === false || banner.show_in_global_ticker === false) {
     return false;
   }
+  const rawCoins = banner.coins_spent ?? banner.total_coins ?? banner.coins;
+  if (!isGameWinBanner(banner) && rawCoins != null && Number.isFinite(Number(rawCoins)) && Number(rawCoins) < 5000) {
+    return false;
+  }
   return true;
 }
 

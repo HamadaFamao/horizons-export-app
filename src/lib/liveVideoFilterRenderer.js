@@ -33,22 +33,16 @@ float skinWeight(vec3 c){
 }
 
 vec3 surfaceSmooth(vec3 c, float radius){
-  vec2 d = texel * radius;
-  vec2 dDiag = texel * (radius * 1.6);
+  vec2 dDiag = texel * (radius * 1.35);
   vec3 acc = c * 1.4;
   float sumW = 1.4;
   vec3 s;
   float w;
 
-  s = texture2D(image, uv + vec2(d.x, 0.0)).rgb;      w = max(0.0, 1.0 - length(s - c) * 6.0);       acc += s * w; sumW += w;
-  s = texture2D(image, uv - vec2(d.x, 0.0)).rgb;      w = max(0.0, 1.0 - length(s - c) * 6.0);       acc += s * w; sumW += w;
-  s = texture2D(image, uv + vec2(0.0, d.y)).rgb;      w = max(0.0, 1.0 - length(s - c) * 6.0);       acc += s * w; sumW += w;
-  s = texture2D(image, uv - vec2(0.0, d.y)).rgb;      w = max(0.0, 1.0 - length(s - c) * 6.0);       acc += s * w; sumW += w;
-
-  s = texture2D(image, uv + vec2(dDiag.x, dDiag.y)).rgb;  w = max(0.0, 1.0 - length(s - c) * 6.6) * 0.72; acc += s * w; sumW += w;
-  s = texture2D(image, uv + vec2(-dDiag.x, dDiag.y)).rgb; w = max(0.0, 1.0 - length(s - c) * 6.6) * 0.72; acc += s * w; sumW += w;
-  s = texture2D(image, uv + vec2(dDiag.x, -dDiag.y)).rgb; w = max(0.0, 1.0 - length(s - c) * 6.6) * 0.72; acc += s * w; sumW += w;
-  s = texture2D(image, uv - vec2(dDiag.x, dDiag.y)).rgb;  w = max(0.0, 1.0 - length(s - c) * 6.6) * 0.72; acc += s * w; sumW += w;
+  s = texture2D(image, uv + vec2(dDiag.x, dDiag.y)).rgb;   w = max(0.0, 1.0 - length(s - c) * 6.4) * 0.85; acc += s * w; sumW += w;
+  s = texture2D(image, uv + vec2(-dDiag.x, dDiag.y)).rgb;  w = max(0.0, 1.0 - length(s - c) * 6.4) * 0.85; acc += s * w; sumW += w;
+  s = texture2D(image, uv + vec2(dDiag.x, -dDiag.y)).rgb;  w = max(0.0, 1.0 - length(s - c) * 6.4) * 0.85; acc += s * w; sumW += w;
+  s = texture2D(image, uv - vec2(dDiag.x, dDiag.y)).rgb;   w = max(0.0, 1.0 - length(s - c) * 6.4) * 0.85; acc += s * w; sumW += w;
 
   return acc / sumW;
 }
@@ -59,21 +53,26 @@ void main(){
   float l = luma(c);
   vec3 m = c * (1.0 - c) * 4.0;
 
-  // 1: Soft Skin (targeted YCbCr bilateral skin smoothing + crisp non-skin details)
+  // 1: Soft Skin (targeted YCbCr bilateral skin smoothing + early-out on non-skin pixels)
   if(look==1){
     float sw = skinWeight(c);
-    vec3 sm = surfaceSmooth(c, 1.85);
-    t = mix(c, sm, 0.84 * sw);
-    t += (c - sm) * (1.0 - sw) * 0.22;
+    if(sw > 0.04){
+      vec3 sm = surfaceSmooth(c, 1.85);
+      t = mix(c, sm, 0.84 * sw);
+      t += (c - sm) * (1.0 - sw) * 0.18;
+    }
     t += vec3(0.022, 0.015, 0.012) * m;
   }
 
   // 2: Clear Glow (luminous clean filmic lift + smooth complexion)
   if(look==2){
     float sw = skinWeight(c);
-    vec3 sm = surfaceSmooth(c, 2.0);
-    vec3 b = mix(c, sm, 0.88 * sw);
-    b += (c - sm) * (1.0 - sw) * 0.20;
+    vec3 b = c;
+    if(sw > 0.04){
+      vec3 sm = surfaceSmooth(c, 2.0);
+      b = mix(c, sm, 0.88 * sw);
+      b += (c - sm) * (1.0 - sw) * 0.16;
+    }
     vec3 lifted = 1.0 - (1.0 - b) * 0.90;
     t = mix(vec3(luma(lifted)), lifted, 1.04) + vec3(0.012, 0.012, 0.018) * m;
   }
@@ -81,9 +80,12 @@ void main(){
   // 3: Studio Light (balanced key-light shadow fill + natural sharpness)
   if(look==3){
     float sw = skinWeight(c);
-    vec3 sm = surfaceSmooth(c, 1.55);
-    vec3 b = mix(c, sm, 0.72 * sw);
-    b += (c - sm) * (1.0 - sw) * 0.26;
+    vec3 b = c;
+    if(sw > 0.04){
+      vec3 sm = surfaceSmooth(c, 1.55);
+      b = mix(c, sm, 0.72 * sw);
+      b += (c - sm) * (1.0 - sw) * 0.22;
+    }
     vec3 fill = pow(max(b, vec3(0.0001)), vec3(0.92));
     t = mix(b, fill, 0.85) + 0.03 * (fill - 0.5) * m;
   }
@@ -91,9 +93,12 @@ void main(){
   // 4: Fresh Rosy (clean healthy warmth strictly on skin, zero red background cast)
   if(look==4){
     float sw = skinWeight(c);
-    vec3 sm = surfaceSmooth(c, 1.65);
-    vec3 b = mix(c, sm, 0.78 * sw);
-    b += (c - sm) * (1.0 - sw) * 0.20;
+    vec3 b = c;
+    if(sw > 0.04){
+      vec3 sm = surfaceSmooth(c, 1.65);
+      b = mix(c, sm, 0.78 * sw);
+      b += (c - sm) * (1.0 - sw) * 0.18;
+    }
     t = mix(vec3(luma(b)), b, 1.06) + vec3(0.034, 0.006, 0.014) * sw * m + vec3(0.010, 0.008, 0.010) * m;
   }
 

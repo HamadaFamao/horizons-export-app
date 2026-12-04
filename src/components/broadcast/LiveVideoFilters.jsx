@@ -21,17 +21,19 @@ const FILTER_LABELS_AR={
  bw:'أبيض وأسود',
 };
 
+let cachedFilterPreviews=null;
+
 export default function LiveVideoFilters({value,onChange,onClose,error}){
  const {t,i18n}=useTranslation();
  const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
  const selected=normalizeVideoFilter(value);
- const [previews,setPreviews]=useState({});
+ const [previews,setPreviews]=useState(()=>cachedFilterPreviews||{});
  const [eligible,setEligible]=useState(null);
  const [groupTab,setGroupTab]=useState('beauty');
 
  useEffect(()=>{let current=true;void getVideoFilterEligibility().then(result=>{if(current)setEligible(result.eligible);});return()=>{current=false;};},[]);
- // A consistent sample avoids double-filtering a preview already processed by LiveKit.
- useEffect(()=>{if(!eligible)return;const timer=setTimeout(()=>{try{setPreviews(createVideoFilterPreviews(null,selected.intensity||65));}catch{setPreviews({});}},120);return()=>clearTimeout(timer);},[selected.intensity,eligible]);
+ // Generate thumbnail previews once per session so slider drags never recreate WebGL contexts.
+ useEffect(()=>{if(!eligible||cachedFilterPreviews)return;const timer=setTimeout(()=>{try{cachedFilterPreviews=createVideoFilterPreviews(null,65);setPreviews(cachedFilterPreviews);}catch{setPreviews({});}},120);return()=>clearTimeout(timer);},[eligible]);
 
  const visibleFilters=useMemo(()=>{
   if(groupTab==='beauty')return VIDEO_FILTERS.filter(f=>f.id==='original'||f.group==='beauty');

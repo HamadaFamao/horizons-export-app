@@ -45,7 +45,7 @@ export default function LivePollsQaPanel({ state, canModerate, busy, act, onClos
       <div className="live-sheet-chip-row">
         <button
           type="button"
-          className="live-sheet-chip"
+          className="live-sheet-chip live-poll-tab-chip"
           aria-pressed={tab === 'poll'}
           onClick={() => setTab('poll')}
         >
@@ -54,7 +54,7 @@ export default function LivePollsQaPanel({ state, canModerate, busy, act, onClos
         </button>
         <button
           type="button"
-          className="live-sheet-chip"
+          className="live-sheet-chip live-poll-tab-chip"
           aria-pressed={tab === 'qa'}
           onClick={() => setTab('qa')}
         >
@@ -69,22 +69,22 @@ export default function LivePollsQaPanel({ state, canModerate, busy, act, onClos
       {tab === 'poll' ? (
         <div className="space-y-3">
           {poll && (
-            <div className="live-sheet-card">
+            <div className="live-sheet-card live-poll-sheet-card">
               <div className="flex items-center justify-between gap-2">
-                <strong className="text-sm">{poll.question}</strong>
+                <strong className="live-poll-sheet-title text-sm">{poll.question}</strong>
                 {canModerate && (
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => void act('poll_close', { clear: true })}
-                    className="rounded-lg bg-rose-600/80 px-2.5 py-1 text-xs font-bold text-white"
+                    className="live-poll-clear-btn"
                   >
                     {isAr ? 'حذف الاستطلاع' : 'Clear Poll'}
                   </button>
                 )}
               </div>
               <div className="space-y-1.5">
-                {(poll.options || []).map((opt) => {
+                {(poll.options || []).map((opt, idx) => {
                   const cnt = Number(summary?.counts?.[opt.id] || 0);
                   const total = Number(summary?.total || 0);
                   const pct = total > 0 ? Math.round((cnt / total) * 100) : 0;
@@ -95,11 +95,12 @@ export default function LivePollsQaPanel({ state, canModerate, busy, act, onClos
                       disabled={busy || poll.status !== 'open'}
                       onClick={() => void act('poll_vote', { pollId: poll.id, optionId: opt.id })}
                       className="live-poll-option-btn"
+                      data-option-index={idx % 4}
                       data-voted={summary?.myOption === opt.id ? 'true' : 'false'}
                     >
                       <span className="live-poll-option-fill" style={{ width: `${pct}%` }} />
-                      <span>{opt.label}</span>
-                      <strong>
+                      <span className="live-poll-option-label">{opt.label}</span>
+                      <strong className="live-poll-option-pct">
                         {cnt} ({pct}%)
                       </strong>
                     </button>
@@ -110,8 +111,8 @@ export default function LivePollsQaPanel({ state, canModerate, busy, act, onClos
           )}
 
           {canModerate && (
-            <form className="live-sheet-card" onSubmit={createPoll}>
-              <strong className="text-sm">
+            <form className="live-sheet-card live-poll-sheet-card" onSubmit={createPoll}>
+              <strong className="live-poll-sheet-title text-sm">
                 {isAr ? 'إنشاء استطلاع جديد' : 'Create New Poll'}
               </strong>
               <input
@@ -141,7 +142,7 @@ export default function LivePollsQaPanel({ state, canModerate, busy, act, onClos
                       <button
                         type="button"
                         onClick={() => setOptions((prev) => prev.filter((_, i) => i !== idx))}
-                        className="rounded-lg bg-white/10 p-2 text-slate-300"
+                        className="live-poll-remove-opt-btn"
                         aria-label={isAr ? 'حذف خيار' : 'Remove option'}
                       >
                         <Trash2 size={14} />
@@ -153,7 +154,7 @@ export default function LivePollsQaPanel({ state, canModerate, busy, act, onClos
                   <button
                     type="button"
                     onClick={() => setOptions((prev) => [...prev, ''])}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-sky-300"
+                    className="live-poll-add-opt-btn"
                   >
                     <Plus size={14} />
                     <span>{isAr ? 'إضافة خيار' : 'Add option'}</span>
@@ -166,7 +167,7 @@ export default function LivePollsQaPanel({ state, canModerate, busy, act, onClos
                   <button
                     key={sec}
                     type="button"
-                    className="live-sheet-chip"
+                    className="live-sheet-chip live-poll-duration-chip"
                     aria-pressed={durationSeconds === sec}
                     onClick={() => setDurationSeconds(sec)}
                   >
@@ -178,7 +179,7 @@ export default function LivePollsQaPanel({ state, canModerate, busy, act, onClos
               <button
                 type="submit"
                 disabled={busy || !question.trim() || options.filter((o) => o.trim()).length < 2}
-                className="rounded-xl bg-sky-500 px-3 py-2 text-xs font-extrabold text-slate-950 disabled:opacity-50"
+                className="live-poll-launch-btn"
               >
                 {isAr ? 'إطلاق الاستطلاع الآن' : 'Launch Poll'}
               </button>

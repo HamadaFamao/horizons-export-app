@@ -50,20 +50,22 @@ export default function LivePollsQaOverlay({
               <button
                 type="button"
                 className="live-poll-mini-btn"
+                data-action="toggle"
                 onClick={() => setCollapsed((v) => !v)}
                 aria-label={collapsed ? (isAr ? 'توسيع' : 'Expand') : isAr ? 'طي' : 'Collapse'}
               >
-                {collapsed ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+                {collapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
               </button>
               {canModerate && (
                 <button
                   type="button"
                   className="live-poll-mini-btn"
+                  data-action="close"
                   disabled={busy}
                   onClick={() => void act('poll_close', { clear: !pollOpen })}
                   title={pollOpen ? (isAr ? 'إغلاق التصويت' : 'Close poll') : isAr ? 'إخفاء' : 'Dismiss'}
                 >
-                  {pollOpen ? (isAr ? 'إنهاء' : 'End') : <X size={12} />}
+                  {pollOpen ? (isAr ? 'إنهاء' : 'End') : <X size={13} />}
                 </button>
               )}
             </span>
@@ -73,7 +75,7 @@ export default function LivePollsQaOverlay({
 
           {!collapsed && (
             <div className="live-poll-options">
-              {poll.options.map((opt) => {
+              {poll.options.map((opt, idx) => {
                 const count = Number(summary?.counts?.[opt.id] || 0);
                 const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
                 const voted = myOption === opt.id;
@@ -82,13 +84,14 @@ export default function LivePollsQaOverlay({
                     key={opt.id}
                     type="button"
                     className="live-poll-option-btn"
+                    data-option-index={idx % 4}
                     data-voted={voted ? 'true' : 'false'}
                     disabled={busy || !pollOpen}
                     onClick={() => void act('poll_vote', { pollId: poll.id, optionId: opt.id })}
                   >
                     <span className="live-poll-option-fill" style={{ width: `${pct}%` }} />
-                    <span>{opt.label}</span>
-                    <strong>{pct}%</strong>
+                    <span className="live-poll-option-label">{opt.label}</span>
+                    <strong className="live-poll-option-pct">{pct}%</strong>
                   </button>
                 );
               })}
