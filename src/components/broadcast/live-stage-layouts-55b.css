@@ -1,0 +1,476 @@
+/* Package 5.5B: Authoritative High-Specificity 9-Layout Stage Geometry
+   Covers BOTH active Live (`main.broadcast-page.invisible-live[data-classic]`)
+   AND Pre-Live / Practice Mode (`.preparation-studio .studio-camera-canvas`).
+   Strictly overrides `classic-studio.css` (0,3,0) and legacy `stage-composer.css`. */
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage {
+  --stage-top: calc(132px + env(safe-area-inset-top, 0px));
+  --stage-bottom: calc(194px + env(safe-area-inset-bottom, 0px));
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  direction: ltr;
+  box-sizing: border-box;
+  border-radius: 0;
+  background: #0b1019;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+main.broadcast-page.invisible-live[data-classic][data-tool-open="true"] .live-composed-stage {
+  --stage-top: calc(58px + env(safe-area-inset-top, 0px));
+}
+
+.preparation-studio .studio-camera-canvas .live-composed-stage {
+  --stage-top: calc(74px + env(safe-area-inset-top, 0px));
+  --stage-bottom: calc(186px + env(safe-area-inset-bottom, 0px));
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  direction: ltr;
+  box-sizing: border-box;
+  border-radius: 0;
+  background: #0b1019;
+  overflow: hidden;
+  isolation: isolate;
+  z-index: 1;
+}
+
+[dir="rtl"] .live-composed-stage > article {
+  direction: rtl;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage > article,
+.preparation-studio .studio-camera-canvas .live-composed-stage > article {
+  position: relative;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  grid-area: auto;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #111827;
+  box-sizing: border-box;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage > article .broadcast-video,
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage > article > video,
+.preparation-studio .studio-camera-canvas .live-composed-stage > article > video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  object-position: center 36%;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* Pre-Live seat slots inside preparation studio */
+.preparation-studio .studio-camera-canvas .live-composed-stage .live-seat-slot {
+  background: rgba(15, 23, 42, 0.72) !important;
+  border: 1px dashed rgba(255, 255, 255, 0.24) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preparation-studio .studio-camera-canvas .live-composed-stage .live-seat-slot-btn {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: rgba(226, 232, 240, 0.9);
+  cursor: default;
+}
+
+/* 1. Solo (Full Screen) */
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-solo,
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-solo {
+  padding: 0;
+  gap: 0;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-solo > article:nth-child(1),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-solo > article:nth-child(1) {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  border: 0;
+  border-radius: 0;
+}
+
+/* 2. Fluid Panel (Full screen Host + floating right/left stack of guest tiles) */
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-fluid_panel,
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-fluid_panel {
+  padding: 0;
+  gap: 0;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-fluid_panel > article:nth-child(1),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-fluid_panel > article:nth-child(1) {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  z-index: 1;
+  border: 0;
+  border-radius: 0;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-fluid_panel > article:not(:first-child),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-fluid_panel > article:not(:first-child) {
+  position: absolute;
+  right: 10px;
+  left: auto;
+  width: clamp(84px, 25%, 126px);
+  height: 15.5%;
+  max-height: 120px;
+  z-index: 2;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  background: rgba(15, 23, 42, 0.78) !important;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.44);
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-fluid_panel > article:nth-child(2),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-fluid_panel > article:nth-child(2) {
+  bottom: calc(var(--stage-bottom) + 6px);
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-fluid_panel > article:nth-child(3),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-fluid_panel > article:nth-child(3) {
+  bottom: calc(var(--stage-bottom) + 6px + 16.5%);
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-fluid_panel > article:nth-child(4),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-fluid_panel > article:nth-child(4) {
+  bottom: calc(var(--stage-bottom) + 6px + 33%);
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-fluid_panel > article:nth-child(5),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-fluid_panel > article:nth-child(5) {
+  bottom: calc(var(--stage-bottom) + 6px + 49.5%);
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-fluid_panel[data-anchor="left"] > article:not(:first-child),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-fluid_panel[data-anchor="left"] > article:not(:first-child) {
+  left: 10px;
+  right: auto;
+}
+
+/* 3. Trio / Fluid Grid (Big left Host + 2 stacked right cells, reversible via data-anchor="left") */
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-trio,
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-trio {
+  padding: var(--stage-top) 8px var(--stage-bottom);
+  gap: 6px;
+  grid-template-columns: 56% minmax(0, 1fr);
+  grid-template-rows: repeat(var(--rail-rows, 2), minmax(0, 1fr));
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-trio > article:nth-child(1),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-trio > article:nth-child(1) {
+  grid-column: 1;
+  grid-row: 1 / -1;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-trio > article:not(:first-child),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-trio > article:not(:first-child) {
+  grid-column: 2;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-trio[data-anchor="left"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-trio[data-anchor="left"] {
+  grid-template-columns: minmax(0, 1fr) 56%;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-trio[data-anchor="left"] > article:nth-child(1),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-trio[data-anchor="left"] > article:nth-child(1) {
+  grid-column: 2;
+  grid-row: 1 / -1;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-trio[data-anchor="left"] > article:not(:first-child),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-trio[data-anchor="left"] > article:not(:first-child) {
+  grid-column: 1;
+}
+
+/* 4. Multi Grid (Equal Tiles 2..9) */
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-grid,
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-grid {
+  padding: var(--stage-top) 8px var(--stage-bottom);
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-grid[data-count="2"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-grid[data-count="2"] {
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-grid[data-count="3"],
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-grid[data-count="4"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-grid[data-count="3"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-grid[data-count="4"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-grid[data-count="5"],
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-grid[data-count="6"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-grid[data-count="5"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-grid[data-count="6"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+/* 5. Fixed Panel / Overlay (Wide Host column + 3..4 vertical docked tiles) */
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-overlay,
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-overlay {
+  padding: var(--stage-top) 8px var(--stage-bottom);
+  gap: 6px;
+  grid-template-columns: 62% minmax(0, 1fr);
+  grid-template-rows: repeat(var(--rail-rows, 3), minmax(0, 1fr));
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-overlay > article:nth-child(1),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-overlay > article:nth-child(1) {
+  grid-column: 1;
+  grid-row: 1 / -1;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-overlay > article:not(:first-child),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-overlay > article:not(:first-child) {
+  grid-column: 2;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-overlay[data-anchor="left"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-overlay[data-anchor="left"] {
+  grid-template-columns: minmax(0, 1fr) 62%;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-overlay[data-anchor="left"] > article:nth-child(1),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-overlay[data-anchor="left"] > article:nth-child(1) {
+  grid-column: 2;
+  grid-row: 1 / -1;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-overlay[data-anchor="left"] > article:not(:first-child),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-overlay[data-anchor="left"] > article:not(:first-child) {
+  grid-column: 1;
+}
+
+/* 6. Side by Side (2 equal large co-host cards on top + bottom guest rows) */
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-split,
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-split {
+  padding: var(--stage-top) 8px var(--stage-bottom);
+  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1.85fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-split[data-count="2"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-split[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-split[data-count="3"],
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-split[data-count="4"],
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-split[data-count="5"],
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-split[data-count="6"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-split[data-count="3"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-split[data-count="4"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-split[data-count="5"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-split[data-count="6"] {
+  grid-template-rows: minmax(0, 1.85fr) minmax(0, 1fr);
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-split:not([data-count="2"]) > article:nth-child(1),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-split:not([data-count="2"]) > article:nth-child(1) {
+  grid-column: 1 / 3;
+  grid-row: 1;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-split:not([data-count="2"]) > article:nth-child(2),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-split:not([data-count="2"]) > article:nth-child(2) {
+  grid-column: 3 / 5;
+  grid-row: 1;
+}
+
+/* 7. Spotlight (Full-width Host banner top + guest strip below) */
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-duo,
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-duo {
+  padding: var(--stage-top) 8px var(--stage-bottom);
+  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1.85fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-duo[data-count="2"],
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-duo[data-count="3"],
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-duo[data-count="4"],
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-duo[data-count="5"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-duo[data-count="2"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-duo[data-count="3"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-duo[data-count="4"],
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-duo[data-count="5"] {
+  grid-template-rows: minmax(0, 1.9fr) minmax(0, 1fr);
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-duo > article:nth-child(1),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-duo > article:nth-child(1) {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+/* 8. Roundtable I (Full-canvas Host backdrop flanked by Left & Right translucent guest columns) */
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_1,
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_1 {
+  padding: var(--stage-top) 8px var(--stage-bottom);
+  gap: 6px;
+  grid-template-columns: minmax(76px, 22%) minmax(0, 1fr) minmax(76px, 22%);
+  grid-template-rows: repeat(var(--rt-rows, 2), minmax(0, 1fr));
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_1 > article:nth-child(1),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_1 > article:nth-child(1) {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  z-index: 1;
+  border-radius: 16px;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_1 > article:not(:first-child),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_1 > article:not(:first-child) {
+  z-index: 2;
+  background: rgba(10, 16, 28, 0.72) !important;
+  backdrop-filter: blur(8px);
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+/* 9. Roundtable II (Centered Host stage prominently between Left & Right guest columns) */
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_2,
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_2 {
+  padding: var(--stage-top) 8px var(--stage-bottom);
+  gap: 6px;
+  grid-template-columns: minmax(74px, 21%) minmax(0, 1fr) minmax(74px, 21%);
+  grid-template-rows: repeat(var(--rt-rows, 2), minmax(0, 1fr));
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_2 > article:nth-child(1),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_2 > article:nth-child(1) {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  z-index: 2;
+  border-radius: 16px;
+  box-shadow: 0 0 0 1.5px rgba(56, 189, 248, 0.55);
+}
+
+/* Explicit Left / Right column placement for Roundtable I & Roundtable II */
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_1 > article:nth-child(2),
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_2 > article:nth-child(2),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_1 > article:nth-child(2),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_2 > article:nth-child(2) {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_1 > article:nth-child(3),
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_2 > article:nth-child(3),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_1 > article:nth-child(3),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_2 > article:nth-child(3) {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_1 > article:nth-child(4),
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_2 > article:nth-child(4),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_1 > article:nth-child(4),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_2 > article:nth-child(4) {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_1 > article:nth-child(5),
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_2 > article:nth-child(5),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_1 > article:nth-child(5),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_2 > article:nth-child(5) {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_1 > article:nth-child(6),
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_2 > article:nth-child(6),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_1 > article:nth-child(6),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_2 > article:nth-child(6) {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_1 > article:nth-child(7),
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_2 > article:nth-child(7),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_1 > article:nth-child(7),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_2 > article:nth-child(7) {
+  grid-column: 3;
+  grid-row: 3;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_1 > article:nth-child(8),
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_2 > article:nth-child(8),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_1 > article:nth-child(8),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_2 > article:nth-child(8) {
+  grid-column: 1;
+  grid-row: 4;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_1 > article:nth-child(9),
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_2 > article:nth-child(9),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_1 > article:nth-child(9),
+.preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-roundtable_2 > article:nth-child(9) {
+  grid-column: 3;
+  grid-row: 4;
+}
+
+/* Keep participant labels compact and non-overlapping inside multi-seat layouts */
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage:not(.live-composed-solo) > article .live-participant-label {
+  bottom: 6px;
+  left: 6px;
+  right: auto;
+  max-width: calc(100% - 12px);
+  min-height: 26px;
+  padding: 3px 7px;
+  font-size: 10.5px;
+}
+
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-fluid_panel > article:first-child .live-participant-label,
+main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-roundtable_1 > article:first-child .live-participant-label {
+  bottom: calc(var(--stage-bottom) + 10px);
+}

@@ -11,8 +11,17 @@ export const stageLayouts = [
 ];
 
 export const SIDE_RAIL_LAYOUTS = new Set(['fluid_panel', 'trio', 'overlay']);
-export const MULTI_SEAT_SLOT_LAYOUTS = new Set(['grid', 'overlay', 'split', 'duo', 'roundtable_1', 'roundtable_2']);
+export const MULTI_SEAT_SLOT_LAYOUTS = new Set(['fluid_panel', 'trio', 'grid', 'overlay', 'split', 'duo', 'roundtable_1', 'roundtable_2']);
 export const SEAT_COUNT_PRESETS = [2, 4, 5, 6, 8]; // maxGuestSeats (total = maxGuestSeats + 1 host)
+
+export function resolveVisibleSeatCount(layout, maxGuestSeats = 4) {
+ const clamped = Math.max(1, Math.min(8, Number(maxGuestSeats || 4)));
+ if (layout === 'solo') return 0;
+ if (layout === 'fluid_panel') return Math.max(2, Math.min(4, clamped));
+ if (layout === 'trio') return 2;
+ if (layout === 'overlay') return Math.max(3, Math.min(4, clamped));
+ return clamped;
+}
 
 export function resolveSeatSlots(state) {
  const b = state?.broadcast || {};

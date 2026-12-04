@@ -22,12 +22,19 @@ export default function FaceEffectsPicker({
   onChange,
   dark = false,
   initialSection = 'makeup',
+  hideStyleTab = false,
+  liveOnlyCleanMakeup = false,
   canBake = false,
   onBakeToVideo,
   baking = false,
 }) {
   const { t } = useTranslation();
-  const [section, setSection] = useState(initialSection); // 'makeup' | 'accessories' | 'style'
+  const [section, setSection] = useState(
+    hideStyleTab && initialSection === 'style' ? 'makeup' : initialSection
+  ); // 'makeup' | 'accessories' | 'style'
+  const visibleMakeupPresets = liveOnlyCleanMakeup
+    ? MAKEUP_PRESETS.filter((m) => m.id === 'none' || m.liveClean)
+    : MAKEUP_PRESETS;
   const [modelLoading, setModelLoading] = useState(() => isFaceLandmarkerLoading());
   const [modelReady, setModelReady] = useState(() => isFaceLandmarkerReady());
 
@@ -114,23 +121,25 @@ export default function FaceEffectsPicker({
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setSection('style')}
-            className={cn(
-              'flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition touch-manipulation cursor-pointer',
-              section === 'style'
-                ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-sm'
-                : dark
-                  ? 'text-white/75 hover:text-white'
-                  : 'text-slate-600 hover:text-slate-900'
-            )}
-          >
-            <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">
-              {t('studio_ai.ar.tab_style', { defaultValue: 'Toon & Style' })}
-            </span>
-          </button>
+          {!hideStyleTab && (
+            <button
+              type="button"
+              onClick={() => setSection('style')}
+              className={cn(
+                'flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition touch-manipulation cursor-pointer',
+                section === 'style'
+                  ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-sm'
+                  : dark
+                    ? 'text-white/75 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+              )}
+            >
+              <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                {t('studio_ai.ar.tab_style', { defaultValue: 'Toon & Style' })}
+              </span>
+            </button>
+          )}
         </div>
 
         {anyActive && (
@@ -170,7 +179,7 @@ export default function FaceEffectsPicker({
       {section === 'makeup' && (
         <div className="space-y-2">
           <div className="flex gap-1.5 overflow-x-auto pb-1 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {MAKEUP_PRESETS.map((m) => {
+            {visibleMakeupPresets.map((m) => {
               const active = safeVal.makeupPreset === m.id;
               return (
                 <button
@@ -298,7 +307,7 @@ export default function FaceEffectsPicker({
       )}
 
       {/* 3. Presenter Cartoon / Stylization Section (Tap active preset again to turn OFF immediately) */}
-      {section === 'style' && (
+      {!hideStyleTab && section === 'style' && (
         <div className="flex gap-1.5 overflow-x-auto pb-1 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {STYLE_EFFECT_PRESETS.map((st) => {
             const active = safeVal.styleEffect === st.id;

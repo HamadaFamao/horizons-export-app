@@ -19,6 +19,7 @@ import {
   MULTI_SEAT_SLOT_LAYOUTS,
   resolveSeatSlots,
   resolveStageLayout,
+  resolveVisibleSeatCount,
 } from '@/lib/broadcastStageLayout';
 import { formatLiveDuration } from '@/lib/liveUx';
 import './stage-composer.css';
@@ -55,18 +56,17 @@ export default function BroadcastStage({
     '/branding/famo-mark-approved-transparent.png';
 
   const { maxGuestSeats, slots } = resolveSeatSlots(state);
-  const showSeatSlots =
-    !preLive &&
-    !pkActive &&
-    MULTI_SEAT_SLOT_LAYOUTS.has(mode);
+  const stageMode = pkActive ? 'solo' : mode;
+  const showSeatSlots = !pkActive && MULTI_SEAT_SLOT_LAYOUTS.has(mode);
+  const targetSlots = resolveVisibleSeatCount(mode, maxGuestSeats);
+  const occupiedGuestCount = preLive ? 0 : Math.max(0, primary.length - 1);
+  const emptySlotBudget = showSeatSlots ? Math.max(0, targetSlots - occupiedGuestCount) : 0;
 
   const emptyOrLockedSlots = showSeatSlots
-    ? slots.filter((s) => !s.guest)
+    ? slots.filter((s) => !s.guest).slice(0, emptySlotBudget)
     : [];
 
-  const totalRenderedTiles = preLive
-    ? 1
-    : primary.length + emptyOrLockedSlots.length;
+  const totalRenderedTiles = (preLive ? 1 : primary.length) + emptyOrLockedSlots.length;
 
   const tile = (person, main = false) => {
     const mediaTrack = media.tracks.find((tTrack) => tTrack.identity === person.identity);
@@ -258,7 +258,7 @@ export default function BroadcastStage({
   };
 
   const renderSlot = ({ seat, locked }) => {
-    const canTap = isHost ? (locked ? typeof onToggleSeatLock === 'function' : typeof onOpenGuests === 'function') : !locked && typeof onRequestSeat === 'function';
+    const canTap = !preLive && (isHost ? (locked ? typeof onToggleSeatLock === 'function' : typeof onOpenGuests === 'function') : !locked && typeof onRequestSeat === 'function');
     return (
       <article
         key={`slot-${seat}`}
@@ -301,7 +301,6 @@ export default function BroadcastStage({
   };
 
   const visible = preLive ? all.filter((p) => p.host) : primary;
-  const stageMode = preLive || totalRenderedTiles <= 1 ? 'solo' : mode;
   const totalGuestsRendered = Math.max(1, totalRenderedTiles - 1);
   const screenTrackEntry = !preLive ? media.tracks.find((item) => item.screenTrack) : null;
   const hostPerson = visible.find((p) => p.host) || all.find((p) => p.host);
@@ -354,13 +353,15 @@ export default function BroadcastStage({
         style={{
           '--guest-count': totalGuestsRendered,
           '--max-seats': maxGuestSeats,
+          '--rail-rows': Math.max(2, totalGuestsRendered),
+          '--rt-rows': Math.max(2, Math.ceil(totalGuestsRendered / 2)),
         }}
         data-anchor={b.stage_presentation?.anchor || 'right'}
         data-count={totalRenderedTiles}
         className={'broadcast-layout live-composed-stage live-composed-' + stageMode}
       >
         {visible.map((p, i) => tile(p, i === 0))}
-        {!preLive && emptyOrLockedSlots.map((slot) => renderSlot(slot))}
+        {emptyOrLockedSlots.map((slot) => renderSlot(slot))}
       </div>
     </div>
   );

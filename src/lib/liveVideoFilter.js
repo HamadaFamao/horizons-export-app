@@ -14,16 +14,26 @@ export function hasExtraLiveAr(value) {
   );
 }
 
+const LEGACY_FILTER_ALIAS = {
+  makeup: 'rosy_fresh',
+  barbie: 'rosy_fresh',
+  vintage: 'warm',
+  vivid: 'natural',
+  cartoon: 'original',
+  anime: 'original',
+};
+
 export function normalizeVideoFilter(value) {
-  const validId = VIDEO_FILTERS.some(f=>f.id===value?.id) && value.id!=='original';
+  const mappedId = LEGACY_FILTER_ALIAS[value?.id] || value?.id;
+  const validId = VIDEO_FILTERS.some(f=>f.id===mappedId) && mappedId!=='original';
   const rawInt = Number.isFinite(value?.intensity)?Math.max(0,Math.min(100,value.intensity)):40;
-  const base = (!validId || rawInt===0) ? originalVideoFilter() : {id:value.id,intensity:rawInt};
+  const base = (!validId || rawInt===0) ? originalVideoFilter() : {id:mappedId,intensity:rawInt};
   if (!hasExtraLiveAr(value)) return base;
   return {
     ...base,
     accessory: value.accessory || 'none',
     makeupPreset: value.makeupPreset || 'none',
-    makeupIntensity: Number.isFinite(value.makeupIntensity) ? Math.max(15, Math.min(100, value.makeupIntensity)) : 78,
+    makeupIntensity: Number.isFinite(value.makeupIntensity) ? Math.max(15, Math.min(100, value.makeupIntensity)) : 72,
     styleEffect: value.styleEffect || 'none',
     interactiveExpressions: Boolean(value.interactiveExpressions),
   };

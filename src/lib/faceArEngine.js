@@ -31,13 +31,14 @@ export const MAKEUP_PRESETS = [
     labelKey: 'studio_ai.ar.makeup_soft_glam',
     defaultLabel: 'Soft Glam',
     swatch: '#f472b6',
-    lipColor: 'rgba(225, 78, 130, 0.52)',
+    liveClean: true,
+    lipColor: 'rgba(210, 82, 122, 0.44)',
     lipGloss: true,
-    blushColor: 'rgba(244, 114, 152, 0.24)',
-    eyeshadowColor: 'rgba(192, 132, 151, 0.24)',
-    linerColor: 'rgba(42, 26, 31, 0.62)',
-    linerWing: 0.12,
-    highlight: 0.25,
+    blushColor: 'rgba(235, 118, 146, 0.19)',
+    eyeshadowColor: 'rgba(182, 128, 142, 0.16)',
+    linerColor: 'rgba(38, 24, 28, 0.52)',
+    linerWing: 0.08,
+    highlight: 0.18,
   },
   {
     id: 'ruby_queen',
@@ -45,13 +46,14 @@ export const MAKEUP_PRESETS = [
     labelKey: 'studio_ai.ar.makeup_ruby_queen',
     defaultLabel: 'Ruby Red',
     swatch: '#dc2626',
-    lipColor: 'rgba(190, 18, 48, 0.72)',
+    liveClean: true,
+    lipColor: 'rgba(176, 26, 52, 0.52)',
     lipGloss: true,
-    blushColor: 'rgba(225, 65, 95, 0.26)',
-    eyeshadowColor: 'rgba(180, 110, 100, 0.25)',
-    linerColor: 'rgba(18, 12, 16, 0.85)',
-    linerWing: 0.24,
-    highlight: 0.3,
+    blushColor: 'rgba(218, 76, 98, 0.20)',
+    eyeshadowColor: 'rgba(165, 108, 96, 0.18)',
+    linerColor: 'rgba(22, 16, 20, 0.65)',
+    linerWing: 0.14,
+    highlight: 0.20,
   },
   {
     id: 'barbie_doll',
@@ -59,13 +61,13 @@ export const MAKEUP_PRESETS = [
     labelKey: 'studio_ai.ar.makeup_barbie_doll',
     defaultLabel: 'Barbie Glam',
     swatch: '#ec4899',
-    lipColor: 'rgba(236, 56, 152, 0.68)',
+    lipColor: 'rgba(220, 66, 142, 0.48)',
     lipGloss: true,
-    blushColor: 'rgba(249, 108, 182, 0.30)',
-    eyeshadowColor: 'rgba(217, 70, 239, 0.30)',
-    linerColor: 'rgba(30, 15, 38, 0.78)',
-    linerWing: 0.22,
-    highlight: 0.35,
+    blushColor: 'rgba(242, 114, 174, 0.22)',
+    eyeshadowColor: 'rgba(202, 88, 212, 0.20)',
+    linerColor: 'rgba(30, 18, 36, 0.62)',
+    linerWing: 0.14,
+    highlight: 0.22,
   },
   {
     id: 'arabian_kohl',
@@ -73,14 +75,14 @@ export const MAKEUP_PRESETS = [
     labelKey: 'studio_ai.ar.makeup_arabian_kohl',
     defaultLabel: 'Arabian Kohl',
     swatch: '#7c2d12',
-    lipColor: 'rgba(148, 42, 74, 0.65)',
+    lipColor: 'rgba(142, 52, 76, 0.48)',
     lipGloss: false,
-    blushColor: 'rgba(194, 92, 72, 0.24)',
-    eyeshadowColor: 'rgba(92, 58, 48, 0.34)',
-    linerColor: 'rgba(10, 10, 14, 0.92)',
-    linerWing: 0.3,
-    kohlLower: true,
-    highlight: 0.28,
+    blushColor: 'rgba(188, 96, 78, 0.18)',
+    eyeshadowColor: 'rgba(98, 66, 54, 0.20)',
+    linerColor: 'rgba(18, 16, 20, 0.68)',
+    linerWing: 0.16,
+    kohlLower: false,
+    highlight: 0.16,
   },
   {
     id: 'nude_velvet',
@@ -88,13 +90,14 @@ export const MAKEUP_PRESETS = [
     labelKey: 'studio_ai.ar.makeup_nude_velvet',
     defaultLabel: 'Nude Velvet',
     swatch: '#b45309',
-    lipColor: 'rgba(162, 82, 68, 0.56)',
+    liveClean: true,
+    lipColor: 'rgba(158, 86, 72, 0.44)',
     lipGloss: false,
-    blushColor: 'rgba(205, 112, 84, 0.22)',
-    eyeshadowColor: 'rgba(146, 94, 72, 0.24)',
-    linerColor: 'rgba(52, 32, 24, 0.68)',
-    linerWing: 0.14,
-    highlight: 0.22,
+    blushColor: 'rgba(196, 114, 86, 0.17)',
+    eyeshadowColor: 'rgba(142, 98, 78, 0.17)',
+    linerColor: 'rgba(46, 30, 24, 0.54)',
+    linerWing: 0.09,
+    highlight: 0.15,
   },
   {
     id: 'porcelain_glow',
@@ -102,13 +105,14 @@ export const MAKEUP_PRESETS = [
     labelKey: 'studio_ai.ar.makeup_porcelain_glow',
     defaultLabel: 'Glass Skin',
     swatch: '#fb7185',
-    lipColor: 'rgba(244, 92, 112, 0.48)',
+    liveClean: true,
+    lipColor: 'rgba(225, 96, 114, 0.38)',
     lipGloss: true,
-    blushColor: 'rgba(251, 133, 148, 0.22)',
-    eyeshadowColor: 'rgba(253, 186, 164, 0.22)',
-    linerColor: 'rgba(58, 38, 40, 0.48)',
-    linerWing: 0.08,
-    highlight: 0.48,
+    blushColor: 'rgba(238, 134, 146, 0.17)',
+    eyeshadowColor: 'rgba(232, 174, 156, 0.14)',
+    linerColor: 'rgba(54, 36, 38, 0.45)',
+    linerWing: 0.06,
+    highlight: 0.24,
   },
 ];
 
@@ -506,21 +510,39 @@ function applyPresenterStylePass(ctx, width, height, styleEffect, nowMs = 0) {
 // 2. Precision 478-Point Landmark Makeup Renderer (Zero CPU Blur, Direct GPU Gradients)
 // ---------------------------------------------------------------------------
 
-function traceLandmarkPath(ctx, pts, indices, width, height, close = true) {
+function traceSmoothLandmarkPath(ctx, pts, indices, width, height, close = true) {
   if (!indices.length) return;
-  const first = pts[indices[0]];
-  if (!first) return;
-  ctx.moveTo(first.x * width, first.y * height);
-  for (let i = 1; i < indices.length; i += 1) {
+  const resolved = [];
+  for (let i = 0; i < indices.length; i += 1) {
     const p = pts[indices[i]];
-    if (p) ctx.lineTo(p.x * width, p.y * height);
+    if (p) resolved.push({ x: p.x * width, y: p.y * height });
   }
-  if (close) ctx.closePath();
+  if (resolved.length < 2) return;
+  if (close) {
+    const last = resolved[resolved.length - 1];
+    const first = resolved[0];
+    ctx.moveTo((last.x + first.x) * 0.5, (last.y + first.y) * 0.5);
+    for (let i = 0; i < resolved.length; i += 1) {
+      const curr = resolved[i];
+      const next = resolved[(i + 1) % resolved.length];
+      ctx.quadraticCurveTo(curr.x, curr.y, (curr.x + next.x) * 0.5, (curr.y + next.y) * 0.5);
+    }
+    ctx.closePath();
+  } else {
+    ctx.moveTo(resolved[0].x, resolved[0].y);
+    for (let i = 1; i < resolved.length - 1; i += 1) {
+      const curr = resolved[i];
+      const next = resolved[i + 1];
+      ctx.quadraticCurveTo(curr.x, curr.y, (curr.x + next.x) * 0.5, (curr.y + next.y) * 0.5);
+    }
+    const end = resolved[resolved.length - 1];
+    ctx.lineTo(end.x, end.y);
+  }
 }
 
 function renderFaceMakeup(ctx, pts, width, height, preset, intensityPct = 78) {
   if (!preset || preset.id === 'none') return;
-  const amount = Math.max(0.12, Math.min(1, (Number(intensityPct) || 78) / 100));
+  const amount = Math.max(0.12, Math.min(1, (Number(intensityPct) || 72) / 100));
 
   const eyeDist = Math.hypot(
     (pts[263].x - pts[33].x) * width,
@@ -528,124 +550,149 @@ function renderFaceMakeup(ctx, pts, width, height, preset, intensityPct = 78) {
   );
   if (eyeDist < 14) return;
 
+  const roll = Math.atan2(
+    (pts[263].y - pts[33].y) * height,
+    (pts[263].x - pts[33].x) * width
+  );
+
   ctx.save();
 
-  // A) Cheek Blush via native soft radial gradients (0ms GPU!)
+  // A) Cheek Blush via soft elliptical cheekbone gradient blended with soft-light
   if (preset.blushColor) {
-    const blushRadius = eyeDist * 0.44;
+    const blushRadius = eyeDist * 0.38;
     const cheeks = [
-      { x: (pts[50].x + pts[205].x) * 0.5 * width, y: (pts[50].y + pts[205].y) * 0.5 * height },
-      { x: (pts[280].x + pts[425].x) * 0.5 * width, y: (pts[280].y + pts[425].y) * 0.5 * height },
+      { x: (pts[50].x * 0.6 + pts[205].x * 0.4) * width, y: (pts[50].y * 0.65 + pts[205].y * 0.35) * height },
+      { x: (pts[280].x * 0.6 + pts[425].x * 0.4) * width, y: (pts[280].y * 0.65 + pts[425].y * 0.35) * height },
     ];
-    ctx.globalAlpha = amount;
+    ctx.save();
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.globalAlpha = amount * 0.85;
     cheeks.forEach((ck) => {
-      const grad = ctx.createRadialGradient(ck.x, ck.y, blushRadius * 0.05, ck.x, ck.y, blushRadius);
+      ctx.save();
+      ctx.translate(ck.x, ck.y);
+      ctx.rotate(roll);
+      ctx.scale(1.18, 0.72);
+      const grad = ctx.createRadialGradient(0, 0, blushRadius * 0.04, 0, 0, blushRadius);
       grad.addColorStop(0, preset.blushColor);
+      grad.addColorStop(0.6, preset.blushColor);
       grad.addColorStop(1, 'rgba(255, 120, 150, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(ck.x, ck.y, blushRadius, 0, Math.PI * 2);
+      ctx.arc(0, 0, blushRadius, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     });
+    ctx.restore();
   }
 
-  // B) Soft Eyeshadow Wash via radial eyelid gradients (zero blur cost!)
+  // B) Upper-Eyelid Eyeshadow Crescent (clipped away from eyeball opening)
   if (preset.eyeshadowColor) {
-    const shadowR = eyeDist * 0.28;
-    const lids = [
-      {
-        x: (pts[159].x * 0.65 + pts[33].x * 0.35) * width,
-        y: (pts[159].y - 0.012) * height,
-      },
-      {
-        x: (pts[386].x * 0.65 + pts[263].x * 0.35) * width,
-        y: (pts[386].y - 0.012) * height,
-      },
+    const eyes = [
+      { upper: LEFT_UPPER_LID, lower: LEFT_LOWER_LID, lidPt: pts[159], outer: pts[33], inner: pts[133] },
+      { upper: RIGHT_UPPER_LID, lower: RIGHT_LOWER_LID, lidPt: pts[386], outer: pts[263], inner: pts[362] },
     ];
-    ctx.globalAlpha = amount * 0.95;
-    lids.forEach((lid) => {
-      const sg = ctx.createRadialGradient(lid.x, lid.y, shadowR * 0.06, lid.x, lid.y, shadowR);
+    ctx.save();
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.globalAlpha = amount * 0.85;
+    eyes.forEach(({ upper, lower, lidPt, outer, inner }) => {
+      const ew = Math.hypot((outer.x - inner.x) * width, (outer.y - inner.y) * height);
+      const cx = (lidPt.x * 0.62 + outer.x * 0.38) * width;
+      const cy = lidPt.y * height - ew * 0.16;
+      const shadowR = Math.max(8, ew * 0.72);
+      ctx.save();
+      // Clip out the open eye socket so eyeshadow never paints onto sclera/iris
+      ctx.beginPath();
+      ctx.rect(cx - shadowR * 1.6, cy - shadowR * 1.6, shadowR * 3.2, shadowR * 3.2);
+      traceSmoothLandmarkPath(ctx, pts, [...upper, ...lower.slice().reverse()], width, height, true);
+      ctx.clip('evenodd');
+      const sg = ctx.createRadialGradient(cx, cy, shadowR * 0.05, cx, cy, shadowR);
       sg.addColorStop(0, preset.eyeshadowColor);
       sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = sg;
       ctx.beginPath();
-      ctx.arc(lid.x, lid.y, shadowR, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, shadowR * 1.15, shadowR * 0.62, roll, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     });
+    ctx.restore();
   }
 
-  // C) Lipstick Polygon (Outer lips minus Inner mouth opening via evenodd + soft edge feather stroke)
+  // C) Smooth Multiply Lipstick (preserves natural lip texture & crease lighting)
   if (preset.lipColor) {
     ctx.save();
-    ctx.globalAlpha = amount * 0.9;
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = amount * 0.88;
     ctx.fillStyle = preset.lipColor;
     ctx.beginPath();
-    traceLandmarkPath(ctx, pts, OUTER_LIPS, width, height, true);
-    traceLandmarkPath(ctx, pts, INNER_LIPS, width, height, true);
+    traceSmoothLandmarkPath(ctx, pts, OUTER_LIPS, width, height, true);
+    traceSmoothLandmarkPath(ctx, pts, INNER_LIPS, width, height, true);
     ctx.fill('evenodd');
 
-    // Soft feathered lip contour without CPU blur
-    ctx.globalAlpha = amount * 0.32;
+    ctx.globalAlpha = amount * 0.24;
     ctx.strokeStyle = preset.lipColor;
-    ctx.lineWidth = Math.max(1.5, eyeDist * 0.028);
+    ctx.lineWidth = Math.max(1.2, eyeDist * 0.022);
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    traceLandmarkPath(ctx, pts, OUTER_LIPS, width, height, true);
+    traceSmoothLandmarkPath(ctx, pts, OUTER_LIPS, width, height, true);
     ctx.stroke();
 
     if (preset.lipGloss) {
+      ctx.globalCompositeOperation = 'soft-light';
       const lipCx = (pts[14].x + pts[17].x) * 0.5 * width;
-      const lipCy = (pts[14].y * 0.42 + pts[17].y * 0.58) * height;
-      const glossW = eyeDist * 0.22;
-      const glossH = eyeDist * 0.06;
+      const lipCy = (pts[14].y * 0.45 + pts[17].y * 0.55) * height;
+      const glossW = eyeDist * 0.18;
+      const glossH = eyeDist * 0.045;
       const gg = ctx.createRadialGradient(lipCx, lipCy, 0.5, lipCx, lipCy, glossW);
-      gg.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+      gg.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
       gg.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.globalAlpha = amount;
+      ctx.globalAlpha = amount * 0.85;
       ctx.fillStyle = gg;
       ctx.beginPath();
-      ctx.ellipse(lipCx, lipCy, glossW, glossH, 0, 0, Math.PI * 2);
+      ctx.ellipse(lipCx, lipCy, glossW, glossH, roll, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
   }
 
-  // D) Dewy Nose Tip & Bridge Highlighter via radial sheen
+  // D) Subtle Soft-Light Nose Bridge Luminance (no dot on nose tip)
   if (preset.highlight) {
-    const tipX = pts[4].x * width;
-    const tipY = pts[4].y * height;
-    const hiR = eyeDist * 0.16;
-    const hg = ctx.createRadialGradient(tipX, tipY, 1, tipX, tipY, hiR);
-    hg.addColorStop(0, `rgba(255, 250, 242, ${(preset.highlight * 0.52).toFixed(2)})`);
-    hg.addColorStop(1, 'rgba(255, 250, 242, 0)');
-    ctx.globalAlpha = amount;
+    const bx = (pts[168].x + pts[195].x) * 0.5 * width;
+    const by = (pts[168].y + pts[195].y) * 0.5 * height;
+    const hiR = eyeDist * 0.14;
+    ctx.save();
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.globalAlpha = amount * 0.65;
+    const hg = ctx.createRadialGradient(bx, by, 1, bx, by, hiR);
+    hg.addColorStop(0, `rgba(255, 248, 240, ${(preset.highlight * 0.38).toFixed(2)})`);
+    hg.addColorStop(1, 'rgba(255, 248, 240, 0)');
     ctx.fillStyle = hg;
     ctx.beginPath();
-    ctx.arc(tipX, tipY, hiR, 0, Math.PI * 2);
+    ctx.ellipse(bx, by, hiR * 0.45, hiR * 1.1, roll, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 
-  // E) Crisp Winged Eyeliner & Kohl
+  // E) Smooth Tapered Upper Lash-Line Eyeliner
   if (preset.linerColor) {
     ctx.save();
-    ctx.globalAlpha = amount;
+    ctx.globalAlpha = amount * 0.82;
     ctx.strokeStyle = preset.linerColor;
-    ctx.lineWidth = Math.max(1.5, eyeDist * 0.028);
+    ctx.lineWidth = Math.max(1.1, eyeDist * 0.017);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    const wingLen = eyeDist * (preset.linerWing || 0.14);
-
+    const wingLen = eyeDist * (preset.linerWing || 0.08);
     const leftAngle = Math.atan2(
       (pts[33].y - pts[133].y) * height,
       (pts[33].x - pts[133].x) * width
     );
     ctx.beginPath();
-    traceLandmarkPath(ctx, pts, LEFT_UPPER_LID, width, height, false);
-    ctx.moveTo(pts[33].x * width, pts[33].y * height);
-    ctx.lineTo(
-      pts[33].x * width + Math.cos(leftAngle - 0.35) * wingLen,
-      pts[33].y * height + Math.sin(leftAngle - 0.35) * wingLen
+    traceSmoothLandmarkPath(ctx, pts, LEFT_UPPER_LID, width, height, false);
+    ctx.quadraticCurveTo(
+      pts[33].x * width + Math.cos(leftAngle - 0.16) * wingLen * 0.5,
+      pts[33].y * height + Math.sin(leftAngle - 0.16) * wingLen * 0.5,
+      pts[33].x * width + Math.cos(leftAngle - 0.28) * wingLen,
+      pts[33].y * height + Math.sin(leftAngle - 0.28) * wingLen
     );
     ctx.stroke();
 
@@ -654,24 +701,14 @@ function renderFaceMakeup(ctx, pts, width, height, preset, intensityPct = 78) {
       (pts[263].x - pts[362].x) * width
     );
     ctx.beginPath();
-    traceLandmarkPath(ctx, pts, RIGHT_UPPER_LID, width, height, false);
-    ctx.moveTo(pts[263].x * width, pts[263].y * height);
-    ctx.lineTo(
-      pts[263].x * width + Math.cos(rightAngle + 0.35) * wingLen,
-      pts[263].y * height + Math.sin(rightAngle + 0.35) * wingLen
+    traceSmoothLandmarkPath(ctx, pts, RIGHT_UPPER_LID, width, height, false);
+    ctx.quadraticCurveTo(
+      pts[263].x * width + Math.cos(rightAngle + 0.16) * wingLen * 0.5,
+      pts[263].y * height + Math.sin(rightAngle + 0.16) * wingLen * 0.5,
+      pts[263].x * width + Math.cos(rightAngle + 0.28) * wingLen,
+      pts[263].y * height + Math.sin(rightAngle + 0.28) * wingLen
     );
     ctx.stroke();
-
-    if (preset.kohlLower) {
-      ctx.lineWidth = Math.max(1.1, eyeDist * 0.019);
-      ctx.globalAlpha = amount * 0.65;
-      ctx.beginPath();
-      traceLandmarkPath(ctx, pts, LEFT_LOWER_LID, width, height, false);
-      ctx.stroke();
-      ctx.beginPath();
-      traceLandmarkPath(ctx, pts, RIGHT_LOWER_LID, width, height, false);
-      ctx.stroke();
-    }
     ctx.restore();
   }
 

@@ -1,48 +1,71 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {VIDEO_FILTERS,normalizeVideoFilter} from '@/lib/liveVideoFilter';
+import {VIDEO_FILTERS,hasExtraLiveAr,normalizeVideoFilter} from '@/lib/liveVideoFilter';
 import {createVideoFilterPreviews} from '@/lib/liveVideoFilterPreviews';
 import {getVideoFilterEligibility,FILTER_UNAVAILABLE_MESSAGE} from '@/lib/liveVideoFilterEligibility';
 import FaceEffectsPicker from '@/components/studio/FaceEffectsPicker';
 import './live-video-filters.css';
 import BroadcastToolsSheet from './BroadcastToolsSheet';
 
+const FILTER_LABELS_AR={
+ original:'أصلي',
+ beauty:'تصفية البشرة',
+ glow:'إشراقة صافية',
+ studio_light:'إضاءة استوديو',
+ rosy_fresh:'توريد طبيعي',
+ natural:'طبيعي',
+ warm:'دافئ ذهبي',
+ cool:'بارد نقي',
+ cinema:'سينمائي',
+ soft:'ناعم',
+ bw:'أبيض وأسود',
+};
+
 export default function LiveVideoFilters({value,onChange,onClose,error}){
- const {t}=useTranslation();
+ const {t,i18n}=useTranslation();
+ const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
  const selected=normalizeVideoFilter(value);
  const [previews,setPreviews]=useState({});
  const [eligible,setEligible]=useState(null);
- const [groupTab,setGroupTab]=useState('all');
+ const [groupTab,setGroupTab]=useState('beauty');
+
  useEffect(()=>{let current=true;void getVideoFilterEligibility().then(result=>{if(current)setEligible(result.eligible);});return()=>{current=false;};},[]);
  // A consistent sample avoids double-filtering a preview already processed by LiveKit.
  useEffect(()=>{if(!eligible)return;const timer=setTimeout(()=>{try{setPreviews(createVideoFilterPreviews(null,selected.intensity||65));}catch{setPreviews({});}},120);return()=>clearTimeout(timer);},[selected.intensity,eligible]);
+
  const visibleFilters=useMemo(()=>{
-  if(groupTab==='ai')return VIDEO_FILTERS.filter(f=>f.id==='original'||f.group==='ai');
+  if(groupTab==='beauty')return VIDEO_FILTERS.filter(f=>f.id==='original'||f.group==='beauty');
   if(groupTab==='classic')return VIDEO_FILTERS.filter(f=>f.id==='original'||f.group==='classic');
-  return [
-   VIDEO_FILTERS[0],
-   ...VIDEO_FILTERS.filter(f=>f.group==='ai'),
-   ...VIDEO_FILTERS.filter(f=>f.group==='classic'),
-  ];
+  return VIDEO_FILTERS;
  },[groupTab]);
+
+ const filterLabel=f=>{
+  if(isAr&&FILTER_LABELS_AR[f.id])return FILTER_LABELS_AR[f.id];
+  return t('s3.videoFilters.filter_'+f.id,{defaultValue:f.name});
+ };
+
+ const anyActive=selected.id!=='original'||hasExtraLiveAr(selected);
  const errorText=error===FILTER_UNAVAILABLE_MESSAGE?t('s3.videoFilters.unavailable_message'):error;
+
  return <BroadcastToolsSheet panel="filters" onClose={onClose} classic><section className="live-video-filters" aria-label={t('s3.videoFilters.aria_label')}>
   {eligible===null?<p role="status">{t('s3.videoFilters.checking')}</p>:!eligible?<><p role="status">{t('s3.videoFilters.unavailable_message')}</p><button aria-pressed="true" onClick={()=>onChange({id:'original',intensity:0})}>{t('s3.videoFilters.filter_original')}</button></>:<>
   <div className="live-video-filter-tabs">
-   <button type="button" aria-pressed={groupTab==='all'} onClick={()=>setGroupTab('all')}>{t('studio.filters.tab_all',{defaultValue:'All'})}</button>
-   <button type="button" aria-pressed={groupTab==='ar'} onClick={()=>setGroupTab('ar')}>👑 {t('studio_ai.ar.tab_live_ar',{defaultValue:'AR & Makeup'})}</button>
-   <button type="button" aria-pressed={groupTab==='ai'} onClick={()=>setGroupTab('ai')}>✨ {t('studio.filters.tab_ai_beauty',{defaultValue:'AI & Beauty'})}</button>
-   <button type="button" aria-pressed={groupTab==='classic'} onClick={()=>setGroupTab('classic')}>{t('studio.filters.tab_classic',{defaultValue:'Classic'})}</button>
+   <button type="button" aria-pressed={groupTab==='beauty'} onClick={()=>setGroupTab('beauty')}>✨ {isAr?'تجميل وإضاءة':'Beauty & Light'}</button>
+   <button type="button" aria-pressed={groupTab==='classic'} onClick={()=>setGroupTab('classic')}>🎨 {isAr?'ألوان':'Color Grading'}</button>
+   <button type="button" aria-pressed={groupTab==='ar'} onClick={()=>setGroupTab('ar')}>💄 {isAr?'مكياج وإكسسوار':'Makeup & AR'}</button>
+   {anyActive&&<button type="button" className="live-filter-reset-pill" onClick={()=>onChange({id:'original',intensity:0,accessory:'none',makeupPreset:'none',styleEffect:'none',interactiveExpressions:false})}>{isAr?'إعادة ضبط':'Reset'}</button>}
   </div>
   {groupTab==='ar'?(
    <div style={{padding:'6px 0'}}>
     <FaceEffectsPicker
      dark
+     hideStyleTab
+     liveOnlyCleanMakeup
      value={{
       accessory:selected.accessory||'none',
       makeupPreset:selected.makeupPreset||'none',
-      makeupIntensity:selected.makeupIntensity??78,
-      styleEffect:selected.styleEffect||'none',
+      makeupIntensity:selected.makeupIntensity??72,
+      styleEffect:'none',
       interactiveExpressions:Boolean(selected.interactiveExpressions),
      }}
      onChange={nextAr=>onChange({
@@ -50,16 +73,15 @@ export default function LiveVideoFilters({value,onChange,onClose,error}){
       accessory:nextAr.accessory,
       makeupPreset:nextAr.makeupPreset,
       makeupIntensity:nextAr.makeupIntensity,
-      styleEffect:nextAr.styleEffect,
+      styleEffect:'none',
       interactiveExpressions:Boolean(nextAr.interactiveExpressions),
      })}
     />
    </div>
   ):(
   <>
-  <small>{t('s3.videoFilters.sample_previews_hint')}</small>
-  <div className="live-video-filter-choices">{visibleFilters.map(f=>{const defaultInt=f.group==='ai'?75:45;return <button key={f.id} type="button" aria-pressed={selected.id===f.id} onClick={()=>onChange({...selected,id:f.id,intensity:f.id==='original'?0:(selected.intensity||defaultInt)})}>{previews[f.id]?<img className="live-filter-swatch" src={previews[f.id]} alt=""/>:<span className={'live-filter-swatch live-filter-'+f.id} aria-hidden="true"/>}<span>{t('s3.videoFilters.filter_'+f.id,{defaultValue:f.name})}</span></button>;})}</div>
-  {selected.id!=='original'&&<div className="live-filter-intensity"><label>{t('s3.videoFilters.intensity')} <output>{Math.round(selected.intensity)}%</output><input aria-label={t('s3.videoFilters.filter_intensity_aria')} type="range" min="0" max="100" value={selected.intensity} onChange={e=>onChange({...selected,intensity:Number(e.target.value)})}/></label><button type="button" onClick={()=>onChange({id:'original',intensity:0})}>{t('s3.videoFilters.reset')}</button></div>}
+  <div className="live-video-filter-choices">{visibleFilters.map(f=>{const defaultInt=f.group==='beauty'?68:48;const active=selected.id===f.id;return <button key={f.id} type="button" aria-pressed={active} onClick={()=>onChange({...selected,id:f.id,intensity:f.id==='original'?0:(selected.intensity||defaultInt)})}>{previews[f.id]?<img className="live-filter-swatch" src={previews[f.id]} alt=""/>:<span className={'live-filter-swatch live-filter-'+f.id} aria-hidden="true"/>}<span>{filterLabel(f)}</span></button>;})}</div>
+  {selected.id!=='original'&&<div className="live-filter-intensity"><label>{t('s3.videoFilters.intensity')} <output>{Math.round(selected.intensity)}%</output><input aria-label={t('s3.videoFilters.filter_intensity_aria')} type="range" min="0" max="100" value={selected.intensity} onChange={e=>onChange({...selected,intensity:Number(e.target.value)})}/></label><button type="button" onClick={()=>onChange({...selected,id:'original',intensity:0})}>{t('s3.videoFilters.reset')}</button></div>}
   </>
   )}
   {errorText&&<p role="status">{errorText}</p>}
