@@ -11151,7 +11151,7 @@
       "manage": "Manage",
       "manage_agency_modal": "Manage Agency",
       "nav_ads_verification": "Ads & Verification",
-      "nav_business_pages": "Business Pages",
+      "nav_business_pages": "Your Space (Business)",
       "no_agencies": "No agencies found.",
       "no_business_pages": "No business pages found.",
       "no_recharge_agents": "No recharge agents found.",
@@ -11426,13 +11426,13 @@
       "officially_verified": "Officially Verified"
     },
     "home_shelf": {
-      "aria_label": "Business Pages",
-      "title": "Business Pages",
-      "subtitle": "Verified stores, studios, and services on Famo",
+      "aria_label": "Your Space",
+      "title": "Your Space",
+      "subtitle": "Verified restaurants, brands, and creators on Famo",
       "explore_all": "Explore All",
-      "create_card_title": "Create Business Page",
+      "create_card_title": "Create Your Space",
       "create_card_hint": "Free storefront",
-      "visit_page": "Open Page"
+      "visit_page": "Open Space"
     },
     "chat": {
       "message_page_btn": "Message Page",
@@ -11485,10 +11485,10 @@
     },
     "settings": {
       "btn": "Settings",
-      "title": "Page Settings & Team",
-      "subtitle": "Manage promotion, agency delegation, verification, and page moderators in one place.",
+      "title": "Space Settings & Team",
+      "subtitle": "Manage promotion, verification, moderators, ownership transfer, and Space status.",
       "growth_heading": "Promotion, Agencies & Identity",
-      "mods_heading": "Page Moderators & Team",
+      "mods_heading": "Space Moderators & Team",
       "no_mods": "No moderators assigned yet.",
       "mod_added": "Moderator assigned",
       "mod_removed": "Moderator removed",

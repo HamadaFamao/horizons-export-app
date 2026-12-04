@@ -983,7 +983,7 @@ export default function ProfilePage() {
                     onClick={() => navigate('/business')}
                     className="self-center rounded-xl border-amber-200 text-amber-700"
                   >
-                    {t('phase6.links.business_pages', { defaultValue: 'Business Pages' })}
+                    {t('phase6.home_shelf.title', { defaultValue: isAr ? 'مساحتك' : 'Your Space' })}
                   </Button>
                   <Button
                     variant="ghost"

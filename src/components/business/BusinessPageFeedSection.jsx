@@ -38,10 +38,15 @@ export default function BusinessPageFeedSection({
   const [mediaActionHost, setMediaActionHost] = useState(null);
   const playbackBridge = useRef(null);
 
-  const { pageMoments, pageStandardPosts, pageVideos, mediaPosts, photoItems, allMediaOnly } = useMemo(() => {
+  const { pageMoments, pageStandardPosts, pageVideos, pageReelClips, mediaPosts, photoItems, allMediaOnly } = useMemo(() => {
     const moments = [];
     const standard = [];
+    const reelClips = [];
     for (const post of detailPosts) {
+      const hasMedia = Boolean(safeMediaUrl(post?.media_url || post?.mediaUrl));
+      if (post?.type === 'video' && hasMedia) {
+        reelClips.push(post);
+      }
       if (post?.content_kind === 'moment') moments.push(post);
       else standard.push(post);
     }
@@ -67,6 +72,7 @@ export default function BusinessPageFeedSection({
       pageMoments: moments,
       pageStandardPosts: standard,
       pageVideos: videos,
+      pageReelClips: reelClips,
       mediaPosts: photos,
       photoItems: mappedPhotos,
       allMediaOnly: visualPosts,
@@ -75,20 +81,11 @@ export default function BusinessPageFeedSection({
 
   const handleOpenPost = (post, bridge = null) => {
     if (!post) return;
-    if (post.content_kind === 'moment') {
+    if (post.content_kind === 'moment' || (post.type === 'video' && safeMediaUrl(post.media_url || post.mediaUrl))) {
       setReelViewer({
         open: true,
         postId: post.id,
-        posts: pageMoments.length ? pageMoments : [post],
-        momentsOnly: true,
-      });
-      return;
-    }
-    if (post.type === 'video' && safeMediaUrl(post.media_url || post.mediaUrl)) {
-      setReelViewer({
-        open: true,
-        postId: post.id,
-        posts: pageVideos.length ? pageVideos : [post],
+        posts: pageReelClips.length ? pageReelClips : [post],
         momentsOnly: false,
       });
       return;
@@ -133,27 +130,44 @@ export default function BusinessPageFeedSection({
           onClose={() => setMediaIndex(null)}
         />
 
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { id: 'all', label: isAr ? 'الكل' : 'All', icon: Sparkles },
-            { id: 'photo', label: isAr ? 'الصور' : 'Photos', icon: Image },
-            { id: 'video', label: isAr ? 'الفيديو' : 'Videos', icon: Film },
-            { id: 'moment', label: isAr ? 'اللحظات' : 'Moments', icon: Clapperboard },
-          ].map(({ id, label, icon: Icon }) => (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: 'all', label: isAr ? 'الكل' : 'All', icon: Sparkles },
+              { id: 'photo', label: isAr ? 'الصور' : 'Photos', icon: Image },
+              { id: 'video', label: isAr ? 'الفيديو' : 'Videos', icon: Film },
+              { id: 'moment', label: isAr ? 'اللحظات' : 'Moments', icon: Clapperboard },
+            ].map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setMediaFilter(id)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                  mediaFilter === id
+                    ? 'border-amber-500 bg-amber-500 text-slate-950'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-white/75 dark:hover:bg-white/10'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+
+          {pageReelClips.length > 1 && (
             <button
-              key={id}
               type="button"
-              onClick={() => setMediaFilter(id)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                mediaFilter === id
-                  ? 'border-amber-500 bg-amber-500 text-slate-950'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-white/75 dark:hover:bg-white/10'
-              }`}
+              onClick={() => handleOpenPost(pageReelClips[0])}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-fuchsia-500 to-rose-500 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs hover:opacity-95 transition"
             >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{label}</span>
+              <Play className="h-3 w-3 fill-current" />
+              <span>
+                {isAr
+                  ? `تصفح كل المقاطع بالسحب (${pageReelClips.length})`
+                  : `Swipe All Clips (${pageReelClips.length})`}
+              </span>
             </button>
-          ))}
+          )}
         </div>
 
         {filteredGallery.length === 0 ? (

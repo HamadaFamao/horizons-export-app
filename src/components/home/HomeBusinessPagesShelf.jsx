@@ -43,7 +43,7 @@ export default function HomeBusinessPagesShelf({ pages = [], signedIn = false })
   return (
     <section
       dir={isRtl ? 'rtl' : 'ltr'}
-      aria-label={t('phase6.home_shelf.aria_label', { defaultValue: 'Business Pages' })}
+      aria-label={t('phase6.home_shelf.aria_label', { defaultValue: 'Your Space' })}
       className="my-2 rounded-2xl border border-amber-200/80 bg-gradient-to-br from-white via-amber-50/35 to-orange-50/30 p-3.5 shadow-sm dark:border-slate-700/80 dark:from-slate-900 dark:via-slate-900/95 dark:to-amber-950/25 sm:p-4"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -56,10 +56,10 @@ export default function HomeBusinessPagesShelf({ pages = [], signedIn = false })
           </span>
           <div className="min-w-0">
             <h2 className="truncate text-sm font-extrabold tracking-tight text-slate-900 dark:text-slate-100 sm:text-base">
-              {t('phase6.home_shelf.title', { defaultValue: 'Business Pages' })}
+              {t('phase6.home_shelf.title', { defaultValue: 'Your Space' })}
             </h2>
             <p className="truncate text-[11px] text-slate-500 dark:text-slate-300">
-              {t('phase6.home_shelf.subtitle', { defaultValue: 'Verified stores, studios, and services on Famo' })}
+              {t('phase6.home_shelf.subtitle', { defaultValue: 'Verified restaurants, brands, and creators on Famo' })}
             </p>
           </div>
         </div>
@@ -110,7 +110,7 @@ export default function HomeBusinessPagesShelf({ pages = [], signedIn = false })
               <Plus className="h-5 w-5" />
             </span>
             <span className="text-xs font-extrabold leading-snug text-slate-800 dark:text-slate-100">
-              {t('phase6.home_shelf.create_card_title', { defaultValue: 'Create Business Page' })}
+              {t('phase6.home_shelf.create_card_title', { defaultValue: 'Create Your Space' })}
             </span>
             <span className="text-[10px] font-medium leading-tight text-slate-500 dark:text-slate-300">
               {t('phase6.home_shelf.create_card_hint', { defaultValue: 'Free storefront' })}

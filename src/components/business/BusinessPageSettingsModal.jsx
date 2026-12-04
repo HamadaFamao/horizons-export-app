@@ -2,10 +2,15 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  AlertTriangle,
+  ArrowRightLeft,
   BadgeCheck,
+  Coins,
   Edit3,
   Loader2,
   Megaphone,
+  PauseCircle,
+  PlayCircle,
   Search,
   Settings,
   Shield,
@@ -13,6 +18,7 @@ import {
   Trash2,
   UserPlus,
   Users,
+  X,
 } from 'lucide-react';
 import {
   Dialog,
@@ -26,14 +32,19 @@ import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/use-toast';
 import { findHomePeople } from '@/lib/homeApi';
 import {
+  cancelBusinessPageTransferInvite,
+  createBusinessPageTransferInvite,
   listBusinessPageModerators,
+  listMyBusinessPageTransfers,
+  ownerDeleteBusinessPage,
+  ownerSetBusinessPageActive,
   removeBusinessPageModerator,
   upsertBusinessPageModerator,
 } from '@/lib/phase6Service';
 
 /**
- * Page Settings modal housing Promotion, Agency Delegation, Verification, Edit Page,
- * and Moderator team assignment & permissions.
+ * Space Settings modal housing Promotion, Agency Delegation, Verification, Edit Space,
+ * Moderator team permissions, and Exclusive Owner Ownership Transfer & Pause/Delete controls.
  */
 export default function BusinessPageSettingsModal({
   open,
@@ -45,6 +56,7 @@ export default function BusinessPageSettingsModal({
   onOpenEdit,
   onOpenKyc,
   onTeamChanged,
+  onDeleted,
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -65,6 +77,22 @@ export default function BusinessPageSettingsModal({
   });
   const [busyUserId, setBusyUserId] = useState(null);
 
+  // Owner-only Transfer Ownership state
+  const [outgoingTransfers, setOutgoingTransfers] = useState([]);
+  const [transferSearch, setTransferSearch] = useState('');
+  const [transferResults, setTransferResults] = useState([]);
+  const [transferSearching, setTransferSearching] = useState(false);
+  const [transferRecipient, setTransferRecipient] = useState(null);
+  const [transferPrice, setTransferPrice] = useState('0');
+  const [transferNote, setTransferNote] = useState('');
+  const [transferBusy, setTransferBusy] = useState(false);
+
+  // Owner-only Lifecycle (Pause / Permanent Delete) state
+  const [statusBusy, setStatusBusy] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
   const loadModerators = useCallback(async () => {
     if (!open || !page?.id) return;
     setLoadingMods(true);
@@ -78,14 +106,34 @@ export default function BusinessPageSettingsModal({
     }
   }, [open, page?.id]);
 
+  const loadTransfers = useCallback(async () => {
+    if (!open || !page?.id || !isOwner) {
+      setOutgoingTransfers([]);
+      return;
+    }
+    try {
+      const rows = await listMyBusinessPageTransfers(page.id);
+      setOutgoingTransfers(rows.filter((tr) => tr.status === 'pending'));
+    } catch {
+      setOutgoingTransfers([]);
+    }
+  }, [open, page?.id, isOwner]);
+
   useEffect(() => {
     if (open) {
       void loadModerators();
+      void loadTransfers();
     } else {
       setSearchQuery('');
       setSearchResults([]);
+      setTransferSearch('');
+      setTransferResults([]);
+      setTransferRecipient(null);
+      setTransferPrice('0');
+      setTransferNote('');
+      setDeleteConfirmText('');
     }
-  }, [open, loadModerators]);
+  }, [open, loadModerators, loadTransfers]);
 
   useEffect(() => {
     if (!open || !canManageTeam) return undefined;
@@ -117,6 +165,35 @@ export default function BusinessPageSettingsModal({
       clearTimeout(timer);
     };
   }, [open, canManageTeam, searchQuery, page?.owner_user_id, moderators]);
+
+  useEffect(() => {
+    if (!open || !isOwner) return undefined;
+    const q = transferSearch.trim();
+    if (!q) {
+      setTransferResults([]);
+      return undefined;
+    }
+    let active = true;
+    setTransferSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const rows = await findHomePeople(q);
+        if (active) {
+          setTransferResults(
+            (rows || []).filter((r) => r?.id && String(r.id) !== String(page?.owner_user_id || ''))
+          );
+        }
+      } catch {
+        if (active) setTransferResults([]);
+      } finally {
+        if (active) setTransferSearching(false);
+      }
+    }, 280);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [open, isOwner, transferSearch, page?.owner_user_id]);
 
   if (!page) return null;
 
@@ -196,273 +273,653 @@ export default function BusinessPageSettingsModal({
     }
   };
 
+  const handleSendTransferInvite = async (e) => {
+    e.preventDefault();
+    if (!isOwner || !transferRecipient?.id || transferBusy) return;
+    const price = Math.max(0, Math.floor(Number(transferPrice || 0)));
+    if (!Number.isFinite(price)) return;
+    setTransferBusy(true);
+    try {
+      await createBusinessPageTransferInvite({
+        pageId: page.id,
+        toUserId: transferRecipient.id,
+        priceCoins: price,
+        note: transferNote,
+      });
+      toast({
+        title: isAr ? 'تم إرسال دعوة نقل الملكية بنجاح' : 'Ownership transfer invite sent',
+        description: isAr
+          ? `سيظهر للعميل إشعار بقبول "${page.name}" مقابل ${price.toLocaleString()} عملة.`
+          : `${transferRecipient.name} received an invite for "${page.name}" (${price.toLocaleString()} Coins).`,
+      });
+      setTransferRecipient(null);
+      setTransferSearch('');
+      setTransferResults([]);
+      setTransferPrice('0');
+      setTransferNote('');
+      await loadTransfers();
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر إرسال دعوة النقل' : 'Could not send invite',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setTransferBusy(false);
+    }
+  };
+
+  const handleCancelTransfer = async (transferId) => {
+    if (!transferId || transferBusy) return;
+    setTransferBusy(true);
+    try {
+      await cancelBusinessPageTransferInvite(transferId);
+      toast({ title: isAr ? 'تم إلغاء دعوة نقل الملكية' : 'Transfer invite cancelled' });
+      await loadTransfers();
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر إلغاء الدعوة' : 'Cancel failed',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setTransferBusy(false);
+    }
+  };
+
+  const handleToggleActive = async () => {
+    if (!isOwner || statusBusy) return;
+    setStatusBusy(true);
+    const nextActive = !Boolean(page.is_active);
+    try {
+      await ownerSetBusinessPageActive(page.id, nextActive);
+      toast({
+        title: nextActive
+          ? isAr ? 'تمت إعادة تفعيل المساحة بنجاح' : 'Space reactivated'
+          : isAr ? 'تم إيقاف المساحة مؤقتاً' : 'Space paused temporarily',
+      });
+      onTeamChanged?.();
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر تحديث حالة المساحة' : 'Status update failed',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setStatusBusy(false);
+    }
+  };
+
+  const confirmMatches =
+    deleteConfirmText.trim().toLowerCase() === String(page.name || '').trim().toLowerCase();
+
+  const handlePermanentDelete = async () => {
+    if (!isOwner || !confirmMatches || deleteBusy) return;
+    setDeleteBusy(true);
+    try {
+      await ownerDeleteBusinessPage(page.id, deleteConfirmText);
+      toast({
+        title: isAr ? 'تم حذف المساحة نهائياً' : 'Space permanently deleted',
+      });
+      setDeleteDialogOpen(false);
+      onOpenChange?.(false);
+      onDeleted?.();
+    } catch (err) {
+      toast({
+        title:
+          err?.message === 'pending_transfer_exists'
+            ? isAr ? 'ألغِ دعوة نقل الملكية المعلقة أولاً' : 'Cancel pending ownership transfer first'
+            : isAr ? 'تعذر حذف المساحة' : 'Delete failed',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
+
+  const pendingOutgoing = outgoingTransfers[0] || null;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        dir={isRtl ? 'rtl' : 'ltr'}
-        className="max-w-xl w-[95vw] max-h-[88dvh] overflow-y-auto border border-slate-200 bg-white text-slate-900 p-4 sm:p-6 dark:border-white/15 dark:bg-[#0f111a] dark:text-white"
-      >
-        <DialogHeader className="rtl:ps-8 ltr:pe-8">
-          <DialogTitle className="flex items-center gap-2 text-base font-bold">
-            <Settings className="w-5 h-5 text-amber-500" />
-            <span>{t('phase6.settings.title', { defaultValue: isAr ? 'إعدادات وإدارة الصفحة' : 'Page Settings & Team' })}</span>
-          </DialogTitle>
-          <DialogDescription className="text-xs text-slate-500 dark:text-white/65">
-            {t('phase6.settings.subtitle', {
-              defaultValue: isAr
-                ? 'أدِر الترويج وتفويض الوكالات والتوثيق وفريق المشرفين من مكان واحد.'
-                : 'Manage promotion, agency delegation, verification, and page moderators in one place.',
-            })}
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent
+          dir={isRtl ? 'rtl' : 'ltr'}
+          className="max-w-xl w-[95vw] max-h-[88dvh] overflow-y-auto border border-slate-200 bg-white text-slate-900 p-4 sm:p-6 dark:border-white/15 dark:bg-[#0f111a] dark:text-white"
+        >
+          <DialogHeader className="rtl:ps-8 ltr:pe-8">
+            <DialogTitle className="flex items-center gap-2 text-base font-bold">
+              <Settings className="w-5 h-5 text-amber-500" />
+              <span>{t('phase6.settings.title', { defaultValue: isAr ? 'إعدادات وإدارة المساحة' : 'Space Settings & Team' })}</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500 dark:text-white/65">
+              {t('phase6.settings.subtitle', {
+                defaultValue: isAr
+                  ? 'أدِر الترويج والتوثيق وفريق المشرفين ونقل الملكية وحالة مساحتك من مكان واحد.'
+                  : 'Manage promotion, verification, moderators, ownership transfer, and Space status.',
+              })}
+            </DialogDescription>
+          </DialogHeader>
 
-        <div className="space-y-5 text-xs">
-          {/* Promotion, Delegation & Page Actions */}
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5 dark:border-white/10 dark:bg-white/[0.03]">
-            <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <Megaphone className="w-4 h-4 text-amber-500" />
-              <span>{t('phase6.settings.growth_heading', { defaultValue: isAr ? 'الترويج والوكالات والبيانات' : 'Promotion, Agencies & Identity' })}</span>
-            </h4>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <Button
-                type="button"
-                onClick={() => {
-                  onOpenChange?.(false);
-                  navigate(`/ads?page=${page.id}`);
-                }}
-                className="justify-start bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold"
-              >
-                <Megaphone className="w-4 h-4 me-2" />
-                {isAr ? 'ترويج الصفحة' : 'Promote Page'}
-              </Button>
-
-              {isOwner && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    onOpenChange?.(false);
-                    navigate(`/ads?tab=delegations&page=${page.id}`);
-                  }}
-                  className="justify-start border-emerald-500/40 bg-emerald-500/10 text-emerald-800 hover:bg-emerald-500/20 dark:text-emerald-200"
-                >
-                  <ShieldCheck className="w-4 h-4 me-2" />
-                  {t('s4.dualTrack.delegateToAgencyCta', { defaultValue: isAr ? 'تفويض إلى وكالة إعلانات' : 'Delegate to Ad Agency' })}
-                </Button>
-              )}
-
-              {canEdit && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    onOpenChange?.(false);
-                    onOpenEdit?.();
-                  }}
-                  className="justify-start border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-white/20 dark:bg-white/10 dark:text-white"
-                >
-                  <Edit3 className="w-4 h-4 me-2" />
-                  {isAr ? 'تعديل بيانات الصفحة' : 'Edit Page Details'}
-                </Button>
-              )}
-
-              {isOwner && !page.is_permanent_verification && (
-                <Button
-                  type="button"
-                  onClick={() => {
-                    onOpenChange?.(false);
-                    onOpenKyc?.();
-                  }}
-                  className="justify-start bg-sky-600 hover:bg-sky-700 text-white font-semibold"
-                >
-                  <BadgeCheck className="w-4 h-4 me-2" />
-                  {page.is_verified || page.can_renew_verification
-                    ? isAr ? 'تجديد / تمديد التوثيق' : 'Renew / Extend Verification'
-                    : isAr ? 'طلب التوثيق الرسمي' : 'Request Verification'}
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* Moderators Management */}
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3 dark:border-white/10 dark:bg-white/[0.03]">
-            <div className="flex items-center justify-between gap-2">
+          <div className="space-y-5 text-xs">
+            {/* Promotion, Delegation & Space Actions */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5 dark:border-white/10 dark:bg-white/[0.03]">
               <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-sky-500" />
-                <span>{t('phase6.settings.mods_heading', { defaultValue: isAr ? 'مشرفو الصفحة وفريق العمل' : 'Page Moderators & Team' })}</span>
+                <Megaphone className="w-4 h-4 text-amber-500" />
+                <span>{t('phase6.settings.growth_heading', { defaultValue: isAr ? 'الترويج والوكالات والبيانات' : 'Promotion, Agencies & Identity' })}</span>
               </h4>
-              <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-white/80">
-                {moderators.length}
-              </span>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  onClick={() => {
+                    onOpenChange?.(false);
+                    navigate(`/ads?page=${page.id}`);
+                  }}
+                  className="justify-start bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold"
+                >
+                  <Megaphone className="w-4 h-4 me-2" />
+                  {isAr ? 'ترويج المساحة' : 'Promote Space'}
+                </Button>
+
+                {isOwner && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      onOpenChange?.(false);
+                      navigate(`/ads?tab=delegations&page=${page.id}`);
+                    }}
+                    className="justify-start border-emerald-500/40 bg-emerald-500/10 text-emerald-800 hover:bg-emerald-500/20 dark:text-emerald-200"
+                  >
+                    <ShieldCheck className="w-4 h-4 me-2" />
+                    {t('s4.dualTrack.delegateToAgencyCta', { defaultValue: isAr ? 'تفويض إلى وكالة إعلانات' : 'Delegate to Ad Agency' })}
+                  </Button>
+                )}
+
+                {canEdit && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      onOpenChange?.(false);
+                      onOpenEdit?.();
+                    }}
+                    className="justify-start border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-white/20 dark:bg-white/10 dark:text-white"
+                  >
+                    <Edit3 className="w-4 h-4 me-2" />
+                    {isAr ? 'تعديل بيانات المساحة' : 'Edit Space Details'}
+                  </Button>
+                )}
+
+                {isOwner && !page.is_permanent_verification && (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      onOpenChange?.(false);
+                      onOpenKyc?.();
+                    }}
+                    className="justify-start bg-sky-600 hover:bg-sky-700 text-white font-semibold"
+                  >
+                    <BadgeCheck className="w-4 h-4 me-2" />
+                    {page.is_verified || page.can_renew_verification
+                      ? isAr ? 'تجديد / تمديد التوثيق' : 'Renew / Extend Verification'
+                      : isAr ? 'طلب التوثيق الرسمي' : 'Request Verification'}
+                  </Button>
+                )}
+              </div>
             </div>
 
-            {canManageTeam && (
-              <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5 dark:border-white/10 dark:bg-[#141724]">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3" />
-                    <Input
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={isAr ? 'ابحث باسم العضو لإضافته مشرفاً...' : 'Search member to assign...'}
-                      className="ps-8 h-9 text-xs bg-slate-50 border-slate-200 text-slate-900 dark:bg-white/5 dark:border-white/15 dark:text-white"
-                    />
-                  </div>
-                  <select
-                    value={selectedRole}
-                    onChange={(e) => setSelectedRole(e.target.value)}
-                    className="h-9 rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-900 dark:border-white/15 dark:bg-[#1a1e2e] dark:text-white"
-                  >
-                    <option value="moderator">{isAr ? 'مشرف (رد ونشر وإحصائيات)' : 'Moderator'}</option>
-                    <option value="editor">{isAr ? 'محرر (نشر وتعديل محتوى)' : 'Editor'}</option>
-                    <option value="admin">{isAr ? 'مدير كامل الصلاحيات' : 'Page Admin (Full)'}</option>
-                  </select>
+            {/* Owner-only Ownership Transfer */}
+            {isOwner && (
+              <div className="rounded-2xl border border-amber-300/70 bg-amber-50/40 p-3.5 space-y-3 dark:border-amber-400/25 dark:bg-amber-950/15">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <ArrowRightLeft className="w-4 h-4 text-amber-500" />
+                    <span>{isAr ? 'نقل ملكية المساحة إلى عميل' : 'Transfer Ownership to Client'}</span>
+                  </h4>
+                  <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                    {isAr ? '0% عمولة منصة' : '0% Platform Fee'}
+                  </span>
                 </div>
+                <p className="text-[11px] text-slate-600 dark:text-white/65">
+                  {isAr
+                    ? 'حدد المبلغ بعملات فامو وأرسل دعوة رسمية للعميل. يصل المبلغ كاملاً لمحفظتك فور موافقته، ويختار المالك الجديد إبقاءك كمشرف أو إخراجك.'
+                    : 'Set the Famo Coins price and invite the buyer. 100% of Coins credit directly to your wallet upon their acceptance.'}
+                </p>
 
-                {selectedRole !== 'admin' && (
-                  <div className="flex flex-wrap gap-3 text-[11px] text-slate-700 dark:text-white/80">
-                    {[
-                      { k: 'canPublish', label: isAr ? 'النشر باسم الصفحة' : 'Publish' },
-                      { k: 'canReplyMessages', label: isAr ? 'الرد على الرسائل' : 'Messages' },
-                      { k: 'canViewAnalytics', label: isAr ? 'عرض الإحصائيات' : 'Analytics' },
-                      { k: 'canEditPage', label: isAr ? 'تعديل بيانات الصفحة' : 'Edit Page' },
-                    ].map((opt) => (
-                      <label key={opt.k} className="inline-flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={perms[opt.k]}
-                          onChange={(e) => setPerms((p) => ({ ...p, [opt.k]: e.target.checked }))}
-                          className="accent-amber-500"
-                        />
-                        <span>{opt.label}</span>
-                      </label>
-                    ))}
+                {pendingOutgoing ? (
+                  <div className="rounded-xl border border-amber-300 bg-white p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 dark:border-amber-400/30 dark:bg-[#141724]">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={pendingOutgoing.to_profile?.avatar_url || '/default-avatar.svg'}
+                        alt=""
+                        className="h-9 w-9 rounded-full object-cover shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-900 dark:text-white truncate">
+                          {isAr ? 'دعوة معلّقة إلى: ' : 'Pending invite to: '}
+                          {pendingOutgoing.to_profile?.name}
+                        </div>
+                        <div className="text-[11px] text-amber-700 dark:text-amber-300 font-semibold">
+                          {pendingOutgoing.price_coins > 0
+                            ? `${Number(pendingOutgoing.price_coins).toLocaleString()} ${isAr ? 'عملة فامو' : 'Famo Coins'}`
+                            : isAr ? 'نقل مجاني (0 عملة)' : 'Free transfer (0 Coins)'}
+                        </div>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={transferBusy}
+                      onClick={() => handleCancelTransfer(pendingOutgoing.id)}
+                      className="border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300 text-xs shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5 me-1" />
+                      {isAr ? 'إلغاء الدعوة' : 'Cancel Invite'}
+                    </Button>
                   </div>
-                )}
-
-                {searching && (
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-white/60">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>{isAr ? 'جارٍ البحث...' : 'Searching...'}</span>
-                  </div>
-                )}
-
-                {searchResults.length > 0 && (
-                  <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-white/5 dark:border-white/10">
-                    {searchResults.slice(0, 6).map((person) => (
-                      <div key={person.id} className="p-2 flex items-center justify-between gap-2">
+                ) : (
+                  <form onSubmit={handleSendTransferInvite} className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#141724]">
+                    {transferRecipient ? (
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50/70 p-2 dark:border-emerald-500/35 dark:bg-emerald-950/25">
                         <div className="flex items-center gap-2 min-w-0">
                           <img
-                            src={person.avatar_url || '/default-avatar.svg'}
+                            src={transferRecipient.avatar_url || '/default-avatar.svg'}
                             alt=""
-                            className="h-7 w-7 rounded-full object-cover shrink-0"
+                            className="h-8 w-8 rounded-full object-cover shrink-0"
                           />
                           <div className="min-w-0">
-                            <div className="truncate font-semibold text-slate-900 dark:text-white">{person.name}</div>
-                            <div className="text-[10px] text-slate-400">#{person.profile_id}</div>
+                            <div className="font-bold truncate">{transferRecipient.name}</div>
+                            <div className="text-[10px] text-slate-500">#{transferRecipient.profile_id}</div>
                           </div>
                         </div>
-                        <Button
+                        <button
                           type="button"
-                          size="sm"
-                          disabled={busyUserId === person.id}
-                          onClick={() => handleAssignModerator(person)}
-                          className="h-7 px-2.5 text-[11px] bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold"
+                          onClick={() => setTransferRecipient(null)}
+                          className="text-slate-500 hover:text-rose-600 p-1"
+                          aria-label={isAr ? 'تغيير العميل' : 'Change recipient'}
                         >
-                          <UserPlus className="w-3 h-3 me-1" />
-                          {isAr ? 'تعيين' : 'Assign'}
-                        </Button>
+                          <X className="w-4 h-4" />
+                        </button>
                       </div>
-                    ))}
-                  </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <div className="relative">
+                          <Search className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3" />
+                          <Input
+                            value={transferSearch}
+                            onChange={(e) => setTransferSearch(e.target.value)}
+                            placeholder={isAr ? 'ابحث باسم حساب العميل أو الرقم التعريفي...' : 'Search client name or ID...'}
+                            className="ps-8 h-9 text-xs bg-slate-50 border-slate-200 dark:bg-white/5 dark:border-white/15"
+                          />
+                        </div>
+                        {transferSearching && (
+                          <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>{isAr ? 'جارٍ البحث...' : 'Searching...'}</span>
+                          </div>
+                        )}
+                        {transferResults.length > 0 && (
+                          <div className="max-h-36 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-white/5 dark:border-white/10">
+                            {transferResults.slice(0, 5).map((person) => (
+                              <button
+                                key={person.id}
+                                type="button"
+                                onClick={() => setTransferRecipient(person)}
+                                className="w-full p-2 flex items-center justify-between gap-2 text-start hover:bg-slate-50 dark:hover:bg-white/5"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <img
+                                    src={person.avatar_url || '/default-avatar.svg'}
+                                    alt=""
+                                    className="h-7 w-7 rounded-full object-cover shrink-0"
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="truncate font-semibold">{person.name}</div>
+                                    <div className="text-[10px] text-slate-400">#{person.profile_id}</div>
+                                  </div>
+                                </div>
+                                <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                                  {isAr ? 'اختيار' : 'Select'}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <label className="space-y-1">
+                        <span className="font-semibold text-slate-700 dark:text-white/80 flex items-center gap-1">
+                          <Coins className="w-3.5 h-3.5 text-amber-500" />
+                          <span>{isAr ? 'المقابل بعملات فامو' : 'Price (Famo Coins)'}</span>
+                        </span>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="50000000"
+                          value={transferPrice}
+                          onChange={(e) => setTransferPrice(e.target.value)}
+                          dir="ltr"
+                          className="h-9 text-xs bg-slate-50 border-slate-200 dark:bg-white/5 dark:border-white/15"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="font-semibold text-slate-700 dark:text-white/80">
+                          {isAr ? 'ملاحظة للعميل (اختياري)' : 'Note to Client (optional)'}
+                        </span>
+                        <Input
+                          value={transferNote}
+                          maxLength={250}
+                          onChange={(e) => setTransferNote(e.target.value)}
+                          placeholder={isAr ? 'اتفاق تصميم المساحة...' : 'Agreement note...'}
+                          className="h-9 text-xs bg-slate-50 border-slate-200 dark:bg-white/5 dark:border-white/15"
+                        />
+                      </label>
+                    </div>
+
+                    <Button
+                      type="submit"
+                      disabled={!transferRecipient?.id || transferBusy}
+                      className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs"
+                    >
+                      {transferBusy && <Loader2 className="w-3.5 h-3.5 animate-spin me-1" />}
+                      {isAr ? 'إرسال دعوة نقل الملكية' : 'Send Ownership Transfer Invite'}
+                    </Button>
+                  </form>
                 )}
               </div>
             )}
 
-            {/* Existing Moderators */}
-            {loadingMods ? (
-              <div className="py-4 flex justify-center">
-                <Loader2 className="w-5 h-5 animate-spin text-amber-500" />
+            {/* Moderators Management */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3 dark:border-white/10 dark:bg-white/[0.03]">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <Users className="w-4 h-4 text-sky-500" />
+                  <span>{t('phase6.settings.mods_heading', { defaultValue: isAr ? 'مشرفو المساحة وفريق العمل' : 'Space Moderators & Team' })}</span>
+                </h4>
+                <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-white/80">
+                  {moderators.length}
+                </span>
               </div>
-            ) : moderators.length === 0 ? (
-              <p className="text-[11px] text-slate-500 dark:text-white/55 text-center py-3">
-                {t('phase6.settings.no_mods', {
-                  defaultValue: isAr ? 'لم يتم تعيين مشرفين إضافيين لهذه الصفحة بعد.' : 'No moderators assigned yet.',
-                })}
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {moderators.map((mod) => (
-                  <div
-                    key={mod.id}
-                    className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2 dark:border-white/10 dark:bg-[#141724]"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <img
-                          src={mod.profile?.avatar_url || '/default-avatar.svg'}
-                          alt=""
-                          className="h-8 w-8 rounded-full object-cover shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="truncate font-bold text-slate-900 dark:text-white">
-                              {mod.profile?.name || 'Member'}
-                            </span>
-                            <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                              <Shield className="inline w-2.5 h-2.5 me-0.5" />
-                              {mod.role}
-                            </span>
+
+              {canManageTeam && (
+                <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2.5 dark:border-white/10 dark:bg-[#141724]">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3" />
+                      <Input
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={isAr ? 'ابحث باسم العضو لإضافته مشرفاً...' : 'Search member to assign...'}
+                        className="ps-8 h-9 text-xs bg-slate-50 border-slate-200 text-slate-900 dark:bg-white/5 dark:border-white/15 dark:text-white"
+                      />
+                    </div>
+                    <select
+                      value={selectedRole}
+                      onChange={(e) => setSelectedRole(e.target.value)}
+                      className="h-9 rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-900 dark:border-white/15 dark:bg-[#1a1e2e] dark:text-white"
+                    >
+                      <option value="moderator">{isAr ? 'مشرف (رد ونشر وإحصائيات)' : 'Moderator'}</option>
+                      <option value="editor">{isAr ? 'محرر (نشر وتعديل محتوى)' : 'Editor'}</option>
+                      <option value="admin">{isAr ? 'مدير كامل الصلاحيات' : 'Space Admin (Full)'}</option>
+                    </select>
+                  </div>
+
+                  {selectedRole !== 'admin' && (
+                    <div className="flex flex-wrap gap-3 text-[11px] text-slate-700 dark:text-white/80">
+                      {[
+                        { k: 'canPublish', label: isAr ? 'النشر باسم المساحة' : 'Publish' },
+                        { k: 'canReplyMessages', label: isAr ? 'الرد على الرسائل' : 'Messages' },
+                        { k: 'canViewAnalytics', label: isAr ? 'عرض الإحصائيات' : 'Analytics' },
+                        { k: 'canEditPage', label: isAr ? 'تعديل بيانات المساحة' : 'Edit Space' },
+                      ].map((opt) => (
+                        <label key={opt.k} className="inline-flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={perms[opt.k]}
+                            onChange={(e) => setPerms((p) => ({ ...p, [opt.k]: e.target.checked }))}
+                            className="accent-amber-500"
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+
+                  {searching && (
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-white/60">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>{isAr ? 'جارٍ البحث...' : 'Searching...'}</span>
+                    </div>
+                  )}
+
+                  {searchResults.length > 0 && (
+                    <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-white/5 dark:border-white/10">
+                      {searchResults.slice(0, 6).map((person) => (
+                        <div key={person.id} className="p-2 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <img
+                              src={person.avatar_url || '/default-avatar.svg'}
+                              alt=""
+                              className="h-7 w-7 rounded-full object-cover shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <div className="truncate font-semibold text-slate-900 dark:text-white">{person.name}</div>
+                              <div className="text-[10px] text-slate-400">#{person.profile_id}</div>
+                            </div>
                           </div>
-                          <div className="text-[10px] text-slate-400">#{mod.profile?.profile_id}</div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={busyUserId === person.id}
+                            onClick={() => handleAssignModerator(person)}
+                            className="h-7 px-2.5 text-[11px] bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold"
+                          >
+                            <UserPlus className="w-3 h-3 me-1" />
+                            {isAr ? 'تعيين' : 'Assign'}
+                          </Button>
                         </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Existing Moderators */}
+              {loadingMods ? (
+                <div className="py-4 flex justify-center">
+                  <Loader2 className="w-5 h-5 animate-spin text-amber-500" />
+                </div>
+              ) : moderators.length === 0 ? (
+                <p className="text-[11px] text-slate-500 dark:text-white/55 text-center py-3">
+                  {t('phase6.settings.no_mods', {
+                    defaultValue: isAr ? 'لم يتم تعيين مشرفين إضافيين لهذه المساحة بعد.' : 'No moderators assigned yet.',
+                  })}
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {moderators.map((mod) => (
+                    <div
+                      key={mod.id}
+                      className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2 dark:border-white/10 dark:bg-[#141724]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img
+                            src={mod.profile?.avatar_url || '/default-avatar.svg'}
+                            alt=""
+                            className="h-8 w-8 rounded-full object-cover shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate font-bold text-slate-900 dark:text-white">
+                                {mod.profile?.name || 'Member'}
+                              </span>
+                              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                                <Shield className="inline w-2.5 h-2.5 me-0.5" />
+                                {mod.role}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-slate-400">#{mod.profile?.profile_id}</div>
+                          </div>
+                        </div>
+
+                        {canManageTeam && (
+                          <button
+                            type="button"
+                            disabled={busyUserId === mod.user_id}
+                            onClick={() => handleRemoveModerator(mod.user_id)}
+                            className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 transition"
+                            title={isAr ? 'إزالة المشرف' : 'Remove moderator'}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
 
                       {canManageTeam && (
-                        <button
-                          type="button"
-                          disabled={busyUserId === mod.user_id}
-                          onClick={() => handleRemoveModerator(mod.user_id)}
-                          className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 transition"
-                          title={isAr ? 'إزالة المشرف' : 'Remove moderator'}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex flex-wrap gap-2 pt-1 border-t border-slate-100 dark:border-white/5 text-[10px]">
+                          {[
+                            { k: 'can_publish', label: isAr ? 'النشر' : 'Publish' },
+                            { k: 'can_reply_messages', label: isAr ? 'الرسائل' : 'Inbox' },
+                            { k: 'can_view_analytics', label: isAr ? 'الإحصائيات' : 'Analytics' },
+                            { k: 'can_edit_page', label: isAr ? 'التعديل' : 'Edit' },
+                          ].map((perm) => (
+                            <button
+                              key={perm.k}
+                              type="button"
+                              disabled={busyUserId === mod.user_id || mod.role === 'admin'}
+                              onClick={() => handleToggleModPerm(mod, { [perm.k]: !mod[perm.k] })}
+                              className={`rounded-full px-2 py-0.5 font-semibold border transition ${
+                                mod[perm.k] || mod.role === 'admin'
+                                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
+                                  : 'border-slate-200 bg-slate-50 text-slate-400 dark:border-white/10 dark:bg-white/5 dark:text-white/40'
+                              }`}
+                            >
+                              {perm.label}
+                            </button>
+                          ))}
+                        </div>
                       )}
                     </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
-                    {canManageTeam && (
-                      <div className="flex flex-wrap gap-2 pt-1 border-t border-slate-100 dark:border-white/5 text-[10px]">
-                        {[
-                          { k: 'can_publish', label: isAr ? 'النشر' : 'Publish' },
-                          { k: 'can_reply_messages', label: isAr ? 'الرسائل' : 'Inbox' },
-                          { k: 'can_view_analytics', label: isAr ? 'الإحصائيات' : 'Analytics' },
-                          { k: 'can_edit_page', label: isAr ? 'التعديل' : 'Edit' },
-                        ].map((perm) => (
-                          <button
-                            key={perm.k}
-                            type="button"
-                            disabled={busyUserId === mod.user_id || mod.role === 'admin'}
-                            onClick={() => handleToggleModPerm(mod, { [perm.k]: !mod[perm.k] })}
-                            className={`rounded-full px-2 py-0.5 font-semibold border transition ${
-                              mod[perm.k] || mod.role === 'admin'
-                                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
-                                : 'border-slate-200 bg-slate-50 text-slate-400 dark:border-white/10 dark:bg-white/5 dark:text-white/40'
-                            }`}
-                          >
-                            {perm.label}
-                          </button>
-                        ))}
-                      </div>
+            {/* Exclusive Owner Lifecycle Controls: Pause / Reactivate & Permanent Delete */}
+            {isOwner && (
+              <div className="rounded-2xl border border-rose-300/70 bg-rose-50/40 p-3.5 space-y-3 dark:border-rose-500/30 dark:bg-rose-950/15">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <AlertTriangle className="w-4 h-4 text-rose-500" />
+                    <span>{isAr ? 'إدارة حالة المساحة (صلاحية المالك فقط)' : 'Space Status & Ownership Controls'}</span>
+                  </h4>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      page.is_active
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
+                    }`}
+                  >
+                    {page.is_active ? (isAr ? 'نشطة' : 'Active') : isAr ? 'متوقفة مؤقتاً' : 'Paused'}
+                  </span>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={statusBusy}
+                    onClick={handleToggleActive}
+                    className="flex-1 justify-start border-amber-400/60 bg-white text-amber-900 hover:bg-amber-50 dark:bg-white/10 dark:text-amber-200 dark:border-amber-400/40"
+                  >
+                    {statusBusy ? (
+                      <Loader2 className="w-4 h-4 animate-spin me-2" />
+                    ) : page.is_active ? (
+                      <PauseCircle className="w-4 h-4 me-2 text-amber-600" />
+                    ) : (
+                      <PlayCircle className="w-4 h-4 me-2 text-emerald-500" />
                     )}
-                  </div>
-                ))}
+                    {page.is_active
+                      ? isAr ? 'إيقاف المساحة مؤقتاً' : 'Pause Space Temporarily'
+                      : isAr ? 'إعادة تفعيل المساحة' : 'Reactivate Space'}
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    onClick={() => {
+                      setDeleteConfirmText('');
+                      setDeleteDialogOpen(true);
+                    }}
+                    className="flex-1 justify-start font-bold"
+                  >
+                    <Trash2 className="w-4 h-4 me-2" />
+                    {isAr ? 'حذف المساحة نهائياً' : 'Delete Space Permanently'}
+                  </Button>
+                </div>
               </div>
             )}
           </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+
+      {/* Strict Permanent Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent
+          dir={isRtl ? 'rtl' : 'ltr'}
+          className="max-w-md w-[95vw] bg-white border border-rose-300 text-slate-900 p-5 dark:bg-[#0f111a] dark:border-rose-500/40 dark:text-white"
+        >
+          <DialogHeader className="rtl:ps-8 ltr:pe-8">
+            <DialogTitle className="flex items-center gap-2 text-base font-bold text-rose-600 dark:text-rose-400">
+              <AlertTriangle className="w-5 h-5" />
+              <span>{isAr ? 'تأكيد الحذف النهائي للمساحة' : 'Confirm Permanent Deletion'}</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-600 dark:text-white/70">
+              {isAr
+                ? `هذا الإجراء لا يمكن التراجع عنه وسيحذف المساحة "${page.name}" وبياناتها بالكامل. اكتب اسم المساحة بالضبط للتأكيد.`
+                : `This action cannot be undone and permanently deletes "${page.name}". Type the exact Space name to confirm.`}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 text-xs">
+            <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 font-mono font-bold text-rose-800 dark:bg-rose-950/35 dark:border-rose-500/35 dark:text-rose-200">
+              {page.name}
+            </div>
+            <Input
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder={isAr ? 'اكتب اسم المساحة هنا للتأكيد...' : 'Type Space name here...'}
+              className="bg-slate-50 border-slate-300 text-slate-900 dark:bg-white/5 dark:border-white/20 dark:text-white"
+            />
+            <div className="flex justify-end gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDeleteDialogOpen(false)}
+                className="border-slate-300 bg-white text-slate-800 dark:border-white/20 dark:bg-white/10 dark:text-white"
+              >
+                {isAr ? 'تراجع' : 'Cancel'}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={!confirmMatches || deleteBusy}
+                onClick={handlePermanentDelete}
+                className="font-bold"
+              >
+                {deleteBusy && <Loader2 className="w-4 h-4 animate-spin me-1.5" />}
+                {isAr ? 'حذف نهائياً الآن' : 'Confirm Permanent Delete'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

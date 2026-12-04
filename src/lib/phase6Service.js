@@ -767,3 +767,144 @@ export async function listBusinessPageFollowers(
     followers: Array.isArray(data?.followers) ? data.followers : [],
   };
 }
+
+export async function listBusinessPageScheduleEvents(pageId, includePast = false) {
+  if (!pageId) return [];
+  const { data, error } = await supabase.rpc('list_business_page_schedule_events', {
+    p_page_id: pageId,
+    p_include_past: Boolean(includePast),
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'list_schedule_events_failed');
+  }
+  return Array.isArray(data?.events) ? data.events : [];
+}
+
+export async function upsertBusinessPageScheduleEvent(pageId, payload) {
+  const { data, error } = await supabase.rpc('upsert_business_page_schedule_event', {
+    p_page_id: pageId,
+    p_payload: payload,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'upsert_schedule_event_failed');
+  }
+  return data?.event || data;
+}
+
+export async function deleteBusinessPageScheduleEvent(eventId) {
+  const { data, error } = await supabase.rpc('delete_business_page_schedule_event', {
+    p_event_id: eventId,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'delete_schedule_event_failed');
+  }
+  return data;
+}
+
+export async function createBusinessPageTransferInvite({
+  pageId,
+  toUserId,
+  priceCoins = 0,
+  note = null,
+}) {
+  const { data, error } = await supabase.rpc('create_business_page_transfer_invite', {
+    p_page_id: pageId,
+    p_to_user_id: toUserId,
+    p_price_coins: Number(priceCoins || 0),
+    p_note: note ? String(note).trim() : null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'create_transfer_failed');
+  }
+  return data?.transfer || data;
+}
+
+export async function listMyBusinessPageTransfers(pageId = null) {
+  const { data, error } = await supabase.rpc('list_my_business_page_transfers', {
+    p_page_id: pageId || null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'list_transfers_failed');
+  }
+  return Array.isArray(data?.transfers) ? data.transfers : [];
+}
+
+export async function cancelBusinessPageTransferInvite(transferId) {
+  const { data, error } = await supabase.rpc('cancel_business_page_transfer_invite', {
+    p_transfer_id: transferId,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'cancel_transfer_failed');
+  }
+  return data;
+}
+
+export async function declineBusinessPageTransferInvite(transferId) {
+  const { data, error } = await supabase.rpc('decline_business_page_transfer_invite', {
+    p_transfer_id: transferId,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'decline_transfer_failed');
+  }
+  return data;
+}
+
+export async function acceptBusinessPageTransferInvite({
+  transferId,
+  keepPreviousOwner = false,
+  modRole = 'editor',
+  canPublish = true,
+  canReplyMessages = true,
+  canViewAnalytics = true,
+  canEditPage = true,
+}) {
+  const { data, error } = await supabase.rpc('accept_business_page_transfer_invite', {
+    p_transfer_id: transferId,
+    p_keep_previous_owner: Boolean(keepPreviousOwner),
+    p_mod_role: modRole || 'editor',
+    p_can_publish: Boolean(canPublish),
+    p_can_reply_messages: Boolean(canReplyMessages),
+    p_can_view_analytics: Boolean(canViewAnalytics),
+    p_can_edit_page: Boolean(canEditPage),
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    const err = new Error(data.error || 'accept_transfer_failed');
+    err.code = data.error;
+    err.requiredCoins = data.required_coins;
+    err.currentCoins = data.current_coins;
+    throw err;
+  }
+  return data;
+}
+
+export async function ownerSetBusinessPageActive(pageId, isActive) {
+  const { data, error } = await supabase.rpc('owner_set_business_page_active', {
+    p_page_id: pageId,
+    p_is_active: Boolean(isActive),
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'toggle_active_failed');
+  }
+  return data;
+}
+
+export async function ownerDeleteBusinessPage(pageId, confirmName) {
+  const { data, error } = await supabase.rpc('owner_delete_business_page', {
+    p_page_id: pageId,
+    p_confirm_name: String(confirmName || ''),
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'delete_page_failed');
+  }
+  return data;
+}

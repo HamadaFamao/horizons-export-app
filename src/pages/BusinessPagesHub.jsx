@@ -6,6 +6,8 @@ import {
   ArrowLeft,
   BarChart3,
   Building2,
+  Calendar,
+  CalendarCheck,
   Camera,
   Check,
   Clock,
@@ -22,8 +24,11 @@ import {
   Mail,
   MapPin,
   MessageCircle,
+  Navigation,
   Newspaper,
+  PauseCircle,
   Phone,
+  PlayCircle,
   Plus,
   Search,
   Settings,
@@ -33,6 +38,7 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  Utensils,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import useIsDarkMode from '@/hooks/useIsDarkMode';
@@ -40,7 +46,9 @@ import {
   BUSINESS_CATEGORIES,
   getBusinessPageDetail,
   listBusinessPagePosts,
+  listBusinessPageScheduleEvents,
   listBusinessPages,
+  ownerSetBusinessPageActive,
   recordBusinessPageEvent,
   saveBusinessPage,
   toggleFollowBusinessPage,
@@ -54,6 +62,8 @@ import BusinessPageInboxPanel from '@/components/business/BusinessPageInboxPanel
 import BusinessPageAnalyticsPanel from '@/components/business/BusinessPageAnalyticsPanel';
 import BusinessPageSettingsModal from '@/components/business/BusinessPageSettingsModal';
 import BusinessPageFollowersModal from '@/components/business/BusinessPageFollowersModal';
+import SpaceEventsSection from '@/components/business/SpaceEventsSection';
+import SpaceTransferInboxBanner from '@/components/business/SpaceTransferInboxBanner';
 import KycVerificationModal from '@/components/verification/KycVerificationModal';
 import CountrySelect from '@/components/CountrySelect';
 import { Button } from '@/components/ui/button';
@@ -77,6 +87,9 @@ const EMPTY_FORM = {
   website_url: '',
   phone: '',
   email: '',
+  menu_url: '',
+  booking_url: '',
+  directions_url: '',
   cta_type: 'chat',
   cta_label: '',
   cta_value: '',
@@ -126,6 +139,8 @@ export default function BusinessPagesHub() {
   const [followersModalOpen, setFollowersModalOpen] = useState(false);
   const [unreadInboxCount, setUnreadInboxCount] = useState(0);
   const [visitorUnreadCount, setVisitorUnreadCount] = useState(0);
+  const [upcomingEvents, setUpcomingEvents] = useState([]);
+  const [resumingPaused, setResumingPaused] = useState(false);
 
   const fetchPages = useCallback(async () => {
     if ((tab === 'mine' || tab === 'following') && !user?.id) {
@@ -155,6 +170,7 @@ export default function BusinessPagesHub() {
     if (!slugOrId) {
       setDetail(null);
       setDetailPosts([]);
+      setUpcomingEvents([]);
       return;
     }
     setLoadingDetail(true);
@@ -165,7 +181,11 @@ export default function BusinessPagesHub() {
       setVisitorUnreadCount(Number(res?.visitor_unread_count || 0));
       if (res?.id) {
         recordBusinessPageEvent(res.id, 'view');
-        const rawPosts = await listBusinessPagePosts(res.id, 36).catch(() => []);
+        const [rawPosts, schedEvents] = await Promise.all([
+          listBusinessPagePosts(res.id, 60).catch(() => []),
+          listBusinessPageScheduleEvents(res.id, false).catch(() => []),
+        ]);
+        setUpcomingEvents(Array.isArray(schedEvents) ? schedEvents : []);
         const fallbackBp = {
           id: res.id,
           slug: res.slug,
@@ -248,6 +268,9 @@ export default function BusinessPagesHub() {
       website_url: page.website_url || '',
       phone: page.phone || '',
       email: page.email || '',
+      menu_url: page.menu_url || '',
+      booking_url: page.booking_url || '',
+      directions_url: page.directions_url || '',
       cta_type: page.cta_type || 'chat',
       cta_label: page.cta_label || '',
       cta_value: page.cta_value || '',
@@ -406,7 +429,7 @@ export default function BusinessPagesHub() {
       className="min-h-screen bg-[#faf9f6] text-slate-900 pb-24 dark:bg-[#08090f] dark:text-white"
     >
       <Helmet>
-        <title>{detail?.name ? `${detail.name} | Famo Business` : isAr ? 'صفحات الأعمال والشركات | فامو' : 'Famo Business Pages'}</title>
+        <title>{detail?.name ? `${detail.name} | ${isAr ? 'مساحتك · فامو' : 'Your Space · Famo'}` : isAr ? 'مساحتك | فامو' : 'Your Space | Famo'}</title>
         {detail && <meta property="og:title" content={detail.name} />}
         {detail && (detail.tagline || detail.bio) && (
           <meta property="og:description" content={detail.tagline || detail.bio} />
@@ -445,12 +468,12 @@ export default function BusinessPagesHub() {
               <div className="min-w-0">
                 <h1 className="text-sm sm:text-lg font-extrabold flex items-center gap-1.5 text-slate-900 dark:text-white leading-tight">
                   <Building2 className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
-                  <span>{isAr ? 'صفحات الأعمال' : 'Business Pages'}</span>
+                  <span>{isAr ? 'مساحتك • Your Space' : 'Your Space'}</span>
                 </h1>
                 <p className="text-[11px] text-slate-500 dark:text-white/60 line-clamp-1">
                   {isAr
-                    ? 'واجهات تجارية مستقلة عن حسابك الشخصي مع توثيق رسمي وترويج مباشر.'
-                    : 'Independent business storefronts with official verification and analytics.'}
+                    ? 'مساحتك المستقلة للمطاعم والمتاجر والمبدعين مع فعاليات وحجوزات ونقل ملكية.'
+                    : 'Your independent storefront for restaurants, brands & creators with events and analytics.'}
                 </p>
               </div>
             </div>
@@ -463,16 +486,58 @@ export default function BusinessPagesHub() {
                 className="bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-slate-950 text-xs font-bold shadow-xs"
               >
                 <Plus className="w-4 h-4 me-1" />
-                {isAr ? 'إنشاء صفحة' : 'New Page'}
+                {isAr ? 'إنشاء مساحة' : 'New Space'}
               </Button>
             </div>
           </div>
         </div>
       )}
 
-      {/* PUBLIC BUSINESS PAGE DETAIL VIEW */}
+      {/* PUBLIC SPACE DETAIL VIEW */}
       {slugOrId ? (
         <div className="max-w-4xl mx-auto px-0 sm:px-4 space-y-4">
+          {detail?.id && (
+            <div className="px-3 sm:px-0 pt-3">
+              <SpaceTransferInboxBanner
+                pageId={detail.id}
+                isAr={isAr}
+                onResolved={fetchDetail}
+              />
+            </div>
+          )}
+          {detail && detail.is_active === false && isOwner && (
+            <div className="mx-3 sm:mx-0 mt-3 rounded-2xl border border-amber-400 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs dark:border-amber-500/45 dark:bg-amber-950/35">
+              <div className="flex items-center gap-2 text-amber-950 dark:text-amber-100 font-bold">
+                <PauseCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  {isAr
+                    ? 'هذه المساحة متوقفة مؤقتاً ولا تظهر للزوار حالياً. أنت وحدك تملك صلاحية إعادة تفعيلها.'
+                    : 'This Space is paused and hidden from visitors. Only you as the owner can reactivate it.'}
+                </span>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                disabled={resumingPaused}
+                onClick={async () => {
+                  setResumingPaused(true);
+                  try {
+                    await ownerSetBusinessPageActive(detail.id, true);
+                    toast({ title: isAr ? 'تمت إعادة تفعيل المساحة' : 'Space reactivated' });
+                    await fetchDetail();
+                  } catch (err) {
+                    toast({ title: isAr ? 'تعذر التفعيل' : 'Failed', description: err?.message, variant: 'destructive' });
+                  } finally {
+                    setResumingPaused(false);
+                  }
+                }}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+              >
+                {resumingPaused ? <Loader2 className="w-3.5 h-3.5 animate-spin me-1" /> : <PlayCircle className="w-3.5 h-3.5 me-1" />}
+                {isAr ? 'إعادة تفعيل المساحة' : 'Reactivate Space'}
+              </Button>
+            </div>
+          )}
           {loadingDetail ? (
             <div className="py-20 flex justify-center">
               <Loader2 className="w-8 h-8 animate-spin text-amber-500" />
@@ -724,6 +789,119 @@ export default function BusinessPagesHub() {
                     </div>
                   </div>
 
+                  {(detail.category === 'restaurant_cafe' ||
+                    detail.menu_url ||
+                    detail.booking_url ||
+                    detail.directions_url) && (() => {
+                    const normalizeHref = (raw) =>
+                      !raw ? null : /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+                    const menuHref = normalizeHref(detail.menu_url);
+                    const bookingRaw = String(detail.booking_url || '').trim();
+                    const bookingHref = bookingRaw
+                      ? /^(tel:|mailto:|https?:\/\/)/i.test(bookingRaw)
+                        ? bookingRaw
+                        : /^\+?[0-9\s\-()]{6,}$/.test(bookingRaw)
+                          ? `tel:${bookingRaw.replace(/\s+/g, '')}`
+                          : `https://${bookingRaw}`
+                      : detail.phone
+                        ? `tel:${detail.phone}`
+                        : null;
+                    const mapsFallback =
+                      detail.address || detail.city
+                        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                            [detail.name, detail.address, detail.city, detail.country_code]
+                              .filter(Boolean)
+                              .join(', ')
+                          )}`
+                        : null;
+                    const directionsHref = normalizeHref(detail.directions_url) || mapsFallback;
+                    const openExternal = (url) => {
+                      if (!url) return;
+                      recordBusinessPageEvent(detail.id, 'cta_click');
+                      if (url.startsWith('tel:') || url.startsWith('mailto:')) {
+                        window.location.href = url;
+                      } else {
+                        window.open(url, '_blank', 'noopener,noreferrer');
+                      }
+                    };
+                    return (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {menuHref ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => openExternal(menuHref)}
+                            className="bg-orange-500 hover:bg-orange-600 text-white font-bold shadow-xs"
+                          >
+                            <Utensils className="w-3.5 h-3.5 me-1.5" />
+                            <span>{isAr ? 'قائمة الطعام (Menu)' : 'View Menu'}</span>
+                          </Button>
+                        ) : (
+                          isManager &&
+                          detail.category === 'restaurant_cafe' && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => openEditModal(detail)}
+                              className="border-dashed border-orange-300 text-orange-700 hover:bg-orange-50 dark:border-orange-500/40 dark:text-orange-300"
+                            >
+                              <Utensils className="w-3.5 h-3.5 me-1.5" />
+                              <span>{isAr ? '+ أضف رابط القائمة' : '+ Add Menu Link'}</span>
+                            </Button>
+                          )
+                        )}
+
+                        {bookingHref ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => openExternal(bookingHref)}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs"
+                          >
+                            <CalendarCheck className="w-3.5 h-3.5 me-1.5" />
+                            <span>{isAr ? 'حجز طاولة' : 'Book a Table'}</span>
+                          </Button>
+                        ) : (
+                          detail.category === 'restaurant_cafe' && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() =>
+                                isManager ? openEditModal(detail) : handleOpenPageChat(detail)
+                              }
+                              className={
+                                isManager
+                                  ? 'border border-dashed border-emerald-400 bg-transparent text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300'
+                                  : 'bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs'
+                              }
+                            >
+                              <CalendarCheck className="w-3.5 h-3.5 me-1.5" />
+                              <span>
+                                {isManager
+                                  ? isAr ? '+ أضف رابط الحجز' : '+ Add Booking Link'
+                                  : isAr ? 'حجز طاولة' : 'Book a Table'}
+                              </span>
+                            </Button>
+                          )
+                        )}
+
+                        {directionsHref && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openExternal(directionsHref)}
+                            className="border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100 font-bold dark:border-sky-400/40 dark:bg-sky-500/15 dark:text-sky-200 dark:hover:bg-sky-500/25"
+                          >
+                            <Navigation className="w-3.5 h-3.5 me-1.5" />
+                            <span>{isAr ? 'الاتجاهات' : 'Directions'}</span>
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                   {detail.tagline && (
                     <p className="text-sm font-semibold text-amber-700 dark:text-amber-200/90">
                       {detail.tagline}
@@ -773,8 +951,14 @@ export default function BusinessPagesHub() {
                   {[
                     { id: 'posts', label: isAr ? 'المنشورات' : 'Posts', Icon: Newspaper },
                     { id: 'media', label: isAr ? 'الصور والفيديو' : 'Media', Icon: Image },
-                    { id: 'about', label: isAr ? 'عن الصفحة' : 'About', Icon: Info },
-                  ].map(({ id, label, Icon }) => {
+                    {
+                      id: 'events',
+                      label: isAr ? 'الفعاليات' : 'Events',
+                      Icon: Calendar,
+                      badge: upcomingEvents.length,
+                    },
+                    { id: 'about', label: isAr ? 'عن المساحة' : 'About', Icon: Info },
+                  ].map(({ id, label, Icon, badge }) => {
                     const active = detailTab === id;
                     return (
                       <button
@@ -789,6 +973,11 @@ export default function BusinessPagesHub() {
                       >
                         <Icon className="w-3.5 h-3.5 shrink-0" />
                         <span>{label}</span>
+                        {badge > 0 && (
+                          <span className="rounded-full bg-orange-500 px-1.5 py-0.2 text-[10px] font-extrabold text-white">
+                            {badge}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -864,6 +1053,16 @@ export default function BusinessPagesHub() {
                     mediaOnly
                     onPostCreated={fetchDetail}
                     isAr={isAr}
+                  />
+                )}
+
+                {detailTab === 'events' && (
+                  <SpaceEventsSection
+                    pageId={detail.id}
+                    canManage={canEditPage || canPublish}
+                    isAr={isAr}
+                    locale={locale}
+                    onEventsLoaded={setUpcomingEvents}
                   />
                 )}
 
@@ -964,8 +1163,9 @@ export default function BusinessPagesHub() {
           )}
         </div>
       ) : (
-        /* BUSINESS PAGES DIRECTORY VIEW */
+        /* YOUR SPACE DIRECTORY VIEW */
         <div className="max-w-5xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+          <SpaceTransferInboxBanner isAr={isAr} onResolved={fetchPages} />
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -977,7 +1177,7 @@ export default function BusinessPagesHub() {
                     : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white/70 dark:hover:text-white'
                 }`}
               >
-                {isAr ? 'جميع صفحات الأعمال' : 'Explore Directory'}
+                {isAr ? 'استكشاف مساحتك' : 'Explore Spaces'}
               </button>
               {user && (
                 <button
@@ -990,7 +1190,7 @@ export default function BusinessPagesHub() {
                   }`}
                 >
                   <UserCheck className="w-3.5 h-3.5" />
-                  {isAr ? 'الصفحات المتابَعة' : 'Following'}
+                  {isAr ? 'المساحات المتابَعة' : 'Following'}
                 </button>
               )}
               {user && (
@@ -1003,7 +1203,7 @@ export default function BusinessPagesHub() {
                       : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white/70 dark:hover:text-white'
                   }`}
                 >
-                  {isAr ? 'صفحاتي وإدارتي' : 'My & Managed Pages'}
+                  {isAr ? 'مساحاتي وإدارتي' : 'My & Managed Spaces'}
                 </button>
               )}
             </div>
@@ -1415,6 +1615,49 @@ export default function BusinessPagesHub() {
               </div>
             </div>
 
+            {/* Restaurant & Quick Action Bar Links */}
+            <div className="rounded-xl border border-orange-200/80 bg-orange-50/40 p-3 space-y-2.5 dark:border-orange-500/25 dark:bg-orange-950/15">
+              <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <Utensils className="w-3.5 h-3.5 text-orange-500" />
+                <span>{isAr ? 'أزرار المطاعم والوصول السريع (اختياري)' : 'Restaurant & Quick Action Links (Optional)'}</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                  <label className="text-slate-700 dark:text-white/80 font-medium block mb-1">{isAr ? 'رابط قائمة الطعام (Menu)' : 'Menu URL'}</label>
+                  <Input
+                    value={form.menu_url}
+                    onChange={(e) => setForm((p) => ({ ...p, menu_url: e.target.value }))}
+                    onFocus={scrollOnFocus}
+                    placeholder="https://.../menu"
+                    dir="ltr"
+                    className="bg-white border-slate-200 text-slate-900 dark:bg-white/5 dark:border-white/15 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-700 dark:text-white/80 font-medium block mb-1">{isAr ? 'رابط أو رقم حجز الطاولة' : 'Table Booking URL / Phone'}</label>
+                  <Input
+                    value={form.booking_url}
+                    onChange={(e) => setForm((p) => ({ ...p, booking_url: e.target.value }))}
+                    onFocus={scrollOnFocus}
+                    placeholder="https://.../book or +47..."
+                    dir="ltr"
+                    className="bg-white border-slate-200 text-slate-900 dark:bg-white/5 dark:border-white/15 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-700 dark:text-white/80 font-medium block mb-1">{isAr ? 'رابط الاتجاهات (Google Maps)' : 'Directions / Maps URL'}</label>
+                  <Input
+                    value={form.directions_url}
+                    onChange={(e) => setForm((p) => ({ ...p, directions_url: e.target.value }))}
+                    onFocus={scrollOnFocus}
+                    placeholder={isAr ? 'اختياري (يتولّد من العنوان تلقائياً)' : 'Auto from address if empty'}
+                    dir="ltr"
+                    className="bg-white border-slate-200 text-slate-900 dark:bg-white/5 dark:border-white/15 dark:text-white"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="flex justify-end gap-2 pt-2">
               <Button
                 type="button"
@@ -1430,14 +1673,14 @@ export default function BusinessPagesHub() {
                 className="bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold"
               >
                 {savingForm ? <Loader2 className="w-4 h-4 animate-spin me-1.5" /> : null}
-                {form.id ? (isAr ? 'حفظ التعديلات' : 'Save Changes') : isAr ? 'إنشاء الصفحة' : 'Create Page'}
+                {form.id ? (isAr ? 'حفظ التعديلات' : 'Save Changes') : isAr ? 'إنشاء المساحة' : 'Create Space'}
               </Button>
             </div>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* Page Settings & Moderators Modal */}
+      {/* Space Settings & Moderators Modal */}
       {detail && (
         <BusinessPageSettingsModal
           open={settingsOpen}
@@ -1449,6 +1692,11 @@ export default function BusinessPagesHub() {
           onOpenEdit={() => openEditModal(detail)}
           onOpenKyc={() => setKycOpen(true)}
           onTeamChanged={fetchDetail}
+          onDeleted={() => {
+            setDetail(null);
+            navigate('/business');
+            void fetchPages();
+          }}
         />
       )}
 
