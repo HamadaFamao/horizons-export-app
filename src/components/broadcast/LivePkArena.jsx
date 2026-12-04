@@ -46,6 +46,9 @@ export default function LivePkArena({pk,broadcastId,user,isHost,sourceProgress,e
  useEffect(()=>{if(!activity)return;const timer=setTimeout(()=>setActivity(''),2600);return()=>clearTimeout(timer);},[activity]);
  useEffect(()=>{const fresh=(state?.recent_gifts||[]).filter(g=>!seenGifts.current.has(g.sent_gift_id));for(const g of fresh)seenGifts.current.add(g.sent_gift_id);while(seenGifts.current.size>200)seenGifts.current.delete(seenGifts.current.values().next().value);if(fresh.length)setGift(fresh.at(-1));},[state?.recent_gifts]);
  useEffect(()=>{if(!gift)return;const timer=setTimeout(()=>setGift(null),2400);return()=>clearTimeout(timer);},[gift]);
+ useEffect(()=>{
+  if(isHost&&s?.state==='battle'&&pkPenalty?.ends_at&&onPkPenalty){void onPkPenalty({clear:true});}
+ },[isHost,s?.state,pkPenalty?.ends_at,onPkPenalty]);
  if(!state?.enabled)return null;
  const openDetail=value=>{setLocalError('');setDetail(value);};
  const send=(action,payload={})=>pk.command(action,{...(s?{pkId:s.id}:{}),...payload});
@@ -69,9 +72,6 @@ export default function LivePkArena({pk,broadcastId,user,isHost,sourceProgress,e
   setPenaltyBusy(true);
   try{await onPkPenalty({clear:true});}finally{setPenaltyBusy(false);}
  };
- useEffect(()=>{
-  if(isHost&&s?.state==='battle'&&pkPenalty?.ends_at&&onPkPenalty){void onPkPenalty({clear:true});}
- },[isHost,s?.state,pkPenalty?.ends_at,onPkPenalty]);
  return <>
   <PkStartEffect id={s?.id} state={s?.state} startsAt={s?.starts_at} now={now}/>
   <TeamPkAssembly openPlayers={openPlayers} onPlayersOpened={()=>setOpenPlayers(false)} entryTarget={entryTarget} onEntryOpen={onEntryOpen} broadcastId={broadcastId} user={user} isHost={isHost} enabled={state?.enabled} sourceProgress={sourceProgress} pk={pk} active={active||teamActive} guestCount={guestCount} onClearGuests={onClearGuests}/>

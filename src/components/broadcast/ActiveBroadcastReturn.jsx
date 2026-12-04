@@ -145,6 +145,7 @@ export default function ActiveBroadcastReturn(){
    <Link
     to={'/live/'+returnId}
     className="live-mini-canvas"
+    draggable={false}
     onClick={e=>{if(suppressClickRef.current)e.preventDefault();}}
    >
     {track?<BroadcastVideo track={track}/>:<>
