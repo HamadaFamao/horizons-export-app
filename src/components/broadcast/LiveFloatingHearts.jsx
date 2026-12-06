@@ -2,9 +2,11 @@ import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef,
 import { useTranslation } from 'react-i18next';
 import { broadcast } from '@/lib/broadcast';
 import FamoHeartMark from '@/components/FamoHeartMark';
-
-// Weight Famo Heart prominently alongside matching royal gold/crimson accents
-const FLOATING_VARIANTS = ['famo_heart', 'famo_heart', 'famo_heart', '✨', '🔥', '👑', '⭐'];
+import { RoomEmojiAsset } from '@/components/room/RoomChat';
+import {
+  FamoFloatingEmojiContent,
+  pickRandomFamoTapItem,
+} from '@/components/room/FamoFloatingReactionsLane';
 
 function formatLikeCount(value) {
   const n = Number(value || 0);
@@ -35,12 +37,12 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
     for (let i = 0; i < safeCount; i += 1) {
       idSeqRef.current += 1;
       // Confine floating icons strictly inside the dedicated narrow empty side lane.
-      const laneOffsetPx = Math.round(6 + Math.random() * 24);
+      const laneOffsetPx = Math.round(4 + Math.random() * 20);
       created.push({
         id: `h-${now}-${idSeqRef.current}`,
-        glyph: FLOATING_VARIANTS[Math.floor(Math.random() * FLOATING_VARIANTS.length)],
+        item: pickRandomFamoTapItem(),
         offsetPx: laneOffsetPx,
-        driftPx: Math.round(Math.random() * 20 - 10),
+        driftPx: Math.round(Math.random() * 18 - 9),
         delayMs: i * 55,
       });
     }
@@ -133,7 +135,7 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
               animationDelay: `${h.delayMs}ms`,
             }}
           >
-            {h.glyph === 'famo_heart' ? <FamoHeartMark size={26} /> : h.glyph}
+            <FamoFloatingEmojiContent item={h.item} size={44} EmojiAsset={RoomEmojiAsset} />
           </span>
         ))}
       </div>
@@ -145,7 +147,7 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
           aria-label={isAr ? 'إعجاب بالبث' : 'Like broadcast'}
           onClick={() => handleTapLike(null)}
         >
-          <FamoHeartMark size={20} />
+          <FamoHeartMark size={22} />
           <span>{formatLikeCount(totalLikes)}</span>
         </button>
       )}

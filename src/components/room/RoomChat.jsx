@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import { Loader2, Send, Mic, MicOff, Gift, Trash2 } from "lucide-react";
 import { FAMO_HEART_REACTION_SRC, ROOM_EMOJIS } from "@/lib/roomEmojis";
+import { FamoFloatingEmojiContent, pickRandomFamoTapItem } from "@/components/room/FamoFloatingReactionsLane";
 import SlotGameIcon from "@/components/games/SlotGameIcon";
 import { resolveSlotGiftName } from "@/lib/slotPolicy";
 import CrackGameIcon from "@/components/games/CrackGameIcon";
@@ -343,6 +344,54 @@ export default function RoomChat({
   });
   const [emojiTab, setEmojiTab] = React.useState('all');
   const [visibleCount, setVisibleCount] = React.useState(18);
+  const [tapReactions, setTapReactions] = React.useState([]);
+  const tapSeqRef = React.useRef(0);
+  const tapPointerStartRef = React.useRef(null);
+
+  React.useEffect(() => {
+    if (!tapReactions.length) return undefined;
+    const timer = setTimeout(() => {
+      setTapReactions((prev) => prev.slice(Math.max(0, prev.length - 10)));
+      if (tapReactions.length <= 10) {
+        setTapReactions([]);
+      }
+    }, 2400);
+    return () => clearTimeout(timer);
+  }, [tapReactions]);
+
+  const spawnRoomTapReaction = React.useCallback(() => {
+    tapSeqRef.current += 1;
+    const item = pickRandomFamoTapItem();
+    const id = `rt-${Date.now()}-${tapSeqRef.current}`;
+    const offsetPx = Math.round(4 + Math.random() * 20);
+    const driftPx = Math.round(Math.random() * 18 - 9);
+    setTapReactions((prev) => [...prev.slice(-13), { id, item, offsetPx, driftPx }]);
+  }, []);
+
+  const handleChatPointerDown = React.useCallback((e) => {
+    const interactive = e.target?.closest?.('button, a, input, textarea, select, [role="button"], [data-no-tap-react]');
+    if (interactive) {
+      tapPointerStartRef.current = null;
+      return;
+    }
+    tapPointerStartRef.current = { x: e.clientX, y: e.clientY };
+  }, []);
+
+  const handleChatPointerUp = React.useCallback(
+    (e) => {
+      const start = tapPointerStartRef.current;
+      tapPointerStartRef.current = null;
+      if (!start || showEmojiPanel) return;
+      const interactive = e.target?.closest?.('button, a, input, textarea, select, [role="button"], [data-no-tap-react]');
+      if (interactive) return;
+      const dx = Math.abs(e.clientX - start.x);
+      const dy = Math.abs(e.clientY - start.y);
+      if (dx > 10 || dy > 10) return;
+      if (typeof window !== 'undefined' && window.getSelection?.()?.toString()?.length) return;
+      spawnRoomTapReaction();
+    },
+    [showEmojiPanel, spawnRoomTapReaction]
+  );
   const loadMoreRef = React.useRef(null);
 
   const handleScroll = () => {
@@ -556,8 +605,38 @@ export default function RoomChat({
   return (
     <div dir={dir} className={`flex flex-col flex-1 min-h-0 w-full min-w-0 lg:h-full relative lg:w-2/3 ${pauseGpuEffects ? 'bg-black/40' : 'bg-black/30 backdrop-blur-sm'}`}>
       <div
+        className="pointer-events-none absolute inset-y-4 start-2 w-[72px] z-20 overflow-hidden"
+        aria-hidden="true"
+      >
+        <style>{`
+          @keyframes room-tap-famo-float {
+            0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.65) rotate(-6deg); }
+            15% { opacity: 1; transform: translate3d(calc(var(--hx, 0px) * 0.25), -38px, 0) scale(1.12) rotate(5deg); }
+            60% { opacity: 0.94; transform: translate3d(calc(var(--hx, 0px) * 0.7), -150px, 0) scale(1) rotate(-4deg); }
+            100% { opacity: 0; transform: translate3d(var(--hx, 0px), -240px, 0) scale(0.78) rotate(6deg); }
+          }
+        `}</style>
+        {tapReactions.map((r) => (
+          <span
+            key={r.id}
+            data-testid="room-tap-floating-emoji"
+            className="room-tap-floating-emoji absolute bottom-4 w-11 h-11 flex items-center justify-center drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]"
+            style={{
+              insetInlineStart: `${r.offsetPx}px`,
+              '--hx': `${r.driftPx}px`,
+              animation: 'room-tap-famo-float 2.25s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+            }}
+          >
+            <FamoFloatingEmojiContent item={r.item} size={44} EmojiAsset={RoomEmojiAsset} />
+          </span>
+        ))}
+      </div>
+
+      <div
         ref={chatScrollRef}
         onScroll={handleScroll}
+        onPointerDown={handleChatPointerDown}
+        onPointerUp={handleChatPointerUp}
         className="relative flex-1 overflow-y-auto min-h-0"
         style={{
           paddingBottom:

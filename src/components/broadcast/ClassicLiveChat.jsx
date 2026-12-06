@@ -297,9 +297,13 @@ export default function ClassicLiveChat({
       emojiDrain.current = false;
     }
   };
-  const repeat = useRoomEmojiInteraction(deliverEmoji);
+  const repeat = useRoomEmojiInteraction(deliverEmoji, 5000);
   const sendEmoji = repeat.sendEmoji;
   const lastEmoji = repeat.visible ? repeat.lastEmoji : null;
+  const handlePickEmoji = (asset) => {
+    sendEmoji(asset);
+    setEmoji(false);
+  };
 
   const send = async (e) => {
     e.preventDefault();
@@ -610,28 +614,13 @@ export default function ClassicLiveChat({
             <div className="classic-emoji-picker">
               <div className="classic-emoji-picker-heading">
                 <span>{t('s3.classicChat.emoji')}</span>
-                {lastEmoji && (
-                  <button
-                    type="button"
-                    className="classic-emoji-repeat"
-                    disabled={!canWrite}
-                    onClick={repeat.handleRepeatClick}
-                    onPointerDown={repeat.startRepeat}
-                    onPointerUp={repeat.stopRepeat}
-                    onPointerCancel={repeat.stopRepeat}
-                    onLostPointerCapture={repeat.stopRepeat}
-                    aria-label={t('s3.classicChat.repeatEmojiAria')}
-                  >
-                    <RoomEmojiAsset src={lastEmoji.src} alt={lastEmoji.label} autoplay={false} className="classic-room-emoji" />↻
-                  </button>
-                )}
                 <button type="button" aria-label={t('s3.classicChat.closeEmojiPicker')} onClick={() => setEmoji(false)}>
                   <X size={18} />
                 </button>
               </div>
               <div className="classic-emoji-options" aria-label={t('s3.classicChat.chooseEmojiAria')}>
                 {ROOM_EMOJIS.map((e) => (
-                  <button key={e.id} aria-label={e.label} onClick={() => sendEmoji(e)}>
+                  <button key={e.id} aria-label={e.label} onClick={() => handlePickEmoji(e)}>
                     <RoomEmojiAsset src={e.src} alt={e.label} autoplay={false} className="classic-room-emoji" />
                   </button>
                 ))}
@@ -650,16 +639,41 @@ export default function ClassicLiveChat({
             onMore={onMore}
           />
           <form onSubmit={send}>
-            <button
-              type="button"
-              className="live-emoji-entry"
-              aria-label={t('s3.classicChat.emoji')}
-              disabled={!canWrite || busy}
-              aria-expanded={emoji}
-              onClick={() => setEmoji((v) => !v)}
-            >
-              <Smile size={20} />
-            </button>
+            <div className="classic-emoji-anchor">
+              {!emoji && lastEmoji && (
+                <button
+                  type="button"
+                  className={`classic-emoji-floating-repeat${repeat.isAutoRepeating ? ' is-repeating' : ''}`}
+                  disabled={!canWrite}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    repeat.handleRepeatClick();
+                  }}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    repeat.startRepeat();
+                  }}
+                  onPointerUp={repeat.stopRepeat}
+                  onPointerCancel={repeat.stopRepeat}
+                  onLostPointerCapture={repeat.stopRepeat}
+                  aria-label={t('s3.classicChat.repeatEmojiAria')}
+                  data-testid="broadcast-emoji-repeat-btn"
+                >
+                  <RoomEmojiAsset src={lastEmoji.src} alt={lastEmoji.label} autoplay={false} className="classic-room-emoji" />
+                  <span className="classic-emoji-repeat-badge">↺</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="live-emoji-entry"
+                aria-label={t('s3.classicChat.emoji')}
+                disabled={!canWrite || busy}
+                aria-expanded={emoji}
+                onClick={() => setEmoji((v) => !v)}
+              >
+                <Smile size={20} />
+              </button>
+            </div>
             {canWrite ? (
               <input
                 ref={input}
