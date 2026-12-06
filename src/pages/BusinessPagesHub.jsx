@@ -35,6 +35,7 @@ import {
   Settings,
   Share2,
   Shield,
+  ShoppingBag,
   Star,
   Store,
   Ticket,
@@ -58,7 +59,7 @@ import {
   toggleFollowBusinessPage,
   uploadBusinessAsset,
 } from '@/lib/phase6Service';
-import { BusinessCategoryChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import { BusinessCategoryChip, CreatorTierBadge, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import BusinessPageFeedSection from '@/components/business/BusinessPageFeedSection';
 import BusinessPageShareModal from '@/components/business/BusinessPageShareModal';
 import BusinessPageChatModal from '@/components/business/BusinessPageChatModal';
@@ -72,6 +73,8 @@ import SpaceCatalogSection, { getCatalogTabLabel } from '@/components/business/S
 import SpaceBookingSection, { getBookingTabLabel } from '@/components/business/SpaceBookingSection';
 import SpaceCouponsSection from '@/components/business/SpaceCouponsSection';
 import SpaceReviewsSection from '@/components/business/SpaceReviewsSection';
+import SpaceDigitalStoreSection from '@/components/business/SpaceDigitalStoreSection';
+import SpaceDigitalOffersBanner from '@/components/business/SpaceDigitalOffersBanner';
 import KycVerificationModal from '@/components/verification/KycVerificationModal';
 import CountrySelect from '@/components/CountrySelect';
 import { Button } from '@/components/ui/button';
@@ -257,12 +260,26 @@ export default function BusinessPagesHub() {
 
   useEffect(() => {
     if (slugOrId) {
-      setDetailTab('posts');
+      const requestedTab = searchParams.get('tab');
+      const allowedTabs = new Set([
+        'posts',
+        'media',
+        'catalog',
+        'digital_store',
+        'booking',
+        'events',
+        'coupons',
+        'reviews',
+        'about',
+        'inbox',
+        'analytics',
+      ]);
+      setDetailTab(allowedTabs.has(requestedTab) ? requestedTab : 'posts');
       fetchDetail();
     } else {
       fetchPages();
     }
-  }, [slugOrId, fetchDetail, fetchPages]);
+  }, [slugOrId, fetchDetail, fetchPages, searchParams]);
 
   useEffect(() => {
     if (!slugOrId && searchParams.get('create') === '1' && user?.id) {
@@ -703,6 +720,9 @@ export default function BusinessPagesHub() {
                         </div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <BusinessCategoryChip category={detail.category} />
+                          {(detail.enabled_modules?.digital_store || Number(detail.digital_sales_coins_total || 0) > 0) && (
+                            <CreatorTierBadge salesCoinsTotal={detail.digital_sales_coins_total} />
+                          )}
                           {detail.viewer_role && detail.viewer_role !== 'owner' && (
                             <span className="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-200">
                               <Shield className="w-3 h-3" />
@@ -825,6 +845,7 @@ export default function BusinessPagesHub() {
                     detail.booking_url ||
                     detail.directions_url ||
                     detail.enabled_modules?.catalog ||
+                    detail.enabled_modules?.digital_store ||
                     detail.enabled_modules?.booking) && (() => {
                     const mods = detail.enabled_modules || {};
                     const normalizeHref = (raw) =>
@@ -860,6 +881,17 @@ export default function BusinessPagesHub() {
                     };
                     return (
                       <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {mods.digital_store && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setDetailTab('digital_store')}
+                            className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold shadow-xs"
+                          >
+                            <ShoppingBag className="w-3.5 h-3.5 me-1.5" />
+                            <span>{isAr ? 'المتجر الرقمي' : 'Digital Store'}</span>
+                          </Button>
+                        )}
                         {mods.catalog && (
                           <Button
                             type="button"
@@ -1079,6 +1111,9 @@ export default function BusinessPagesHub() {
                       ...(mods.catalog
                         ? [{ id: 'catalog', label: getCatalogTabLabel(detail.category, isAr), Icon: Package }]
                         : []),
+                      ...(mods.digital_store
+                        ? [{ id: 'digital_store', label: isAr ? 'المتجر الرقمي' : 'Digital Store', Icon: ShoppingBag }]
+                        : []),
                       ...(mods.booking
                         ? [{ id: 'booking', label: getBookingTabLabel(detail, isAr), Icon: CalendarCheck }]
                         : []),
@@ -1211,6 +1246,16 @@ export default function BusinessPagesHub() {
                     page={detail}
                     canManage={canEditPage || canPublish}
                     isAr={isAr}
+                  />
+                )}
+
+                {detailTab === 'digital_store' && detail.enabled_modules?.digital_store && (
+                  <SpaceDigitalStoreSection
+                    page={detail}
+                    isOwner={isOwner}
+                    canManage={canEditPage}
+                    isAr={isAr}
+                    onSalesUpdated={fetchDetail}
                   />
                 )}
 
@@ -1353,6 +1398,7 @@ export default function BusinessPagesHub() {
         /* YOUR SPACE DIRECTORY VIEW */
         <div className="max-w-5xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
           <SpaceTransferInboxBanner isAr={isAr} onResolved={fetchPages} />
+          <SpaceDigitalOffersBanner isAr={isAr} />
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -1568,6 +1614,12 @@ export default function BusinessPagesHub() {
                         </h3>
                         <VerifiedCheckBadge verified={page.is_verified} size="sm" />
                       </div>
+
+                      {(page.enabled_modules?.digital_store || Number(page.digital_sales_coins_total || 0) > 0) && (
+                        <div className="mt-1 flex justify-center">
+                          <CreatorTierBadge salesCoinsTotal={page.digital_sales_coins_total} compact />
+                        </div>
+                      )}
 
                       {(page.city || page.country_code) && (
                         <div className="mt-1 flex items-center justify-center gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-white/55 truncate max-w-full">

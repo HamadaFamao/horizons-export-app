@@ -587,6 +587,7 @@ export default function BusinessPageSettingsModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {[
                     { k: 'catalog', label: isAr ? 'الكتالوج / القائمة الشاملة' : 'Catalog / Menu' },
+                    { k: 'digital_store', label: isAr ? 'متجر المنتجات الرقمية (للمبدعين)' : 'Digital Products Store' },
                     { k: 'booking', label: isAr ? 'نظام الحجوزات والمواعيد' : 'Bookings & Appointments' },
                     { k: 'events', label: isAr ? 'قسم الفعاليات والعروض' : 'Events Schedule' },
                     { k: 'coupons', label: isAr ? 'كوبونات وعروض المتابعين' : 'Follower Coupons' },

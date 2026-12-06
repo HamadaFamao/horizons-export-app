@@ -915,6 +915,16 @@ export async function ownerDeleteBusinessPage(pageId, confirmName) {
 
 export const GEMS_PER_USD_WITHDRAWAL = 1500;
 
+export const DIGITAL_PRODUCT_TYPES = [
+  { id: 'design', labelAr: 'تصميم / جرافيك', labelEn: 'Design / Graphics' },
+  { id: 'video', labelAr: 'فيديو / مونتاج', labelEn: 'Video / Motion' },
+  { id: 'photo', labelAr: 'صورة / ألبوم رقمي', labelEn: 'Photo / Asset Pack' },
+  { id: 'space_template', labelAr: 'قالب مساحة جاهز', labelEn: 'Ready Space Template' },
+  { id: 'audio', labelAr: 'ملف صوتي / موسيقى', labelEn: 'Audio / Sound' },
+  { id: 'ebook', labelAr: 'ملف PDF / كتيّب', labelEn: 'PDF / E-Book' },
+  { id: 'other', labelAr: 'منتج رقمي آخر', labelEn: 'Other Digital File' },
+];
+
 export function getCreatorSalesTier(salesCoinsTotal = 0) {
   const coins = Number(salesCoinsTotal || 0);
   const usdEquivalent = coins / GEMS_PER_USD_WITHDRAWAL;
@@ -924,8 +934,12 @@ export function getCreatorSalesTier(salesCoinsTotal = 0) {
       commissionPct: 10,
       labelAr: 'شريك النخبة',
       labelEn: 'Elite Studio',
-      icon: '👑',
       usdEquivalent,
+      nextTierUsd: null,
+      nextTierLabelAr: null,
+      nextTierLabelEn: null,
+      nextCommissionPct: null,
+      progressPct: 100,
     };
   }
   if (usdEquivalent >= 1000) {
@@ -934,8 +948,12 @@ export function getCreatorSalesTier(salesCoinsTotal = 0) {
       commissionPct: 15,
       labelAr: 'مصمم معتمد',
       labelEn: 'Pro Designer',
-      icon: '💠',
       usdEquivalent,
+      nextTierUsd: 2000,
+      nextTierLabelAr: 'شريك النخبة',
+      nextTierLabelEn: 'Elite Studio',
+      nextCommissionPct: 10,
+      progressPct: Math.max(0, Math.min(100, ((usdEquivalent - 1000) / 1000) * 100)),
     };
   }
   return {
@@ -943,8 +961,12 @@ export function getCreatorSalesTier(salesCoinsTotal = 0) {
     commissionPct: 20,
     labelAr: 'صانع صاعد',
     labelEn: 'Rising Creator',
-    icon: '🌟',
     usdEquivalent,
+    nextTierUsd: 1000,
+    nextTierLabelAr: 'مصمم معتمد',
+    nextTierLabelEn: 'Pro Designer',
+    nextCommissionPct: 15,
+    progressPct: Math.max(0, Math.min(100, (usdEquivalent / 1000) * 100)),
   };
 }
 
@@ -1124,4 +1146,116 @@ export async function toggleBusinessPagePinPost(pageId, postId) {
     throw new Error(data.error || 'toggle_pin_failed');
   }
   return data;
+}
+
+// ---------------------------------------------------------------------------
+// Package 6.1B — Digital Products Store & Tiered Creator Payouts
+// ---------------------------------------------------------------------------
+export async function uploadSpaceDigitalFile(pageId, file) {
+  if (!pageId || !file) throw new Error('missing_file_or_page');
+  const maxBytes = 200 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    throw new Error('file_too_large_max_200mb');
+  }
+  const safeExt = (file.name?.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
+  const baseName = (file.name || 'asset')
+    .replace(/\.[^.]+$/, '')
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 48) || 'asset';
+  const uniqueId =
+    typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const storagePath = `${pageId}/${uniqueId}_${baseName}.${safeExt}`;
+
+  const { error } = await supabase.storage
+    .from('space-digital-products')
+    .upload(storagePath, file, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: file.type || 'application/octet-stream',
+    });
+
+  if (error) throw error;
+
+  return {
+    storagePath,
+    fileName: file.name || `${baseName}.${safeExt}`,
+    fileSizeBytes: Number(file.size || 0),
+  };
+}
+
+export async function getSignedDigitalFileUrl(storagePath, downloadFilename = null) {
+  if (!storagePath) return null;
+  const options = downloadFilename ? { download: downloadFilename } : undefined;
+  const { data, error } = await supabase.storage
+    .from('space-digital-products')
+    .createSignedUrl(storagePath, 3600, options);
+  if (error) throw error;
+  return data?.signedUrl || null;
+}
+
+export async function listBusinessPageDigitalProducts(pageId) {
+  if (!pageId) {
+    return { salesCoinsTotal: 0, tier: { tier_id: 'rising', commission_pct: 20 }, canManage: false, products: [] };
+  }
+  const { data, error } = await supabase.rpc('list_business_page_digital_products', {
+    p_page_id: pageId,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'list_digital_products_failed');
+  }
+  return {
+    salesCoinsTotal: Number(data?.sales_coins_total || 0),
+    tier: data?.tier || { tier_id: 'rising', commission_pct: 20 },
+    canManage: Boolean(data?.can_manage),
+    products: Array.isArray(data?.products) ? data.products : [],
+  };
+}
+
+export async function upsertBusinessPageDigitalProduct(pageId, payload) {
+  const { data, error } = await supabase.rpc('upsert_business_page_digital_product', {
+    p_page_id: pageId,
+    p_payload: payload,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'upsert_digital_product_failed');
+  }
+  return data?.product || data;
+}
+
+export async function deleteBusinessPageDigitalProduct(productId) {
+  const { data, error } = await supabase.rpc('delete_business_page_digital_product', {
+    p_product_id: productId,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'delete_digital_product_failed');
+  }
+  return data;
+}
+
+export async function purchaseBusinessPageDigitalProduct(productId) {
+  const { data, error } = await supabase.rpc('purchase_business_page_digital_product', {
+    p_product_id: productId,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    const err = new Error(data.error || 'purchase_failed');
+    err.code = data.error;
+    err.meta = data;
+    throw err;
+  }
+  return data;
+}
+
+export async function listMyDigitalPurchases() {
+  const { data, error } = await supabase.rpc('list_my_digital_purchases');
+  if (error) throw error;
+  return {
+    purchases: Array.isArray(data?.purchases) ? data.purchases : [],
+    customOffers: Array.isArray(data?.custom_offers) ? data.custom_offers : [],
+  };
 }
