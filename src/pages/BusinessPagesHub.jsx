@@ -282,6 +282,21 @@ export default function BusinessPagesHub() {
   }, [slugOrId, fetchDetail, fetchPages, searchParams]);
 
   useEffect(() => {
+    if (!detail) return;
+    const mods = detail.enabled_modules || {};
+    if (
+      (detailTab === 'catalog' && !mods.catalog) ||
+      (detailTab === 'digital_store' && !mods.digital_store) ||
+      (detailTab === 'booking' && !mods.booking) ||
+      (detailTab === 'coupons' && !mods.coupons) ||
+      (detailTab === 'reviews' && !mods.reviews) ||
+      (detailTab === 'events' && !mods.events && upcomingEvents.length === 0)
+    ) {
+      setDetailTab('posts');
+    }
+  }, [detail, detailTab, upcomingEvents.length]);
+
+  useEffect(() => {
     if (!slugOrId && searchParams.get('create') === '1' && user?.id) {
       setForm(EMPTY_FORM);
       setEditorOpen(true);
@@ -1002,8 +1017,27 @@ export default function BusinessPagesHub() {
                   {/* Nearest Upcoming Event Preview Strip */}
                   {upcomingEvents.length > 0 && (
                     <div className="rounded-2xl border border-amber-300/65 bg-amber-50/75 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs dark:border-amber-500/30 dark:bg-amber-950/25">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {upcomingEvents[0].image_url ? (
+                          <div className="relative h-10 w-10 rounded-xl overflow-hidden border border-amber-300/70 shrink-0">
+                            <img
+                              src={upcomingEvents[0].image_url}
+                              alt={upcomingEvents[0].title}
+                              className="h-full w-full object-cover"
+                            />
+                            {upcomingEvents[0].video_url && (
+                              <span className="absolute inset-0 bg-black/35 flex items-center justify-center">
+                                <PlayCircle className="w-4 h-4 text-white" />
+                              </span>
+                            )}
+                          </div>
+                        ) : upcomingEvents[0].video_url ? (
+                          <div className="h-10 w-10 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center shrink-0">
+                            <PlayCircle className="w-5 h-5 text-amber-700 dark:text-amber-300" />
+                          </div>
+                        ) : (
+                          <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
+                        )}
                         <div className="min-w-0">
                           <span className="font-extrabold text-amber-950 dark:text-amber-100 truncate block">
                             {isAr ? 'الفعالية القادمة: ' : 'Next Event: '}

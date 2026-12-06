@@ -9,6 +9,7 @@ import {
   Clock,
   Coins,
   Edit3,
+  EyeOff,
   Gem,
   Layers,
   Loader2,
@@ -64,6 +65,16 @@ const DEFAULT_WEEKLY_HOURS = Object.fromEntries(
   WEEK_DAYS.map((d) => [d.key, { closed: false, open: '09:00', close: '22:00' }])
 );
 
+const OPTIONAL_MODULE_DEFS = [
+  { k: 'catalog', labelAr: 'الكتالوج / القائمة الشاملة', labelEn: 'Catalog / Menu' },
+  { k: 'digital_store', labelAr: 'متجر المنتجات الرقمية (للمبدعين)', labelEn: 'Digital Products Store' },
+  { k: 'booking', labelAr: 'نظام الحجوزات والمواعيد', labelEn: 'Bookings & Appointments' },
+  { k: 'events', labelAr: 'قسم الفعاليات والعروض', labelEn: 'Events Schedule' },
+  { k: 'coupons', labelAr: 'كوبونات وعروض المتابعين', labelEn: 'Follower Coupons' },
+  { k: 'reviews', labelAr: 'التقييمات والمراجعات', labelEn: 'Reviews & Ratings' },
+  { k: 'hours', labelAr: 'ساعات العمل (مفتوح الآن)', labelEn: 'Open/Closed Weekly Hours' },
+];
+
 /**
  * Space Settings modal housing Opt-in Modules, QR Card, Promotion, Delegation, Verification,
  * Moderators, Coins->Gems Ownership Transfer (with USD calculator), and Pause/Delete controls.
@@ -105,6 +116,7 @@ export default function BusinessPageSettingsModal({
   const [bookingMode, setBookingMode] = useState('auto');
   const [bookingServicesText, setBookingServicesText] = useState('');
   const [savingModules, setSavingModules] = useState(false);
+  const [confirmHideState, setConfirmHideState] = useState(null);
 
   // QR Card modal
   const [qrOpen, setQrOpen] = useState(false);
@@ -154,14 +166,11 @@ export default function BusinessPageSettingsModal({
 
   useEffect(() => {
     if (open && page) {
-      setModules({
-        catalog: Boolean(page.enabled_modules?.catalog),
-        booking: Boolean(page.enabled_modules?.booking),
-        events: Boolean(page.enabled_modules?.events),
-        coupons: Boolean(page.enabled_modules?.coupons),
-        reviews: Boolean(page.enabled_modules?.reviews),
-        hours: Boolean(page.enabled_modules?.hours),
-      });
+      setModules(
+        Object.fromEntries(
+          OPTIONAL_MODULE_DEFS.map((m) => [m.k, Boolean(page.enabled_modules?.[m.k])])
+        )
+      );
       setWeeklyHours({ ...DEFAULT_WEEKLY_HOURS, ...(page.weekly_hours || {}) });
       setBookingMode(page.booking_config?.mode || 'auto');
       setBookingServicesText(
@@ -179,6 +188,7 @@ export default function BusinessPageSettingsModal({
       setTransferUsd('0');
       setTransferNote('');
       setDeleteConfirmText('');
+      setConfirmHideState(null);
     }
   }, [open, page, loadModerators, loadTransfers]);
 
@@ -244,7 +254,7 @@ export default function BusinessPageSettingsModal({
 
   if (!page) return null;
 
-  const handleSaveModules = async () => {
+  const commitModulesUpdate = async (nextModules, { addedNames = [], hiddenNames = [] } = {}) => {
     if (!canEdit || savingModules) return;
     setSavingModules(true);
     try {
@@ -253,23 +263,84 @@ export default function BusinessPageSettingsModal({
         .map((s) => s.trim())
         .filter(Boolean)
         .slice(0, 15);
+      const mergedModules = {
+        ...(page.enabled_modules || {}),
+        ...nextModules,
+      };
       await updateBusinessPageModules(page.id, {
-        enabledModules: {
-          ...(page.enabled_modules || {}),
-          ...modules,
-        },
-        weeklyHours: modules.hours ? weeklyHours : page.weekly_hours || null,
-        bookingConfig: modules.booking
+        enabledModules: mergedModules,
+        weeklyHours: mergedModules.hours ? weeklyHours : page.weekly_hours || null,
+        bookingConfig: mergedModules.booking
           ? { mode: bookingMode, services: parsedServices }
           : page.booking_config || { mode: 'auto', services: [] },
       });
-      toast({ title: isAr ? 'تم حفظ وحدات المساحة بنجاح' : 'Space modules saved' });
-      onTeamChanged?.();
+      setModules(
+        Object.fromEntries(
+          OPTIONAL_MODULE_DEFS.map((m) => [m.k, Boolean(mergedModules[m.k])])
+        )
+      );
+
+      if (hiddenNames.length > 0 && addedNames.length === 0) {
+        toast({
+          title: isAr ? 'تم إخفاء الوحدة بنجاح' : 'Module hidden successfully',
+          description: hiddenNames.join('، '),
+        });
+      } else if (addedNames.length > 0 && hiddenNames.length === 0) {
+        toast({
+          title: isAr ? 'تمت إضافة الوحدة وتفعيلها بنجاح' : 'Module enabled successfully',
+          description: addedNames.join('، '),
+        });
+      } else if (addedNames.length > 0 || hiddenNames.length > 0) {
+        toast({
+          title: isAr ? 'تم تحديث وحدات المساحة بنجاح' : 'Space modules updated',
+          description: [...addedNames, ...hiddenNames].join('، '),
+        });
+      } else {
+        toast({ title: isAr ? 'تم حفظ إعدادات الوحدات بنجاح' : 'Space modules saved' });
+      }
+
+      setConfirmHideState(null);
+      await onTeamChanged?.();
+      onOpenChange?.(false);
     } catch (err) {
       toast({ title: isAr ? 'تعذر حفظ الوحدات' : 'Save failed', description: err?.message, variant: 'destructive' });
     } finally {
       setSavingModules(false);
     }
+  };
+
+  const handleSaveModules = async () => {
+    if (!canEdit || savingModules) return;
+    const prevMods = page.enabled_modules || {};
+    const addedNames = [];
+    const hiddenNames = [];
+    OPTIONAL_MODULE_DEFS.forEach((m) => {
+      const wasOn = Boolean(prevMods[m.k]);
+      const nowOn = Boolean(modules[m.k]);
+      const name = isAr ? m.labelAr : m.labelEn;
+      if (!wasOn && nowOn) addedNames.push(name);
+      if (wasOn && !nowOn) hiddenNames.push(name);
+    });
+
+    if (hiddenNames.length > 0) {
+      setConfirmHideState({
+        nextModules: { ...modules },
+        addedNames,
+        hiddenNames,
+      });
+      return;
+    }
+
+    await commitModulesUpdate({ ...modules }, { addedNames, hiddenNames: [] });
+  };
+
+  const handleRequestHideSingleModule = (mod) => {
+    if (!canEdit || savingModules) return;
+    setConfirmHideState({
+      nextModules: { ...modules, [mod.k]: false },
+      addedNames: [],
+      hiddenNames: [isAr ? mod.labelAr : mod.labelEn],
+    });
   };
 
   const handleCoinsChange = (val) => {
@@ -585,28 +656,57 @@ export default function BusinessPageSettingsModal({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {[
-                    { k: 'catalog', label: isAr ? 'الكتالوج / القائمة الشاملة' : 'Catalog / Menu' },
-                    { k: 'digital_store', label: isAr ? 'متجر المنتجات الرقمية (للمبدعين)' : 'Digital Products Store' },
-                    { k: 'booking', label: isAr ? 'نظام الحجوزات والمواعيد' : 'Bookings & Appointments' },
-                    { k: 'events', label: isAr ? 'قسم الفعاليات والعروض' : 'Events Schedule' },
-                    { k: 'coupons', label: isAr ? 'كوبونات وعروض المتابعين' : 'Follower Coupons' },
-                    { k: 'reviews', label: isAr ? 'التقييمات والمراجعات' : 'Reviews & Ratings' },
-                    { k: 'hours', label: isAr ? 'ساعات العمل (مفتوح الآن)' : 'Open/Closed Weekly Hours' },
-                  ].map((mod) => (
-                    <label
-                      key={mod.k}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 cursor-pointer dark:border-white/10 dark:bg-[#141724]"
-                    >
-                      <span className="font-semibold text-slate-800 dark:text-white">{mod.label}</span>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(modules[mod.k])}
-                        onChange={(e) => setModules((prev) => ({ ...prev, [mod.k]: e.target.checked }))}
-                        className="h-4 w-4 accent-sky-600"
-                      />
-                    </label>
-                  ))}
+                  {OPTIONAL_MODULE_DEFS.map((mod) => {
+                    const checked = Boolean(modules[mod.k]);
+                    const isSavedActive = Boolean(page.enabled_modules?.[mod.k]);
+                    return (
+                      <div
+                        key={mod.k}
+                        className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 transition ${
+                          checked
+                            ? 'border-sky-400/75 bg-white shadow-2xs dark:border-sky-400/45 dark:bg-[#141724]'
+                            : 'border-slate-200 bg-white/80 dark:border-white/10 dark:bg-[#141724]'
+                        }`}
+                      >
+                        <label className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => setModules((prev) => ({ ...prev, [mod.k]: e.target.checked }))}
+                            className="h-4 w-4 accent-sky-600 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-semibold text-slate-800 dark:text-white leading-snug">
+                              {isAr ? mod.labelAr : mod.labelEn}
+                            </div>
+                            <span
+                              className={`inline-block text-[10px] font-bold ${
+                                isSavedActive
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-slate-400 dark:text-white/45'
+                              }`}
+                            >
+                              {isSavedActive
+                                ? isAr ? 'مفعّلة حالياً' : 'Active'
+                                : isAr ? 'غير مفعّلة' : 'Hidden'}
+                            </span>
+                          </div>
+                        </label>
+
+                        {isSavedActive && (
+                          <button
+                            type="button"
+                            onClick={() => handleRequestHideSingleModule(mod)}
+                            title={isAr ? 'إخفاء أو حذف الوحدة' : 'Hide or remove module'}
+                            className="inline-flex items-center gap-1 shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-950/30 dark:text-rose-300"
+                          >
+                            <EyeOff className="w-3 h-3" />
+                            <span>{isAr ? 'إخفاء' : 'Hide'}</span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {modules.booking && (
@@ -1133,6 +1233,59 @@ export default function BusinessPageSettingsModal({
       </Dialog>
 
       <SpaceQrCardModal open={qrOpen} onOpenChange={setQrOpen} page={page} isAr={isAr} />
+
+      {/* Hide / Remove Optional Module Confirmation Dialog */}
+      <Dialog open={Boolean(confirmHideState)} onOpenChange={(v) => !v && setConfirmHideState(null)}>
+        <DialogContent
+          dir={isRtl ? 'rtl' : 'ltr'}
+          className="max-w-md w-[94vw] bg-white border border-amber-300 text-slate-900 p-5 dark:bg-[#0f111a] dark:border-amber-500/40 dark:text-white"
+        >
+          <DialogHeader className="rtl:ps-8 ltr:pe-8">
+            <DialogTitle className="flex items-center gap-2 text-base font-bold text-amber-700 dark:text-amber-300">
+              <EyeOff className="w-5 h-5 shrink-0" />
+              <span>{isAr ? 'تأكيد إخفاء الوحدة' : 'Confirm Hiding Module'}</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-600 dark:text-white/70">
+              {isAr
+                ? 'سيتم إخفاء هذه الوحدة من مساحتك ولن تظهر للزوار (تظل بياناتها محفوظة إذا أعدت تفعيلها لاحقاً).'
+                : 'This module will be hidden from your Space visitors (your saved data remains safe if you re-enable it later).'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {confirmHideState && (
+            <div className="space-y-3 text-xs pt-1">
+              <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 font-bold text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/25 dark:text-amber-200">
+                {confirmHideState.hiddenNames.join(' • ')}
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setConfirmHideState(null)}
+                  className="border-slate-300 bg-white text-slate-800 dark:border-white/20 dark:bg-white/10 dark:text-white"
+                >
+                  {isAr ? 'تراجع' : 'Cancel'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={savingModules}
+                  onClick={() =>
+                    commitModulesUpdate(confirmHideState.nextModules, {
+                      addedNames: confirmHideState.addedNames,
+                      hiddenNames: confirmHideState.hiddenNames,
+                    })
+                  }
+                  className="font-bold"
+                >
+                  {savingModules && <Loader2 className="w-4 h-4 animate-spin me-1.5" />}
+                  {isAr ? 'تأكيد الإخفاء' : 'Confirm Hide'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Strict Permanent Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

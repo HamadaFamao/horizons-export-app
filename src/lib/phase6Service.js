@@ -122,6 +122,33 @@ export async function uploadBusinessAsset(userId, file, folder = 'general') {
   };
 }
 
+export async function uploadBusinessEventMedia(userId, file) {
+  if (!userId) throw new Error('not_authenticated');
+  if (!file) throw new Error('file_required');
+  const mime = String(file.type || '').toLowerCase();
+  const isVideo = mime.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name || '');
+  const maxBytes = isVideo ? 100 * 1024 * 1024 : 15 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    throw new Error(isVideo ? 'video_too_large_max_100mb' : 'image_too_large_max_15mb');
+  }
+  const ext = inferExtension(file, isVideo ? 'mp4' : 'jpg');
+  const rand = Math.random().toString(36).slice(2, 8);
+  const path = `${userId}/events/${Date.now()}-${rand}.${ext}`;
+  const { error } = await supabase.storage
+    .from('business-assets')
+    .upload(path, file, {
+      contentType: file.type || (isVideo ? 'video/mp4' : 'image/jpeg'),
+      upsert: false,
+    });
+  if (error) throw error;
+  const { data: pub } = supabase.storage.from('business-assets').getPublicUrl(path);
+  return {
+    path,
+    publicUrl: pub?.publicUrl || '',
+    mediaType: isVideo ? 'video' : 'image',
+  };
+}
+
 export async function uploadKycPrivateFile(userId, fileOrBlob, prefix = 'doc') {
   if (!userId) throw new Error('not_authenticated');
   if (!fileOrBlob) throw new Error('file_required');

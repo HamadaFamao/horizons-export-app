@@ -241,7 +241,8 @@ export default function SpaceDigitalStoreSection({
     if (!file || !user?.id) return;
     setUploadingPreview(true);
     try {
-      const url = await uploadBusinessAsset(user.id, file, 'digital-previews');
+      const uploaded = await uploadBusinessAsset(user.id, file, 'digital-previews');
+      const url = typeof uploaded === 'string' ? uploaded : uploaded?.publicUrl || '';
       setForm((prev) => ({ ...prev, preview_url: url }));
       toast({ title: isAr ? 'تم رفع صورة المعاينة' : 'Preview image uploaded' });
     } catch (err) {

@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Calendar, Clock, Edit3, ExternalLink, Loader2, MapPin, Plus, Trash2 } from 'lucide-react';
+import { Calendar, Camera, Clock, Edit3, ExternalLink, Film, Loader2, MapPin, Plus, Trash2, X } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/use-toast';
 import {
   deleteBusinessPageScheduleEvent,
   listBusinessPageScheduleEvents,
+  uploadBusinessEventMedia,
   upsertBusinessPageScheduleEvent,
 } from '@/lib/phase6Service';
 
@@ -35,6 +37,8 @@ const EMPTY_EVENT_FORM = {
   location_note: '',
   action_url: '',
   description: '',
+  image_url: '',
+  video_url: '',
 };
 
 export default function SpaceEventsSection({
@@ -44,12 +48,14 @@ export default function SpaceEventsSection({
   locale = 'en',
   onEventsLoaded,
 }) {
+  const { user } = useAuth();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showPast, setShowPast] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_EVENT_FORM);
   const [saving, setSaving] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [busyId, setBusyId] = useState(null);
 
   const loadEvents = useCallback(async () => {
@@ -91,13 +97,40 @@ export default function SpaceEventsSection({
       location_note: ev.location_note || '',
       action_url: ev.action_url || '',
       description: ev.description || '',
+      image_url: ev.image_url || '',
+      video_url: ev.video_url || '',
     });
     setFormOpen(true);
   };
 
+  const handleMediaUpload = async (e, expectedKind) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !user?.id) return;
+    setUploadingMedia(true);
+    try {
+      const uploaded = await uploadBusinessEventMedia(user.id, file);
+      if (uploaded.mediaType === 'video' || expectedKind === 'video') {
+        setForm((p) => ({ ...p, video_url: uploaded.publicUrl }));
+        toast({ title: isAr ? 'تم رفع فيديو الفعالية بنجاح' : 'Event video uploaded' });
+      } else {
+        setForm((p) => ({ ...p, image_url: uploaded.publicUrl }));
+        toast({ title: isAr ? 'تم رفع صورة الفعالية بنجاح' : 'Event photo uploaded' });
+      }
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر رفع ملف الفعالية' : 'Event media upload failed',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.starts_at) return;
+    if (!form.title.trim() || !form.starts_at || uploadingMedia) return;
     setSaving(true);
     try {
       await upsertBusinessPageScheduleEvent(pageId, {
@@ -108,6 +141,8 @@ export default function SpaceEventsSection({
         location_note: form.location_note.trim() || null,
         action_url: form.action_url.trim() || null,
         description: form.description.trim() || null,
+        image_url: form.image_url || null,
+        video_url: form.video_url || null,
       });
       toast({
         title: form.id
@@ -264,6 +299,78 @@ export default function SpaceEventsSection({
             placeholder={isAr ? 'تفاصيل الفعالية...' : 'Event details...'}
             className="w-full rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-900 outline-none focus:border-amber-500 dark:border-white/15 dark:bg-white/5 dark:text-white"
           />
+
+          {/* Event Photo & Video Upload */}
+          <div className="rounded-xl border border-slate-200/90 bg-white/85 p-3 space-y-2.5 dark:border-white/10 dark:bg-black/25">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-slate-800 dark:text-white">
+                {isAr ? 'صورة أو فيديو للفعالية (اختياري)' : 'Event Photo or Video (Optional)'}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer rounded-lg border border-amber-400/70 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+                  {uploadingMedia ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+                  <span>{isAr ? 'رفع صورة' : 'Upload Photo'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingMedia}
+                    onChange={(e) => handleMediaUpload(e, 'image')}
+                    className="sr-only"
+                  />
+                </label>
+                <label className="inline-flex items-center gap-1.5 cursor-pointer rounded-lg border border-sky-400/70 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-900 hover:bg-sky-100 dark:border-sky-500/40 dark:bg-sky-500/15 dark:text-sky-200">
+                  {uploadingMedia ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Film className="w-3.5 h-3.5" />}
+                  <span>{isAr ? 'رفع فيديو' : 'Upload Video'}</span>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/quicktime"
+                    disabled={uploadingMedia}
+                    onChange={(e) => handleMediaUpload(e, 'video')}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {(form.image_url || form.video_url) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {form.image_url && (
+                  <div className="relative rounded-xl overflow-hidden border border-slate-200 dark:border-white/15">
+                    <img src={form.image_url} alt="" className="w-full h-32 object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, image_url: '' }))}
+                      aria-label={isAr ? 'إزالة الصورة' : 'Remove photo'}
+                      className="absolute top-1.5 end-1.5 rounded-full bg-black/70 p-1 text-white hover:bg-rose-600 transition"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+                {form.video_url && (
+                  <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-black dark:border-white/15">
+                    <video
+                      src={form.video_url}
+                      poster={form.image_url || undefined}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="w-full h-32 object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, video_url: '' }))}
+                      aria-label={isAr ? 'إزالة الفيديو' : 'Remove video'}
+                      className="absolute top-1.5 end-1.5 rounded-full bg-black/70 p-1 text-white hover:bg-rose-600 transition"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="flex justify-end gap-2">
             <Button
               type="button"
@@ -274,7 +381,7 @@ export default function SpaceEventsSection({
             >
               {isAr ? 'إلغاء' : 'Cancel'}
             </Button>
-            <Button type="submit" size="sm" disabled={saving} className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold">
+            <Button type="submit" size="sm" disabled={saving || uploadingMedia} className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold">
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin me-1" />}
               {form.id ? (isAr ? 'حفظ' : 'Save') : isAr ? 'نشر الفعالية' : 'Publish Event'}
             </Button>
@@ -302,12 +409,34 @@ export default function SpaceEventsSection({
             return (
               <article
                 key={ev.id}
-                className={`rounded-2xl border p-3.5 space-y-2 transition ${
+                className={`rounded-2xl border p-3.5 space-y-2.5 transition ${
                   expired
                     ? 'border-slate-200/70 bg-slate-100/70 opacity-75 dark:border-white/10 dark:bg-white/[0.02]'
                     : 'border-amber-200/80 bg-gradient-to-br from-amber-50/50 via-white to-orange-50/40 dark:border-amber-500/25 dark:bg-gradient-to-br dark:from-amber-950/20 dark:via-[#141724] dark:to-slate-900'
                 }`}
               >
+                {ev.video_url ? (
+                  <div className="rounded-xl overflow-hidden bg-black border border-slate-200/70 dark:border-white/10">
+                    <video
+                      src={ev.video_url}
+                      poster={ev.image_url || undefined}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="w-full max-h-56 object-cover"
+                    />
+                  </div>
+                ) : ev.image_url ? (
+                  <div className="rounded-xl overflow-hidden border border-slate-200/70 dark:border-white/10">
+                    <img
+                      src={ev.image_url}
+                      alt={ev.title}
+                      loading="lazy"
+                      className="w-full h-44 object-cover"
+                    />
+                  </div>
+                ) : null}
+
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
