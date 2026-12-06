@@ -427,12 +427,20 @@ export default function SpaceDigitalStoreSection({
                   <ShoppingBag className="w-4 h-4 text-amber-500 shrink-0" />
                   <span>{isAr ? 'متجر المنتجات الرقمية' : 'Digital Products Store'}</span>
                 </h3>
-                <CreatorTierBadge salesCoinsTotal={salesCoinsTotal} showFee />
+                <CreatorTierBadge
+                  salesCoinsTotal={salesCoinsTotal}
+                  showFee={canManage}
+                  showPrivateDetails={canManage}
+                />
               </div>
               <p className="text-[11px] text-slate-600 dark:text-white/65">
-                {isAr
-                  ? 'الدفع بفامو كوينز والاستلام جواهر قابلة للسحب (1 كوين = 1 جوهرة قبل خصم نسبة الترقية).'
-                  : 'Buyers pay Famo Coins, creators receive withdrawable Gems (1 Coin = 1 Gem before tier fee).'}
+                {canManage
+                  ? isAr
+                    ? 'الدفع بفامو كوينز والاستلام جواهر قابلة للسحب (1 كوين = 1 جوهرة قبل خصم نسبة الترقية).'
+                    : 'Buyers pay Famo Coins, creators receive withdrawable Gems (1 Coin = 1 Gem before tier fee).'
+                  : isAr
+                    ? 'منتجات رقمية أصلية جاهزة للتحميل الفوري والدفع الآمن بعملات فامو كوينز.'
+                    : 'Original digital products with instant unlock & secure Famo Coins checkout.'}
               </p>
             </div>
           </div>

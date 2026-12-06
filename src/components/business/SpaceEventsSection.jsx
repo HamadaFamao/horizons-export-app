@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Calendar, Camera, Clock, Edit3, ExternalLink, Film, Loader2, MapPin, Plus, Trash2, X } from 'lucide-react';
+import { Calendar, Camera, Check, Clock, Edit3, ExternalLink, Film, Loader2, MapPin, Plus, Share2, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,6 +7,7 @@ import { toast } from '@/components/ui/use-toast';
 import {
   deleteBusinessPageScheduleEvent,
   listBusinessPageScheduleEvents,
+  publishBusinessPageEventToFeed,
   uploadBusinessEventMedia,
   upsertBusinessPageScheduleEvent,
 } from '@/lib/phase6Service';
@@ -39,6 +40,7 @@ const EMPTY_EVENT_FORM = {
   description: '',
   image_url: '',
   video_url: '',
+  publish_to_feed: true,
 };
 
 export default function SpaceEventsSection({
@@ -47,6 +49,7 @@ export default function SpaceEventsSection({
   isAr = false,
   locale = 'en',
   onEventsLoaded,
+  onEventPublishedToFeed,
 }) {
   const { user } = useAuth();
   const [events, setEvents] = useState([]);
@@ -57,6 +60,7 @@ export default function SpaceEventsSection({
   const [saving, setSaving] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [publishingId, setPublishingId] = useState(null);
 
   const loadEvents = useCallback(async () => {
     if (!pageId) return;
@@ -99,6 +103,7 @@ export default function SpaceEventsSection({
       description: ev.description || '',
       image_url: ev.image_url || '',
       video_url: ev.video_url || '',
+      publish_to_feed: false,
     });
     setFormOpen(true);
   };
@@ -133,7 +138,7 @@ export default function SpaceEventsSection({
     if (!form.title.trim() || !form.starts_at || uploadingMedia) return;
     setSaving(true);
     try {
-      await upsertBusinessPageScheduleEvent(pageId, {
+      const savedEvent = await upsertBusinessPageScheduleEvent(pageId, {
         id: form.id || undefined,
         title: form.title.trim(),
         starts_at: new Date(form.starts_at).toISOString(),
@@ -144,11 +149,31 @@ export default function SpaceEventsSection({
         image_url: form.image_url || null,
         video_url: form.video_url || null,
       });
-      toast({
-        title: form.id
-          ? isAr ? 'تم تحديث الفعالية' : 'Event updated'
-          : isAr ? 'تمت إضافة الفعالية' : 'Event added',
-      });
+      let publishedFeed = false;
+      if (!form.id && form.publish_to_feed && savedEvent?.id) {
+        try {
+          await publishBusinessPageEventToFeed(savedEvent.id);
+          publishedFeed = true;
+          onEventPublishedToFeed?.();
+        } catch (feedErr) {
+          toast({
+            title: isAr ? 'حُفظت الفعالية لكن تعذر نشرها في الرئيسية' : 'Event saved, feed post failed',
+            description: feedErr?.message,
+            variant: 'destructive',
+          });
+        }
+      }
+      if (publishedFeed) {
+        toast({
+          title: isAr ? 'تمت إضافة الفعالية ونشرها في المنشورات والرئيسية' : 'Event added & posted to Space & Home feed',
+        });
+      } else {
+        toast({
+          title: form.id
+            ? isAr ? 'تم تحديث الفعالية' : 'Event updated'
+            : isAr ? 'تمت إضافة الفعالية' : 'Event added',
+        });
+      }
       setFormOpen(false);
       setForm(EMPTY_EVENT_FORM);
       await loadEvents();
@@ -160,6 +185,27 @@ export default function SpaceEventsSection({
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handlePublishToFeed = async (ev) => {
+    if (!ev?.id || publishingId) return;
+    setPublishingId(ev.id);
+    try {
+      await publishBusinessPageEventToFeed(ev.id);
+      toast({
+        title: isAr ? 'تم نشر الفعالية في صفحة المنشورات والرئيسية' : 'Event published to Space & Home feed',
+      });
+      await loadEvents();
+      onEventPublishedToFeed?.();
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر نشر الفعالية' : 'Publish to feed failed',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setPublishingId(null);
     }
   };
 
@@ -371,6 +417,22 @@ export default function SpaceEventsSection({
             )}
           </div>
 
+          {!form.id && (
+            <label className="flex items-center gap-2 rounded-xl border border-amber-300/70 bg-white/85 px-3 py-2 cursor-pointer dark:border-amber-500/30 dark:bg-black/25">
+              <input
+                type="checkbox"
+                checked={Boolean(form.publish_to_feed)}
+                onChange={(e) => setForm((p) => ({ ...p, publish_to_feed: e.target.checked }))}
+                className="h-4 w-4 accent-amber-500 shrink-0"
+              />
+              <span className="font-semibold text-slate-800 dark:text-white">
+                {isAr
+                  ? 'نشر الفعالية أيضاً كمنشور في صفحة المنشورات والرئيسية'
+                  : 'Also publish event as a post in Space Feed & Home Feed'}
+              </span>
+            </label>
+          )}
+
           <div className="flex justify-end gap-2">
             <Button
               type="button"
@@ -484,17 +546,57 @@ export default function SpaceEventsSection({
                 {ev.description && (
                   <p className="text-xs text-slate-600 dark:text-white/75 leading-relaxed">{ev.description}</p>
                 )}
-                {href && (
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-3 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-400 transition"
-                  >
-                    <ExternalLink className="w-3 h-3" />
-                    <span>{isAr ? 'التفاصيل والحجز' : 'RSVP / Details'}</span>
-                  </a>
-                )}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {href && (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-3 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-400 transition"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>{isAr ? 'التفاصيل والحجز' : 'RSVP / Details'}</span>
+                    </a>
+                  )}
+
+                  {canManage && !expired && (
+                    ev.published_post_id ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/80 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300">
+                          <Check className="w-3 h-3" />
+                          <span>{isAr ? 'منشورة في الرئيسية والمنشورات' : 'Posted to Feed'}</span>
+                        </span>
+                        <button
+                          type="button"
+                          disabled={publishingId === ev.id}
+                          onClick={() => handlePublishToFeed(ev)}
+                          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-white/75"
+                        >
+                          {publishingId === ev.id ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Share2 className="w-3 h-3" />
+                          )}
+                          <span>{isAr ? 'إعادة نشر' : 'Repost'}</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={publishingId === ev.id}
+                        onClick={() => handlePublishToFeed(ev)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-sky-300 bg-sky-50 px-3 py-1 text-[11px] font-bold text-sky-900 hover:bg-sky-100 transition dark:border-sky-500/40 dark:bg-sky-500/15 dark:text-sky-200"
+                      >
+                        {publishingId === ev.id ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Share2 className="w-3 h-3" />
+                        )}
+                        <span>{isAr ? 'نشر في المنشورات والرئيسية' : 'Post to Space & Home'}</span>
+                      </button>
+                    )
+                  )}
+                </div>
               </article>
             );
           })}

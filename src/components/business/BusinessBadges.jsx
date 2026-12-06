@@ -359,6 +359,7 @@ export function CreatorTierBadge({
   salesCoinsTotal = 0,
   compact = false,
   showFee = false,
+  showPrivateDetails = false,
   className = '',
 }) {
   const { i18n } = useTranslation();
@@ -385,9 +386,26 @@ export function CreatorTierBadge({
     };
   }, [open]);
 
-  const tooltipText = isAr
-    ? `${tier.labelAr} · عمولة المنصة ${tier.commissionPct}% (المبيعات: $${tier.usdEquivalent.toFixed(0)})`
-    : `${tier.labelEn} · Platform fee ${tier.commissionPct}% (Sales: $${tier.usdEquivalent.toFixed(0)})`;
+  const publicDescAr =
+    tier.id === 'elite'
+      ? 'شريك النخبة · أعلى شارة تميّز في مساحتك'
+      : tier.id === 'pro'
+        ? 'مصمم معتمد · شارة تميّز في مساحتك'
+        : 'صانع صاعد · شارة مبدع في مساحتك';
+  const publicDescEn =
+    tier.id === 'elite'
+      ? 'Elite Studio · Top Famo Creator Tier'
+      : tier.id === 'pro'
+        ? 'Pro Designer · Distinguished Space Creator'
+        : 'Rising Creator · Your Space Creator';
+
+  const tooltipText = showPrivateDetails
+    ? isAr
+      ? `${tier.labelAr} · عمولة المنصة ${tier.commissionPct}% (المبيعات: $${tier.usdEquivalent.toFixed(0)})`
+      : `${tier.labelEn} · Platform fee ${tier.commissionPct}% (Sales: $${tier.usdEquivalent.toFixed(0)})`
+    : isAr
+      ? publicDescAr
+      : publicDescEn;
 
   return (
     <span
@@ -411,7 +429,7 @@ export function CreatorTierBadge({
       >
         <CreatorTierEmblem tierId={tier.id} size={compact ? 14 : 16} />
         <span className="truncate">{label}</span>
-        {showFee && (
+        {showFee && showPrivateDetails && (
           <span className="opacity-75 font-semibold">
             ({tier.commissionPct}%)
           </span>

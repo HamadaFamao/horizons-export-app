@@ -1329,6 +1329,7 @@ export default function BusinessPagesHub() {
                     isAr={isAr}
                     locale={locale}
                     onEventsLoaded={setUpcomingEvents}
+                    onEventPublishedToFeed={fetchDetail}
                   />
                 )}
 

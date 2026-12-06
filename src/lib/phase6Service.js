@@ -835,6 +835,23 @@ export async function deleteBusinessPageScheduleEvent(eventId) {
   return data;
 }
 
+export async function publishBusinessPageEventToFeed(
+  eventId,
+  { caption = null, visibility = 'public' } = {}
+) {
+  if (!eventId) throw new Error('invalid_event');
+  const { data, error } = await supabase.rpc('publish_business_page_event_to_feed', {
+    p_event_id: eventId,
+    p_caption: caption ? String(caption).trim() : null,
+    p_visibility: visibility || 'public',
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'publish_event_to_feed_failed');
+  }
+  return data;
+}
+
 export async function createBusinessPageTransferInvite({
   pageId,
   toUserId,
