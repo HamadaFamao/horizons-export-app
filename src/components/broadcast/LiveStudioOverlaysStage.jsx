@@ -411,18 +411,7 @@ export default function LiveStudioOverlaysStage({
             void onSave?.({ text_layer: { ...text, scale: nextScale } })
           }
         >
-          <div
-            className="live-studio-text-card"
-            data-template={text.templateId || 'chat_bubble'}
-            style={{
-              fontFamily: getTextOverlayFontFamily(text.fontId),
-              color: text.textColor || '#ffffff',
-            }}
-          >
-            <div className="live-studio-text-content">
-              <strong className="live-studio-text-title">{text.title}</strong>
-              {text.subtitle && <span className="live-studio-text-sub">{text.subtitle}</span>}
-            </div>
+          <div className="live-studio-text-wrap">
             {canModerate && (
               <div className="live-studio-text-actions">
                 <button
@@ -448,6 +437,19 @@ export default function LiveStudioOverlaysStage({
                 </button>
               </div>
             )}
+            <div
+              className="live-studio-text-card"
+              data-template={text.templateId || 'chat_bubble'}
+              style={{
+                fontFamily: getTextOverlayFontFamily(text.fontId),
+                color: text.textColor || '#ffffff',
+              }}
+            >
+              <div className="live-studio-text-content">
+                <strong className="live-studio-text-title">{text.title}</strong>
+                {text.subtitle && <span className="live-studio-text-sub">{text.subtitle}</span>}
+              </div>
+            </div>
           </div>
         </DraggableOverlayItem>
       )}
