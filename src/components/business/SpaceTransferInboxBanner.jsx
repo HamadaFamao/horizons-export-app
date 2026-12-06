@@ -87,8 +87,8 @@ export default function SpaceTransferInboxBanner({ pageId = null, isAr = false, 
         title: isAr ? 'تم استلام ملكية المساحة بنجاح!' : 'Space ownership transferred!',
         description: selected.price_coins > 0
           ? isAr
-            ? `تم تحويل ${Number(selected.price_coins).toLocaleString()} عملة بنجاح.`
-            : `${Number(selected.price_coins).toLocaleString()} Coins paid (0% platform fee).`
+            ? `تم خصم ${Number(selected.price_coins).toLocaleString()} عملة وإضافة ${Number(selected.price_coins).toLocaleString()} جوهرة لمحفظة المصمم.`
+            : `${Number(selected.price_coins).toLocaleString()} Coins paid → ${Number(selected.price_coins).toLocaleString()} Gems credited to designer (0% fee).`
           : undefined,
       });
       setSelected(null);
@@ -143,7 +143,7 @@ export default function SpaceTransferInboxBanner({ pageId = null, isAr = false, 
                       : `From: ${tr.from_profile?.name || 'Owner'} — Amount: `}
                     <strong className="text-amber-700 dark:text-amber-300">
                       {tr.price_coins > 0
-                        ? `${Number(tr.price_coins).toLocaleString()} ${isAr ? 'عملة فامو (0% عمولة)' : 'Famo Coins (0% fee)'}`
+                        ? `${Number(tr.price_coins).toLocaleString()} ${isAr ? 'كوينز ← يستلم المصمم جواهر (0% عمولة)' : 'Coins → Gems to designer (0% fee)'}`
                         : isAr ? 'نقل مجاني (0 عملة)' : 'Free (0 Coins)'}
                     </strong>
                   </p>

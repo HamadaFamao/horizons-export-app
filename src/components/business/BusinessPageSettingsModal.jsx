@@ -5,12 +5,17 @@ import {
   AlertTriangle,
   ArrowRightLeft,
   BadgeCheck,
+  CalendarCheck,
+  Clock,
   Coins,
   Edit3,
+  Gem,
+  Layers,
   Loader2,
   Megaphone,
   PauseCircle,
   PlayCircle,
+  QrCode,
   Search,
   Settings,
   Shield,
@@ -32,6 +37,7 @@ import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/use-toast';
 import { findHomePeople } from '@/lib/homeApi';
 import {
+  GEMS_PER_USD_WITHDRAWAL,
   cancelBusinessPageTransferInvite,
   createBusinessPageTransferInvite,
   listBusinessPageModerators,
@@ -39,12 +45,28 @@ import {
   ownerDeleteBusinessPage,
   ownerSetBusinessPageActive,
   removeBusinessPageModerator,
+  updateBusinessPageModules,
   upsertBusinessPageModerator,
 } from '@/lib/phase6Service';
+import SpaceQrCardModal from '@/components/business/SpaceQrCardModal';
+
+const WEEK_DAYS = [
+  { key: 'sat', labelAr: 'السبت', labelEn: 'Saturday' },
+  { key: 'sun', labelAr: 'الأحد', labelEn: 'Sunday' },
+  { key: 'mon', labelAr: 'الإثنين', labelEn: 'Monday' },
+  { key: 'tue', labelAr: 'الثلاثاء', labelEn: 'Tuesday' },
+  { key: 'wed', labelAr: 'الأربعاء', labelEn: 'Wednesday' },
+  { key: 'thu', labelAr: 'الخميس', labelEn: 'Thursday' },
+  { key: 'fri', labelAr: 'الجمعة', labelEn: 'Friday' },
+];
+
+const DEFAULT_WEEKLY_HOURS = Object.fromEntries(
+  WEEK_DAYS.map((d) => [d.key, { closed: false, open: '09:00', close: '22:00' }])
+);
 
 /**
- * Space Settings modal housing Promotion, Agency Delegation, Verification, Edit Space,
- * Moderator team permissions, and Exclusive Owner Ownership Transfer & Pause/Delete controls.
+ * Space Settings modal housing Opt-in Modules, QR Card, Promotion, Delegation, Verification,
+ * Moderators, Coins->Gems Ownership Transfer (with USD calculator), and Pause/Delete controls.
  */
 export default function BusinessPageSettingsModal({
   open,
@@ -77,13 +99,24 @@ export default function BusinessPageSettingsModal({
   });
   const [busyUserId, setBusyUserId] = useState(null);
 
-  // Owner-only Transfer Ownership state
+  // Opt-In Modules state
+  const [modules, setModules] = useState({});
+  const [weeklyHours, setWeeklyHours] = useState(DEFAULT_WEEKLY_HOURS);
+  const [bookingMode, setBookingMode] = useState('auto');
+  const [bookingServicesText, setBookingServicesText] = useState('');
+  const [savingModules, setSavingModules] = useState(false);
+
+  // QR Card modal
+  const [qrOpen, setQrOpen] = useState(false);
+
+  // Owner-only Transfer Ownership state (Coins <-> USD 1:1 Gems)
   const [outgoingTransfers, setOutgoingTransfers] = useState([]);
   const [transferSearch, setTransferSearch] = useState('');
   const [transferResults, setTransferResults] = useState([]);
   const [transferSearching, setTransferSearching] = useState(false);
   const [transferRecipient, setTransferRecipient] = useState(null);
   const [transferPrice, setTransferPrice] = useState('0');
+  const [transferUsd, setTransferUsd] = useState('0');
   const [transferNote, setTransferNote] = useState('');
   const [transferBusy, setTransferBusy] = useState(false);
 
@@ -120,20 +153,34 @@ export default function BusinessPageSettingsModal({
   }, [open, page?.id, isOwner]);
 
   useEffect(() => {
-    if (open) {
+    if (open && page) {
+      setModules({
+        catalog: Boolean(page.enabled_modules?.catalog),
+        booking: Boolean(page.enabled_modules?.booking),
+        events: Boolean(page.enabled_modules?.events),
+        coupons: Boolean(page.enabled_modules?.coupons),
+        reviews: Boolean(page.enabled_modules?.reviews),
+        hours: Boolean(page.enabled_modules?.hours),
+      });
+      setWeeklyHours({ ...DEFAULT_WEEKLY_HOURS, ...(page.weekly_hours || {}) });
+      setBookingMode(page.booking_config?.mode || 'auto');
+      setBookingServicesText(
+        Array.isArray(page.booking_config?.services) ? page.booking_config.services.join(', ') : ''
+      );
       void loadModerators();
       void loadTransfers();
-    } else {
+    } else if (!open) {
       setSearchQuery('');
       setSearchResults([]);
       setTransferSearch('');
       setTransferResults([]);
       setTransferRecipient(null);
       setTransferPrice('0');
+      setTransferUsd('0');
       setTransferNote('');
       setDeleteConfirmText('');
     }
-  }, [open, loadModerators, loadTransfers]);
+  }, [open, page, loadModerators, loadTransfers]);
 
   useEffect(() => {
     if (!open || !canManageTeam) return undefined;
@@ -196,6 +243,46 @@ export default function BusinessPageSettingsModal({
   }, [open, isOwner, transferSearch, page?.owner_user_id]);
 
   if (!page) return null;
+
+  const handleSaveModules = async () => {
+    if (!canEdit || savingModules) return;
+    setSavingModules(true);
+    try {
+      const parsedServices = bookingServicesText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 15);
+      await updateBusinessPageModules(page.id, {
+        enabledModules: {
+          ...(page.enabled_modules || {}),
+          ...modules,
+        },
+        weeklyHours: modules.hours ? weeklyHours : page.weekly_hours || null,
+        bookingConfig: modules.booking
+          ? { mode: bookingMode, services: parsedServices }
+          : page.booking_config || { mode: 'auto', services: [] },
+      });
+      toast({ title: isAr ? 'تم حفظ وحدات المساحة بنجاح' : 'Space modules saved' });
+      onTeamChanged?.();
+    } catch (err) {
+      toast({ title: isAr ? 'تعذر حفظ الوحدات' : 'Save failed', description: err?.message, variant: 'destructive' });
+    } finally {
+      setSavingModules(false);
+    }
+  };
+
+  const handleCoinsChange = (val) => {
+    setTransferPrice(val);
+    const coins = Math.max(0, Number(val || 0));
+    setTransferUsd(coins > 0 ? (coins / GEMS_PER_USD_WITHDRAWAL).toFixed(2).replace(/\.00$/, '') : '0');
+  };
+
+  const handleUsdChange = (val) => {
+    setTransferUsd(val);
+    const usd = Math.max(0, Number(val || 0));
+    setTransferPrice(String(Math.round(usd * GEMS_PER_USD_WITHDRAWAL)));
+  };
 
   const handleAssignModerator = async (person) => {
     if (!person?.id || busyUserId) return;
@@ -289,13 +376,14 @@ export default function BusinessPageSettingsModal({
       toast({
         title: isAr ? 'تم إرسال دعوة نقل الملكية بنجاح' : 'Ownership transfer invite sent',
         description: isAr
-          ? `سيظهر للعميل إشعار بقبول "${page.name}" مقابل ${price.toLocaleString()} عملة.`
-          : `${transferRecipient.name} received an invite for "${page.name}" (${price.toLocaleString()} Coins).`,
+          ? `سيظهر للعميل إشعار بدفع ${price.toLocaleString()} كوينز وتصلك ${price.toLocaleString()} جوهرة فور قبوله.`
+          : `${transferRecipient.name} received an invite (${price.toLocaleString()} Coins → ${price.toLocaleString()} Gems to you).`,
       });
       setTransferRecipient(null);
       setTransferSearch('');
       setTransferResults([]);
       setTransferPrice('0');
+      setTransferUsd('0');
       setTransferNote('');
       await loadTransfers();
     } catch (err) {
@@ -379,6 +467,7 @@ export default function BusinessPageSettingsModal({
   };
 
   const pendingOutgoing = outgoingTransfers[0] || null;
+  const parsedCoins = Math.max(0, Math.floor(Number(transferPrice || 0)));
 
   return (
     <>
@@ -395,18 +484,18 @@ export default function BusinessPageSettingsModal({
             <DialogDescription className="text-xs text-slate-500 dark:text-white/65">
               {t('phase6.settings.subtitle', {
                 defaultValue: isAr
-                  ? 'أدِر الترويج والتوثيق وفريق المشرفين ونقل الملكية وحالة مساحتك من مكان واحد.'
-                  : 'Manage promotion, verification, moderators, ownership transfer, and Space status.',
+                  ? 'فعّل الوحدات التي تناسب نشاطك وأدر الترويج وفريق العمل ونقل الملكية.'
+                  : 'Enable optional Space modules, QR card, promotion, moderators & ownership transfer.',
               })}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-5 text-xs">
-            {/* Promotion, Delegation & Space Actions */}
+            {/* Promotion, Delegation, QR Card & Space Actions */}
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5 dark:border-white/10 dark:bg-white/[0.03]">
               <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                 <Megaphone className="w-4 h-4 text-amber-500" />
-                <span>{t('phase6.settings.growth_heading', { defaultValue: isAr ? 'الترويج والوكالات والبيانات' : 'Promotion, Agencies & Identity' })}</span>
+                <span>{t('phase6.settings.growth_heading', { defaultValue: isAr ? 'الترويج والوكالات والبطاقة' : 'Promotion, Agencies & QR Card' })}</span>
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -420,6 +509,16 @@ export default function BusinessPageSettingsModal({
                 >
                   <Megaphone className="w-4 h-4 me-2" />
                   {isAr ? 'ترويج المساحة' : 'Promote Space'}
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setQrOpen(true)}
+                  className="justify-start border-amber-400/50 bg-amber-50/70 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
+                >
+                  <QrCode className="w-4 h-4 me-2 text-amber-500" />
+                  {isAr ? 'بطاقة QR للطاولات والطباعة' : 'Printable QR Card'}
                 </Button>
 
                 {isOwner && (
@@ -470,7 +569,146 @@ export default function BusinessPageSettingsModal({
               </div>
             </div>
 
-            {/* Owner-only Ownership Transfer */}
+            {/* Opt-In Space Modules (Hidden from visitors unless enabled!) */}
+            {canEdit && (
+              <div className="rounded-2xl border border-sky-300/60 bg-sky-50/40 p-3.5 space-y-3 dark:border-sky-500/30 dark:bg-sky-950/15">
+                <div>
+                  <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-sky-500" />
+                    <span>{isAr ? 'وحدات المساحة الاختيارية' : 'Optional Space Modules'}</span>
+                  </h4>
+                  <p className="text-[11px] text-slate-600 dark:text-white/65">
+                    {isAr
+                      ? 'لا يظهر للزوار أي قسم أو زر إلا بعد تفعيله هنا بما يناسب مجال مساحتك.'
+                      : 'Only modules you turn ON appear to visitors — keep your Space clean and tailored.'}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {[
+                    { k: 'catalog', label: isAr ? 'الكتالوج / القائمة الشاملة' : 'Catalog / Menu' },
+                    { k: 'booking', label: isAr ? 'نظام الحجوزات والمواعيد' : 'Bookings & Appointments' },
+                    { k: 'events', label: isAr ? 'قسم الفعاليات والعروض' : 'Events Schedule' },
+                    { k: 'coupons', label: isAr ? 'كوبونات وعروض المتابعين' : 'Follower Coupons' },
+                    { k: 'reviews', label: isAr ? 'التقييمات والمراجعات' : 'Reviews & Ratings' },
+                    { k: 'hours', label: isAr ? 'ساعات العمل (مفتوح الآن)' : 'Open/Closed Weekly Hours' },
+                  ].map((mod) => (
+                    <label
+                      key={mod.k}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 cursor-pointer dark:border-white/10 dark:bg-[#141724]"
+                    >
+                      <span className="font-semibold text-slate-800 dark:text-white">{mod.label}</span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(modules[mod.k])}
+                        onChange={(e) => setModules((prev) => ({ ...prev, [mod.k]: e.target.checked }))}
+                        className="h-4 w-4 accent-sky-600"
+                      />
+                    </label>
+                  ))}
+                </div>
+
+                {modules.booking && (
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2 dark:border-white/10 dark:bg-[#141724]">
+                    <div className="font-bold flex items-center gap-1.5 text-slate-800 dark:text-white">
+                      <CalendarCheck className="w-3.5 h-3.5 text-emerald-500" />
+                      <span>{isAr ? 'تخصيص نموذج الحجوزات' : 'Booking Form Configuration'}</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <select
+                        value={bookingMode}
+                        onChange={(e) => setBookingMode(e.target.value)}
+                        className="h-9 rounded-md border border-slate-200 bg-slate-50 px-2 text-xs dark:border-white/15 dark:bg-[#1a1e2e] dark:text-white"
+                      >
+                        <option value="auto">{isAr ? 'تلقائي حسب تصنيف المساحة' : 'Auto by Space Category'}</option>
+                        <option value="table">{isAr ? 'حجز طاولة (مطعم / كافيه)' : 'Table Reservation'}</option>
+                        <option value="appointment">{isAr ? 'حجز موعد / جلسة / خدمة' : 'Service Appointment'}</option>
+                        <option value="visit">{isAr ? 'حجز زيارة / معاينة' : 'Visit / Consultation'}</option>
+                      </select>
+                      <Input
+                        value={bookingServicesText}
+                        onChange={(e) => setBookingServicesText(e.target.value)}
+                        placeholder={isAr ? 'الخدمات مفصولة بفاصلة: قص، صبغة، استشارة...' : 'Services (comma-separated)...'}
+                        className="h-9 text-xs bg-slate-50 border-slate-200 dark:bg-white/5 dark:border-white/15"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {modules.hours && (
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2 dark:border-white/10 dark:bg-[#141724]">
+                    <div className="font-bold flex items-center gap-1.5 text-slate-800 dark:text-white">
+                      <Clock className="w-3.5 h-3.5 text-emerald-500" />
+                      <span>{isAr ? 'جدول ساعات العمل الأسبوعي' : 'Weekly Opening Hours'}</span>
+                    </div>
+                    <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                      {WEEK_DAYS.map((day) => {
+                        const row = weeklyHours[day.key] || { closed: false, open: '09:00', close: '22:00' };
+                        return (
+                          <div key={day.key} className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <label className="inline-flex items-center gap-1.5 min-w-[85px] cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={!row.closed}
+                                onChange={(e) =>
+                                  setWeeklyHours((prev) => ({
+                                    ...prev,
+                                    [day.key]: { ...row, closed: !e.target.checked },
+                                  }))
+                                }
+                                className="accent-emerald-600"
+                              />
+                              <span className="font-semibold">{isAr ? day.labelAr : day.labelEn}</span>
+                            </label>
+                            {row.closed ? (
+                              <span className="text-rose-500 font-semibold">{isAr ? 'مغلق' : 'Closed'}</span>
+                            ) : (
+                              <div className="flex items-center gap-1.5" dir="ltr">
+                                <input
+                                  type="time"
+                                  value={row.open || '09:00'}
+                                  onChange={(e) =>
+                                    setWeeklyHours((prev) => ({
+                                      ...prev,
+                                      [day.key]: { ...row, open: e.target.value },
+                                    }))
+                                  }
+                                  className="h-7 rounded border border-slate-200 bg-slate-50 px-1.5 dark:border-white/15 dark:bg-[#1a1e2e]"
+                                />
+                                <span>–</span>
+                                <input
+                                  type="time"
+                                  value={row.close || '22:00'}
+                                  onChange={(e) =>
+                                    setWeeklyHours((prev) => ({
+                                      ...prev,
+                                      [day.key]: { ...row, close: e.target.value },
+                                    }))
+                                  }
+                                  className="h-7 rounded border border-slate-200 bg-slate-50 px-1.5 dark:border-white/15 dark:bg-[#1a1e2e]"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <Button
+                  type="button"
+                  disabled={savingModules}
+                  onClick={handleSaveModules}
+                  className="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs"
+                >
+                  {savingModules && <Loader2 className="w-3.5 h-3.5 animate-spin me-1.5" />}
+                  {isAr ? 'حفظ إعدادات الوحدات' : 'Save Space Modules'}
+                </Button>
+              </div>
+            )}
+
+            {/* Owner-only Ownership Transfer (Coins Paid -> 1:1 Gems Received + USD Calculator) */}
             {isOwner && (
               <div className="rounded-2xl border border-amber-300/70 bg-amber-50/40 p-3.5 space-y-3 dark:border-amber-400/25 dark:bg-amber-950/15">
                 <div className="flex items-center justify-between gap-2">
@@ -479,13 +717,13 @@ export default function BusinessPageSettingsModal({
                     <span>{isAr ? 'نقل ملكية المساحة إلى عميل' : 'Transfer Ownership to Client'}</span>
                   </h4>
                   <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                    {isAr ? '0% عمولة منصة' : '0% Platform Fee'}
+                    {isAr ? '1 كوين = 1 جوهرة · 0% عمولة' : '1 Coin = 1 Gem · 0% Fee'}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-white/65">
                   {isAr
-                    ? 'حدد المبلغ بعملات فامو وأرسل دعوة رسمية للعميل. يصل المبلغ كاملاً لمحفظتك فور موافقته، ويختار المالك الجديد إبقاءك كمشرف أو إخراجك.'
-                    : 'Set the Famo Coins price and invite the buyer. 100% of Coins credit directly to your wallet upon their acceptance.'}
+                    ? 'يدفع العميل المقابل بعملات فامو (كوينز)، وتستلم نفس القيمة كجواهر صافية قابلة للسحب المباشر (كل 1,500 جوهرة = $1 سحب).'
+                    : 'Client pays in Famo Coins, and you receive 100% as withdrawable Gems (1,500 Gems = $1 USD withdrawal).'}
                 </p>
 
                 {pendingOutgoing ? (
@@ -503,7 +741,7 @@ export default function BusinessPageSettingsModal({
                         </div>
                         <div className="text-[11px] text-amber-700 dark:text-amber-300 font-semibold">
                           {pendingOutgoing.price_coins > 0
-                            ? `${Number(pendingOutgoing.price_coins).toLocaleString()} ${isAr ? 'عملة فامو' : 'Famo Coins'}`
+                            ? `${Number(pendingOutgoing.price_coins).toLocaleString()} ${isAr ? 'كوينز ← جواهر' : 'Coins → Gems'}`
                             : isAr ? 'نقل مجاني (0 عملة)' : 'Free transfer (0 Coins)'}
                         </div>
                       </div>
@@ -594,32 +832,57 @@ export default function BusinessPageSettingsModal({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <label className="space-y-1">
                         <span className="font-semibold text-slate-700 dark:text-white/80 flex items-center gap-1">
+                          <Gem className="w-3.5 h-3.5 text-fuchsia-500" />
+                          <span>{isAr ? 'قيمة السحب المطلوبة (USD $)' : 'Net Cash-Out Target (USD $)'}</span>
+                        </span>
+                        <Input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          max="30000"
+                          value={transferUsd}
+                          onChange={(e) => handleUsdChange(e.target.value)}
+                          dir="ltr"
+                          className="h-9 text-xs bg-slate-50 border-slate-200 dark:bg-white/5 dark:border-white/15"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="font-semibold text-slate-700 dark:text-white/80 flex items-center gap-1">
                           <Coins className="w-3.5 h-3.5 text-amber-500" />
-                          <span>{isAr ? 'المقابل بعملات فامو' : 'Price (Famo Coins)'}</span>
+                          <span>{isAr ? 'يظهر للعميل بالكوينز (= الجواهر)' : 'Price in Coins (= Gems)'}</span>
                         </span>
                         <Input
                           type="number"
                           min="0"
                           max="50000000"
                           value={transferPrice}
-                          onChange={(e) => setTransferPrice(e.target.value)}
+                          onChange={(e) => handleCoinsChange(e.target.value)}
                           dir="ltr"
                           className="h-9 text-xs bg-slate-50 border-slate-200 dark:bg-white/5 dark:border-white/15"
                         />
                       </label>
-                      <label className="space-y-1">
-                        <span className="font-semibold text-slate-700 dark:text-white/80">
-                          {isAr ? 'ملاحظة للعميل (اختياري)' : 'Note to Client (optional)'}
-                        </span>
-                        <Input
-                          value={transferNote}
-                          maxLength={250}
-                          onChange={(e) => setTransferNote(e.target.value)}
-                          placeholder={isAr ? 'اتفاق تصميم المساحة...' : 'Agreement note...'}
-                          className="h-9 text-xs bg-slate-50 border-slate-200 dark:bg-white/5 dark:border-white/15"
-                        />
-                      </label>
                     </div>
+
+                    {parsedCoins > 0 && (
+                      <div className="rounded-xl bg-fuchsia-500/10 border border-fuchsia-500/25 px-3 py-2 text-[11px] font-bold text-fuchsia-900 dark:text-fuchsia-200">
+                        {isAr
+                          ? `يدفع العميل ${parsedCoins.toLocaleString()} كوينز ← تصلك ${parsedCoins.toLocaleString()} جوهرة صافية (قيمة سحب ≈ $${(parsedCoins / GEMS_PER_USD_WITHDRAWAL).toFixed(2)})`
+                          : `Client pays ${parsedCoins.toLocaleString()} Coins → You receive ${parsedCoins.toLocaleString()} Gems (≈ $${(parsedCoins / GEMS_PER_USD_WITHDRAWAL).toFixed(2)} payout)`}
+                      </div>
+                    )}
+
+                    <label className="block space-y-1">
+                      <span className="font-semibold text-slate-700 dark:text-white/80">
+                        {isAr ? 'ملاحظة للعميل (اختياري)' : 'Note to Client (optional)'}
+                      </span>
+                      <Input
+                        value={transferNote}
+                        maxLength={250}
+                        onChange={(e) => setTransferNote(e.target.value)}
+                        placeholder={isAr ? 'اتفاق تصميم المساحة...' : 'Agreement note...'}
+                        className="h-9 text-xs bg-slate-50 border-slate-200 dark:bg-white/5 dark:border-white/15"
+                      />
+                    </label>
 
                     <Button
                       type="submit"
@@ -729,7 +992,6 @@ export default function BusinessPageSettingsModal({
                 </div>
               )}
 
-              {/* Existing Moderators */}
               {loadingMods ? (
                 <div className="py-4 flex justify-center">
                   <Loader2 className="w-5 h-5 animate-spin text-amber-500" />
@@ -868,6 +1130,8 @@ export default function BusinessPageSettingsModal({
           </div>
         </DialogContent>
       </Dialog>
+
+      <SpaceQrCardModal open={qrOpen} onOpenChange={setQrOpen} page={page} isAr={isAr} />
 
       {/* Strict Permanent Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

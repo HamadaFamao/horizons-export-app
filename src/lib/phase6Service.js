@@ -178,6 +178,8 @@ export async function listBusinessPages({
   search = null,
   limit = 50,
   followingOnly = false,
+  countryCode = null,
+  city = null,
 } = {}) {
   const { data, error } = await supabase.rpc('list_business_pages', {
     p_owner_id: ownerId || null,
@@ -185,6 +187,8 @@ export async function listBusinessPages({
     p_search: search || null,
     p_limit: limit,
     p_following_only: Boolean(followingOnly),
+    p_country_code: countryCode || null,
+    p_city: city || null,
   });
   if (error) throw error;
   return Array.isArray(data) ? data : [];
@@ -905,6 +909,219 @@ export async function ownerDeleteBusinessPage(pageId, confirmName) {
   if (error) throw error;
   if (data && data.success === false) {
     throw new Error(data.error || 'delete_page_failed');
+  }
+  return data;
+}
+
+export const GEMS_PER_USD_WITHDRAWAL = 1500;
+
+export function getCreatorSalesTier(salesCoinsTotal = 0) {
+  const coins = Number(salesCoinsTotal || 0);
+  const usdEquivalent = coins / GEMS_PER_USD_WITHDRAWAL;
+  if (usdEquivalent >= 2000) {
+    return {
+      id: 'elite',
+      commissionPct: 10,
+      labelAr: 'شريك النخبة',
+      labelEn: 'Elite Studio',
+      icon: '👑',
+      usdEquivalent,
+    };
+  }
+  if (usdEquivalent >= 1000) {
+    return {
+      id: 'pro',
+      commissionPct: 15,
+      labelAr: 'مصمم معتمد',
+      labelEn: 'Pro Designer',
+      icon: '💠',
+      usdEquivalent,
+    };
+  }
+  return {
+    id: 'rising',
+    commissionPct: 20,
+    labelAr: 'صانع صاعد',
+    labelEn: 'Rising Creator',
+    icon: '🌟',
+    usdEquivalent,
+  };
+}
+
+export async function updateBusinessPageModules(
+  pageId,
+  { enabledModules = {}, weeklyHours = null, bookingConfig = null }
+) {
+  const { data, error } = await supabase.rpc('update_business_page_modules', {
+    p_page_id: pageId,
+    p_enabled_modules: enabledModules || {},
+    p_weekly_hours: weeklyHours || null,
+    p_booking_config: bookingConfig || null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'update_modules_failed');
+  }
+  return data?.page || data;
+}
+
+export async function listBusinessPageCatalogItems(pageId) {
+  if (!pageId) return [];
+  const { data, error } = await supabase.rpc('list_business_page_catalog_items', {
+    p_page_id: pageId,
+  });
+  if (error) throw error;
+  return Array.isArray(data?.items) ? data.items : [];
+}
+
+export async function upsertBusinessPageCatalogItem(pageId, payload) {
+  const { data, error } = await supabase.rpc('upsert_business_page_catalog_item', {
+    p_page_id: pageId,
+    p_payload: payload,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'upsert_catalog_failed');
+  }
+  return data?.item || data;
+}
+
+export async function deleteBusinessPageCatalogItem(itemId) {
+  const { data, error } = await supabase.rpc('delete_business_page_catalog_item', {
+    p_item_id: itemId,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'delete_catalog_failed');
+  }
+  return data;
+}
+
+export async function createBusinessPageBooking(pageId, payload) {
+  const { data, error } = await supabase.rpc('create_business_page_booking', {
+    p_page_id: pageId,
+    p_payload: payload,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'create_booking_failed');
+  }
+  return data?.booking || data;
+}
+
+export async function listBusinessPageBookings(pageId) {
+  if (!pageId) return [];
+  const { data, error } = await supabase.rpc('list_business_page_bookings', {
+    p_page_id: pageId,
+  });
+  if (error) throw error;
+  return Array.isArray(data?.bookings) ? data.bookings : [];
+}
+
+export async function respondBusinessPageBooking(bookingId, status, reply = null) {
+  const { data, error } = await supabase.rpc('respond_business_page_booking', {
+    p_booking_id: bookingId,
+    p_status: status,
+    p_reply: reply || null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'respond_booking_failed');
+  }
+  return data?.booking || data;
+}
+
+export async function listBusinessPageCoupons(pageId) {
+  if (!pageId) return [];
+  const { data, error } = await supabase.rpc('list_business_page_coupons', {
+    p_page_id: pageId,
+  });
+  if (error) throw error;
+  return Array.isArray(data?.coupons) ? data.coupons : [];
+}
+
+export async function upsertBusinessPageCoupon(pageId, payload) {
+  const { data, error } = await supabase.rpc('upsert_business_page_coupon', {
+    p_page_id: pageId,
+    p_payload: payload,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'upsert_coupon_failed');
+  }
+  return data?.coupon || data;
+}
+
+export async function deleteBusinessPageCoupon(couponId) {
+  const { data, error } = await supabase.rpc('delete_business_page_coupon', {
+    p_coupon_id: couponId,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'delete_coupon_failed');
+  }
+  return data;
+}
+
+export async function listBusinessPageReviews(pageId, limit = 40) {
+  if (!pageId) return { ratingAvg: 0, reviewsCount: 0, reviews: [], myReview: null };
+  const { data, error } = await supabase.rpc('list_business_page_reviews', {
+    p_page_id: pageId,
+    p_limit: Number(limit || 40),
+  });
+  if (error) throw error;
+  return {
+    ratingAvg: Number(data?.rating_avg || 0),
+    reviewsCount: Number(data?.reviews_count || 0),
+    reviews: Array.isArray(data?.reviews) ? data.reviews : [],
+    myReview: data?.my_review || null,
+  };
+}
+
+export async function upsertBusinessPageReview(pageId, rating, comment = null) {
+  const { data, error } = await supabase.rpc('upsert_business_page_review', {
+    p_page_id: pageId,
+    p_rating: Number(rating),
+    p_comment: comment ? String(comment).trim() : null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'upsert_review_failed');
+  }
+  return data;
+}
+
+export async function replyBusinessPageReview(reviewId, reply) {
+  const { data, error } = await supabase.rpc('reply_business_page_review', {
+    p_review_id: reviewId,
+    p_reply: reply,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'reply_review_failed');
+  }
+  return data;
+}
+
+export async function deleteBusinessPageReview(reviewId) {
+  const { data, error } = await supabase.rpc('delete_business_page_review', {
+    p_review_id: reviewId,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'delete_review_failed');
+  }
+  return data;
+}
+
+export async function toggleBusinessPagePinPost(pageId, postId) {
+  const { data, error } = await supabase.rpc('toggle_business_page_pin_post', {
+    p_page_id: pageId,
+    p_post_id: Number(postId),
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'toggle_pin_failed');
   }
   return data;
 }

@@ -1,10 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Camera, Clapperboard, Eye, Film, Heart, Image, Play, Plus, Sparkles } from 'lucide-react';
+import { Camera, Clapperboard, Eye, Film, Heart, Image, Pin, PinOff, Play, Plus, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import useIsDarkMode from '@/hooks/useIsDarkMode';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/use-toast';
+import { toggleBusinessPagePinPost } from '@/lib/phase6Service';
 import PostCard from '@/components/PostCard';
 import PostUploader from '@/components/PostUploader';
 import MediaViewer from '@/components/MediaViewer';
@@ -416,16 +418,55 @@ export default function BusinessPageFeedSection({
       ) : (
         <div className="space-y-4">
           {pageStandardPosts.map((post) => (
-            <PostCard
-              key={post.id}
-              silentPreview
-              post={post}
-              variant={isDark ? 'dark' : 'light'}
-              currentUserId={user?.id}
-              mediaActionHost={mediaPosts[mediaIndex]?.id === post.id ? mediaActionHost : null}
-              onUpdate={onPostCreated}
-              onOpenMedia={(_id, bridge) => handleOpenPost(post, bridge)}
-            />
+            <div key={post.id} className="space-y-1.5">
+              {(post.is_pinned || canPublish) && (
+                <div className="flex items-center justify-between gap-2 px-1">
+                  {post.is_pinned ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-400/35 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                      <Pin className="w-3 h-3" />
+                      <span>{isAr ? 'منشور مثبّت أعلى المساحة' : 'Pinned in Space'}</span>
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  {canPublish && detail?.id && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const res = await toggleBusinessPagePinPost(detail.id, post.id);
+                          toast({
+                            title: res?.is_pinned
+                              ? isAr ? 'تم تثبيت المنشور أعلى المساحة' : 'Post pinned to top of Space'
+                              : isAr ? 'تم إلغاء تثبيت المنشور' : 'Post unpinned',
+                          });
+                          onPostCreated?.();
+                        } catch (err) {
+                          toast({
+                            title: isAr ? 'تعذر تغيير التثبيت' : 'Pin failed',
+                            description: err?.message,
+                            variant: 'destructive',
+                          });
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-amber-400 hover:text-amber-700 dark:border-white/15 dark:bg-white/5 dark:text-white/70 dark:hover:text-amber-300 transition"
+                    >
+                      {post.is_pinned ? <PinOff className="w-3 h-3" /> : <Pin className="w-3 h-3" />}
+                      <span>{post.is_pinned ? (isAr ? 'إلغاء التثبيت' : 'Unpin') : (isAr ? 'تثبيت' : 'Pin Post')}</span>
+                    </button>
+                  )}
+                </div>
+              )}
+              <PostCard
+                silentPreview
+                post={post}
+                variant={isDark ? 'dark' : 'light'}
+                currentUserId={user?.id}
+                mediaActionHost={mediaPosts[mediaIndex]?.id === post.id ? mediaActionHost : null}
+                onUpdate={onPostCreated}
+                onOpenMedia={(_id, bridge) => handleOpenPost(post, bridge)}
+              />
+            </div>
           ))}
         </div>
       )}

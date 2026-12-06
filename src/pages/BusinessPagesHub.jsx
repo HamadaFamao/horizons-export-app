@@ -26,6 +26,7 @@ import {
   MessageCircle,
   Navigation,
   Newspaper,
+  Package,
   PauseCircle,
   Phone,
   PlayCircle,
@@ -34,11 +35,14 @@ import {
   Settings,
   Share2,
   Shield,
+  Star,
   Store,
+  Ticket,
   UserCheck,
   UserPlus,
   Users,
   Utensils,
+  X,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import useIsDarkMode from '@/hooks/useIsDarkMode';
@@ -64,6 +68,10 @@ import BusinessPageSettingsModal from '@/components/business/BusinessPageSetting
 import BusinessPageFollowersModal from '@/components/business/BusinessPageFollowersModal';
 import SpaceEventsSection from '@/components/business/SpaceEventsSection';
 import SpaceTransferInboxBanner from '@/components/business/SpaceTransferInboxBanner';
+import SpaceCatalogSection, { getCatalogTabLabel } from '@/components/business/SpaceCatalogSection';
+import SpaceBookingSection, { getBookingTabLabel } from '@/components/business/SpaceBookingSection';
+import SpaceCouponsSection from '@/components/business/SpaceCouponsSection';
+import SpaceReviewsSection from '@/components/business/SpaceReviewsSection';
 import KycVerificationModal from '@/components/verification/KycVerificationModal';
 import CountrySelect from '@/components/CountrySelect';
 import { Button } from '@/components/ui/button';
@@ -71,6 +79,25 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/use-toast';
 import { normalizePost, hydrateMissingPostAudio } from '@/lib/postsService';
+
+function computeOpenNow(weeklyHours) {
+  if (!weeklyHours || typeof weeklyHours !== 'object') return { known: false, isOpen: false };
+  const keys = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  const now = new Date();
+  const row = weeklyHours[keys[now.getDay()]];
+  if (!row) return { known: false, isOpen: false };
+  if (row.closed) return { known: true, isOpen: false };
+  const parseMins = (val) => {
+    const [h, m] = String(val || '').split(':').map(Number);
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+  };
+  const openMins = parseMins(row.open);
+  const closeMins = parseMins(row.close);
+  if (openMins === null || closeMins === null) return { known: false, isOpen: false };
+  const cur = now.getHours() * 60 + now.getMinutes();
+  const isOpen = closeMins > openMins ? cur >= openMins && cur < closeMins : cur >= openMins || cur < closeMins;
+  return { known: true, isOpen };
+}
 
 const EMPTY_FORM = {
   id: '',
@@ -116,13 +143,15 @@ export default function BusinessPagesHub() {
   const [tab, setTab] = useState('all'); // 'all' | 'following' | 'mine'
   const [selectedCategory, setSelectedCategory] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterCountry, setFilterCountry] = useState('');
+  const [filterCity, setFilterCity] = useState('');
   const [pages, setPages] = useState([]);
   const [loadingList, setLoadingList] = useState(true);
 
   const [detail, setDetail] = useState(null);
   const [detailPosts, setDetailPosts] = useState([]);
   const [loadingDetail, setLoadingDetail] = useState(false);
-  const [detailTab, setDetailTab] = useState('posts'); // 'posts' | 'media' | 'about' | 'inbox' | 'analytics'
+  const [detailTab, setDetailTab] = useState('posts'); // 'posts' | 'media' | 'catalog' | 'booking' | 'events' | 'coupons' | 'reviews' | 'about' | 'inbox' | 'analytics'
   const [showPageComposer, setShowPageComposer] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -155,6 +184,8 @@ export default function BusinessPagesHub() {
         followingOnly: tab === 'following',
         category: selectedCategory || null,
         search: searchQuery.trim() || null,
+        countryCode: filterCountry || null,
+        city: filterCity.trim() || null,
         limit: 60,
       });
       setPages(rows || []);
@@ -164,7 +195,7 @@ export default function BusinessPagesHub() {
     } finally {
       setLoadingList(false);
     }
-  }, [tab, user?.id, selectedCategory, searchQuery]);
+  }, [tab, user?.id, selectedCategory, searchQuery, filterCountry, filterCity]);
 
   const fetchDetail = useCallback(async () => {
     if (!slugOrId) {
@@ -792,7 +823,10 @@ export default function BusinessPagesHub() {
                   {(detail.category === 'restaurant_cafe' ||
                     detail.menu_url ||
                     detail.booking_url ||
-                    detail.directions_url) && (() => {
+                    detail.directions_url ||
+                    detail.enabled_modules?.catalog ||
+                    detail.enabled_modules?.booking) && (() => {
+                    const mods = detail.enabled_modules || {};
                     const normalizeHref = (raw) =>
                       !raw ? null : /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
                     const menuHref = normalizeHref(detail.menu_url);
@@ -826,17 +860,38 @@ export default function BusinessPagesHub() {
                     };
                     return (
                       <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {mods.catalog && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setDetailTab('catalog')}
+                            className="bg-orange-500 hover:bg-orange-600 text-white font-bold shadow-xs"
+                          >
+                            {detail.category === 'restaurant_cafe' ? (
+                              <Utensils className="w-3.5 h-3.5 me-1.5" />
+                            ) : (
+                              <Package className="w-3.5 h-3.5 me-1.5" />
+                            )}
+                            <span>{getCatalogTabLabel(detail.category, isAr)}</span>
+                          </Button>
+                        )}
                         {menuHref ? (
                           <Button
                             type="button"
                             size="sm"
+                            variant={mods.catalog ? 'outline' : 'default'}
                             onClick={() => openExternal(menuHref)}
-                            className="bg-orange-500 hover:bg-orange-600 text-white font-bold shadow-xs"
+                            className={
+                              mods.catalog
+                                ? 'border-orange-300 bg-orange-50 text-orange-800 hover:bg-orange-100 font-bold dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-200'
+                                : 'bg-orange-500 hover:bg-orange-600 text-white font-bold shadow-xs'
+                            }
                           >
                             <Utensils className="w-3.5 h-3.5 me-1.5" />
                             <span>{isAr ? 'قائمة الطعام (Menu)' : 'View Menu'}</span>
                           </Button>
                         ) : (
+                          !mods.catalog &&
                           isManager &&
                           detail.category === 'restaurant_cafe' && (
                             <Button
@@ -852,7 +907,17 @@ export default function BusinessPagesHub() {
                           )
                         )}
 
-                        {bookingHref ? (
+                        {mods.booking ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setDetailTab('booking')}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs"
+                          >
+                            <CalendarCheck className="w-3.5 h-3.5 me-1.5" />
+                            <span>{getBookingTabLabel(detail, isAr)}</span>
+                          </Button>
+                        ) : bookingHref ? (
                           <Button
                             type="button"
                             size="sm"
@@ -902,6 +967,37 @@ export default function BusinessPagesHub() {
                     );
                   })()}
 
+                  {/* Nearest Upcoming Event Preview Strip */}
+                  {upcomingEvents.length > 0 && (
+                    <div className="rounded-2xl border border-amber-300/65 bg-amber-50/75 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs dark:border-amber-500/30 dark:bg-amber-950/25">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="font-extrabold text-amber-950 dark:text-amber-100 truncate block">
+                            {isAr ? 'الفعالية القادمة: ' : 'Next Event: '}
+                            {upcomingEvents[0].title}
+                          </span>
+                          <span className="text-[11px] text-amber-700 dark:text-amber-300">
+                            {new Date(upcomingEvents[0].starts_at).toLocaleString(locale, {
+                              weekday: 'short',
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setDetailTab('events')}
+                        className="rounded-full bg-amber-500 px-3 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-400 transition shrink-0"
+                      >
+                        {isAr ? `عرض الفعاليات (${upcomingEvents.length})` : `Events (${upcomingEvents.length})`}
+                      </button>
+                    </div>
+                  )}
+
                   {detail.tagline && (
                     <p className="text-sm font-semibold text-amber-700 dark:text-amber-200/90">
                       {detail.tagline}
@@ -915,6 +1011,33 @@ export default function BusinessPagesHub() {
 
                   {/* Quick Highlight Row */}
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-white/75">
+                    {detail.enabled_modules?.hours && (() => {
+                      const status = computeOpenNow(detail.weekly_hours);
+                      if (!status.known) return null;
+                      return (
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-bold ${
+                            status.isOpen
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300'
+                              : 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300'
+                          }`}
+                        >
+                          <span className={`h-2 w-2 rounded-full ${status.isOpen ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                          <span>{status.isOpen ? (isAr ? 'مفتوح الآن' : 'Open Now') : (isAr ? 'مغلق الآن' : 'Closed Now')}</span>
+                        </span>
+                      );
+                    })()}
+                    {detail.enabled_modules?.reviews && Number(detail.reviews_count || 0) > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDetailTab('reviews')}
+                        className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 font-bold text-amber-800 hover:bg-amber-100 transition dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300"
+                      >
+                        <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                        <span>{Number(detail.rating_avg || 0).toFixed(1)}</span>
+                        <span className="text-[10px] opacity-80">({detail.reviews_count})</span>
+                      </button>
+                    )}
                     {(detail.city || detail.country_code) && (
                       <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 border border-slate-200 px-3 py-1.5 dark:bg-white/[0.04] dark:border-white/10">
                         <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
@@ -946,41 +1069,68 @@ export default function BusinessPagesHub() {
                   </div>
                 </div>
 
-                {/* Internal Navigation Tabs */}
+                {/* Internal Navigation Tabs (strictly opt-in for optional modules) */}
                 <div className="px-4 sm:px-6 border-t border-slate-200 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {[
-                    { id: 'posts', label: isAr ? 'المنشورات' : 'Posts', Icon: Newspaper },
-                    { id: 'media', label: isAr ? 'الصور والفيديو' : 'Media', Icon: Image },
-                    {
-                      id: 'events',
-                      label: isAr ? 'الفعاليات' : 'Events',
-                      Icon: Calendar,
-                      badge: upcomingEvents.length,
-                    },
-                    { id: 'about', label: isAr ? 'عن المساحة' : 'About', Icon: Info },
-                  ].map(({ id, label, Icon, badge }) => {
-                    const active = detailTab === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setDetailTab(id)}
-                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
-                          active
-                            ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-2xs'
-                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-white/75 dark:hover:bg-white/10'
-                        }`}
-                      >
-                        <Icon className="w-3.5 h-3.5 shrink-0" />
-                        <span>{label}</span>
-                        {badge > 0 && (
-                          <span className="rounded-full bg-orange-500 px-1.5 py-0.2 text-[10px] font-extrabold text-white">
-                            {badge}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                  {(() => {
+                    const mods = detail.enabled_modules || {};
+                    const tabs = [
+                      { id: 'posts', label: isAr ? 'المنشورات' : 'Posts', Icon: Newspaper },
+                      { id: 'media', label: isAr ? 'الصور والفيديو' : 'Media', Icon: Image },
+                      ...(mods.catalog
+                        ? [{ id: 'catalog', label: getCatalogTabLabel(detail.category, isAr), Icon: Package }]
+                        : []),
+                      ...(mods.booking
+                        ? [{ id: 'booking', label: getBookingTabLabel(detail, isAr), Icon: CalendarCheck }]
+                        : []),
+                      ...(mods.events || upcomingEvents.length > 0
+                        ? [
+                            {
+                              id: 'events',
+                              label: isAr ? 'الفعاليات' : 'Events',
+                              Icon: Calendar,
+                              badge: upcomingEvents.length,
+                            },
+                          ]
+                        : []),
+                      ...(mods.coupons
+                        ? [{ id: 'coupons', label: isAr ? 'العروض' : 'Coupons', Icon: Ticket }]
+                        : []),
+                      ...(mods.reviews
+                        ? [
+                            {
+                              id: 'reviews',
+                              label: isAr ? 'التقييمات' : 'Reviews',
+                              Icon: Star,
+                              badge: Number(detail.reviews_count || 0),
+                            },
+                          ]
+                        : []),
+                      { id: 'about', label: isAr ? 'عن المساحة' : 'About', Icon: Info },
+                    ];
+                    return tabs.map(({ id, label, Icon, badge }) => {
+                      const active = detailTab === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setDetailTab(id)}
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                            active
+                              ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-2xs'
+                              : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-white/75 dark:hover:bg-white/10'
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5 shrink-0" />
+                          <span>{label}</span>
+                          {badge > 0 && (
+                            <span className="rounded-full bg-orange-500 px-1.5 py-0.2 text-[10px] font-extrabold text-white">
+                              {badge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    });
+                  })()}
 
                   {(canReplyMessages || canViewAnalytics) && (
                     <span className="h-5 w-px bg-slate-200 dark:bg-white/15 mx-1 shrink-0" aria-hidden="true" />
@@ -1056,7 +1206,44 @@ export default function BusinessPagesHub() {
                   />
                 )}
 
-                {detailTab === 'events' && (
+                {detailTab === 'catalog' && detail.enabled_modules?.catalog && (
+                  <SpaceCatalogSection
+                    page={detail}
+                    canManage={canEditPage || canPublish}
+                    isAr={isAr}
+                  />
+                )}
+
+                {detailTab === 'booking' && detail.enabled_modules?.booking && (
+                  <SpaceBookingSection
+                    page={detail}
+                    canManage={canEditPage || canReplyMessages}
+                    isAr={isAr}
+                  />
+                )}
+
+                {detailTab === 'coupons' && detail.enabled_modules?.coupons && (
+                  <SpaceCouponsSection
+                    page={detail}
+                    canManage={canEditPage || canPublish}
+                    isAr={isAr}
+                    onFollowToUnlock={() => handleToggleFollow(detail)}
+                  />
+                )}
+
+                {detailTab === 'reviews' && detail.enabled_modules?.reviews && (
+                  <SpaceReviewsSection
+                    page={detail}
+                    isOwner={isOwner}
+                    canManage={canEditPage || canReplyMessages}
+                    isAr={isAr}
+                    onReviewsChanged={(patch) =>
+                      setDetail((prev) => (prev ? { ...prev, ...patch } : prev))
+                    }
+                  />
+                )}
+
+                {detailTab === 'events' && (detail.enabled_modules?.events || upcomingEvents.length > 0) && (
                   <SpaceEventsSection
                     pageId={detail.id}
                     canManage={canEditPage || canPublish}
@@ -1216,6 +1403,49 @@ export default function BusinessPagesHub() {
                 placeholder={isAr ? 'ابحث باسم النشاط أو المدينة...' : 'Search business name or city...'}
                 className="ps-9 bg-white border-slate-200 text-slate-900 text-xs h-9 dark:bg-white/5 dark:border-white/15 dark:text-white"
               />
+            </div>
+          </div>
+
+          {/* Geo Filter (Country & City) */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 min-w-[180px] sm:w-56">
+              <div className="flex-1">
+                <CountrySelect
+                  value={filterCountry}
+                  onChange={(code) => setFilterCountry(code || '')}
+                  placeholder={isAr ? 'كل الدول' : 'All countries'}
+                  dark={isDark}
+                />
+              </div>
+              {filterCountry && (
+                <button
+                  type="button"
+                  onClick={() => setFilterCountry('')}
+                  aria-label={isAr ? 'مسح فلتر الدولة' : 'Clear country filter'}
+                  className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-slate-900 flex items-center justify-center dark:border-white/15 dark:bg-white/5 dark:text-white/60 dark:hover:text-white"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <div className="relative w-full sm:w-52">
+              <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-white/45 absolute top-1/2 -translate-y-1/2 start-3" />
+              <Input
+                value={filterCity}
+                onChange={(e) => setFilterCity(e.target.value)}
+                placeholder={isAr ? 'تصفية حسب المدينة...' : 'Filter by city...'}
+                className="ps-8 pe-8 bg-white border-slate-200 text-slate-900 text-xs h-9 dark:bg-white/5 dark:border-white/15 dark:text-white"
+              />
+              {filterCity && (
+                <button
+                  type="button"
+                  onClick={() => setFilterCity('')}
+                  aria-label={isAr ? 'مسح المدينة' : 'Clear city'}
+                  className="absolute top-1/2 -translate-y-1/2 end-2.5 text-slate-400 hover:text-slate-700 dark:text-white/45 dark:hover:text-white"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
