@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BarChart3, CheckCircle2, ChevronDown, ChevronUp, HelpCircle, X } from 'lucide-react';
+import { BarChart3, CheckCircle2, ChevronDown, ChevronUp, HelpCircle, Move, RotateCcw, X } from 'lucide-react';
 import { formatLiveDuration } from '@/lib/liveUx';
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
 
 export default function LivePollsQaOverlay({
   state,
@@ -10,10 +14,75 @@ export default function LivePollsQaOverlay({
   now = Date.now(),
   act,
   onOpenQaSheet,
+  pollPos = null,
+  onSavePollPos,
 }) {
   const { i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
   const [collapsed, setCollapsed] = useState(false);
+  const [draggingPos, setDraggingPos] = useState(null);
+  const pollCardRef = useRef(null);
+  const dragRef = useRef(null);
+
+  useEffect(() => {
+    const onMove = (ev) => {
+      const ds = dragRef.current;
+      if (!ds) return;
+      const dx = ev.clientX - ds.startX;
+      const dy = ev.clientY - ds.startY;
+      if (!ds.moved && Math.hypot(dx, dy) < 4) return;
+      ds.moved = true;
+      const vw = Math.max(320, window.innerWidth || 390);
+      const vh = Math.max(480, window.innerHeight || 800);
+      const maxX = Math.max(0.02, 1 - ds.cardW / vw - 0.02);
+      const maxY = Math.max(0.1, 1 - ds.cardH / vh - 0.14);
+      const nextX = clamp(ds.originX + dx / vw, 0.02, maxX);
+      const nextY = clamp(ds.originY + dy / vh, 0.1, maxY);
+      ds.latest = { x: Number(nextX.toFixed(4)), y: Number(nextY.toFixed(4)) };
+      setDraggingPos(ds.latest);
+    };
+
+    const onUp = () => {
+      const ds = dragRef.current;
+      if (!ds) return;
+      dragRef.current = null;
+      setDraggingPos(null);
+      if (ds.moved && ds.latest) {
+        onSavePollPos?.(ds.latest);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [onSavePollPos]);
+
+  const startPollDrag = (ev) => {
+    ev.stopPropagation();
+    if (!canModerate) return;
+    if (ev.target?.closest?.('button')) return;
+    if (ev.button !== undefined && ev.button !== 0) return;
+    const card = pollCardRef.current;
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    const vw = Math.max(320, window.innerWidth || 390);
+    const vh = Math.max(480, window.innerHeight || 800);
+    dragRef.current = {
+      startX: ev.clientX,
+      startY: ev.clientY,
+      originX: pollPos ? Number(pollPos.x) : rect.left / vw,
+      originY: pollPos ? Number(pollPos.y) : rect.top / vh,
+      cardW: rect.width || 248,
+      cardH: rect.height || 150,
+      moved: false,
+      latest: null,
+    };
+  };
 
   const b = state?.broadcast;
   const poll = b?.active_poll;
@@ -35,18 +104,54 @@ export default function LivePollsQaOverlay({
   const pollOpen = poll?.status === 'open' && pollRemSec > 0;
   const totalVotes = Number(summary?.total || 0);
   const myOption = summary?.myOption || null;
+  const activePollPos = draggingPos || pollPos || null;
 
   return (
     <div className="live-interactive-stack">
       {hasPoll && (
-        <section className="live-poll-card" aria-label={isAr ? 'تصويت مباشر' : 'Live poll'}>
+        <section
+          ref={pollCardRef}
+          className="live-poll-card"
+          aria-label={isAr ? 'تصويت مباشر' : 'Live poll'}
+          data-draggable={canModerate ? 'true' : undefined}
+          data-dragging={draggingPos ? 'true' : undefined}
+          data-floating={activePollPos ? 'true' : undefined}
+          style={
+            activePollPos
+              ? {
+                  position: 'fixed',
+                  left: `${activePollPos.x * 100}%`,
+                  top: `${activePollPos.y * 100}%`,
+                  width: 'min(268px, calc(100vw - 24px))',
+                  zIndex: 28,
+                  margin: 0,
+                }
+              : undefined
+          }
+          onPointerDown={startPollDrag}
+          onTouchStart={(e) => e.stopPropagation()}
+        >
           <div className="live-poll-header">
             <span className="inline-flex items-center gap-1">
+              {canModerate && <Move size={11} className="opacity-80 shrink-0" />}
               <BarChart3 size={13} />
               <span>{pollOpen ? (isAr ? 'استطلاع مباشر' : 'Live Poll') : isAr ? 'نتيجة الاستطلاع' : 'Poll Results'}</span>
               {pollOpen && <span>· {formatLiveDuration(pollRemSec)}</span>}
             </span>
             <span className="live-poll-header-actions">
+              {canModerate && pollPos && (
+                <button
+                  type="button"
+                  className="live-poll-mini-btn"
+                  data-action="reset-pos"
+                  disabled={busy}
+                  onClick={() => void onSavePollPos?.(null)}
+                  title={isAr ? 'إعادة موضع الاستطلاع' : 'Reset poll position'}
+                  aria-label={isAr ? 'إعادة موضع الاستطلاع' : 'Reset poll position'}
+                >
+                  <RotateCcw size={12} />
+                </button>
+              )}
               <button
                 type="button"
                 className="live-poll-mini-btn"

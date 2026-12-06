@@ -1562,18 +1562,27 @@ export function RoomEmojiEffects({ effects = [], className = '' }) {
       style={{ bottom: 'calc(80px + env(safe-area-inset-bottom, 0px))' }}
     >
       <style>
-        {'@keyframes famoEmojiRise {0%{transform:translateY(0) scale(.5);opacity:0}15%{transform:translateY(-15px) scale(1.1);opacity:1}70%{transform:translateY(-30px) scale(1);opacity:1}100%{transform:translateY(-50px) scale(.9);opacity:0}}'}
+        {'@keyframes famoEmojiRise {0%{transform:translate3d(0,6px,0) scale(.55);opacity:0}12%{transform:translate3d(calc(var(--ex,0px) * .35),-42px,0) scale(1.12);opacity:1}48%{transform:translate3d(calc(var(--ex,0px) * -.45),-128px,0) scale(1.02);opacity:1}82%{transform:translate3d(calc(var(--ex,0px) * .65),-208px,0) scale(.94);opacity:.88}100%{transform:translate3d(var(--ex,0px),-252px,0) scale(.86);opacity:0}}'}
       </style>
-      {effects.slice(-20).map((effect) => (
-        <div key={effect.id} style={{ animation: 'famoEmojiRise 2.8s ease-out forwards' }}>
-          <RoomEmojiAsset
-            src={effect.src}
-            alt={t("s2.roomChat.reactionAlt")}
-            className="w-14 h-14 object-contain drop-shadow-lg select-none"
-            style={{ transform: effect.flip ? 'scaleX(-1)' : undefined }}
-          />
-        </div>
-      ))}
+      {effects.slice(-20).map((effect, idx) => {
+        const sway = typeof effect.sway === 'number' ? effect.sway : ((idx % 5) - 2) * 8;
+        return (
+          <div
+            key={effect.id}
+            style={{
+              '--ex': `${sway}px`,
+              animation: 'famoEmojiRise 2.6s cubic-bezier(.18,.78,.32,1) forwards',
+            }}
+          >
+            <RoomEmojiAsset
+              src={effect.src}
+              alt={t("s2.roomChat.reactionAlt")}
+              className="w-14 h-14 object-contain drop-shadow-lg select-none"
+              style={{ transform: effect.flip ? 'scaleX(-1)' : undefined }}
+            />
+          </div>
+        );
+      })}
     </div>
   ) : null;
 }

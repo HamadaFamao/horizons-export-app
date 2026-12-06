@@ -205,9 +205,24 @@ export default function ClassicLiveChat({
         for (const e of fresh) seenEffects.current.add(e.id);
         if (seenEffects.current.size > 200) seenEffects.current = new Set([...seenEffects.current].slice(-100));
         if (fresh.length) {
-          setEffects((v) =>
-            [...v, ...fresh.map((e) => ({ ...ROOM_EMOJIS.find((a) => a.id === e.emoji), id: e.id, at: Date.now() })).filter((e) => e.src)].slice(-20)
-          );
+          const nowTs = Date.now();
+          optimisticSent.current = optimisticSent.current.filter((item) => item.expiresAt > nowTs);
+          const toRender = [];
+          for (const e of fresh) {
+            const matchIdx = optimisticSent.current.findIndex((item) => item.emoji === e.emoji);
+            if (matchIdx !== -1) {
+              optimisticSent.current.splice(matchIdx, 1);
+              continue;
+            }
+            const asset = ROOM_EMOJIS.find((a) => a.id === e.emoji);
+            if (asset?.src) {
+              const hash = typeof e.id === 'number' ? e.id : String(e.id).length;
+              toRender.push({ ...asset, id: e.id, at: nowTs, sway: ((hash % 5) - 2) * 10 });
+            }
+          }
+          if (toRender.length) {
+            setEffects((v) => [...v, ...toRender].slice(-20));
+          }
         }
         setError('');
       }
@@ -266,10 +281,17 @@ export default function ClassicLiveChat({
     };
   }, [id, ended]);
 
+  const optimisticSent = useRef([]);
   const deliverEmoji = async (asset) => {
     if (!emojiAllowed.current || document.hidden || emojiQueue.current.length >= 8) return false;
+    const requestId = crypto.randomUUID();
+    if (asset?.src) {
+      const sway = Math.round((Math.random() - 0.5) * 42);
+      optimisticSent.current.push({ emoji: asset.id, expiresAt: Date.now() + 4500 });
+      setEffects((v) => [...v, { ...asset, id: `opt-${requestId}`, at: Date.now(), sway }].slice(-20));
+    }
     return new Promise((resolve) => {
-      emojiQueue.current.push({ asset, epoch: emojiEpoch.current, requestId: crypto.randomUUID(), resolve });
+      emojiQueue.current.push({ asset, epoch: emojiEpoch.current, requestId, resolve });
       void drainEmojis();
     });
   };
@@ -288,10 +310,14 @@ export default function ClassicLiveChat({
           item.resolve(true);
           if (active.current && item.epoch === emojiEpoch.current) void refresh();
         } catch (e) {
-          if (active.current && item.epoch === emojiEpoch.current) setError(broadcastMessage(e));
+          const msg = String(e?.message || e || '');
+          const isRateLimit = msg.includes('broadcast_rate_limit');
+          if (!isRateLimit && active.current && item.epoch === emojiEpoch.current) {
+            setError(broadcastMessage(e));
+          }
           item.resolve(false);
         }
-        await new Promise((resolve) => setTimeout(resolve, 125));
+        await new Promise((resolve) => setTimeout(resolve, 260));
       }
     } finally {
       emojiDrain.current = false;
