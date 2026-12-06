@@ -22,7 +22,7 @@ import LiveMediaControls from '@/components/broadcast/LiveMediaControls';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Link,useParams,useNavigate,useLocation} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
-import {Camera,CameraOff,Mic,MicOff,Music,RefreshCw,Users,MessageCircle,UserPlus,Share2,PhoneOff,Eye,LayoutGrid,Link2,VolumeX,Swords,Target,BarChart3,Zap,Loader2,Layers} from 'lucide-react';
+import {Camera,CameraOff,Mic,MicOff,Music,RefreshCw,Users,MessageCircle,UserPlus,Share2,PhoneOff,Eye,LayoutGrid,Link2,VolumeX,Swords,Target,BarChart3,Zap,Loader2,Layers,SlidersHorizontal,X} from 'lucide-react';
 import {useAuth} from '@/contexts/AuthContext';
 import {GiftAudioProvider} from '@/contexts/GiftAudioContext';
 import useClassicLiveEligibility from '@/hooks/useClassicLiveEligibility';
@@ -85,7 +85,7 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  const {t,i18n}=useTranslation();
  const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
  const params=useParams(),broadcastId=sessionId||params.broadcastId,navigate=useNavigate(),{user}=useAuth(),{state,error,syncError,realtime,busy,actionState,act,refresh}=useBroadcast(broadcastId,user.id),media=useBroadcastMedia(user.id+':'+broadcastId,state?.broadcast?.stage_presentation?.mode==='classic');
- const [panel,setPanelState]=useState(null),[person,setPerson]=useState(null),[confirm,setConfirm]=useState(false),[now,setNow]=useState(Date.now()),[draft,setDraft]=useState(''),[deviceBusy,setDeviceBusy]=useState(''),[transition,setTransition]=useState(false);
+ const [panel,setPanelState]=useState(null),[toolsDockOpen,setToolsDockOpen]=useState(false),[person,setPerson]=useState(null),[confirm,setConfirm]=useState(false),[now,setNow]=useState(Date.now()),[draft,setDraft]=useState(''),[deviceBusy,setDeviceBusy]=useState(''),[transition,setTransition]=useState(false);
  const [copiedSeatLink,setCopiedSeatLink]=useState(false);
  const joinSeatHandled=useRef(false);
  const heartsRef=useRef(null);
@@ -143,7 +143,8 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  const leaveMedia=media.leave,connectMedia=media.connect,enableMediaDevice=media.device;
  const feed=useLiveViewerFeed({userId:user.id,broadcastId,state,syncError,disabled:!!panel||filtersOpen||confirm||transition||busy||!!isHost||state?.self?.role==='guest',onRetire:()=>{wanted.current=false;autoPreview.current=true;credentialIdentity.current=null;}});
  useEffect(()=>{if(ended&&!endLock.current)onEnded?.();},[ended,onEnded]);
- useEffect(()=>{autoPreview.current=false;credentialIdentity.current=null;wanted.current=false;autoReconnectAttempts.current=0;setAutoReconnecting(false);clearTimeout(autoReconnectTimer.current);setDraft('');setPanel(null);},[broadcastId,user.id]);
+ useEffect(()=>{autoPreview.current=false;credentialIdentity.current=null;wanted.current=false;autoReconnectAttempts.current=0;setAutoReconnecting(false);clearTimeout(autoReconnectTimer.current);setDraft('');setPanel(null);setToolsDockOpen(false);},[broadcastId,user.id]);
+ useEffect(()=>{if(panel)setToolsDockOpen(false);},[panel]);
  useEffect(()=>{if(ended){wanted.current=false;autoReconnectAttempts.current=0;setAutoReconnecting(false);clearTimeout(autoReconnectTimer.current);void leaveMedia();setPanel(null);setShowTriviaGame(false);setTriviaAutoOpenSetup(false);}},[ended,leaveMedia]);
  useEffect(()=>{if(pkActive){setShowTriviaGame(false);setTriviaAutoOpenSetup(false);}},[pkActive]);
  useEffect(()=>{setShowTriviaGame(false);setTriviaMinimized(false);setActiveTriviaSession(null);setTriviaAutoOpenSetup(false);setDismissedTriviaSessionId(null);},[broadcastId,user.id]);
@@ -299,18 +300,25 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  const status=actionState&&(actionState.status==='pending'||now-actionState.at<7000)?(actionState.status==='pending'?t('s3.broadcastPage.actionPending',{action:actionLabel}):actionState.status==='success'?t('s3.broadcastPage.actionDone',{action:actionLabel}):''):'';
  const showFeaturePills=Boolean(!podcast&&!preLive&&social&&b&&!ended&&!chromeHidden&&!chatViewport.typing&&!panel&&!b?.host_away&&(isHost||canModerate||Boolean(activeTriviaSession?.id)));
  const studioOverlays=useBroadcastStudioOverlays(b?.id,Boolean(b?.id&&!podcast&&!preLive&&social&&!ended));
+ const hasActiveQuickTool=Boolean(pkActive||b?.gift_goal||activeTriviaSession?.id||studioOverlays.overlays?.media_layer||studioOverlays.overlays?.text_layer||b?.active_poll||state?.qa?.enabled);
  // One terminal owner: stale errors, posters and handoff controls cannot stack here.
  if(state?.retirementOnly)return <main className="broadcast-page"><h1>{ended?t('s3.broadcastPage.liveEnded'):t('s3.broadcastPage.liveAccessEnded')}</h1><p>{ended?t('s3.broadcastPage.yourLiveFinished'):t('s3.broadcastPage.finishExistingLive')}</p>{!ended&&<button disabled={busy} onClick={()=>act(isHost?'end':'leave',isHost?{}:{identity:state.retirementIdentity})}>{isHost?t('s3.broadcastPage.endLive'):t('s3.broadcastPage.leaveLive')}</button>}{error&&<p role="alert">{error}</p>}<Link to="/live">{t('s3.broadcastPage.backToLiveDiscovery')}</Link></main>;
  if(ended)return <LiveEndedScreen host={isHost} broadcast={b} state={state} duration={duration} cleanupPending={state.mediaCleanupPending} hasAlternative={!isHost&&feed.hasAlternative} switching={feed.status==='switching'} onNext={feed.next} handlers={isHost?{}:feed.handlers}/>;
  return <GiftAudioProvider surface="broadcast" contextId={broadcastId} isHost={isHost} userId={user.id}><main ref={teamLayout.ref} data-team-layout={teamLayoutEnabled||undefined} {...feed.handlers} data-live-dragging={!!feed.drag||undefined} data-live-feed={feed.enabled||feed.status!=='idle'||undefined} data-pk={pkLayoutActive||undefined} data-team-pk={teamSlot||undefined} data-lobby-index={lobbyIndex>=0?lobbyIndex:undefined} data-ui1 data-ui11={!podcast||undefined} data-stage-guests={!!state?.guests?.length||undefined} data-has-feature-pills={showFeaturePills||undefined} data-tool-open={!!panel||undefined} style={{...(!podcast?chatViewport.style:{}),...teamLayout.style,'--live-feed-drag':feed.drag+'px'}} data-keyboard={!podcast&&chatViewport.typing||undefined} className="broadcast-page live-experience invisible-live" data-audience-view={audienceView||undefined} data-podcast={podcast||undefined} data-classic={!podcast||undefined} data-layout={b?.stage_layout||'solo'} data-anchor={b?.stage_presentation?.anchor||'right'} data-chrome-hidden={chromeHidden||undefined}>
  <LiveShellHeader compact={!podcast} channel={channel} relationshipBusy={relationshipBusy} onRelationship={onRelationship} onRequestEnd={()=>{setPanel(null);setConfirm(true);}} onRequestLeave={leave} onChangeVisibility={changeVisibility} onToggleAway={toggleAwayOrReturn} visibilityBusy={visibilityBusy} pkActive={pkActive} b={b} state={state} isHost={isHost} ended={ended} connected={connected} media={media} clock={clock} setPanel={setPanel} selectPerson={selectPerson}/>
  {actionState?.status==='pending'&&!ended&&<div className="live-busy-pill" role="status"><Loader2 size={14} className="live-spin"/><span>{actionLabel}</span></div>}
- {showFeaturePills&&<div className="live-feature-pills" role="toolbar" aria-label={isAr?'أدوات البث السريعة':'Quick Live tools'}>
-  {isHost&&<button type="button" className="live-feature-pill" data-pill="pk" data-active={pkActive||undefined} onClick={()=>setPkOpenSignal(s=>s+1)}><Swords size={13}/><span>PK</span></button>}
-  {isHost&&<button type="button" className="live-feature-pill" data-pill="goal" data-active={Boolean(b.gift_goal)||undefined} onClick={()=>setPanel('goal')}><Target size={13}/><span>{isAr?'هدف الهدايا':'Gift Goal'}</span></button>}
-  {(isHost||canModerate||Boolean(activeTriviaSession?.id))&&<button type="button" className="live-feature-pill" data-pill="dash" data-active={Boolean(activeTriviaSession?.id)||undefined} disabled={Boolean(pkActive)||Boolean(b?.host_away)} onClick={()=>{setDismissedTriviaSessionId(null);setTriviaMinimized(false);setShowTriviaGame(true);}}><Zap size={13}/><span>{isAr?'مسابقة داش':'Dash Quiz'}</span></button>}
-  {(isHost||canModerate)&&<button type="button" className="live-feature-pill" data-pill="overlays" data-active={Boolean(studioOverlays.overlays?.media_layer||studioOverlays.overlays?.text_layer)||undefined} onClick={()=>setPanel('overlays')}><Layers size={13}/><span>{isAr?'طبقات الشاشة':'Overlays'}</span></button>}
-  {(canModerate||Boolean(b.active_poll)||Boolean(state.qa?.enabled))&&<button type="button" className="live-feature-pill" data-pill="poll" data-active={Boolean(b.active_poll||state.qa?.enabled)||undefined} onClick={()=>setPanel('interact')}><BarChart3 size={13}/><span>{isAr?'استطلاع وأسئلة':'Polls & Q&A'}</span></button>}
+ {showFeaturePills&&<div className="live-feature-pills" data-open={toolsDockOpen?'true':'false'} role="toolbar" aria-label={isAr?'أدوات البث السريعة':'Quick Live tools'}>
+  <button type="button" className="live-feature-dock-toggle" data-testid="live-quick-tools-toggle" data-active={hasActiveQuickTool||undefined} aria-expanded={toolsDockOpen} aria-label={toolsDockOpen?(isAr?'إخفاء أدوات البث':'Hide live tools'):(isAr?'أدوات البث السريعة':'Quick live tools')} onClick={()=>setToolsDockOpen(v=>!v)}>
+   {toolsDockOpen?<X size={15}/>:<SlidersHorizontal size={15}/>}
+   {!toolsDockOpen&&hasActiveQuickTool&&<span className="live-feature-dock-dot"/>}
+  </button>
+  {toolsDockOpen&&<div className="live-feature-pills-tray">
+   {isHost&&<button type="button" className="live-feature-pill" data-pill="pk" data-active={pkActive||undefined} onClick={()=>{setToolsDockOpen(false);setPkOpenSignal(s=>s+1);}}><Swords size={13}/><span>PK</span></button>}
+   {isHost&&<button type="button" className="live-feature-pill" data-pill="goal" data-active={Boolean(b.gift_goal)||undefined} onClick={()=>{setToolsDockOpen(false);setPanel('goal');}}><Target size={13}/><span>{isAr?'هدف الهدايا':'Gift Goal'}</span></button>}
+   {(isHost||canModerate||Boolean(activeTriviaSession?.id))&&<button type="button" className="live-feature-pill" data-pill="dash" data-active={Boolean(activeTriviaSession?.id)||undefined} disabled={Boolean(pkActive)||Boolean(b?.host_away)} onClick={()=>{setToolsDockOpen(false);setDismissedTriviaSessionId(null);setTriviaMinimized(false);setShowTriviaGame(true);}}><Zap size={13}/><span>{isAr?'مسابقة داش':'Dash Quiz'}</span></button>}
+   {(isHost||canModerate)&&<button type="button" className="live-feature-pill" data-pill="overlays" data-active={Boolean(studioOverlays.overlays?.media_layer||studioOverlays.overlays?.text_layer)||undefined} onClick={()=>{setToolsDockOpen(false);setPanel('overlays');}}><Layers size={13}/><span>{isAr?'طبقات الشاشة':'Overlays'}</span></button>}
+   {(canModerate||Boolean(b.active_poll)||Boolean(state.qa?.enabled))&&<button type="button" className="live-feature-pill" data-pill="poll" data-active={Boolean(b.active_poll||state.qa?.enabled)||undefined} onClick={()=>{setToolsDockOpen(false);setPanel('interact');}}><BarChart3 size={13}/><span>{isAr?'استطلاع وأسئلة':'Polls & Q&A'}</span></button>}
+  </div>}
  </div>}
  {!b&&<p role="status">{t('s3.broadcastPage.loadingLive')}</p>}{b&&<>
  <>

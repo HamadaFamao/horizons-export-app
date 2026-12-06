@@ -6,6 +6,7 @@ import {
   Pause,
   Pencil,
   Play,
+  Trash2,
   Volume2,
   VolumeX,
   X,
@@ -131,7 +132,7 @@ function DraggableOverlayItem({
     ev.stopPropagation();
     if (!canModerate) return;
     if (pinchState.current || resizeState.current) return;
-    if (ev.target?.closest?.('button, [data-resize-handle="true"]')) return;
+    if (ev.target?.closest?.('button, [data-resize-handle="true"], [data-thickness-handle="true"]')) return;
     if (ev.button !== undefined && ev.button !== 0) return;
     const parentEl = itemRef.current?.parentElement;
     const rect = parentEl?.getBoundingClientRect();
@@ -221,7 +222,7 @@ function DraggableOverlayItem({
     top: `${activeY * 100}%`,
     ...(kind === 'media'
       ? { width: `${clamp(Number(effectiveSize || 38), 18, 75)}%` }
-      : { '--overlay-scale': clamp(Number(effectiveSize || 1), 0.75, 1.45) }),
+      : { '--overlay-scale': clamp(Number(effectiveSize || 1), 0.65, 1.45) }),
     ...style,
   };
 
@@ -272,8 +273,56 @@ export default function LiveStudioOverlaysStage({
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
   const media = overlays?.media_layer || null;
   const text = overlays?.text_layer || null;
+  const [confirmDeleteText, setConfirmDeleteText] = useState(false);
+  const [livePadY, setLivePadY] = useState(null);
+  const thicknessDragRef = useRef(null);
+
+  useEffect(() => {
+    setConfirmDeleteText(false);
+  }, [text?.title]);
+
+  useEffect(() => {
+    const onMove = (ev) => {
+      const ts = thicknessDragRef.current;
+      if (!ts) return;
+      const dy = ev.clientY - ts.startY;
+      const nextPadY = clamp(Math.round(ts.startPadY + dy * 0.25), 1, 18);
+      ts.latest = nextPadY;
+      setLivePadY(nextPadY);
+    };
+    const onUp = () => {
+      const ts = thicknessDragRef.current;
+      if (!ts) return;
+      thicknessDragRef.current = null;
+      setLivePadY(null);
+      if (ts.latest != null && ts.latest !== ts.startPadY) {
+        void onSave?.({ text_layer: { ...ts.text, padY: ts.latest } });
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [onSave]);
 
   if (!media && !text) return null;
+
+  const activePadY = livePadY !== null ? livePadY : clamp(Number(text?.padY ?? 6), 1, 18);
+  const startThicknessDrag = (ev) => {
+    ev.stopPropagation();
+    ev.preventDefault();
+    if (!canModerate || !text) return;
+    thicknessDragRef.current = {
+      startY: ev.clientY,
+      startPadY: activePadY,
+      latest: activePadY,
+      text,
+    };
+  };
 
   return (
     <div className="live-studio-overlays-stage" aria-live="polite">
@@ -402,8 +451,8 @@ export default function LiveStudioOverlaysStage({
           dataTemplate={text.templateId || 'chat_bubble'}
           canModerate={canModerate}
           pos={{ x: text.x ?? 0.5, y: text.y ?? 0.22 }}
-          sizeValue={clamp(Number(text.scale || 1), 0.75, 1.45)}
-          minSize={0.75}
+          sizeValue={clamp(Number(text.scale || 1), 0.65, 1.45)}
+          minSize={0.65}
           maxSize={1.45}
           sizeStep={0.05}
           onCommitPos={(nextPos) => void onSave?.({ text_layer: { ...text, ...nextPos } })}
@@ -414,27 +463,55 @@ export default function LiveStudioOverlaysStage({
           <div className="live-studio-text-wrap">
             {canModerate && (
               <div className="live-studio-text-actions">
-                <button
-                  type="button"
-                  className="live-studio-ctrl-btn"
-                  data-action="edit"
-                  aria-label={isAr ? 'تعديل النص' : 'Edit text'}
-                  onClick={() => onOpenPanel?.('overlays')}
-                >
-                  <Pencil size={13} strokeWidth={2.4} />
-                  <span>{isAr ? 'تعديل' : 'Edit'}</span>
-                </button>
-                <button
-                  type="button"
-                  className="live-studio-ctrl-btn"
-                  data-action="remove"
-                  data-danger="true"
-                  aria-label={isAr ? 'حذف النص' : 'Remove text'}
-                  onClick={() => void onSave?.({ text_layer: null })}
-                >
-                  <X size={14} strokeWidth={2.6} />
-                  <span>{isAr ? 'حذف' : 'Close'}</span>
-                </button>
+                {!confirmDeleteText ? (
+                  <>
+                    <button
+                      type="button"
+                      className="live-studio-mini-icon-btn"
+                      data-action="edit"
+                      aria-label={isAr ? 'تعديل النص' : 'Edit text'}
+                      title={isAr ? 'تعديل النص' : 'Edit text'}
+                      onClick={() => onOpenPanel?.('overlays')}
+                    >
+                      <Pencil size={11} strokeWidth={2.5} />
+                    </button>
+                    <button
+                      type="button"
+                      className="live-studio-mini-icon-btn"
+                      data-action="remove"
+                      data-danger="true"
+                      aria-label={isAr ? 'حذف النص' : 'Delete text'}
+                      title={isAr ? 'حذف النص' : 'Delete text'}
+                      onClick={() => setConfirmDeleteText(true)}
+                    >
+                      <Trash2 size={11} strokeWidth={2.5} />
+                    </button>
+                  </>
+                ) : (
+                  <div className="live-studio-confirm-pill" data-testid="text-overlay-delete-confirm">
+                    <span>{isAr ? 'حذف النص؟' : 'Delete?'}</span>
+                    <button
+                      type="button"
+                      className="live-studio-confirm-btn"
+                      data-action="confirm-remove"
+                      data-danger="true"
+                      onClick={() => {
+                        setConfirmDeleteText(false);
+                        void onSave?.({ text_layer: null });
+                      }}
+                    >
+                      {isAr ? 'حذف' : 'Yes'}
+                    </button>
+                    <button
+                      type="button"
+                      className="live-studio-confirm-btn"
+                      data-action="cancel-remove"
+                      onClick={() => setConfirmDeleteText(false)}
+                    >
+                      {isAr ? 'إلغاء' : 'No'}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
             <div
@@ -443,12 +520,29 @@ export default function LiveStudioOverlaysStage({
               style={{
                 fontFamily: getTextOverlayFontFamily(text.fontId),
                 color: text.textColor || '#ffffff',
+                paddingTop: `${activePadY}px`,
+                paddingBottom: `${activePadY}px`,
+                lineHeight: activePadY <= 3 ? 1.1 : 1.28,
               }}
             >
               <div className="live-studio-text-content">
                 <strong className="live-studio-text-title">{text.title}</strong>
                 {text.subtitle && <span className="live-studio-text-sub">{text.subtitle}</span>}
               </div>
+              {canModerate && (
+                <span
+                  role="slider"
+                  tabIndex={-1}
+                  data-thickness-handle="true"
+                  className="live-studio-thickness-handle"
+                  aria-label={isAr ? 'تغيير سُمك طبقة النص بالسحب عمودياً' : 'Drag vertically to adjust text thickness'}
+                  aria-valuemin={1}
+                  aria-valuemax={18}
+                  aria-valuenow={activePadY}
+                  title={isAr ? 'اسحب لأعلى أو لأسفل لتغيير السُمك' : 'Drag up/down for thickness'}
+                  onPointerDown={startThicknessDrag}
+                />
+              )}
             </div>
           </div>
         </DraggableOverlayItem>

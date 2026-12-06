@@ -47,6 +47,7 @@ export default function LiveStudioOverlaysPanel({
   const [title, setTitle] = useState(textLayer?.title || '');
   const [subtitle, setSubtitle] = useState(textLayer?.subtitle || '');
   const [scale, setScale] = useState(Number(textLayer?.scale || 1));
+  const [padY, setPadY] = useState(Number(textLayer?.padY ?? 6));
 
   useEffect(() => {
     if (textLayer) {
@@ -56,6 +57,7 @@ export default function LiveStudioOverlaysPanel({
       setTitle(textLayer.title || '');
       setSubtitle(textLayer.subtitle || '');
       setScale(Number(textLayer.scale || 1));
+      setPadY(Number(textLayer.padY ?? 6));
     }
   }, [
     textLayer?.templateId,
@@ -64,6 +66,7 @@ export default function LiveStudioOverlaysPanel({
     textLayer?.title,
     textLayer?.subtitle,
     textLayer?.scale,
+    textLayer?.padY,
   ]);
 
   const handleFileChange = async (e) => {
@@ -111,6 +114,7 @@ export default function LiveStudioOverlaysPanel({
         x: textLayer?.x ?? 0.5,
         y: textLayer?.y ?? 0.22,
         scale: Number(scale || 1),
+        padY: Number(padY ?? 6),
       },
     });
   };
@@ -337,6 +341,8 @@ export default function LiveStudioOverlaysPanel({
               style={{
                 fontFamily: getTextOverlayFontFamily(fontId),
                 color: textColor,
+                paddingTop: `${padY}px`,
+                paddingBottom: `${padY}px`,
               }}
             >
               <div className="live-studio-text-content">
@@ -477,11 +483,28 @@ export default function LiveStudioOverlaysPanel({
             </div>
             <input
               type="range"
-              min={0.75}
+              min={0.65}
               max={1.45}
               step={0.05}
               value={scale}
               onChange={(e) => setScale(Number(e.target.value))}
+              className="w-full"
+            />
+          </label>
+
+          <label className="block text-xs font-semibold">
+            <div className="flex justify-between mb-1">
+              <span>{isAr ? 'سُمك الشريط (الارتفاع)' : 'Bar Thickness'}</span>
+              <span>{Math.round(padY)}px</span>
+            </div>
+            <input
+              type="range"
+              data-testid="overlay-text-thickness-slider"
+              min={1}
+              max={18}
+              step={1}
+              value={padY}
+              onChange={(e) => setPadY(Number(e.target.value))}
               className="w-full"
             />
           </label>
