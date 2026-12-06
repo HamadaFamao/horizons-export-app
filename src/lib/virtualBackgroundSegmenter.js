@@ -30,7 +30,76 @@ let temporalMaskBuf = null;
 let spatialScratchBuf = null;
 let temporalMaskLen = 0;
 
-const SEG_SIZE = 256;
+const SEG_SIZE = 320;
+const CHROMA_STORAGE_KEY = 'famo_bg_key_config';
+export const DEFAULT_CHROMA_CONFIG = {
+  mode: 'ai',
+  sensitivity: 0.42,
+  smoothness: 0.14,
+  spill: 0.72,
+};
+
+let chromaConfigCache = null;
+const chromaListeners = new Set();
+let chromaCanvas = null;
+let chromaCtx = null;
+
+export function getChromaKeyConfig() {
+  if (chromaConfigCache) return chromaConfigCache;
+  let next = { ...DEFAULT_CHROMA_CONFIG };
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(CHROMA_STORAGE_KEY) : null;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        next = {
+          mode: ['ai', 'chroma_green', 'chroma_blue'].includes(parsed.mode) ? parsed.mode : 'ai',
+          sensitivity: Math.min(0.8, Math.max(0.15, Number(parsed.sensitivity ?? 0.42))),
+          smoothness: Math.min(0.35, Math.max(0.05, Number(parsed.smoothness ?? 0.14))),
+          spill: Math.min(1, Math.max(0, Number(parsed.spill ?? 0.72))),
+        };
+      }
+    }
+  } catch {
+    // Ignore storage read failure
+  }
+  chromaConfigCache = next;
+  return chromaConfigCache;
+}
+
+export function setChromaKeyConfig(patch) {
+  const prev = getChromaKeyConfig();
+  const next = {
+    ...prev,
+    ...(patch || {}),
+  };
+  next.mode = ['ai', 'chroma_green', 'chroma_blue'].includes(next.mode) ? next.mode : 'ai';
+  next.sensitivity = Math.min(0.8, Math.max(0.15, Number(next.sensitivity ?? 0.42)));
+  next.smoothness = Math.min(0.35, Math.max(0.05, Number(next.smoothness ?? 0.14)));
+  next.spill = Math.min(1, Math.max(0, Number(next.spill ?? 0.72)));
+  chromaConfigCache = next;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(CHROMA_STORAGE_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // Ignore storage write failure
+  }
+  for (const fn of chromaListeners) {
+    try {
+      fn(next);
+    } catch {
+      // Ignore listener error
+    }
+  }
+  return next;
+}
+
+export function subscribeChromaKeyConfig(listener) {
+  if (typeof listener !== 'function') return () => {};
+  chromaListeners.add(listener);
+  return () => chromaListeners.delete(listener);
+}
 
 function createCanvas2D(w, h, willReadFrequently = false) {
   const c = document.createElement('canvas');
@@ -97,22 +166,34 @@ export function ensurePersonSegmenter() {
         segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
           baseOptions: {
             modelAssetPath: MEETING_SELFIE_SEGMENTER_URL,
-            delegate: 'CPU',
+            delegate: 'GPU',
           },
           runningMode: 'VIDEO',
           outputCategoryMask: true,
           outputConfidenceMasks: true,
         });
       } catch {
-        segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
-          baseOptions: {
-            modelAssetPath: MEETING_SELFIE_SEGMENTER_URL,
-            delegate: 'CPU',
-          },
-          runningMode: 'VIDEO',
-          outputCategoryMask: true,
-          outputConfidenceMasks: false,
-        });
+        try {
+          segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
+            baseOptions: {
+              modelAssetPath: MEETING_SELFIE_SEGMENTER_URL,
+              delegate: 'CPU',
+            },
+            runningMode: 'VIDEO',
+            outputCategoryMask: true,
+            outputConfidenceMasks: true,
+          });
+        } catch {
+          segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
+            baseOptions: {
+              modelAssetPath: MEETING_SELFIE_SEGMENTER_URL,
+              delegate: 'CPU',
+            },
+            runningMode: 'VIDEO',
+            outputCategoryMask: true,
+            outputConfidenceMasks: false,
+          });
+        }
       }
       segmenterInstance = segmenter;
       return segmenter;
@@ -211,6 +292,107 @@ function extractPersonConfidence(result) {
   return null;
 }
 
+export function compositeChromaKeyPerson(
+  targetCtx,
+  mediaEl,
+  srcW,
+  srcH,
+  dstW,
+  dstH,
+  {
+    mirror = false,
+    filterCss = 'none',
+    keyColor = 'green',
+    sensitivity = 0.42,
+    smoothness = 0.14,
+    spill = 0.72,
+  } = {}
+) {
+  if (!mediaEl || !srcW || !srcH || !dstW || !dstH) return false;
+  if (typeof HTMLVideoElement !== 'undefined' && mediaEl instanceof HTMLVideoElement) {
+    if (mediaEl.readyState < 2) return false;
+  }
+
+  const maxW = Math.min(dstW, 640);
+  const ratio = maxW / dstW;
+  const kw = Math.max(64, Math.round(dstW * ratio));
+  const kh = Math.max(64, Math.round(dstH * ratio));
+
+  if (!chromaCanvas || chromaCanvas.width !== kw || chromaCanvas.height !== kh) {
+    const c = createCanvas2D(kw, kh, true);
+    chromaCanvas = c.canvas;
+    chromaCtx = c.ctx;
+  }
+  if (!chromaCtx) return false;
+
+  const scale = Math.max(kw / srcW, kh / srcH);
+  const drawW = srcW * scale;
+  const drawH = srcH * scale;
+  const dx = (kw - drawW) / 2;
+  const dy = (kh - drawH) / 2;
+
+  chromaCtx.save();
+  chromaCtx.globalCompositeOperation = 'source-over';
+  chromaCtx.clearRect(0, 0, kw, kh);
+  chromaCtx.filter = filterCss && filterCss !== 'none' ? filterCss : 'none';
+  if (mirror) {
+    chromaCtx.translate(kw, 0);
+    chromaCtx.scale(-1, 1);
+    chromaCtx.drawImage(mediaEl, kw - dx - drawW, dy, drawW, drawH);
+  } else {
+    chromaCtx.drawImage(mediaEl, dx, dy, drawW, drawH);
+  }
+  chromaCtx.restore();
+
+  const imgData = chromaCtx.getImageData(0, 0, kw, kh);
+  const data = imgData.data;
+  const threshold = Math.max(0.06, 0.52 - sensitivity * 0.65);
+  const edgeEnd = threshold + smoothness;
+  const isBlue = keyColor === 'blue';
+
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    const dominant = isBlue ? b : g;
+    const otherMax = isBlue ? Math.max(r, g) : Math.max(r, b);
+    const avgOther = (isBlue ? r + g : r + b) * 0.5;
+    const chromaDiff = (dominant - otherMax) / 255;
+
+    let alpha = 1;
+    if (dominant > 42 && chromaDiff > threshold) {
+      alpha = 1 - smoothstep(threshold, edgeEnd, chromaDiff);
+    }
+
+    if (alpha <= 0.02) {
+      data[i + 3] = 0;
+      continue;
+    }
+
+    if (spill > 0 && dominant > avgOther) {
+      const cleaned = dominant - (dominant - avgOther) * spill;
+      if (isBlue) {
+        data[i + 2] = Math.max(0, Math.min(255, Math.round(cleaned)));
+      } else {
+        data[i + 1] = Math.max(0, Math.min(255, Math.round(cleaned)));
+      }
+    }
+
+    if (alpha < 1) {
+      data[i + 3] = Math.round(alpha * data[i + 3]);
+    }
+  }
+
+  chromaCtx.putImageData(imgData, 0, 0);
+
+  targetCtx.save();
+  targetCtx.filter = 'none';
+  targetCtx.globalCompositeOperation = 'source-over';
+  targetCtx.drawImage(chromaCanvas, 0, 0, dstW, dstH);
+  targetCtx.restore();
+  return true;
+}
+
 /**
  * Draws `mediaEl` onto `personCanvas` (cover-cropped to `dstW x dstH` with optional mirror & filter),
  * runs temporally stabilized person segmentation with interior hole-filling so background colors
@@ -223,8 +405,22 @@ export function compositeSegmentedPerson(
   srcH,
   dstW,
   dstH,
-  { mirror = false, filterCss = 'none' } = {}
+  options = {}
 ) {
+  const { mirror = false, filterCss = 'none' } = options;
+  const cfg = getChromaKeyConfig();
+  const effectiveMode = options.keyMode || cfg.mode;
+  if (effectiveMode === 'chroma_green' || effectiveMode === 'chroma_blue') {
+    return compositeChromaKeyPerson(targetCtx, mediaEl, srcW, srcH, dstW, dstH, {
+      mirror,
+      filterCss,
+      keyColor: effectiveMode === 'chroma_blue' ? 'blue' : 'green',
+      sensitivity: options.sensitivity ?? cfg.sensitivity,
+      smoothness: options.smoothness ?? cfg.smoothness,
+      spill: options.spill ?? cfg.spill,
+    });
+  }
+
   if (!segmenterInstance || !srcW || !srcH || !dstW || !dstH) {
     void ensurePersonSegmenter();
     return false;

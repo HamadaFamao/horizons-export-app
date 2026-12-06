@@ -23,6 +23,7 @@ import {
   AUDIO_CATEGORIES,
   AUDIO_FILE_ACCEPT,
   MAX_AUDIO_UPLOAD_MB,
+  MAX_SHORT_CLIP_SECONDS,
   POST_AUDIO_CATEGORIES,
   SharedAudioPreview,
   categoryLabel,
@@ -305,7 +306,8 @@ export default function MusicLibraryManager({
         item.id === publishTarget.id
           ? {
               ...item,
-              visibility: 'global',
+              visibility: res.track?.visibility || (res.pending_review ? 'personal' : 'global'),
+              global_review_status: res.global_review_status || (res.pending_review ? 'pending' : 'approved'),
               original_source:
                 publishSourceInput.trim() || item.original_source,
               artist_name: publishArtistInput.trim() || item.artist_name,
@@ -315,9 +317,13 @@ export default function MusicLibraryManager({
     );
     setPublishTarget(null);
     setNoticeMsg(
-      t('music_lib.notices.published_to_global', {
-        defaultValue: 'Shared to Global Library with your publisher credit!',
-      })
+      res.pending_review
+        ? isRtl
+          ? 'تم إرسال طلبك للإدارة لمراجعة حقوق الملكية قبل النشر العام.'
+          : 'Your request was sent to Admin for copyright review before global publishing.'
+        : t('music_lib.notices.published_to_global', {
+            defaultValue: 'Shared to Global Library with your publisher credit!',
+          })
     );
   };
 
@@ -411,6 +417,14 @@ export default function MusicLibraryManager({
         t('music_lib.errors.select_file', {
           defaultValue: 'Please select an audio file to upload.',
         })
+      );
+      return;
+    }
+    if (uploadCategory !== 'podcast' && uploadDurationSec > MAX_SHORT_CLIP_SECONDS + 5) {
+      setUploadError(
+        isRtl
+          ? 'الحد الأقصى لمقاطع الأغاني والصوتيات المرفوعة هو 60 ثانية فقط حمايةً لحقوق النشر. اختر فئة بودكاست للتسجيلات الأصلية أو قص المقطع.'
+          : 'Uploaded music clips are capped at 60 seconds for copyright protection. Choose Podcast for original recordings or trim the clip.'
       );
       return;
     }
@@ -649,6 +663,24 @@ export default function MusicLibraryManager({
             </span>
           </div>
 
+          <div
+            data-testid="audio-copyright-policy-notice"
+            className={`rounded-xl border px-3 py-2 text-[11px] leading-relaxed ${
+              isDark
+                ? 'border-amber-400/30 bg-amber-500/10 text-amber-100'
+                : 'border-amber-300 bg-amber-50 text-amber-950'
+            }`}
+          >
+            <strong className="block font-extrabold mb-0.5">
+              {isRtl ? 'سياسة الأغاني وحقوق النشر:' : 'Audio & Copyright Policy:'}
+            </strong>
+            <span>
+              {isRtl
+                ? 'تُحفظ المقاطع المرفوعة في مكتبتك الخاصة بحد أقصى 60 ثانية للمقطع، ولا تُنشر للمكتبة العامة إلا بعد مراجعة واعتماد الإدارة. مكتبة فامو الرسمية متاحة بالكامل بدون حد مدة.'
+                : 'User uploads stay private in My Library (max 60s per clip). Global publishing requires admin copyright review. Official Famo tracks are fully licensed.'}
+            </span>
+          </div>
+
           <input
             ref={fileInputRef}
             type="file"
@@ -706,6 +738,13 @@ export default function MusicLibraryManager({
                   {formatFileSizeMb(uploadFile.size)}
                   {uploadDurationSec > 0 ? ` • ${formatTrackDuration(uploadDurationSec)}` : ''}
                 </p>
+                {uploadCategory !== 'podcast' && uploadDurationSec > MAX_SHORT_CLIP_SECONDS + 5 && (
+                  <p className="text-[11px] font-bold text-rose-500">
+                    {isRtl
+                      ? 'تجاوز الحد المسموح (60 ثانية) — يرجى قص المقطع قبل الرفع.'
+                      : 'Exceeds 60s short-clip limit — please trim before uploading.'}
+                  </p>
+                )}
               </div>
             ) : (
               <div className="space-y-1 py-1">
@@ -1490,16 +1529,29 @@ export default function MusicLibraryManager({
                         {/* Share Private Track to Global (My Library tab) */}
                         {scopeTab === 'mine' &&
                           track.is_owned_by_me &&
-                          track.visibility === 'personal' && (
+                          track.visibility === 'personal' &&
+                          (track.global_review_status === 'pending' ? (
+                            <span
+                              className={`px-2 h-7 rounded-xl text-[10px] font-bold inline-flex items-center ${
+                                isDark
+                                  ? 'bg-amber-500/20 text-amber-200 border border-amber-400/35'
+                                  : 'bg-amber-100 text-amber-900 border border-amber-300'
+                              }`}
+                            >
+                              {isRtl ? 'قيد مراجعة الإدارة' : 'Pending Review'}
+                            </span>
+                          ) : (
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 openPublishDrawer(track);
                               }}
-                              title={t('music_lib.actions.share_to_global', {
-                                defaultValue: 'Share to Global Library',
-                              })}
+                              title={
+                                isRtl
+                                  ? 'إرسال طلب نشر للمكتبة العامة'
+                                  : 'Request publishing to Global Library'
+                              }
                               className={`px-2 h-8 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
                                 isDark
                                   ? 'bg-sky-500/20 hover:bg-sky-500/30 text-sky-200'
@@ -1508,10 +1560,10 @@ export default function MusicLibraryManager({
                             >
                               <Globe className="w-3 h-3" />
                               <span className="hidden sm:inline">
-                                {t('music_lib.actions.share_short', { defaultValue: 'Share' })}
+                                {isRtl ? 'طلب نشر' : 'Request Publish'}
                               </span>
                             </button>
-                          )}
+                          ))}
 
                         {/* Primary Action (Play in Room / Broadcast Live / Use in Post) */}
                         {canUsePrimaryAction && onPrimaryAction && (

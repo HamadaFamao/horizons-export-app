@@ -41,6 +41,8 @@ const SUPABASE_ANON_KEY = String(import.meta.env?.VITE_SUPABASE_ANON_KEY || '');
 export const AUDIO_STORAGE_BUCKET = 'room-songs';
 export const MAX_AUDIO_UPLOAD_MB = 45;
 export const MAX_AUDIO_UPLOAD_BYTES = MAX_AUDIO_UPLOAD_MB * 1024 * 1024;
+export const MAX_SHORT_CLIP_SECONDS = 60;
+export const MAX_PODCAST_AUDIO_SECONDS = 1800;
 export const ALLOWED_AUDIO_EXTENSIONS = [
   '.mp3',
   '.wav',
@@ -706,6 +708,20 @@ export async function uploadAndRegisterAudioTrack({
 
   onProgress?.(0.05);
   const durationSec = await detectAudioFileDuration(file, 30);
+  const cleanCategory =
+    category && category !== 'all' ? String(category).trim() : 'community';
+
+  if (cleanCategory !== 'podcast' && durationSec > MAX_SHORT_CLIP_SECONDS + 5) {
+    return {
+      success: false,
+      track: null,
+      error: tr(
+        'music_lib.errors.clip_too_long',
+        'الحد الأقصى لمقاطع الأغاني والصوتيات المرفوعة هو 60 ثانية فقط حمايةً لحقوق النشر. يرجى قص المقطع أو اختيار فئة بودكاست للتسجيلات الأصلية.'
+      ),
+    };
+  }
+
   const safeFileName = sanitizeAudioFileName(file.name, file.type);
   const objectPath = `user-audio/${userId}/${Date.now()}-${safeFileName}`;
 
@@ -725,9 +741,6 @@ export async function uploadAndRegisterAudioTrack({
     };
   }
 
-  const cleanCategory =
-    category && category !== 'all' ? String(category).trim() : 'community';
-
   try {
     const { data, error } = await supabase.rpc('register_user_audio_track', {
       p_title: cleanTitle,
@@ -742,6 +755,14 @@ export async function uploadAndRegisterAudioTrack({
     });
 
     if (error) {
+      if (String(error.message || '').includes('audio_clip_duration_exceeded')) {
+        throw new Error(
+          tr(
+            'music_lib.errors.clip_too_long',
+            'الحد الأقصى لمقاطع الأغاني والصوتيات المرفوعة هو 60 ثانية فقط حمايةً لحقوق النشر.'
+          )
+        );
+      }
       throw new Error(error.message);
     }
 
@@ -904,12 +925,14 @@ export async function publishAudioTrackToGlobal({
     };
   }
 
+  const isPendingReview = Boolean(payload?.pending_review || payload?.global_review_status === 'pending');
   const cached = getTrackMetaById(cleanId);
   const updatedTrack = cached
     ? registerLicensedTrack({
         ...cached,
         ...(payload.track || {}),
-        visibility: 'global',
+        visibility: payload.visibility || (isPendingReview ? 'personal' : 'global'),
+        global_review_status: payload.global_review_status || (isPendingReview ? 'pending' : 'approved'),
         original_source: cleanSource || payload.original_source || cached.original_source,
         artist_name: cleanArtist || payload.artist_name || cached.artist_name,
       })
@@ -917,6 +940,8 @@ export async function publishAudioTrackToGlobal({
 
   return {
     success: true,
+    pending_review: isPendingReview,
+    global_review_status: payload.global_review_status || (isPendingReview ? 'pending' : 'approved'),
     track: updatedTrack,
     data: payload,
     error: null,

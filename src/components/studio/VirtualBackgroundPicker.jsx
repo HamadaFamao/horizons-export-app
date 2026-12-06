@@ -5,6 +5,9 @@ import { cn } from '@/lib/utils';
 import {
   compositeSegmentedPerson,
   ensurePersonSegmenter,
+  getChromaKeyConfig,
+  setChromaKeyConfig,
+  subscribeChromaKeyConfig,
 } from '@/lib/virtualBackgroundSegmenter';
 
 export const VIRTUAL_BACKGROUNDS = [
@@ -325,9 +328,13 @@ export default function VirtualBackgroundPicker({
   canBake = false,
   compact = false,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
   const fileInputRef = useRef(null);
   const localObjectUrlRef = useRef('');
+  const [keyConfig, setKeyConfigState] = React.useState(() => getChromaKeyConfig());
+
+  useEffect(() => subscribeChromaKeyConfig(setKeyConfigState), []);
 
   useEffect(() => {
     void ensurePersonSegmenter();
@@ -485,6 +492,66 @@ export default function VirtualBackgroundPicker({
           );
         })}
       </div>
+
+      {value && value !== 'none' && value !== 'blur' && (
+        <div
+          data-testid="bg-key-mode-selector"
+          className="rounded-xl border border-indigo-200/70 bg-indigo-50/50 dark:border-indigo-500/30 dark:bg-indigo-950/30 px-2.5 py-2 space-y-2"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="text-[11px] font-bold text-indigo-950 dark:text-indigo-100">
+              {isAr ? 'طريقة عزل الخلفية:' : 'Background Keying:'}
+            </span>
+            <div className="flex flex-wrap gap-1">
+              {[
+                { id: 'ai', labelAr: '✨ عزل ذكي (GPU)', labelEn: '✨ Smart AI' },
+                { id: 'chroma_green', labelAr: '🟢 شاشة خضراء', labelEn: '🟢 Green Screen' },
+                { id: 'chroma_blue', labelAr: '🔵 شاشة زرقاء', labelEn: '🔵 Blue Screen' },
+              ].map((m) => {
+                const active = keyConfig.mode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    data-key-mode={m.id}
+                    aria-pressed={active}
+                    onClick={() => setChromaKeyConfig({ mode: m.id })}
+                    className={cn(
+                      'rounded-full px-2.5 py-1 text-[10.5px] font-bold transition cursor-pointer border',
+                      active
+                        ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm'
+                        : 'border-indigo-200 bg-white text-indigo-900 hover:bg-indigo-100'
+                    )}
+                  >
+                    {isAr ? m.labelAr : m.labelEn}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {keyConfig.mode !== 'ai' && (
+            <div className="flex flex-col gap-1 pt-0.5">
+              <div className="flex items-center justify-between text-[10.5px] font-semibold text-indigo-900 dark:text-indigo-200">
+                <span>
+                  {isAr ? 'حساسية الشاشة (Chroma Sensitivity)' : 'Chroma Sensitivity'}
+                </span>
+                <span>{Math.round(Number(keyConfig.sensitivity || 0.42) * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                data-testid="chroma-sensitivity-slider"
+                min={20}
+                max={75}
+                step={2}
+                value={Math.round(Number(keyConfig.sensitivity || 0.42) * 100)}
+                onChange={(e) => setChromaKeyConfig({ sensitivity: Number(e.target.value) / 100 })}
+                className="w-full accent-emerald-600"
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       {!compact && value && value !== 'none' && canBake && onBakeToVideo && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-100 bg-indigo-50/60 px-3 py-2">
