@@ -39,6 +39,60 @@ export const TEXT_OVERLAY_TEMPLATES = [
   },
 ];
 
+export const TEXT_OVERLAY_FONTS = [
+  {
+    id: 'cairo',
+    labelAr: 'كايرو (عصري)',
+    labelEn: 'Cairo Modern',
+    fontFamily: "'Cairo', system-ui, sans-serif",
+  },
+  {
+    id: 'tajawal',
+    labelAr: 'تجوال (ناعم)',
+    labelEn: 'Tajawal Clean',
+    fontFamily: "'Tajawal', system-ui, sans-serif",
+  },
+  {
+    id: 'changa',
+    labelAr: 'تشانجا (عريض)',
+    labelEn: 'Changa Bold',
+    fontFamily: "'Changa', system-ui, sans-serif",
+  },
+  {
+    id: 'amiri',
+    labelAr: 'أميري (كلاسيكي)',
+    labelEn: 'Amiri Classic',
+    fontFamily: "'Amiri', Georgia, serif",
+  },
+  {
+    id: 'aref',
+    labelAr: 'رقعة (فني)',
+    labelEn: 'Aref Ruqaa',
+    fontFamily: "'Aref Ruqaa', Georgia, serif",
+  },
+  {
+    id: 'mono',
+    labelAr: 'رقمي (Mono)',
+    labelEn: 'Digital Mono',
+    fontFamily: "ui-monospace, 'SFMono-Regular', Menlo, monospace",
+  },
+];
+
+export const TEXT_OVERLAY_COLORS = [
+  '#ffffff',
+  '#fef08a',
+  '#38bdf8',
+  '#f472b6',
+  '#4ade80',
+  '#fb923c',
+  '#c084fc',
+  '#0f172a',
+];
+
+export function getTextOverlayFontFamily(fontId) {
+  return TEXT_OVERLAY_FONTS.find((f) => f.id === fontId)?.fontFamily || TEXT_OVERLAY_FONTS[0].fontFamily;
+}
+
 const EMPTY_OVERLAYS = {
   media_layer: null,
   text_layer: null,

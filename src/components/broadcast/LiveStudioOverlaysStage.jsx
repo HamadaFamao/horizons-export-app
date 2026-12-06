@@ -1,9 +1,47 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Minus, Move, Pencil, Plus, Volume2, VolumeX, X } from 'lucide-react';
+import {
+  Maximize2,
+  Move,
+  Pause,
+  Pencil,
+  Play,
+  Volume2,
+  VolumeX,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import { getTextOverlayFontFamily } from '@/lib/broadcastOverlays';
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
+}
+
+function MediaVideoPlayer({ media }) {
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    if (media?.paused) {
+      el.pause();
+    } else {
+      void el.play()?.catch?.(() => {});
+    }
+  }, [media?.paused, media?.url]);
+
+  return (
+    <video
+      ref={videoRef}
+      src={media.url}
+      autoPlay={!media.paused}
+      playsInline
+      muted={media.muted !== false}
+      loop={media.loop !== false}
+      controls={false}
+    />
+  );
 }
 
 function DraggableOverlayItem({
@@ -11,19 +49,45 @@ function DraggableOverlayItem({
   dataTemplate,
   canModerate,
   pos,
+  sizeValue,
+  minSize,
+  maxSize,
+  sizeStep = 1,
   style,
   className = '',
   onCommitPos,
+  onCommitSize,
   children,
 }) {
-  const stageRef = useRef(null);
+  const itemRef = useRef(null);
   const [draggingPos, setDraggingPos] = useState(null);
+  const [liveSize, setLiveSize] = useState(null);
   const dragState = useRef(null);
+  const pinchState = useRef(null);
+  const resizeState = useRef(null);
+  const latestSizeRef = useRef(sizeValue);
+  latestSizeRef.current = sizeValue;
+
+  const commitSize = (val) => {
+    const clamped = clamp(Number(val), minSize, maxSize);
+    const rounded = sizeStep < 1 ? Number(clamped.toFixed(2)) : Math.round(clamped * 10) / 10;
+    onCommitSize?.(rounded);
+  };
 
   useEffect(() => {
     const handleMove = (ev) => {
+      if (resizeState.current) {
+        const rs = resizeState.current;
+        const curDist = Math.max(16, Math.hypot(ev.clientX - rs.cx, ev.clientY - rs.cy));
+        const nextSize = clamp(rs.startSize * (curDist / rs.startDist), minSize, maxSize);
+        const rounded = sizeStep < 1 ? Number(nextSize.toFixed(2)) : Math.round(nextSize * 10) / 10;
+        rs.latest = rounded;
+        setLiveSize(rounded);
+        return;
+      }
+
       const ds = dragState.current;
-      if (!ds) return;
+      if (!ds || pinchState.current) return;
       const dx = ev.clientX - ds.startX;
       const dy = ev.clientY - ds.startY;
       if (!ds.moved && Math.hypot(dx, dy) < 4) return;
@@ -35,6 +99,15 @@ function DraggableOverlayItem({
     };
 
     const handleUp = () => {
+      if (resizeState.current) {
+        const rs = resizeState.current;
+        resizeState.current = null;
+        setLiveSize(null);
+        if (rs.latest != null && rs.latest !== rs.startSize) {
+          commitSize(rs.latest);
+        }
+      }
+
       const ds = dragState.current;
       if (!ds) return;
       dragState.current = null;
@@ -52,14 +125,15 @@ function DraggableOverlayItem({
       window.removeEventListener('pointerup', handleUp);
       window.removeEventListener('pointercancel', handleUp);
     };
-  }, [onCommitPos]);
+  }, [minSize, maxSize, sizeStep, onCommitPos, onCommitSize]);
 
   const startDrag = (ev) => {
     ev.stopPropagation();
     if (!canModerate) return;
-    if (ev.target?.closest?.('button')) return;
+    if (pinchState.current || resizeState.current) return;
+    if (ev.target?.closest?.('button, [data-resize-handle="true"]')) return;
     if (ev.button !== undefined && ev.button !== 0) return;
-    const parentEl = stageRef.current?.parentElement;
+    const parentEl = itemRef.current?.parentElement;
     const rect = parentEl?.getBoundingClientRect();
     if (!rect?.width || !rect?.height) return;
     dragState.current = {
@@ -74,26 +148,116 @@ function DraggableOverlayItem({
     };
   };
 
+  const startCornerResize = (ev) => {
+    ev.stopPropagation();
+    ev.preventDefault();
+    if (!canModerate || !onCommitSize) return;
+    const el = itemRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const startDist = Math.max(20, Math.hypot(ev.clientX - cx, ev.clientY - cy));
+    dragState.current = null;
+    resizeState.current = {
+      cx,
+      cy,
+      startDist,
+      startSize: Number(latestSizeRef.current ?? minSize),
+      latest: null,
+    };
+  };
+
+  const handleTouchStart = (e) => {
+    e.stopPropagation();
+    if (!canModerate || !onCommitSize) return;
+    if (e.touches && e.touches.length === 2) {
+      e.preventDefault();
+      dragState.current = null;
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.max(24, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
+      const base = Number(liveSize ?? latestSizeRef.current ?? minSize);
+      pinchState.current = {
+        startDist: dist,
+        startSize: base,
+        latest: base,
+      };
+    }
+  };
+
+  const handleTouchMove = (e) => {
+    e.stopPropagation();
+    if (!pinchState.current || !e.touches || e.touches.length !== 2) return;
+    e.preventDefault();
+    const t1 = e.touches[0];
+    const t2 = e.touches[1];
+    const dist = Math.max(12, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
+    const ps = pinchState.current;
+    const next = clamp(ps.startSize * (dist / ps.startDist), minSize, maxSize);
+    const rounded = sizeStep < 1 ? Number(next.toFixed(2)) : Math.round(next * 10) / 10;
+    ps.latest = rounded;
+    setLiveSize(rounded);
+  };
+
+  const handleTouchEnd = (e) => {
+    e.stopPropagation();
+    if (pinchState.current && (!e.touches || e.touches.length < 2)) {
+      const ps = pinchState.current;
+      pinchState.current = null;
+      setLiveSize(null);
+      if (ps.latest != null && ps.latest !== ps.startSize) {
+        commitSize(ps.latest);
+      }
+    }
+  };
+
   const activeX = draggingPos ? draggingPos.x : Number(pos?.x ?? 0.5);
   const activeY = draggingPos ? draggingPos.y : Number(pos?.y ?? 0.3);
+  const effectiveSize = liveSize !== null ? liveSize : sizeValue;
+
+  const computedStyle = {
+    left: `${activeX * 100}%`,
+    top: `${activeY * 100}%`,
+    ...(kind === 'media'
+      ? { width: `${clamp(Number(effectiveSize || 38), 18, 75)}%` }
+      : { '--overlay-scale': clamp(Number(effectiveSize || 1), 0.75, 1.45) }),
+    ...style,
+  };
 
   return (
     <div
-      ref={stageRef}
+      ref={itemRef}
       data-overlay-kind={kind}
       data-template={dataTemplate || undefined}
       data-draggable={canModerate ? 'true' : undefined}
       data-dragging={draggingPos ? 'true' : undefined}
+      data-resizing={liveSize !== null ? 'true' : undefined}
       className={`live-studio-overlay-item ${className}`}
-      style={{
-        left: `${activeX * 100}%`,
-        top: `${activeY * 100}%`,
-        ...style,
-      }}
+      style={computedStyle}
       onPointerDown={startDrag}
-      onTouchStart={(e) => e.stopPropagation()}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
     >
       {children}
+      {canModerate && onCommitSize && (
+        <span
+          role="slider"
+          tabIndex={-1}
+          data-resize-handle="true"
+          className="live-studio-resize-handle"
+          aria-label={kind === 'media' ? 'تغيير حجم الوسائط بالسحب' : 'تغيير حجم النص بالسحب'}
+          aria-valuemin={minSize}
+          aria-valuemax={maxSize}
+          aria-valuenow={effectiveSize}
+          title="اسحب لتغيير الحجم"
+          onPointerDown={startCornerResize}
+        >
+          <Maximize2 size={12} strokeWidth={2.5} />
+        </span>
+      )}
     </div>
   );
 }
@@ -118,66 +282,59 @@ export default function LiveStudioOverlaysStage({
           kind="media"
           canModerate={canModerate}
           pos={{ x: media.x ?? 0.5, y: media.y ?? 0.34 }}
+          sizeValue={clamp(Number(media.widthPct || 38), 18, 75)}
+          minSize={18}
+          maxSize={75}
+          sizeStep={1}
           style={{
-            width: `${clamp(Number(media.widthPct || 38), 18, 70)}%`,
             opacity: clamp(Number(media.opacity ?? 1), 0.25, 1),
           }}
           onCommitPos={(nextPos) => void onSave?.({ media_layer: { ...media, ...nextPos } })}
+          onCommitSize={(nextWidth) =>
+            void onSave?.({ media_layer: { ...media, widthPct: nextWidth } })
+          }
         >
           <div className="live-studio-media-frame">
             {media.kind === 'video' ? (
-              <video
-                src={media.url}
-                autoPlay
-                playsInline
-                muted={media.muted !== false}
-                loop={media.loop !== false}
-                controls={false}
-              />
+              <MediaVideoPlayer media={media} />
             ) : (
-              <img src={media.url} alt={media.name || (isAr ? 'وسائط مضافة للبث' : 'Broadcast overlay media')} draggable={false} />
+              <img
+                src={media.url}
+                alt={media.name || (isAr ? 'وسائط مضافة للبث' : 'Broadcast overlay media')}
+                draggable={false}
+              />
             )}
 
             {canModerate && (
               <div className="live-studio-overlay-controls">
                 <span className="live-studio-drag-badge" title={isAr ? 'اسحب لتحريك الطبقة' : 'Drag to move'}>
-                  <Move size={11} />
+                  <Move size={13} strokeWidth={2.4} />
                 </span>
-                <button
-                  type="button"
-                  className="live-studio-ctrl-btn"
-                  aria-label={isAr ? 'تصغير الحجم' : 'Decrease size'}
-                  onClick={() =>
-                    void onSave?.({
-                      media_layer: {
-                        ...media,
-                        widthPct: clamp(Number(media.widthPct || 38) - 6, 18, 70),
-                      },
-                    })
-                  }
-                >
-                  <Minus size={11} />
-                </button>
-                <button
-                  type="button"
-                  className="live-studio-ctrl-btn"
-                  aria-label={isAr ? 'تكبير الحجم' : 'Increase size'}
-                  onClick={() =>
-                    void onSave?.({
-                      media_layer: {
-                        ...media,
-                        widthPct: clamp(Number(media.widthPct || 38) + 6, 18, 70),
-                      },
-                    })
-                  }
-                >
-                  <Plus size={11} />
-                </button>
                 {media.kind === 'video' && (
                   <button
                     type="button"
                     className="live-studio-ctrl-btn"
-                    aria-label={media.muted !== false ? (isAr ? 'تشغيل الصوت' : 'Unmute') : (isAr ? 'كتم الصوت' : 'Mute')}
+                    data-action="play-pause"
+                    aria-label={media.paused ? (isAr ? 'تشغيل الفيديو' : 'Play video') : isAr ? 'إيقاف الفيديو' : 'Pause video'}
+                    onClick={() =>
+                      void onSave?.({
+                        media_layer: {
+                          ...media,
+                          paused: !media.paused,
+                        },
+                      })
+                    }
+                  >
+                    {media.paused ? <Play size={14} strokeWidth={2.4} /> : <Pause size={14} strokeWidth={2.4} />}
+                    <span>{media.paused ? (isAr ? 'تشغيل' : 'Play') : isAr ? 'إيقاف' : 'Pause'}</span>
+                  </button>
+                )}
+                {media.kind === 'video' && (
+                  <button
+                    type="button"
+                    className="live-studio-ctrl-btn"
+                    data-action="mute"
+                    aria-label={media.muted !== false ? (isAr ? 'تشغيل الصوت' : 'Unmute') : isAr ? 'كتم الصوت' : 'Mute'}
                     onClick={() =>
                       void onSave?.({
                         media_layer: {
@@ -187,17 +344,51 @@ export default function LiveStudioOverlaysStage({
                       })
                     }
                   >
-                    {media.muted !== false ? <VolumeX size={11} /> : <Volume2 size={11} />}
+                    {media.muted !== false ? <VolumeX size={14} strokeWidth={2.4} /> : <Volume2 size={14} strokeWidth={2.4} />}
                   </button>
                 )}
                 <button
                   type="button"
                   className="live-studio-ctrl-btn"
+                  data-action="zoom-out"
+                  aria-label={isAr ? 'تصغير الحجم' : 'Decrease size'}
+                  onClick={() =>
+                    void onSave?.({
+                      media_layer: {
+                        ...media,
+                        widthPct: clamp(Number(media.widthPct || 38) - 6, 18, 75),
+                      },
+                    })
+                  }
+                >
+                  <ZoomOut size={14} strokeWidth={2.4} />
+                </button>
+                <button
+                  type="button"
+                  className="live-studio-ctrl-btn"
+                  data-action="zoom-in"
+                  aria-label={isAr ? 'تكبير الحجم' : 'Increase size'}
+                  onClick={() =>
+                    void onSave?.({
+                      media_layer: {
+                        ...media,
+                        widthPct: clamp(Number(media.widthPct || 38) + 6, 18, 75),
+                      },
+                    })
+                  }
+                >
+                  <ZoomIn size={14} strokeWidth={2.4} />
+                </button>
+                <button
+                  type="button"
+                  className="live-studio-ctrl-btn"
+                  data-action="remove"
                   data-danger="true"
                   aria-label={isAr ? 'حذف الوسائط' : 'Remove media'}
                   onClick={() => void onSave?.({ media_layer: null })}
                 >
-                  <X size={11} />
+                  <X size={14} strokeWidth={2.6} />
+                  <span>{isAr ? 'حذف' : 'Close'}</span>
                 </button>
               </div>
             )}
@@ -211,12 +402,23 @@ export default function LiveStudioOverlaysStage({
           dataTemplate={text.templateId || 'chat_bubble'}
           canModerate={canModerate}
           pos={{ x: text.x ?? 0.5, y: text.y ?? 0.22 }}
-          style={{
-            '--overlay-scale': clamp(Number(text.scale || 1), 0.75, 1.45),
-          }}
+          sizeValue={clamp(Number(text.scale || 1), 0.75, 1.45)}
+          minSize={0.75}
+          maxSize={1.45}
+          sizeStep={0.05}
           onCommitPos={(nextPos) => void onSave?.({ text_layer: { ...text, ...nextPos } })}
+          onCommitSize={(nextScale) =>
+            void onSave?.({ text_layer: { ...text, scale: nextScale } })
+          }
         >
-          <div className="live-studio-text-card" data-template={text.templateId || 'chat_bubble'}>
+          <div
+            className="live-studio-text-card"
+            data-template={text.templateId || 'chat_bubble'}
+            style={{
+              fontFamily: getTextOverlayFontFamily(text.fontId),
+              color: text.textColor || '#ffffff',
+            }}
+          >
             <div className="live-studio-text-content">
               <strong className="live-studio-text-title">{text.title}</strong>
               {text.subtitle && <span className="live-studio-text-sub">{text.subtitle}</span>}
@@ -226,19 +428,23 @@ export default function LiveStudioOverlaysStage({
                 <button
                   type="button"
                   className="live-studio-ctrl-btn"
+                  data-action="edit"
                   aria-label={isAr ? 'تعديل النص' : 'Edit text'}
                   onClick={() => onOpenPanel?.('overlays')}
                 >
-                  <Pencil size={11} />
+                  <Pencil size={13} strokeWidth={2.4} />
+                  <span>{isAr ? 'تعديل' : 'Edit'}</span>
                 </button>
                 <button
                   type="button"
                   className="live-studio-ctrl-btn"
+                  data-action="remove"
                   data-danger="true"
                   aria-label={isAr ? 'حذف النص' : 'Remove text'}
                   onClick={() => void onSave?.({ text_layer: null })}
                 >
-                  <X size={11} />
+                  <X size={14} strokeWidth={2.6} />
+                  <span>{isAr ? 'حذف' : 'Close'}</span>
                 </button>
               </div>
             )}

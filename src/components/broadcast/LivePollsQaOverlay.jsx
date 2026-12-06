@@ -34,9 +34,8 @@ export default function LivePollsQaOverlay({
       ds.moved = true;
       const vw = Math.max(320, window.innerWidth || 390);
       const vh = Math.max(480, window.innerHeight || 800);
-      const maxX = Math.max(0.02, 1 - ds.cardW / vw - 0.02);
       const maxY = Math.max(0.1, 1 - ds.cardH / vh - 0.14);
-      const nextX = clamp(ds.originX + dx / vw, 0.02, maxX);
+      const nextX = clamp(ds.originX + dx / vw, ds.minX, ds.maxX);
       const nextY = clamp(ds.originY + dy / vh, 0.1, maxY);
       ds.latest = { x: Number(nextX.toFixed(4)), y: Number(nextY.toFixed(4)) };
       setDraggingPos(ds.latest);
@@ -70,14 +69,22 @@ export default function LivePollsQaOverlay({
     const card = pollCardRef.current;
     if (!card) return;
     const rect = card.getBoundingClientRect();
+    const mainRect = card.closest?.('main')?.getBoundingClientRect?.();
     const vw = Math.max(320, window.innerWidth || 390);
     const vh = Math.max(480, window.innerHeight || 800);
+    const cardW = rect.width || 248;
+    const minX = mainRect ? (mainRect.left + 8) / vw : 0.02;
+    const maxX = mainRect
+      ? Math.max(minX, (mainRect.right - cardW - 8) / vw)
+      : Math.max(0.02, 1 - cardW / vw - 0.02);
     dragRef.current = {
       startX: ev.clientX,
       startY: ev.clientY,
       originX: pollPos ? Number(pollPos.x) : rect.left / vw,
       originY: pollPos ? Number(pollPos.y) : rect.top / vh,
-      cardW: rect.width || 248,
+      minX,
+      maxX,
+      cardW,
       cardH: rect.height || 150,
       moved: false,
       latest: null,

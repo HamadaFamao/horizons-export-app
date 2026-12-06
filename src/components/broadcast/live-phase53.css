@@ -355,16 +355,17 @@ main.invisible-live[data-ui1][data-ui11] .live-exit-btn {
 }
 
 .live-poll-option-fill {
-  position: absolute;
+  position: absolute !important;
   inset-block: 0;
   inset-inline-start: 0;
+  z-index: 0 !important;
   background: rgba(56, 189, 248, 0.22);
   transition: width 0.3s ease;
   pointer-events: none;
 }
 
-.live-poll-option-btn > span,
-.live-poll-option-btn > strong {
+.live-poll-option-label,
+.live-poll-option-pct {
   position: relative;
   z-index: 1;
 }

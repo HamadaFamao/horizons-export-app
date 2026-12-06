@@ -5,6 +5,9 @@ import {
   ImagePlus,
   Loader2,
   Move,
+  Palette,
+  Pause,
+  Play,
   RotateCcw,
   Trash2,
   Type,
@@ -12,7 +15,13 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { TEXT_OVERLAY_TEMPLATES, uploadBroadcastOverlayMedia } from '@/lib/broadcastOverlays';
+import {
+  TEXT_OVERLAY_COLORS,
+  TEXT_OVERLAY_FONTS,
+  TEXT_OVERLAY_TEMPLATES,
+  getTextOverlayFontFamily,
+  uploadBroadcastOverlayMedia,
+} from '@/lib/broadcastOverlays';
 
 export default function LiveStudioOverlaysPanel({
   userId,
@@ -33,6 +42,8 @@ export default function LiveStudioOverlaysPanel({
   const textLayer = overlays?.text_layer || null;
 
   const [templateId, setTemplateId] = useState(textLayer?.templateId || 'chat_bubble');
+  const [fontId, setFontId] = useState(textLayer?.fontId || 'cairo');
+  const [textColor, setTextColor] = useState(textLayer?.textColor || '#ffffff');
   const [title, setTitle] = useState(textLayer?.title || '');
   const [subtitle, setSubtitle] = useState(textLayer?.subtitle || '');
   const [scale, setScale] = useState(Number(textLayer?.scale || 1));
@@ -40,11 +51,20 @@ export default function LiveStudioOverlaysPanel({
   useEffect(() => {
     if (textLayer) {
       setTemplateId(textLayer.templateId || 'chat_bubble');
+      setFontId(textLayer.fontId || 'cairo');
+      setTextColor(textLayer.textColor || '#ffffff');
       setTitle(textLayer.title || '');
       setSubtitle(textLayer.subtitle || '');
       setScale(Number(textLayer.scale || 1));
     }
-  }, [textLayer?.templateId, textLayer?.title, textLayer?.subtitle, textLayer?.scale]);
+  }, [
+    textLayer?.templateId,
+    textLayer?.fontId,
+    textLayer?.textColor,
+    textLayer?.title,
+    textLayer?.subtitle,
+    textLayer?.scale,
+  ]);
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -63,6 +83,7 @@ export default function LiveStudioOverlaysPanel({
           opacity: media?.opacity ?? 1,
           muted: true,
           loop: true,
+          paused: false,
         },
       });
     } catch (err) {
@@ -83,6 +104,8 @@ export default function LiveStudioOverlaysPanel({
     await onSave({
       text_layer: {
         templateId,
+        fontId,
+        textColor,
         title: cleanTitle,
         subtitle: subtitle.trim(),
         x: textLayer?.x ?? 0.5,
@@ -91,6 +114,8 @@ export default function LiveStudioOverlaysPanel({
       },
     });
   };
+
+  const activeTemplate = TEXT_OVERLAY_TEMPLATES.find((tpl) => tpl.id === templateId) || TEXT_OVERLAY_TEMPLATES[0];
 
   return (
     <div className="live-overlays-panel" data-testid="live-studio-overlays-panel">
@@ -101,8 +126,8 @@ export default function LiveStudioOverlaysPanel({
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {isAr
-              ? 'اسحب أي طبقة أو بطاقة الاستطلاع مباشرة فوق الشاشة لتحديد مكانها للجميع.'
-              : 'Drag overlays or the Poll card directly on screen to position them live.'}
+              ? 'اسحب أي طبقة أو بطاقة الاستطلاع على الشاشة، أو استخدم الإصبعين (فتح وضم) للتحكم في الحجم.'
+              : 'Drag overlays or Poll on screen, or pinch with two fingers to resize on mobile.'}
           </p>
         </div>
         {onClose && (
@@ -186,8 +211,8 @@ export default function LiveStudioOverlaysPanel({
           </button>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0">
             {isAr
-              ? 'يدعم الصور (PNG, JPG, WebP حتى 15MB) والفيديو (MP4, WebM حتى 100MB).'
-              : 'Supports images (PNG/JPG/WebP up to 15MB) and video (MP4/WebM up to 100MB).'}
+              ? 'يدعم الصور (PNG, JPG, WebP حتى 15MB) والفيديو (MP4, WebM حتى 100MB). اسحب زاوية الطبقة أو استخدم إصبعين (فتح وضم) على الموبايل لتغيير الحجم.'
+              : 'Supports images (up to 15MB) and videos (up to 100MB). Pinch with two fingers on mobile or drag the corner handle to resize.'}
           </p>
 
           {media && (
@@ -199,7 +224,7 @@ export default function LiveStudioOverlaysPanel({
                 </span>
                 <span className="inline-flex items-center gap-1 text-sky-500 font-semibold">
                   <Move size={12} />
-                  {isAr ? 'قابل للسحب' : 'Draggable'}
+                  {isAr ? 'سحب + فتح وضم' : 'Drag & Pinch'}
                 </span>
               </div>
 
@@ -211,7 +236,7 @@ export default function LiveStudioOverlaysPanel({
                 <input
                   type="range"
                   min={18}
-                  max={70}
+                  max={75}
                   step={2}
                   value={Number(media.widthPct || 38)}
                   onChange={(e) =>
@@ -244,6 +269,21 @@ export default function LiveStudioOverlaysPanel({
               </label>
 
               <div className="flex flex-wrap gap-2">
+                {media.kind === 'video' && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() =>
+                      void onSave({
+                        media_layer: { ...media, paused: !media.paused },
+                      })
+                    }
+                    className="live-overlays-chip-btn"
+                  >
+                    {media.paused ? <Play size={14} /> : <Pause size={14} />}
+                    <span>{media.paused ? (isAr ? 'تشغيل الفيديو' : 'Play Video') : isAr ? 'إيقاف مؤقت' : 'Pause Video'}</span>
+                  </button>
+                )}
                 {media.kind === 'video' && (
                   <button
                     type="button"
@@ -290,6 +330,24 @@ export default function LiveStudioOverlaysPanel({
 
       {tab === 'text' && (
         <form onSubmit={applyTextOverlay} className="space-y-3 mt-3">
+          <div className="live-overlays-preview-box">
+            <div
+              className="live-studio-text-card live-overlays-preview-card"
+              data-template={templateId}
+              style={{
+                fontFamily: getTextOverlayFontFamily(fontId),
+                color: textColor,
+              }}
+            >
+              <div className="live-studio-text-content">
+                <strong className="live-studio-text-title">
+                  {title.trim() || (isAr ? activeTemplate.sampleAr : activeTemplate.sampleEn)}
+                </strong>
+                {subtitle.trim() && <span className="live-studio-text-sub">{subtitle.trim()}</span>}
+              </div>
+            </div>
+          </div>
+
           <div>
             <span className="block text-xs font-bold mb-1.5">
               {isAr ? 'اختر القالب / الستايل' : 'Choose Template'}
@@ -318,6 +376,73 @@ export default function LiveStudioOverlaysPanel({
                   </button>
                 );
               })}
+            </div>
+          </div>
+
+          <div>
+            <span className="block text-xs font-bold mb-1.5">
+              {isAr ? 'اختر خط الكتابة' : 'Font Style'}
+            </span>
+            <div className="live-overlays-font-grid">
+              {TEXT_OVERLAY_FONTS.map((f) => {
+                const selected = fontId === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    data-font={f.id}
+                    data-selected={selected ? 'true' : 'false'}
+                    className="live-overlays-font-option"
+                    style={{ fontFamily: f.fontFamily }}
+                    onClick={() => setFontId(f.id)}
+                  >
+                    <span>{isAr ? f.labelAr : f.labelEn}</span>
+                    {selected && <Check size={12} className="text-sky-500 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <span className="block text-xs font-bold mb-1.5">
+              {isAr ? 'لون النص' : 'Text Color'}
+            </span>
+            <div className="live-overlays-color-row">
+              {TEXT_OVERLAY_COLORS.map((hex) => {
+                const selected = textColor.toLowerCase() === hex;
+                return (
+                  <button
+                    key={hex}
+                    type="button"
+                    data-color={hex}
+                    data-selected={selected ? 'true' : 'false'}
+                    aria-label={hex}
+                    className="live-overlays-color-swatch"
+                    style={{ backgroundColor: hex }}
+                    onClick={() => setTextColor(hex)}
+                  >
+                    {selected && (
+                      <Check
+                        size={12}
+                        strokeWidth={3}
+                        className={hex === '#ffffff' || hex === '#fef08a' || hex === '#4ade80' ? 'text-slate-950' : 'text-white'}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+              <label className="live-overlays-custom-color">
+                <Palette size={13} />
+                <span>{isAr ? 'مخصص' : 'Custom'}</span>
+                <input
+                  type="color"
+                  data-testid="overlay-text-color-input"
+                  value={textColor}
+                  onChange={(e) => setTextColor(e.target.value)}
+                  className="sr-only"
+                />
+              </label>
             </div>
           </div>
 
@@ -352,8 +477,8 @@ export default function LiveStudioOverlaysPanel({
             </div>
             <input
               type="range"
-              min={0.8}
-              max={1.35}
+              min={0.75}
+              max={1.45}
               step={0.05}
               value={scale}
               onChange={(e) => setScale(Number(e.target.value))}
