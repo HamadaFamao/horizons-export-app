@@ -1,3 +1,4 @@
+import FamoHeartMark from '@/components/FamoHeartMark';
 import { insertCommentEmoji, insertCommentMention, sendPostComment } from '@/lib/commentMentions';
 import PostCaption from './PostCaption';
 import { applyVideoSound } from '@/lib/videoSoundPreference';
@@ -1129,7 +1130,7 @@ export default function PostCard({
               aria-pressed={liked}
               onClick={handleLike}
             >
-              <Heart className={liked ? 'fill-rose-500 text-rose-500' : ''} />
+              {liked ? <FamoHeartMark /> : <Heart aria-hidden="true" />}
               <span>{t('feed_moments.post_card.like')}</span>
             </button>
             <button
@@ -1873,7 +1874,7 @@ export default function PostCard({
                       : 'text-gray-600 hover:bg-rose-50/70 hover:text-rose-500'
                 )}
               >
-                <Heart className={cn('h-[18px] w-[18px] transition-transform', liked && 'scale-110 fill-rose-500 text-rose-500')} />
+                {liked ? <FamoHeartMark /> : <Heart className="h-[18px] w-[18px]" aria-hidden="true" />}
               </button>
               {likeCount > 0 && (
                 <button

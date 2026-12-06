@@ -1,9 +1,10 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Heart } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { broadcast } from '@/lib/broadcast';
+import FamoHeartMark from '@/components/FamoHeartMark';
 
-const HEART_GLYPHS = ['❤️', '💖', '🩷', '💜', '🧡', '✨'];
+// Weight Famo Heart prominently alongside matching royal gold/crimson accents
+const FLOATING_VARIANTS = ['famo_heart', 'famo_heart', 'famo_heart', '✨', '🔥', '👑', '⭐'];
 
 function formatLikeCount(value) {
   const n = Number(value || 0);
@@ -37,7 +38,7 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
       const laneOffsetPx = Math.round(6 + Math.random() * 24);
       created.push({
         id: `h-${now}-${idSeqRef.current}`,
-        glyph: HEART_GLYPHS[Math.floor(Math.random() * HEART_GLYPHS.length)],
+        glyph: FLOATING_VARIANTS[Math.floor(Math.random() * FLOATING_VARIANTS.length)],
         offsetPx: laneOffsetPx,
         driftPx: Math.round(Math.random() * 20 - 10),
         delayMs: i * 55,
@@ -132,7 +133,7 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
               animationDelay: `${h.delayMs}ms`,
             }}
           >
-            {h.glyph}
+            {h.glyph === 'famo_heart' ? <FamoHeartMark size={26} /> : h.glyph}
           </span>
         ))}
       </div>
@@ -144,7 +145,7 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
           aria-label={isAr ? 'إعجاب بالبث' : 'Like broadcast'}
           onClick={() => handleTapLike(null)}
         >
-          <Heart size={18} />
+          <FamoHeartMark size={20} />
           <span>{formatLikeCount(totalLikes)}</span>
         </button>
       )}

@@ -1,3 +1,4 @@
+import FamoHeartMark from '@/components/FamoHeartMark';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -420,10 +421,7 @@ function MomentSlideBase({
             aria-pressed={liked}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-black/45 backdrop-blur-sm transition hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            <Heart
-              className={cn('h-6 w-6', liked && 'fill-rose-500 text-rose-500')}
-              aria-hidden="true"
-            />
+            {liked ? <FamoHeartMark size={24} /> : <Heart className="h-6 w-6" aria-hidden="true" />}
           </button>
           {likesCount > 0 ? (
             <button

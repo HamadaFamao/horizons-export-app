@@ -7,7 +7,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import { Loader2, Send, Mic, MicOff, Gift, Trash2 } from "lucide-react";
-import { ROOM_EMOJIS } from "@/lib/roomEmojis";
+import { FAMO_HEART_REACTION_SRC, ROOM_EMOJIS } from "@/lib/roomEmojis";
 import SlotGameIcon from "@/components/games/SlotGameIcon";
 import { resolveSlotGiftName } from "@/lib/slotPolicy";
 import CrackGameIcon from "@/components/games/CrackGameIcon";
@@ -48,6 +48,34 @@ function loadDotLottie() {
       });
   }
   return dotLottieLoaderPromise;
+}
+
+const jsonLottieCache = new Map();
+const jsonLottiePromises = new Map();
+
+function loadJsonLottieData(src) {
+  if (!src) return Promise.resolve(null);
+  if (jsonLottieCache.has(src)) {
+    return Promise.resolve(JSON.parse(JSON.stringify(jsonLottieCache.get(src))));
+  }
+  if (!jsonLottiePromises.has(src)) {
+    const p = fetch(src)
+      .then((res) => {
+        if (!res.ok) throw new Error("lottie_load_failed");
+        return res.json();
+      })
+      .then((json) => {
+        jsonLottieCache.set(src, json);
+        jsonLottiePromises.delete(src);
+        return JSON.parse(JSON.stringify(json));
+      })
+      .catch((err) => {
+        jsonLottiePromises.delete(src);
+        throw err;
+      });
+    jsonLottiePromises.set(src, p);
+  }
+  return jsonLottiePromises.get(src).then((json) => JSON.parse(JSON.stringify(json)));
 }
 
 export function RoomEmojiAsset({
@@ -96,13 +124,7 @@ export function RoomEmojiAsset({
       return undefined;
     }
 
-    Promise.all([
-      loadLottie(),
-      fetch(src).then((res) => {
-        if (!res.ok) throw new Error("lottie_load_failed");
-        return res.json();
-      }),
-    ])
+    Promise.all([loadLottie(), loadJsonLottieData(src)])
       .then(([Comp, json]) => {
         if (!cancelled) {
           setLottieComponent(() => Comp);
@@ -145,7 +167,7 @@ export function RoomEmojiAsset({
     return (
       <LottieComponent
         animationData={animationData}
-        loop={loop}
+        loop={loop && src !== FAMO_HEART_REACTION_SRC}
         autoplay={autoplay}
         className={className}
         style={style}
