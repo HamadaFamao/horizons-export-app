@@ -1,6 +1,9 @@
 import {createVideoFilterRenderer} from './liveVideoFilterRenderer.js';
 import {getVideoFilterEligibility} from './liveVideoFilterEligibility.js';
 import {hasActiveArEffects,preloadFaceLandmarkerIdle,renderArEffectsOnCanvas,resetFaceArState} from './faceArEngine.js';
+import {drawCanvasWithBackground} from '@/components/studio/VirtualBackgroundPicker';
+import {ensurePersonSegmenter} from './virtualBackgroundSegmenter.js';
+const hasLiveBg = val => Boolean(val?.bgPreset && val.bgPreset !== 'none');
 const resources={processors:0,readers:0,contexts:0,outputs:0,loops:0,listeners:0,timers:0};
 export const videoFilterResources=()=>({...resources});
 const samples=[];export const readVideoFilterSamples=()=>samples.map(s=>({...s}));
@@ -9,24 +12,25 @@ const samples=[];export const readVideoFilterSamples=()=>samples.map(s=>({...s})
 export function createFrameVideoFilter(initial,{document=globalThis.document,runtime=globalThis,onFailure=()=>{},onSample=()=>{},onProfile=()=>{},normalize=value=>value}={}){
  let selection=normalize(initial),cleanup=null,closing=Promise.resolve(),ownedResources=null;
  const processor={name:'famo-video-filter-native-v1',processedTrack:undefined,metrics:null,
-  update(value){selection=normalize(value);if(!hasActiveArEffects(selection))resetFaceArState();else preloadFaceLandmarkerIdle();},
+  update(value){selection=normalize(value);if(!hasActiveArEffects(selection))resetFaceArState();else preloadFaceLandmarkerIdle();if(hasLiveBg(selection))void ensurePersonSegmenter();},
   getResources(){return {...(ownedResources||Object.fromEntries(Object.keys(resources).map(k=>[k,0])))};},
   async init({track}){
-   await processor.destroy();if(selection.id==='original'&&!hasActiveArEffects(selection))return;
+   await processor.destroy();const wantsAr=hasActiveArEffects(selection),wantsBg=hasLiveBg(selection),wants2d=wantsAr||wantsBg;
+   if(selection.id==='original'&&!wants2d)return;
    if(!(await getVideoFilterEligibility(runtime)).eligible)throw Error('filter_runtime_unsupported');
    if(!runtime.MediaStreamTrackProcessor)throw Error('filter_unsupported');
-   const wantsAr=hasActiveArEffects(selection);
    const canvas=document.createElement('canvas');
    if(typeof canvas.captureStream!=='function')throw Error('filter_native_capture_unsupported');
    const settings=track.getSettings();
-   const maxDim=wantsAr?480:640;
+   const maxDim=wants2d?480:640;
    const initScale=Math.min(1,maxDim/Math.max(1,settings.width||640,settings.height||480));
    canvas.width=Math.max(2,Math.round(((settings.width||640)*initScale)/2)*2);
    canvas.height=Math.max(2,Math.round(((settings.height||480)*initScale)/2)*2);
-   const outCanvas=wantsAr?document.createElement('canvas'):null;
+   const outCanvas=wants2d?document.createElement('canvas'):null;
    if(outCanvas){outCanvas.width=canvas.width;outCanvas.height=canvas.height;}
    const outCtx=outCanvas?outCanvas.getContext('2d',{alpha:false,desynchronized:true}):null;
    if(wantsAr)preloadFaceLandmarkerIdle();
+   if(wantsBg)void ensurePersonSegmenter();
    let renderer,reader,stream,output,task,watchdog,closed=false,failed=false,stopping;
    const owned=ownedResources=Object.fromEntries(Object.keys(resources).map(k=>[k,0]));
    const count=(key,n=1)=>{resources[key]+=n;owned[key]+=n;};
@@ -49,7 +53,7 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
     if(!output||output.readyState!=='live'||typeof output.requestFrame!=='function')throw Error('filter_native_capture_unsupported');
     output.addEventListener('ended',fail,{once:true});count('listeners');processor.processedTrack=output;count('outputs');
     reader=new runtime.MediaStreamTrackProcessor({track,maxBufferSize:1}).readable.getReader();count('readers');count('loops');
-    const metrics=processor.metrics={read:0,written:0,backpressure:0};const minFrameIntervalMs=wantsAr?38:30;let frames=0,cost=0,maxCost=0,lastDrawAt=0,lastDrawMs=0,lastFrame=runtime.performance.now(),windowStart=lastFrame;
+    const metrics=processor.metrics={read:0,written:0,backpressure:0};const minFrameIntervalMs=wants2d?38:30;let frames=0,cost=0,maxCost=0,lastDrawAt=0,lastDrawMs=0,lastFrame=runtime.performance.now(),windowStart=lastFrame;
     task=(async()=>{try{while(!closed){let frame;try{
      const result=await reader.read();if(result.done){if(!closed)queueMicrotask(track.readyState==='ended'?ended:fail);break;}
      frame=result.value;if(closed)break;metrics.read++;const start=runtime.performance.now();lastFrame=start;
@@ -64,7 +68,11 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
      renderer.draw(frame,selection,pw,ph);
      if(outCtx){
       if(outCanvas.width!==pw||outCanvas.height!==ph){outCanvas.width=pw;outCanvas.height=ph;}
-      outCtx.drawImage(canvas,0,0,pw,ph);
+      if(hasLiveBg(selection)){
+       drawCanvasWithBackground(outCtx,canvas,pw,ph,selection.bgPreset,selection.customBgUrl||'','none',{mirror:false,timeSec:start/1000});
+      }else{
+       outCtx.drawImage(canvas,0,0,pw,ph);
+      }
       if(hasActiveArEffects(selection)){
        renderArEffectsOnCanvas(outCtx,pw,ph,selection,{timeSec:start/1000});
       }

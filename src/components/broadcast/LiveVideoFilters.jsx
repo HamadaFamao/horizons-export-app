@@ -4,6 +4,7 @@ import {VIDEO_FILTERS,hasExtraLiveAr,normalizeVideoFilter} from '@/lib/liveVideo
 import {createVideoFilterPreviews} from '@/lib/liveVideoFilterPreviews';
 import {getVideoFilterEligibility,FILTER_UNAVAILABLE_MESSAGE} from '@/lib/liveVideoFilterEligibility';
 import FaceEffectsPicker from '@/components/studio/FaceEffectsPicker';
+import VirtualBackgroundPicker from '@/components/studio/VirtualBackgroundPicker';
 import './live-video-filters.css';
 import BroadcastToolsSheet from './BroadcastToolsSheet';
 
@@ -23,13 +24,15 @@ const FILTER_LABELS_AR={
 
 let cachedFilterPreviews=null;
 
-export default function LiveVideoFilters({value,onChange,onClose,error}){
+export default function LiveVideoFilters({value,onChange,onClose,error,initialTab='beauty'}){
  const {t,i18n}=useTranslation();
  const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
  const selected=normalizeVideoFilter(value);
  const [previews,setPreviews]=useState(()=>cachedFilterPreviews||{});
  const [eligible,setEligible]=useState(null);
- const [groupTab,setGroupTab]=useState('beauty');
+ const [groupTab,setGroupTab]=useState(initialTab||'beauty');
+
+ useEffect(()=>{if(initialTab)setGroupTab(initialTab);},[initialTab]);
 
  useEffect(()=>{let current=true;void getVideoFilterEligibility().then(result=>{if(current)setEligible(result.eligible);});return()=>{current=false;};},[]);
  // Generate thumbnail previews once per session so slider drags never recreate WebGL contexts.
@@ -55,9 +58,20 @@ export default function LiveVideoFilters({value,onChange,onClose,error}){
    <button type="button" aria-pressed={groupTab==='beauty'} onClick={()=>setGroupTab('beauty')}>✨ {isAr?'تجميل وإضاءة':'Beauty & Light'}</button>
    <button type="button" aria-pressed={groupTab==='classic'} onClick={()=>setGroupTab('classic')}>🎨 {isAr?'ألوان':'Color Grading'}</button>
    <button type="button" aria-pressed={groupTab==='ar'} onClick={()=>setGroupTab('ar')}>💄 {isAr?'مكياج وإكسسوار':'Makeup & AR'}</button>
-   {anyActive&&<button type="button" className="live-filter-reset-pill" onClick={()=>onChange({id:'original',intensity:0,accessory:'none',makeupPreset:'none',styleEffect:'none',interactiveExpressions:false})}>{isAr?'إعادة ضبط':'Reset'}</button>}
+   <button type="button" data-filter-tab="bg" aria-pressed={groupTab==='bg'} onClick={()=>setGroupTab('bg')}>🖼️ {isAr?'الخلفيات':'Backgrounds'}</button>
+   {anyActive&&<button type="button" className="live-filter-reset-pill" onClick={()=>onChange({id:'original',intensity:0,accessory:'none',makeupPreset:'none',styleEffect:'none',bgPreset:'none',customBgUrl:'',interactiveExpressions:false})}>{isAr?'إعادة ضبط':'Reset'}</button>}
   </div>
-  {groupTab==='ar'?(
+  {groupTab==='bg'?(
+   <div style={{padding:'6px 0'}} data-testid="live-bg-picker-panel">
+    <VirtualBackgroundPicker
+     compact
+     value={selected.bgPreset||'none'}
+     onChange={nextBg=>onChange({...selected,bgPreset:nextBg})}
+     customBgUrl={selected.customBgUrl||''}
+     onCustomBgChange={url=>onChange({...selected,bgPreset:'custom',customBgUrl:url})}
+    />
+   </div>
+  ):groupTab==='ar'?(
    <div style={{padding:'6px 0'}}>
     <FaceEffectsPicker
      dark

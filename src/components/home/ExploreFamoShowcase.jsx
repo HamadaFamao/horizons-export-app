@@ -1,21 +1,20 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Flame, Gamepad2, Mic, Radio, CalendarDays, Clapperboard, Trophy, Gift, HeartHandshake, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { Flame, Gamepad2, Mic, Radio, CalendarDays, Trophy, Gift, HeartHandshake, ArrowUpRight, ChevronDown } from 'lucide-react';
 
 const districts = [
   {id:'crush',icon:Flame,title:'Famo Crush',arTitle:'نبض فامو',category:'Private dating game',arCategory:'تعارف بهوية مستقلة',copy:'Playful matching with 100% privacy.',arCopy:'تعارف ممتع بهوية مستقلة وسرية تامة.',photo:'crush',accent:'#ffb8cc'},
   {id:'games',icon:Gamepad2,title:'Games',arTitle:'ألعاب',category:'Play together',arCategory:'نلعب سوا',copy:'A little friendly competition.',arCopy:'منافسة خفيفة تجمعكم.',photo:'gaming',accent:'#bbd4ff'},
   {id:'rooms',icon:Mic,title:'Voice Rooms',arTitle:'غرف صوتية',category:'Conversation',arCategory:'دردشة وونس',copy:'Find your kind of conversation.',arCopy:'كلام يشبهك وناس تسمعك.',photo:'funny',accent:'#e1c9ff'},
-  {id:'live',icon:Radio,title:'Live',arTitle:'بث مباشر',category:'Live broadcasting',arCategory:'لحظة بلحظة',copy:'Share a moment as it unfolds.',arCopy:'عيشوا اللحظة مع بعض.',photo:'live',accent:'#ffc1dc'},
+  {id:'live',icon:Radio,title:'Live & Studios',arTitle:'البث والاستوديوهات',category:'Live & Creator Studio',arCategory:'بث واستوديوهات',copy:'Live streams, Podcast studio, Gaming & Creator tools.',arCopy:'البث المباشر، البودكاست، الألعاب وصناعة المحتوى في مكان واحد.',photo:'live',accent:'#ffc1dc'},
   {id:'events',icon:CalendarDays,title:'Events',arTitle:'فعاليات',category:'Community',arCategory:'لمة وحكايات',copy:'Something to look forward to, together.',arCopy:'حاجة حلوة تستنوها سوا.',photo:'music',accent:'#ffdeb7'},
-  {id:'studio',icon:Clapperboard,title:'Creator Studio',arTitle:'Creator Studio',category:'Creative workspace',arCategory:'مساحتك الإبداعية',copy:'Your ideas, in every format. Create & share.',arCopy:'أفكارك، بأي شكل. اصنع وشارك محتواك.',photo:'podcast',accent:'#bfe9f3'},
   {id:'championships',icon:Trophy,title:'Championships',arTitle:'بطولات',category:'Competition',arCategory:'روح المنافسة',copy:'Make memories with your team.',arCopy:'لحظات تفتكرها مع فريقك.',photo:'competitions',accent:'#f8dfa2'},
   {id:'rewards',icon:Gift,title:'Rewards',arTitle:'مكافآت',category:'Celebrate',arCategory:'فرحة تستاهلها',copy:'Little reasons to celebrate.',arCopy:'أسباب صغيرة للفرحة.',photo:'showcase-rewards',accent:'#c8eddf'},
   {id:'families',icon:HeartHandshake,title:'Families',arTitle:'عائلات',category:'Belonging',arCategory:'ناسك ومكانك',copy:'A place to feel you belong.',arCopy:'مكان تحس إنه مكانك.',photo:'daily',accent:'#f2c9b6'},
 ];
 
 // Keep existing destinations and preview disclosures; photography is illustrative.
-const destinations = { crush:'/crush', live:'/live', rooms:'/rooms', games:'/rooms', families:'/profile?space=family-hq', studio:'/creator' };
+const destinations = { crush:'/crush', live:'/live', rooms:'/rooms', games:'/rooms', families:'/profile?space=family-hq' };
 function CardContent({district,arabic,available}) {
   const {icon:Icon,title,arTitle,category,arCategory,copy,arCopy,photo}=district;
   return <>

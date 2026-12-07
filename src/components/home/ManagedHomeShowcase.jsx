@@ -57,7 +57,9 @@ export function HomeShowcaseView({
   const isAr =
     Boolean(arabic) ||
     String(i18n.resolvedLanguage || i18n.language || '').startsWith('ar');
-  const ordered = layoutItems(items);
+  const ordered = preview
+    ? layoutItems(items)
+    : layoutItems(items).filter((item) => item.key !== 'studio');
   const row = useRef(null);
 
   useEffect(() => {
@@ -97,10 +99,22 @@ export function HomeShowcaseView({
           const photo = Boolean(item.image_url);
           const cta =
             item.key === 'live'
-              ? t('feed_moments.showcase.watch_live')
+              ? isAr
+                ? 'البث والاستوديوهات'
+                : 'Live & Studios'
               : visualText(item, 'cta', isAr);
-          const itemTitle = visualText(item, 'title', isAr);
-          const itemDescription = visualText(item, 'description', isAr);
+          const itemTitle =
+            item.key === 'live'
+              ? isAr
+                ? 'البث والاستوديوهات'
+                : 'Live & Studios'
+              : visualText(item, 'title', isAr);
+          const itemDescription =
+            item.key === 'live'
+              ? isAr
+                ? 'البث المباشر، البودكاست، الألعاب وصناعة المحتوى في مكان واحد.'
+                : 'Live streams, Podcast studio, Gaming, Audio & Creator tools.'
+              : visualText(item, 'description', isAr);
 
           const props = {
             'data-visual-id': item.id,

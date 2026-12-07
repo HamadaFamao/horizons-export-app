@@ -30,7 +30,7 @@ let temporalMaskBuf = null;
 let spatialScratchBuf = null;
 let temporalMaskLen = 0;
 
-const SEG_SIZE = 320;
+const SEG_SIZE = 256;
 const CHROMA_STORAGE_KEY = 'famo_bg_key_config';
 export const DEFAULT_CHROMA_CONFIG = {
   mode: 'ai',
@@ -166,34 +166,22 @@ export function ensurePersonSegmenter() {
         segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
           baseOptions: {
             modelAssetPath: MEETING_SELFIE_SEGMENTER_URL,
-            delegate: 'GPU',
+            delegate: 'CPU',
           },
           runningMode: 'VIDEO',
           outputCategoryMask: true,
           outputConfidenceMasks: true,
         });
       } catch {
-        try {
-          segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
-            baseOptions: {
-              modelAssetPath: MEETING_SELFIE_SEGMENTER_URL,
-              delegate: 'CPU',
-            },
-            runningMode: 'VIDEO',
-            outputCategoryMask: true,
-            outputConfidenceMasks: true,
-          });
-        } catch {
-          segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
-            baseOptions: {
-              modelAssetPath: MEETING_SELFIE_SEGMENTER_URL,
-              delegate: 'CPU',
-            },
-            runningMode: 'VIDEO',
-            outputCategoryMask: true,
-            outputConfidenceMasks: false,
-          });
-        }
+        segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: MEETING_SELFIE_SEGMENTER_URL,
+            delegate: 'CPU',
+          },
+          runningMode: 'VIDEO',
+          outputCategoryMask: true,
+          outputConfidenceMasks: false,
+        });
       }
       segmenterInstance = segmenter;
       return segmenter;
@@ -220,22 +208,41 @@ export function isPersonSegmenterReady() {
 function extractPersonConfidence(result) {
   const catMask = result?.categoryMask;
   const confMasks = result?.confidenceMasks;
-  const hasCat = Boolean(catMask && typeof catMask.hasUint8Array === 'function' && catMask.hasUint8Array());
-  const catRaw = hasCat ? catMask.getAsUint8Array() : null;
+  let catRaw = null;
+  if (catMask && typeof catMask.getAsUint8Array === 'function') {
+    try {
+      if (typeof catMask.hasUint8Array !== 'function' || catMask.hasUint8Array()) {
+        catRaw = catMask.getAsUint8Array();
+      }
+    } catch {
+      catRaw = null;
+    }
+  }
 
   if (Array.isArray(confMasks) && confMasks.length > 0) {
     const m0 = confMasks[0];
-    if (m0 && typeof m0.hasFloat32Array === 'function' && m0.hasFloat32Array()) {
+    if (m0 && typeof m0.getAsFloat32Array === 'function') {
+      let f0 = null;
+      let f1 = null;
+      try {
+        if (typeof m0.hasFloat32Array !== 'function' || m0.hasFloat32Array()) {
+          f0 = m0.getAsFloat32Array();
+        }
+      } catch {
+        f0 = null;
+      }
+      const m1 = confMasks.length > 1 ? confMasks[1] : null;
+      if (m1 && typeof m1.getAsFloat32Array === 'function') {
+        try {
+          if (typeof m1.hasFloat32Array !== 'function' || m1.hasFloat32Array()) {
+            f1 = m1.getAsFloat32Array();
+          }
+        } catch {
+          f1 = null;
+        }
+      }
       const mw = m0.width;
       const mh = m0.height;
-      const f0 = m0.getAsFloat32Array();
-      const f1 =
-        confMasks.length > 1 &&
-        confMasks[1] &&
-        typeof confMasks[1].hasFloat32Array === 'function' &&
-        confMasks[1].hasFloat32Array()
-          ? confMasks[1].getAsFloat32Array()
-          : null;
 
       if (f0 && f0.length === mw * mh) {
         // Calibrate polarity against categoryMask (where category 0 === person)
