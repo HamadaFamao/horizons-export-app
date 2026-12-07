@@ -56,6 +56,7 @@ import '@/components/broadcast/live-phase54.css';
 import '@/components/broadcast/live-phase55a.css';
 import '@/components/broadcast/live-stage-layouts-55b.css';
 import '@/components/broadcast/live-phase55d.css';
+import '@/components/broadcast/live-podcast-redesign.css';
 import LiveFloatingHearts from '@/components/broadcast/LiveFloatingHearts';
 import LiveQuickGift from '@/components/broadcast/LiveQuickGift';
 import { LiveGiftGoalBar, LiveGiftGoalEditor } from '@/components/broadcast/LiveGiftGoalBar';
@@ -113,12 +114,31 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  const autoRecoverMediaRef=useRef({camera:false,mic:false}),autoReconnectAttempts=useRef(0),autoReconnectTimer=useRef(null);
  const [autoReconnecting,setAutoReconnecting]=useState(false);
  const b=state?.broadcast,isHost=b?.host_id===user.id,ended=b?.state==='ended',social=!!b?.qa_test||['friends_beta','classic'].includes(b?.rollout_scope),preLive=isHost&&b?.state==='preparing';
- const isGaming=['ألعاب','العاب','gaming','games','game'].includes(String(b?.category||'').trim().toLowerCase());
+ const storedStudio=React.useMemo(()=>{
+  try{
+   const raw=sessionStorage.getItem('famo_last_live_studio');
+   if(!raw)return null;
+   const parsed=JSON.parse(raw);
+   return parsed?.id===b?.id?parsed:null;
+  }catch{return null;}
+ },[b?.id]);
+ const effectiveCategory=String(b?.category||channel?.category||state?.channel?.category||startIntent.current?.category||storedStudio?.category||'').trim().toLowerCase();
+ const isGaming=Boolean(
+  startIntent.current?.studio==='gaming'||
+  storedStudio?.studio==='gaming'||
+  ['ألعاب','العاب','gaming','games','game'].includes(effectiveCategory)
+ );
  const [screenShareUnsupportedOpen,setScreenShareUnsupportedOpen]=useState(false);
- const handleToggleScreenShare=()=>{
+ const handleToggleScreenShare=async()=>{
   if(media.screenSharing){void media.screenShare(false);return;}
-  if(typeof navigator!=='undefined'&&typeof navigator?.mediaDevices?.getDisplayMedia==='function'){void media.screenShare(true);}
-  else{setScreenShareUnsupportedOpen(true);}
+  if(typeof navigator!=='undefined'&&typeof navigator?.mediaDevices?.getDisplayMedia==='function'){
+   const ok=await media.screenShare(true);
+   if(!ok&&/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'')){
+    setScreenShareUnsupportedOpen(true);
+   }
+  }else{
+   setScreenShareUnsupportedOpen(true);
+  }
  };
  const lobbyAudioHandoff=useRef(()=>{}),duelAudioHandoff=useRef(()=>{});
  const [duelHandoff,setDuelHandoff]=useState(null);

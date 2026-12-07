@@ -1,9 +1,14 @@
 /* Full-Bleed Edge-to-Edge Podcast Studio Redesign (Desktop + Mobile) */
 
+main.broadcast-page.invisible-live .live-podcast-stage,
 .invisible-live .live-podcast-stage,
 .preparation-studio .live-podcast-stage {
   position: absolute;
   inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
   height: 100%;
   max-height: none;
@@ -15,6 +20,7 @@
 }
 
 @media (min-width: 1000px) {
+  main.broadcast-page.invisible-live .live-podcast-stage,
   .invisible-live .live-podcast-stage,
   .preparation-studio .live-podcast-stage {
     inset: 0;

@@ -118,10 +118,10 @@ export default function LivePreparation({title,onTitleChange,category='',onCateg
  const executeStart=useCallback(async()=>{
   if(starting.current||busy||!ready)return;
   starting.current=true;
-  const devices={camera:preview.camera,mic:preview.mic,facing:preview.facing||facing,layout,maxGuestSeats,presentation,videoFilter:preview.videoFilter};
+  const devices={camera:preview.camera,mic:preview.mic,facing:preview.facing||facing,layout,maxGuestSeats,presentation,videoFilter:preview.videoFilter,studio:activeStudio,category};
   controller.current?.stop();
   try{await onStart(devices);}finally{starting.current=false;}
- },[busy,ready,preview.camera,preview.mic,preview.facing,preview.videoFilter,facing,layout,maxGuestSeats,presentation,onStart]);
+ },[busy,ready,preview.camera,preview.mic,preview.facing,preview.videoFilter,facing,layout,maxGuestSeats,presentation,activeStudio,category,onStart]);
  useEffect(()=>{
   if(countdown===null)return;
   if(countdown<=0){setCountdown(null);void executeStart();return;}
