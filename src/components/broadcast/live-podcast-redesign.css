@@ -249,6 +249,41 @@ main.broadcast-page.invisible-live .live-podcast-stage,
   border-color: rgba(251, 191, 36, 0.45);
 }
 
+.podcast-tile-devices {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(10, 20, 34, 0.78);
+  backdrop-filter: blur(10px);
+}
+
+.podcast-tile-devices button {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 10px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.podcast-tile-devices button[aria-pressed="false"] {
+  background: rgba(190, 18, 60, 0.45);
+  color: #fecdd3;
+}
+
 .podcast-empty-slot {
   position: relative;
   width: 100%;

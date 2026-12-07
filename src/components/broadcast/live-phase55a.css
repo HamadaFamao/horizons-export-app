@@ -360,6 +360,197 @@ main.broadcast-page.invisible-live[data-ui1][data-classic] .live-popover-end {
 }
 
 /* Strictly non-overlapping vertical HUD stack under topbar (0,5,1 > live-shell's 0,4,0) */
+main.broadcast-page.invisible-live[data-ui1][data-classic] .live-top-metrics-bar {
+  position: absolute;
+  top: calc(50px + env(safe-area-inset-top, 0px));
+  inset-inline-start: 10px;
+  z-index: 33;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+}
+
+@media (min-width: 1000px) {
+  main.broadcast-page.invisible-live[data-ui1][data-classic] .live-top-metrics-bar {
+    top: calc(102px + env(safe-area-inset-top, 0px));
+    left: 24px;
+    right: auto;
+    inset-inline-start: auto;
+  }
+}
+
+main.broadcast-page.invisible-live[data-ui1][data-classic] .live-top-metrics-bar .live-presence-bar {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  inset-inline: auto !important;
+  min-height: 28px;
+  height: 28px;
+  width: auto;
+  max-width: none;
+  padding: 2px 9px;
+}
+
+main.broadcast-page.invisible-live[data-ui1][data-classic] .live-engagement-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  border: 1px solid rgba(251, 113, 133, 0.42);
+  background: rgba(8, 13, 22, 0.72);
+  backdrop-filter: blur(10px);
+  color: #fff1f2;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+main.broadcast-page.invisible-live[data-ui1][data-classic][data-chrome-hidden] .live-top-metrics-bar {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Guest Seat Gift Counter & Controls Hint */
+.live-seat-gift-badge {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  border: 1px solid rgba(251, 191, 36, 0.52);
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(8px);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.live-seat-gift-badge:disabled {
+  cursor: default;
+}
+
+.live-seat-controls-hint {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  z-index: 6;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.65);
+  color: #e2e8f0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+/* Host-Only Engagement Sheet */
+.live-engagement-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.live-engagement-summary-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(251, 113, 133, 0.32);
+  background: rgba(15, 23, 42, 0.72);
+}
+
+.live-engagement-refresh-btn {
+  width: 34px;
+  height: 34px;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  display: grid;
+  place-items: center;
+}
+
+.live-engagement-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 12px;
+  text-align: center;
+}
+
+.live-engagement-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.live-engagement-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  width: 100%;
+  padding: 10px !important;
+  border-radius: 14px !important;
+  text-align: start;
+}
+
+.live-engagement-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.live-engagement-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.live-engagement-info strong {
+  font-size: 13px;
+  color: #f8fafc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-engagement-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.live-engagement-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 main.broadcast-page.invisible-live[data-ui1][data-classic] .live-presence-bar {
   top: calc(50px + env(safe-area-inset-top, 0px));
   min-height: 30px;

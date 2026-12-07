@@ -43,6 +43,7 @@ export default function ParticipantRosterRow({
   openUserCard,
   identityFor,
   appearance = null,
+  hideZeroSupport = false,
 }) {
   const { t, i18n } = useTranslation();
   const isTopThree = Number.isInteger(index) && index < 3;
@@ -113,24 +114,26 @@ export default function ParticipantRosterRow({
         </div>
       </div>
 
-      <div className="text-end shrink-0 max-w-[35%] break-words transition-transform duration-300 group-hover:scale-105">
-        <div
-          className={`font-black text-lg ${
-            index === 0
-              ? 'text-yellow-600'
-              : index === 1
-                ? 'text-slate-600'
-                : index === 2
-                  ? 'text-amber-600'
-                  : 'text-slate-800'
-          }`}
-        >
-          {(p.support_coins || 0).toLocaleString(i18n.resolvedLanguage || i18n.language || undefined)}
+      {(!hideZeroSupport || Number(p.support_coins || 0) > 0) && (
+        <div className="text-end shrink-0 max-w-[35%] break-words transition-transform duration-300 group-hover:scale-105">
+          <div
+            className={`font-black text-lg ${
+              index === 0
+                ? 'text-yellow-600'
+                : index === 1
+                  ? 'text-slate-600'
+                  : index === 2
+                    ? 'text-amber-600'
+                    : 'text-slate-800'
+            }`}
+          >
+            {(p.support_coins || 0).toLocaleString(i18n.resolvedLanguage || i18n.language || undefined)}
+          </div>
+          <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">
+            {t('s2.roomCore.coins')}
+          </div>
         </div>
-        <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">
-          {t('s2.roomCore.coins')}
-        </div>
-      </div>
+      )}
     </button>
   );
 }

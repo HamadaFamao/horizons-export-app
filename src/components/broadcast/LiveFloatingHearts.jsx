@@ -1,14 +1,12 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { broadcast } from '@/lib/broadcast';
-import FamoHeartMark from '@/components/FamoHeartMark';
+import { supabase } from '@/lib/supabaseClient';
 import { RoomEmojiAsset } from '@/components/room/RoomChat';
 import {
   FamoFloatingEmojiContent,
   pickRandomFamoTapItem,
 } from '@/components/room/FamoFloatingReactionsLane';
 
-function formatLikeCount(value) {
+export function formatEngagementCount(value) {
   const n = Number(value || 0);
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
@@ -16,14 +14,10 @@ function formatLikeCount(value) {
 }
 
 const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
-  { broadcastId, serverLikeCount = 0, canLike = true, ended = false },
+  { broadcastId, serverLikeCount = 0, isHost = false, canLike = true, ended = false, onPointsChange },
   ref
 ) {
-  const { i18n } = useTranslation();
-  const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
-
   const [hearts, setHearts] = useState([]);
-  const [optimisticDelta, setOptimisticDelta] = useState(0);
 
   const pendingBatchRef = useRef(0);
   const flushTimerRef = useRef(null);
@@ -36,7 +30,6 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
     const created = [];
     for (let i = 0; i < safeCount; i += 1) {
       idSeqRef.current += 1;
-      // Confine floating icons strictly inside the dedicated narrow empty side lane.
       const laneOffsetPx = Math.round(4 + Math.random() * 20);
       created.push({
         id: `h-${now}-${idSeqRef.current}`,
@@ -65,8 +58,7 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
     const prev = prevServerCountRef.current;
     if (next > prev) {
       const diff = next - prev;
-      setOptimisticDelta((d) => Math.max(0, d - diff));
-      spawnHearts(Math.min(8, diff));
+      spawnHearts(Math.min(6, diff));
     }
     prevServerCountRef.current = next;
   }, [serverLikeCount, spawnHearts]);
@@ -75,16 +67,25 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
     flushTimerRef.current = null;
     const batchCount = Math.min(25, pendingBatchRef.current);
     pendingBatchRef.current = Math.max(0, pendingBatchRef.current - batchCount);
-    if (batchCount <= 0 || !broadcastId || ended) return;
+    if (batchCount <= 0 || !broadcastId || ended || isHost) return;
     try {
-      await broadcast('like_burst', { broadcastId, count: batchCount });
+      const { data } = await supabase.rpc('record_broadcast_engagement_taps', {
+        p_broadcast_id: broadcastId,
+        p_delta: batchCount,
+      });
+      if (data?.success && typeof data.total_points === 'number') {
+        onPointsChange?.(Number(data.total_points), {
+          userTaps: Number(data.user_taps || 0),
+          userPoints: Number(data.user_points || 0),
+        });
+      }
     } catch {
-      /* ignore transient burst errors */
+      /* ignore transient tap recording errors */
     }
     if (pendingBatchRef.current > 0 && !flushTimerRef.current) {
-      flushTimerRef.current = setTimeout(flushBatch, 700);
+      flushTimerRef.current = setTimeout(flushBatch, 550);
     }
-  }, [broadcastId, ended]);
+  }, [broadcastId, ended, isHost, onPointsChange]);
 
   useEffect(
     () => () => {
@@ -94,10 +95,10 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
   );
 
   const handleTapLike = useCallback(
-    (clientX = null) => {
-      if (ended || !canLike) return;
-      spawnHearts(1, clientX);
-      setOptimisticDelta((d) => d + 1);
+    () => {
+      // Host taps never count toward engagement
+      if (ended || isHost || !canLike) return;
+      spawnHearts(1);
       pendingBatchRef.current += 1;
       if (pendingBatchRef.current >= 10) {
         if (flushTimerRef.current) {
@@ -106,52 +107,36 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
         }
         void flushBatch();
       } else if (!flushTimerRef.current) {
-        flushTimerRef.current = setTimeout(flushBatch, 700);
+        flushTimerRef.current = setTimeout(flushBatch, 550);
       }
     },
-    [ended, canLike, spawnHearts, flushBatch]
+    [ended, isHost, canLike, spawnHearts, flushBatch]
   );
 
   useImperativeHandle(
     ref,
     () => ({
-      triggerLike: (clientX) => handleTapLike(clientX),
+      triggerLike: () => handleTapLike(),
     }),
     [handleTapLike]
   );
 
-  const totalLikes = Number(serverLikeCount || 0) + optimisticDelta;
-
   return (
-    <>
-      <div className="live-hearts-layer" aria-hidden="true">
-        {hearts.map((h) => (
-          <span
-            key={h.id}
-            className="live-floating-heart"
-            style={{
-              insetInlineStart: `${h.offsetPx}px`,
-              '--hx': `${h.driftPx}px`,
-              animationDelay: `${h.delayMs}ms`,
-            }}
-          >
-            <FamoFloatingEmojiContent item={h.item} size={44} EmojiAsset={RoomEmojiAsset} />
-          </span>
-        ))}
-      </div>
-
-      {canLike && !ended && (
-        <button
-          type="button"
-          className="live-heart-fab"
-          aria-label={isAr ? 'إعجاب بالبث' : 'Like broadcast'}
-          onClick={() => handleTapLike(null)}
+    <div className="live-hearts-layer" aria-hidden="true">
+      {hearts.map((h) => (
+        <span
+          key={h.id}
+          className="live-floating-heart"
+          style={{
+            insetInlineStart: `${h.offsetPx}px`,
+            '--hx': `${h.driftPx}px`,
+            animationDelay: `${h.delayMs}ms`,
+          }}
         >
-          <FamoHeartMark size={22} />
-          <span>{formatLikeCount(totalLikes)}</span>
-        </button>
-      )}
-    </>
+          <FamoFloatingEmojiContent item={h.item} size={44} EmojiAsset={RoomEmojiAsset} />
+        </span>
+      ))}
+    </div>
   );
 });
 

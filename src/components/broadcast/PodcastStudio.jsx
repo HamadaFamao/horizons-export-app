@@ -1,6 +1,18 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CameraOff, Mic, MicOff, Palette, SplitSquareHorizontal, UserPlus } from 'lucide-react';
+import {
+  Camera,
+  CameraOff,
+  ChevronDown,
+  Gift,
+  Mic,
+  MicOff,
+  Palette,
+  RefreshCw,
+  SlidersHorizontal,
+  SplitSquareHorizontal,
+  UserPlus,
+} from 'lucide-react';
 import BroadcastVideo from './BroadcastVideo';
 import { resolveStageLayout } from '@/lib/broadcastStageLayout';
 import './live-podcast-redesign.css';
@@ -59,6 +71,13 @@ export default function PodcastStudio({
   media,
   isHost = false,
   preLive = false,
+  selfId = null,
+  onDevice,
+  deviceBusy = '',
+  onSwitchCamera,
+  onLeaveSeat,
+  seatGifts = {},
+  onGiftSeat,
   onSelect,
   onOpenGuests,
   onRequestSeat,
@@ -68,6 +87,7 @@ export default function PodcastStudio({
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
   const [stageCfg, setStageCfg] = useState(() => readStageConfig());
   const [gradeMenuOpen, setGradeMenuOpen] = useState(false);
+  const [guestControlsOpen, setGuestControlsOpen] = useState(false);
   const lastTapRef = useRef(0);
 
   const updateStageCfg = (patch) => {
@@ -118,12 +138,18 @@ export default function PodcastStudio({
         {visiblePeople.map((p) => {
           const trk = media?.tracks?.find((item) => item.identity === p.identity);
           const paused = Boolean(p.host && (b.host_away || b.state === 'reconnecting'));
-          const camOn = Boolean(trk?.camera && trk?.track && !paused);
-          const micOn = Boolean(trk?.mic) && !p.mic_blocked;
+          const own = Boolean(selfId && p.user_id === selfId);
+          const isAudioOnly = !p.host && Boolean(p.audio_only);
+          const isCamBlocked = !p.host && Boolean(p.camera_blocked);
+          const camOn = paused || isAudioOnly || isCamBlocked ? false : Boolean(own ? media?.camera : trk?.camera) && Boolean(trk?.track);
+          const micOn = paused || p.mic_blocked ? false : Boolean(own ? media?.mic : trk?.mic);
           const avatarSrc = p.avatar_url || (p.host ? b.cover_url : null) || '/default-avatar.svg';
           const roleLabel = p.host
             ? t('s3.podcastStudio.role_host', { defaultValue: isAr ? 'المذيع' : 'Host' })
             : t('s3.podcastStudio.role_guest', { defaultValue: isAr ? 'ضيف' : 'Guest' });
+          const isOwnGuest = own && !p.host && !preLive && typeof onDevice === 'function' && !paused;
+          const showGuestControls = isOwnGuest && (guestControlsOpen || (!camOn && !micOn));
+          const seatGiftTotal = Number(seatGifts?.[p.user_id] || 0);
 
           return (
             <article
@@ -131,6 +157,13 @@ export default function PodcastStudio({
               className="podcast-tile"
               data-host={p.host || undefined}
               data-speaking={micOn || undefined}
+              onClick={(e) => {
+                if (e.target.closest('button,a,input,select,textarea')) return;
+                if (isOwnGuest) {
+                  e.stopPropagation();
+                  setGuestControlsOpen((v) => !v);
+                }
+              }}
             >
               {camOn ? (
                 <BroadcastVideo track={trk.track} local={Boolean(trk.local)} />
@@ -150,6 +183,101 @@ export default function PodcastStudio({
 
               {grade.wash && (
                 <div className="podcast-tile-wash" style={{ background: grade.wash }} aria-hidden="true" />
+              )}
+
+              {!p.host && !preLive && (
+                <button
+                  type="button"
+                  className="live-seat-gift-badge"
+                  data-testid="guest-seat-gift-counter"
+                  disabled={own || typeof onGiftSeat !== 'function'}
+                  title={isAr ? 'دعم الهدايا لهذا المقعد' : 'Seat gift support'}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!own) onGiftSeat?.(p.user_id);
+                  }}
+                >
+                  <Gift size={11} aria-hidden="true" />
+                  <span>{seatGiftTotal >= 1000 ? `${(seatGiftTotal / 1000).toFixed(1).replace(/\.0$/, '')}K` : seatGiftTotal.toLocaleString()}</span>
+                </button>
+              )}
+
+              {isOwnGuest && !showGuestControls && (
+                <button
+                  type="button"
+                  className="live-seat-controls-hint"
+                  data-testid="guest-controls-toggle-hint"
+                  aria-label={isAr ? 'إظهار أزرار الصوت والكاميرا' : 'Show mic and camera controls'}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setGuestControlsOpen(true);
+                  }}
+                >
+                  <SlidersHorizontal size={12} aria-hidden="true" />
+                </button>
+              )}
+
+              {showGuestControls && (
+                <div
+                  className="podcast-tile-devices"
+                  data-testid="podcast-guest-device-controls"
+                  aria-label={t('s3.stage.your_media_controls')}
+                >
+                  {!isAudioOnly && (
+                    <button
+                      type="button"
+                      aria-label={camOn ? t('s3.stage.turn_camera_off') : t('s3.stage.turn_camera_on')}
+                      aria-pressed={!!camOn}
+                      disabled={!!deviceBusy || media?.status !== 'connected' || isCamBlocked}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDevice('camera', !camOn);
+                      }}
+                    >
+                      {camOn ? <Camera size={16} /> : <CameraOff size={16} />}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={micOn ? t('s3.stage.mute_mic') : t('s3.stage.turn_mic_on')}
+                    aria-pressed={!!micOn}
+                    disabled={!!deviceBusy || media?.status !== 'connected' || (!!state.self?.mic_blocked && !micOn)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDevice('mic', !micOn);
+                    }}
+                  >
+                    {micOn ? <Mic size={16} /> : <MicOff size={16} />}
+                  </button>
+                  {onSwitchCamera && !isAudioOnly && (
+                    <button
+                      type="button"
+                      aria-label={t('s3.stage.switch_camera')}
+                      disabled={!!deviceBusy || !camOn}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSwitchCamera();
+                      }}
+                    >
+                      <RefreshCw size={15} />
+                    </button>
+                  )}
+                  {onLeaveSeat && (
+                    <button
+                      type="button"
+                      className="live-seat-exit"
+                      aria-label={t('s3.stage.leave_seat_aria')}
+                      title={t('s3.stage.leave_seat_title')}
+                      disabled={!!deviceBusy}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onLeaveSeat();
+                      }}
+                    >
+                      <ChevronDown size={15} />
+                    </button>
+                  )}
+                </div>
               )}
 
               <button

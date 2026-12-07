@@ -22,6 +22,8 @@ export default function BroadcastToolsSheet({ panel, onClose, children, classic 
     soundboard: isAr ? 'لوحة المؤثرات الصوتية' : 'Soundboard & Audio',
     goal: isAr ? 'هدف الهدايا المباشر' : 'Live Gift Goal',
     interact: isAr ? 'الاستطلاعات والأسئلة المباشرة' : 'Live Polls & Q&A',
+    overlays: isAr ? 'طبقات الشاشة والاستوديو' : 'Screen Overlays',
+    engagement: isAr ? 'تفاعل المشاهدين (للمذيع)' : 'Viewer Engagement (Host)',
     more: t('s3.toolsSheet.titles.more'),
     gifts: t('s3.toolsSheet.titles.gifts'),
     settings: t('s3.toolsSheet.titles.settings'),

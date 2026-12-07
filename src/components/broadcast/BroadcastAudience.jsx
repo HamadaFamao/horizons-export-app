@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ParticipantRosterRow from '@/components/room/ParticipantRosterRow';
 import useSharedIdentities from '@/hooks/useParticipantIdentities';
-import { rankedAudience } from '@/lib/liveUx';
 import { broadcast, broadcastMessage } from '@/lib/broadcast';
 import { supabase } from '@/lib/supabaseClient';
 import { tickSurfaceDemoVisitors } from '@/lib/demoVisitorsService';
@@ -11,17 +10,40 @@ const DEMO_POLL_MS = 25000;
 const DEMO_PRUNE_MS = 5000;
 const FALLBACK_AVATAR = '/default-avatar.svg';
 
-export default function BroadcastAudience({ state, isHost, canModerate, busy, act, onSelect }) {
+export default function BroadcastAudience({
+  state,
+  isHost,
+  canModerate,
+  busy,
+  act,
+  onSelect,
+  engagementSummary = null,
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(true);
   const [offset, setOffset] = useState(0);
   const [page, setPage] = useState([]);
   const [error, setError] = useState('');
   const [demoVisitors, setDemoVisitors] = useState([]);
+  const [fetchedSummary, setFetchedSummary] = useState(null);
 
   const broadcastId = state?.broadcast?.id || null;
   const broadcastState = state?.broadcast?.state || '';
   const hostId = state?.broadcast?.host_id || null;
+
+  useEffect(() => {
+    if (engagementSummary || !broadcastId || !open) return undefined;
+    let active = true;
+    supabase
+      .rpc('get_broadcast_engagement_summary', { p_broadcast_id: broadcastId })
+      .then(({ data }) => {
+        if (active && data?.success) setFetchedSummary(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [engagementSummary, broadcastId, open]);
 
   useEffect(() => {
     if (!open || !offset || !broadcastId) return;
@@ -164,10 +186,54 @@ export default function BroadcastAudience({ state, isHost, canModerate, busy, ac
     return merged;
   }, [demoVisitors, realAudience, page, realGuests, hostId, t]);
 
+  const publicRankMap = useMemo(() => {
+    const map = new Map();
+    const ranking = (engagementSummary || fetchedSummary)?.public_ranking;
+    if (Array.isArray(ranking)) {
+      for (const r of ranking) {
+        if (r?.user_id) {
+          map.set(String(r.user_id), {
+            gift_coins: Number(r.gift_coins || 0),
+            engagement_rank: Number(r.engagement_rank || 0),
+          });
+        }
+      }
+    }
+    return map;
+  }, [engagementSummary, fetchedSummary]);
+
   const people = useMemo(() => {
     const source = offset ? page : [...realAudience, ...uniqueDemoVisitors];
-    return rankedAudience(source);
-  }, [offset, page, realAudience, uniqueDemoVisitors]);
+    const enriched = source.map((p) => {
+      const rankInfo = publicRankMap.get(String(p.user_id));
+      if (!rankInfo) return p;
+      return {
+        ...p,
+        confirmed_gift_value: Math.max(Number(p.confirmed_gift_value || 0), rankInfo.gift_coins),
+        _engagement_rank: rankInfo.engagement_rank,
+      };
+    });
+    return [...enriched].sort((a, b) => {
+      const aDemo = a.competition_excluded === true ? 1 : 0;
+      const bDemo = b.competition_excluded === true ? 1 : 0;
+      if (aDemo !== bDemo) return aDemo - bDemo;
+      if (aDemo === 1 && bDemo === 1) return 0;
+      const aGift = Number(a.confirmed_gift_value || 0);
+      const bGift = Number(b.confirmed_gift_value || 0);
+      const aHasGift = aGift > 0 ? 1 : 0;
+      const bHasGift = bGift > 0 ? 1 : 0;
+      if (aHasGift !== bHasGift) return bHasGift - aHasGift;
+      if (bGift !== aGift) return bGift - aGift;
+      const aEng = Number(a._engagement_rank || a.interaction_score || 0);
+      const bEng = Number(b._engagement_rank || b.interaction_score || 0);
+      if (bEng !== aEng) return bEng - aEng;
+      return (
+        Date.parse(a.joined_at || a.first_seen_at || 0) -
+        Date.parse(b.joined_at || b.first_seen_at || 0) ||
+        String(a.user_id).localeCompare(String(b.user_id))
+      );
+    });
+  }, [offset, page, realAudience, uniqueDemoVisitors, publicRankMap]);
 
   const headerStripPeople = useMemo(
     () => [...realAudience, ...uniqueDemoVisitors].slice(0, 6),
@@ -229,6 +295,7 @@ export default function BroadcastAudience({ state, isHost, canModerate, busy, ac
                     .filter(Boolean)
                     .join(' · '),
                 }}
+                hideZeroSupport
                 openUserCard={() => {
                   if (!p.is_demo_visitor) onSelect(p);
                 }}

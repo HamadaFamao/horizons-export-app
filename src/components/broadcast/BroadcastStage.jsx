@@ -15,6 +15,8 @@ import {
   Eye,
   EyeOff,
   Minus,
+  Gift,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import BroadcastVideo from './BroadcastVideo';
@@ -67,6 +69,8 @@ export default function BroadcastStage({
   onDoubleTapLike,
   onStopScreenShare,
   isGaming = false,
+  seatGifts = {},
+  onGiftSeat,
 }) {
   const { t, i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
@@ -75,6 +79,7 @@ export default function BroadcastStage({
   const pipGestureRef = useRef(null);
   const [pipState, setPipState] = useState(() => readGamingPipState());
   const [pipFocused, setPipFocused] = useState(false);
+  const [guestControlsOpen, setGuestControlsOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -135,6 +140,9 @@ export default function BroadcastStage({
         ? Math.max(0, Math.ceil((Date.parse(person.seat_expires_at) - now) / 1000))
         : null;
     const isSpotlit = !person.host && b.main_stage_user_id === person.user_id;
+    const isOwnGuest = own && !person.host;
+    const showGuestControls = isOwnGuest && (guestControlsOpen || (!camera && !mic));
+    const seatGiftTotal = Number(seatGifts?.[person.user_id] || 0);
 
     return (
       <article
@@ -145,7 +153,13 @@ export default function BroadcastStage({
         data-audio-only={isAudioOnly || undefined}
         className={main ? 'broadcast-main' : 'broadcast-layout-tile'}
         onClick={(e) => {
-          if (!e.target.closest('button,a,input,select,textarea') && !(own && totalRenderedTiles === 1)) {
+          if (e.target.closest('button,a,input,select,textarea')) return;
+          if (isOwnGuest && !preLive && onDevice && !paused) {
+            e.stopPropagation();
+            setGuestControlsOpen((v) => !v);
+            return;
+          }
+          if (!(own && totalRenderedTiles === 1)) {
             onSelect?.(person);
           }
         }}
@@ -243,7 +257,39 @@ export default function BroadcastStage({
           )}
         </button>
 
-        {own && onDevice && !paused && (preLive || !person.host) && (
+        {!person.host && !preLive && (
+          <button
+            type="button"
+            className="live-seat-gift-badge"
+            data-testid="guest-seat-gift-counter"
+            disabled={own || typeof onGiftSeat !== 'function'}
+            title={isAr ? 'دعم الهدايا لهذا المقعد' : 'Seat gift support'}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!own) onGiftSeat?.(person.user_id);
+            }}
+          >
+            <Gift size={11} aria-hidden="true" />
+            <span>{seatGiftTotal >= 1000 ? `${(seatGiftTotal / 1000).toFixed(1).replace(/\.0$/, '')}K` : seatGiftTotal.toLocaleString()}</span>
+          </button>
+        )}
+
+        {isOwnGuest && !preLive && onDevice && !paused && !showGuestControls && (
+          <button
+            type="button"
+            className="live-seat-controls-hint"
+            data-testid="guest-controls-toggle-hint"
+            aria-label={isAr ? 'إظهار أزرار الصوت والكاميرا' : 'Show mic and camera controls'}
+            onClick={(e) => {
+              e.stopPropagation();
+              setGuestControlsOpen(true);
+            }}
+          >
+            <SlidersHorizontal size={12} aria-hidden="true" />
+          </button>
+        )}
+
+        {own && onDevice && !paused && ((preLive && person.host) || showGuestControls) && (
           <div className="live-tile-devices" aria-label={t('s3.stage.your_media_controls')}>
             {!isAudioOnly && (
               <button

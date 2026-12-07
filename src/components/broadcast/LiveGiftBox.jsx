@@ -5,7 +5,7 @@ import {giftRequestBatch} from '@/lib/giftRequest';
 import GiftPanel from '@/components/room/GiftPanel';
 import useStaffBenefits from '@/hooks/useStaffBenefits';
 
-export default function LiveGiftBox({state,user,onDelivered,onClose,pk}){
+export default function LiveGiftBox({state,user,onDelivered,onClose,pk,initialRecipientId=null}){
  const {t}=useTranslation();
  const staffBenefits=useStaffBenefits(user?.id);
  const [coins,setCoins]=useState(null),[errorKey,setErrorKey]=useState('');
@@ -24,5 +24,5 @@ export default function LiveGiftBox({state,user,onDelivered,onClose,pk}){
  }};
  if(errorKey)return <p role="alert">{t('s3.giftBox.'+errorKey)}</p>;
  if(coins===null)return <p role="status">{t('s3.giftBox.loading_wallet')}</p>;
- return <GiftPanel user={user} userCoins={coins} isVIP={staffBenefits.vip_gift_catalog===true||(!!user.is_vip&&(!user.vip_until||Date.parse(user.vip_until)>Date.now()))} roomOwnerId={state.broadcast.host_id} allParticipants={recipients} seatedUsers={recipients} initialRecipientMode="specific" initialRecipientId={recipients.find(p=>p.user_id===state.broadcast.host_id)?.user_id||recipients[0]?.user_id} onClose={onClose} deliveryAdapter={deliveryAdapter}/>;
+ return <GiftPanel user={user} userCoins={coins} isVIP={staffBenefits.vip_gift_catalog===true||(!!user.is_vip&&(!user.vip_until||Date.parse(user.vip_until)>Date.now()))} roomOwnerId={state.broadcast.host_id} allParticipants={recipients} seatedUsers={recipients} initialRecipientMode="specific" initialRecipientId={(initialRecipientId&&recipients.some(p=>p.user_id===initialRecipientId)?initialRecipientId:null)||recipients.find(p=>p.user_id===state.broadcast.host_id)?.user_id||recipients[0]?.user_id} onClose={onClose} deliveryAdapter={deliveryAdapter}/>;
 }
