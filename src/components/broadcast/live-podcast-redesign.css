@@ -89,7 +89,7 @@ main.broadcast-page.invisible-live .live-podcast-stage,
   }
 
   main.broadcast-page.invisible-live[data-podcast] .podcast-stage-grid {
-    top: 96px;
+    top: 106px;
     bottom: 20px;
     left: auto;
     right: auto;
