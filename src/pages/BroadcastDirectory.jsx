@@ -107,15 +107,20 @@ function ClassicBroadcastDirectory(){
  const create=async devices=>{
   if(lock.current)return;lock.current=true;setBusy(true);setCreateError('');
   try{
-   // Same idempotent Creator Profile enrollment as Creator Studio.
-   try{await collaboration('creator');}catch(e){setCreateError(collaborationMessage(e));return;}
-   const saved=await broadcast('setup_save',{title:title.trim(),category,visibility,cameraFacing:devices.facing||facing,moderatorIds:moderators.map(p=>p.id)});
+   // Same idempotent Creator Profile enrollment as Creator Studio (run in parallel with setup_save).
+   const [collabRes,saved]=await Promise.all([
+    collaboration('creator').catch(e=>({__collabError:e})),
+    broadcast('setup_save',{title:title.trim(),category,visibility,cameraFacing:devices.facing||facing,moderatorIds:moderators.map(p=>p.id)}),
+   ]);
+   if(collabRes?.__collabError){setCreateError(collaborationMessage(collabRes.__collabError));return;}
    await broadcast('presentation_save',{channelId:saved.setup.id,coverUrl:cover,background,mode:devices.presentation?.mode,preset:devices.presentation?.preset,shot:devices.presentation?.shot,anchor:devices.presentation?.anchor});
    const s=await broadcast('create',{title:title.trim(),visibility,category,requestId:requestId.current});
    const scheduleId=params.get('scheduleId');
-   if(scheduleId&&s?.broadcast?.id){try{await broadcast('schedule_mark_started',{scheduleId,broadcastId:s.broadcast.id});}catch{}}
-   if(businessPageId&&s?.broadcast?.id){try{await setBroadcastBusinessPage(s.broadcast.id,businessPageId);}catch{}}
    if(s?.broadcast?.id){
+    const postTasks=[];
+    if(scheduleId)postTasks.push(broadcast('schedule_mark_started',{scheduleId,broadcastId:s.broadcast.id}));
+    if(businessPageId)postTasks.push(setBroadcastBusinessPage(s.broadcast.id,businessPageId));
+    if(postTasks.length)await Promise.allSettled(postTasks);
     try{sessionStorage.setItem('famo_last_live_studio',JSON.stringify({id:s.broadcast.id,studio:devices.studio||'',category:category||devices.category||''}));}catch{}
    }
    navigate(

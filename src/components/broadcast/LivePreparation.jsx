@@ -138,7 +138,7 @@ export default function LivePreparation({title,onTitleChange,category='',onCateg
    return;
   }
   setTitleNeeded(false);
-  setCountdown(3);
+  void executeStart();
  };
  const previewErrorText=preview.error==='Camera or microphone unavailable. Check permission and try again.'?t('s3.preparation.device_unavailable'):preview.error;
  const visibilityLabel=t('s3.preparation.visibility_'+visibility,{defaultValue:visibility});

@@ -1,10 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Camera,
   CameraOff,
   ChevronDown,
   Gift,
+  Loader2,
   Mic,
   MicOff,
   Palette,
@@ -12,6 +13,7 @@ import {
   SlidersHorizontal,
   SplitSquareHorizontal,
   UserPlus,
+  X,
 } from 'lucide-react';
 import BroadcastVideo from './BroadcastVideo';
 import { resolveStageLayout } from '@/lib/broadcastStageLayout';
@@ -89,6 +91,24 @@ export default function PodcastStudio({
   const [gradeMenuOpen, setGradeMenuOpen] = useState(false);
   const [guestControlsOpen, setGuestControlsOpen] = useState(false);
   const lastTapRef = useRef(0);
+  const guestControlsTimerRef = useRef(null);
+
+  useEffect(() => {
+    clearTimeout(guestControlsTimerRef.current);
+    if (guestControlsOpen) {
+      guestControlsTimerRef.current = setTimeout(() => {
+        setGuestControlsOpen(false);
+      }, 6000);
+    }
+    return () => clearTimeout(guestControlsTimerRef.current);
+  }, [guestControlsOpen]);
+
+  const bumpGuestControlsTimer = () => {
+    clearTimeout(guestControlsTimerRef.current);
+    guestControlsTimerRef.current = setTimeout(() => {
+      setGuestControlsOpen(false);
+    }, 6000);
+  };
 
   const updateStageCfg = (patch) => {
     setStageCfg((prev) => {
@@ -107,6 +127,9 @@ export default function PodcastStudio({
   const grade = STAGE_GRADES[stageCfg.grade] || STAGE_GRADES.warm;
 
   const visiblePeople = preLive ? people.filter((p) => p.host) : people;
+  const ownGuestPerson = !preLive && !isHost
+    ? visiblePeople.find((p) => selfId && p.user_id === selfId && !p.host)
+    : null;
   const showEmptyGuestSlot = visiblePeople.length === 1 && stageCfg.dualSplit;
   const totalSlots = visiblePeople.length + (showEmptyGuestSlot ? 1 : 0);
   const slotsKey = totalSlots >= 5 ? 'many' : String(Math.max(1, totalSlots));
@@ -148,7 +171,6 @@ export default function PodcastStudio({
             ? t('s3.podcastStudio.role_host', { defaultValue: isAr ? 'المذيع' : 'Host' })
             : t('s3.podcastStudio.role_guest', { defaultValue: isAr ? 'ضيف' : 'Guest' });
           const isOwnGuest = own && !p.host && !preLive && typeof onDevice === 'function' && !paused;
-          const showGuestControls = isOwnGuest && (guestControlsOpen || (!camOn && !micOn));
           const seatGiftTotal = Number(seatGifts?.[p.user_id] || 0);
 
           return (
@@ -178,6 +200,11 @@ export default function PodcastStudio({
                         : t('s3.podcastStudio.camera_off', { defaultValue: isAr ? 'الكاميرا مغلقة' : 'Camera off' })}
                     </span>
                   </small>
+                  {isOwnGuest && !guestControlsOpen && (
+                    <small className="live-guest-tap-hint">
+                      {isAr ? 'اضغط على صورتك للتحكم بالصوت والكاميرا' : 'Tap your tile for cam & mic'}
+                    </small>
+                  )}
                 </div>
               )}
 
@@ -202,82 +229,29 @@ export default function PodcastStudio({
                 </button>
               )}
 
-              {isOwnGuest && !showGuestControls && (
+              {isOwnGuest && (
                 <button
                   type="button"
                   className="live-seat-controls-hint"
                   data-testid="guest-controls-toggle-hint"
-                  aria-label={isAr ? 'إظهار أزرار الصوت والكاميرا' : 'Show mic and camera controls'}
+                  data-open={guestControlsOpen || undefined}
+                  aria-expanded={guestControlsOpen}
+                  aria-label={
+                    guestControlsOpen
+                      ? isAr
+                        ? 'إخفاء أزرار الصوت والكاميرا'
+                        : 'Hide mic and camera controls'
+                      : isAr
+                        ? 'إظهار أزرار الصوت والكاميرا'
+                        : 'Show mic and camera controls'
+                  }
                   onClick={(e) => {
                     e.stopPropagation();
-                    setGuestControlsOpen(true);
+                    setGuestControlsOpen((v) => !v);
                   }}
                 >
                   <SlidersHorizontal size={12} aria-hidden="true" />
                 </button>
-              )}
-
-              {showGuestControls && (
-                <div
-                  className="podcast-tile-devices"
-                  data-testid="podcast-guest-device-controls"
-                  aria-label={t('s3.stage.your_media_controls')}
-                >
-                  {!isAudioOnly && (
-                    <button
-                      type="button"
-                      aria-label={camOn ? t('s3.stage.turn_camera_off') : t('s3.stage.turn_camera_on')}
-                      aria-pressed={!!camOn}
-                      disabled={!!deviceBusy || media?.status !== 'connected' || isCamBlocked}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDevice('camera', !camOn);
-                      }}
-                    >
-                      {camOn ? <Camera size={16} /> : <CameraOff size={16} />}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    aria-label={micOn ? t('s3.stage.mute_mic') : t('s3.stage.turn_mic_on')}
-                    aria-pressed={!!micOn}
-                    disabled={!!deviceBusy || media?.status !== 'connected' || (!!state.self?.mic_blocked && !micOn)}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDevice('mic', !micOn);
-                    }}
-                  >
-                    {micOn ? <Mic size={16} /> : <MicOff size={16} />}
-                  </button>
-                  {onSwitchCamera && !isAudioOnly && (
-                    <button
-                      type="button"
-                      aria-label={t('s3.stage.switch_camera')}
-                      disabled={!!deviceBusy || !camOn}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSwitchCamera();
-                      }}
-                    >
-                      <RefreshCw size={15} />
-                    </button>
-                  )}
-                  {onLeaveSeat && (
-                    <button
-                      type="button"
-                      className="live-seat-exit"
-                      aria-label={t('s3.stage.leave_seat_aria')}
-                      title={t('s3.stage.leave_seat_title')}
-                      disabled={!!deviceBusy}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onLeaveSeat();
-                      }}
-                    >
-                      <ChevronDown size={15} />
-                    </button>
-                  )}
-                </div>
               )}
 
               <button
@@ -380,6 +354,85 @@ export default function PodcastStudio({
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {ownGuestPerson && guestControlsOpen && typeof onDevice === 'function' && !(b.host_away || b.state === 'reconnecting') && (
+        <div
+          className="live-guest-floating-dock"
+          data-testid="guest-floating-controls"
+          role="toolbar"
+          aria-label={t('s3.stage.your_media_controls')}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {media?.status !== 'connected' && (
+            <span className="live-guest-dock-connecting">
+              <Loader2 size={13} className="live-spin" />
+              <span>{isAr ? 'جاري التوصيل...' : 'Connecting...'}</span>
+            </span>
+          )}
+          {!ownGuestPerson.audio_only && (
+            <button
+              type="button"
+              aria-label={media?.camera ? t('s3.stage.turn_camera_off') : t('s3.stage.turn_camera_on')}
+              aria-pressed={!ownGuestPerson.camera_blocked && Boolean(media?.camera)}
+              disabled={!!deviceBusy || media?.status !== 'connected' || Boolean(ownGuestPerson.camera_blocked)}
+              onClick={() => {
+                bumpGuestControlsTimer();
+                onDevice('camera', !media?.camera);
+              }}
+            >
+              {!ownGuestPerson.camera_blocked && media?.camera ? <Camera size={17} /> : <CameraOff size={17} />}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={media?.mic ? t('s3.stage.mute_mic') : t('s3.stage.turn_mic_on')}
+            aria-pressed={!ownGuestPerson.mic_blocked && Boolean(media?.mic)}
+            disabled={!!deviceBusy || media?.status !== 'connected' || (!!state.self?.mic_blocked && !media?.mic)}
+            onClick={() => {
+              bumpGuestControlsTimer();
+              onDevice('mic', !media?.mic);
+            }}
+          >
+            {!ownGuestPerson.mic_blocked && media?.mic ? <Mic size={17} /> : <MicOff size={17} />}
+          </button>
+          {onSwitchCamera && !ownGuestPerson.audio_only && (
+            <button
+              type="button"
+              aria-label={t('s3.stage.switch_camera')}
+              disabled={!!deviceBusy || !media?.camera}
+              onClick={() => {
+                bumpGuestControlsTimer();
+                onSwitchCamera();
+              }}
+            >
+              <RefreshCw size={15} />
+            </button>
+          )}
+          {onLeaveSeat && (
+            <button
+              type="button"
+              className="live-seat-exit"
+              aria-label={t('s3.stage.leave_seat_aria')}
+              title={t('s3.stage.leave_seat_title')}
+              disabled={!!deviceBusy}
+              onClick={() => {
+                setGuestControlsOpen(false);
+                onLeaveSeat();
+              }}
+            >
+              <ChevronDown size={17} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="live-guest-dock-close"
+            aria-label={isAr ? 'إغلاق أدوات المقعد' : 'Close controls'}
+            onClick={() => setGuestControlsOpen(false)}
+          >
+            <X size={15} />
+          </button>
         </div>
       )}
     </section>

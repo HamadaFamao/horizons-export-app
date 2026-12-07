@@ -19,10 +19,10 @@ export default function useBroadcast(id,userId){
  },[id]);
  latestRefresh.current=refresh;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
- useEffect(()=>{invalidate();terminal.current=false;setState(null);setError('');setSyncError('');let active=true,timer;const poll=async()=>{if(!document.hidden)await refresh();if(active&&!terminal.current)timer=setTimeout(poll,5000);};void poll();const wake=()=>{if(document.visibilityState==='visible')void refresh();};document.addEventListener('visibilitychange',wake);window.addEventListener('online',wake);return()=>{active=false;invalidate();clearTimeout(timer);document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake);};},[refresh,userId,invalidate]);
+ useEffect(()=>{invalidate();terminal.current=false;setState(null);setError('');setSyncError('');let active=true,timer;const poll=async()=>{if(!document.hidden)await refresh();if(active&&!terminal.current)timer=setTimeout(poll,2500);};void poll();const wake=()=>{if(document.visibilityState==='visible')void refresh();};document.addEventListener('visibilitychange',wake);window.addEventListener('online',wake);return()=>{active=false;invalidate();clearTimeout(timer);document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake);};},[refresh,userId,invalidate]);
  useEffect(()=>{
   let timer,last=0;
-  const invalidate=()=>{if(timer||document.hidden||terminal.current)return;timer=setTimeout(()=>{timer=null;last=Date.now();void refresh();},Math.max(0,400-(Date.now()-last)));};
+  const invalidate=()=>{if(timer||document.hidden||terminal.current)return;timer=setTimeout(()=>{timer=null;last=Date.now();void refresh();},Math.max(0,80-(Date.now()-last)));};
   const stop=watchCollaborationSignals(supabase,id,invalidate,connected=>{setRealtime(connected);recordBroadcastDiagnostic('realtime',connected?'connected':'reconnecting');},{table:'broadcast_signals',key:'broadcast_id',channelSuffix:'state',revisionKey:'revision'});
   return()=>{stop();clearTimeout(timer);};
  },[id,refresh]);

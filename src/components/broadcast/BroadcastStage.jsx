@@ -17,6 +17,8 @@ import {
   Minus,
   Gift,
   SlidersHorizontal,
+  Loader2,
+  X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import BroadcastVideo from './BroadcastVideo';
@@ -80,6 +82,24 @@ export default function BroadcastStage({
   const [pipState, setPipState] = useState(() => readGamingPipState());
   const [pipFocused, setPipFocused] = useState(false);
   const [guestControlsOpen, setGuestControlsOpen] = useState(false);
+  const guestControlsTimerRef = useRef(null);
+
+  useEffect(() => {
+    clearTimeout(guestControlsTimerRef.current);
+    if (guestControlsOpen) {
+      guestControlsTimerRef.current = setTimeout(() => {
+        setGuestControlsOpen(false);
+      }, 6000);
+    }
+    return () => clearTimeout(guestControlsTimerRef.current);
+  }, [guestControlsOpen]);
+
+  const bumpGuestControlsTimer = () => {
+    clearTimeout(guestControlsTimerRef.current);
+    guestControlsTimerRef.current = setTimeout(() => {
+      setGuestControlsOpen(false);
+    }, 6000);
+  };
 
   useEffect(() => {
     try {
@@ -141,7 +161,6 @@ export default function BroadcastStage({
         : null;
     const isSpotlit = !person.host && b.main_stage_user_id === person.user_id;
     const isOwnGuest = own && !person.host;
-    const showGuestControls = isOwnGuest && (guestControlsOpen || (!camera && !mic));
     const seatGiftTotal = Number(seatGifts?.[person.user_id] || 0);
 
     return (
@@ -211,6 +230,11 @@ export default function BroadcastStage({
                     ? t('s3.stage.mic_is_off')
                     : t('s3.stage.audio_updating')}
               </small>
+              {isOwnGuest && !preLive && !guestControlsOpen && (
+                <small className="live-guest-tap-hint">
+                  {isAr ? 'اضغط على صورتك للتحكم بالصوت والكاميرا' : 'Tap your tile for cam & mic'}
+                </small>
+              )}
             </div>
           </div>
         )}
@@ -274,22 +298,32 @@ export default function BroadcastStage({
           </button>
         )}
 
-        {isOwnGuest && !preLive && onDevice && !paused && !showGuestControls && (
+        {isOwnGuest && !preLive && onDevice && !paused && (
           <button
             type="button"
             className="live-seat-controls-hint"
             data-testid="guest-controls-toggle-hint"
-            aria-label={isAr ? 'إظهار أزرار الصوت والكاميرا' : 'Show mic and camera controls'}
+            data-open={guestControlsOpen || undefined}
+            aria-expanded={guestControlsOpen}
+            aria-label={
+              guestControlsOpen
+                ? isAr
+                  ? 'إخفاء أزرار الصوت والكاميرا'
+                  : 'Hide mic and camera controls'
+                : isAr
+                  ? 'إظهار أزرار الصوت والكاميرا'
+                  : 'Show mic and camera controls'
+            }
             onClick={(e) => {
               e.stopPropagation();
-              setGuestControlsOpen(true);
+              setGuestControlsOpen((v) => !v);
             }}
           >
             <SlidersHorizontal size={12} aria-hidden="true" />
           </button>
         )}
 
-        {own && onDevice && !paused && ((preLive && person.host) || showGuestControls) && (
+        {own && onDevice && !paused && preLive && person.host && (
           <div className="live-tile-devices" aria-label={t('s3.stage.your_media_controls')}>
             {!isAudioOnly && (
               <button
@@ -319,18 +353,6 @@ export default function BroadcastStage({
                 onClick={onSwitchCamera}
               >
                 <RefreshCw size={16} />
-              </button>
-            )}
-            {onLeaveSeat && (
-              <button
-                type="button"
-                className="live-seat-exit"
-                aria-label={t('s3.stage.leave_seat_aria')}
-                title={t('s3.stage.leave_seat_title')}
-                disabled={!!deviceBusy}
-                onClick={onLeaveSeat}
-              >
-                <ChevronDown size={17} />
               </button>
             )}
           </div>
@@ -383,12 +405,100 @@ export default function BroadcastStage({
   };
 
   const visible = preLive ? all.filter((p) => p.host) : primary;
+  const ownGuestPerson = !preLive && !isHost ? visible.find((p) => p.user_id === selfId && !p.host) : null;
   const totalGuestsRendered = Math.max(1, totalRenderedTiles - 1);
   const screenTrackEntry = !preLive ? media.tracks.find((item) => item.screenTrack) : null;
   const hostPerson = visible.find((p) => p.host) || all.find((p) => p.host);
   const hostCameraTrack = hostPerson
     ? media.tracks.find((item) => item.identity === hostPerson.identity && item.camera && item.track)
     : null;
+
+  const renderGuestFloatingDock = () => {
+    if (!ownGuestPerson || !guestControlsOpen || !onDevice) return null;
+    const isAudioOnly = Boolean(ownGuestPerson.audio_only);
+    const isCamBlocked = Boolean(ownGuestPerson.camera_blocked);
+    const camOn = !isAudioOnly && !isCamBlocked && Boolean(media.camera);
+    const micOn = !ownGuestPerson.mic_blocked && Boolean(media.mic);
+    const mediaReady = media.status === 'connected';
+    return (
+      <div
+        className="live-guest-floating-dock"
+        data-testid="guest-floating-controls"
+        role="toolbar"
+        aria-label={t('s3.stage.your_media_controls')}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {!mediaReady && (
+          <span className="live-guest-dock-connecting">
+            <Loader2 size={13} className="live-spin" />
+            <span>{isAr ? 'جاري التوصيل...' : 'Connecting...'}</span>
+          </span>
+        )}
+        {!isAudioOnly && (
+          <button
+            type="button"
+            aria-label={camOn ? t('s3.stage.turn_camera_off') : t('s3.stage.turn_camera_on')}
+            aria-pressed={camOn}
+            disabled={!!deviceBusy || !mediaReady || isCamBlocked}
+            onClick={() => {
+              bumpGuestControlsTimer();
+              onDevice('camera', !camOn);
+            }}
+          >
+            {camOn ? <Camera size={17} /> : <CameraOff size={17} />}
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label={micOn ? t('s3.stage.mute_mic') : t('s3.stage.turn_mic_on')}
+          aria-pressed={micOn}
+          disabled={!!deviceBusy || !mediaReady || (!!state.self?.mic_blocked && !micOn)}
+          onClick={() => {
+            bumpGuestControlsTimer();
+            onDevice('mic', !micOn);
+          }}
+        >
+          {micOn ? <Mic size={17} /> : <MicOff size={17} />}
+        </button>
+        {onSwitchCamera && !isAudioOnly && (
+          <button
+            type="button"
+            aria-label={t('s3.stage.switch_camera')}
+            disabled={!!deviceBusy || !camOn}
+            onClick={() => {
+              bumpGuestControlsTimer();
+              onSwitchCamera();
+            }}
+          >
+            <RefreshCw size={15} />
+          </button>
+        )}
+        {onLeaveSeat && (
+          <button
+            type="button"
+            className="live-seat-exit"
+            aria-label={t('s3.stage.leave_seat_aria')}
+            title={t('s3.stage.leave_seat_title')}
+            disabled={!!deviceBusy}
+            onClick={() => {
+              setGuestControlsOpen(false);
+              onLeaveSeat();
+            }}
+          >
+            <ChevronDown size={17} />
+          </button>
+        )}
+        <button
+          type="button"
+          className="live-guest-dock-close"
+          aria-label={isAr ? 'إغلاق أدوات المقعد' : 'Close controls'}
+          onClick={() => setGuestControlsOpen(false)}
+        >
+          <X size={15} />
+        </button>
+      </div>
+    );
+  };
 
   const handleStageClickCapture = (e) => {
     if (preLive || typeof onDoubleTapLike !== 'function') return;
@@ -559,6 +669,7 @@ export default function BroadcastStage({
             </div>
           )}
         </div>
+        {renderGuestFloatingDock()}
       </div>
     );
   }
@@ -579,6 +690,7 @@ export default function BroadcastStage({
         {visible.map((p, i) => tile(p, i === 0))}
         {emptyOrLockedSlots.map((slot) => renderSlot(slot))}
       </div>
+      {renderGuestFloatingDock()}
     </div>
   );
 }
