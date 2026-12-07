@@ -6,7 +6,7 @@ import {broadcast,broadcastMessage} from '@/lib/broadcast';
 import {recordBroadcastDiagnostic} from '@/lib/broadcastDiagnostics';
 export default function useBroadcast(id,userId){
  const [state,setState]=useState(null),[error,setError]=useState(''),[syncError,setSyncError]=useState(''),[busy,setBusy]=useState(false),[realtime,setRealtime]=useState(false),[actionState,setActionState]=useState(null);
- const epoch=useRef(0),pending=useRef(false),lock=useRef(false),queued=useRef(false),latestRefresh=useRef(null),mounted=useRef(true);
+ const epoch=useRef(0),pending=useRef(false),lock=useRef(false),queued=useRef(false),latestRefresh=useRef(null),mounted=useRef(true),realtimeRef=useRef(false);
  const terminal=useRef(false);
  const invalidate=useCallback(()=>{epoch.current++;},[]);
  const refresh=useCallback(async()=>{
@@ -19,13 +19,13 @@ export default function useBroadcast(id,userId){
  },[id]);
  latestRefresh.current=refresh;
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
- useEffect(()=>{invalidate();terminal.current=false;setState(null);setError('');setSyncError('');let active=true,timer;const poll=async()=>{if(!document.hidden)await refresh();if(active&&!terminal.current)timer=setTimeout(poll,2500);};void poll();const wake=()=>{if(document.visibilityState==='visible')void refresh();};document.addEventListener('visibilitychange',wake);window.addEventListener('online',wake);return()=>{active=false;invalidate();clearTimeout(timer);document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake);};},[refresh,userId,invalidate]);
+ useEffect(()=>{invalidate();terminal.current=false;setState(null);setError('');setSyncError('');let active=true,timer;const poll=async()=>{if(!document.hidden)await refresh();if(active&&!terminal.current)timer=setTimeout(poll,realtimeRef.current?8000:4000);};void poll();const wake=()=>{if(document.visibilityState==='visible')void refresh();};document.addEventListener('visibilitychange',wake);window.addEventListener('online',wake);return()=>{active=false;invalidate();clearTimeout(timer);document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake);};},[refresh,userId,invalidate]);
  useEffect(()=>{
   let timer,last=0;
-  const invalidate=()=>{if(timer||document.hidden||terminal.current)return;timer=setTimeout(()=>{timer=null;last=Date.now();void refresh();},Math.max(0,80-(Date.now()-last)));};
-  const stop=watchCollaborationSignals(supabase,id,invalidate,connected=>{setRealtime(connected);recordBroadcastDiagnostic('realtime',connected?'connected':'reconnecting');},{table:'broadcast_signals',key:'broadcast_id',channelSuffix:'state',revisionKey:'revision'});
-  return()=>{stop();clearTimeout(timer);};
- },[id,refresh]);
+  const trigger=()=>{if(timer||document.hidden||terminal.current)return;timer=setTimeout(()=>{timer=null;last=Date.now();void refresh();},Math.max(0,250-(Date.now()-last)));};
+  const stopBroadcastSig=watchCollaborationSignals(supabase,id,trigger,connected=>{realtimeRef.current=connected;setRealtime(connected);recordBroadcastDiagnostic('realtime',connected?'connected':'reconnecting');},{table:'broadcast_signals',key:'broadcast_id',channelSuffix:'state',revisionKey:'revision'});const stopInviteSig=userId?watchCollaborationSignals(supabase,userId,trigger,()=>{},{table:'creator_invitation_signals',key:'user_id',channelSuffix:'live-invite-'+id,revisionKey:'revision'}):()=>{};
+  return()=>{stopBroadcastSig();stopInviteSig();realtimeRef.current=false;clearTimeout(timer);};
+ },[id,userId,refresh]);
  const act=useCallback(async(action,body={})=>{
   if(lock.current)return null;lock.current=true;setBusy(true);setError('');setActionState({action,status:'pending',at:Date.now()});const ticket=++epoch.current;
   try{const s=await (action==='end'?endBroadcast(broadcast,id):broadcast(action,{...body,broadcastId:id}));if(ticket===epoch.current){if(s.broadcast){terminal.current=s.broadcast.state==='ended';setState(s);}else queued.current=true;setSyncError('');setActionState({action,status:'success',at:Date.now()});}return ticket===epoch.current?s:null;}

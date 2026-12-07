@@ -2,22 +2,23 @@ import {supabase} from '@/lib/supabaseClient';
 import {recordBroadcastDiagnostic} from '@/lib/broadcastDiagnostics';
 import {confirmLiveSwitch} from './liveContext';
 export async function broadcast(action,body={}){
- if(['join','enter','preview_join','guest_accept','guest_request','moderator_guest_join'].includes(action)){
+ const {skipContextCheck=false,...cleanBody}=body;
+ if(['join','enter','preview_join','guest_accept','guest_request','moderator_guest_join'].includes(action)&&!skipContextCheck){
   const {context}=await broadcast('context_read');
   if(action==='preview_join'&&context?.broadcastId){
-   if(body.surface!=='home'||context.phase!=='active'||context.role!=='viewer'||body.sourceBroadcastId!==context.broadcastId||!body.sourceIdentity)throw Error('broadcast_context_conflict');
-   body={...body,sourceGeneration:context.generation};
+   if(cleanBody.surface!=='home'||context.phase!=='active'||context.role!=='viewer'||cleanBody.sourceBroadcastId!==context.broadcastId||!cleanBody.sourceIdentity)throw Error('broadcast_context_conflict');
+   cleanBody.sourceGeneration=context.generation;
   }
-  if(context?.phase==='switching'&&context.destinationId!==body.broadcastId)throw Error('broadcast_switch_pending');
-  if(action!=='preview_join'&&context&&(context.phase==='switching'||context.broadcastId&&context.broadcastId!==body.broadcastId)){
+  if(context?.phase==='switching'&&context.destinationId!==cleanBody.broadcastId)throw Error('broadcast_switch_pending');
+  if(action!=='preview_join'&&context&&(context.phase==='switching'||context.broadcastId&&context.broadcastId!==cleanBody.broadcastId)){
    if(action==='preview_join')throw Error('broadcast_context_conflict');
-   const next=await confirmLiveSwitch(context,body.broadcastId);
+   const next=await confirmLiveSwitch(context,cleanBody.broadcastId);
    if(!next)throw Error('broadcast_switch_cancelled');
-   body={...body,contextGeneration:next.generation};
-  }else if(context)body={...body,contextGeneration:context.generation};
+   cleanBody.contextGeneration=next.generation;
+  }else if(context)cleanBody.contextGeneration=context.generation;
  }
  const started=performance.now();
- const {data,error}=await supabase.functions.invoke('famo-live',{body:{...body,action}});
+ const {data,error}=await supabase.functions.invoke('famo-live',{body:{...cleanBody,action}});
  if(error){let code='broadcast_request_failed';try{code=(await error.context?.json())?.error||code;}catch{/* Network failure */}recordBroadcastDiagnostic('api_failure',action,performance.now()-started);throw Error(code);}
  recordBroadcastDiagnostic('api_success',action,performance.now()-started);
  if(data?.error)throw Error(data.error);return data;

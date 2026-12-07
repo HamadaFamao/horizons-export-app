@@ -144,7 +144,7 @@ export default function NotificationBell({ className }) {
       if (active && !error) setAdminUnreadCount(data?.unread || 0);
     };
     refresh();
-    const timer = setInterval(refresh, 30000);
+    const timer = setInterval(refresh, 90000);
     const channel = supabase
       .channel(`admin-messages:${user.id}`)
       .on(

@@ -134,7 +134,7 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
    if(!invitation||!(invitation.kind==='invite'&&invitation.user_id===actor||invitation.kind==='request'&&(host||moderator)))throw Error('broadcast_host_required');
   }
   const obsAt=current.broadcast?.observed_at?Date.parse(current.broadcast.observed_at):0;
-  const skipStageReconcile=body.action==='stage_layout'&&current.broadcast?.host_connected===true&&obsAt>0&&(Date.now()-obsAt)<10000;
+  const skipStageReconcile=['stage_layout','guest_invite','guest_accept','stage_delegate','stage_reclaim'].includes(body.action)&&current.broadcast?.host_connected===true&&obsAt>0&&(Date.now()-obsAt)<20000;
   if(!skipStageReconcile)await reconcileBroadcast({id:input.broadcastId,worker,live,force:true});
  }
  // Validate the actor/source before querying provider state; no fixture or token yet.
@@ -182,9 +182,14 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  // These transactions do not change media rights. Their committed snapshot is
  // already authoritative; unrelated provider cleanup must not delay feedback.
  if(['chat_mute','chat_delete','join_audience','guest_request','guest_invite','guest_decline','guest_cancel','stage_layout','stage_delegate','stage_reclaim','allow','stage_seats_configure','guest_set_turn','like_burst','chat_pin','chat_settings','gift_goal_set','poll_create','poll_vote','poll_close','qa_toggle','qa_ask','qa_manage','pk_penalty_set','visibility_set'].includes(body.action))return state;
+ if(body.action==='read'&&state.broadcast?.state==='live'){
+  const readObsAt=state.broadcast.observed_at?Date.parse(state.broadcast.observed_at):0;
+  if(readObsAt>0&&(Date.now()-readObsAt)<12000)return state;
+ }
  const pendingCleanup=await drainBroadcastJobs({worker,live});
  if(['join','enter','preview_join'].includes(body.action)&&pendingCleanup)throw Error('broadcast_media_unavailable');
  if(['start','read','join','enter','preview_join','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action))await reconcileBroadcast({id,worker,live,force:['start','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action)});
+ if(body.action==='guest_accept'&&state.broadcast)return state;
  state=await db(actor,'read',{broadcastId:id});
  if(['join','enter','preview_join'].includes(body.action)){
   if(state.broadcast.state==='ended'||!state.self?.admitted)throw Error('broadcast_ended');
