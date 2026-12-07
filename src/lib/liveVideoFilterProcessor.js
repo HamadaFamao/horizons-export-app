@@ -69,7 +69,7 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
      if(outCtx){
       if(outCanvas.width!==pw||outCanvas.height!==ph){outCanvas.width=pw;outCanvas.height=ph;}
       if(hasLiveBg(selection)){
-       drawCanvasWithBackground(outCtx,canvas,pw,ph,selection.bgPreset,selection.customBgUrl||'','none',{mirror:false,timeSec:start/1000});
+       drawCanvasWithBackground(outCtx,canvas,pw,ph,selection.bgPreset,selection.customBgUrl||'','none',{mirror:false,liveFrame:true,timeSec:start/1000});
       }else{
        outCtx.drawImage(canvas,0,0,pw,ph);
       }

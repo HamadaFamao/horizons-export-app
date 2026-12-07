@@ -26,6 +26,8 @@ let hasValidMask = false;
 let emptyMaskStreak = 0;
 let lastSegmentedSource = null;
 let lastSegmentedVideoTime = -1;
+let lastInferenceAt = 0;
+let lastMaskRegion = { x: 0, y: 0, w: 256, h: 256 };
 let temporalMaskBuf = null;
 let spatialScratchBuf = null;
 let temporalMaskLen = 0;
@@ -460,15 +462,18 @@ export function compositeSegmentedPerson(
   }
   personCtx.restore();
 
-  // 2. Run MediaPipe segmentation when frame advances (or on static images)
+  // 2. Run MediaPipe segmentation when frame advances (supports HTMLVideoElement & live HTMLCanvasElement)
   const isVideo = typeof HTMLVideoElement !== 'undefined' && mediaEl instanceof HTMLVideoElement;
+  const isCanvas = typeof HTMLCanvasElement !== 'undefined' && mediaEl instanceof HTMLCanvasElement;
   const currentVideoTime = isVideo ? mediaEl.currentTime : -1;
   const isLiveStream = isVideo && Boolean(mediaEl.srcObject);
+  const isDynamicFrame = isLiveStream || isCanvas || Boolean(options.liveFrame);
+  const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const shouldRunInference =
-    isLiveStream ||
     mediaEl !== lastSegmentedSource ||
     !hasValidMask ||
-    (isVideo && Math.abs(currentVideoTime - lastSegmentedVideoTime) > 0.012);
+    (isDynamicFrame && nowMs - lastInferenceAt >= 45) ||
+    (isVideo && !isLiveStream && Math.abs(currentVideoTime - lastSegmentedVideoTime) > 0.012);
 
   if (shouldRunInference) {
     const isFreshSource = mediaEl !== lastSegmentedSource || !hasValidMask;
@@ -476,12 +481,22 @@ export function compositeSegmentedPerson(
       hasValidMask = false;
       emptyMaskStreak = 0;
       lastSegmentedSource = mediaEl;
+      lastMaskRegion = { x: 0, y: 0, w: SEG_SIZE, h: SEG_SIZE };
       if (temporalMaskBuf) temporalMaskBuf.fill(0);
     }
     lastSegmentedVideoTime = currentVideoTime;
+    lastInferenceAt = nowMs;
 
-    segInputCtx.clearRect(0, 0, SEG_SIZE, SEG_SIZE);
-    segInputCtx.drawImage(personCanvas, 0, 0, SEG_SIZE, SEG_SIZE);
+    const segScale = Math.min(SEG_SIZE / dstW, SEG_SIZE / dstH);
+    const segW = Math.max(1, Math.round(dstW * segScale));
+    const segH = Math.max(1, Math.round(dstH * segScale));
+    const segX = Math.floor((SEG_SIZE - segW) / 2);
+    const segY = Math.floor((SEG_SIZE - segH) / 2);
+    lastMaskRegion = { x: segX, y: segY, w: segW, h: segH };
+
+    segInputCtx.fillStyle = '#000000';
+    segInputCtx.fillRect(0, 0, SEG_SIZE, SEG_SIZE);
+    segInputCtx.drawImage(personCanvas, 0, 0, dstW, dstH, segX, segY, segW, segH);
 
     try {
       segmenterInstance.segmentForVideo(segInputCanvas, nextMonotonicMs(), (result) => {
@@ -606,11 +621,16 @@ export function compositeSegmentedPerson(
     return false;
   }
 
-  // 3. Apply tight anti-aliased edge mask (1.2px instead of 4px so background never bleeds inward onto face)
+  // 3. Apply tight anti-aliased edge mask matched to letterboxed region (zero aspect distortion)
+  const sx = (lastMaskRegion.x / SEG_SIZE) * maskCanvas.width;
+  const sy = (lastMaskRegion.y / SEG_SIZE) * maskCanvas.height;
+  const sw = Math.max(1, (lastMaskRegion.w / SEG_SIZE) * maskCanvas.width);
+  const sh = Math.max(1, (lastMaskRegion.h / SEG_SIZE) * maskCanvas.height);
+
   personCtx.save();
   personCtx.globalCompositeOperation = 'destination-in';
-  personCtx.filter = 'blur(1.2px)';
-  personCtx.drawImage(maskCanvas, 0, 0, dstW, dstH);
+  personCtx.filter = 'blur(2px)';
+  personCtx.drawImage(maskCanvas, sx, sy, sw, sh, 0, 0, dstW, dstH);
   personCtx.restore();
 
   targetCtx.save();
