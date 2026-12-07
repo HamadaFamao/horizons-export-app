@@ -35,11 +35,11 @@ main.broadcast-page.invisible-live .live-podcast-stage,
 /* Mobile live: side-by-side upper stage leaving clean lower area for chat messages & input */
 .podcast-stage-grid {
   position: absolute;
-  top: calc(124px + env(safe-area-inset-top, 0px));
+  top: calc(128px + env(safe-area-inset-top, 0px));
   left: 0;
   right: 0;
   width: 100%;
-  height: clamp(250px, 41dvh, 360px);
+  height: clamp(250px, 40dvh, 355px);
   display: grid;
   gap: 0;
   background: #060a14;
@@ -361,7 +361,9 @@ main.broadcast-page.invisible-live .live-podcast-stage,
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 11px;
+  height: 30px;
+  min-height: 30px;
+  padding: 3px 10px;
   border-radius: 9999px;
   border: 1px solid rgba(251, 191, 36, 0.45);
   background: rgba(2, 6, 23, 0.78);

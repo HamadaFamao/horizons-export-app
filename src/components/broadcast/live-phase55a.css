@@ -373,7 +373,7 @@ main.broadcast-page.invisible-live[data-ui1][data-classic] .live-top-metrics-bar
 
 @media (min-width: 1000px) {
   main.broadcast-page.invisible-live[data-ui1][data-classic] .live-top-metrics-bar {
-    top: calc(102px + env(safe-area-inset-top, 0px));
+    top: calc(74px + env(safe-area-inset-top, 0px));
     left: 24px;
     right: auto;
     inset-inline-start: auto;
