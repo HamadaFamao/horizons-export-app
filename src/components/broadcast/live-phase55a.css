@@ -1277,10 +1277,10 @@ main.broadcast-page.invisible-live[data-ui1][data-classic] .live-unified-topbar 
 
   main.broadcast-page.invisible-live[data-ui1][data-ui11][data-classic] .live-connection {
     top: 58px !important;
-    left: 50% !important;
-    right: auto !important;
     inset-inline-start: auto !important;
     inset-inline-end: auto !important;
+    left: 50% !important;
+    right: auto !important;
     transform: translateX(-50%) !important;
     width: max-content !important;
     max-width: min(360px, 40%) !important;
