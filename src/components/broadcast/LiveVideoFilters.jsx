@@ -58,17 +58,15 @@ export default function LiveVideoFilters({value,onChange,onClose,error,initialTa
    <button type="button" aria-pressed={groupTab==='beauty'} onClick={()=>setGroupTab('beauty')}>✨ {isAr?'تجميل وإضاءة':'Beauty & Light'}</button>
    <button type="button" aria-pressed={groupTab==='classic'} onClick={()=>setGroupTab('classic')}>🎨 {isAr?'ألوان':'Color Grading'}</button>
    <button type="button" aria-pressed={groupTab==='ar'} onClick={()=>setGroupTab('ar')}>💄 {isAr?'مكياج وإكسسوار':'Makeup & AR'}</button>
-   <button type="button" data-filter-tab="bg" aria-pressed={groupTab==='bg'} onClick={()=>setGroupTab('bg')}>🖼️ {isAr?'الخلفيات':'Backgrounds'}</button>
+   <button type="button" data-filter-tab="bg" aria-pressed={groupTab==='bg'} onClick={()=>setGroupTab('bg')}>💧 {isAr?'تمويه الخلفية':'Bg Blur'}</button>
    {anyActive&&<button type="button" className="live-filter-reset-pill" onClick={()=>onChange({id:'original',intensity:0,accessory:'none',makeupPreset:'none',styleEffect:'none',bgPreset:'none',customBgUrl:'',interactiveExpressions:false})}>{isAr?'إعادة ضبط':'Reset'}</button>}
   </div>
   {groupTab==='bg'?(
    <div style={{padding:'6px 0'}} data-testid="live-bg-picker-panel">
     <VirtualBackgroundPicker
      compact
-     value={selected.bgPreset||'none'}
-     onChange={nextBg=>onChange({...selected,bgPreset:nextBg})}
-     customBgUrl={selected.customBgUrl||''}
-     onCustomBgChange={url=>onChange({...selected,bgPreset:'custom',customBgUrl:url})}
+     value={selected.bgPreset==='blur'?'blur':'none'}
+     onChange={nextBg=>onChange({...selected,bgPreset:nextBg==='blur'?'blur':'none',customBgUrl:''})}
     />
    </div>
   ):groupTab==='ar'?(

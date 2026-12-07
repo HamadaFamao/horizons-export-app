@@ -10,7 +10,7 @@ export function hasExtraLiveAr(value) {
     (value.accessory && value.accessory !== 'none') ||
     (value.makeupPreset && value.makeupPreset !== 'none') ||
     (value.styleEffect && value.styleEffect !== 'none') ||
-    (value.bgPreset && value.bgPreset !== 'none') ||
+    value.bgPreset === 'blur' ||
     value.interactiveExpressions
   );
 }
@@ -29,15 +29,16 @@ export function normalizeVideoFilter(value) {
   const validId = VIDEO_FILTERS.some(f=>f.id===mappedId) && mappedId!=='original';
   const rawInt = Number.isFinite(value?.intensity)?Math.max(0,Math.min(100,value.intensity)):40;
   const base = (!validId || rawInt===0) ? originalVideoFilter() : {id:mappedId,intensity:rawInt};
-  if (!hasExtraLiveAr(value)) return base;
+  const safeBgPreset = value?.bgPreset === 'blur' ? 'blur' : 'none';
+  if (!hasExtraLiveAr({...value, bgPreset: safeBgPreset})) return base;
   return {
     ...base,
     accessory: value.accessory || 'none',
     makeupPreset: value.makeupPreset || 'none',
     makeupIntensity: Number.isFinite(value.makeupIntensity) ? Math.max(15, Math.min(100, value.makeupIntensity)) : 72,
     styleEffect: value.styleEffect || 'none',
-    bgPreset: value.bgPreset || 'none',
-    customBgUrl: typeof value.customBgUrl === 'string' ? value.customBgUrl : '',
+    bgPreset: safeBgPreset,
+    customBgUrl: '',
     interactiveExpressions: Boolean(value.interactiveExpressions),
   };
 }

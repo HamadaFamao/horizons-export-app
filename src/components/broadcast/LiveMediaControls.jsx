@@ -29,12 +29,10 @@ export default function LiveMediaControls({
   pkActive = false,
   screenSharing = false,
   onScreenShare,
+  isGaming = false,
 }) {
   const { t, i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
-  const canDisplayShare =
-    typeof navigator !== 'undefined' &&
-    typeof navigator?.mediaDevices?.getDisplayMedia === 'function';
 
   return (
     <div className="live-quick-media" role="group" aria-label={t('s3.mediaControls.aria_label')}>
@@ -61,11 +59,13 @@ export default function LiveMediaControls({
           <Sparkles size={19} />
         </button>
       )}
-      {onScreenShare && canDisplayShare && !pkActive && (
+      {onScreenShare && !pkActive && (
         <button
           type="button"
-          title={screenSharing ? (isAr ? 'إيقاف مشاركة الشاشة' : 'Stop Screen Share') : isAr ? 'مشاركة الشاشة' : 'Share Screen'}
-          aria-label={screenSharing ? (isAr ? 'إيقاف مشاركة الشاشة' : 'Stop Screen Share') : isAr ? 'مشاركة الشاشة' : 'Share Screen'}
+          data-testid="live-screen-share-btn"
+          data-gaming={isGaming || undefined}
+          title={screenSharing ? (isAr ? 'إيقاف مشاركة الشاشة' : 'Stop Screen Share') : isAr ? 'مشاركة شاشة اللعبة' : 'Share Screen'}
+          aria-label={screenSharing ? (isAr ? 'إيقاف مشاركة الشاشة' : 'Stop Screen Share') : isAr ? 'مشاركة شاشة اللعبة' : 'Share Screen'}
           aria-pressed={!!screenSharing}
           disabled={!!busy || !connected}
           onClick={onScreenShare}

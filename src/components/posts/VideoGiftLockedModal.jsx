@@ -43,9 +43,9 @@ export default function VideoGiftLockedModal({
   const metrics = status?.metrics || {};
   const t1 = status?.thresholds?.tier1_post_gifts || {};
 
-  const minFollowers = Number(t1.min_followers ?? 100);
+  const minFollowers = Number(t1.min_followers ?? 500);
   const minViews = Number(t1.min_video_views ?? 1000);
-  const minRoomLevel = Number(t1.min_room_level ?? 1);
+  const minRoomLevel = Number(t1.min_room_level ?? 5);
   const minBroadcastHours = Number(t1.min_broadcast_hours ?? 0);
   const reqClean = t1.require_clean_standing !== false;
   const reqVerified = Boolean(t1.require_verified);

@@ -115,10 +115,10 @@ export default function CreatorMonetizationPanel({ compact = false, onClaimed })
   }
 
   const m = status?.metrics || {};
-  const tiers = status?.thresholds?.creator_tiers || {};
-  const t1 = tiers.tier1_post_gifts || { min_followers: 100, min_video_views: 1000, min_room_level: 1 };
-  const t2 = tiers.tier2_view_rewards || { min_followers: 1000, min_video_views: 10000, min_broadcast_hours: 5, min_room_level: 3, gems_per_1000_views: 200 };
-  const t3 = tiers.tier3_profile_gifts || { min_followers: 10000, min_video_views: 100000, min_broadcast_hours: 30, min_room_level: 10, require_verified: true };
+  const tiers = status?.thresholds?.creator_tiers || status?.thresholds || {};
+  const t1 = tiers.tier1_post_gifts || { min_followers: 500, min_video_views: 1000, min_room_level: 5 };
+  const t2 = tiers.tier2_view_rewards || { min_followers: 1000, min_video_views: 5000, min_broadcast_hours: 0, min_room_level: 0, gems_per_1000_views: 200 };
+  const t3 = tiers.tier3_profile_gifts || { min_followers: 10000, min_video_views: 0, min_broadcast_hours: 300, min_room_level: 0, require_verified: false };
   const vr = status?.view_rewards || {};
 
   const nextTarget = !status?.tier1_unlocked ? t1 : !status?.tier2_unlocked ? t2 : t3;
@@ -172,8 +172,8 @@ export default function CreatorMonetizationPanel({ compact = false, onClaimed })
             )}
           </div>
           <p className="text-[11px] text-white/65">
-            {Number(t1.min_followers).toLocaleString()} {isAr ? 'متابع' : 'followers'} • {Number(t1.min_video_views).toLocaleString()}{' '}
-            {isAr ? 'مشاهدة' : 'views'} • {isAr ? `غرفة Lv.${t1.min_room_level}` : `Room Lv.${t1.min_room_level}`}
+            {Number(t1.min_followers ?? 500).toLocaleString()} {isAr ? 'متابع' : 'followers'} • {Number(t1.min_video_views ?? 1000).toLocaleString()}{' '}
+            {isAr ? 'مشاهدة' : 'views'} • {isAr ? `غرفة صوتية Lv.${Number(t1.min_room_level ?? 5)}` : `Voice Room Lv.${Number(t1.min_room_level ?? 5)}`}
           </p>
         </div>
 
@@ -194,6 +194,10 @@ export default function CreatorMonetizationPanel({ compact = false, onClaimed })
             )}
           </div>
           <p className="text-[11px] text-white/65">
+            {Number(t2.min_followers ?? 1000).toLocaleString()} {isAr ? 'متابع' : 'followers'} • {Number(t2.min_video_views ?? 5000).toLocaleString()}{' '}
+            {isAr ? 'مشاهدة' : 'views'}
+          </p>
+          <p className="text-[10.5px] text-cyan-300/90 font-semibold">
             {Number(t2.gems_per_1000_views || 200)} {isAr ? 'جوهرة / 1,000 مشاهدة مؤهلة' : 'Gems / 1,000 qualified views'}
           </p>
         </div>
@@ -215,8 +219,9 @@ export default function CreatorMonetizationPanel({ compact = false, onClaimed })
             )}
           </div>
           <p className="text-[11px] text-white/65">
-            {Number(t3.min_followers).toLocaleString()} {isAr ? 'متابع' : 'followers'} • {Number(t3.min_broadcast_hours)} {isAr ? 'ساعة بث' : 'hrs live'} •{' '}
-            {t3.require_verified !== false ? (isAr ? 'توثيق رسمي' : 'KYC Verified') : ''}
+            {Number(t3.min_followers ?? 10000).toLocaleString()} {isAr ? 'متابع' : 'followers'} • {Number(t3.min_broadcast_hours ?? 300).toLocaleString()}{' '}
+            {isAr ? 'ساعة بث' : 'hrs live'}
+            {t3.require_verified === true ? (isAr ? ' • توثيق رسمي' : ' • KYC Verified') : ''}
           </p>
         </div>
       </div>
@@ -224,10 +229,10 @@ export default function CreatorMonetizationPanel({ compact = false, onClaimed })
       {/* Live Metrics Progress towards current stage */}
       {!compact && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-black/25 p-3.5">
-          <MetricBar label={isAr ? 'المتابعون' : 'Followers'} current={m.followers_count} target={nextTarget.min_followers} />
-          <MetricBar label={isAr ? 'مشاهدات الفيديو' : 'Video Views'} current={m.video_views_count} target={nextTarget.min_video_views} />
-          <MetricBar label={isAr ? 'ساعات البث المباشر' : 'Live Broadcast Hours'} current={m.broadcast_hours} target={Math.max(1, nextTarget.min_broadcast_hours || 5)} suffix={isAr ? 'س' : 'h'} />
-          <MetricBar label={isAr ? 'أعلى مستوى غرفة صوتية' : 'Voice Room Level'} current={m.max_room_level} target={nextTarget.min_room_level || 1} />
+          <MetricBar label={isAr ? 'المتابعون' : 'Followers'} current={m.followers_count} target={nextTarget.min_followers || 500} />
+          <MetricBar label={isAr ? 'مشاهدات الفيديو' : 'Video Views'} current={m.video_views_count} target={nextTarget.min_video_views || t2.min_video_views || 5000} />
+          <MetricBar label={isAr ? 'ساعات البث المباشر' : 'Live Broadcast Hours'} current={m.broadcast_hours} target={Math.max(1, nextTarget.min_broadcast_hours || t3.min_broadcast_hours || 300)} suffix={isAr ? 'س' : 'h'} />
+          <MetricBar label={isAr ? 'أعلى مستوى غرفة صوتية' : 'Voice Room Level'} current={m.max_room_level} target={nextTarget.min_room_level || t1.min_room_level || 5} />
           <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10 text-[11px]">
             <span className="flex items-center gap-1.5">
               <ShieldCheck className={`w-3.5 h-3.5 ${m.clean_standing ? 'text-emerald-400' : 'text-rose-400'}`} />
@@ -239,7 +244,9 @@ export default function CreatorMonetizationPanel({ compact = false, onClaimed })
               <BadgeCheck className={`w-3.5 h-3.5 ${m.is_verified ? 'text-sky-400' : 'text-white/40'}`} />
               {m.is_verified
                 ? isAr ? 'التوثيق الرسمي: مكتمل' : 'KYC Verified: Yes'
-                : isAr ? 'التوثيق الرسمي: مطلوب للمرحلة 3' : 'KYC Verified: Required for Tier 3'}
+                : t3.require_verified === true
+                  ? isAr ? 'التوثيق الرسمي: مطلوب للمرحلة 3' : 'KYC Verified: Required for Tier 3'
+                  : isAr ? 'التوثيق الرسمي: يعزز موثوقية الحساب' : 'KYC Verified: Optional badge'}
             </span>
           </div>
         </div>
@@ -260,8 +267,8 @@ export default function CreatorMonetizationPanel({ compact = false, onClaimed })
                 ? `متاح للتحصيل الآن: ${Number(vr.claimable_gems || 0).toLocaleString()} جوهرة (${vr.claimable_batches_1000 || 0} باقة × 1,000 مشاهدة)`
                 : `Ready to claim: ${Number(vr.claimable_gems || 0).toLocaleString()} Gems`
               : isAr
-              ? 'افتح المرحلة 2 (1,000 متابع + 10,000 مشاهدة + 5 ساعات بث + غرفة Lv.3) لبدء سحب الجواهر عن كل 1,000 مشاهدة مؤهلة.'
-              : 'Unlock Tier 2 to claim Gems per 1,000 qualified views.'}
+              ? `افتح المرحلة 2 (${Number(t2.min_followers ?? 1000).toLocaleString()} متابع + ${Number(t2.min_video_views ?? 5000).toLocaleString()} مشاهدة) لبدء سحب الجواهر عن كل 1,000 مشاهدة مؤهلة.`
+              : `Unlock Tier 2 (${Number(t2.min_followers ?? 1000).toLocaleString()} followers + ${Number(t2.min_video_views ?? 5000).toLocaleString()} views) to claim Gems per 1,000 qualified views.`}
           </div>
         </div>
 

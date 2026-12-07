@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   CameraOff,
@@ -12,6 +12,9 @@ import {
   Volume2,
   Clock,
   MonitorUp,
+  Eye,
+  EyeOff,
+  Minus,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import BroadcastVideo from './BroadcastVideo';
@@ -23,6 +26,26 @@ import {
 } from '@/lib/broadcastStageLayout';
 import { formatLiveDuration } from '@/lib/liveUx';
 import './stage-composer.css';
+
+const GAMING_PIP_STORAGE_KEY = 'famo_gaming_pip_v1';
+
+function readGamingPipState() {
+  try {
+    const raw = localStorage.getItem(GAMING_PIP_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        visible: parsed?.visible !== false,
+        xPct: Number.isFinite(parsed?.xPct) ? Math.max(10, Math.min(90, parsed.xPct)) : 80,
+        yPct: Number.isFinite(parsed?.yPct) ? Math.max(18, Math.min(82, parsed.yPct)) : 70,
+        size: Number.isFinite(parsed?.size) ? Math.max(72, Math.min(220, parsed.size)) : 112,
+      };
+    }
+  } catch {
+    // Ignore storage read failure
+  }
+  return { visible: true, xPct: 80, yPct: 70, size: 112 };
+}
 
 export default function BroadcastStage({
   state,
@@ -43,10 +66,23 @@ export default function BroadcastStage({
   onSpotlight,
   onDoubleTapLike,
   onStopScreenShare,
+  isGaming = false,
 }) {
   const { t, i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
   const lastTapRef = useRef(0);
+  const stageContainerRef = useRef(null);
+  const pipGestureRef = useRef(null);
+  const [pipState, setPipState] = useState(() => readGamingPipState());
+  const [pipFocused, setPipFocused] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(GAMING_PIP_STORAGE_KEY, JSON.stringify(pipState));
+    } catch {
+      // Ignore storage write error
+    }
+  }, [pipState]);
   const { mode, primary, all } = resolveStageLayout(state);
   const b = state.broadcast;
   const fallback =
@@ -320,9 +356,88 @@ export default function BroadcastStage({
     }
   };
 
+  const touchDistance = (touches) => {
+    const a = touches[0];
+    const bTouch = touches[1];
+    if (!a || !bTouch) return 0;
+    return Math.hypot(a.clientX - bTouch.clientX, a.clientY - bTouch.clientY);
+  };
+
+  const handlePipPointerDown = (e) => {
+    if (!isHost) return;
+    if (e.target.closest('button')) return;
+    if (e.pointerType === 'touch' && pipGestureRef.current?.pinching) return;
+    e.stopPropagation();
+    setPipFocused(true);
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Ignore pointer capture errors
+    }
+    pipGestureRef.current = {
+      dragging: true,
+      pinching: false,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originXPct: pipState.xPct,
+      originYPct: pipState.yPct,
+    };
+  };
+
+  const handlePipPointerMove = (e) => {
+    const g = pipGestureRef.current;
+    if (!g?.dragging || g.pinching || g.pointerId !== e.pointerId) return;
+    const rect = stageContainerRef.current?.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return;
+    const dxPct = ((e.clientX - g.startX) / rect.width) * 100;
+    const dyPct = ((e.clientY - g.startY) / rect.height) * 100;
+    setPipState((prev) => ({
+      ...prev,
+      xPct: Math.max(10, Math.min(90, g.originXPct + dxPct)),
+      yPct: Math.max(18, Math.min(82, g.originYPct + dyPct)),
+    }));
+  };
+
+  const handlePipPointerUp = (e) => {
+    if (pipGestureRef.current?.pointerId === e.pointerId) {
+      pipGestureRef.current = null;
+    }
+  };
+
+  const handlePipTouchStart = (e) => {
+    if (!isHost) return;
+    if (e.touches.length === 2) {
+      e.stopPropagation();
+      pipGestureRef.current = {
+        pinching: true,
+        dragging: false,
+        startDist: Math.max(20, touchDistance(e.touches)),
+        startSize: pipState.size,
+      };
+    }
+  };
+
+  const handlePipTouchMove = (e) => {
+    const g = pipGestureRef.current;
+    if (!isHost || !g?.pinching || e.touches.length < 2) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const dist = touchDistance(e.touches);
+    const ratio = dist / g.startDist;
+    const nextSize = Math.round(Math.max(72, Math.min(220, g.startSize * ratio)));
+    setPipState((prev) => ({ ...prev, size: nextSize }));
+  };
+
+  const handlePipTouchEnd = (e) => {
+    if (pipGestureRef.current?.pinching && e.touches.length < 2) {
+      pipGestureRef.current = null;
+    }
+  };
+
   if (screenTrackEntry?.screenTrack) {
     return (
-      <div className="broadcast-stage" onClick={handleStageClickCapture}>
+      <div className="broadcast-stage" ref={stageContainerRef} onClick={handleStageClickCapture}>
         <div className="live-screen-stage">
           <BroadcastVideo
             track={screenTrackEntry.screenTrack}
@@ -330,16 +445,71 @@ export default function BroadcastStage({
           />
           <div className="live-screen-badge">
             <MonitorUp size={13} />
-            <span>{isAr ? 'مشاركة الشاشة' : 'Screen Share'}</span>
+            <span>{isGaming ? (isAr ? '🎮 بث اللعبة' : '🎮 Game Screen') : isAr ? 'مشاركة الشاشة' : 'Screen Share'}</span>
+            {isHost && hostCameraTrack?.track && (
+              <button
+                type="button"
+                className="live-screen-pip-toggle"
+                data-testid="gaming-pip-toggle-btn"
+                onClick={() => setPipState((prev) => ({ ...prev, visible: !prev.visible }))}
+              >
+                {pipState.visible ? <EyeOff size={11} /> : <Eye size={11} />}
+                <span>{pipState.visible ? (isAr ? 'إخفاء الكاميرا' : 'Hide Cam') : isAr ? 'إظهار الكاميرا' : 'Show Cam'}</span>
+              </button>
+            )}
             {isHost && typeof onStopScreenShare === 'function' && (
               <button type="button" onClick={onStopScreenShare}>
                 {isAr ? 'إيقاف' : 'Stop'}
               </button>
             )}
           </div>
-          {hostCameraTrack?.track && (
-            <div className="live-screen-pip">
-              <BroadcastVideo track={hostCameraTrack.track} local={Boolean(hostCameraTrack.local)} />
+          {hostCameraTrack?.track && pipState.visible && (
+            <div
+              className="live-screen-pip live-screen-pip-circle"
+              data-testid="gaming-host-pip-bubble"
+              data-focused={pipFocused || undefined}
+              style={{
+                left: `${pipState.xPct}%`,
+                top: `${pipState.yPct}%`,
+                width: `${pipState.size}px`,
+                height: `${pipState.size}px`,
+                transform: 'translate(-50%, -50%)',
+              }}
+              onPointerDown={handlePipPointerDown}
+              onPointerMove={handlePipPointerMove}
+              onPointerUp={handlePipPointerUp}
+              onPointerCancel={handlePipPointerUp}
+              onTouchStart={handlePipTouchStart}
+              onTouchMove={handlePipTouchMove}
+              onTouchEnd={handlePipTouchEnd}
+            >
+              <div className="live-screen-pip-circle-inner">
+                <BroadcastVideo track={hostCameraTrack.track} local={Boolean(hostCameraTrack.local)} />
+              </div>
+              {isHost && (
+                <div className="live-screen-pip-controls" role="group" aria-label={isAr ? 'تحكم نافذة الكاميرا' : 'Camera bubble controls'}>
+                  <button
+                    type="button"
+                    aria-label={isAr ? 'تصغير الكاميرا' : 'Shrink camera'}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPipState((prev) => ({ ...prev, size: Math.max(72, prev.size - 18) }));
+                    }}
+                  >
+                    <Minus size={11} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={isAr ? 'تكبير الكاميرا' : 'Enlarge camera'}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPipState((prev) => ({ ...prev, size: Math.min(220, prev.size + 18) }));
+                    }}
+                  >
+                    <Plus size={11} />
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

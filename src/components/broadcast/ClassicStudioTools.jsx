@@ -164,9 +164,7 @@ export default function ClassicStudioTools({
   const canDisplayShare =
     isHost &&
     !pkActive &&
-    typeof onScreenShare === 'function' &&
-    typeof navigator !== 'undefined' &&
-    typeof navigator?.mediaDevices?.getDisplayMedia === 'function';
+    typeof onScreenShare === 'function';
 
   const slowModeVal = Number(b.slow_mode_seconds || 0);
   const historyVisible = b.chat_history_visible !== false;
