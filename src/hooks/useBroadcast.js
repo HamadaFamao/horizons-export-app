@@ -22,7 +22,7 @@ export default function useBroadcast(id,userId){
  useEffect(()=>{invalidate();terminal.current=false;setState(null);setError('');setSyncError('');let active=true,timer;const poll=async()=>{if(!document.hidden)await refresh();if(active&&!terminal.current)timer=setTimeout(poll,realtimeRef.current?8000:4000);};void poll();const wake=()=>{if(document.visibilityState==='visible')void refresh();};document.addEventListener('visibilitychange',wake);window.addEventListener('online',wake);return()=>{active=false;invalidate();clearTimeout(timer);document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake);};},[refresh,userId,invalidate]);
  useEffect(()=>{
   let timer,last=0;
-  const trigger=()=>{if(timer||document.hidden||terminal.current)return;timer=setTimeout(()=>{timer=null;last=Date.now();void refresh();},Math.max(0,250-(Date.now()-last)));};
+  const trigger=()=>{if(timer||document.hidden||terminal.current)return;timer=setTimeout(()=>{timer=null;last=Date.now();void refresh();},Math.max(0,120-(Date.now()-last)));};
   const stopBroadcastSig=watchCollaborationSignals(supabase,id,trigger,connected=>{realtimeRef.current=connected;setRealtime(connected);recordBroadcastDiagnostic('realtime',connected?'connected':'reconnecting');},{table:'broadcast_signals',key:'broadcast_id',channelSuffix:'state',revisionKey:'revision'});const stopInviteSig=userId?watchCollaborationSignals(supabase,userId,trigger,()=>{},{table:'creator_invitation_signals',key:'user_id',channelSuffix:'live-invite-'+id,revisionKey:'revision'}):()=>{};
   return()=>{stopBroadcastSig();stopInviteSig();realtimeRef.current=false;clearTimeout(timer);};
  },[id,userId,refresh]);

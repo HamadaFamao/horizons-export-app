@@ -85,14 +85,16 @@ main.broadcast-page.invisible-live .live-podcast-stage,
 
 @media (min-width: 1000px) {
   main.broadcast-page.invisible-live[data-ui1][data-ui11][data-podcast] .classic-chat-composer {
-    width: min(420px, 32vw) !important;
+    width: min(380px, calc(34% - 16px)) !important;
   }
 
   main.broadcast-page.invisible-live[data-podcast] .podcast-stage-grid {
-    top: calc(126px + env(safe-area-inset-top, 0px));
-    bottom: calc(144px + env(safe-area-inset-bottom, 0px));
-    left: 84px;
-    right: calc(min(430px, 33vw) + 48px);
+    top: 96px;
+    bottom: 20px;
+    left: auto;
+    right: auto;
+    inset-inline-start: calc(min(380px, 34%) + 28px);
+    inset-inline-end: 72px;
     width: auto;
     height: auto;
   }
@@ -351,9 +353,12 @@ main.broadcast-page.invisible-live .live-podcast-stage,
 
 @media (min-width: 1000px) {
   main.broadcast-page.invisible-live .podcast-grade-bar {
-    top: calc(74px + env(safe-area-inset-top, 0px));
-    left: calc(84px + (100% - 84px - min(430px, 33vw) - 48px) / 2);
-    transform: translateX(-50%);
+    top: 56px;
+    left: auto;
+    right: auto;
+    inset-inline-end: 72px;
+    inset-inline-start: auto;
+    transform: none;
   }
 }
 
