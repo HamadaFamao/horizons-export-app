@@ -1090,6 +1090,29 @@ main.broadcast-page.invisible-live[data-ui1][data-classic] .live-busy-pill {
   color: #cbd5e1;
 }
 
+.live-bulk-invites .live-invite-split-card[data-kind='watch'] {
+  background: linear-gradient(155deg, #f0f9ff, #e0f2fe);
+  border-color: rgba(14, 165, 233, 0.45);
+}
+
+.live-bulk-invites .live-invite-split-head {
+  color: #0f172a;
+}
+
+.live-bulk-invites .live-invite-split-desc {
+  color: #334155;
+}
+
+.live-bulk-invites .live-invite-status-pill[data-type='ok'] {
+  background: rgba(16, 185, 129, 0.14);
+  color: #065f46;
+}
+
+.live-bulk-invites .live-invite-status-pill[data-type='error'] {
+  background: rgba(225, 29, 72, 0.14);
+  color: #9f1239;
+}
+
 .live-invite-status-pill {
   margin-top: 8px;
   padding: 6px 10px;
