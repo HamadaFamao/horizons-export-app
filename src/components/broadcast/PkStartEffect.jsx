@@ -13,5 +13,5 @@ export default function PkStartEffect({id,state,startsAt,now=Date.now(),team=fal
  },[id,state,running]);
  useEffect(()=>{if(!show)return;const timer=setTimeout(()=>setShow(false),1600);return()=>clearTimeout(timer);},[show]);
  if(!show)return null;
- return <div className="pk-start-effect" role="status" aria-live="polite"><div className="pk-start-left" aria-hidden="true">✦</div><strong><span>⚔</span>{team?t('s3.pk.startEffect.teamBattle'):t('s3.pk.startEffect.battleOn')}</strong><div className="pk-start-right" aria-hidden="true">✦</div><span className="sr-only">{t('s3.pk.startEffect.roundStartedSr')}</span></div>;
+ return <div className="pk-start-effect" role="status" aria-live="polite"><div className="pk-start-glow" aria-hidden="true"/><div className="pk-start-left" aria-hidden="true">⚔</div><strong><span className="pk-vs-badge">VS</span>{team?t('s3.pk.startEffect.teamBattle'):t('s3.pk.startEffect.battleOn')}</strong><div className="pk-start-right" aria-hidden="true">⚔</div><span className="sr-only">{t('s3.pk.startEffect.roundStartedSr')}</span></div>;
 }

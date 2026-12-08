@@ -1,52 +1,248 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {useTranslation} from 'react-i18next';
+import {Crown,Flame} from 'lucide-react';
 import TeamPkStartEffect from './TeamPkStartEffect';
 import {livePk,pkMessage} from '@/lib/livePk';
 import {primeTeamPkStartSound} from '@/lib/teamPkStartCue';
 import BroadcastVideo from './BroadcastVideo';
-import TeamPkSupporters from './TeamPkSupporters';
+import TeamPkSupporters,{topTeamSupporters} from './TeamPkSupporters';
 import {createTeamPkEndCue} from '@/lib/teamPkEndCue';
+import {GiftAsset} from '@/components/room/GiftPanel';
+import useParticipantIdentities from '@/hooks/useParticipantIdentities';
+import {dedupeTeamPkGifts,useResolvedGiftCatalog} from '@/lib/pkGiftCatalog';
+import {PK_PENALTY_PRESETS,evaluateLeadChange} from '@/lib/pkPenalty';
 import './team-pk-arena.css';
-export default function TeamPkArena({team,broadcastId,hidden,gatheringControls}){
+
+export default function TeamPkArena({team,broadcastId,hidden,gatheringControls,isHost=false,pkPenalty=null,onPkPenalty}){
  const {t,i18n}=useTranslation(),locale=i18n.resolvedLanguage||i18n.language||undefined;
- const [now,setNow]=useState(Date.now());useEffect(()=>{const timer=setInterval(()=>setNow(team.serverNow()),500);return()=>clearInterval(timer);},[team]);
+ const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
+ const [now,setNow]=useState(Date.now());
+ useEffect(()=>{const timer=setInterval(()=>setNow(team.serverNow()),500);return()=>clearInterval(timer);},[team]);
  const [confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[dismissed,setDismissed]=useState(null);
- const pending=useRef(null);
+ const [penaltyTitle,setPenaltyTitle]=useState(''),[penaltyDuration,setPenaltyDuration]=useState(120),[penaltyBusy,setPenaltyBusy]=useState(false);
+ const [activity,setActivity]=useState(null),[giftFlight,setGiftFlight]=useState(null),[giftHit,setGiftHit]=useState(null);
+ const pending=useRef(null),seenGifts=useRef(new Set()),previousLeader=useRef({round:null,leader:null,announcedAt:0});
  const [cueBlocked,setCueBlocked]=useState(false),cue=useRef(null);
  useEffect(()=>{const controller=createTeamPkEndCue({onBlocked:setCueBlocked});cue.current=controller;return()=>{controller.dispose();if(cue.current===controller)cue.current=null;};},[]);
  useEffect(()=>{const prime=event=>{if(event.detail?.broadcastId===broadcastId)void cue.current?.enableSound();};window.addEventListener('famo:team-pk-ready-sound',prime);return()=>window.removeEventListener('famo:team-pk-ready-sound',prime);},[broadcastId]);
  useEffect(()=>{if(!hidden)cue.current?.update(team.snapshot,now);},[team.snapshot,now,hidden]);
  useEffect(()=>{pending.current=null;setConfirm(false);setError('');},[team.snapshot?.pkId]);
- const s=team.snapshot;if(!s||hidden)return null;
+
+ const s=team.snapshot;
+ const score=useMemo(()=>s?.scores||{},[s?.scores]);
+ const roundId=score?.battle_id||s?.result?.battle_id||s?.pkId;
+ const teamA=Number(score.team_a||0),teamB=Number(score.team_b||0),totalScore=teamA+teamB;
+ const teamAShare=totalScore<=0?50:Math.max(8,Math.min(92,(teamA/totalScore)*100));
+ const remaining=s?.endsAt?Math.max(0,Math.ceil((Date.parse(s.endsAt)-now)/1000)):null;
+ const isFinalClutch=s?.state==='battle'&&remaining!==null&&remaining<=10&&remaining>0;
+
+ const recentGifts=useMemo(()=>Array.isArray(score?.recent_gifts)?score.recent_gifts:[],[score?.recent_gifts]);
+ const giftCatalog=useResolvedGiftCatalog(recentGifts.map(g=>g.gift_id));
+ const topA=useMemo(()=>topTeamSupporters(score,'A'),[score]);
+ const topB=useMemo(()=>topTeamSupporters(score,'B'),[score]);
+ const identityFor=useParticipantIdentities([
+  ...(s?.hosts||[]).map(h=>({id:h.actorId,name:h.name,avatar_url:h.avatarUrl})),
+  ...topA.map(p=>({id:p.sender_id})),
+  ...topB.map(p=>({id:p.sender_id})),
+ ]);
+
+ // Detect lead change banner during battle
+ useEffect(()=>{
+  if(s?.state!=='battle'){previousLeader.current={round:roundId,leader:null,announcedAt:0};setActivity(null);return;}
+  const leader=teamA===teamB?'tie':teamA>teamB?'A':'B';
+  const {nextState,changed}=evaluateLeadChange({previous:previousLeader.current,roundId,active:true,leaderKey:leader});
+  previousLeader.current=nextState;
+  if(changed){
+   const leadHost=(s?.hosts||[]).find(h=>h.side===leader);
+   setActivity({key:nextState.announcedAt,side:leader,tie:leader==='tie',avatar:leadHost?.avatarUrl});
+  }
+ },[s?.state,roundId,teamA,teamB,s?.hosts]);
+ useEffect(()=>{if(!activity)return;const timer=setTimeout(()=>setActivity(null),2600);return()=>clearTimeout(timer);},[activity]);
+
+ // Trigger flying gift icon + recipient tile glow on fresh Team PK gifts
+ useEffect(()=>{
+  if(!recentGifts.length)return;
+  const fresh=dedupeTeamPkGifts({recentGifts,seenSet:seenGifts.current});
+  if(!fresh.length)return;
+  const latest=fresh.at(-1);
+  const targetHost=(s?.hosts||[]).find(h=>h.actorId===latest.recipient_id);
+  const slot=latest.slot||targetHost?.slot||'A1';
+  setGiftFlight({key:latest.sent_gift_id,giftId:latest.gift_id,slot,side:latest.side||slot[0],name:targetHost?.name||''});
+  setGiftHit({key:latest.sent_gift_id,slot,side:latest.side||slot[0]});
+ },[recentGifts,s?.hosts]);
+ useEffect(()=>{if(!giftFlight)return;const timer=setTimeout(()=>setGiftFlight(null),2400);return()=>clearTimeout(timer);},[giftFlight]);
+ useEffect(()=>{if(!giftHit)return;const timer=setTimeout(()=>setGiftHit(null),1200);return()=>clearTimeout(timer);},[giftHit]);
+
+ useEffect(()=>{
+  if(isHost&&s?.state==='battle'&&pkPenalty?.ends_at&&onPkPenalty){void onPkPenalty({clear:true});}
+ },[isHost,s?.state,pkPenalty?.ends_at,onPkPenalty]);
+
+ const resultKey=s?.result?`${s.pkId}:${score?.battle_id||s.result?.battle_id||s.revision}`:null;
+ useEffect(()=>{
+  if(resultKey&&['requested','countdown'].includes(s?.replay?.state)){setDismissed(resultKey);}
+ },[resultKey,s?.replay?.state]);
+
+ if(!s||hidden)return null;
+
+ const contribMap=new Map((score?.hosts||[]).map(h=>[h.actor_id,Number(h.contribution||0)]));
+ const mvpBySide={A:null,B:null};
+ for(const h of s.hosts||[]){
+  const c=contribMap.get(h.actorId)||0;
+  if(c>0&&(mvpBySide[h.side]?.c||0)<c)mvpBySide[h.side]={actorId:h.actorId,c};
+ }
+
  const end=async()=>{if(busy)return;setBusy(true);setError('');pending.current??=crypto.randomUUID();try{
   await livePk('team_cancel',{broadcastId,pkId:s.pkId,revision:s.revision,requestId:pending.current});setConfirm(false);pending.current=null;
  }catch(e){setError(pkMessage(e));}finally{setBusy(false);}};
  const gatheringAction=async(action)=>{if(busy)return;if(['team_media_round_ready','team_media_round_request'].includes(action))(primeTeamPkStartSound(),window.dispatchEvent(new CustomEvent('famo:team-pk-ready-sound',{detail:{broadcastId}})));setBusy(true);setError('');try{const result=await livePk(action,{pkId:s.pkId,primaryId:broadcastId,...(action==='team_media_round_ready'?{roundRevision:s.replay.revision}:{})});if(result?.replacementId)window.dispatchEvent(new CustomEvent('famo:team-pk-replacement',{detail:{broadcastId,pkId:result.replacementId,openPlayers:action!=='team_media_switch_duel'}}));setConfirm(false);}catch(e){setError(pkMessage(e));}finally{setBusy(false);}};
- if(s.result&&!s.gathering){if(dismissed===s.pkId)return null;const result=s.scores||s.result;return <section className="team-live-result" role="status">
-  <strong>{s.state==='cancelled'?t('s3.pk.teamArena.roundEnded'):result.winner==='tie'?t('s3.pk.teamArena.drawResult'):t('s3.pk.teamArena.teamWins',{team:result.winner})}</strong>
-  {s.state==='result'&&<span>{t('s3.pk.teamArena.finalScores',{scoreA:Number(result.team_a||0).toLocaleString(locale),scoreB:Number(result.team_b||0).toLocaleString(locale)})}</span>}
-  <button onClick={()=>setDismissed(s.pkId)}>{t('s3.pk.teamArena.continueLive')}</button>
- </section>;}
- const score=s.scores||{},remaining=s.endsAt?Math.max(0,Math.ceil((Date.parse(s.endsAt)-now)/1000)):null;
- return <section className="team-live-arena" aria-label={t('s3.pk.teamArena.arenaAria')}>
-  <TeamPkStartEffect snapshot={s} now={now} broadcastId={broadcastId}/>
-  <header><span>{t('s3.pk.teamArena.teamA')} <strong>{Number(score.team_a||0).toLocaleString(locale)}</strong></span><b>{s.state!=='battle'&&s.gathering?(s.replay?.state==='countdown'?t('s3.pk.teamArena.startingRound'):s.replay?.state==='requested'?t('s3.pk.teamArena.readyCountOfFour',{count:s.replay.readyActors?.length||0}):score.winner==='tie'?t('s3.pk.teamArena.drawRoundComplete'):t('s3.pk.teamArena.roundComplete')):remaining===null?t('s3.pk.teamArena.connecting2v2'):`${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`}</b><span><strong>{Number(score.team_b||0).toLocaleString(locale)}</strong> {t('s3.pk.teamArena.teamB')}</span></header>
-  <div className="team-live-grid">{['A1','B1','A2','B2'].map(slot=>{const h=s.hosts.find(x=>x.slot===slot);if(!h)return <article key={slot} data-slot={slot}><span>{t('s3.pk.teamArena.hostLeft')}</span></article>;
-   const track=team.media.tracks.find(item=>item.broadcastId===h.broadcastId&&item.kind==='video'&&!item.muted);
-   return <article key={slot} data-primary={h.broadcastId===broadcastId||undefined} data-slot={slot}>{h.broadcastId!==broadcastId&&<><BroadcastVideo track={track?.track}/><span>{h.name}</span></>}</article>;
-  })}</div>
-  <TeamPkSupporters score={score}/>
-  {gatheringControls||<div className="team-pk-toolbar" role="toolbar" aria-label={t('s3.pk.teamArena.controlsAria')}>
-   {s.canSwitchDuel&&s.state!=='battle'&&<button className="team-rematch-ready" disabled={busy} onClick={()=>gatheringAction('team_media_switch_duel')}>{t('s3.pk.teamArena.mode1v1')}</button>}
-   {s.canReplacePlayer&&s.state!=='battle'&&<button className="team-rematch-ready" disabled={busy} onClick={()=>gatheringAction('team_media_replace_player')}>{t('s3.pk.teamArena.addPlayers')}</button>}
-   {confirm==='end'?<><span>{t('s3.pk.teamArena.confirmEndPrompt')}</span><button disabled={busy} onClick={end}>{t('s3.pk.teamArena.end')}</button><button onClick={()=>setConfirm(false)}>{t('s3.pk.teamArena.stay')}</button></>:confirm==='leave'?<><span>{t('s3.pk.teamArena.confirmLeavePrompt')}</span><button disabled={busy} aria-label={t('s3.pk.teamArena.confirmLeaveAria')} onClick={()=>gatheringAction('team_media_leave_gathering')}>{t('s3.pk.teamArena.leavePk')}</button><button onClick={()=>setConfirm(false)}>{t('s3.pk.teamArena.stay')}</button></>:<>
-    {s.canRequestRound&&s.state!=='battle'&&(['requested','countdown'].includes(s.replay?.state)?<button className="team-rematch-ready" aria-pressed={!!s.replay.readyActors?.includes(s.hosts.find(h=>h.broadcastId===broadcastId)?.actorId)} disabled={busy||s.replay.readyActors?.includes(s.hosts.find(h=>h.broadcastId===broadcastId)?.actorId)} onClick={()=>gatheringAction('team_media_round_ready')}>{t('s3.pk.teamArena.readyConfirmed')}</button>:<button className="team-rematch-ready" disabled={busy} onClick={()=>gatheringAction('team_media_round_request')}>{t('s3.pk.teamArena.newRound')}</button>)}
-    {s.canCancel&&<button disabled={busy} onClick={()=>setConfirm('end')}>{t('s3.pk.teamArena.endRound')}</button>}
-    {s.canLeaveGathering&&<button disabled={busy} title={t('s3.pk.teamArena.leaveTitle')} onClick={()=>setConfirm('leave')}>{t('s3.pk.teamArena.leave')}</button>}
-    {(team.media.audioBlocked||cueBlocked)&&<button onClick={()=>{void cue.current?.enableSound();void team.startAudio();}}>{t('s3.pk.teamArena.enableSound')}</button>}
-    {team.media.status==='unavailable'&&<button onClick={team.retry}>{t('s3.pk.teamArena.reconnect')}</button>}
-   </>}
-  </div>}
-  {error&&<p className="team-round-error" role="alert">{error}</p>}
- </section>;
+
+ const resultData=s.result?(s.scores||s.result):null;
+ const isCancelled=s.state==='cancelled'||resultData?.outcome==='cancelled';
+ const winnerSide=resultData&&!isCancelled&&resultData.winner&&resultData.winner!=='tie'?resultData.winner:null;
+ const showResultOverlay=Boolean(resultData&&dismissed!==resultKey&&!['requested','countdown'].includes(s.replay?.state));
+ const flightCat=giftFlight?giftCatalog[Number(giftFlight.giftId)]:null;
+
+ const penaltyActive=Boolean(pkPenalty?.ends_at&&Date.parse(pkPenalty.ends_at)>now);
+ const penaltyRemaining=penaltyActive?Math.max(0,Math.ceil((Date.parse(pkPenalty.ends_at)-now)/1000)):0;
+ const launchPenalty=async()=>{
+  if(!isHost||!onPkPenalty||penaltyBusy||!winnerSide)return;
+  const chosen=penaltyTitle.trim()||(isAr?PK_PENALTY_PRESETS[0].ar:PK_PENALTY_PRESETS[0].en);
+  setPenaltyBusy(true);
+  try{
+   const loserSide=winnerSide==='A'?'B':'A';
+   const winLabel=isAr?`فريق ${winnerSide}`:`Team ${winnerSide}`;
+   const loseLabel=isAr?`فريق ${loserSide}`:`Team ${loserSide}`;
+   const res=await onPkPenalty({pkId:s.pkId,title:chosen,durationSeconds:penaltyDuration,winnerName:winLabel,loserName:loseLabel});
+   if(res)setDismissed(resultKey);
+  }finally{setPenaltyBusy(false);}
+ };
+ const clearPenalty=async()=>{
+  if(!isHost||!onPkPenalty||penaltyBusy)return;
+  setPenaltyBusy(true);
+  try{await onPkPenalty({clear:true});}finally{setPenaltyBusy(false);}
+ };
+
+ if(s.result&&!s.gathering){
+  if(dismissed===resultKey)return null;
+  return <section className="team-live-result pk-result team-pk-result" dir={isAr?'rtl':'ltr'} role="dialog" aria-label={t('s3.pk.arena.resultAria')}>
+   <button className="pk-close" onClick={()=>setDismissed(resultKey)} aria-label={t('s3.pk.arena.closeResultAria')}>×</button>
+   <h2>{isCancelled?t('s3.pk.teamArena.roundEnded'):resultData.winner==='tie'?t('s3.pk.teamArena.drawResult'):t('s3.pk.teamArena.teamWins',{team:resultData.winner})}</h2>
+   <div className="pk-result-sides">
+    {['A','B'].map(side=>{
+     const sideHosts=(s.hosts||[]).filter(h=>h.side===side);
+     const sideScore=Number(side==='A'?resultData.team_a:resultData.team_b)||0;
+     const topFan=(side==='A'?topA:topB)[0];
+     const topFanName=topFan?(identityFor({id:topFan.sender_id})?.name||t('s3.pk.teamSupporters.supporterFallback')):null;
+     const medal=isCancelled?'none':resultData.winner==='tie'?'tie':resultData.winner===side?'gold':'silver';
+     return <article key={side} data-medal={medal} data-team={side}>
+      <div className="team-result-avatars">{sideHosts.map(h=><img key={h.actorId} src={h.avatarUrl||'/default-avatar.svg'} alt={h.name}/>)}</div>
+      <span className="pk-crown">{isCancelled?'—':resultData.winner==='tie'?'⚖':<Crown aria-hidden="true"/>}</span>
+      <strong>{side==='A'?t('s3.pk.teamArena.teamA'):t('s3.pk.teamArena.teamB')}</strong>
+      <small className="pk-result-status">{isCancelled?t('s3.pk.arena.interrupted'):resultData.winner==='tie'?t('s3.pk.arena.tie'):resultData.winner===side?t('s3.pk.arena.winner'):t('s3.pk.arena.runnerUp')}</small>
+      <span>{sideScore.toLocaleString(locale)}</span>
+      <div className="team-result-roster">{sideHosts.map(h=><small key={h.actorId}>{h.name}: <b>{Number(contribMap.get(h.actorId)||0).toLocaleString(locale)}</b></small>)}</div>
+      {topFanName&&<small>{t('s3.pk.arena.topSupporter',{name:topFanName})}</small>}
+     </article>;
+    })}
+   </div>
+   <button onClick={()=>setDismissed(resultKey)}>{t('s3.pk.teamArena.continueLive')}</button>
+  </section>;
+ }
+
+ const cameraOffLabel=team.media.status==='connected'?t('s3.pk.arena.cameraOff'):t('s3.pk.lobbyStage.connecting');
+
+ return <>
+  <section className="team-live-arena" aria-label={t('s3.pk.teamArena.arenaAria')}>
+   <TeamPkStartEffect snapshot={s} now={now} broadcastId={broadcastId}/>
+   <header data-final={isFinalClutch||undefined}>
+    <span className="team-score-a" data-gift-hit={giftHit?.side==='A'||undefined}><small className="team-badge" data-team="A">A</small><b>{t('s3.pk.teamArena.teamA')}</b><strong>{teamA.toLocaleString(locale)}</strong></span>
+    <b className="team-hud-clock">{isFinalClutch?`🔥 ${remaining}s`:s.state!=='battle'&&s.gathering?(s.replay?.state==='countdown'?t('s3.pk.teamArena.startingRound'):s.replay?.state==='requested'?t('s3.pk.teamArena.readyCountOfFour',{count:s.replay.readyActors?.length||0}):score.winner==='tie'?t('s3.pk.teamArena.drawRoundComplete'):t('s3.pk.teamArena.roundComplete')):remaining===null?t('s3.pk.teamArena.connecting2v2'):`${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`}</b>
+    <span className="team-score-b" data-gift-hit={giftHit?.side==='B'||undefined}><strong>{teamB.toLocaleString(locale)}</strong><b>{t('s3.pk.teamArena.teamB')}</b><small className="team-badge" data-team="B">B</small></span>
+   </header>
+   <div className="pk-battle-bar team-pk-battle-bar" data-final={isFinalClutch||undefined} style={{'--split':`${teamAShare.toFixed(1)}%`}} aria-hidden="true"><span className="pk-battle-fill-a"/><span className="pk-battle-spark">⚡</span><span className="pk-battle-fill-b"/></div>
+   {activity&&<small key={activity.key} className="pk-lead team-pk-lead" role="status">{activity.tie?<span aria-hidden="true">＝</span>:<img src={activity.avatar||'/default-avatar.svg'} alt=""/>}<span className="pk-lead-copy"><strong>{activity.tie?t('s3.pk.arena.scoresLevel'):(activity.side==='A'?t('s3.pk.teamArena.teamA'):t('s3.pk.teamArena.teamB'))}</strong><span>{activity.tie?t('s3.pk.arena.battleIsOn'):t('s3.pk.arena.takesTheLead')}</span></span></small>}
+   {giftFlight&&flightCat&&(flightCat.icon_url||flightCat.animation_asset_url)&&<div key={giftFlight.key} className="pk-gift-flight team-gift-flight" data-slot={giftFlight.slot} aria-label={t('s3.pk.arena.giftToAria',{name:giftFlight.name})}><GiftAsset url={flightCat.icon_url||flightCat.animation_asset_url} fallbackUrl={flightCat.icon_url} alt={flightCat.name_en||flightCat.name_ar||t('s3.pk.arena.giftAlt')} className="pk-gift-art"/></div>}
+   <div className="team-live-grid">{['A1','B1','A2','B2'].map(slot=>{
+    const h=s.hosts.find(x=>x.slot===slot);
+    if(!h)return <article key={slot} data-slot={slot} data-team={slot[0]}><span>{t('s3.pk.teamArena.hostLeft')}</span></article>;
+    const track=team.media.tracks.find(item=>item.broadcastId===h.broadcastId&&item.kind==='video'&&!item.muted);
+    const contrib=contribMap.get(h.actorId)||0;
+    const isMvp=mvpBySide[h.side]?.actorId===h.actorId;
+    const isPrimary=h.broadcastId===broadcastId;
+    return <article key={slot} data-primary={isPrimary||undefined} data-slot={slot} data-team={slot[0]} data-gift-hit={giftHit?.slot===slot||undefined}>
+     <div className="team-tile-top">
+      <span className="team-badge" data-team={slot[0]}>{slot}</span>
+      {contrib>0&&<span className="team-tile-contrib">{isMvp&&<Crown size={11} className="inline mr-0.5 text-amber-300"/>}💎 {contrib.toLocaleString(locale)}</span>}
+     </div>
+     {!isPrimary&&<>
+      {track?.track?<BroadcastVideo track={track.track}/>:<div className="pk-camera-off team-camera-off"><img className="pk-avatar-backdrop" src={h.avatarUrl||'/default-avatar.svg'} alt=""/><img className="pk-avatar-portrait" data-team={slot[0]} src={h.avatarUrl||'/default-avatar.svg'} alt={h.name}/><span>{cameraOffLabel}</span></div>}
+      <span className="team-tile-name">{h.name}</span>
+     </>}
+    </article>;
+   })}</div>
+   <TeamPkSupporters score={score}/>
+   {s.state==='result'&&gatheringControls?gatheringControls:<div className="team-pk-toolbar" role="toolbar" aria-label={t('s3.pk.teamArena.controlsAria')}>
+    {s.result&&dismissed===resultKey&&<button type="button" onClick={()=>setDismissed(null)}>{isAr?'نتيجة الجولة':'Round Result'}</button>}
+    {s.canSwitchDuel&&s.state!=='battle'&&<button className="team-rematch-ready" disabled={busy} onClick={()=>gatheringAction('team_media_switch_duel')}>{t('s3.pk.teamArena.mode1v1')}</button>}
+    {s.canReplacePlayer&&s.state!=='battle'&&<button className="team-rematch-ready" disabled={busy} onClick={()=>gatheringAction('team_media_replace_player')}>{t('s3.pk.teamArena.addPlayers')}</button>}
+    {confirm==='end'?<><span>{t('s3.pk.teamArena.confirmEndPrompt')}</span><button disabled={busy} onClick={end}>{t('s3.pk.teamArena.end')}</button><button onClick={()=>setConfirm(false)}>{t('s3.pk.teamArena.stay')}</button></>:confirm==='leave'?<><span>{t('s3.pk.teamArena.confirmLeavePrompt')}</span><button disabled={busy} aria-label={t('s3.pk.teamArena.confirmLeaveAria')} onClick={()=>gatheringAction('team_media_leave_gathering')}>{t('s3.pk.teamArena.leavePk')}</button><button onClick={()=>setConfirm(false)}>{t('s3.pk.teamArena.stay')}</button></>:<>
+     {s.canRequestRound&&s.state!=='battle'&&(['requested','countdown'].includes(s.replay?.state)?<button className="team-rematch-ready" aria-pressed={!!s.replay.readyActors?.includes(s.hosts.find(h=>h.broadcastId===broadcastId)?.actorId)} disabled={busy||s.replay.readyActors?.includes(s.hosts.find(h=>h.broadcastId===broadcastId)?.actorId)} onClick={()=>gatheringAction('team_media_round_ready')}>{t('s3.pk.teamArena.readyConfirmed')}</button>:<button className="team-rematch-ready" disabled={busy} onClick={()=>gatheringAction('team_media_round_request')}>{t('s3.pk.teamArena.newRound')}</button>)}
+     {s.canCancel&&<button disabled={busy} onClick={()=>setConfirm('end')}>{t('s3.pk.teamArena.endRound')}</button>}
+     {s.canLeaveGathering&&<button disabled={busy} title={t('s3.pk.teamArena.leaveTitle')} onClick={()=>setConfirm('leave')}>{t('s3.pk.teamArena.leave')}</button>}
+     {(team.media.audioBlocked||cueBlocked)&&<button onClick={()=>{void cue.current?.enableSound();void team.startAudio();}}>{t('s3.pk.teamArena.enableSound')}</button>}
+     {team.media.status==='unavailable'&&<button onClick={team.retry}>{t('s3.pk.teamArena.reconnect')}</button>}
+    </>}
+   </div>}
+   {error&&<p className="team-round-error" role="alert">{error}</p>}
+  </section>
+
+  {showResultOverlay&&<section className="pk-result team-pk-result" dir={isAr?'rtl':'ltr'} role="dialog" aria-label={t('s3.pk.arena.resultAria')}>
+   <button className="pk-close" onClick={()=>setDismissed(resultKey)} aria-label={t('s3.pk.arena.closeResultAria')}>×</button>
+   <h2>{isCancelled?t('s3.pk.teamArena.roundEnded'):resultData.winner==='tie'?t('s3.pk.arena.sharedFinish'):t('s3.pk.teamArena.teamWins',{team:resultData.winner})}</h2>
+   {isCancelled&&<p className="pk-result-reason">{t('s3.pk.arena.noTimedWinner')}</p>}
+   <div className="pk-result-sides">
+    {['A','B'].map(side=>{
+     const sideHosts=(s.hosts||[]).filter(h=>h.side===side);
+     const sideScore=Number(side==='A'?resultData.team_a:resultData.team_b)||0;
+     const topFan=(side==='A'?topA:topB)[0];
+     const topFanName=topFan?(identityFor({id:topFan.sender_id})?.name||t('s3.pk.teamSupporters.supporterFallback')):null;
+     const medal=isCancelled?'none':resultData.winner==='tie'?'tie':resultData.winner===side?'gold':'silver';
+     return <article key={side} data-medal={medal} data-team={side}>
+      <div className="team-result-avatars">{sideHosts.map(h=><img key={h.actorId} src={h.avatarUrl||'/default-avatar.svg'} alt={h.name}/>)}</div>
+      <span className="pk-crown">{isCancelled?'—':resultData.winner==='tie'?'⚖':<Crown aria-hidden="true"/>}</span>
+      <strong>{side==='A'?t('s3.pk.teamArena.teamA'):t('s3.pk.teamArena.teamB')}</strong>
+      <small className="pk-result-status">{isCancelled?t('s3.pk.arena.interrupted'):resultData.winner==='tie'?t('s3.pk.arena.tie'):resultData.winner===side?t('s3.pk.arena.winner'):t('s3.pk.arena.runnerUp')}</small>
+      <span>{sideScore.toLocaleString(locale)}</span>
+      <div className="team-result-roster">{sideHosts.map(h=><small key={h.actorId}>{h.name}: <b>{Number(contribMap.get(h.actorId)||0).toLocaleString(locale)}</b></small>)}</div>
+      {topFanName&&<small>{t('s3.pk.arena.topSupporter',{name:topFanName})}</small>}
+     </article>;
+    })}
+   </div>
+   {isHost&&winnerSide&&typeof onPkPenalty==='function'&&<div className="pk-penalty-setup">
+    <div className="pk-penalty-setup-head">
+     <strong><Flame size={15}/><span>{isAr?'مرحلة العقاب للفائز':'Winner’s Penalty Phase'}</span></strong>
+     <div className="pk-duration-pills">{[60,120,180].map(sec=><button key={sec} type="button" className="pk-duration-pill" aria-pressed={penaltyDuration===sec} disabled={penaltyBusy} onClick={()=>setPenaltyDuration(sec)}>{isAr?`${sec/60} د`:`${sec/60}m`}</button>)}</div>
+    </div>
+    <div className="pk-penalty-chips">{PK_PENALTY_PRESETS.map(p=>{const label=isAr?p.ar:p.en;const chosen=penaltyTitle===label;return <button key={p.id} type="button" className="pk-penalty-chip" aria-pressed={chosen} disabled={penaltyBusy} onClick={()=>setPenaltyTitle(chosen?'':label)}>{label}</button>;})}</div>
+    <input className="pk-penalty-input" type="text" maxLength={100} value={penaltyTitle} onChange={e=>setPenaltyTitle(e.target.value)} placeholder={isAr?'أو اكتب تحدي العقاب الخاص بك...':'Or type a custom penalty challenge...'}/>
+    <button type="button" className="pk-penalty-start-btn" disabled={penaltyBusy} onClick={()=>{void launchPenalty();}}>{penaltyBusy?(isAr?'جاري التفعيل...':'Starting...'):(isAr?'🔥 بدء مرحلة العقاب':'🔥 Start Penalty Phase')}</button>
+   </div>}
+   <div className="team-pk-result-actions">
+    {gatheringControls}
+    <button type="button" onClick={()=>setDismissed(resultKey)}>{t('s3.pk.teamArena.continueLive')}</button>
+   </div>
+  </section>}
+
+  {penaltyActive&&<aside className="pk-penalty-banner" dir={isAr?'rtl':'ltr'} role="status" aria-label={isAr?'مرحلة العقاب':'PK Penalty Phase'}>
+   <div className="pk-penalty-banner-top">
+    <span className="pk-penalty-badge"><Flame size={14}/>{isAr?'مرحلة العقاب النشطة':'PENALTY PHASE'}</span>
+    <span className="pk-penalty-timer">{Math.floor(penaltyRemaining/60)}:{String(penaltyRemaining%60).padStart(2,'0')}</span>
+   </div>
+   <p className="pk-penalty-title">{pkPenalty.title}</p>
+   {(pkPenalty.winner_name||pkPenalty.loser_name)&&<div className="pk-penalty-meta">👑 {pkPenalty.winner_name||'—'} • {isAr?'التحدي على':'Challenge on'} {pkPenalty.loser_name||'—'}</div>}
+   {isHost&&<div className="pk-penalty-actions">
+    <button type="button" disabled={penaltyBusy} onClick={()=>{void clearPenalty();}}>{isAr?'إنهاء العقاب':'End Penalty'}</button>
+   </div>}
+  </aside>}
+ </>;
 }

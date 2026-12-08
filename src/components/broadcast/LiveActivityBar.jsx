@@ -1,7 +1,7 @@
 import CatalogGiftPresentation from '@/components/gifts/CatalogGiftPresentation';
 import ProfileIdentityBadges from '@/components/ProfileIdentityBadges';
 import VehicleEntranceOverlay from '@/components/cosmetics/VehicleEntranceOverlay';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { GiftAsset } from '@/components/room/GiftPanel';
@@ -14,6 +14,7 @@ import useParticipantIdentities from '@/hooks/useParticipantIdentities';
 import { useAuth } from '@/contexts/AuthContext';
 import useRoomGiftActivity from '@/hooks/useRoomGiftActivity';
 import { collectLiveActivities, globalGiftPayload, LIVE_GIFT_BANNER_MIN_COINS } from '@/lib/liveActivityEvents';
+import { dedupeTeamPkGifts, useResolvedGiftCatalog } from '@/lib/pkGiftCatalog';
 import {
   fromGlobalBannerBroadcastPayload,
   isGameWinBanner,
@@ -21,7 +22,7 @@ import {
 } from '@/lib/gameEventBanner';
 import { supabase } from '@/lib/supabaseClient';
 
-export default function LiveActivityBar({ state, following, pkActive = false }) {
+export default function LiveActivityBar({ state, following, pkActive = false, teamPk = null }) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const ended = state.broadcast.state === 'ended';
@@ -33,16 +34,27 @@ export default function LiveActivityBar({ state, following, pkActive = false }) 
   const seenVehicleRef = useRef(new Set());
   const previousFollowing = useRef(following);
 
+  const teamHosts = useMemo(() => teamPk?.snapshot?.hosts || [], [teamPk?.snapshot?.hosts]);
+  const teamRecentGifts = useMemo(() => teamPk?.snapshot?.scores?.recent_gifts || [], [teamPk?.snapshot?.scores?.recent_gifts]);
+  const resolvedTeamGifts = useResolvedGiftCatalog(teamRecentGifts.map((g) => g.gift_id));
+  const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
+
   const identityFor = useParticipantIdentities([
     ...(state.audience || []).map((p) => ({
       id: p.user_id,
       name: p.name,
       avatar_url: p.avatar_url,
     })),
+    ...teamHosts.map((h) => ({
+      id: h.actorId,
+      name: h.name,
+      avatar_url: h.avatarUrl,
+    })),
     ...(state.giftEvents || []).flatMap((g) => [
       { id: g.sender_id, name: g.sender_name },
       { id: g.recipient_id, name: g.recipient_name },
     ]),
+    ...teamRecentGifts.flatMap((g) => [{ id: g.sender_id }, { id: g.recipient_id }]),
     ...(announcement ? [{ id: announcement.user_id }] : []),
   ]);
 
@@ -127,6 +139,35 @@ export default function LiveActivityBar({ state, following, pkActive = false }) 
   }, [state]);
 
   useEffect(() => {
+    if (ended || !teamRecentGifts.length) return;
+    const fresh = dedupeTeamPkGifts({ recentGifts: teamRecentGifts, seenSet: seen.current });
+    if (!fresh.length) return;
+    const queued = fresh.map((g) => {
+      const cat = resolvedTeamGifts[Number(g.gift_id)];
+      const senderProf = identityFor({ id: g.sender_id });
+      const recipientHost = teamHosts.find((h) => h.actorId === g.recipient_id);
+      const recipientProf = identityFor({ id: g.recipient_id });
+      return {
+        key: 'gift:' + String(g.sent_gift_id),
+        gift: {
+          id: g.sent_gift_id,
+          gift_id: g.gift_id,
+          sender_id: g.sender_id,
+          recipient_id: g.recipient_id,
+          sender_name: senderProf?.name || t('s3.activityBar.user_fallback'),
+          recipient_name: recipientHost?.name || recipientProf?.name || t('s3.activityBar.user_fallback'),
+          coins_spent: Number(g.coins_spent || 0),
+          gift_name: (isAr ? cat?.name_ar : cat?.name_en) || cat?.name_en || cat?.name_ar || t('s3.pk.arena.giftAlt'),
+          icon_url: cat?.icon_url || '',
+          animation_url: cat?.animation_asset_url || cat?.icon_url || '',
+          created_at: g.accepted_at,
+        },
+      };
+    });
+    setQueue((v) => [...v, ...queued].slice(-20));
+  }, [ended, teamRecentGifts, resolvedTeamGifts, teamHosts, identityFor, isAr, t]);
+
+  useEffect(() => {
     if (!ended && !announcement && !activity && queue.length) {
       setActivity(queue[0]);
       setQueue((v) => v.slice(1));
@@ -185,6 +226,7 @@ export default function LiveActivityBar({ state, following, pkActive = false }) 
   };
 
   const stageContainer = document.querySelector('.broadcast-stage');
+  const overlayContainer = (pkActive ? document.querySelector('.broadcast-page') : null) || stageContainer;
 
   return (
     <>
@@ -286,7 +328,8 @@ export default function LiveActivityBar({ state, following, pkActive = false }) 
           key={activity.key}
           gift={presentationGift}
           surface="broadcast"
-          container={stageContainer}
+          container={overlayContainer}
+          zIndex={pkActive ? 36 : undefined}
           onComplete={() =>
             setActivity((current) => (current?.key === activity.key ? null : current))
           }

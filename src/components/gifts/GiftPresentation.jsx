@@ -20,6 +20,7 @@ export default function GiftPresentation({
   gift,
   surface = 'room',
   container,
+  zIndex,
   muted,
   onComplete,
   onAlphaStats,
@@ -46,6 +47,7 @@ export default function GiftPresentation({
       gift={gift}
       surface={surface}
       container={container}
+      zIndex={zIndex}
       muted={isMuted}
       onComplete={onComplete}
       onAlphaStats={onAlphaStats}
@@ -70,6 +72,7 @@ function StandardGiftPresentation({
   gift,
   surface = 'room',
   container,
+  zIndex,
   muted = false,
   onComplete,
   onAlphaStats,
@@ -615,7 +618,7 @@ function StandardGiftPresentation({
         style={{
           position: container ? 'absolute' : 'fixed',
           inset: 0,
-          zIndex: surface === 'room' ? 75 : 20,
+          zIndex: zIndex ?? (surface === 'room' ? 75 : 20),
           pointerEvents: 'none',
           overflow: 'hidden',
           mixBlendMode: isVideoScreen ? 'screen' : undefined,

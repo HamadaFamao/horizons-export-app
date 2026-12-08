@@ -11,15 +11,15 @@ export default function useTeamPk({broadcastId,enabled,beforeAudio,arenaId=null,
   setError('');if(!enabled||!arenaId){setSnapshot(null);return;}
   // Keep the existing stage during a verified successor lookup. This is only
   // presentation: the observer still retires/reauthorizes its own RTC lease.
-  let alive=true,timer;const update=async()=>{
+  let alive=true,timer,lastSnap=null;const update=async()=>{
    if(!alive)return;
    try{if(!document.hidden){
     const found={pkId:arenaId};
     if(!alive)return;
-    if(!found.pkId){setSnapshot(null);setError('');}
-    else {const current=await livePk('team_media_read',{pkId:found.pkId,primaryId:broadcastId});if(alive){clockOffset.current=Date.parse(current.serverTime)-Date.now();setSnapshot(current);setError('');}}
-   }}catch(e){if(alive){if(['pk_unavailable','pk_auth_required','pk_closed'].includes(e.message))setSnapshot(null);if(e.message!=='pk_media_pending')setError(pkMessage(e));}}
-   finally{if(alive)timer=setTimeout(update,2000);}
+    if(!found.pkId){lastSnap=null;setSnapshot(null);setError('');}
+    else {const current=await livePk('team_media_read',{pkId:found.pkId,primaryId:broadcastId});if(alive){lastSnap=current;clockOffset.current=Date.parse(current.serverTime)-Date.now();setSnapshot(current);setError('');}}
+   }}catch(e){if(alive){if(['pk_unavailable','pk_auth_required','pk_closed'].includes(e.message)){lastSnap=null;setSnapshot(null);}if(e.message!=='pk_media_pending')setError(pkMessage(e));}}
+   finally{if(alive){const fastStart=Boolean(lastSnap&&(!lastSnap.mediaReady||lastSnap.state==='media_pending'));timer=setTimeout(update,fastStart?1000:2000);}}
   };void update();return()=>{alive=false;clearTimeout(timer);};
  },[broadcastId,enabled,arenaId]);
 
