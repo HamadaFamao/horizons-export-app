@@ -1402,6 +1402,47 @@ main.broadcast-page.invisible-live[data-ui1][data-classic][data-anchor="left"] .
   }
 }
 
+/* Keep Host Quick Media Rail completely clear of 1v1 PK & 2v2 Team PK cameras */
+@media (max-width: 999px) {
+  main.broadcast-page.invisible-live[data-ui1][data-classic]:is([data-pk="true"], [data-team-layout]) .live-quick-media {
+    flex-direction: row !important;
+    inset-inline: auto !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    bottom: calc(100px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(8, 15, 28, 0.78);
+    backdrop-filter: blur(10px);
+  }
+
+  main.broadcast-page.invisible-live[data-ui1][data-classic]:is([data-pk="true"], [data-team-layout]) .live-quick-media button {
+    width: 34px;
+    height: 34px;
+    min-height: 34px !important;
+    padding: 0;
+  }
+
+  main.broadcast-page.invisible-live[data-ui1][data-classic][data-pk="true"]:not([data-team-layout]) .classic-chat-stream {
+    bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+    max-height: 92px;
+  }
+}
+
+@media (min-width: 1000px) {
+  main.broadcast-page.invisible-live[data-ui1][data-ui11][data-classic]:is([data-pk="true"], [data-team-layout]) .live-quick-media {
+    flex-direction: row !important;
+    inset-inline: auto !important;
+    right: 16px !important;
+    left: auto !important;
+    bottom: 18px !important;
+    transform: none !important;
+    gap: 6px;
+  }
+}
+
 main.broadcast-page.invisible-live[data-ui1][data-classic] > .live-reclaim {
   position: absolute;
   top: calc(92px + env(safe-area-inset-top, 0px));

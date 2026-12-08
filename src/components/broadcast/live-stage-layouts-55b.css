@@ -3,7 +3,7 @@
    AND Pre-Live / Practice Mode (`.preparation-studio .studio-camera-canvas`).
    Strictly overrides `classic-studio.css` (0,3,0) and legacy `stage-composer.css`. */
 
-main.broadcast-page.invisible-live[data-classic] .live-composed-stage {
+main.broadcast-page.invisible-live[data-classic]:not([data-pk="true"]):not([data-team-pk]):not([data-lobby-index]) .live-composed-stage {
   --stage-top: calc(132px + env(safe-area-inset-top, 0px));
   --stage-bottom: calc(194px + env(safe-area-inset-bottom, 0px));
   position: absolute;
@@ -19,7 +19,7 @@ main.broadcast-page.invisible-live[data-classic] .live-composed-stage {
   isolation: isolate;
 }
 
-main.broadcast-page.invisible-live[data-classic][data-tool-open="true"] .live-composed-stage {
+main.broadcast-page.invisible-live[data-classic][data-tool-open="true"]:not([data-pk="true"]):not([data-team-pk]):not([data-lobby-index]) .live-composed-stage {
   --stage-top: calc(58px + env(safe-area-inset-top, 0px));
 }
 
@@ -44,7 +44,7 @@ main.broadcast-page.invisible-live[data-classic][data-tool-open="true"] .live-co
   direction: rtl;
 }
 
-main.broadcast-page.invisible-live[data-classic] .live-composed-stage > article,
+main.broadcast-page.invisible-live[data-classic]:not([data-pk="true"]):not([data-team-pk]):not([data-lobby-index]) .live-composed-stage > article,
 .preparation-studio .studio-camera-canvas .live-composed-stage > article {
   position: relative;
   inset: auto;
@@ -108,7 +108,7 @@ main.broadcast-page.invisible-live[data-classic] .live-composed-stage > article 
 }
 
 /* 1. Solo (Full Screen) */
-main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-solo,
+main.broadcast-page.invisible-live[data-classic]:not([data-pk="true"]):not([data-team-pk]):not([data-lobby-index]) .live-composed-stage.live-composed-solo,
 .preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-solo {
   padding: 0;
   gap: 0;
@@ -116,7 +116,7 @@ main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-compo
   grid-template-rows: 1fr;
 }
 
-main.broadcast-page.invisible-live[data-classic] .live-composed-stage.live-composed-solo > article:nth-child(1),
+main.broadcast-page.invisible-live[data-classic]:not([data-pk="true"]):not([data-team-pk]):not([data-lobby-index]) .live-composed-stage.live-composed-solo > article:nth-child(1),
 .preparation-studio .studio-camera-canvas .live-composed-stage.live-composed-solo > article:nth-child(1) {
   grid-column: 1 / -1;
   grid-row: 1 / -1;
