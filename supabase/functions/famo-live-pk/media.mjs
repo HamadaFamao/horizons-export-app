@@ -21,8 +21,9 @@ export function pkMedia({db,provider,sign,url,uuid=()=>crypto.randomUUID(),event
   emit('cleanup_pending',pkId,{classification:'authority_unverified',...extra});
  }
  async function remove(room,identity){await provider('RemoveParticipant',{room,identity,revokeTokenTs:String(Math.floor(Date.now()/1000)+60)},true);}
- function reconcile(pkId,targetId=null){
-  return singleFlight(JSON.stringify(['pk-reconcile',url,pkId,targetId]),()=>serialFlight(JSON.stringify(['pk-owner',url,pkId]),()=>runReconcile(pkId,targetId)));
+ function reconcile(pkId,targetId=null,{force=false}={}){
+  const run=()=>serialFlight(JSON.stringify(['pk-owner',url,pkId]),()=>runReconcile(pkId,targetId));
+  return force?run():singleFlight(JSON.stringify(['pk-reconcile',url,pkId,targetId]),run);
  }
  async function runReconcile(pkId,targetId=null){
   const owner=uuid();let state;
@@ -128,7 +129,9 @@ export function pkMedia({db,provider,sign,url,uuid=()=>crypto.randomUUID(),event
    // Avoid a duplicate global-lock transaction before the same guarded admission.
    try{lease=await call(actor,'admit',{pkId,primaryId,...(targetId?{targetId}:{})});}catch(e){
     if(!['pk_media_pending','pk_observer_cleanup_required'].includes(e.message))throw e;
-    await reconcile(pkId,targetId);lease=await call(actor,'admit',{pkId,primaryId,...(targetId?{targetId}:{})});
+    const superseded=e.message==='pk_observer_cleanup_required';
+    if(superseded)await call(actor,'supersede',{pkId,primaryId,...(targetId?{targetId}:{})});
+    await reconcile(pkId,targetId,{force:superseded});lease=await call(actor,'admit',{pkId,primaryId,...(targetId?{targetId}:{})});
    }
    const token=await sign({identity:lease.identity,room:lease.room});
    const media=await call(actor,'commit',{pkId,observerId:lease.id});
@@ -183,7 +186,7 @@ export function pkMedia({db,provider,sign,url,uuid=()=>crypto.randomUUID(),event
    }
    throw Error('pk_invalid');
   }catch(error){
-   if(!uncertain(error)&&!['pk_media_busy','pk_worker_busy','pk_media_unproven','pk_recovery_exhausted','pk_recovery_replayed','pk_invalid'].includes(error.message))try{await revokeLease(actor,pkId,body.observerId);}catch{emit('cleanup_pending',pkId,{observerId:body.observerId});}
+   if(!uncertain(error)&&!['pk_media_busy','pk_worker_busy','pk_media_unproven','pk_recovery_exhausted','pk_recovery_replayed','pk_invalid','pk_observer_superseded'].includes(error.message))try{await revokeLease(actor,pkId,body.observerId);}catch{emit('cleanup_pending',pkId,{observerId:body.observerId});}
    throw error;
   }
  }
