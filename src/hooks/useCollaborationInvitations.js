@@ -29,24 +29,35 @@ function DeliveryProvider({userId, children}) {
       }
     };
     refreshRef.current = refresh;
-    const invalidate = () => { void refresh(); window.dispatchEvent(new Event('famo:collaboration-state')); };
-    const stopSignals = watchCollaborationSignals(supabase, userId, invalidate, value => { connected = value; });
+    const invalidate = (force = false) => {
+      if (!force && Date.now() - lastRefresh < 3000) return;
+      void refresh();
+      window.dispatchEvent(new Event('famo:collaboration-state'));
+    };
+    const passiveInvalidate = () => invalidate(false);
+    const activeInvalidate = () => invalidate(true);
+    const stopSignals = watchCollaborationSignals(supabase, userId, passiveInvalidate, value => { connected = value; });
     void refresh();
-    const fallback = setInterval(() => {if (!document.hidden && Date.now() - lastRefresh >= (connected ? 30000 : 5000)) invalidate();}, 1000);
-    const tick = setInterval(() => setClock(Date.now()), 1000);
-    document.addEventListener('visibilitychange', invalidate);
-    window.addEventListener('famo:collaboration', invalidate);
-    window.addEventListener('online', invalidate);
-    window.addEventListener('pageshow', invalidate);
+    const fallback = setInterval(() => {if (!document.hidden && Date.now() - lastRefresh >= (connected ? 60000 : 20000)) invalidate(true);}, 2000);
+    document.addEventListener('visibilitychange', passiveInvalidate);
+    window.addEventListener('famo:collaboration', activeInvalidate);
+    window.addEventListener('online', passiveInvalidate);
+    window.addEventListener('pageshow', passiveInvalidate);
     return () => {
-      active = false; clearTimeout(timer); clearInterval(fallback); clearInterval(tick);
-      document.removeEventListener('visibilitychange', invalidate);
-      window.removeEventListener('famo:collaboration', invalidate);
-      window.removeEventListener('online', invalidate);
-      window.removeEventListener('pageshow', invalidate);
+      active = false; clearTimeout(timer); clearInterval(fallback);
+      document.removeEventListener('visibilitychange', passiveInvalidate);
+      window.removeEventListener('famo:collaboration', activeInvalidate);
+      window.removeEventListener('online', passiveInvalidate);
+      window.removeEventListener('pageshow', passiveInvalidate);
       stopSignals();
     };
   }, [userId]);
+  const hasActiveCountdown = state.history.some(item => !item.responded_at && item.expires_at && Date.parse(item.expires_at) > clock);
+  useEffect(() => {
+    if (!hasActiveCountdown) return undefined;
+    const tick = setInterval(() => setClock(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, [hasActiveCountdown]);
   const history = state.history.map(item => ({...item, status: invitationStatus(item, clock)}));
   return React.createElement(Context.Provider, {value: {...state, history, items: history.filter(item => item.status === 'pending'), refresh: () => refreshRef.current()}}, children);
 }

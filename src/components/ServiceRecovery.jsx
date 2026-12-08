@@ -9,7 +9,7 @@ export default function ServiceRecovery({ failed = false, step, onRetry }) {
   const [offline, setOffline] = useState(() => !navigator.onLine);
 
   useEffect(() => {
-    const timer = setTimeout(() => setSlow(true), 12000);
+    const timer = setTimeout(() => setSlow(true), 8000);
     const changed = () => setOffline(!navigator.onLine);
     window.addEventListener('online', changed);
     window.addEventListener('offline', changed);

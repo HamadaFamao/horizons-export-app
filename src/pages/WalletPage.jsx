@@ -126,10 +126,11 @@ export default function WalletPage() {
   }, []);
 
   useEffect(() => {
+    fetchWalletData({ includeActivity: true });
     loadConfig();
     loadPayoutMeta();
     preloadPayPalSdk();
-  }, [loadConfig, loadPayoutMeta]);
+  }, [fetchWalletData, loadConfig, loadPayoutMeta]);
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');

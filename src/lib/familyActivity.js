@@ -30,10 +30,10 @@ export function watchFamilyActivity({ client, familyId, onState, page = document
     }
   }
   const passiveRefresh = () => {
-    if (Date.now() - lastFetchedAt < 15000) return;
+    if (Date.now() - lastFetchedAt < 45000) return;
     void refresh();
   };
-  const timer = view.setInterval(refresh, 60000);
+  const timer = view.setInterval(refresh, familyId ? 60000 : 180000);
   view.addEventListener('focus', passiveRefresh);
   view.addEventListener('family-activity-changed', refresh);
   page.addEventListener('visibilitychange', passiveRefresh);

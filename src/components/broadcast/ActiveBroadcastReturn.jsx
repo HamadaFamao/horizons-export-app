@@ -23,7 +23,8 @@ export default function ActiveBroadcastReturn(){
  const [pos,setPos]=useState(null),[dragging,setDragging]=useState(false);
  const pipRef=useRef(null),suppressClickRef=useRef(false);
  const pending=useRef(null),mounted=useRef(true),lock=useRef(false),updates=useRef(0);
- const restoreAttempt=useRef(null),latest=useRef(null);
+ const restoreAttempt=useRef(null),latest=useRef(null),pathRef=useRef(location.pathname);
+ pathRef.current=location.pathname;
  latest.current={actor:user?.id,context,path:location.pathname};
 
  useEffect(()=>{
@@ -41,7 +42,7 @@ export default function ActiveBroadcastReturn(){
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pending.current?.resolve(null);};},[]);
  useEffect(()=>sessions.subscribe(()=>render(n=>n+1)),[]);
  useEffect(()=>{sessions.clearExcept(user?.id);setContext(null);let active=true,hasActiveContext=false,timer=null;
-  const refresh=async()=>{if(!user?.id||document.hidden||lock.current)return;const ticket=updates.current;try{const r=await broadcast('context_read');if(active&&ticket===updates.current&&!lock.current){const terminal=r.retirementOnly||r.context?.state==='ended';if(terminal&&r.context?.broadcastId)await sessions.retire(user.id,r.context.broadcastId);else if(!r.context&&latest.current.context?.broadcastId)await sessions.retire(user.id,latest.current.context.broadcastId);const nextCtx=terminal?null:r.context;hasActiveContext=Boolean(nextCtx);setContext(nextCtx);if(terminal||!nextCtx){setDialog(prev=>prev==='leave'?null:prev);setError('');}}}catch{/* Unknown is never an admission grant. */}finally{if(active&&!document.hidden){clearTimeout(timer);timer=setTimeout(refresh,hasActiveContext?5000:30000);}}};
+  const refresh=async()=>{if(!user?.id||document.hidden||lock.current)return;const ticket=updates.current;try{const r=await broadcast('context_read');if(active&&ticket===updates.current&&!lock.current){const terminal=r.retirementOnly||r.context?.state==='ended';if(terminal&&r.context?.broadcastId)await sessions.retire(user.id,r.context.broadcastId);else if(!r.context&&latest.current.context?.broadcastId)await sessions.retire(user.id,latest.current.context.broadcastId);const nextCtx=terminal?null:r.context;hasActiveContext=Boolean(nextCtx);setContext(nextCtx);if(terminal||!nextCtx){setDialog(prev=>prev==='leave'?null:prev);setError('');}}}catch{/* Unknown is never an admission grant. */}finally{if(active&&!document.hidden){clearTimeout(timer);const isOnLivePath=pathRef.current.startsWith('/live/');timer=setTimeout(refresh,isOnLivePath?45000:hasActiveContext?15000:60000);}}};
   const onLiveEnded=e=>{
    const endedId=e?.detail?.broadcastId;
    if(endedId&&user?.id)void sessions.retire(user.id,endedId);
@@ -51,7 +52,7 @@ export default function ActiveBroadcastReturn(){
   };
   void refresh();document.addEventListener('visibilitychange',refresh);window.addEventListener('famo-live-ended',onLiveEnded);
   return()=>{active=false;clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('famo-live-ended',onLiveEnded);};
- },[user?.id,location.pathname]);
+ },[user?.id]);
 
  useEffect(()=>registerLiveSwitchPrompt((current,destination)=>new Promise(resolve=>{
   if(pending.current){resolve(null);return;}
@@ -147,7 +148,9 @@ export default function ActiveBroadcastReturn(){
 
  const entry=user&&sessions.retained(user.id),id=context?.state==='ended'?null:context?.broadcastId;
  const inFeed=location.pathname.startsWith('/live/')&&(location.state?.viewerFeed||context?.role==='viewer');
- const onCurrent=inFeed||location.pathname==='/live/'+id||(context?.channelId&&location.pathname==='/live/channel/'+context.channelId)||(entry?.users>0&&entry?.key===user?.id+':'+id);
+ const ctxChannelId=context?.channelId||context?.channel_id;
+ const onLiveRoute=Boolean(id&&location.pathname==='/live/'+id)||Boolean(ctxChannelId&&location.pathname==='/live/channel/'+ctxChannelId)||Boolean(context?.role==='host'&&location.pathname.startsWith('/live/channel/'));
+ const onCurrent=inFeed||onLiveRoute||(entry?.users>0&&entry?.key===user?.id+':'+id);
  const track=entry?.key===user?.id+':'+id&&!entry.state.sleeping&&!entry.state.suspended?entry.state.tracks?.find(t=>t.identity===entry.credential?.hostIdentity&&t.camera&&t.track)?.track:null;
  const switching=context?.phase==='switching',returnId=switching?context.destinationId:id;
  const remoteMuted=Boolean(entry?.state?.remoteMuted);

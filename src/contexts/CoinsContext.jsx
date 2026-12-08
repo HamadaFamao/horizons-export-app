@@ -1,5 +1,5 @@
 import { giftRequest } from '@/lib/giftRequest';
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { toast } from '@/components/ui/use-toast';
@@ -29,9 +29,11 @@ export const CoinsProvider = ({ children }) => {
   const [gems, setGems] = useState(0);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const transactionsLoadedRef = useRef(false);
 
-  const fetchWalletData = useCallback(async () => {
+  const fetchWalletData = useCallback(async (options = {}) => {
     if (!user?.id) {
+      transactionsLoadedRef.current = false;
       setBalance(0);
       setGems(0);
       setTransactions([]);
@@ -39,11 +41,17 @@ export const CoinsProvider = ({ children }) => {
       return;
     }
 
+    const includeActivity = options?.includeActivity === true || transactionsLoadedRef.current;
     setLoading(true);
     try {
-      const [{ data: wallet, error: walletError }, { data: activityData }] = await Promise.all([
-        supabase.from('wallets').select('coins, gems').eq('user_id', user.id).maybeSingle(),
-        supabase.rpc('get_wallet_activity', { p_user_id: user.id }),
+      const walletPromise = supabase.from('wallets').select('coins, gems').eq('user_id', user.id).maybeSingle();
+      const activityPromise = includeActivity
+        ? supabase.rpc('get_wallet_activity', { p_user_id: user.id })
+        : Promise.resolve(null);
+
+      const [{ data: wallet, error: walletError }, activityRes] = await Promise.all([
+        walletPromise,
+        activityPromise,
       ]);
 
       if (walletError && walletError.code !== 'PGRST116') {
@@ -52,7 +60,10 @@ export const CoinsProvider = ({ children }) => {
 
       setBalance(Number(wallet?.coins || 0));
       setGems(Number(wallet?.gems || 0));
-      setTransactions(Array.isArray(activityData) ? activityData : []);
+      if (includeActivity && activityRes) {
+        transactionsLoadedRef.current = true;
+        setTransactions(Array.isArray(activityRes.data) ? activityRes.data : []);
+      }
     } catch (error) {
       console.error('Error fetching wallet data:', error.message);
     } finally {
@@ -61,8 +72,22 @@ export const CoinsProvider = ({ children }) => {
   }, [user?.id]);
 
   useEffect(() => {
-    fetchWalletData();
-  }, [fetchWalletData]);
+    if (!user?.id) {
+      transactionsLoadedRef.current = false;
+      setBalance(0);
+      setGems(0);
+      setTransactions([]);
+      setLoading(false);
+      return;
+    }
+    if (user.coins !== undefined || user.gems !== undefined) {
+      setBalance(Number(user.coins || 0));
+      setGems(Number(user.gems || 0));
+      setLoading(false);
+      return;
+    }
+    void fetchWalletData();
+  }, [user?.id, user?.coins, user?.gems, fetchWalletData]);
 
   useEffect(() => {
     const onRefresh = () => {

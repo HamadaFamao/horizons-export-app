@@ -21,6 +21,8 @@ export function QualityGateProvider({ children }) {
   const [deferred, setDeferred] = useState(false);
   const [requested, setRequested] = useState(false);
   const version = useRef(0);
+  const lastCheckedAtRef = useRef(0);
+  const completeRef = useRef(false);
 
   const refresh = useCallback(async () => {
     if (!id) return;
@@ -29,6 +31,8 @@ export function QualityGateProvider({ children }) {
       const { data, error: failure } = await supabase.rpc('profile_quality_status');
       if (request !== version.current) return;
       if (failure?.code === 'PGRST202') {
+        lastCheckedAtRef.current = Date.now();
+        completeRef.current = true;
         setResult({ id, enabled: false });
         setError(false);
         return;
@@ -37,6 +41,8 @@ export function QualityGateProvider({ children }) {
         setError(true);
         return;
       }
+      lastCheckedAtRef.current = Date.now();
+      completeRef.current = Boolean(data.complete || data.enabled === false);
       setResult({ ...data, id });
       setError(false);
     } catch {
@@ -45,6 +51,8 @@ export function QualityGateProvider({ children }) {
   }, [id]);
 
   useEffect(() => {
+    lastCheckedAtRef.current = 0;
+    completeRef.current = false;
     setResult(null);
     setError(false);
     setRequested(false);
@@ -55,7 +63,9 @@ export function QualityGateProvider({ children }) {
     }
     refresh();
     const focus = () => {
-      if (document.visibilityState === 'visible') refresh();
+      if (document.visibilityState !== 'visible') return;
+      if (completeRef.current || Date.now() - lastCheckedAtRef.current < 120000) return;
+      refresh();
     };
     window.addEventListener('focus', focus);
     document.addEventListener('visibilitychange', focus);

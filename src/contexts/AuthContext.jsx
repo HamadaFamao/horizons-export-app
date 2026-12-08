@@ -228,7 +228,7 @@ export const AuthProvider = ({ children }) => {
       return true;
     } catch (err) {
       console.error('[AuthContext] Error refreshing user profile:', err);
-      if (epoch === authEpoch.current) setBootstrapError(true);
+      if (epoch === authEpoch.current && !hasBootstrappedOnce.current) setBootstrapError(true);
       return false;
     }
   }, [hardLogout, retryableQuery]);
@@ -272,16 +272,21 @@ export const AuthProvider = ({ children }) => {
         return;
       }
 
-      // ✅ Validate against server
+      // ✅ Validate against server (in parallel with initial profile/ban hydration when unhydrated)
       setBootstrapStep('verify');
-      const { data: userRes, error: userError } = await withTransientRetry(async () => {
-        const res = await validateSessionUser(supabase.auth, candidateSession).then(
-          (validatedUser) => ({ data: { user: validatedUser }, error: null }),
-          (err) => ({ data: null, error: err })
-        );
-        if (res.error && isTransientBackendError(res.error)) throw res.error;
-        return res;
-      });
+      const shouldHydrateProfile = hydratedUserIdRef.current !== candidateSession.user.id;
+      const [sessionValidation, profileReady] = await Promise.all([
+        withTransientRetry(async () => {
+          const res = await validateSessionUser(supabase.auth, candidateSession).then(
+            (validatedUser) => ({ data: { user: validatedUser }, error: null }),
+            (err) => ({ data: null, error: err })
+          );
+          if (res.error && isTransientBackendError(res.error)) throw res.error;
+          return res;
+        }),
+        shouldHydrateProfile ? refreshUserProfile(candidateSession.user.id) : Promise.resolve(true),
+      ]);
+      const { data: userRes, error: userError } = sessionValidation;
       if (!mounted || epoch !== authEpoch.current) return;
       if (userError) {
         if (isAuthTokenError(userError)) {
@@ -296,9 +301,8 @@ export const AuthProvider = ({ children }) => {
       setSession(candidateSession);
       setUser(previous => refreshedIdentity(previous, safeUser));
 
-      if (hydratedUserIdRef.current !== safeUser?.id) {
-        const ready = await refreshUserProfile(safeUser?.id);
-        if (!mounted || epoch !== authEpoch.current || !ready) return;
+      if (shouldHydrateProfile) {
+        if (!profileReady) return;
         hydratedUserIdRef.current = safeUser.id;
       }
 
@@ -334,7 +338,7 @@ export const AuthProvider = ({ children }) => {
         await validateAndSetSession(sessionRes?.session ?? null, 'init');
       } catch (err) {
         console.error('[AuthContext] initAuth error:', err);
-        if (mounted && epoch === authEpoch.current) setBootstrapError(true);
+        if (mounted && epoch === authEpoch.current && !hasBootstrappedOnce.current) setBootstrapError(true);
       } finally {
         validationPending = false;
         if (rerunRequested && mounted) {

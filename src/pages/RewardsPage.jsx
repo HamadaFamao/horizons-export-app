@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
     import { Helmet } from 'react-helmet';
     import { motion } from 'framer-motion';
     import { ArrowLeft, Star, ShoppingBag, Gift, Clock, Users, Copy, Share2 } from 'lucide-react';
@@ -14,7 +14,10 @@ import React, { useState } from 'react';
     const RewardsPage = () => {
       const navigate = useNavigate();
       const { user } = useAuth();
-      const { rewards, redeemPoints, getPointsForNextLevel } = useRewards();
+      const { rewards, redeemPoints, getPointsForNextLevel, fetchRewardsData } = useRewards();
+      useEffect(() => {
+        fetchRewardsData();
+      }, [fetchRewardsData]);
       const { purchaseCoins } = useCoins();
       const [activeTab, setActiveTab] = useState('overview');
 

@@ -19,7 +19,7 @@ export function runtime(){
   const operationId=crypto.randomUUID();
   const start=performance.now();let status:number|null=null,contentType='';
   try{
-   const response=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+authorization,'Content-Type':'application/json',...(kind==='famo_rpc'?{apikey:service}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
+   const response=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+authorization,'Content-Type':'application/json',...(kind==='famo_rpc'?{apikey:service}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(kind==='famo_rpc'?10000:8000)});
    status=response.status;contentType=(response.headers.get('content-type')||'').split(';')[0].slice(0,80);
    const text=await response.text();let data;
    try{data=JSON.parse(text);}catch{throw Object.assign(Error('pk_service_unverified'),{classification:kind+'_non_json',status});}
@@ -45,7 +45,7 @@ export function runtime(){
  const sign=async({identity,room}:{identity:string;room:string})=>{
   const token=new AccessToken(base.key,base.secret,{identity,ttl:30});token.addGrant({roomJoin:true,room,canSubscribe:true,canPublish:false,canPublishData:false,canUpdateOwnMetadata:false,hidden:true});return token.toJwt();
  };
- const authenticate=async(jwt:string)=>{const {data,error}=await base.admin.auth.getUser(jwt);return !error&&data.user&&!data.user.is_anonymous?data.user.id:null;};
+ const authenticate=(jwt:string)=>base.authenticate(jwt);
  const workerAuthorized=async(value:string)=>{
   const expected=Deno.env.get('LIVE_BROADCAST_WORKER_SECRET');if(!expected||!value)return false;
   const hash=async(v:string)=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));const [a,b]=await Promise.all([hash(value),hash(expected)]);let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];return diff===0;

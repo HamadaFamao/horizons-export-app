@@ -11,18 +11,18 @@ const EMPTY={status:'idle',tracks:[]};
 export default function useLivePk({broadcastId,enabled,host,sourceProgress,suppressPreview=false,beforeAudio}){
  const [state,setState]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[received,setReceived]=useState({});
  const beforeAudioRef=useRef(beforeAudio);beforeAudioRef.current=beforeAudio;
- const controllers=useRef(null),active=useRef(false),pending=useRef(new Map()),offset=useRef(0),mutation=useRef(false),lastSnapshotTime=useRef(0),lastDiagnostics=useRef([]);
+ const controllers=useRef(null),active=useRef(false),pending=useRef(new Map()),offset=useRef(0),mutation=useRef(false),lastSnapshotTime=useRef(0),lastDiagnostics=useRef([]),latestStateRef=useRef(null);
  if(!controllers.current)controllers.current=createPkReceiverPool({create:options=>createPkObserver({Room,RoomEvent,request:livePk,document,retryDelays:[1500,3000,5000],...options,beforeAudio:()=>{options.beforeAudio?.();beforeAudioRef.current?.();}}),onChange:(key,p)=>setReceived(old=>({...old,[key]:{...(old[key]||EMPTY),...p}})),onRemove:key=>setReceived(old=>{const next={...old};delete next[key];return next;})});
  const reader=useRef(null);
  const serverNow=useCallback(()=>Date.now()+offset.current,[]);
  const diagnostics=useCallback(()=>[...lastDiagnostics.current,...controllers.current.diagnostics()],[]);
- const update=useCallback(s=>{if(active.current){const at=Date.parse(s.server_time);if(at<lastSnapshotTime.current)return;lastSnapshotTime.current=at;offset.current=at-Date.now();setState(s);}},[]);
+ const update=useCallback(s=>{if(active.current){const at=Date.parse(s.server_time);if(at<lastSnapshotTime.current)return;lastSnapshotTime.current=at;offset.current=at-Date.now();latestStateRef.current=s;setState(s);}},[]);
  const refresh=useCallback(options=>reader.current?.refresh(options),[]);
- useEffect(()=>{active.current=true;lastSnapshotTime.current=0;setState(null);setError('');
+ useEffect(()=>{active.current=true;lastSnapshotTime.current=0;latestStateRef.current=null;setState(null);setError('');
   if(!enabled)return()=>{active.current=false;};
   const current=createPkSnapshotReader({read:()=>livePk('poll',{broadcastId}),apply:update,onError:e=>setError(e?pkMessage(e):''),denied:()=>setState(null)});
   reader.current=current;let timer,stopped=false;
-  const read=async()=>{try{if(!document.hidden)await current.refresh();}finally{if(!stopped)timer=setTimeout(read,2500);}};void read();
+  const read=async()=>{try{if(!document.hidden)await current.refresh();}finally{if(!stopped){const s=latestStateRef.current;const hasActivity=Boolean(s?.session||s?.lobby||s?.arena||s?.gathering||(Array.isArray(s?.invitations)&&s.invitations.length>0));timer=setTimeout(read,hasActivity?2500:6000);}}};void read();
   return()=>{active.current=false;stopped=true;current.close();if(reader.current===current)reader.current=null;clearTimeout(timer);};
  },[enabled,broadcastId,update]);
  const command=useCallback(async(action,payload={})=>{

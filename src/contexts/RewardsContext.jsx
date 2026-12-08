@@ -84,8 +84,12 @@ export const RewardsProvider = ({ children }) => {
     }, [user]);
 
     useEffect(() => {
-        fetchRewardsData();
-    }, [fetchRewardsData]);
+        if (!user?.id) {
+            setRewards({ points: 0, level: 1, streak_days: 0, referral_count: 0 });
+            setHistory([]);
+        }
+        setLoading(false);
+    }, [user?.id]);
 
     // Manual claim function
     const claimDailyReward = useCallback(async () => {

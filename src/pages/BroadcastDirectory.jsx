@@ -98,7 +98,7 @@ function ClassicBroadcastDirectory(){
  },[]);
  useEffect(()=>{
   loadMounted.current=true;invalidate();setLoading(true);setMine([]);setPublic([]);void load();
-  const wake=()=>{if(!creating&&!document.hidden)void load();},timer=creating?null:setInterval(wake,10000);
+  const wake=()=>{if(!creating&&!document.hidden)void load();},timer=creating?null:setInterval(wake,20000);
   window.addEventListener('online',wake);document.addEventListener('visibilitychange',wake);
   return()=>{loadMounted.current=false;loadPending.current=false;invalidate();clearInterval(timer);window.removeEventListener('online',wake);document.removeEventListener('visibilitychange',wake);};
  },[load,user.id,invalidate,creating]);

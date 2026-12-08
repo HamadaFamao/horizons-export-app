@@ -1,6 +1,7 @@
 import {supabase} from '@/lib/supabaseClient';
 import {recordBroadcastDiagnostic} from '@/lib/broadcastDiagnostics';
 import {confirmLiveSwitch} from './liveContext';
+const RETRYABLE_ACTIONS=new Set(['capabilities','context_read','read','setup_read','mine','discover','channel_read','invitations','setup_save','presentation_save','create']);
 export async function broadcast(action,body={}){
  const {skipContextCheck=false,...cleanBody}=body;
  if(['join','enter','preview_join','guest_accept','guest_request','moderator_guest_join'].includes(action)&&!skipContextCheck){
@@ -17,11 +18,26 @@ export async function broadcast(action,body={}){
    cleanBody.contextGeneration=next.generation;
   }else if(context)cleanBody.contextGeneration=context.generation;
  }
- const started=performance.now();
- const {data,error}=await supabase.functions.invoke('famo-live',{body:{...cleanBody,action}});
- if(error){let code='broadcast_request_failed';try{code=(await error.context?.json())?.error||code;}catch{/* Network failure */}recordBroadcastDiagnostic('api_failure',action,performance.now()-started);throw Error(code);}
- recordBroadcastDiagnostic('api_success',action,performance.now()-started);
- if(data?.error)throw Error(data.error);return data;
+ const maxAttempts=RETRYABLE_ACTIONS.has(action)?2:1;
+ for(let attempt=0;attempt<maxAttempts;attempt++){
+  const started=performance.now();
+  const {data,error}=await supabase.functions.invoke('famo-live',{body:{...cleanBody,action}});
+  if(error){
+   let code='broadcast_request_failed';
+   const status=error.context?.status??null;
+   try{code=(await error.context?.json())?.error||code;}catch{/* Network failure */}
+   const transient=!error.context||(status!==null&&status>=502)||code==='broadcast_request_failed';
+   if(attempt+1<maxAttempts&&transient){
+    await new Promise(resolve=>setTimeout(resolve,600));
+    continue;
+   }
+   recordBroadcastDiagnostic('api_failure',action,performance.now()-started);
+   throw Error(code);
+  }
+  recordBroadcastDiagnostic('api_success',action,performance.now()-started);
+  if(data?.error)throw Error(data.error);
+  return data;
+ }
 }
 export function broadcastMessage(error){
  const contextMessages={broadcast_viewer_required:'Swipe between Lives is available only while watching as a Viewer.',broadcast_preview_unavailable:'This preview is no longer available.',broadcast_context_conflict:'You already have an active Live. Return to it or choose Switch Live.',broadcast_context_changed:'Your Live changed on another device. Check your current Live and retry.',broadcast_switch_pending:'Leaving your previous Live safely. Retry when cleanup finishes.',broadcast_switch_cancelled:'You stayed in your current Live.',broadcast_pk_guests_unavailable:'Guest management is unavailable during PK.',broadcast_pk_active:'Visibility cannot be changed during an active PK battle.',pk_host_only_required:'End existing Guest seats before pairing for PK.'};
