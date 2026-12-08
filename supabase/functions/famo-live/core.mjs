@@ -134,7 +134,7 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
    if(!invitation||!(invitation.kind==='invite'&&invitation.user_id===actor||invitation.kind==='request'&&(host||moderator)))throw Error('broadcast_host_required');
   }
   const obsAt=current.broadcast?.observed_at?Date.parse(current.broadcast.observed_at):0;
-  const skipStageReconcile=['stage_layout','guest_invite','guest_accept','stage_delegate','stage_reclaim'].includes(body.action)&&current.broadcast?.host_connected===true&&obsAt>0&&(Date.now()-obsAt)<20000;
+  const skipStageReconcile=['stage_layout','guest_invite','guest_accept','stage_delegate'].includes(body.action)&&current.broadcast?.host_connected===true&&obsAt>0&&(Date.now()-obsAt)<9000;
   if(!skipStageReconcile)await reconcileBroadcast({id:input.broadcastId,worker,live,force:true});
  }
  // Validate the actor/source before querying provider state; no fixture or token yet.

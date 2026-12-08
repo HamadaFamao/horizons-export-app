@@ -8,7 +8,6 @@ import {
   RefreshCw,
   Lock,
   Plus,
-  Star,
   Volume2,
   Clock,
   MonitorUp,
@@ -159,7 +158,6 @@ export default function BroadcastStage({
       !person.host && person.seat_expires_at
         ? Math.max(0, Math.ceil((Date.parse(person.seat_expires_at) - now) / 1000))
         : null;
-    const isSpotlit = !person.host && b.main_stage_user_id === person.user_id;
     const isOwnGuest = own && !person.host;
     const seatGiftTotal = Number(seatGifts?.[person.user_id] || 0);
 
@@ -244,22 +242,6 @@ export default function BroadcastStage({
             <Clock size={10} aria-hidden="true" />
             <span>{formatLiveDuration(turnRem)}</span>
           </span>
-        )}
-
-        {isHost && !person.host && !pkActive && person.connected && typeof onSpotlight === 'function' && (
-          <button
-            type="button"
-            className="live-tile-spotlight-btn"
-            aria-pressed={isSpotlit}
-            title={isSpotlit ? t('s3.participantCard.reclaimMainStage') : t('s3.participantCard.giveMainStage')}
-            aria-label={isSpotlit ? t('s3.participantCard.reclaimMainStage') : t('s3.participantCard.giveMainStage')}
-            onClick={(e) => {
-              e.stopPropagation();
-              onSpotlight(person.user_id, !isSpotlit);
-            }}
-          >
-            <Star size={12} className={isSpotlit ? 'fill-current' : ''} />
-          </button>
         )}
 
         <button

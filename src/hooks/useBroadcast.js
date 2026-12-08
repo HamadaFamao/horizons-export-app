@@ -13,7 +13,7 @@ export default function useBroadcast(id,userId){
   if(terminal.current)return null;
   if(pending.current||lock.current){queued.current=true;return null;}
   pending.current=true;const ticket=epoch.current;
-  try{const s=await broadcast('read',{broadcastId:id});if(ticket===epoch.current){terminal.current=s.broadcast?.state==='ended';setState(s);setSyncError('');recordBroadcastDiagnostic('presence',s.presence?.connected?'confirmed':'unconfirmed',s.broadcast?.observed_at?Date.now()-Date.parse(s.broadcast.observed_at):0);}return s;}
+  try{const s=await broadcast('read',{broadcastId:id});if(ticket===epoch.current){terminal.current=s.broadcast?.state==='ended';setState(s);setError('');setSyncError('');recordBroadcastDiagnostic('presence',s.presence?.connected?'confirmed':'unconfirmed',s.broadcast?.observed_at?Date.now()-Date.parse(s.broadcast.observed_at):0);}return s;}
   catch{if(ticket===epoch.current)setSyncError('Audience updates are delayed. Your media connection is separate. Retry sync.');return null;}
   finally{pending.current=false;if(queued.current&&!lock.current&&mounted.current){queued.current=false;queueMicrotask(()=>latestRefresh.current?.());}}
  },[id]);
@@ -32,5 +32,6 @@ export default function useBroadcast(id,userId){
   catch(e){if(ticket===epoch.current){setError(broadcastMessage(e));setActionState({action,status:'error',at:Date.now()});}return null;}
   finally{lock.current=false;setBusy(false);if(queued.current&&mounted.current){queued.current=false;queueMicrotask(()=>latestRefresh.current?.());}}
  },[id]);
- return {state,error,syncError,realtime,busy,actionState,act,refresh};
+ const clearError=useCallback(()=>{setError('');},[]);
+ return {state,error,syncError,realtime,busy,actionState,act,refresh,clearError};
 }
