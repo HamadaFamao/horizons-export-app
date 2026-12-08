@@ -188,9 +188,12 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  }
  const pendingCleanup=body.action==='end'&&state.broadcast?.state==='ended'?await drainBroadcastJobs({worker,live}).catch(()=>0):await drainBroadcastJobs({worker,live});
  if(['join','enter','preview_join'].includes(body.action)&&pendingCleanup)throw Error('broadcast_media_unavailable');
- if(['start','read','join','enter','preview_join','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action))await reconcileBroadcast({id,worker,live,force:['start','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action)});
+ const fastJoin=['join','enter'].includes(body.action)&&state.broadcast?.state==='live'&&state.broadcast?.host_connected===true&&state.broadcast?.observed_at&&(Date.now()-Date.parse(state.broadcast.observed_at))<12000;
+ const shouldReconcile=!fastJoin&&['start','read','join','enter','preview_join','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action);
+ if(shouldReconcile)await reconcileBroadcast({id,worker,live,force:['start','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action)});
  if(body.action==='guest_accept'&&state.broadcast)return state;
- state=await db(actor,'read',{broadcastId:id});
+ const canSkipPreSignRead=!shouldReconcile&&['join','enter'].includes(body.action)&&state.broadcast?.id===id&&Boolean(state.self?.identity);
+ if(!canSkipPreSignRead)state=await db(actor,'read',{broadcastId:id});
  if(['join','enter','preview_join'].includes(body.action)){
   if(state.broadcast.state==='ended'||!state.self?.admitted)throw Error('broadcast_ended');
   const role=state.self.role,identity=state.self.identity;

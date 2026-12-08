@@ -92,6 +92,21 @@ export default function PodcastStudio({
   const [guestControlsOpen, setGuestControlsOpen] = useState(false);
   const lastTapRef = useRef(0);
   const guestControlsTimerRef = useRef(null);
+  const wasOwnGuestRef = useRef(false);
+  const ownGuestOnStage = !preLive && !isHost && Boolean(selfId && state?.guests?.some((g) => g.user_id === selfId));
+  const ownGuestConnected = ownGuestOnStage && media?.status === 'connected';
+
+  useEffect(() => {
+    if (!ownGuestOnStage) {
+      wasOwnGuestRef.current = false;
+      setGuestControlsOpen(false);
+      return;
+    }
+    if (ownGuestConnected && !wasOwnGuestRef.current) {
+      wasOwnGuestRef.current = true;
+      setGuestControlsOpen(true);
+    }
+  }, [ownGuestOnStage, ownGuestConnected]);
 
   useEffect(() => {
     clearTimeout(guestControlsTimerRef.current);

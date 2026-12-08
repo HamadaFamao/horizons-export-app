@@ -809,14 +809,22 @@ main.broadcast-page.invisible-live[data-ui1][data-classic][data-has-feature-pill
 @media (max-width: 999px) {
   main.broadcast-page.invisible-live[data-ui1][data-classic] .live-connection,
   main.broadcast-page.invisible-live[data-ui1][data-classic][data-has-feature-pills="true"] .live-connection {
-    top: calc(54px + env(safe-area-inset-top, 0px));
+    top: calc(90px + env(safe-area-inset-top, 0px));
     inset-inline: auto;
-    left: 10px;
+    left: 54px;
     right: auto;
     max-width: calc(100% - 175px);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  [dir="rtl"] main.broadcast-page.invisible-live[data-ui1][data-classic] .live-connection,
+  [dir="rtl"] main.broadcast-page.invisible-live[data-ui1][data-classic][data-has-feature-pills="true"] .live-connection {
+    top: calc(54px + env(safe-area-inset-top, 0px));
+    inset-inline: auto;
+    left: 10px;
+    right: auto;
   }
 
   main.broadcast-page.invisible-live[data-ui1][data-classic] .live-composed-stage > article:first-child .live-participant-label {
@@ -1355,13 +1363,35 @@ main.broadcast-page.invisible-live[data-ui1][data-classic] .live-unified-topbar 
 
   main.broadcast-page.invisible-live[data-ui1][data-ui11][data-classic] .live-quick-media {
     position: fixed;
-    left: auto;
-    right: auto;
-    inset-inline-end: 16px;
-    inset-inline-start: auto;
+    inset-inline-end: auto !important;
+    inset-inline-start: auto !important;
+    left: 16px !important;
+    right: auto !important;
     bottom: 18px;
     gap: 6px;
   }
+
+  main.broadcast-page.invisible-live[data-ui1][data-ui11][data-classic][data-anchor="left"] .live-quick-media {
+    inset-inline-end: auto !important;
+    inset-inline-start: auto !important;
+    right: 16px !important;
+    left: auto !important;
+  }
+}
+
+/* Pin Host Quick Media Rail on the opposite physical side of guest seats regardless of RTL/LTR */
+main.broadcast-page.invisible-live[data-ui1][data-classic] .live-quick-media {
+  inset-inline-start: auto !important;
+  inset-inline-end: auto !important;
+  left: 10px !important;
+  right: auto !important;
+}
+
+main.broadcast-page.invisible-live[data-ui1][data-classic][data-anchor="left"] .live-quick-media {
+  inset-inline-start: auto !important;
+  inset-inline-end: auto !important;
+  right: 10px !important;
+  left: auto !important;
 }
 
 @media (min-width: 1000px) and (max-height: 780px) {

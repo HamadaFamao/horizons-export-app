@@ -304,14 +304,14 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  },[b?.id,ended,pkActive,location.search,location.pathname,location.state,navigate]);
  useEffect(()=>{if(!error)return undefined;const timer=setTimeout(()=>clearError(),7000);return()=>clearTimeout(timer);},[error,clearError]);
  useEffect(()=>{if(ended)return;const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer);},[ended]);
- const join=useCallback(async()=>{if(joining.current||feed.blocked.current)return false;joining.current=true;wanted.current=true;setTransition(true);try{await livePreviewLease.stop();const s=await act('enter');if(s?.token&&wanted.current){credentialIdentity.current=s.self.identity;return Boolean(await connectMedia(s));}if(!s)feed.joinFailed();return false;}finally{joining.current=false;setTransition(false);}},[act,connectMedia,feed]);
+ const join=useCallback(async({skipContextCheck=false}={})=>{if(joining.current||feed.blocked.current)return false;joining.current=true;wanted.current=true;setTransition(true);try{await livePreviewLease.stop();const s=await act('enter',skipContextCheck?{skipContextCheck:true}:{});if(s?.token&&wanted.current){credentialIdentity.current=s.self.identity;return Boolean(await connectMedia(s));}if(!s)feed.joinFailed();return false;}finally{joining.current=false;setTransition(false);}},[act,connectMedia,feed]);
  const acceptGuestInvite=useCallback(async invitationId=>{
-  const result=await act('guest_accept',{invitationId});
+  const result=await act('guest_accept',{invitationId,skipContextCheck:true});
   if(!result)return null;
   setPanel(null);
   if(result?.self?.identity&&result.self.identity!==credentialIdentity.current){
    credentialIdentity.current=null;
-   void join();
+   void join({skipContextCheck:true});
   }
   return result;
  },[act,join,setPanel]);
@@ -329,7 +329,7 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  useEffect(()=>{if(!feed.blocked.current&&shouldAutoWatch(state,isHost)&&!autoPreview.current){autoPreview.current=true;if(state.self?.admitted&&media.retainedIdentity&&media.retainedIdentity===state.self?.identity&&['connected','reconnecting'].includes(media.status)){credentialIdentity.current=media.retainedIdentity;wanted.current=true;}else void join();}},[state,isHost,ended,join,media.retainedHost,media.retainedIdentity,media.status,feed.blocked]);
  // Reconnect to rotated server credentials, never automatically open devices.
  // A kick must not automatically re-admit the removed viewer.
- useEffect(()=>{if(feed.blocked.current||!credentialIdentity.current||!state?.self?.identity||state?.self?.identity===credentialIdentity.current||joining.current||busy)return;credentialIdentity.current=null;if(wanted.current&&state?.self?.admitted&&!ended)void join();else{wanted.current=false;void leaveMedia();}},[state?.self?.identity,state?.self?.admitted,ended,busy,join,leaveMedia,feed.blocked]);
+ useEffect(()=>{if(feed.blocked.current||!credentialIdentity.current||!state?.self?.identity||state?.self?.identity===credentialIdentity.current||joining.current||busy)return;credentialIdentity.current=null;if(wanted.current&&state?.self?.admitted&&!ended)void join({skipContextCheck:true});else{wanted.current=false;void leaveMedia();}},[state?.self?.identity,state?.self?.admitted,ended,busy,join,leaveMedia,feed.blocked]);
  const joined=!!state?.self?.joined_at,isGuest=state?.self?.role==='guest',publisher=isHost||isGuest,canModerate=isHost||!!state?.self?.moderator;
  useEffect(()=>{if(media.status==='connected'&&publisher){autoRecoverMediaRef.current={camera:Boolean(media.camera||media.intendedCamera),mic:Boolean(media.mic||media.intendedMic)};}},[media.status,publisher,media.camera,media.intendedCamera,media.mic,media.intendedMic]);
  useEffect(()=>{
