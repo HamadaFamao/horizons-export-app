@@ -5,17 +5,27 @@ import {giftRequestBatch} from '@/lib/giftRequest';
 import GiftPanel from '@/components/room/GiftPanel';
 import useStaffBenefits from '@/hooks/useStaffBenefits';
 
-export default function LiveGiftBox({state,user,onDelivered,onClose,pk,initialRecipientId=null}){
+export default function LiveGiftBox({state,user,onDelivered,onClose,pk,teamPk=null,initialRecipientId=null}){
  const {t}=useTranslation();
  const staffBenefits=useStaffBenefits(user?.id);
  const [coins,setCoins]=useState(null),[errorKey,setErrorKey]=useState('');
  const boundBattle=useRef(null);
- if(!boundBattle.current&&['countdown','battle'].includes(pk?.state?.session?.state))boundBattle.current={...pk.state.session,sides:pk.state.sides};
+ const activeTeam=teamPk?.snapshot?.state==='battle'&&Array.isArray(teamPk?.snapshot?.hosts)?teamPk.snapshot:null;
+ const activeDuel=['countdown','battle'].includes(pk?.state?.session?.state)?pk.state.session:null;
+ if(!boundBattle.current&&activeTeam){
+  boundBattle.current={
+   id:activeTeam.pkId,
+   mode:'team2v2',
+   sides:activeTeam.hosts.map(h=>({host_id:h.actorId,name:h.name,avatar_url:h.avatarUrl,side:h.side||String(h.slot||'').slice(0,1)}))
+  };
+ }else if(!boundBattle.current&&activeDuel){
+  boundBattle.current={...activeDuel,mode:'1v1',sides:pk.state.sides};
+ }
  const battle=boundBattle.current;
  const recipients=(battle?battle.sides.map(s=>({user_id:s.host_id,name:s.name,avatar_url:s.avatar_url,side:s.side})):[{user_id:state.broadcast.host_id,name:state.host.name,avatar_url:state.host.avatar_url},...(state.guests||[]).filter(p=>p.connected)]).filter(p=>p.user_id!==user.id);
  const balance=useCallback(async()=>{const {data,error}=await supabase.from('wallets').select('coins').eq('user_id',user.id).single();if(error)throw error;setCoins(Number(data.coins));},[user.id]);
  useEffect(()=>{let active=true;balance().catch(()=>{if(active)setErrorKey('balance_load_failed');});return()=>{active=false;};},[balance]);
- const eligible=id=>recipients.some(p=>p.user_id===id)&&(!battle||pk?.state?.session?.id===battle.id&&['countdown','battle'].includes(pk.state.session.state));
+ const eligible=id=>recipients.some(p=>p.user_id===id)&&(!battle||(battle.mode==='team2v2'?(teamPk?.snapshot?.pkId===battle.id&&teamPk.snapshot.state==='battle'):(pk?.state?.session?.id===battle.id&&['countdown','battle'].includes(pk.state.session.state))));
  const deliveryAdapter={pk:!!battle,eligible,send:async({gift,recipientId,quantity})=>{
   if(!eligible(recipientId))throw Error(t('s3.giftBox.person_unavailable'));
   if(gift.is_bag_gift)throw Error(t('s3.giftBox.bag_voice_only'));

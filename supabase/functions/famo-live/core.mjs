@@ -59,7 +59,7 @@ export async function drainBroadcastJobs({worker,live}){
  }catch{pending++;await worker('failure',{jobId:job.id,error:'media_cleanup_retry'});}}
  return pending;
 }
-export async function broadcastRequest({actor,body,db,worker,live,sign}){
+export async function broadcastRequest({actor,body,db,worker,live,sign,waitUntil=null}){
  if(!actor)throw Error('broadcast_auth_required');
  const actions=['live_resolve','live_summary','channel_read','channel_favorite','channel_moderator','stage_layout','setup_read','setup_save','mine','discover','create','read','join','start','end','leave','allow','revoke','join_audience','leave_audience','chat_read','chat_send','guest_request','guest_invite','guest_accept','guest_decline','guest_cancel','guest_leave','guest_remove','guest_mute','guest_allow_mic','moderator_set','chat_delete','chat_mute','audience_kick','audience_ban','stage_delegate','stage_reclaim','invitations','audience'];
  actions.push('invite_group_preview','invite_group_send','live_notifications','channel_moderators','moderator_guest_join','host_away','host_return','guest_suspend','guest_resume','channel_follow','channel_collections','channel_bans','channel_ban','channel_unban');
@@ -186,7 +186,13 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
   const readObsAt=state.broadcast.observed_at?Date.parse(state.broadcast.observed_at):0;
   if(readObsAt>0&&(Date.now()-readObsAt)<12000)return state;
  }
- const pendingCleanup=body.action==='end'&&state.broadcast?.state==='ended'?await drainBroadcastJobs({worker,live}).catch(()=>0):await drainBroadcastJobs({worker,live});
+ if((body.action==='end'&&state.broadcast?.state==='ended')||body.action==='leave'){
+  const cleanup=drainBroadcastJobs({worker,live}).catch(()=>0);
+  if(typeof waitUntil==='function'){waitUntil(cleanup);return state;}
+  await Promise.race([cleanup,new Promise(resolve=>setTimeout(resolve,1200))]);
+  return state;
+ }
+ const pendingCleanup=await drainBroadcastJobs({worker,live});
  if(['join','enter','preview_join'].includes(body.action)&&pendingCleanup)throw Error('broadcast_media_unavailable');
  const fastJoin=['join','enter'].includes(body.action)&&state.broadcast?.state==='live'&&state.broadcast?.host_connected===true&&state.broadcast?.observed_at&&(Date.now()-Date.parse(state.broadcast.observed_at))<12000;
  const shouldReconcile=!fastJoin&&['start','read','join','enter','preview_join','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action);
