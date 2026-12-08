@@ -186,7 +186,7 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
   const readObsAt=state.broadcast.observed_at?Date.parse(state.broadcast.observed_at):0;
   if(readObsAt>0&&(Date.now()-readObsAt)<12000)return state;
  }
- const pendingCleanup=await drainBroadcastJobs({worker,live});
+ const pendingCleanup=body.action==='end'&&state.broadcast?.state==='ended'?await drainBroadcastJobs({worker,live}).catch(()=>0):await drainBroadcastJobs({worker,live});
  if(['join','enter','preview_join'].includes(body.action)&&pendingCleanup)throw Error('broadcast_media_unavailable');
  if(['start','read','join','enter','preview_join','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action))await reconcileBroadcast({id,worker,live,force:['start','moderator_set','guest_mute','guest_allow_mic','guest_camera_block','guest_camera_allow','guest_audio_mode','guests_mute_all'].includes(body.action)});
  if(body.action==='guest_accept'&&state.broadcast)return state;

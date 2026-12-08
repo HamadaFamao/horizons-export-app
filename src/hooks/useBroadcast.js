@@ -27,7 +27,7 @@ export default function useBroadcast(id,userId){
   return()=>{stopBroadcastSig();stopInviteSig();realtimeRef.current=false;clearTimeout(timer);};
  },[id,userId,refresh]);
  const act=useCallback(async(action,body={})=>{
-  if(lock.current)return null;lock.current=true;setBusy(true);setError('');setActionState({action,status:'pending',at:Date.now()});const ticket=++epoch.current;
+  if(lock.current){if(action==='end'){setError('');setActionState({action,status:'pending',at:Date.now()});const ticket=++epoch.current;try{const s=await endBroadcast(broadcast,id);if(ticket===epoch.current&&s?.broadcast){terminal.current=s.broadcast.state==='ended';setState(s);setSyncError('');setActionState({action,status:'success',at:Date.now()});}return s;}catch(e){if(ticket===epoch.current){setError(broadcastMessage(e));setActionState({action,status:'error',at:Date.now()});}return null;}}return null;}lock.current=true;setBusy(true);setError('');setActionState({action,status:'pending',at:Date.now()});const ticket=++epoch.current;
   try{const s=await (action==='end'?endBroadcast(broadcast,id):broadcast(action,{...body,broadcastId:id}));if(ticket===epoch.current){if(s.broadcast){terminal.current=s.broadcast.state==='ended';setState(s);}else queued.current=true;setSyncError('');setActionState({action,status:'success',at:Date.now()});}return ticket===epoch.current?s:null;}
   catch(e){if(ticket===epoch.current){setError(broadcastMessage(e));setActionState({action,status:'error',at:Date.now()});}return null;}
   finally{lock.current=false;setBusy(false);if(queued.current&&mounted.current){queued.current=false;queueMicrotask(()=>latestRefresh.current?.());}}

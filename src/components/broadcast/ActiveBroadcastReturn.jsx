@@ -41,9 +41,16 @@ export default function ActiveBroadcastReturn(){
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pending.current?.resolve(null);};},[]);
  useEffect(()=>sessions.subscribe(()=>render(n=>n+1)),[]);
  useEffect(()=>{sessions.clearExcept(user?.id);setContext(null);let active=true,hasActiveContext=false,timer=null;
-  const refresh=async()=>{if(!user?.id||document.hidden||lock.current)return;const ticket=updates.current;try{const r=await broadcast('context_read');if(active&&ticket===updates.current&&!lock.current){const terminal=r.retirementOnly||r.context?.state==='ended';if(terminal&&r.context?.broadcastId)await sessions.retire(user.id,r.context.broadcastId);else if(!r.context&&latest.current.context?.broadcastId)await sessions.retire(user.id,latest.current.context.broadcastId);const nextCtx=terminal?null:r.context;hasActiveContext=Boolean(nextCtx);setContext(nextCtx);}}catch{/* Unknown is never an admission grant. */}finally{if(active&&!document.hidden){clearTimeout(timer);timer=setTimeout(refresh,hasActiveContext?5000:30000);}}};
-  void refresh();document.addEventListener('visibilitychange',refresh);
-  return()=>{active=false;clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);};
+  const refresh=async()=>{if(!user?.id||document.hidden||lock.current)return;const ticket=updates.current;try{const r=await broadcast('context_read');if(active&&ticket===updates.current&&!lock.current){const terminal=r.retirementOnly||r.context?.state==='ended';if(terminal&&r.context?.broadcastId)await sessions.retire(user.id,r.context.broadcastId);else if(!r.context&&latest.current.context?.broadcastId)await sessions.retire(user.id,latest.current.context.broadcastId);const nextCtx=terminal?null:r.context;hasActiveContext=Boolean(nextCtx);setContext(nextCtx);if(terminal||!nextCtx){setDialog(prev=>prev==='leave'?null:prev);setError('');}}}catch{/* Unknown is never an admission grant. */}finally{if(active&&!document.hidden){clearTimeout(timer);timer=setTimeout(refresh,hasActiveContext?5000:30000);}}};
+  const onLiveEnded=e=>{
+   const endedId=e?.detail?.broadcastId;
+   if(endedId&&user?.id)void sessions.retire(user.id,endedId);
+   setContext(cur=>(!endedId||cur?.broadcastId===endedId)?null:cur);
+   setDialog(prev=>prev==='leave'?null:prev);
+   setError('');
+  };
+  void refresh();document.addEventListener('visibilitychange',refresh);window.addEventListener('famo-live-ended',onLiveEnded);
+  return()=>{active=false;clearTimeout(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('famo-live-ended',onLiveEnded);};
  },[user?.id,location.pathname]);
 
  useEffect(()=>registerLiveSwitchPrompt((current,destination)=>new Promise(resolve=>{
@@ -106,7 +113,27 @@ export default function ActiveBroadcastReturn(){
  const confirm=async()=>{if(lock.current||!user)return;lock.current=true;updates.current++;setBusy(true);setError('');
   try{
    const result=await broadcast('context_read'),fresh=result.context;
-   if(dialog==='leave'&&intent?.broadcastId&&(!fresh||fresh.broadcastId===intent.broadcastId&&fresh.generation===intent.generation&&(result.retirementOnly||fresh.state==='ended'))){await sessions.retire(user.id,intent.broadcastId);setContext(null);setDialog(null);return;}
+   if(dialog==='leave'){
+    if(!fresh||result.retirementOnly||fresh.state==='ended'||(intent?.broadcastId&&fresh.broadcastId!==intent.broadcastId)){
+     if(intent?.broadcastId)await sessions.retire(user.id,intent.broadcastId);
+     if(fresh?.broadcastId&&fresh.state==='ended')await sessions.retire(user.id,fresh.broadcastId);
+     setContext(fresh&&fresh.state!=='ended'&&!result.retirementOnly?fresh:null);
+     setDialog(null);setError('');return;
+    }
+    const id=fresh.broadcastId;
+    if(fresh.role==='host'){
+     const ended=await endBroadcast(broadcast,id);
+     if(ended?.broadcast?.state!=='ended')throw Error('broadcast_context_changed');
+     window.dispatchEvent(new CustomEvent('famo-live-ended',{detail:{broadcastId:id}}));
+    }else{
+     const before=await broadcast('read',{broadcastId:id});
+     if(fresh.role==='guest'&&!before.retirementOnly)await broadcast('guest_leave',{broadcastId:id});
+     const state=before.retirementOnly?before:await broadcast('read',{broadcastId:id});
+     await broadcast('leave',{broadcastId:id,identity:state.retirementIdentity||state.self?.identity});
+    }
+    await sessions.retire(user.id,id);setContext(null);setDialog(null);
+    return;
+   }
    if(!fresh)throw Error('broadcast_context_changed');
    if(dialog==='switch'){
     const p=pending.current;if(!p)throw Error('broadcast_context_changed');
@@ -114,19 +141,13 @@ export default function ActiveBroadcastReturn(){
     await livePreviewLease.stop();await sessions.retire(user.id,p.current.broadcastId);setContext(r.context);
     if(r.switchState!=='complete'){p.current=r.context;if(r.switchState!=='retiring'){pending.current=null;p.resolve(null);}throw Error(r.switchState==='retiring'?'broadcast_switch_pending':'broadcast_unavailable');}
     pending.current=null;setDialog(null);p.resolve(r.context);
-   }else{
-    if(fresh.broadcastId!==intent?.broadcastId||fresh.generation!==intent.generation||fresh.role!==intent.role)throw Error('broadcast_context_changed');
-    const id=fresh.broadcastId;
-    if(fresh.role==='host'){const ended=await endBroadcast(broadcast,id);if(ended.broadcast?.state!=='ended')throw Error('broadcast_context_changed');}
-    else{const before=await broadcast('read',{broadcastId:id});if(fresh.role==='guest'&&!before.retirementOnly)await broadcast('guest_leave',{broadcastId:id});const state=before.retirementOnly?before:await broadcast('read',{broadcastId:id});await broadcast('leave',{broadcastId:id,identity:state.retirementIdentity||state.self?.identity});}
-    await sessions.retire(user.id,id);setContext(null);setDialog(null);
    }
   }catch(e){if(mounted.current)setError(broadcastMessage(e));}finally{lock.current=false;if(mounted.current)setBusy(false);}
  };
 
- const entry=user&&sessions.retained(user.id),id=context?.broadcastId;
+ const entry=user&&sessions.retained(user.id),id=context?.state==='ended'?null:context?.broadcastId;
  const inFeed=location.pathname.startsWith('/live/')&&(location.state?.viewerFeed||context?.role==='viewer');
- const onCurrent=inFeed||location.pathname==='/live/'+id||entry?.users>0&&entry?.key===user?.id+':'+id;
+ const onCurrent=inFeed||location.pathname==='/live/'+id||(context?.channelId&&location.pathname==='/live/channel/'+context.channelId)||(entry?.users>0&&entry?.key===user?.id+':'+id);
  const track=entry?.key===user?.id+':'+id&&!entry.state.sleeping&&!entry.state.suspended?entry.state.tracks?.find(t=>t.identity===entry.credential?.hostIdentity&&t.camera&&t.track)?.track:null;
  const switching=context?.phase==='switching',returnId=switching?context.destinationId:id;
  const remoteMuted=Boolean(entry?.state?.remoteMuted);

@@ -293,7 +293,7 @@ export default function BroadcastStage({
               if (!own) onGiftSeat?.(person.user_id);
             }}
           >
-            <Gift size={11} aria-hidden="true" />
+            <Gift size={9} aria-hidden="true" />
             <span>{seatGiftTotal >= 1000 ? `${(seatGiftTotal / 1000).toFixed(1).replace(/\.0$/, '')}K` : seatGiftTotal.toLocaleString()}</span>
           </button>
         )}
@@ -319,7 +319,7 @@ export default function BroadcastStage({
               setGuestControlsOpen((v) => !v);
             }}
           >
-            <SlidersHorizontal size={12} aria-hidden="true" />
+            <SlidersHorizontal size={10} aria-hidden="true" />
           </button>
         )}
 

@@ -35,7 +35,27 @@
 .studio-countdown-ring span{font-size:56px;font-weight:850;color:#fff;line-height:1}
 .studio-countdown-overlay p{margin:0;font-size:16px;font-weight:700;color:#f1f5f9}
 .studio-countdown-overlay button{min-height:44px;padding:8px 24px;border-radius:999px;background:#ffffff1a;border:1px solid #ffffff38;color:#fff;font-weight:650}
-@media(min-width:900px){.preparation-studio .studio-camera-canvas{max-width:900px;margin-inline:auto}.studio-top,.studio-prelive-bottom{max-width:1100px;margin-inline:auto}.studio-setup-card,.studio-practice-hud{inset-inline-start:max(24px,calc((100vw - 1100px)/2))}.studio-media-controls{inset-inline-end:max(24px,calc((100vw - 1100px)/2));top:30%}.studio-start-actions{max-width:480px;margin-inline:auto}.studio-dock{max-width:620px;margin-inline:auto}}
+.broadcast-page section.invisible-studio.preparation-studio,.invisible-studio.preparation-studio{background:radial-gradient(circle at 50% 20%,#111827 0%,#070b14 68%,#04070e 100%)!important;color:#f8fafc!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;max-width:none!important}
+@media(min-width:900px){
+ .preparation-studio .studio-camera-canvas{inset:0;max-width:none;width:100%;height:100%;margin:0}
+ .preparation-studio .studio-top{top:14px;inset-inline:20px;max-width:none;padding:0;gap:10px}
+ .preparation-studio .studio-top .studio-identity{flex:0 1 360px;max-width:42vw;border-radius:14px}
+ .preparation-studio .studio-identity span{max-width:100%}
+ .preparation-studio .studio-state{margin-inline-start:auto}
+ .preparation-studio .studio-setup-card,.preparation-studio .studio-practice-hud{top:74px;inset-inline-start:20px;inset-inline-end:auto;width:min(440px,calc(100vw - 120px));max-width:440px;padding:12px 14px;gap:8px}
+ .preparation-studio .studio-setup-chips{flex-wrap:wrap;overflow:visible}
+ .preparation-studio .studio-media-controls{inset-inline-end:20px;inset-inline-start:auto;top:50%;transform:translateY(-50%);gap:6px}
+ .preparation-studio .studio-media-controls button{width:48px}
+ .preparation-studio .studio-prelive-bottom{inset-inline:auto;left:50%;right:auto;transform:translateX(-50%);bottom:14px;width:min(620px,calc(100vw - 140px));max-width:620px;padding:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+ .preparation-studio .studio-prelive-bottom>p{width:auto;max-width:440px;padding:4px 12px;margin:0}
+ .preparation-studio .studio-start-actions{width:100%;max-width:460px;margin:0}
+ .preparation-studio .studio-dock{width:100%;max-width:600px;padding:6px 8px;border:1px solid #ffffff24;backdrop-filter:blur(14px)}
+}
+@media(min-width:900px) and (max-height:780px){
+ .preparation-studio .studio-setup-card{top:68px;padding:10px 12px;gap:6px}
+ .preparation-studio .studio-setup-title-row input{padding:7px 10px;font-size:14px}
+ .preparation-studio .studio-prelive-bottom{bottom:10px;gap:6px}
+}
 @media(max-width:360px){.studio-state{max-width:86px;font-size:9px}.studio-top{padding:8px}.studio-identity span{max-width:35vw}.studio-media-controls{inset-inline-end:8px}.studio-media-controls button{width:46px}}
 @media(prefers-reduced-motion:reduce){.invisible-studio *{animation:none!important;transition:none!important}}
 
