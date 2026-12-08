@@ -5,6 +5,7 @@ let preparedSound;
 const defaultSound=()=>preparedSound??=new Audio(new URL('../assets/team-pk-start.wav',import.meta.url).href);
 // Run directly in the Ready gesture, including before the arena mounts.
 export function primeTeamPkStartSound(){try{const sound=defaultSound();sound.muted=true;void Promise.resolve(sound.play()).then(()=>{sound.pause();sound.currentTime=0;sound.muted=false;},()=>{});}catch{}}
+export function playPkStartSound({vibrate=ms=>globalThis.navigator?.vibrate?.(ms)}={}){try{vibrate([45,30,65]);}catch{}try{const sound=defaultSound();sound.muted=false;sound.currentTime=0;void Promise.resolve(sound.play()).catch(()=>{});}catch{}}
 export function createTeamPkStartCue({audio=defaultSound,vibrate=ms=>globalThis.navigator?.vibrate?.(ms),storage,onBlocked=()=>{}}={}){
  try{storage??=globalThis.sessionStorage;}catch{}
  let sound,disposed=false;

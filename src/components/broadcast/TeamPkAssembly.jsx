@@ -11,16 +11,16 @@ import './team-pk-assembly.css';
 import TeamArenaPreparation from './TeamArenaPreparation';
 const SLOT_STATUS_KEYS={accepted:'slotAccepted',pending:'slotPending',empty:'slotEmpty',declined:'slotDeclined',expired:'slotExpired'};
 // Stage media is owned by useLivePk; this component owns explicit invitations and Ready intent.
-export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,active,entryTarget,onEntryOpen,openPlayers=false,onPlayersOpened,guestCount=0,onClearGuests,openLobbySignal=0}){
+export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,active,teamActive=false,entryTarget,onEntryOpen,addPlayersSignal=0,guestCount=0,onClearGuests,openLobbySignal=0}){
  const {t,i18n}=useTranslation(),locale=i18n.resolvedLanguage||i18n.language||undefined;
  const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
- const [snapshot,setSnapshot]=useState(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[clearingGuests,setClearingGuests]=useState(false),[error,setError]=useState(''),[readError,setReadError]=useState(''),[slot,setSlot]=useState(null),[candidates,setCandidates]=useState([]),[pool,setPool]=useState('rivals'),[query,setQuery]=useState(''),[now,setNow]=useState(Date.now()),[teamA,setTeamA]=useState([]),[duration,setDuration]=useState(180);
+ const [snapshot,setSnapshot]=useState(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[clearingGuests,setClearingGuests]=useState(false),[discovering,setDiscovering]=useState(false),[error,setError]=useState(''),[readError,setReadError]=useState(''),[slot,setSlot]=useState(null),[candidates,setCandidates]=useState([]),[pool,setPool]=useState('rivals'),[query,setQuery]=useState(''),[now,setNow]=useState(Date.now()),[teamA,setTeamA]=useState([]),[duration,setDuration]=useState(180),[initialMode,setInitialMode]=useState('1v1');
  const [arenaOpen,setArenaOpen]=useState(false),[leaving,setLeaving]=useState(null);
  const [replacement,setReplacement]=useState(null);
  useEffect(()=>{const handleOpen=e=>{if(e.detail?.broadcastId===broadcastId){setReplacement(e.detail.openPlayers===false?null:{pkId:e.detail.pkId});void pk.refresh({fresh:true});}};window.addEventListener('famo:team-pk-replacement',handleOpen);return()=>window.removeEventListener('famo:team-pk-replacement',handleOpen);},[broadcastId,pk]);
  const assemblyIds=snapshot?.server_time?snapshot?.assemblies?.map(s=>s.id).join(','):'';
  useEffect(()=>setLeaving(null),[broadcastId,assemblyIds]);
- const mounted=useRef(false),pending=useRef(new Map()),mutation=useRef(false),generation=useRef(0),lastTime=useRef(0),offset=useRef(0),lastOpenLobbySignal=useRef(0);
+ const mounted=useRef(false),pending=useRef(new Map()),mutation=useRef(false),generation=useRef(0),lastTime=useRef(0),offset=useRef(0),lastOpenLobbySignal=useRef(0),lastAddPlayersSignal=useRef(0),prevOwnId=useRef(null);
  const apply=useCallback(value=>{const time=Date.parse(value.server_time);if(mounted.current&&value.assemblies&&time>=lastTime.current){lastTime.current=time;offset.current=time-Date.now();setSnapshot(value);}},[]);
  const refresh=useCallback(()=>pk.refresh({fresh:true}),[pk]);
  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()+offset.current),200);return()=>clearInterval(timer);},[]);
@@ -43,8 +43,13 @@ export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,activ
  useEffect(()=>{setSlot(null);setCandidates([]);},[own?.id]);
  const availableSlots=JSON.stringify(own?.slots.filter(q=>['empty','declined','expired'].includes(q.status)).map(q=>q.slot)||[]);
  useEffect(()=>{setSlot(selected=>selected&&JSON.parse(availableSlots).includes(selected)?selected:null);},[availableSlots]);
- useEffect(()=>{if(active)setOpen(false);},[active]);
- useEffect(()=>{if(own?.id)setOpen(false);},[own?.id]);
+ const hardBattleActive=Boolean(teamActive||['countdown','battle'].includes(pk.state?.session?.state));
+ useEffect(()=>{if(hardBattleActive)setOpen(false);},[hardBattleActive]);
+ useEffect(()=>{
+  const prev=prevOwnId.current;
+  prevOwnId.current=own?.id||null;
+  if(own?.id&&own.id!==prev&&!own.lobby_expanded&&!replacement){setOpen(false);}
+ },[own?.id,own?.lobby_expanded,replacement]);
  const send=useCallback(async(action,payload={})=>{if(mutation.current)return;mutation.current=true;setBusy(true);setError('');const epoch=generation.current,key=JSON.stringify([action,payload]);let requestId=pending.current.get(key);if(!requestId){requestId=crypto.randomUUID();pending.current.set(key,requestId);}
   try{const value=action==='lobby_ready'?await confirmPkReady({
    session:own,actorId:user.id,requestId,
@@ -54,19 +59,22 @@ export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,activ
   }):await livePk(action,{broadcastId,requestId,...payload});pending.current.delete(key);if(epoch===generation.current){apply(value);setSlot(null);setCandidates([]);void refresh();return value;}}
   catch(e){if(e.message!=='pk_service_unverified')pending.current.delete(key);if(epoch===generation.current){setError(pkMessage(e));await refresh();}}finally{mutation.current=false;if(epoch===generation.current)setBusy(false);}
  },[own,user.id,broadcastId,apply,refresh]);
- const discover=useCallback(async session=>{setCandidates([]);setError('');try{const value=await livePk(session?'team_discover':'lobby_discover',{broadcastId,...(session?{pkId:session.id}:{})});if(mounted.current)setCandidates(value.candidates||[]);}catch(e){if(mounted.current)setError(pkMessage(e));}},[broadcastId]);
+ const discover=useCallback(async session=>{setCandidates([]);setError('');setDiscovering(true);try{const value=await livePk(session?'team_discover':'lobby_discover',{broadcastId,...(session?{pkId:session.id}:{})});if(mounted.current)setCandidates(value.candidates||[]);}catch(e){if(mounted.current)setError(pkMessage(e));}finally{if(mounted.current)setDiscovering(false);}},[broadcastId]);
  const payload=s=>({pkId:s.id,revision:s.revision});
  const accepted=own?.slots.filter(q=>q.status==='accepted')||[];
- const addPlayers=useCallback(async()=>{if(!own)return;let current=own;if((!own.lobby_expanded||own.state==='setup')&&accepted.length>=2){const value=await send('lobby_add_players',payload(own));current=value?.assemblies?.find(s=>s.id===own.id);if(!current)return;}setSlot(current.slots.find(q=>['empty','declined','expired'].includes(q.status))?.slot);setOpen(true);await discover(current);},[own,accepted.length,send,discover]);
+ const addPlayers=useCallback(async()=>{if(!own)return;let current=own;if((!own.lobby_expanded||own.state==='setup')&&accepted.length>=2){const value=await send('lobby_add_players',payload(own));current=value?.assemblies?.find(s=>s.id===own.id)||value?.teamSnapshot?.assemblies?.find(s=>s.id===own.id);if(!current)return;}const openSlot=current.slots?.find(q=>['empty','declined','expired'].includes(q.status))?.slot||(current.lobby_expanded?'A2':null);if(openSlot)setSlot(openSlot);setOpen(true);await discover(current);},[own,accepted.length,send,discover]);
  useEffect(()=>{if(own?.id!==replacement?.pkId||!['assembling','setup'].includes(own?.state))return;setReplacement(null);void addPlayers();},[replacement,own?.id,own?.state,addPlayers]);
  useEffect(()=>{
-  if(!openPlayers||own?.state!=='assembling')return;
-  const next=own.slots.find(q=>['empty','declined','expired'].includes(q.status));
-  if(!next)return;
-  setSlot(next.slot);setOpen(true);
-  let alive=true;void livePk('team_discover',{broadcastId,pkId:own.id}).then(value=>{if(alive){setCandidates(value.candidates||[]);onPlayersOpened?.();}}).catch(e=>{if(alive){setError(pkMessage(e));onPlayersOpened?.();}});
-  return()=>{alive=false;};
- },[openPlayers,own?.id,own?.state,own?.slots,broadcastId,onPlayersOpened]);
+  if(!addPlayersSignal||addPlayersSignal===lastAddPlayersSignal.current)return;
+  lastAddPlayersSignal.current=addPlayersSignal;
+  void addPlayers();
+ },[addPlayersSignal,addPlayers]);
+ useEffect(()=>{
+  if(open&&own&&own.state==='assembling'&&own.lobby_expanded&&accepted.length<4&&!slot){
+   const openSlot=own.slots?.find(q=>['empty','declined','expired'].includes(q.status))?.slot;
+   if(openSlot){setSlot(openSlot);void discover(own);}
+  }
+ },[open,own,accepted.length,slot,discover]);
  useEffect(()=>{
   if(!openLobbySignal||openLobbySignal===lastOpenLobbySignal.current)return;
   lastOpenLobbySignal.current=openLobbySignal;
@@ -82,7 +90,7 @@ export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,activ
  const controller=own&&own.controller_ids?.includes(user.id);
  const forming=own?.state==='assembling',arranging=forming&&accepted.length===4,awaiting=own?.state==='assembled';
  const choose=async name=>{setSlot(name);await discover(own);};
- const invite=async target=>{if(!pk.state?.accept_challenges){await pk.command('preference',{enabled:true});}const value=await send(own?'team_invite':'lobby_invite',own?{...payload(own),slot,rivalId:target.broadcast_id}:{rivalId:target.broadcast_id,duration});if(value)setOpen(false);};
+ const invite=async target=>{if(!pk.state?.accept_challenges){await pk.command('preference',{enabled:true});}const value=await send(own?'team_invite':'lobby_invite',own?{...payload(own),slot,rivalId:target.broadcast_id}:{rivalId:target.broadcast_id,duration,mode:initialMode});if(value&&!(initialMode==='team2v2'&&!own))setOpen(false);};
  const random=async()=>{const value=await send(own?'team_random':'lobby_random',own?{...payload(own),slot}:{duration});if(value)setOpen(false);};
  const quickMatch=async()=>{if(busy||clearingGuests)return;if(guestCount>0&&!own&&onClearGuests){setClearingGuests(true);try{const cleared=await onClearGuests();if(!cleared)return;}finally{setClearingGuests(false);}}if(!pk.state?.accept_challenges){await pk.command('preference',{enabled:true});}await random();};
  const clearGuestsAndRetry=async()=>{if(!onClearGuests||clearingGuests)return;setClearingGuests(true);setError('');setReadError('');try{const ok=await onClearGuests();if(ok){await refresh();await discover(own);}}finally{setClearingGuests(false);}};
@@ -103,7 +111,7 @@ export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,activ
    {controller&&arranging&&(!pk.state?.gathering||pk.state.gathering.canConfigure)&&<button disabled={busy} onClick={()=>setOpen(true)}>{t('s3.pk.assembly.teamsButton')}</button>}
    {!pk.state?.gathering&&['assembling','assembled','team_countdown','media_pending'].includes(own.state)&&<button disabled={busy} aria-label={t('s3.pk.assembly.leaveLobbyAria')} onClick={()=>setLeaving(own.id)}>×</button>}
    <small>{own.state==='team_countdown'?t('s3.pk.assembly.allReadyPreparing'):own.state==='media_pending'?t('s3.pk.assembly.connectingTeamArena'):accepted.length===3?t('s3.pk.assembly.oneMorePlayerNeeded'):mineReady?t('s3.pk.assembly.readyProgressWaiting',{ready:accepted.filter(q=>q.ready_contract).length,total:accepted.length}):!allConnected?t('s3.pk.assembly.connectingAcceptedHosts'):t('s3.pk.assembly.tapReadyHint')}</small>
-   <PkGatheringControls pk={pk} broadcastId={broadcastId}/>
+   <PkGatheringControls pk={pk} broadcastId={broadcastId} hideAddPlayers={Boolean(controller&&(forming||own.state==='setup')&&accepted.length<4)}/>
    {(error||readError)&&<p role="alert">{error||readError}</p>}
   </section>}
   {arenaOpen&&own?.state==='media_pending'&&<TeamArenaPreparation key={[broadcastId,own.id,own.revision,own.team_config_revision].join(':')} broadcastId={broadcastId} session={own} onClose={()=>{setArenaOpen(false);setOpen(true);}}/>}
@@ -118,6 +126,14 @@ export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,activ
    {!own&&!incoming.length&&!firstPending&&<>
     <label className="pk-lobby-preference"><input type="checkbox" checked={!!pk.state?.accept_challenges} disabled={pk.busy} onChange={e=>pk.command('preference',{enabled:e.target.checked})}/>{t('s3.pk.assembly.acceptChallenges')}</label>
     {!pk.state?.accept_challenges&&<small className="block text-[11px] text-amber-200/90 mt-1">{isAr?'قم بتفعيل «قبول التحديات» حتى يراك المذيعون الآخرون في قائمة البحث ويمكنهم دعوتك لـ 1v1 وTeam PK.':'Enable Accept Challenges so other hosts can find and invite you for 1v1 and Team PK.'}</small>}
+    <div className="pk-lobby-mode-row">
+     <span className="pk-lobby-duration-label">{isAr?'نوع المواجهة':'Match Mode'}</span>
+     <div className="pk-mode-pills" role="group" aria-label={isAr?'نوع المواجهة':'Match Mode'}>
+      <button type="button" className="pk-mode-pill" aria-pressed={initialMode==='1v1'} disabled={busy} onClick={()=>setInitialMode('1v1')}>⚔ {isAr?'فردي (1v1)':'1v1 Duel'}</button>
+      <button type="button" className="pk-mode-pill" aria-pressed={initialMode==='team2v2'} disabled={busy} onClick={()=>setInitialMode('team2v2')}>👥 {isAr?'فريق (2v2)':'Team 2v2'}</button>
+     </div>
+    </div>
+    {initialMode==='team2v2'&&<small className="block text-[11px] text-cyan-200/90 mt-1">{isAr?'سيتم فتح ردهة الفريق (2v2) تلقائياً فور قبول أول لاعب لدعوة باقي الفريق.':'Team 2v2 lobby opens automatically once the first host accepts so you can invite teammates.'}</small>}
     <div className="pk-lobby-duration-row">
      <span className="pk-lobby-duration-label">{t('s3.pk.assembly.roundDuration')}</span>
      <div className="pk-duration-pills" role="group" aria-label={t('s3.pk.assembly.roundDuration')}>
@@ -136,7 +152,7 @@ export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,activ
     {own.state==='media_pending'&&<p role="status">{t('s3.pk.assembly.connectingFourBroadcasts')}</p>}
     <button disabled={busy} onClick={()=>setLeaving(own.id)}>{t('s3.pk.assembly.leaveLobby')}</button>
    </>}
-   {(!own&&!incoming.length&&!firstPending||slot&&forming)&&<div className="team-pk-discovery"><nav className="pk-lobby-tabs" aria-label={t('s3.pk.assembly.findHostsAria')}><button aria-pressed={pool==='friends'} onClick={()=>setPool('friends')}>{t('s3.pk.assembly.friendsTab')}</button><button aria-pressed={pool==='rivals'} onClick={()=>setPool('rivals')}>{t('s3.pk.assembly.findRivalsTab')}</button><button disabled={busy||!pk.state?.accept_challenges} onClick={random}>{t('s3.pk.assembly.randomMatch')}</button></nav><input aria-label={t('s3.pk.assembly.searchHostsAria')} placeholder={t('s3.pk.assembly.searchHostsPlaceholder')} value={query} onChange={e=>setQuery(e.target.value)}/>{candidates.filter(c=>(pool!=='friends'||c.friend)&&(!query||c.name?.toLowerCase().includes(query.toLowerCase()))).map(c=><button className="team-pk-candidate" key={c.broadcast_id} disabled={busy} onClick={()=>invite(c)}><img src={c.avatar_url||'/default-avatar.svg'} alt=""/><span><strong>{c.name}</strong><small>{t('s3.pk.assembly.hostStats',{level:c.level,watching:Number(c.viewer_count||0).toLocaleString(locale)})}</small></span>{t('s3.pk.assembly.invite')}</button>)}</div>}
+   {(!own&&!incoming.length&&!firstPending||slot&&forming)&&<div className="team-pk-discovery"><nav className="pk-lobby-tabs" aria-label={t('s3.pk.assembly.findHostsAria')}><button aria-pressed={pool==='friends'} onClick={()=>setPool('friends')}>{t('s3.pk.assembly.friendsTab')}</button><button aria-pressed={pool==='rivals'} onClick={()=>setPool('rivals')}>{t('s3.pk.assembly.findRivalsTab')}</button><button disabled={busy||!pk.state?.accept_challenges} onClick={random}>{t('s3.pk.assembly.randomMatch')}</button></nav><input aria-label={t('s3.pk.assembly.searchHostsAria')} placeholder={t('s3.pk.assembly.searchHostsPlaceholder')} value={query} onChange={e=>setQuery(e.target.value)}/>{discovering?<p className="team-pk-discovery-empty">{isAr?'جاري البحث عن مذيعين متاحين...':'Searching available hosts...'}</p>:candidates.filter(c=>(pool!=='friends'||c.friend)&&(!query||c.name?.toLowerCase().includes(query.toLowerCase()))).length===0?<p className="team-pk-discovery-empty">{isAr?'لا يوجد مذيعون متاحون حالياً — تأكد من تفعيل «قبول التحديات» على الأجهزة الأخرى.':'No available hosts right now — make sure Accept Challenges is enabled on other devices.'}</p>:candidates.filter(c=>(pool!=='friends'||c.friend)&&(!query||c.name?.toLowerCase().includes(query.toLowerCase()))).map(c=><button className="team-pk-candidate" key={c.broadcast_id} disabled={busy} onClick={()=>invite(c)}><img src={c.avatar_url||'/default-avatar.svg'} alt=""/><span><strong>{c.name}</strong><small>{t('s3.pk.assembly.hostStats',{level:c.level,watching:Number(c.viewer_count||0).toLocaleString(locale)})}</small></span>{t('s3.pk.assembly.invite')}</button>)}</div>}
    {(error||readError||pk.error)&&<p role="alert">{error||readError||pk.error}</p>}
   </section>}
   {leaving&&own?.id===leaving&&<Dialog.Root open onOpenChange={value=>{if(!value&&!busy&&!pk.busy)setLeaving(null);}}><Dialog.Portal><Dialog.Overlay style={{position:'fixed',inset:0,zIndex:10000,background:'#0009'}}/><Dialog.Content dir={i18n.dir()} className="pk-panel" aria-describedby={undefined} style={{inset:"auto",boxSizing:"border-box",position:'fixed',left:'50%',top:'50%',transform:'translate(-50%,-50%)',zIndex:10001,width:'min(420px,calc(100vw - 32px))',maxHeight:'80dvh',overflow:'auto',padding:22,borderRadius:22,border:'1px solid #4b5563',background:'#111827',color:'white'}}><Dialog.Title>{t('s3.pk.assembly.confirmLeaveTitle')}</Dialog.Title><p>{t('s3.pk.assembly.otherHostsStay')}</p><button disabled={busy||pk.busy} onClick={async()=>{const g=pk.state?.gathering;const result=g?await pk.command('gather_leave',{gatheringId:g.id,gatheringRevision:g.revision}):await send('lobby_leave',payload(own));if(result){setLeaving(null);setOpen(false);}}}>{t('s3.pk.assembly.confirm')}</button>{(error||pk.error)&&<p role="alert">{error||pk.error}</p>}<button disabled={busy||pk.busy} onClick={()=>setLeaving(null)}>{t('s3.pk.assembly.stay')}</button></Dialog.Content></Dialog.Portal></Dialog.Root>}

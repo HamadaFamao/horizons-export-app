@@ -10,7 +10,7 @@ export function validate(body){
  if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string')throw Error('pk_invalid');
  const isMedia=Object.hasOwn(media,body.action),fields=isMedia?media[body.action]:commands[body.action];
  if(!fields)throw Error('pk_invalid');
- const allowed=new Set(['action',...fields,...(body.action==='admit'?['targetId']:[]),...(isMedia?[]:['broadcastId','requestId'])]);
+ const allowed=new Set(['action',...fields,...(body.action==='admit'?['targetId']:[]),...(['lobby_invite','lobby_random'].includes(body.action)?['mode']:[]),...(isMedia?[]:['broadcastId','requestId'])]);
  if(Object.keys(body).some(k=>!allowed.has(k)))throw Error('pk_invalid');
  for(const [key,value] of Object.entries(body))if((key.endsWith('Id')||key==='requestId')&&!uuid.test(value))throw Error('pk_invalid');
  for(const key of fields)if(body[key]===undefined)throw Error('pk_invalid');

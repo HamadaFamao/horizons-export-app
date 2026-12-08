@@ -5,8 +5,11 @@ export function gatheringView(state,broadcastId){
  return g;
 }
 export function retainsDuel(state,broadcastId){
- const g=gatheringView(state,broadcastId),s=state?.session;
- return !!g&&g.pkId===s?.id&&s.mode==='1v1'&&s.state==='result';
+ const s=state?.session;
+ if(!s||s.mode!=='1v1'||s.state!=='result')return false;
+ const g=gatheringView(state,broadcastId);
+ if(g&&g.pkId===s.id)return true;
+ return state?.duelRetained===true;
 }
 export function gatheringTargets(state,broadcastId,roster){
  const g=gatheringView(state,broadcastId);

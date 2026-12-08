@@ -218,6 +218,30 @@
   font-weight: 700;
   padding: 5px 10px;
 }
+.broadcast-page[data-pk="true"]:not([data-team-layout]) .pk-penalty-banner {
+  top: calc(var(--pk-video-top, 176px) + var(--pk-video-h, clamp(160px, 36dvh, 330px)) + 10px);
+  z-index: 62;
+}
+.broadcast-page[data-team-layout] .pk-penalty-banner {
+  top: auto;
+  bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+  z-index: 62;
+}
+.pk-penalty-accept-btn {
+  background: linear-gradient(120deg, #15803d, #166534) !important;
+  border-color: #86efac !important;
+  color: #fff !important;
+}
+.pk-penalty-reject-btn {
+  background: rgba(153, 27, 27, 0.55) !important;
+  border-color: rgba(252, 165, 165, 0.55) !important;
+  color: #fee2e2 !important;
+}
+.pk-penalty-waiting-note {
+  font-size: 11px;
+  color: #fde68a;
+  align-self: center;
+}
 
 /* Scheduled Lives Rail in BroadcastDirectory */
 .live-schedules-section {

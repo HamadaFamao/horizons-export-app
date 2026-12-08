@@ -4,7 +4,7 @@ import {useTranslation} from 'react-i18next';
 import {gatheringView,gatheringNeedsPlayers} from '@/lib/pkGatheringView';
 import './pk-gathering-controls.css';
 
-export default function PkGatheringControls({pk,broadcastId}){
+export default function PkGatheringControls({pk,broadcastId,hideAddPlayers=false}){
  const {t,i18n}=useTranslation();
  const g=gatheringView(pk.state,broadcastId);
  const [open,setOpen]=useState(false),[duration,setDuration]=useState(60),[mode,setMode]=useState('1v1'),[confirm,setConfirm]=useState(null);
@@ -16,7 +16,7 @@ export default function PkGatheringControls({pk,broadcastId}){
  const manager=g.members.find(m=>m.actorId===g.managerId),event=g.events?.filter(e=>e.kind==='manager_changed').at(-1);
  return <div className="team-pk-toolbar" role="toolbar" aria-label={t('s3.pk.gathering.controlsAria')}>
   {event&&<small role="status" key={event.id}>{t('s3.pk.gathering.managerStatus',{name:manager?.name||'—'})}</small>}
-  {g.canNext&&<button className="team-rematch-ready" disabled={pk.busy} onClick={next}>{gatheringNeedsPlayers(g)?t('s3.pk.gathering.addPlayers'):t('s3.pk.gathering.newRound')}</button>}
+  {g.canNext&&!(hideAddPlayers&&gatheringNeedsPlayers(g))&&<button className="team-rematch-ready" disabled={pk.busy} onClick={next}>{gatheringNeedsPlayers(g)?t('s3.pk.gathering.addPlayers'):t('s3.pk.gathering.newRound')}</button>}
   {g.canConfigure&&<button disabled={pk.busy} onClick={()=>setOpen(v=>!v)} aria-expanded={open}>{t('s3.pk.gathering.settings')}</button>}
   {g.canLeave&&<button disabled={pk.busy} onClick={()=>setConfirm('leave')}>{t('s3.pk.gathering.leave')}</button>}
   {open&&g.canConfigure&&<Dialog.Root open onOpenChange={setOpen}><Dialog.Portal><Dialog.Overlay style={{position:"fixed",inset:0,zIndex:10000,background:"#0009"}}/><Dialog.Content dir={i18n.dir()} className="pk-panel" aria-describedby={undefined} style={{boxSizing:"border-box",position:"fixed",inset:"auto",left:"50%",top:"50%",transform:"translate(-50%,-50%)",zIndex:10001,width:"min(420px,calc(100vw - 32px))",maxHeight:"80dvh",overflow:"auto"}}><Dialog.Title>{t('s3.pk.gathering.settingsTitle')}</Dialog.Title>{g.canNext&&<p role="status">{t('s3.pk.gathering.settingsHint')}</p>}

@@ -21,3 +21,34 @@ export function evaluateLeadChange({ previous, roundId, active, leaderKey, now =
     changed: false,
   };
 }
+
+/**
+ * Returns true if the synced penalty payload is actively proposed or running.
+ */
+export function isPenaltyVisible(pkPenalty, now = Date.now()) {
+  if (!pkPenalty || typeof pkPenalty !== 'object') return false;
+  if (pkPenalty.status === 'proposed') {
+    const exp = pkPenalty.proposal_expires_at ? Date.parse(pkPenalty.proposal_expires_at) : 0;
+    return !Number.isFinite(exp) || exp > now;
+  }
+  const ends = pkPenalty.ends_at ? Date.parse(pkPenalty.ends_at) : 0;
+  return Number.isFinite(ends) && ends > now;
+}
+
+/**
+ * Advances to the next unrejected preset penalty when the losing host rejects
+ * a proposed challenge, wrapping around cleanly if every preset was rejected.
+ */
+export function nextPenaltyAfterReject(pkPenalty, isAr = true) {
+  const labels = PK_PENALTY_PRESETS.map((p) => (isAr ? p.ar : p.en));
+  const rejected = new Set([...(Array.isArray(pkPenalty?.rejected_titles) ? pkPenalty.rejected_titles : []), pkPenalty?.title].filter(Boolean));
+  const currentIdx = Number.isInteger(pkPenalty?.preset_index) && pkPenalty.preset_index >= 0 ? pkPenalty.preset_index : -1;
+  const start = (currentIdx + 1) % labels.length;
+  for (let offset = 0; offset < labels.length; offset++) {
+    const idx = (start + offset) % labels.length;
+    if (!rejected.has(labels[idx])) {
+      return { nextTitle: labels[idx], nextPresetIndex: idx };
+    }
+  }
+  return { nextTitle: labels[start], nextPresetIndex: start };
+}
