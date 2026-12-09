@@ -1,5 +1,5 @@
 /* Four-seat Team only. Geometry is measured against the visible stage and dock. */
-main.broadcast-page.invisible-live[data-classic][data-team-layout]{--team-pk-row:min(15dvh,130px);--team-pk-top:100px;--team-pk-header:32px;--team-pk-video-top:138px;--team-pk-controls-top:calc(178px + 2 * var(--team-pk-row));--team-pk-footer:116px;--team-pk-chat:60px}
+main.broadcast-page.invisible-live[data-classic][data-team-layout]{--team-pk-row:min(15dvh,130px);--team-pk-top:100px;--team-pk-header:32px;--team-pk-video-top:156px;--team-pk-controls-top:calc(196px + 2 * var(--team-pk-row));--team-pk-footer:116px;--team-pk-chat:60px}
 main.broadcast-page.invisible-live[data-classic][data-team-layout] :is(.team-live-arena,.pk-live-lobby){top:var(--team-pk-top);left:10px;right:10px;bottom:auto;--team-row-height:var(--team-pk-row);--lobby-height:var(--team-pk-row)}
 main.broadcast-page.invisible-live[data-classic][data-team-layout] :is(.team-live-arena,.pk-live-lobby) header{height:var(--team-pk-header);padding:4px 9px;font-size:11px;gap:5px;border-radius:10px}
 main.broadcast-page.invisible-live[data-classic][data-team-layout] .team-live-arena header b{max-width:48%;font-size:11px;text-align:center;line-height:1.15}

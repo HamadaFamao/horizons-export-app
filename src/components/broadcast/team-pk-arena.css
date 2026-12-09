@@ -5,6 +5,8 @@
 .team-live-arena header[data-final]{border-color:#ffc969;background:linear-gradient(100deg,#48240ff2,#35203af2);box-shadow:0 0 14px #ffc45e40}
 .team-live-arena header[data-final] .team-hud-clock{color:#ffe1a4;text-shadow:0 0 8px #ffc35b7a}
 .team-live-arena header span{display:flex;gap:5px;align-items:center;min-width:0;padding:2px 6px;border-radius:8px;transition:box-shadow .25s ease}
+.team-live-arena header span[data-leading]{box-shadow:0 0 12px #f59e0b66,inset 0 0 0 1px #fbbf2488}
+.team-live-arena header span[data-boosted]{box-shadow:0 0 14px #fde047aa,inset 0 0 0 1.5px #fde047}
 .team-live-arena header span[data-gift-hit]{box-shadow:0 0 0 1.5px #fde047cc,0 0 14px #f59e0b80}
 .team-live-arena header b{font-weight:750;white-space:nowrap}
 .team-score-a strong{color:#73e3ff;text-shadow:0 0 9px #73e3ff66;font-weight:850}
@@ -30,9 +32,9 @@
 .team-live-grid .broadcast-no-video{font-size:12px;padding:16px}
 .team-live-arena button{pointer-events:auto}
 .team-audio-resume{background:#1e293b!important;color:#fff!important;border:1px solid #73e3ff66!important;border-radius:10px;padding:8px!important;margin-top:8px}
-.broadcast-page.invisible-live[data-classic][data-pk][data-team-pk] .live-composed-stage>article[data-host]{position:absolute;inset:144px auto auto 10px;width:calc(50% - 13px);height:min(23vh,210px);border-radius:14px;border:1.5px solid #73e3ff99;overflow:hidden;z-index:13}
+.broadcast-page.invisible-live[data-classic][data-pk][data-team-pk] .live-composed-stage>article[data-host]{position:absolute;inset:162px auto auto 10px;width:calc(50% - 13px);height:min(23vh,210px);border-radius:14px;border:1.5px solid #73e3ff99;overflow:hidden;z-index:13}
 .broadcast-page.invisible-live[data-classic][data-pk][data-team-pk=B1] .live-composed-stage>article[data-host],.broadcast-page.invisible-live[data-classic][data-pk][data-team-pk=B2] .live-composed-stage>article[data-host]{left:calc(50% + 3px);border-color:#ffa0d999}
-.broadcast-page.invisible-live[data-classic][data-pk][data-team-pk=A2] .live-composed-stage>article[data-host],.broadcast-page.invisible-live[data-classic][data-pk][data-team-pk=B2] .live-composed-stage>article[data-host]{top:calc(150px + min(23vh,210px))}
+.broadcast-page.invisible-live[data-classic][data-pk][data-team-pk=A2] .live-composed-stage>article[data-host],.broadcast-page.invisible-live[data-classic][data-pk][data-team-pk=B2] .live-composed-stage>article[data-host]{top:calc(168px + min(23vh,210px))}
 .broadcast-page[data-team-pk] .live-hint{display:none}
 .team-pk-lead{position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:42;width:max-content;max-width:85%;margin:0;padding:4px 10px;display:flex;gap:6px;align-items:center;border:1px solid #dbc27a80;background:linear-gradient(110deg,#312641ed,#51421eed);color:#ffe9b0;border-radius:20px;font-size:11px;font-weight:650;box-shadow:0 3px 12px #0005;animation:pk-lead-event 2.6s ease both;pointer-events:none}
 .team-gift-flight{position:absolute;z-index:42;top:76px;left:18%;width:52px;height:52px;pointer-events:none;animation:pk-gift-arrive 2.4s ease both}

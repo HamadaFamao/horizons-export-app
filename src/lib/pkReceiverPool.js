@@ -27,7 +27,7 @@ export function createPkReceiverPool({create,onChange,onRemove=()=>{},setTimer=s
    const pending=[...retiring].filter(x=>x.team).map(x=>x.task);
    if(pending.length)return Promise.allSettled(pending).then(()=>start(s,ticket));start(s,ticket);return Promise.resolve();
   },
-  stop(){for(const e of entries.values())void e.receiver.disconnect();},
+  stop(options){for(const e of entries.values())void e.receiver.disconnect(options);},
   retry(s,targetId){for(const [key,e] of entries)if(key.startsWith(s.pkId+':')&&(!targetId||e.targetId===targetId))void e.receiver.connect({...s,targetId:e.targetId});},
   startAudio(){for(const e of entries.values())void e.receiver.startAudio();},
   diagnostics:()=>[...entries.values()].flatMap(e=>e.receiver.diagnostics()),

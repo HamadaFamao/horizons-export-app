@@ -11,6 +11,9 @@ import {GiftAsset} from '@/components/room/GiftPanel';
 import useParticipantIdentities from '@/hooks/useParticipantIdentities';
 import {dedupeTeamPkGifts,useResolvedGiftCatalog} from '@/lib/pkGiftCatalog';
 import {PK_PENALTY_PRESETS,evaluateLeadChange,isPenaltyVisible,nextPenaltyAfterReject} from '@/lib/pkPenalty';
+import {computeGiftCombo,getSideBoostState,playPkBoostSound} from '@/lib/pkBoost';
+import PkBattleBar from './PkBattleBar';
+import PkPenaltyTopBar from './PkPenaltyTopBar';
 import './team-pk-arena.css';
 
 export default function TeamPkArena({team,broadcastId,user,hidden,gatheringControls,isHost=false,pkPenalty=null,onPkPenalty}){
@@ -33,10 +36,22 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
  const roundId=score?.battle_id||s?.result?.battle_id||s?.pkId;
  const teamA=Number(score.team_a||0),teamB=Number(score.team_b||0),totalScore=teamA+teamB;
  const teamAShare=totalScore<=0?50:Math.max(8,Math.min(92,(teamA/totalScore)*100));
+ const leader=teamA===teamB?'tie':teamA>teamB?'A':'B';
+ const boostA=getSideBoostState({score:teamA,boostUntil:score?.boost?.A?.until,boostStep:score?.boost?.A?.step,nextTarget:score?.boost?.A?.next_target,now});
+ const boostB=getSideBoostState({score:teamB,boostUntil:score?.boost?.B?.until,boostStep:score?.boost?.B?.step,nextTarget:score?.boost?.B?.next_target,now});
  const remaining=s?.endsAt?Math.max(0,Math.ceil((Date.parse(s.endsAt)-now)/1000)):null;
  const isFinalClutch=s?.state==='battle'&&remaining!==null&&remaining<=10&&remaining>0;
 
  const recentGifts=useMemo(()=>Array.isArray(score?.recent_gifts)?score.recent_gifts:[],[score?.recent_gifts]);
+ const combo=computeGiftCombo({recentGifts,now});
+ const prevBoostRef=useRef({roundId:null,a:false,b:false});
+ useEffect(()=>{
+  const aOn=Boolean(s?.state==='battle'&&boostA.active);
+  const bOn=Boolean(s?.state==='battle'&&boostB.active);
+  const prev=prevBoostRef.current;
+  if(prev.roundId===roundId&&((!prev.a&&aOn)||(!prev.b&&bOn)))playPkBoostSound();
+  prevBoostRef.current={roundId,a:aOn,b:bOn};
+ },[roundId,s?.state,boostA.active,boostB.active]);
  const giftCatalog=useResolvedGiftCatalog(recentGifts.map(g=>g.gift_id));
  const topA=useMemo(()=>topTeamSupporters(score,'A'),[score]);
  const topB=useMemo(()=>topTeamSupporters(score,'B'),[score]);
@@ -67,7 +82,7 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
   const latest=fresh.at(-1);
   const targetHost=(s?.hosts||[]).find(h=>h.actorId===latest.recipient_id);
   const slot=latest.slot||targetHost?.slot||'A1';
-  setGiftFlight({key:latest.sent_gift_id,giftId:latest.gift_id,slot,side:latest.side||slot[0],name:targetHost?.name||''});
+  setGiftFlight({key:latest.sent_gift_id,giftId:latest.gift_id,slot,side:latest.side||slot[0],name:targetHost?.name||'',multiplier:latest.multiplier||1});
   setGiftHit({key:latest.sent_gift_id,slot,side:latest.side||slot[0]});
  },[recentGifts,s?.hosts]);
  useEffect(()=>{if(!giftFlight)return;const timer=setTimeout(()=>setGiftFlight(null),2400);return()=>clearTimeout(timer);},[giftFlight]);
@@ -148,7 +163,9 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
  };
 
  if(s.result&&!s.gathering){
-  if(dismissed===resultKey)return null;
+  if(dismissed===resultKey){
+   return penaltyVisible?<section className="team-live-arena" aria-label={t('s3.pk.teamArena.arenaAria')}><PkPenaltyTopBar pkPenalty={pkPenalty} penaltyProposed={penaltyProposed} penaltyRunning={penaltyRunning} penaltyRemaining={penaltyRemaining} isHost={isHost} isLoserHost={isLoserHost} penaltyBusy={penaltyBusy} onAccept={()=>{void acceptPenalty();}} onReject={()=>{void rejectPenalty();}} onCancel={()=>{void clearPenalty();}} onClear={()=>{void clearPenalty();}} leftName={t('s3.pk.teamArena.teamA')} leftScore={teamA} rightName={t('s3.pk.teamArena.teamB')} rightScore={teamB} isAr={isAr} locale={locale}/></section>:null;
+  }
   return <section className="team-live-result pk-result team-pk-result" dir={isAr?'rtl':'ltr'} role="dialog" aria-label={t('s3.pk.arena.resultAria')}>
    <button className="pk-close" onClick={()=>setDismissed(resultKey)} aria-label={t('s3.pk.arena.closeResultAria')}>×</button>
    <h2>{isCancelled?t('s3.pk.teamArena.roundEnded'):resultData.winner==='tie'?t('s3.pk.teamArena.drawResult'):t('s3.pk.teamArena.teamWins',{team:resultData.winner})}</h2>
@@ -175,18 +192,21 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
  }
 
  const cameraOffLabel=team.media.status==='connected'?t('s3.pk.arena.cameraOff'):t('s3.pk.lobbyStage.connecting');
+ const isComeback=Boolean(activity&&!activity.tie&&((boostA.active||boostB.active)||(remaining!==null&&remaining<=15)));
 
  return <>
   <section className="team-live-arena" aria-label={t('s3.pk.teamArena.arenaAria')}>
    <TeamPkStartEffect snapshot={s} now={now} broadcastId={broadcastId}/>
-   <header data-final={isFinalClutch||undefined}>
-    <span className="team-score-a" data-gift-hit={giftHit?.side==='A'||undefined}><small className="team-badge" data-team="A">A</small><b>{t('s3.pk.teamArena.teamA')}</b><strong>{teamA.toLocaleString(locale)}</strong></span>
-    <b className="team-hud-clock">{isFinalClutch?`🔥 ${remaining}s`:s.state!=='battle'&&s.gathering?(s.replay?.state==='countdown'?t('s3.pk.teamArena.startingRound'):s.replay?.state==='requested'?t('s3.pk.teamArena.readyCountOfFour',{count:s.replay.readyActors?.length||0}):score.winner==='tie'?t('s3.pk.teamArena.drawRoundComplete'):t('s3.pk.teamArena.roundComplete')):remaining===null?t('s3.pk.teamArena.connecting2v2'):`${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`}</b>
-    <span className="team-score-b" data-gift-hit={giftHit?.side==='B'||undefined}><strong>{teamB.toLocaleString(locale)}</strong><b>{t('s3.pk.teamArena.teamB')}</b><small className="team-badge" data-team="B">B</small></span>
-   </header>
-   <div className="pk-battle-bar team-pk-battle-bar" data-final={isFinalClutch||undefined} style={{'--split':`${teamAShare.toFixed(1)}%`}} aria-hidden="true"><span className="pk-battle-fill-a"/><span className="pk-battle-spark">⚡</span><span className="pk-battle-fill-b"/></div>
-   {activity&&<small key={activity.key} className="pk-lead team-pk-lead" role="status">{activity.tie?<span aria-hidden="true">＝</span>:<img src={activity.avatar||'/default-avatar.svg'} alt=""/>}<span className="pk-lead-copy"><strong>{activity.tie?t('s3.pk.arena.scoresLevel'):(activity.side==='A'?t('s3.pk.teamArena.teamA'):t('s3.pk.teamArena.teamB'))}</strong><span>{activity.tie?t('s3.pk.arena.battleIsOn'):t('s3.pk.arena.takesTheLead')}</span></span></small>}
-   {giftFlight&&flightCat&&(flightCat.icon_url||flightCat.animation_asset_url)&&<div key={giftFlight.key} className="pk-gift-flight team-gift-flight" data-slot={giftFlight.slot} aria-label={t('s3.pk.arena.giftToAria',{name:giftFlight.name})}><GiftAsset url={flightCat.icon_url||flightCat.animation_asset_url} fallbackUrl={flightCat.icon_url} alt={flightCat.name_en||flightCat.name_ar||t('s3.pk.arena.giftAlt')} className="pk-gift-art"/></div>}
+   {penaltyVisible?<PkPenaltyTopBar pkPenalty={pkPenalty} penaltyProposed={penaltyProposed} penaltyRunning={penaltyRunning} penaltyRemaining={penaltyRemaining} isHost={isHost} isLoserHost={isLoserHost} penaltyBusy={penaltyBusy} onAccept={()=>{void acceptPenalty();}} onReject={()=>{void rejectPenalty();}} onCancel={()=>{void clearPenalty();}} onClear={()=>{void clearPenalty();}} leftName={t('s3.pk.teamArena.teamA')} leftScore={teamA} rightName={t('s3.pk.teamArena.teamB')} rightScore={teamB} isAr={isAr} locale={locale}/>:<>
+    <header data-final={isFinalClutch||undefined}>
+     <span className="team-score-a" data-leading={leader==='A'||undefined} data-boosted={boostA.active||undefined} data-gift-hit={giftHit?.side==='A'||undefined}><small className="team-badge" data-team="A">A</small><b>{t('s3.pk.teamArena.teamA')}</b><strong>{teamA.toLocaleString(locale)}</strong></span>
+     <b className="team-hud-clock">{isFinalClutch?`🔥 ${remaining}s`:s.state!=='battle'&&s.gathering?(s.replay?.state==='countdown'?t('s3.pk.teamArena.startingRound'):s.replay?.state==='requested'?t('s3.pk.teamArena.readyCountOfFour',{count:s.replay.readyActors?.length||0}):score.winner==='tie'?t('s3.pk.teamArena.drawRoundComplete'):t('s3.pk.teamArena.roundComplete')):remaining===null?t('s3.pk.teamArena.connecting2v2'):`${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`}</b>
+     <span className="team-score-b" data-leading={leader==='B'||undefined} data-boosted={boostB.active||undefined} data-gift-hit={giftHit?.side==='B'||undefined}><strong>{teamB.toLocaleString(locale)}</strong><b>{t('s3.pk.teamArena.teamB')}</b><small className="team-badge" data-team="B">B</small></span>
+    </header>
+    <PkBattleBar leftShare={teamAShare} leader={leader} isFinalClutch={isFinalClutch} leftBoost={boostA} rightBoost={boostB} combo={combo} activeBattle={s?.state==='battle'} isAr={isAr} locale={locale} className="team-pk-battle-bar"/>
+   </>}
+   {activity&&<small key={activity.key} className="pk-lead team-pk-lead" data-comeback={isComeback||undefined} role="status">{activity.tie?<span aria-hidden="true">＝</span>:<img src={activity.avatar||'/default-avatar.svg'} alt=""/>}<span className="pk-lead-copy"><strong>{activity.tie?t('s3.pk.arena.scoresLevel'):(activity.side==='A'?t('s3.pk.teamArena.teamA'):t('s3.pk.teamArena.teamB'))}</strong><span>{activity.tie?t('s3.pk.arena.battleIsOn'):isComeback?(isAr?'⚡ انقلاب الصدارة!':'🔥 Comeback Lead!'):t('s3.pk.arena.takesTheLead')}</span></span></small>}
+   {giftFlight&&flightCat&&(flightCat.icon_url||flightCat.animation_asset_url)&&<div key={giftFlight.key} className="pk-gift-flight team-gift-flight" data-slot={giftFlight.slot} aria-label={t('s3.pk.arena.giftToAria',{name:giftFlight.name})}><GiftAsset url={flightCat.icon_url||flightCat.animation_asset_url} fallbackUrl={flightCat.icon_url} alt={flightCat.name_en||flightCat.name_ar||t('s3.pk.arena.giftAlt')} className="pk-gift-art"/>{giftFlight.multiplier===2&&<span className="pk-gift-mult-badge">2×</span>}</div>}
    <div className="team-live-grid">{['A1','B1','A2','B2'].map(slot=>{
     const h=s.hosts.find(x=>x.slot===slot);
     if(!h)return <article key={slot} data-slot={slot} data-team={slot[0]}><span>{t('s3.pk.teamArena.hostLeft')}</span></article>;
@@ -257,25 +277,5 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
     <button type="button" onClick={()=>setDismissed(resultKey)}>{t('s3.pk.teamArena.continueLive')}</button>
    </div>
   </section>}
-
-  {penaltyVisible&&<aside className="pk-penalty-banner" dir={isAr?'rtl':'ltr'} role="status" aria-label={isAr?'مرحلة العقاب':'PK Penalty Phase'}>
-   <div className="pk-penalty-banner-top">
-    <span className="pk-penalty-badge"><Flame size={14}/>{penaltyProposed?(isAr?'اقتراح عقاب — بانتظار الرد':'PENALTY PROPOSED'):(isAr?'مرحلة العقاب النشطة':'PENALTY PHASE')}</span>
-    <span className="pk-penalty-timer">{penaltyProposed?(isAr?`${Math.round((pkPenalty.duration_seconds||120)/60)} د`:`${Math.round((pkPenalty.duration_seconds||120)/60)}m`):`${Math.floor(penaltyRemaining/60)}:${String(penaltyRemaining%60).padStart(2,'0')}`}</span>
-   </div>
-   <p className="pk-penalty-title">{pkPenalty.title}</p>
-   {(pkPenalty.winner_name||pkPenalty.loser_name)&&<div className="pk-penalty-meta">👑 {pkPenalty.winner_name||'—'} • {isAr?'التحدي على':'Challenge on'} {pkPenalty.loser_name||'—'}</div>}
-   {penaltyProposed&&isLoserHost&&<div className="pk-penalty-actions">
-    <button type="button" className="pk-penalty-accept-btn" disabled={penaltyBusy} onClick={()=>{void acceptPenalty();}}>{isAr?'✅ قبول العقاب':'✅ Accept Penalty'}</button>
-    <button type="button" className="pk-penalty-reject-btn" disabled={penaltyBusy} onClick={()=>{void rejectPenalty();}}>{isAr?'🔄 رفض (العقاب التالي)':'🔄 Reject (Next)'}</button>
-   </div>}
-   {penaltyProposed&&isHost&&!isLoserHost&&<div className="pk-penalty-actions">
-    <span className="pk-penalty-waiting-note">{isAr?'بانتظار موافقة الفريق الخاسر...':'Waiting for losing team response...'}</span>
-    <button type="button" disabled={penaltyBusy} onClick={()=>{void clearPenalty();}}>{isAr?'إلغاء':'Cancel'}</button>
-   </div>}
-   {penaltyRunning&&isHost&&<div className="pk-penalty-actions">
-    <button type="button" disabled={penaltyBusy} onClick={()=>{void clearPenalty();}}>{isAr?'إنهاء العقاب':'End Penalty'}</button>
-   </div>}
-  </aside>}
  </>;
 }

@@ -1,19 +1,20 @@
 // Receive-only 2vs2 transport using the authenticated Team gateway lease.
 // Own/primary media stays in its original Live; this receiver never publishes.
 import {validateTeamPkRoster} from './teamPkRoster.js';
-export function createTeamPkObserver({Room,RoomEvent,request,document,onChange,beforeAudio,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout}) {
+export function createTeamPkObserver({Room,RoomEvent,DisconnectReason=null,request,document,onChange,beforeAudio,now=Date.now,setTimer=setTimeout,clearTimer=clearTimeout}) {
  let generation=0,disposed=false,room=null,lease=null,context=null,expiry=null,poll=null,connecting=null,heartbeatFlight=null;
  const audio=new Map(),cleanupRequests=new Set(),withdrawnIdentities=new Set();
  const emit=value=>{if(!disposed)onChange(value);};
  const clearAudio=()=>{for(const {track,element} of audio.values()){track.detach(element);element.remove();}audio.clear();};
  const revoke=(old,oldContext)=>{if(!old||!oldContext)return Promise.resolve();const task=Promise.resolve(request('team_media_detach',{pkId:oldContext.pkId,observerId:old.observerId})).catch(()=>{});cleanupRequests.add(task);void task.finally(()=>cleanupRequests.delete(task));return task;};
- function retire(){
+ function retire(options={}){
+  const {detach=true,status='disconnected'}=options||{};
   ++generation;clearTimer(expiry);clearTimer(poll);expiry=null;poll=null;connecting=null;heartbeatFlight=null;
   const oldRoom=room,oldLease=lease,oldContext=context;room=null;lease=null;clearAudio();withdrawnIdentities.clear();
   if(oldRoom)oldRoom.removeAllListeners();
   const disconnected=oldRoom?Promise.resolve(oldRoom.disconnect()).catch(()=>{}):Promise.resolve();
-  const revoked=revoke(oldLease,oldContext);emit({status:'disconnected',tracks:[],audioBlocked:false});
-  return oldRoom||oldLease||cleanupRequests.size?Promise.allSettled([disconnected,revoked,...cleanupRequests]):null;
+  const revoked=detach?revoke(oldLease,oldContext):Promise.resolve();emit({status,tracks:[],audioBlocked:false});
+  return oldRoom||(detach&&oldLease)||cleanupRequests.size?Promise.allSettled([disconnected,revoked,...cleanupRequests]):null;
  }
  const invalid=()=>{throw Error('pk_team_media_unverified');};
  function validate(value,selection,started){
@@ -108,7 +109,10 @@ export function createTeamPkObserver({Room,RoomEvent,request,document,onChange,b
    for(const name of ['TrackSubscribed','TrackUnsubscribed','TrackPublished','TrackUnpublished','TrackMuted','TrackUnmuted','ParticipantConnected','ParticipantDisconnected'])if(RoomEvent[name])r.on(RoomEvent[name],()=>sync(ticket));
    if(RoomEvent.Reconnecting)r.on(RoomEvent.Reconnecting,()=>{if(ticket===generation){clearAudio();emit({status:'reconnecting',tracks:[]});}});
    if(RoomEvent.Reconnected)r.on(RoomEvent.Reconnected,()=>sync(ticket));
-   if(RoomEvent.Disconnected)r.on(RoomEvent.Disconnected,()=>{if(ticket===generation)retire();});
+   if(RoomEvent.Disconnected)r.on(RoomEvent.Disconnected,reason=>{
+     const isDuplicate=(DisconnectReason&&reason===DisconnectReason.DUPLICATE_IDENTITY)||reason===2||String(reason||'').toUpperCase().includes('DUPLICATE');
+     if(ticket===generation)retire(isDuplicate?{detach:false,status:'duplicate'}:undefined);
+    });
    scheduleHeartbeat(ticket);
    await r.connect(admitted.url,admitted.token,{autoSubscribe:false});
    if(ticket!==generation||disposed){r.removeAllListeners();await r.disconnect();return;}
