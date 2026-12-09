@@ -36,6 +36,19 @@ export function isPenaltyVisible(pkPenalty, now = Date.now()) {
 }
 
 /**
+ * Suppresses the battle Result Card when an invitation is declined, expires,
+ * or is cancelled before any battle actually started (`starts_at` is null).
+ */
+export function shouldShowPkResult(session) {
+  if (!session?.result) return false;
+  const reason = session.result?.reason || session.reason;
+  if (session.state === 'cancelled' && !session.starts_at && ['decline', 'invitation_expired', 'cancel'].includes(reason)) {
+    return false;
+  }
+  return true;
+}
+
+/**
  * Advances to the next unrejected preset penalty when the losing host rejects
  * a proposed challenge, wrapping around cleanly if every preset was rejected.
  */

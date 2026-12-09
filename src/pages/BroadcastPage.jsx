@@ -416,8 +416,8 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
     setToolsDockOpen(false);
     if(podcast){
      setPkNotice(isAr?'تحدي PK متاح في وضع البث المباشر الكلاسيكي فقط (غير متاح في وضع البودكاست).':'PK is available in Classic Live only (not in Podcast mode).');
-    }else if(b?.visibility!=='public'){
-     setPkNotice(isAr?'تحدي PK متاح للبث «العام» فقط — يمكنك تغيير الخصوصية إلى «عام» من مؤقت البث بالأعلى.':'PK is available on Public Lives only — switch visibility to Public from the top Live pill.');
+    }else if(!['public','unlisted'].includes(b?.visibility)){
+     setPkNotice(isAr?'تحدي PK متاح للبث «العام» و«غير المدرج» فقط — يمكنك تغيير الخصوصية من مؤقت البث بالأعلى.':'PK is available on Public and Unlisted Lives only — switch visibility from the top Live pill.');
     }else{
      setPkNotice('');
      setPkOpenSignal(s=>s+1);

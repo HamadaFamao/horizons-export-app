@@ -61,7 +61,7 @@
 .broadcast-page.invisible-live .pk-duration select{width:auto;min-width:0;min-height:36px;height:36px;padding:5px;font-size:12px;flex:1;margin:0}
 .broadcast-page.invisible-live .pk-setup-actions{width:auto;align-items:center;gap:4px}
 .broadcast-page.invisible-live .pk-setup-actions button{height:36px;min-height:36px;padding:5px 7px!important;font-size:11px;white-space:nowrap;flex:1}
-.broadcast-page.invisible-live .pk-panel{background:linear-gradient(145deg,#182239,#191728);border:1px solid #9580b76b;box-shadow:0 12px 45px #000a;z-index:70}
+.broadcast-page.invisible-live .pk-panel{background:rgba(17,24,39,0.74);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #9580b76b;box-shadow:0 12px 45px #000a;z-index:70}
 .broadcast-page.invisible-live .pk-accept-toggle{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:14px;margin:10px 0}
 .broadcast-page.invisible-live .pk-accept-toggle input{width:18px;min-height:18px;height:18px;margin:0;flex:none}
 .broadcast-page.invisible-live .pk-panel-intro{font-size:12px;line-height:1.5;margin:12px 0;padding:0}

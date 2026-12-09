@@ -5,13 +5,13 @@
 .team-pk-invitation{position:absolute;z-index:60;top:110px;left:12px;right:12px;background:#172238;border:1px solid #62758f;border-radius:14px;padding:10px;display:flex;flex-wrap:wrap;gap:8px}.team-pk-invitation>span{width:100%;font-size:12px}
 @media(min-width:700px){.team-pk-panel{left:calc(50% - 240px);right:auto;width:480px}}
 /* Own the assembly surfaces instead of inheriting generic broadcast sections. */
-.broadcast-page .team-pk-panel{background:#141e30;padding:16px;margin-block:0;border:1px solid #52637b;border-radius:18px;max-height:calc(100vh - 200px);max-height:calc(100dvh - 200px)}
+.broadcast-page .team-pk-panel{background:rgba(15,23,42,0.72)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:16px;margin-block:0;border:1px solid rgba(148,163,184,0.3);border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,0.45);max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
 .broadcast-page .team-pk-invitation{background:#172238;padding:10px;margin-block:0;border:1px solid #62758f;border-radius:14px}
 .broadcast-page .team-pk-invitation-inline{position:relative;inset:auto;z-index:auto;margin-block:12px}
 .team-pk-config{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.team-pk-config button[aria-pressed=true]{background:#465877;border-color:#aabbe0}.team-pk-panel input{width:100%;max-width:100%;background:#172238;color:#fff;border:1px solid #62758f;border-radius:10px;padding:9px;margin-block:7px}
 /* Unified lobby: progressive membership first, team mapping only after four accept. */
 .pk-lobby-panel{inset:auto 10px calc(96px + env(safe-area-inset-bottom,0px));max-width:520px;overflow-x:hidden;box-sizing:border-box}
-.broadcast-page .pk-lobby-panel{max-height:65dvh;padding:12px}
+.broadcast-page .pk-lobby-panel{max-height:76dvh;padding:12px}
 .pk-lobby-header{display:flex;align-items:center;justify-content:space-between;gap:8px}.pk-lobby-header h2{margin:0}.pk-lobby-header button{width:36px;min-height:36px;border-radius:50%;padding:0;font-size:22px}
 .pk-lobby-panel .team-pk-slots article{min-height:42px;padding:5px;gap:7px}.pk-lobby-panel .team-pk-slots img,.pk-lobby-assignment img{width:26px;height:26px;border-radius:50%;object-fit:cover}.pk-lobby-panel .team-pk-slots strong{font-size:12px}.pk-lobby-panel .team-pk-slots small{font-size:10px}.pk-lobby-panel .team-pk-slots button{min-height:32px;padding:4px 7px;font-size:11px}
 .pk-lobby-tabs,.pk-lobby-actions{display:flex;gap:5px;margin:8px 0}.pk-lobby-tabs button,.pk-lobby-actions button{flex:1;min-width:0;padding:5px;font-size:11px}.pk-lobby-tabs [aria-pressed=true]{background:#463352;border-color:#bda5dc}
@@ -23,3 +23,15 @@
 .pk-mode-pill{min-height:34px!important;padding:5px 11px!important;border-radius:10px!important;border:1px solid #64748b80!important;background:#1e293b!important;color:#cbd5e1!important;font-size:12px!important;font-weight:700!important}
 .pk-mode-pill[aria-pressed="true"]{background:linear-gradient(120deg,#0284c7,#7c3aed)!important;border-color:#73e3ffcc!important;color:#fff!important;box-shadow:0 0 12px #38bdf844}
 .team-pk-discovery-empty{padding:12px 10px;border:1px dashed #64748b66;border-radius:12px;text-align:center;color:#cbd5e1;font-size:12px;margin:6px 0}
+.team-pk-slots.pk-slots-compact{grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.pk-lobby-panel .team-pk-slots.pk-slots-compact article{min-height:38px;padding:5px 6px}
+.pk-lobby-panel .team-pk-slots article[data-selected]{border-color:#73e3ffcc;background:rgba(14,165,233,0.16)}
+.pk-slot-status[data-status="accepted"]{color:#86efac}
+.pk-slot-status[data-status="pending"]{color:#fde68a}
+.pk-slot-status[data-status="declined"]{color:#fda4af;font-weight:700}
+.pk-slot-status[data-status="empty"],.pk-slot-status[data-status="expired"]{color:#94a3b8}
+.pk-decline-inline-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin:6px 0 8px;border-radius:12px;background:rgba(153,27,27,0.38);border:1px solid rgba(251,113,133,0.55);color:#ffe4e6;font-size:12px}
+.pk-decline-inline-banner button{min-height:26px!important;width:26px;padding:0!important;border-radius:50%!important;background:rgba(0,0,0,0.28)!important;border:1px solid rgba(255,255,255,0.2)!important}
+.team-pk-discovery-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 6px;font-size:12px;color:#cbd5e1;font-weight:700}
+.pk-refresh-discovery{min-height:28px!important;padding:3px 10px!important;font-size:11px!important;border-radius:999px!important;background:rgba(30,41,59,0.8)!important;border:1px solid rgba(148,163,184,0.35)!important}
+.team-pk-candidates-list{max-height:220px;overflow-y:auto;padding-inline-end:2px}
