@@ -22,7 +22,7 @@ export default function useLivePk({broadcastId,enabled,host,sourceProgress,suppr
   if(!enabled)return()=>{active.current=false;};
   const current=createPkSnapshotReader({read:()=>livePk('poll',{broadcastId}),apply:update,onError:e=>setError(e?pkMessage(e):''),denied:()=>setState(null)});
   reader.current=current;let timer,stopped=false;
-  const read=async()=>{try{if(!document.hidden)await current.refresh();}finally{if(!stopped){const s=latestStateRef.current;const sessState=s?.lobby?.session?.state||s?.session?.state;const fastStart=['team_countdown','media_pending','countdown'].includes(sessState);const hasActivity=Boolean(s?.session||s?.lobby||s?.arena||s?.gathering||(Array.isArray(s?.invitations)&&s.invitations.length>0));timer=setTimeout(read,fastStart?1000:hasActivity?2500:6000);}}};void read();
+  const read=async()=>{try{if(!document.hidden)await current.refresh();}finally{if(!stopped){const s=latestStateRef.current;const sessState=s?.lobby?.session?.state||s?.session?.state;const fastStart=['team_countdown','media_pending','countdown'].includes(sessState);const hasActivity=Boolean(s?.session||s?.lobby||s?.arena||s?.gathering||(Array.isArray(s?.invitations)&&s.invitations.length>0));timer=setTimeout(read,fastStart?500:hasActivity?2500:6000);}}};void read();
   return()=>{active.current=false;stopped=true;current.close();if(reader.current===current)reader.current=null;clearTimeout(timer);};
  },[enabled,broadcastId,update]);
  const command=useCallback(async(action,payload={})=>{

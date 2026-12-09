@@ -11,7 +11,7 @@ export function readyWake({command,wake,waitUntil,sleep=ms=>new Promise(r=>setTi
    const snapshot=result?.teamSnapshot||result;
    const until=Date.parse(s.team_countdown_until),at=Date.parse(snapshot.server_time);
    const delay=s.state==='media_pending'?0:Number.isFinite(until)&&Number.isFinite(at)?Math.min(3200,Math.max(0,until-at)):3200;
-   try{waitUntil((async()=>{try{if(delay)await sleep(delay);await wake(body.pkId);if(s.state==='team_countdown'){await sleep(1600);await wake(body.pkId);}}catch{event({operation:'team_ready_wake_deferred',pkId:body.pkId});}})());}catch{event({operation:'team_ready_wake_deferred',pkId:body.pkId});}
+   try{waitUntil((async()=>{try{if(delay)await sleep(delay);await wake(body.pkId);if(s.state==='team_countdown'){await sleep(600);await wake(body.pkId);}}catch{event({operation:'team_ready_wake_deferred',pkId:body.pkId});}})());}catch{event({operation:'team_ready_wake_deferred',pkId:body.pkId});}
   }
   return result;
  };
@@ -24,8 +24,8 @@ export function mediaWake({request,wake,waitUntil,sleep=ms=>new Promise(r=>setTi
   if(action==='team_media_round_ready'&&result?.requested===true&&result.pkId===body.pkId)try{event({operation:'team_round_ready_confirmed',pkId:body.pkId,primaryId:body.primaryId,roundRevision:body.roundRevision,at:now()});}catch{}
   // SQL commit elects the fourth admitted Host. Do not start eight competing
   // sweeps when four clients enter the same export together.
-  const delays=action==='team_media_admit'&&result?.observerId&&result.wakeRequired===true?[700,1400,2000,2500,3000]:action==='team_media_heartbeat'&&result?.observerId&&result.wakeRequired===true?[800]:action==='team_media_round_ready'&&result?.requested===true&&result.pkId===body.pkId?[3100,1500,2200]:action==='team_media_leave_gathering'&&result?.left===true&&result.pkId===body.pkId?[0,2000]:[];
-  if(delays.length)try{waitUntil((async()=>{for(const delay of delays){try{if(delay)await sleep(delay);const outcome=await wake(body.pkId);const settled=outcome?.team?.find?.(x=>x.pkId===body.pkId);if(settled?.ok&&!settled.pending&&!settled.busy&&delays.length>2&&delay>=2000)break;}catch{event({operation:'team_media_wake_deferred',pkId:body.pkId});}}})());}catch{event({operation:'team_media_wake_deferred',pkId:body.pkId});}
+  const delays=action==='team_media_admit'&&result?.observerId&&result.wakeRequired===true?[350,500,750,1000,1400,2000]:action==='team_media_heartbeat'&&result?.observerId&&result.wakeRequired===true?[250]:action==='team_media_round_ready'&&result?.requested===true&&result.pkId===body.pkId?[3050,600,1000,1500]:action==='team_media_leave_gathering'&&result?.left===true&&result.pkId===body.pkId?[0,2000]:[];
+  if(delays.length)try{waitUntil((async()=>{for(const delay of delays){try{if(delay)await sleep(delay);const outcome=await wake(body.pkId);const settled=outcome?.team?.find?.(x=>x.pkId===body.pkId);if(settled?.started===true||settled?.state==='battle')break;if(settled?.state==null&&settled?.ok&&!settled.pending&&!settled.busy&&delays.length>2&&delay>=2000)break;}catch{event({operation:'team_media_wake_deferred',pkId:body.pkId});}}})());}catch{event({operation:'team_media_wake_deferred',pkId:body.pkId});}
   return result;
  };
 }

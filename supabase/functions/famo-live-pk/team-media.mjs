@@ -147,8 +147,9 @@ export function teamMedia({db,provider,sign,url,prepare,uuid=()=>crypto.randomUU
    // next claim retires it. Unknown identities or publishing remain fatal.
    if(receivers.some(p=>!known.has(p.identity)||p.tracks?.length))throw Error('pk_export_unverified');
    if(receivers.some(p=>!permitted.has(p.identity)))throw Error('pk_roster_changed');
-   await owned('verify',{at:new Date(observedAt).toISOString(),sources:proof,connectedObservers:participants.filter(p=>permitted.has(p.identity)).map(p=>p.identity)});
+   const verified=await owned('verify',{at:new Date(observedAt).toISOString(),sources:proof,connectedObservers:participants.filter(p=>permitted.has(p.identity)).map(p=>p.identity)});
    phase('roster_verified',pkId,started,{connectedObserverCount:participants.filter(p=>permitted.has(p.identity)).length});
+   return verified;
   }catch(error){
    // Failed observations do not prove that four authorized sources disappeared.
    // Do not refresh verified_at or extend a lease; expiry remains fail-closed.
@@ -197,14 +198,14 @@ export function teamMedia({db,provider,sign,url,prepare,uuid=()=>crypto.randomUU
      // Every attempt re-observes sources and revalidates SQL authority. Never
      // retry a thrown failure, renew a proof locally, or skip consent/countdown.
      let prepared=false;
-     for(let attempt=0;attempt<4;attempt++){
-      if(attempt){if(now()-preflightStarted>=10000)break;await sleep(1200);}
+     for(let attempt=0;attempt<5;attempt++){
+      if(attempt){if(now()-preflightStarted>=8000)break;await sleep(400);}
       if(await prepare(item)!==false){prepared=true;break;}
      }
      if(!prepared){phase('preflight_pending',item.pkId,preflightStarted);return {pkId:item.pkId,ok:true,pending:true};}
     }
     phase('preflight_complete',item.pkId,preflightStarted);
-    await reconcile(item.pkId);return {pkId:item.pkId,ok:true};
+    const verified=await reconcile(item.pkId);return {pkId:item.pkId,ok:true,state:verified?.state||null,started:Boolean(verified?.started)};
    }catch(error){event({operation:'team_reconcile_failed',pkId:item.pkId,error:/^(pk|shared)_[a-z_]+$/.test(error.message)?error.message:'unverified'});return {pkId:item.pkId,ok:false};}
    finally{if(startOwner)try{await db(null,'start_release',{pkId:item.pkId,owner:startOwner});}catch{}}
   };

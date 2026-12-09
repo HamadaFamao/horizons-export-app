@@ -19,7 +19,7 @@ export default function useTeamPk({broadcastId,enabled,beforeAudio,arenaId=null,
     if(!found.pkId){lastSnap=null;setSnapshot(null);setError('');}
     else {const current=await livePk('team_media_read',{pkId:found.pkId,primaryId:broadcastId});if(alive){lastSnap=current;clockOffset.current=Date.parse(current.serverTime)-Date.now();setSnapshot(current);setError('');}}
    }}catch(e){if(alive){if(['pk_unavailable','pk_auth_required','pk_closed'].includes(e.message)){lastSnap=null;setSnapshot(null);}if(e.message!=='pk_media_pending')setError(pkMessage(e));}}
-   finally{if(alive){const fastStart=Boolean(lastSnap&&(!lastSnap.mediaReady||lastSnap.state==='media_pending'));timer=setTimeout(update,fastStart?1000:2000);}}
+   finally{if(alive){const fastStart=!lastSnap||!lastSnap.mediaReady||lastSnap.state==='media_pending';timer=setTimeout(update,fastStart?450:2000);}}
   };void update();return()=>{alive=false;clearTimeout(timer);};
  },[broadcastId,enabled,arenaId]);
 
@@ -41,10 +41,10 @@ export default function useTeamPk({broadcastId,enabled,beforeAudio,arenaId=null,
   if(!enabled||!pkId||!snapshot?.mediaReady)return;
   let retry;
   const reconnect=()=>{if(!document.hidden&&selection.current?.pkId===pkId)pool.current.retry(selection.current);};
-  if(['unavailable','disconnected'].includes(media.status))retry=setTimeout(reconnect,5000);
+  if(['unavailable','disconnected'].includes(media.status))retry=setTimeout(reconnect,snapshot?.state==='media_pending'?1200:5000);
   document.addEventListener('visibilitychange',reconnect);
   return()=>{clearTimeout(retry);document.removeEventListener('visibilitychange',reconnect);};
- },[enabled,pkId,snapshot?.mediaReady,media.status]);
+ },[enabled,pkId,snapshot?.mediaReady,snapshot?.state,media.status]);
 
  return {snapshot,media,error,serverNow,stop:()=>pool.current.dispose(),retry:()=>selection.current&&pool.current.retry(selection.current),startAudio:()=>pool.current.startAudio()};
 }
