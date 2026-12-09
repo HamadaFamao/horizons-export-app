@@ -33,7 +33,7 @@ test('roomGiftErrorMessage maps PK and catalog errors to clear localized message
   const tr = (k) => k;
   assert.match(roomGiftErrorMessage({ message: 'pk_teammate_gift_blocked' }, tr), /فريقك|PK/);
   assert.equal(roomGiftErrorMessage({ message: 'gift_requires_vip' }, tr), 's2.roomCore.giftVipOnly');
-  assert.match(roomGiftErrorMessage({ message: 'gift_requires_bag_item' }, tr), /للحقيبة/);
+  assert.match(roomGiftErrorMessage({ message: 'gift_requires_bag_item' }, tr), /الحقيبة/);
   assert.match(roomGiftErrorMessage({ message: 'gift_not_available' }, tr), /غير متاحة/);
   assert.match(roomGiftErrorMessage({ message: 'gift_season_closed' }, tr), /موسم/);
   assert.match(roomGiftErrorMessage({ message: 'pk_scoring_closed' }, tr), /انتهى وقت/);

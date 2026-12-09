@@ -29,7 +29,15 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
  useEffect(()=>{const controller=createTeamPkEndCue({onBlocked:setCueBlocked});cue.current=controller;return()=>{controller.dispose();if(cue.current===controller)cue.current=null;};},[]);
  useEffect(()=>{const prime=event=>{if(event.detail?.broadcastId===broadcastId)void cue.current?.enableSound();};window.addEventListener('famo:team-pk-ready-sound',prime);return()=>window.removeEventListener('famo:team-pk-ready-sound',prime);},[broadcastId]);
  useEffect(()=>{if(!hidden)cue.current?.update(team.snapshot,now);},[team.snapshot,now,hidden]);
- useEffect(()=>{pending.current=null;setConfirm(false);setError('');},[team.snapshot?.pkId]);
+ useEffect(()=>{
+  pending.current=null;
+  setConfirm(false);
+  setError('');
+  setDismissed(null);
+  setPenaltyTitle('');
+  setPenaltyBusy(false);
+  autoDismissedPenalty.current='';
+ },[team.snapshot?.pkId,team.snapshot?.scores?.battle_id,team.snapshot?.result?.battle_id]);
 
  const s=team.snapshot;
  const score=useMemo(()=>s?.scores||{},[s?.scores]);
@@ -93,16 +101,18 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
   if(isHost&&s?.state==='battle'&&penaltyVisible&&onPkPenalty){void onPkPenalty({clear:true,pkId:s.pkId});}
  },[isHost,s?.state,s?.pkId,penaltyVisible,onPkPenalty]);
 
- const resultKey=s?.result?`${s.pkId}:${score?.battle_id||s.result?.battle_id||s.revision}`:null;
+ const currentBattleId=score?.battle_id||s?.result?.battle_id||'';
+ const resultKey=s?.result?`${s.pkId}:${currentBattleId||s.revision}`:null;
  useEffect(()=>{
   if(resultKey&&['requested','countdown'].includes(s?.replay?.state)){setDismissed(resultKey);}
  },[resultKey,s?.replay?.state]);
  useEffect(()=>{
-  if(resultKey&&penaltyVisible&&pkPenalty?.pk_id===s?.pkId){
-   const key=`${pkPenalty.pk_id}:${pkPenalty.rejected_count||0}:${pkPenalty.status||''}`;
+  const battleMatch=!pkPenalty?.battle_id||!currentBattleId||pkPenalty.battle_id===currentBattleId;
+  if(resultKey&&penaltyVisible&&pkPenalty?.pk_id===s?.pkId&&battleMatch){
+   const key=`${pkPenalty.pk_id}:${pkPenalty.battle_id||''}:${pkPenalty.rejected_count||0}:${pkPenalty.status||''}`;
    if(autoDismissedPenalty.current!==key){autoDismissedPenalty.current=key;setDismissed(resultKey);}
   }
- },[resultKey,penaltyVisible,pkPenalty?.pk_id,pkPenalty?.rejected_count,pkPenalty?.status,s?.pkId]);
+ },[resultKey,penaltyVisible,pkPenalty?.pk_id,pkPenalty?.battle_id,pkPenalty?.rejected_count,pkPenalty?.status,s?.pkId,currentBattleId]);
 
  if(!s||hidden)return null;
 
@@ -141,7 +151,7 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
   try{
    const winLabel=isAr?`فريق ${winnerSide}`:`Team ${winnerSide}`;
    const loseLabel=isAr?`فريق ${loserSide}`:`Team ${loserSide}`;
-   const res=await onPkPenalty({pkId:s.pkId,penaltyAction:'propose',title:chosen,durationSeconds:penaltyDuration,winnerName:winLabel,loserName:loseLabel,loserHostIds:loserHosts.map(h=>h.actorId).filter(Boolean),presetIndex});
+   const res=await onPkPenalty({pkId:s.pkId,battleId:currentBattleId,penaltyAction:'propose',title:chosen,durationSeconds:penaltyDuration,winnerName:winLabel,loserName:loseLabel,loserHostIds:loserHosts.map(h=>h.actorId).filter(Boolean),presetIndex});
    if(res)setDismissed(resultKey);
   }finally{setPenaltyBusy(false);}
  };
@@ -162,9 +172,22 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
   try{await onPkPenalty({clear:true,pkId:pkPenalty?.pk_id||s.pkId});}finally{setPenaltyBusy(false);}
  };
 
+ const renderPenaltySetup=buttonLabel=>(
+  isWinnerHost&&typeof onPkPenalty==='function'&&<div className="pk-penalty-setup">
+   <div className="pk-penalty-setup-head">
+    <strong><Flame size={15}/><span>{isAr?'مرحلة العقاب للفائز':'Winner’s Penalty Phase'}</span></strong>
+    <div className="pk-duration-pills">{[60,120,180].map(sec=><button key={sec} type="button" className="pk-duration-pill" aria-pressed={penaltyDuration===sec} disabled={penaltyBusy} onClick={()=>setPenaltyDuration(sec)}>{isAr?`${sec/60} د`:`${sec/60}m`}</button>)}</div>
+   </div>
+   <div className="pk-penalty-chips">{PK_PENALTY_PRESETS.map(p=>{const label=isAr?p.ar:p.en;const chosen=penaltyTitle===label;return <button key={p.id} type="button" className="pk-penalty-chip" aria-pressed={chosen} disabled={penaltyBusy} onClick={()=>setPenaltyTitle(chosen?'':label)}>{label}</button>;})}</div>
+   <input className="pk-penalty-input" type="text" maxLength={100} value={penaltyTitle} onChange={e=>setPenaltyTitle(e.target.value)} placeholder={isAr?'أو اكتب تحدي العقاب الخاص بك...':'Or type a custom penalty challenge...'}/>
+   <button type="button" className="pk-penalty-start-btn" disabled={penaltyBusy} onClick={()=>{void launchPenalty();}}>{penaltyBusy?(isAr?'جاري الإرسال...':'Sending...'):buttonLabel}</button>
+  </div>
+ );
+ const reopenResultBtn=s.result&&dismissed===resultKey&&!penaltyVisible?<button type="button" className="team-result-reopen-btn" onClick={()=>setDismissed(null)}>{isWinnerHost?(isAr?'🔥 العقاب والنتيجة':'🔥 Result & Penalty'):(isAr?'نتيجة الجولة':'Round Result')}</button>:null;
+
  if(s.result&&!s.gathering){
   if(dismissed===resultKey){
-   return penaltyVisible?<section className="team-live-arena" aria-label={t('s3.pk.teamArena.arenaAria')}><PkPenaltyTopBar pkPenalty={pkPenalty} penaltyProposed={penaltyProposed} penaltyRunning={penaltyRunning} penaltyRemaining={penaltyRemaining} isHost={isHost} isLoserHost={isLoserHost} penaltyBusy={penaltyBusy} onAccept={()=>{void acceptPenalty();}} onReject={()=>{void rejectPenalty();}} onCancel={()=>{void clearPenalty();}} onClear={()=>{void clearPenalty();}} leftName={t('s3.pk.teamArena.teamA')} leftScore={teamA} rightName={t('s3.pk.teamArena.teamB')} rightScore={teamB} isAr={isAr} locale={locale}/></section>:null;
+   return <section className="team-live-arena" aria-label={t('s3.pk.teamArena.arenaAria')}>{penaltyVisible?<PkPenaltyTopBar pkPenalty={pkPenalty} penaltyProposed={penaltyProposed} penaltyRunning={penaltyRunning} penaltyRemaining={penaltyRemaining} isHost={isHost} isLoserHost={isLoserHost} penaltyBusy={penaltyBusy} onAccept={()=>{void acceptPenalty();}} onReject={()=>{void rejectPenalty();}} onCancel={()=>{void clearPenalty();}} onClear={()=>{void clearPenalty();}} leftName={t('s3.pk.teamArena.teamA')} leftScore={teamA} rightName={t('s3.pk.teamArena.teamB')} rightScore={teamB} isAr={isAr} locale={locale}/>:<div className="team-pk-toolbar">{reopenResultBtn}</div>}</section>;
   }
   return <section className="team-live-result pk-result team-pk-result" dir={isAr?'rtl':'ltr'} role="dialog" aria-label={t('s3.pk.arena.resultAria')}>
    <button className="pk-close" onClick={()=>setDismissed(resultKey)} aria-label={t('s3.pk.arena.closeResultAria')}>×</button>
@@ -187,6 +210,7 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
      </article>;
     })}
    </div>
+   {renderPenaltySetup(isAr?'🔥 إرسال العقاب للفريق الخاسر':'🔥 Send Penalty to Losing Team')}
    <button onClick={()=>setDismissed(resultKey)}>{t('s3.pk.teamArena.continueLive')}</button>
   </section>;
  }
@@ -229,8 +253,8 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
     </article>;
    })}</div>
    <TeamPkSupporters score={score}/>
-   {s.state==='result'&&gatheringControls?gatheringControls:<div className="team-pk-toolbar" role="toolbar" aria-label={t('s3.pk.teamArena.controlsAria')}>
-    {s.result&&dismissed===resultKey&&<button type="button" onClick={()=>setDismissed(null)}>{isAr?'نتيجة الجولة':'Round Result'}</button>}
+   {s.state==='result'&&gatheringControls?React.cloneElement(gatheringControls,{extraButton:reopenResultBtn}):<div className="team-pk-toolbar" role="toolbar" aria-label={t('s3.pk.teamArena.controlsAria')}>
+    {reopenResultBtn}
     {s.canSwitchDuel&&s.state!=='battle'&&<button className="team-rematch-ready" disabled={busy} onClick={()=>gatheringAction('team_media_switch_duel')}>{t('s3.pk.teamArena.mode1v1')}</button>}
     {s.canReplacePlayer&&s.state!=='battle'&&<button className="team-rematch-ready" disabled={busy} onClick={()=>gatheringAction('team_media_replace_player')}>{t('s3.pk.teamArena.addPlayers')}</button>}
     {confirm==='end'?<><span>{t('s3.pk.teamArena.confirmEndPrompt')}</span><button disabled={busy} onClick={end}>{t('s3.pk.teamArena.end')}</button><button onClick={()=>setConfirm(false)}>{t('s3.pk.teamArena.stay')}</button></>:confirm==='leave'?<><span>{t('s3.pk.teamArena.confirmLeavePrompt')}</span><button disabled={busy} aria-label={t('s3.pk.teamArena.confirmLeaveAria')} onClick={()=>gatheringAction('team_media_leave_gathering')}>{t('s3.pk.teamArena.leavePk')}</button><button onClick={()=>setConfirm(false)}>{t('s3.pk.teamArena.stay')}</button></>:<>
@@ -266,15 +290,7 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
      </article>;
     })}
    </div>
-   {isWinnerHost&&typeof onPkPenalty==='function'&&<div className="pk-penalty-setup">
-    <div className="pk-penalty-setup-head">
-     <strong><Flame size={15}/><span>{isAr?'مرحلة العقاب للفائز':'Winner’s Penalty Phase'}</span></strong>
-     <div className="pk-duration-pills">{[60,120,180].map(sec=><button key={sec} type="button" className="pk-duration-pill" aria-pressed={penaltyDuration===sec} disabled={penaltyBusy} onClick={()=>setPenaltyDuration(sec)}>{isAr?`${sec/60} د`:`${sec/60}m`}</button>)}</div>
-    </div>
-    <div className="pk-penalty-chips">{PK_PENALTY_PRESETS.map(p=>{const label=isAr?p.ar:p.en;const chosen=penaltyTitle===label;return <button key={p.id} type="button" className="pk-penalty-chip" aria-pressed={chosen} disabled={penaltyBusy} onClick={()=>setPenaltyTitle(chosen?'':label)}>{label}</button>;})}</div>
-    <input className="pk-penalty-input" type="text" maxLength={100} value={penaltyTitle} onChange={e=>setPenaltyTitle(e.target.value)} placeholder={isAr?'أو اكتب تحدي العقاب الخاص بك...':'Or type a custom penalty challenge...'}/>
-    <button type="button" className="pk-penalty-start-btn" disabled={penaltyBusy} onClick={()=>{void launchPenalty();}}>{penaltyBusy?(isAr?'جاري الإرسال...':'Sending...'):(isAr?'🔥 إرسال العقاب للفريق الخاسر':'🔥 Send Penalty to Losing Team')}</button>
-   </div>}
+   {renderPenaltySetup(isAr?'🔥 إرسال العقاب للفريق الخاسر':'🔥 Send Penalty to Losing Team')}
    <div className="team-pk-result-actions">
     {gatheringControls}
     <button type="button" onClick={()=>setDismissed(resultKey)}>{t('s3.pk.teamArena.continueLive')}</button>

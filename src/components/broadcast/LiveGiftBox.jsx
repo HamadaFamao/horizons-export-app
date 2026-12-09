@@ -30,8 +30,8 @@ export default function LiveGiftBox({state,user,onDelivered,onClose,pk,teamPk=nu
  const deliveryAdapter={pk:!!battle,eligible,send:async({gift,recipientId,quantity})=>{
   if(myPkSide&&battle?.sides?.some(s=>s.host_id===recipientId&&s.side===myPkSide))throw Error('pk_teammate_gift_blocked');
   if(!eligible(recipientId))throw Error(t('s3.giftBox.person_unavailable'));
-  if(gift.is_bag_gift)throw Error(t('s3.giftBox.bag_voice_only'));
-  await giftRequestBatch(supabase,user.id,battle?'send_live_pk_gift':'send_broadcast_gift',[{...(battle?{p_pk_id:battle.id}:{}),p_broadcast_id:state.broadcast.id,p_receiver_id:recipientId,p_gift_id:gift.id,p_quantity:quantity}],{balance:coins,totalCost:gift.cost*quantity});
+  const isBag=Boolean(gift.is_bag_gift);
+  await giftRequestBatch(supabase,user.id,battle?'send_live_pk_gift':'send_broadcast_gift',[{...(battle?{p_pk_id:battle.id}:{}),p_broadcast_id:state.broadcast.id,p_receiver_id:recipientId,p_gift_id:gift.id,p_quantity:quantity,...(isBag?{p_use_bag:true}:{})}],{balance:isBag?0:coins,totalCost:isBag?0:gift.cost*quantity});
   await balance().catch(()=>setErrorKey('gift_delivered_refresh'));onDelivered?.();
  }};
  if(errorKey)return <p role="alert">{t('s3.giftBox.'+errorKey)}</p>;

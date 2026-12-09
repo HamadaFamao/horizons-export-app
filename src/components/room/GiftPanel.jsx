@@ -313,7 +313,6 @@ export default function GiftPanel({
         (g) =>
           g.is_exclusive === true &&
           g.is_active === true &&
-          (!g.exclusive_user_id || String(g.exclusive_user_id) === String(user?.id)) &&
           (!g.exclusive_valid_until || new Date(g.exclusive_valid_until) > new Date())
       ),
       store: visibleCatalog.filter((g) => g.category === 'store'),
@@ -471,14 +470,58 @@ export default function GiftPanel({
   const deliverAdapted = async (repeat = null) => {
     const gift = repeat?.gift || selectedGift;
     if (deliveryLock.current || !gift) return;
+    if (!gift.is_bag_gift && gift.is_vip_only && !isVIP) {
+      setDeliveryError(t('s2.roomCore.giftVipOnly'));
+      return;
+    }
+    const sendQuantity = repeat?.quantity || quantity;
+    if (gift.is_bag_gift) {
+      const ownedQty = Number(
+        (bagGifts.find((b) => String(b.id) === String(gift.id)) || gift).quantity || 0
+      );
+      if (ownedQty < 1) {
+        setDeliveryError(t('s2.roomCore.noMoreBagGift'));
+        return;
+      }
+      if (ownedQty < sendQuantity) {
+        setDeliveryError(
+          t('s2.roomCore.bagInsufficientQty', { available: ownedQty, needed: sendQuantity })
+        );
+        return;
+      }
+    }
     deliveryLock.current = true;
     setSending(true);
     setDeliveryError('');
     try {
       const recipientId = repeat?.recipientId || specificRecipient || targetUserId || roomOwnerId;
-      const sendQuantity = repeat?.quantity || quantity;
       await deliveryAdapter.send({ gift, recipientId, quantity: sendQuantity });
-      setLastDelivery({ gift, recipientId, quantity: sendQuantity });
+      if (gift.is_bag_gift) {
+        let remainingQty = 0;
+        setBagGifts((prev) =>
+          prev
+            .map((g) => {
+              if (String(g.id) !== String(gift.id)) return g;
+              remainingQty = Math.max(0, Number(g.quantity || 0) - sendQuantity);
+              return { ...g, quantity: remainingQty };
+            })
+            .filter((g) => g.quantity > 0)
+        );
+        if (selectedGift && String(selectedGift.id) === String(gift.id)) {
+          if (remainingQty > 0) {
+            setSelectedGift((prev) => (prev ? { ...prev, quantity: remainingQty } : prev));
+            if (quantity > remainingQty) setQuantity(remainingQty);
+          } else {
+            setSelectedGift(null);
+            setQuantity(1);
+          }
+        }
+        setLastDelivery(
+          remainingQty >= sendQuantity ? { gift: { ...gift, quantity: remainingQty }, recipientId, quantity: sendQuantity } : null
+        );
+      } else {
+        setLastDelivery({ gift, recipientId, quantity: sendQuantity });
+      }
     } catch (e) {
       setDeliveryError(roomGiftErrorMessage(e, t));
     } finally {
@@ -1374,11 +1417,14 @@ export default function GiftPanel({
                 {(() => {
                   const isAr = String(i18n?.resolvedLanguage || i18n?.language || '').toLowerCase().startsWith('ar');
                   const blockedNote =
-                    !!deliveryAdapter && selectedGift.is_bag_gift
-                      ? (isAr ? 'هدايا الحقيبة متاحة في الغرف الصوتية فقط' : t('s3.giftBox.bag_voice_only'))
+                    selectedGift.is_bag_gift && quantity > Number(selectedGift.quantity || 0)
+                      ? t('s2.roomCore.bagInsufficientQty', {
+                          available: Number(selectedGift.quantity || 0),
+                          needed: quantity,
+                        })
                       : !selectedGift.is_bag_gift && userCoins < estimatedTotalCost
                         ? (isAr ? 'الرصيد غير كافٍ لهذه الهدية' : 'Insufficient coins')
-                        : selectedGift.is_vip_only && !isVIP
+                        : !selectedGift.is_bag_gift && selectedGift.is_vip_only && !isVIP
                           ? t('s2.roomCore.giftVipOnly')
                           : '';
                   return blockedNote ? (
@@ -1393,10 +1439,11 @@ export default function GiftPanel({
                   disabled={
                     sending ||
                     sendingBagGift ||
+                    (selectedGift.is_bag_gift && quantity > Number(selectedGift.quantity || 0)) ||
                     (!selectedGift.is_bag_gift && userCoins < estimatedTotalCost) ||
+                    (!selectedGift.is_bag_gift && selectedGift.is_vip_only && !isVIP) ||
                     (!!deliveryAdapter &&
-                      (selectedGift.is_bag_gift ||
-                        !deliveryAdapter.eligible(specificRecipient || targetUserId || roomOwnerId)))
+                      !deliveryAdapter.eligible(specificRecipient || targetUserId || roomOwnerId))
                   }
                   className="shrink-0 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-white font-black text-sm shadow-lg disabled:opacity-40 transition active:scale-95 hover:shadow-[0_0_15px_rgba(245,158,11,0.5)]"
                 >

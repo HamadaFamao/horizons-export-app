@@ -4,7 +4,7 @@ import {useTranslation} from 'react-i18next';
 import {gatheringView,gatheringNeedsPlayers} from '@/lib/pkGatheringView';
 import './pk-gathering-controls.css';
 
-export default function PkGatheringControls({pk,broadcastId,hideAddPlayers=false}){
+export default function PkGatheringControls({pk,broadcastId,hideAddPlayers=false,extraButton=null}){
  const {t,i18n}=useTranslation();
  const g=gatheringView(pk.state,broadcastId);
  const [open,setOpen]=useState(false),[duration,setDuration]=useState(60),[mode,setMode]=useState('1v1'),[confirm,setConfirm]=useState(null);
@@ -15,6 +15,7 @@ export default function PkGatheringControls({pk,broadcastId,hideAddPlayers=false
  const next=async()=>{const result=await send('gather_next');if(result?.replacementId)window.dispatchEvent(new CustomEvent('famo:team-pk-replacement',{detail:{broadcastId,pkId:result.replacementId,openPlayers:gatheringNeedsPlayers(result.gathering||g)}}));};
  const manager=g.members.find(m=>m.actorId===g.managerId),event=g.events?.filter(e=>e.kind==='manager_changed').at(-1);
  return <div className="team-pk-toolbar" role="toolbar" aria-label={t('s3.pk.gathering.controlsAria')}>
+  {extraButton}
   {event&&<small role="status" key={event.id}>{t('s3.pk.gathering.managerStatus',{name:manager?.name||'—'})}</small>}
   {g.canNext&&!(hideAddPlayers&&gatheringNeedsPlayers(g))&&<button className="team-rematch-ready" disabled={pk.busy} onClick={next}>{gatheringNeedsPlayers(g)?t('s3.pk.gathering.addPlayers'):t('s3.pk.gathering.newRound')}</button>}
   {g.canConfigure&&<button disabled={pk.busy} onClick={()=>setOpen(v=>!v)} aria-expanded={open}>{t('s3.pk.gathering.settings')}</button>}

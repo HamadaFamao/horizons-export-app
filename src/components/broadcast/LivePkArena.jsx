@@ -65,6 +65,7 @@ export default function LivePkArena({pk,broadcastId,user,isHost,sourceProgress,e
  useEffect(()=>{if(!gift)return;const timer=setTimeout(()=>setGift(null),2400);return()=>clearTimeout(timer);},[gift]);
  useEffect(()=>{if(!scoreHit)return;const timer=setTimeout(()=>setScoreHit(null),1100);return()=>clearTimeout(timer);},[scoreHit]);
  const penaltyVisible=isPenaltyVisible(pkPenalty,now);
+ useEffect(()=>{setDismissed(null);setPenaltyTitle('');setPenaltyBusy(false);autoDismissedPenalty.current='';},[s?.id]);
  useEffect(()=>{
   if(s?.id&&penaltyVisible&&pkPenalty?.pk_id===s.id){
    const key=`${pkPenalty.pk_id}:${pkPenalty.rejected_count||0}:${pkPenalty.status||''}`;
@@ -155,7 +156,7 @@ export default function LivePkArena({pk,broadcastId,user,isHost,sourceProgress,e
    <button type="button" className="pk-penalty-start-btn" disabled={penaltyBusy} onClick={()=>{void launchPenalty();}}>{penaltyBusy?(isAr?'جاري الإرسال...':'Sending...'):(isAr?'🔥 إرسال العقاب للمنافس':'🔥 Send Penalty to Rival')}</button>
   </div>}{isHost&&pk.state?.gathering?<PkGatheringControls pk={pk} broadcastId={broadcastId}/>:isHost&&rival&&<button disabled={pk.busy} onClick={()=>pk.command('lobby_invite',{rivalId:rival.broadcast_id,duration:s.duration_seconds})}>{t('s3.pk.arena.requestRematch')}</button>}</section>}
   {isHost&&retainsDuel(state,broadcastId)&&dismissed===s.id&&<RetainedDuelControls pk={pk} broadcastId={broadcastId}/>}
-  {!isHost&&shouldShowPkResult(s)&&dismissed===s.id&&<button className="pk-last-result" onClick={()=>setDismissed(null)}>{t('s3.pk.arena.lastBattle')}</button>}
+  {shouldShowPkResult(s)&&dismissed===s.id&&!penaltyVisible&&<button className="pk-last-result" onClick={()=>setDismissed(null)}>{isWinnerHost?(isAr?'🔥 العقاب والنتيجة':'🔥 Result & Penalty'):t('s3.pk.arena.lastBattle')}</button>}
   {detail&&<section className="pk-panel" role="dialog" aria-label={t('s3.pk.arena.participantAria')}><button className="pk-close" onClick={()=>openDetail(null)} aria-label={t('s3.pk.arena.closeParticipantAria')}>×</button>{detail==='rival'?<><h2>{rival?.name}</h2><button onClick={()=>navigate('/user/'+(rival.profile_id||rival.host_id))}>{t('s3.pk.arena.viewProfile')}</button><button onClick={watch}>{t('s3.pk.arena.watchTheirLive')}</button>{localError&&<p role="alert">{localError}</p>}</>:<><h2>{t('s3.pk.arena.sideSupportersTitle',{name:sides.find(p=>p.side===detail)?.name||''})}</h2>{sides.find(p=>p.side===detail)?.supporters.map((p,i)=><p className="pk-supporter-row" key={p.sender_id}><span>{i+1}.</span><img src={p.avatar_url||'/default-avatar.svg'} alt=""/><span>{p.name}</span> <strong>{Number(p.contribution).toLocaleString(locale)} <small>{t('s3.pk.arena.coins')}</small></strong></p>)}</>}</section>}
  </>;
 }

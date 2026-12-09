@@ -88,8 +88,13 @@ export function roomGiftErrorMessage(error, translateFn = null) {
   }
   if (normalized.includes('gift_requires_bag_item')) {
     return String(i18n?.resolvedLanguage || i18n?.language || '').toLowerCase().startsWith('ar')
-      ? 'هذه الهدية مخصصة للحقيبة فقط (الغرف الصوتية) ولا يمكن إرسالها بالكوينز.'
-      : 'This gift is bag-only and cannot be sent with coins.';
+      ? 'هذه الهدية من هدايا الحقيبة — يمكنك إرسالها من تبويب «الحقيبة» إذا كنت تمتلكها.'
+      : 'This is a Bag gift — send it from your Bag tab if you own it.';
+  }
+  if (normalized.includes('bag_gift_expired')) {
+    return String(i18n?.resolvedLanguage || i18n?.language || '').toLowerCase().startsWith('ar')
+      ? 'انتهت صلاحية هذه الهدية في حقيبتك.'
+      : 'This bag gift has expired.';
   }
   if (normalized.includes('gift_season_closed')) {
     return String(i18n?.resolvedLanguage || i18n?.language || '').toLowerCase().startsWith('ar')
