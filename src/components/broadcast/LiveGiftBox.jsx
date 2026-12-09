@@ -22,11 +22,13 @@ export default function LiveGiftBox({state,user,onDelivered,onClose,pk,teamPk=nu
   boundBattle.current={...activeDuel,mode:'1v1',sides:pk.state.sides};
  }
  const battle=boundBattle.current;
- const recipients=(battle?battle.sides.map(s=>({user_id:s.host_id,name:s.name,avatar_url:s.avatar_url,side:s.side})):[{user_id:state.broadcast.host_id,name:state.host.name,avatar_url:state.host.avatar_url},...(state.guests||[]).filter(p=>p.connected)]).filter(p=>p.user_id!==user.id);
+ const myPkSide=battle?battle.sides.find(s=>s.host_id===user.id)?.side||null:null;
+ const recipients=(battle?battle.sides.map(s=>({user_id:s.host_id,name:s.name,avatar_url:s.avatar_url,side:s.side})):[{user_id:state.broadcast.host_id,name:state.host.name,avatar_url:state.host.avatar_url},...(state.guests||[]).filter(p=>p.connected)]).filter(p=>p.user_id!==user.id&&(!myPkSide||p.side!==myPkSide));
  const balance=useCallback(async()=>{const {data,error}=await supabase.from('wallets').select('coins').eq('user_id',user.id).single();if(error)throw error;setCoins(Number(data.coins));},[user.id]);
  useEffect(()=>{let active=true;balance().catch(()=>{if(active)setErrorKey('balance_load_failed');});return()=>{active=false;};},[balance]);
  const eligible=id=>recipients.some(p=>p.user_id===id)&&(!battle||(battle.mode==='team2v2'?(teamPk?.snapshot?.pkId===battle.id&&teamPk.snapshot.state==='battle'):(pk?.state?.session?.id===battle.id&&['countdown','battle'].includes(pk.state.session.state))));
  const deliveryAdapter={pk:!!battle,eligible,send:async({gift,recipientId,quantity})=>{
+  if(myPkSide&&battle?.sides?.some(s=>s.host_id===recipientId&&s.side===myPkSide))throw Error('pk_teammate_gift_blocked');
   if(!eligible(recipientId))throw Error(t('s3.giftBox.person_unavailable'));
   if(gift.is_bag_gift)throw Error(t('s3.giftBox.bag_voice_only'));
   await giftRequestBatch(supabase,user.id,battle?'send_live_pk_gift':'send_broadcast_gift',[{...(battle?{p_pk_id:battle.id}:{}),p_broadcast_id:state.broadcast.id,p_receiver_id:recipientId,p_gift_id:gift.id,p_quantity:quantity}],{balance:coins,totalCost:gift.cost*quantity});

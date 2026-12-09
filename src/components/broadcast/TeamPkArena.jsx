@@ -209,7 +209,10 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
    {giftFlight&&flightCat&&(flightCat.icon_url||flightCat.animation_asset_url)&&<div key={giftFlight.key} className="pk-gift-flight team-gift-flight" data-slot={giftFlight.slot} aria-label={t('s3.pk.arena.giftToAria',{name:giftFlight.name})}><GiftAsset url={flightCat.icon_url||flightCat.animation_asset_url} fallbackUrl={flightCat.icon_url} alt={flightCat.name_en||flightCat.name_ar||t('s3.pk.arena.giftAlt')} className="pk-gift-art"/>{giftFlight.multiplier===2&&<span className="pk-gift-mult-badge">2×</span>}</div>}
    <div className="team-live-grid">{['A1','B1','A2','B2'].map(slot=>{
     const h=s.hosts.find(x=>x.slot===slot);
-    if(!h)return <article key={slot} data-slot={slot} data-team={slot[0]}><span>{t('s3.pk.teamArena.hostLeft')}</span></article>;
+    if(!h)return <article key={slot} data-slot={slot} data-team={slot[0]} data-empty="true">
+     <div className="team-tile-top"><span className="team-badge" data-team={slot[0]}>{slot}</span></div>
+     <div className="pk-camera-off team-camera-off"><span className="text-center opacity-90">{isAr?'مقعد شاغر — يمكنك دعوة لاعب':'Open seat — invite a player'}</span></div>
+    </article>;
     const track=team.media.tracks.find(item=>item.broadcastId===h.broadcastId&&item.kind==='video'&&!item.muted);
     const contrib=contribMap.get(h.actorId)||0;
     const isMvp=mvpBySide[h.side]?.actorId===h.actorId;

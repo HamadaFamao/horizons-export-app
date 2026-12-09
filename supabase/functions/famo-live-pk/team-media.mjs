@@ -135,6 +135,15 @@ export function teamMedia({db,provider,sign,url,prepare,uuid=()=>crypto.randomUU
     const original=originals[index];
     const replica=participants.find(p=>p.identity===source.host_identity);
     const expected=ex.team_authority.roster.find(h=>h.broadcastId===source.broadcast_id);
+    if((!original||original.sid!==expected.hostSid)&&state.sources.length>=3&&(state.runtime.gathering===true||state.sources.length===4)){
+     const dep=await owned('depart_source',{actorId:source.host_id});
+     if(dep?.gatheringKept===true){
+      await fence();
+      for(const ds of state.sources.filter(s=>s.departed&&s.state==='READY'))await control.execute(ex,ds,'REMOVE');
+      event({operation:'team_source_departed_kept_gathering',pkId});
+      return {verified:false,state:'result',started:false};
+     }
+    }
     if(!approved(original)||!approved(replica)||original.sid!==expected.hostSid||replica.sid!==original.sid||source.host_sid!==original.sid
        )throw Error('pk_source_changed');
     if(!same(publications(original),publications(replica)))throw Error('pk_publications_pending');

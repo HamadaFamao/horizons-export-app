@@ -73,8 +73,33 @@ export function roomGiftErrorMessage(error, translateFn = null) {
   ) {
     return tr('s2.liveRoom.giftErrNotAvailableInRoom');
   }
-  if (normalized.includes('vip_only') || normalized.includes('is_vip_only')) {
+  if (normalized.includes('pk_teammate_gift_blocked')) {
+    return String(i18n?.resolvedLanguage || i18n?.language || '').toLowerCase().startsWith('ar')
+      ? 'لا يمكنك إرسال هدية لفريقك أثناء PK — يمكنك الإرسال للمنافسين فقط.'
+      : 'You can only gift opponents during PK, not your own team.';
+  }
+  if (normalized.includes('pk_scoring_closed')) {
+    return String(i18n?.resolvedLanguage || i18n?.language || '').toLowerCase().startsWith('ar')
+      ? 'انتهى وقت احتساب نقاط جولة PK.'
+      : 'PK round scoring has closed.';
+  }
+  if (normalized.includes('vip_only') || normalized.includes('is_vip_only') || normalized.includes('gift_requires_vip')) {
     return tr('s2.roomCore.giftVipOnly');
+  }
+  if (normalized.includes('gift_requires_bag_item')) {
+    return String(i18n?.resolvedLanguage || i18n?.language || '').toLowerCase().startsWith('ar')
+      ? 'هذه الهدية مخصصة للحقيبة فقط (الغرف الصوتية) ولا يمكن إرسالها بالكوينز.'
+      : 'This gift is bag-only and cannot be sent with coins.';
+  }
+  if (normalized.includes('gift_season_closed')) {
+    return String(i18n?.resolvedLanguage || i18n?.language || '').toLowerCase().startsWith('ar')
+      ? 'انتهى موسم هذه الهدية حالياً.'
+      : 'This seasonal gift is currently closed.';
+  }
+  if (normalized.includes('gift_not_available')) {
+    return String(i18n?.resolvedLanguage || i18n?.language || '').toLowerCase().startsWith('ar')
+      ? 'هذه الهدية غير متاحة حالياً.'
+      : 'This gift is currently unavailable.';
   }
   if (normalized.includes('exclusive')) {
     return tr('s2.roomCore.giftErrExclusive');

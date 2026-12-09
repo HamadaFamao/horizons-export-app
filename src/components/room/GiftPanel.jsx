@@ -294,14 +294,15 @@ export default function GiftPanel({
   }, [allParticipants, selectableParticipants, specificRecipient, deliveryAdapter, t]);
 
   const groupCatalogGifts = (rows) => {
-    const visibleCatalog = (rows || []).filter((g) => isSeasonalItemVisible(g));
+    const visibleCatalog = (rows || []).filter(
+      (g) => isSeasonalItemVisible(g) && !g.bag_only
+    );
     return {
       general: visibleCatalog.filter(
         (g) =>
           g.category === 'general' &&
           !g.is_vip_only &&
           !g.is_lucky &&
-          !g.bag_only &&
           !g.is_exclusive &&
           !g.metadata?.live_ar?.enabled
       ),
@@ -1369,25 +1370,43 @@ export default function GiftPanel({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={handleSend}
-                disabled={
-                  sending ||
-                  sendingBagGift ||
-                  (!selectedGift.is_bag_gift && userCoins < estimatedTotalCost) ||
-                  (!!deliveryAdapter &&
-                    (selectedGift.is_bag_gift ||
-                      !deliveryAdapter.eligible(specificRecipient || targetUserId || roomOwnerId)))
-                }
-                className="shrink-0 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-white font-black text-sm shadow-lg disabled:opacity-40 transition active:scale-95 hover:shadow-[0_0_15px_rgba(245,158,11,0.5)]"
-              >
-                {sending || sendingBagGift ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  t('s2.roomCore.sendGiftBtn')
-                )}
-              </button>
+              <div className="flex flex-col items-end gap-1 shrink-0">
+                {(() => {
+                  const isAr = String(i18n?.resolvedLanguage || i18n?.language || '').toLowerCase().startsWith('ar');
+                  const blockedNote =
+                    !!deliveryAdapter && selectedGift.is_bag_gift
+                      ? (isAr ? 'هدايا الحقيبة متاحة في الغرف الصوتية فقط' : t('s3.giftBox.bag_voice_only'))
+                      : !selectedGift.is_bag_gift && userCoins < estimatedTotalCost
+                        ? (isAr ? 'الرصيد غير كافٍ لهذه الهدية' : 'Insufficient coins')
+                        : selectedGift.is_vip_only && !isVIP
+                          ? t('s2.roomCore.giftVipOnly')
+                          : '';
+                  return blockedNote ? (
+                    <span className="text-[10px] text-amber-300 font-semibold text-end max-w-[155px] leading-tight">
+                      {blockedNote}
+                    </span>
+                  ) : null;
+                })()}
+                <button
+                  type="button"
+                  onClick={handleSend}
+                  disabled={
+                    sending ||
+                    sendingBagGift ||
+                    (!selectedGift.is_bag_gift && userCoins < estimatedTotalCost) ||
+                    (!!deliveryAdapter &&
+                      (selectedGift.is_bag_gift ||
+                        !deliveryAdapter.eligible(specificRecipient || targetUserId || roomOwnerId)))
+                  }
+                  className="shrink-0 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-white font-black text-sm shadow-lg disabled:opacity-40 transition active:scale-95 hover:shadow-[0_0_15px_rgba(245,158,11,0.5)]"
+                >
+                  {sending || sendingBagGift ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    t('s2.roomCore.sendGiftBtn')
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         )}
