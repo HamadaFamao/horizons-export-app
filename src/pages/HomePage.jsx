@@ -905,8 +905,8 @@ function HomeExperience() {
 
       <main className="home-layout">
         <div className="home-stream">
-          <ExploreFamoShowcase live />
           <HomeLivePreviews />
+          <ExploreFamoShowcase live />
 
           <Link
             to="/discover/podcasts"

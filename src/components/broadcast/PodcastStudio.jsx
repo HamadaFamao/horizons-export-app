@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Gift,
   Loader2,
+  Lock,
   Mic,
   MicOff,
   Palette,
@@ -13,13 +14,20 @@ import {
   SlidersHorizontal,
   SplitSquareHorizontal,
   UserPlus,
+  Users,
   X,
 } from 'lucide-react';
 import BroadcastVideo from './BroadcastVideo';
-import { resolveStageLayout } from '@/lib/broadcastStageLayout';
+import { resolveSeatSlots, resolveStageLayout } from '@/lib/broadcastStageLayout';
 import './live-podcast-redesign.css';
 
 const PODCAST_STAGE_STORAGE_KEY = 'famo_podcast_stage_v2';
+export const PODCAST_MAX_GUESTS = 5;
+export const PODCAST_SEAT_PRESETS = [
+  { guests: 1, total: 2, labelAr: '٢ مقاعد (1+1)', labelEn: '2 Seats (1+1)' },
+  { guests: 3, total: 4, labelAr: '٤ مقاعد (1+3)', labelEn: '4 Seats (1+3)' },
+  { guests: 5, total: 6, labelAr: '٦ مقاعد (1+5)', labelEn: '6 Seats (1+5)' },
+];
 
 const STAGE_GRADES = {
   warm: {
@@ -59,13 +67,13 @@ function readStageConfig() {
       const parsed = JSON.parse(raw);
       return {
         grade: STAGE_GRADES[parsed?.grade] ? parsed.grade : 'warm',
-        dualSplit: parsed?.dualSplit !== false,
+        showEmptySeats: parsed?.showEmptySeats !== undefined ? Boolean(parsed.showEmptySeats) : parsed?.dualSplit !== false,
       };
     }
   } catch {
     // Ignore storage read failure
   }
-  return { grade: 'warm', dualSplit: true };
+  return { grade: 'warm', showEmptySeats: true };
 }
 
 export default function PodcastStudio({
@@ -83,6 +91,8 @@ export default function PodcastStudio({
   onSelect,
   onOpenGuests,
   onRequestSeat,
+  onToggleSeatLock,
+  onConfigureSeats,
   onDoubleTapLike,
 }) {
   const { t, i18n } = useTranslation();
@@ -145,9 +155,17 @@ export default function PodcastStudio({
   const ownGuestPerson = !preLive && !isHost
     ? visiblePeople.find((p) => selfId && p.user_id === selfId && !p.host)
     : null;
-  const showEmptyGuestSlot = visiblePeople.length === 1 && stageCfg.dualSplit;
-  const totalSlots = visiblePeople.length + (showEmptyGuestSlot ? 1 : 0);
-  const slotsKey = totalSlots >= 5 ? 'many' : String(Math.max(1, totalSlots));
+  const maxPodcastGuests = Math.max(1, Math.min(PODCAST_MAX_GUESTS, Number(b.max_guest_seats || 3)));
+  const activeSpeakers = new Set(Array.isArray(media?.activeSpeakers) ? media.activeSpeakers : []);
+  const allSeatSlots = resolveSeatSlots({
+    ...state,
+    broadcast: { ...b, max_guest_seats: maxPodcastGuests },
+  }).slots;
+  const emptySeatSlots = stageCfg.showEmptySeats
+    ? allSeatSlots.filter((sl) => preLive || !sl.guest)
+    : [];
+  const totalSlots = Math.min(6, visiblePeople.length + emptySeatSlots.length);
+  const slotsKey = String(Math.max(1, totalSlots));
 
   const handleStageClickCapture = (e) => {
     if (preLive || typeof onDoubleTapLike !== 'function') return;
@@ -187,13 +205,16 @@ export default function PodcastStudio({
             : t('s3.podcastStudio.role_guest', { defaultValue: isAr ? 'ضيف' : 'Guest' });
           const isOwnGuest = own && !p.host && !preLive && typeof onDevice === 'function' && !paused;
           const seatGiftTotal = Number(seatGifts?.[p.user_id] || 0);
+          const isSpeaking = Boolean(micOn && (activeSpeakers.size ? activeSpeakers.has(p.identity) : false));
 
           return (
             <article
               key={p.user_id || p.identity}
               className="podcast-tile"
               data-host={p.host || undefined}
-              data-speaking={micOn || undefined}
+              data-audio-only={isAudioOnly || undefined}
+              data-mic-on={micOn || undefined}
+              data-speaking={isSpeaking || undefined}
               onClick={(e) => {
                 if (e.target.closest('button,a,input,select,textarea')) return;
                 if (isOwnGuest) {
@@ -206,13 +227,17 @@ export default function PodcastStudio({
                 <BroadcastVideo track={trk.track} local={Boolean(trk.local)} />
               ) : (
                 <div className="podcast-tile-avatar">
-                  <img src={avatarSrc} alt="" />
+                  <div className="podcast-avatar-ring" data-speaking={isSpeaking || undefined}>
+                    <img src={avatarSrc} alt="" />
+                  </div>
                   <small>
-                    <CameraOff size={13} aria-hidden="true" />
+                    {isAudioOnly ? <Mic size={13} aria-hidden="true" /> : <CameraOff size={13} aria-hidden="true" />}
                     <span>
                       {paused
                         ? t('s3.podcastStudio.paused', { defaultValue: isAr ? 'متوقف مؤقتاً' : 'Paused' })
-                        : t('s3.podcastStudio.camera_off', { defaultValue: isAr ? 'الكاميرا مغلقة' : 'Camera off' })}
+                        : isAudioOnly
+                          ? (isAr ? 'صوتي فقط' : 'Audio seat')
+                          : t('s3.podcastStudio.camera_off', { defaultValue: isAr ? 'الكاميرا مغلقة' : 'Camera off' })}
                     </span>
                   </small>
                   {isOwnGuest && !guestControlsOpen && (
@@ -286,48 +311,70 @@ export default function PodcastStudio({
           );
         })}
 
-        {showEmptyGuestSlot && (
-          <button
-            type="button"
-            className="podcast-empty-slot"
-            data-testid="podcast-empty-guest-slot"
-            disabled={preLive}
-            onClick={() => {
-              if (preLive) return;
-              if (isHost) onOpenGuests?.();
-              else onRequestSeat?.();
-            }}
-          >
-            <span className="podcast-empty-slot-icon">
-              {preLive ? <Mic size={22} /> : <UserPlus size={22} />}
-            </span>
-            <strong>
-              {preLive
-                ? isAr
-                  ? 'مقعد الضيف #1'
-                  : 'Guest Seat #1'
-                : isHost
-                  ? isAr
-                    ? 'دعوة ضيف للبودكاست'
-                    : 'Invite Podcast Guest'
-                  : isAr
-                    ? 'طلب الصعود للبودكاست'
-                    : 'Request Guest Seat'}
-            </strong>
-            <small>
-              {preLive
-                ? isAr
-                  ? 'بث ثنائي متكامل ملء الشاشة'
-                  : 'Full-screen dual host & guest stage'
-                : isAr
-                  ? 'تقسيم متساوٍ بإضاءة استوديو موحدة'
-                  : 'Edge-to-edge split with matched studio light'}
-            </small>
-          </button>
-        )}
+        {emptySeatSlots.map((slot) => {
+          const locked = !preLive && Boolean(slot.locked);
+          const seatTestId = slot.seat === 1 ? 'podcast-empty-guest-slot' : `podcast-empty-guest-slot-${slot.seat}`;
+          return (
+            <div
+              key={`podcast-seat-${slot.seat}`}
+              className="podcast-empty-slot-wrap"
+              data-locked={locked || undefined}
+            >
+              <button
+                type="button"
+                className="podcast-empty-slot"
+                data-testid={seatTestId}
+                data-locked={locked || undefined}
+                disabled={preLive || (locked && !isHost)}
+                onClick={() => {
+                  if (preLive) return;
+                  if (locked) {
+                    if (isHost) onToggleSeatLock?.(slot.seat, false);
+                    return;
+                  }
+                  if (isHost) onOpenGuests?.();
+                  else onRequestSeat?.();
+                }}
+              >
+                <span className="podcast-empty-slot-icon">
+                  {locked ? <Lock size={19} /> : preLive ? <Mic size={19} /> : <UserPlus size={19} />}
+                </span>
+                <strong>
+                  {locked
+                    ? (isAr ? `مقعد #${slot.seat} مقفل` : `Seat #${slot.seat} Locked`)
+                    : preLive
+                      ? (isAr ? `مقعد الضيف #${slot.seat}` : `Guest Seat #${slot.seat}`)
+                      : isHost
+                        ? (isAr ? `دعوة ضيف #${slot.seat}` : `Invite Guest #${slot.seat}`)
+                        : (isAr ? `طلب مقعد #${slot.seat}` : `Request Seat #${slot.seat}`)}
+                </strong>
+                {totalSlots <= 4 && (
+                  <small>
+                    {locked
+                      ? (isHost ? (isAr ? 'اضغط لفتح المقعد' : 'Tap to unlock seat') : (isAr ? 'مغلق حالياً' : 'Locked by host'))
+                      : (isAr ? 'انضمام صوت أو فيديو' : 'Join with mic or camera')}
+                  </small>
+                )}
+              </button>
+              {!preLive && isHost && typeof onToggleSeatLock === 'function' && (
+                <button
+                  type="button"
+                  className="podcast-seat-lock-btn"
+                  aria-label={locked ? (isAr ? `فتح مقعد ${slot.seat}` : `Unlock seat ${slot.seat}`) : (isAr ? `قفل مقعد ${slot.seat}` : `Lock seat ${slot.seat}`)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleSeatLock(slot.seat, !locked);
+                  }}
+                >
+                  <Lock size={12} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          );
+        })}
       </div>
 
-      {!preLive && (isHost || visiblePeople.length === 1) && (
+      {(isHost || (!preLive && visiblePeople.length === 1)) && (
         <div className="podcast-grade-bar" data-testid="podcast-studio-controls">
           <button
             type="button"
@@ -335,38 +382,54 @@ export default function PodcastStudio({
             aria-expanded={gradeMenuOpen}
             onClick={() => setGradeMenuOpen((v) => !v)}
           >
-            <Palette size={13} aria-hidden="true" />
-            <span>{isAr ? 'إضاءة الاستوديو' : 'Studio Light'}</span>
+            {isHost ? <Users size={13} aria-hidden="true" /> : <Palette size={13} aria-hidden="true" />}
+            <span>
+              {isHost
+                ? (isAr ? `المقاعد (${1 + maxPodcastGuests}) · الاستوديو` : `Seats (${1 + maxPodcastGuests}) · Studio`)
+                : (isAr ? 'إضاءة الاستوديو' : 'Studio Light')}
+            </span>
           </button>
 
           {gradeMenuOpen && (
             <div className="podcast-grade-popover" role="group" aria-label={isAr ? 'إعدادات البودكاست' : 'Studio options'}>
-              {Object.values(STAGE_GRADES).map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  aria-pressed={stageCfg.grade === g.id}
-                  onClick={() => updateStageCfg({ grade: g.id })}
-                >
-                  {isAr ? g.labelAr : g.labelEn}
-                </button>
-              ))}
-              {visiblePeople.length === 1 && (
-                <button
-                  type="button"
-                  aria-pressed={stageCfg.dualSplit}
-                  onClick={() => updateStageCfg({ dualSplit: !stageCfg.dualSplit })}
-                >
-                  <SplitSquareHorizontal size={11} className="inline me-1" aria-hidden="true" />
-                  {stageCfg.dualSplit
-                    ? isAr
-                      ? 'وضع مقعدين'
-                      : 'Dual Split'
-                    : isAr
-                      ? 'شاشة كاملة'
-                      : 'Solo Full'}
-                </button>
+              {isHost && typeof onConfigureSeats === 'function' && (
+                <div className="podcast-seat-presets" role="group" aria-label={isAr ? 'عدد مقاعد البودكاست' : 'Podcast seat capacity'}>
+                  {PODCAST_SEAT_PRESETS.map((preset) => (
+                    <button
+                      key={preset.guests}
+                      type="button"
+                      aria-pressed={maxPodcastGuests === preset.guests}
+                      onClick={() => onConfigureSeats(preset.guests)}
+                    >
+                      {isAr ? preset.labelAr : preset.labelEn}
+                    </button>
+                  ))}
+                </div>
               )}
+              <div className="podcast-grade-row">
+                {Object.values(STAGE_GRADES).map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    aria-pressed={stageCfg.grade === g.id}
+                    onClick={() => updateStageCfg({ grade: g.id })}
+                  >
+                    {isAr ? g.labelAr : g.labelEn}
+                  </button>
+                ))}
+                {isHost && (
+                  <button
+                    type="button"
+                    aria-pressed={stageCfg.showEmptySeats}
+                    onClick={() => updateStageCfg({ showEmptySeats: !stageCfg.showEmptySeats })}
+                  >
+                    <SplitSquareHorizontal size={11} className="inline me-1" aria-hidden="true" />
+                    {stageCfg.showEmptySeats
+                      ? (isAr ? 'إظهار المقاعد الفارغة' : 'Show Empty Seats')
+                      : (isAr ? 'المشاركون فقط' : 'Occupied Only')}
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>

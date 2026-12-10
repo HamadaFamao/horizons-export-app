@@ -23,8 +23,9 @@ function choose(){
  chosen=key;chosenEpoch=epoch;
  void livePreviewLease.select(key?{key,epoch}:null,next?.[1].start).catch(()=>{});
 }
-export default function LivePreviewCard({item,allowRetained=false}){
- const {t}=useTranslation();
+export default function LivePreviewCard({item,allowRetained=false,variant='grid',isOwn=false}){
+ const {t,i18n}=useTranslation();
+ const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
  const {user}=useAuth();
  const element=useRef(null),room=useRef(null),audio=useRef(new Map()),mutedRef=useRef(true),[track,setTrack]=useState(null),[muted,setMuted]=useState(true),[silent,setSilent]=useState(false);
  useEffect(()=>{
@@ -45,9 +46,11 @@ export default function LivePreviewCard({item,allowRetained=false}){
     r=new Room({adaptiveStream:true,dynacast:true});room.current=r;
     const update=()=>{if(!alive||stopped)return;const target=livePreviewIdentity(c);
      const p=r.remoteParticipants.get(target),pub=p?.getTrackPublication(Track.Source.Camera);
+     pub?.setVideoQuality?.(0);
      if(videoOnly)for(const person of r.remoteParticipants.values())for(const publication of person.trackPublications.values()){
       const wanted=person.identity===target&&publication.source===Track.Source.Camera;
       if(publication.isSubscribed!==wanted)publication.setSubscribed(wanted);
+      if(wanted)publication.setVideoQuality?.(0);
      }
      setTrack(!pub?.isMuted&&pub?.track?.mediaStreamTrack?.readyState!=='ended'?pub?.track||null:null);
     };
@@ -79,9 +82,14 @@ export default function LivePreviewCard({item,allowRetained=false}){
  const honorTone=honorTierMeta(equippedTier)?.tone||tierMeta?.tone||'bronze';
  const maxStreak=Math.max(Number(honor?.current_daily_streak||0),Number(honor?.current_weekly_streak||0));
  const showStreak=maxStreak>=2;
+ const pkMode=item?.pk_mode||null;
+ const studioMode=item?.studio_mode||'classic';
+ const guestCount=Number(item?.guest_count||0);
+ const modeLabel=pkMode==='team2v2'?'⚔ PK 2v2':pkMode==='1v1'?'⚔ PK 1v1':studioMode==='podcast'?(isAr?'🎙 بودكاست':'🎙 Podcast'):studioMode==='gaming'?(isAr?'🎮 ألعاب':'🎮 Gaming'):null;
+ const modeTone=pkMode?'pk':studioMode==='podcast'?'podcast':studioMode==='gaming'?'gaming':'';
  const honorRingClass=showHonor?` live-preview-card--honor-${honorTone}`:'';
- return <article ref={element} className={`live-discovery-card live-preview-card${honorRingClass}`} data-preview-silent={silent||undefined}><Link to={item.channel_id?'/live/channel/'+item.channel_id:'/live/'+item.id} onClick={()=>void livePreviewLease.stop()} aria-label={t('s3.previewCard.join_title',{title:item.title})}>
- <div className="live-discovery-art">{track?<BroadcastVideo track={track}/>:<img src={liveArtwork(item)} alt="" loading="lazy"/>}<span className="live-discovery-badge">{t('s3.previewCard.live_badge')}</span><span className="live-discovery-count" aria-label={t('s3.broadcastPage.joinedCountAria',{count:Number(item.viewer_count||0)})}><Eye size={12} aria-hidden="true"/><span>{Number(item.viewer_count||0)}</span></span>{item.is_promoted&&<PromotedDisclosureChip className="absolute bottom-2 start-2"/>}</div>
- <div className="live-discovery-copy"><img src={item.business_page?.logo_url||item.avatar_url||'/default-avatar.svg'} alt="" className="broadcast-avatar"/><div className="min-w-0 flex-1"><strong className="flex items-center gap-1">{item.title}{item.business_page?.is_verified&&<VerifiedCheckBadge verified size="sm"/>}</strong><span>{item.business_page?.name||item.name}</span>{item.business_page?.category&&<div className="mt-1"><BusinessCategoryChip category={item.business_page.category} compact/></div>}{(tierMeta||showStreak)&&<div className="live-preview-honor-row">{tierMeta&&<span className={`live-preview-honor-pill live-preview-honor-pill--${honorTone}`}><HonorTierBadgeIcon track="broadcaster" tier={tierMeta.tier} size={16} fallback={<Crown size={11} aria-hidden="true"/>}/><span>{t(tierMeta.titleKey)}</span></span>}{showStreak&&<span className="live-preview-streak-pill" title={t('s3.competitions.broadcasters.winStreakBadge',{count:maxStreak,defaultValue:`×${maxStreak}`})} aria-label={t('s3.competitions.broadcasters.winStreakBadge',{count:maxStreak,defaultValue:`×${maxStreak}`})}><span aria-hidden="true">🔥</span><bdi dir="ltr">×{maxStreak}</bdi></span>}</div>}</div></div></Link>
+ return <article ref={element} className={`live-discovery-card live-preview-card${honorRingClass}`} data-variant={variant} data-preview-silent={silent||undefined}><Link to={item.channel_id?'/live/channel/'+item.channel_id:'/live/'+item.id} onClick={()=>void livePreviewLease.stop()} aria-label={t('s3.previewCard.join_title',{title:item.title})}>
+ <div className="live-discovery-art">{track?<BroadcastVideo track={track}/>:<img src={liveArtwork(item)} alt="" loading="lazy"/>}<span className="live-discovery-badge"><i className="live-dot-pulse" aria-hidden="true"/>{t('s3.previewCard.live_badge')}</span>{modeLabel&&<span className="live-mode-badge" data-tone={modeTone}>{modeLabel}</span>}{isOwn&&<span className="live-own-chip">{isAr?'بثك':'Yours'}</span>}{guestCount>0&&<span className="live-guests-chip">+{guestCount}</span>}<span className="live-discovery-count" aria-label={t('s3.broadcastPage.joinedCountAria',{count:Number(item.viewer_count||0)})}><Eye size={12} aria-hidden="true"/><span>{Number(item.viewer_count||0)}</span></span>{item.is_promoted&&<PromotedDisclosureChip className="absolute bottom-2 start-2"/>}</div>
+ <div className="live-discovery-copy"><img src={item.business_page?.logo_url||item.avatar_url||'/default-avatar.svg'} alt="" className="broadcast-avatar"/><div className="min-w-0 flex-1"><strong className="flex items-center gap-1">{item.title}{item.business_page?.is_verified&&<VerifiedCheckBadge verified size="sm"/>}</strong><span>{item.business_page?.name||item.name}</span>{item.category&&!item.business_page?.category&&<em className="live-category-tag">{item.category}</em>}{item.business_page?.category&&<div className="mt-1"><BusinessCategoryChip category={item.business_page.category} compact/></div>}{(tierMeta||showStreak)&&<div className="live-preview-honor-row">{tierMeta&&<span className={`live-preview-honor-pill live-preview-honor-pill--${honorTone}`}><HonorTierBadgeIcon track="broadcaster" tier={tierMeta.tier} size={16} fallback={<Crown size={11} aria-hidden="true"/>}/><span>{t(tierMeta.titleKey)}</span></span>}{showStreak&&<span className="live-preview-streak-pill" title={t('s3.competitions.broadcasters.winStreakBadge',{count:maxStreak,defaultValue:`×${maxStreak}`})} aria-label={t('s3.competitions.broadcasters.winStreakBadge',{count:maxStreak,defaultValue:`×${maxStreak}`})}><span aria-hidden="true">🔥</span><bdi dir="ltr">×{maxStreak}</bdi></span>}</div>}</div></div></Link>
  {track&&!silent&&<button className="live-preview-sound" aria-label={muted?t('s3.previewCard.unmute_preview'):t('s3.previewCard.mute_preview')} onClick={toggle}>{muted?<VolumeX size={18}/>:<Volume2 size={18}/>}</button>}</article>;
 }

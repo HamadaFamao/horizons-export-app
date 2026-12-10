@@ -1,10 +1,35 @@
-.live-preview-card{position:relative;overflow:hidden}.live-preview-card .live-discovery-art{position:relative;aspect-ratio:4/3}.live-preview-card .broadcast-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.live-preview-sound{position:absolute;right:10px;top:10px;z-index:2;border-radius:50%;padding:10px;background:#071423cc;color:white;border:1px solid #ffffff40}.home-live-previews{display:flex;gap:12px;overflow-x:auto;padding:8px 0;scroll-snap-type:x mandatory}.home-live-previews>article{flex:0 0 min(78vw,320px);scroll-snap-align:start}.home-live-previews .live-discovery-art>img{width:100%;height:100%;object-fit:cover}.home-live-previews .live-discovery-copy{display:flex;gap:8px;padding:10px}.home-live-previews .broadcast-avatar{width:32px;height:32px;border-radius:50%}.home-live-previews .live-discovery-copy span{display:block}
-
-.home-live-previews>article{flex-basis:min(88vw,420px)}
-.home-live-previews .live-discovery-art{aspect-ratio:4/3;min-height:220px}
-.home-live-section{position:relative;isolation:isolate;min-width:0;padding-block:12px}
-.home-live-section h2{font-size:20px;font-weight:700;padding-inline:12px}
-@media(max-width:600px){.live-discovery-grid:has(.live-preview-card){grid-template-columns:minmax(0,1fr)}.live-preview-card .live-discovery-art{min-height:220px}}
+.live-preview-card{position:relative;overflow:hidden}.live-preview-card .live-discovery-art{position:relative;aspect-ratio:3/4}.live-preview-card .broadcast-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.live-preview-sound{position:absolute;inset-inline-start:10px;bottom:10px;z-index:2;border-radius:50%;padding:8px;background:#071423cc;color:white;border:1px solid #ffffff40}
+.home-live-section{position:relative;isolation:isolate;min-width:0;padding-block:10px 6px}
+.home-live-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-inline:12px;margin-bottom:6px}
+.home-live-title{display:inline-flex;align-items:center;gap:7px;font-size:17px;font-weight:800;margin:0}
+.home-live-count-pill{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:rgba(225,29,72,0.14);color:#e11d48;font-size:.72rem;font-weight:800}
+.dark .home-live-count-pill{background:rgba(244,63,94,0.22);color:#fda4af}
+.home-live-all-link{display:inline-flex;align-items:center;gap:4px;font-size:.82rem;font-weight:700;color:#db2777;text-decoration:none;padding:4px 10px;border-radius:999px;background:rgba(219,39,119,0.08)}
+.dark .home-live-all-link{color:#f472b6;background:rgba(244,114,182,0.12)}
+.home-live-previews{display:flex;gap:10px;overflow-x:auto;padding:4px 12px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.home-live-previews>article{flex:0 0 172px;scroll-snap-align:start;border-radius:18px}
+.home-live-previews .live-discovery-art{aspect-ratio:3/4;min-height:0}
+.home-live-previews .live-discovery-art>img{width:100%;height:100%;object-fit:cover}
+.home-live-previews .live-discovery-copy{display:flex;align-items:center;gap:7px;padding:8px 9px}
+.home-live-previews .broadcast-avatar{width:26px;height:26px;border-radius:50%;flex-shrink:0;object-fit:cover}
+.home-live-previews .live-discovery-copy strong{font-size:.8rem;-webkit-line-clamp:1}
+.home-live-previews .live-discovery-copy span{display:block;font-size:.7rem}
+@media(min-width:640px){.home-live-previews{padding-inline:4px;gap:12px}.home-live-previews>article{flex-basis:212px}}
+.live-discovery-badge{display:inline-flex;align-items:center;gap:5px}
+.live-dot-pulse{width:7px;height:7px;border-radius:999px;background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,0.75);animation:liveDotPulse 1.6s infinite}
+@keyframes liveDotPulse{0%{transform:scale(.9);opacity:1}60%{transform:scale(1.25);opacity:.65}100%{transform:scale(.9);opacity:1}}
+.live-mode-badge,.live-guests-chip,.live-own-chip{position:absolute;z-index:1;color:#fff;border-radius:999px;padding:4px 8px;font-size:.66rem;font-weight:800;line-height:1.1}
+.live-mode-badge{top:10px;inset-inline-end:10px;background:rgba(15,23,42,0.82);border:1px solid rgba(255,255,255,0.22)}
+.live-mode-badge[data-tone="pk"]{background:linear-gradient(135deg,#e11d48,#f97316);border-color:rgba(255,255,255,0.35)}
+.live-mode-badge[data-tone="podcast"]{background:linear-gradient(135deg,#92400e,#d97706);border-color:rgba(253,224,71,0.45)}
+.live-mode-badge[data-tone="gaming"]{background:linear-gradient(135deg,#1d4ed8,#0284c7);border-color:rgba(125,211,252,0.45)}
+.live-guests-chip{top:38px;inset-inline-end:10px;background:rgba(15,23,42,0.8);border:1px solid rgba(255,255,255,0.2)}
+.live-own-chip{top:38px;inset-inline-start:10px;background:rgba(16,185,129,0.88);border:1px solid rgba(255,255,255,0.3)}
+.live-category-tag{display:inline-block;font-style:normal;font-size:.66rem;font-weight:700;padding:1px 7px;margin-top:4px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
+.dark .live-category-tag{background:rgba(255,255,255,0.08);color:#cbd5e1;border-color:rgba(255,255,255,0.14)}
+.dark .live-discovery-card{background:#111827;border-color:rgba(255,255,255,0.12);box-shadow:0 8px 24px rgba(0,0,0,0.35)}
+.dark .live-discovery-copy{color:#f8fafc}
+.dark .live-discovery-copy span,.dark .live-discovery-copy small{color:#94a3b8}
 
 /* Phase 13: Broadcaster Career Honor Rings, Title Pills & Win Streak Pills */
 .live-preview-card[class*="live-preview-card--honor-"]{border-radius:22px;border-style:solid;border-width:1.5px;transition:box-shadow .18s ease,border-color .18s ease}

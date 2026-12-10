@@ -34,7 +34,7 @@ function ClassicBroadcastDirectory(){
  const triviaSuffix=nextGame==='trivia'?'?game=trivia&create=1':'';
  const broadcastPathFor=(item)=>item?.channel_id?'/live/channel/'+item.channel_id:'/live/'+item?.id;
  const [mine,setMine]=useState([]),[publicLive,setPublic]=useState([]),[title,setTitle]=useState(''),[visibility,setVisibility]=useState('public');
- const [searchQuery,setSearchQuery]=useState(''),[selectedCategory,setSelectedCategory]=useState('all');
+ const [searchQuery,setSearchQuery]=useState(''),[selectedCategory,setSelectedCategory]=useState('all'),[sortBy,setSortBy]=useState('popular');
  const [scheduleModalOpen,setScheduleModalOpen]=useState(()=>params.get('schedule')==='1');
  const schedulePrefillRef=useRef(false);
  const [channelId,setChannelId]=useState(null),[cover,setCover]=useState(null),[background,setBackground]=useState('none');
@@ -43,23 +43,43 @@ function ClassicBroadcastDirectory(){
  const [error,setError]=useState(''),[createError,setCreateError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const directoryCategories=useMemo(()=>[
   {id:'all',ar:'الكل',en:'All',match:[]},
+  {id:'pk',ar:'⚔ تحديات PK',en:'⚔ PK Battles',match:['تحديات','تحدي','pk','challenge','challenges']},
+  {id:'podcast',ar:'🎙 بودكاست',en:'🎙 Podcast',match:['بودكاست','podcast','حوار']},
   {id:'chat',ar:'دردشة',en:'Chat',match:['دردشة','chat','talk','سوالف']},
   {id:'music',ar:'موسيقى',en:'Music',match:['موسيقى','music','غناء','أغاني']},
-  {id:'games',ar:'ألعاب',en:'Games',match:['ألعاب','العاب','games','gaming','trivia']},
-  {id:'pk',ar:'تحديات',en:'Challenges',match:['تحديات','تحدي','pk','challenge','challenges']},
-  {id:'podcast',ar:'بودكاست',en:'Podcast',match:['بودكاست','podcast','حوار']},
+  {id:'games',ar:'🎮 ألعاب',en:'🎮 Games',match:['ألعاب','العاب','games','gaming','trivia']},
   {id:'talent',ar:'مواهب',en:'Talent',match:['مواهب','موهبة','talent']},
   {id:'edu',ar:'تعليمي',en:'Education',match:['تعليمي','تعليم','education','learn']},
  ],[]);
  const filteredPublic=useMemo(()=>{
   const q=searchQuery.trim().toLowerCase();
   const catObj=directoryCategories.find(c=>c.id===selectedCategory);
-  return publicLive.filter(item=>{
+  const filtered=publicLive.filter(item=>{
    if(catObj&&catObj.id!=='all'){
-    const rawCat=String(item.category||item.business_page?.category||'').trim().toLowerCase();
-    const rawTitle=String(item.title||'').toLowerCase();
-    const matched=catObj.match.some(m=>rawCat.includes(m)||rawTitle.includes(m));
-    if(!matched)return false;
+    if(catObj.id==='pk'){
+     if(!item.pk_mode){
+      const rawCat=String(item.category||item.business_page?.category||'').trim().toLowerCase();
+      const rawTitle=String(item.title||'').toLowerCase();
+      if(!catObj.match.some(m=>rawCat.includes(m)||rawTitle.includes(m)))return false;
+     }
+    }else if(catObj.id==='podcast'){
+     if(item.studio_mode!=='podcast'){
+      const rawCat=String(item.category||item.business_page?.category||'').trim().toLowerCase();
+      const rawTitle=String(item.title||'').toLowerCase();
+      if(!catObj.match.some(m=>rawCat.includes(m)||rawTitle.includes(m)))return false;
+     }
+    }else if(catObj.id==='games'){
+     if(item.studio_mode!=='gaming'){
+      const rawCat=String(item.category||item.business_page?.category||'').trim().toLowerCase();
+      const rawTitle=String(item.title||'').toLowerCase();
+      if(!catObj.match.some(m=>rawCat.includes(m)||rawTitle.includes(m)))return false;
+     }
+    }else{
+     const rawCat=String(item.category||item.business_page?.category||'').trim().toLowerCase();
+     const rawTitle=String(item.title||'').toLowerCase();
+     const matched=catObj.match.some(m=>rawCat.includes(m)||rawTitle.includes(m));
+     if(!matched)return false;
+    }
    }
    if(q){
     const hay=[item.title,item.name,item.category,item.business_page?.name,item.business_page?.category].filter(Boolean).join(' ').toLowerCase();
@@ -67,7 +87,22 @@ function ClassicBroadcastDirectory(){
    }
    return true;
   });
- },[publicLive,searchQuery,selectedCategory,directoryCategories]);
+  return [...filtered].sort((x,y)=>{
+   if(sortBy==='newest'){
+    return (Date.parse(y.started_at||0)||0)-(Date.parse(x.started_at||0)||0);
+   }
+   if(sortBy==='pk'){
+    const pkDiff=Number(Boolean(y.pk_mode))-Number(Boolean(x.pk_mode));
+    if(pkDiff!==0)return pkDiff;
+    return Number(y.viewer_count||0)-Number(x.viewer_count||0);
+   }
+   const promoDiff=Number(y.is_promoted)-Number(x.is_promoted);
+   if(promoDiff!==0)return promoDiff;
+   const honorDiff=honorPriorityScore(y.broadcaster_honor)-honorPriorityScore(x.broadcaster_honor);
+   if(honorDiff!==0)return honorDiff;
+   return Number(y.viewer_count||0)-Number(x.viewer_count||0);
+  });
+ },[publicLive,searchQuery,selectedCategory,sortBy,directoryCategories]);
  const lock=useRef(false),requestId=useRef(crypto.randomUUID()),generation=useRef(0),fetching=useRef(false),loadPending=useRef(false),loadMounted=useRef(false);
  const invalidate=useCallback(()=>{generation.current++;},[]);
  const load=useCallback(async()=>{
@@ -151,11 +186,21 @@ function ClassicBroadcastDirectory(){
    </div></LivePreparation>}
   </>:<>
    <div className="live-directory-intro"><span className="live-eyebrow"><Radio size={16}/> {t('s3.directory.rightHereNow')}</span><h1>{t('s3.directory.bePartOfMoment')}</h1><p>{t('s3.directory.discoverSubtitle')}</p></div>
-   {channelId&&!current&&<Link className="live-resume" to={'/live/channel/'+channelId}>{t('s3.directory.yourChannelOffline')}</Link>}
    {current&&<Link className="live-resume" to={'/live/'+current.id}><Video size={22}/><span><strong>{t('s3.directory.returnToYourLive')}</strong><small>{current.title}</small></span><ArrowUpRight size={20}/></Link>}
-   <ChannelCollections/>
-   <LiveSchedulesSection user={user} scheduleModalOpen={scheduleModalOpen} onScheduleModalOpenChange={open=>{setScheduleModalOpen(open);if(!open&&params.get('schedule')==='1'){const next=new URLSearchParams(params);next.delete('schedule');setParams(next,{replace:true});}}}/>
-   <div className="live-discovery-heading"><h2>{t('s3.directory.liveNow')}</h2><button onClick={load} disabled={loading}>{t('s3.directory.refresh')}</button></div>
+   <div className="live-discovery-heading">
+    <div className="live-discovery-heading-title">
+     <h2>{t('s3.directory.liveNow')}</h2>
+     <span className="home-live-count-pill">{filteredPublic.length}</span>
+    </div>
+    <div className="live-discovery-heading-actions">
+     <div className="live-sort-pills" role="group" aria-label={isAr?'ترتيب البثوث':'Sort broadcasts'}>
+      <button type="button" aria-pressed={sortBy==='popular'} onClick={()=>setSortBy('popular')}>{isAr?'الأكثر مشاهدة':'Top'}</button>
+      <button type="button" aria-pressed={sortBy==='newest'} onClick={()=>setSortBy('newest')}>{isAr?'الأحدث':'Newest'}</button>
+      <button type="button" aria-pressed={sortBy==='pk'} onClick={()=>setSortBy('pk')}>PK</button>
+     </div>
+     <button type="button" onClick={load} disabled={loading}>{t('s3.directory.refresh')}</button>
+    </div>
+   </div>
    <div className="live-discovery-filters" dir={isAr?'rtl':'ltr'}>
     <div className="live-discovery-search">
      <Search size={16} aria-hidden="true"/>
@@ -166,7 +211,10 @@ function ClassicBroadcastDirectory(){
      {directoryCategories.map(cat=><button key={cat.id} type="button" role="tab" aria-selected={selectedCategory===cat.id} data-active={selectedCategory===cat.id||undefined} onClick={()=>setSelectedCategory(cat.id)}>{isAr?cat.ar:cat.en}</button>)}
     </div>
    </div>
-   {loading?<p role="status">{t('s3.directory.findingMoments')}</p>:filteredPublic.length?<div className="live-discovery-grid">{filteredPublic.map(b=><LivePreviewCard key={b.id} item={b}/>)}</div>:publicLive.length?<section className="live-directory-empty"><Search size={34}/><h2>{isAr?'لا توجد نتائج مطابقة':'No matching live streams'}</h2><p>{isAr?'جرّب كلمة بحث أخرى أو استعرض جميع التصنيفات.':'Try another keyword or clear category filters.'}</p><button type="button" onClick={()=>{setSearchQuery('');setSelectedCategory('all');}}>{isAr?'عرض الكل':'Show All'}</button></section>:!error&&<section className="live-directory-empty"><Radio size={38}/><h2>{t('s3.directory.emptyTitle')}</h2><p>{t('s3.directory.emptyDescription')}</p><Link to="/live?create=1">{t('s3.directory.goLive')} <ArrowUpRight size={18}/></Link></section>}
+   {loading?<p role="status">{t('s3.directory.findingMoments')}</p>:filteredPublic.length?<div className="live-discovery-grid">{filteredPublic.map(b=><LivePreviewCard key={b.id} item={b} isOwn={b.host_id===user?.id}/>)}</div>:publicLive.length?<section className="live-directory-empty"><Search size={34}/><h2>{isAr?'لا توجد نتائج مطابقة':'No matching live streams'}</h2><p>{isAr?'جرّب كلمة بحث أخرى أو استعرض جميع التصنيفات.':'Try another keyword or clear category filters.'}</p><button type="button" onClick={()=>{setSearchQuery('');setSelectedCategory('all');}}>{isAr?'عرض الكل':'Show All'}</button></section>:!error&&<section className="live-directory-empty"><Radio size={38}/><h2>{t('s3.directory.emptyTitle')}</h2><p>{t('s3.directory.emptyDescription')}</p><Link to="/live?create=1">{t('s3.directory.goLive')} <ArrowUpRight size={18}/></Link></section>}
+   {channelId&&!current&&<Link className="live-resume mt-6" to={'/live/channel/'+channelId}>{t('s3.directory.yourChannelOffline')}</Link>}
+   <ChannelCollections/>
+   <LiveSchedulesSection user={user} scheduleModalOpen={scheduleModalOpen} onScheduleModalOpenChange={open=>{setScheduleModalOpen(open);if(!open&&params.get('schedule')==='1'){const next=new URLSearchParams(params);next.delete('schedule');setParams(next,{replace:true});}}}/>
    {mine.some(b=>b.state==='ended')&&<details className="live-history"><summary>{t('s3.directory.recentLives')}</summary>{mine.filter(b=>b.state==='ended').slice(0,5).map(b=><Link className="broadcast-list-item" key={b.id} to={'/live/'+b.id}>{b.title}<small>{t('s3.directory.viewSummary')}</small></Link>)}</details>}
   </>}
   {error&&<p role="alert">{t('s3.directory.updatesUnavailable')} {error} <button onClick={load}>{t('s3.directory.tryAgain')}</button></p>}
