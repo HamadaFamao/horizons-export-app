@@ -45,6 +45,7 @@ export function createTeamPkObserver({Room,RoomEvent,DisconnectReason=null,reque
      if(!approved)invalid();
      const receive=host.broadcastId!==context.primaryId;
      if(publication.isSubscribed!==receive)publication.setSubscribed(receive);
+     if(receive&&publication.kind==='video')publication.setVideoQuality?.(0);
      if(receive&&publication.track)tracks.push({broadcastId:host.broadcastId,actorId:host.actorId,slot:host.slot,side:host.side,
       identity:host.identity,participantSid:host.hostSid,sid:publication.trackSid,track:publication.track,kind:publication.kind,muted:publication.isMuted});
     }

@@ -49,7 +49,7 @@
 .invisible-live[data-classic] .live-connection{top:calc(78px + env(safe-area-inset-top,0px));left:12px;color:#e5eef7;background:#0a101b80;font-size:10px;max-width:58%;min-height:0;padding:3px 6px;pointer-events:none}
 .invisible-live[data-classic] .live-primary-controls{bottom:calc(65px + env(safe-area-inset-bottom,0px));inset-inline:8px;flex-wrap:nowrap;gap:4px;max-width:600px}
 .invisible-live[data-classic] .live-primary-controls>button{padding:6px;min-height:40px;border:0;background:#0a101b99;font-size:10px;flex:0 1 auto}
-.invisible-live[data-classic] .live-tools-nav{bottom:calc(8px + env(safe-area-inset-bottom,0px));inset-inline:8px;background:#0b1019a3;backdrop-filter:blur(12px);border:1px solid #ffffff26;padding:2px;max-width:600px}
+.invisible-live[data-classic] .live-tools-nav{bottom:calc(8px + env(safe-area-inset-bottom,0px));inset-inline:8px;background:#0b1019dc;border:1px solid #ffffff26;padding:2px;max-width:600px}
 .invisible-live[data-classic] .live-tools-nav>button{min-height:44px;font-size:10px}
 .invisible-live[data-classic] .live-chrome-toggle{position:absolute;right:10px;top:calc(48px + env(safe-area-inset-top,0px));z-index:6;min-height:32px;min-width:36px;padding:5px;background:#0a101b88;border:0}
 .invisible-live[data-classic][data-chrome-hidden]>.live-primary-controls,.invisible-live[data-classic][data-chrome-hidden]>.live-tools-nav,.invisible-live[data-classic][data-chrome-hidden]>.live-connection,.invisible-live[data-classic][data-chrome-hidden] .live-tile-devices,.invisible-live[data-classic][data-chrome-hidden] .live-topline,.invisible-live[data-classic][data-chrome-hidden] .live-identity,.invisible-live[data-classic][data-chrome-hidden] .live-presence-bar,.invisible-live[data-classic][data-chrome-hidden] .classic-chat-stream,.invisible-live[data-classic][data-chrome-hidden] .classic-chat-composer,.invisible-live[data-classic][data-chrome-hidden] .live-quick-media,.invisible-live[data-classic][data-chrome-hidden] .live-activity-bar{visibility:hidden;pointer-events:none}
@@ -317,15 +317,15 @@
 .invisible-live[data-classic] .live-topline{inset-inline:12px;gap:8px}
 .invisible-live[data-classic] .live-topline>span:first-of-type{font-size:12px;font-weight:700;letter-spacing:.02em;color:#fff;text-shadow:0 1px 10px #0008}
 .invisible-live[data-classic] .live-topline .live-hud-quality{margin-inline-start:auto;width:9px;height:9px;border-radius:50%;font-size:0;background:#55d7ad;box-shadow:0 0 0 4px #55d7ad22,0 0 14px #55d7ad88}
-.invisible-live[data-classic] .live-topline>button{border:1px solid #ffffff24;border-radius:50%;background:#101722a8;backdrop-filter:blur(14px)}
-.invisible-live[data-classic] .live-identity{top:calc(48px + env(safe-area-inset-top,0px));left:12px;right:12px;height:48px;padding:4px 9px;border:1px solid #ffffff1c;border-radius:16px;background:linear-gradient(110deg,#101722c9,#10172292);backdrop-filter:blur(16px);box-shadow:0 8px 24px #0002}
+.invisible-live[data-classic] .live-topline>button{border:1px solid #ffffff24;border-radius:50%;background:#101722dc}
+.invisible-live[data-classic] .live-identity{top:calc(48px + env(safe-area-inset-top,0px));left:12px;right:12px;height:48px;padding:4px 9px;border:1px solid #ffffff1c;border-radius:16px;background:linear-gradient(110deg,#101722e6,#101722cf);box-shadow:0 8px 24px #0002}
 .invisible-live[data-classic] .live-identity>button{gap:8px}
 .invisible-live[data-classic] .live-identity img{display:block;width:30px;height:30px;min-width:30px;border:1px solid #ffffff55;box-shadow:0 2px 10px #0005}
 .invisible-live[data-classic] .live-identity strong{max-width:min(48vw,240px);font-size:12px;line-height:1.2;font-weight:700;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .invisible-live[data-classic] .live-identity>button small{display:block;max-width:min(48vw,240px);font-size:9px;color:#c2cad4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .invisible-live[data-classic] .live-label{max-width:108px;display:flex;align-items:center;gap:5px;padding:5px 7px;border:1px solid #ff6d8640;border-radius:999px;background:#852a3bc9;color:#fff;font-size:9px;line-height:1;letter-spacing:.04em;white-space:nowrap}
 .invisible-live[data-classic] .live-label small{color:#fff;font-size:10px;font-variant-numeric:tabular-nums;letter-spacing:0}
-.invisible-live[data-classic] .live-presence-bar{top:calc(100px + env(safe-area-inset-top,0px));border:1px solid #ffffff18;background:#1119258c;backdrop-filter:blur(10px);text-shadow:none}
+.invisible-live[data-classic] .live-presence-bar{top:calc(100px + env(safe-area-inset-top,0px));border:1px solid #ffffff18;background:#111925d6;text-shadow:none}
 .invisible-live[data-classic] .live-connection{top:calc(138px + env(safe-area-inset-top,0px));background:#10172270;border-radius:999px;color:#dce7f1}
 .invisible-live[data-classic] .live-composed-stage:after{background:linear-gradient(#080d16cc,transparent 24%,transparent 68%,#080d16c7)}
 .invisible-live[data-classic] .live-camera-placeholder{background:#181521}
@@ -335,7 +335,7 @@
 .invisible-live[data-classic] .live-camera-placeholder>div>svg{width:22px;height:22px;padding:4px;box-sizing:content-box;border-radius:50%;background:#ffffff13;color:#e9d6bc}
 .invisible-live[data-classic] .live-camera-placeholder strong{font-size:14px;letter-spacing:.01em}
 .invisible-live[data-classic] .live-camera-placeholder small{color:#e3dce7;font-size:11px}
-.invisible-live[data-classic] .live-filter-entry{top:calc(150px + env(safe-area-inset-top,0px));inset-inline-end:12px;min-height:34px;padding:6px 10px;border:1px solid #ffffff20;border-radius:999px;background:#101722a3;color:#e8e4f4;font-size:11px;font-weight:600;box-shadow:0 4px 16px #0002;backdrop-filter:blur(12px)}
+.invisible-live[data-classic] .live-filter-entry{top:calc(150px + env(safe-area-inset-top,0px));inset-inline-end:12px;min-height:34px;padding:6px 10px;border:1px solid #ffffff20;border-radius:999px;background:#101722d9;color:#e8e4f4;font-size:11px;font-weight:600;box-shadow:0 4px 16px #0002}
 .live-tools-sheet.broadcast-page{border:1px solid #ffffff20;background:linear-gradient(155deg,#17212eeF,#0e151feF);box-shadow:0 24px 90px #0009,0 1px 0 #ffffff0c inset;backdrop-filter:blur(24px)}
 .live-tools-sheet.broadcast-page .live-sheet-handle{opacity:.68}
 .live-tools-sheet.broadcast-page .live-sheet-heading{padding:8px 4px 12px;border-bottom:1px solid #ffffff12}
@@ -397,13 +397,13 @@
  .invisible-live[data-classic] .live-composed-stage[data-count="1"] .live-camera-placeholder>div{padding:22px 30px}
  .invisible-live[data-classic] .live-composed-stage[data-count="1"] .live-camera-placeholder strong{font-size:16px}
  .invisible-live[data-classic] .live-composed-stage[data-count="1"] .live-camera-placeholder small{font-size:12px}
- .invisible-live[data-classic] .live-chat-peek{right:24px;left:auto;bottom:calc(138px + env(safe-area-inset-bottom));width:min(390px,31vw);max-width:none;max-height:96px;padding:8px 12px;border:1px solid #ffffff15;border-radius:16px;background:linear-gradient(115deg,#10172250,#101722a8);backdrop-filter:blur(9px)}
- .invisible-live[data-classic] :is(.classic-chat-stream,.classic-chat-region){position:absolute;left:auto;right:24px;top:auto;bottom:calc(144px + env(safe-area-inset-bottom));width:min(390px,31vw);height:auto;max-height:min(26vh,240px);padding:10px 12px;border:1px solid #ffffff14;border-radius:17px;background:linear-gradient(180deg,#111924b8,#0b111bd1);backdrop-filter:blur(12px)}
+ .invisible-live[data-classic] .live-chat-peek{right:24px;left:auto;bottom:calc(138px + env(safe-area-inset-bottom));width:min(390px,31vw);max-width:none;max-height:96px;padding:8px 12px;border:1px solid #ffffff15;border-radius:16px;background:linear-gradient(115deg,#101722b8,#101722de)}
+ .invisible-live[data-classic] :is(.classic-chat-stream,.classic-chat-region){position:absolute;left:auto;right:24px;top:auto;bottom:calc(144px + env(safe-area-inset-bottom));width:min(390px,31vw);height:auto;max-height:min(26vh,240px);padding:10px 12px;border:1px solid #ffffff14;border-radius:17px;background:linear-gradient(180deg,#111924de,#0b111be8)}
  .invisible-live[data-classic] .classic-chat-composer{right:24px;left:auto;bottom:calc(80px + env(safe-area-inset-bottom));width:min(390px,31vw);max-width:none}
  .invisible-live[data-classic] .live-tools-nav{left:auto;right:24px;bottom:14px;width:min(390px,31vw);max-width:none}
  .invisible-live[data-classic] .live-tools-nav>button{min-height:48px;font-size:11px}
  .invisible-live[data-classic] .live-primary-controls{left:24px;right:auto;bottom:24px;max-width:min(520px,52vw);justify-content:flex-start;gap:7px}
- .invisible-live[data-classic] .live-primary-controls>button{min-height:44px;padding:8px 12px;border:1px solid #ffffff24;border-radius:999px;background:#101722b8;font-size:11px;backdrop-filter:blur(10px)}
+ .invisible-live[data-classic] .live-primary-controls>button{min-height:44px;padding:8px 12px;border:1px solid #ffffff24;border-radius:999px;background:#101722de;font-size:11px}
  .invisible-live[data-classic] .live-filter-entry{top:auto;left:24px;right:auto;bottom:calc(86px + env(safe-area-inset-bottom));}
  main.invisible-live[data-ui1][data-classic] .live-filter-entry{position:absolute;inset-inline:auto auto;left:24px;right:auto;top:auto;bottom:calc(86px + env(safe-area-inset-bottom));width:max-content;height:auto;max-width:180px}
  main.invisible-live[data-ui1][data-classic][data-tool-open] .live-filter-entry{visibility:hidden;pointer-events:none}

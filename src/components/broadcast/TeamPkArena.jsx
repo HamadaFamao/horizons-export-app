@@ -20,7 +20,8 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
  const {t,i18n}=useTranslation(),locale=i18n.resolvedLanguage||i18n.language||undefined;
  const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
  const [now,setNow]=useState(Date.now());
- useEffect(()=>{const timer=setInterval(()=>setNow(team.serverNow()),500);return()=>clearInterval(timer);},[team]);
+ const replayState=team.snapshot?.replay?.state;
+ useEffect(()=>{const ms=replayState==='countdown'?500:1000;const timer=setInterval(()=>setNow(team.serverNow()),ms);return()=>clearInterval(timer);},[team,replayState]);
  const [confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[dismissed,setDismissed]=useState(null);
  const [penaltyTitle,setPenaltyTitle]=useState(''),[penaltyDuration,setPenaltyDuration]=useState(120),[penaltyBusy,setPenaltyBusy]=useState(false);
  const [activity,setActivity]=useState(null),[giftFlight,setGiftFlight]=useState(null),[giftHit,setGiftHit]=useState(null);
@@ -244,7 +245,7 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
     return <article key={slot} data-primary={isPrimary||undefined} data-slot={slot} data-team={slot[0]} data-gift-hit={giftHit?.slot===slot||undefined}>
      <div className="team-tile-top">
       <span className="team-badge" data-team={slot[0]}>{slot}</span>
-      {contrib>0&&<span className="team-tile-contrib">{isMvp&&<Crown size={11} className="inline mr-0.5 text-amber-300"/>}💎 {contrib.toLocaleString(locale)}</span>}
+      {contrib>0&&<span className="team-tile-contrib">{isMvp&&<Crown size={11} className="inline mr-0.5 text-amber-300"/>}{contrib.toLocaleString(locale)}</span>}
      </div>
      {!isPrimary&&<>
       {track?.track?<BroadcastVideo track={track.track}/>:<div className="pk-camera-off team-camera-off"><img className="pk-avatar-backdrop" src={h.avatarUrl||'/default-avatar.svg'} alt=""/><img className="pk-avatar-portrait" data-team={slot[0]} src={h.avatarUrl||'/default-avatar.svg'} alt={h.name}/><span>{cameraOffLabel}</span></div>}

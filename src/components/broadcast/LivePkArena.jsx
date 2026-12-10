@@ -25,7 +25,7 @@ export default function LivePkArena({pk,broadcastId,user,isHost,sourceProgress,e
  const [detail,setDetail]=useState(null),[dismissed,setDismissed]=useState(null),[now,setNow]=useState(Date.now()),[localError,setLocalError]=useState('');
  const [penaltyTitle,setPenaltyTitle]=useState(''),[penaltyDuration,setPenaltyDuration]=useState(120),[penaltyBusy,setPenaltyBusy]=useState(false);
  const navigate=useNavigate(),sounds=useRef(new Map()),previousLeader=useRef({round:null,leader:null,announcedAt:0}),[activity,setActivity]=useState('');
- const seenGifts=useRef(new Set()),[gift,setGift]=useState(null),[scoreHit,setScoreHit]=useState(null),autoDismissedPenalty=useRef('');
+ const seenGifts=useRef(new Set()),[gift,setGift]=useState(null),[scoreHit,setScoreHit]=useState(null),autoDismissedPenalty=useRef(''),rivalTileRef=useRef(null);
  const serverNow=pk.serverNow;
  const state=pk.state,s=state?.session,sides=state?.sides||EMPTY_SIDES,own=sides.find(p=>p.broadcast_id===broadcastId),rival=sides.find(p=>p.broadcast_id!==broadcastId);
  const rivalLeft=retainedDuelRivalLeft(state,broadcastId);
@@ -48,7 +48,7 @@ export default function LivePkArena({pk,broadcastId,user,isHost,sourceProgress,e
   if(prev.roundId===roundKey&&((!prev.a&&aOn)||(!prev.b&&bOn)))playPkBoostSound();
   prevBoostRef.current={roundId:roundKey,a:aOn,b:bOn};
  },[s?.id,s?.state,ownBoost.active,rivalBoost.active]);
- useEffect(()=>{const timer=setInterval(()=>setNow(serverNow()),250);return()=>clearInterval(timer);},[serverNow]);
+ useEffect(()=>{const ms=s?.state==='countdown'?250:1000;const timer=setInterval(()=>setNow(serverNow()),ms);return()=>clearInterval(timer);},[serverNow,s?.state]);
  useEffect(()=>{for(const name of ['last-seconds'])sounds.current.set(name,new Audio('/sounds/pk-audio/'+name+'.mp3'));const map=sounds.current;return()=>{for(const audio of map.values()){audio.pause();audio.removeAttribute('src');audio.load();}};},[]);
  useEffect(()=>{
   for(const cue of pkRoundCues(s,now)){if(cue==='haptic')navigator.vibrate?.(70);else void sounds.current.get('last-seconds')?.play().catch(()=>{});}
@@ -65,6 +65,27 @@ export default function LivePkArena({pk,broadcastId,user,isHost,sourceProgress,e
  useEffect(()=>{if(!gift)return;const timer=setTimeout(()=>setGift(null),2400);return()=>clearTimeout(timer);},[gift]);
  useEffect(()=>{if(!scoreHit)return;const timer=setTimeout(()=>setScoreHit(null),1100);return()=>clearTimeout(timer);},[scoreHit]);
  const penaltyVisible=isPenaltyVisible(pkPenalty,now);
+ useEffect(()=>{
+  const tile=rivalTileRef.current;
+  const page=tile?.closest?.('.broadcast-page');
+  if(!tile||!page||!active)return undefined;
+  let frame;
+  const syncGeom=()=>{
+   cancelAnimationFrame(frame);
+   frame=requestAnimationFrame(()=>{
+    const pr=page.getBoundingClientRect(),tr=tile.getBoundingClientRect();
+    if(tr.width>0&&tr.height>0){
+     page.style.setProperty('--pk-video-top',Math.round(tr.top-pr.top)+'px');
+     page.style.setProperty('--pk-video-h',Math.round(tr.height)+'px');
+    }
+   });
+  };
+  const ro=new ResizeObserver(syncGeom);
+  ro.observe(tile);ro.observe(page);
+  window.addEventListener('resize',syncGeom);
+  syncGeom();
+  return()=>{cancelAnimationFrame(frame);ro.disconnect();window.removeEventListener('resize',syncGeom);page.style.removeProperty('--pk-video-top');page.style.removeProperty('--pk-video-h');};
+ },[active,s?.state,pkPenalty?.status]);
  useEffect(()=>{setDismissed(null);setPenaltyTitle('');setPenaltyBusy(false);autoDismissedPenalty.current='';},[s?.id]);
  useEffect(()=>{
   if(s?.id&&penaltyVisible&&pkPenalty?.pk_id===s.id){
@@ -139,7 +160,7 @@ export default function LivePkArena({pk,broadcastId,user,isHost,sourceProgress,e
     {visibleSides.length===2&&<PkBattleBar leftShare={ownShare} leader={visualLeader} isFinalClutch={isFinalClutch} leftBoost={ownBoost} rightBoost={rivalBoost} combo={combo} activeBattle={s?.state==='battle'} isAr={isAr} locale={locale}/>}
    </>}
    {active&&<>
-    <div className="pk-rival-video" data-gift-hit={rival&&scoreHit?.side===rival.side||undefined}>{rivalLeft?<div className="pk-camera-off" role="status">{t('s3.pk.arena.openSeatAddHost')}</div>:<>{camera?<BroadcastVideo track={camera.track}/>:<div className="pk-camera-off"><img className="pk-avatar-backdrop" src={rival?.avatar_url||'/default-avatar.svg'} alt=""/><img className="pk-avatar-portrait" src={rival?.avatar_url||'/default-avatar.svg'} alt={rival?.name||t('s3.pk.arena.competitor')}/><span>{rival?.unavailable_since?t('s3.pk.arena.away'):pk.rival.status==='connected'&&pk.rival.cameraOff?t('s3.pk.arena.cameraOff'):t('s3.pk.arena.reconnecting')}</span></div>}<button className="pk-rival-open" aria-label={t('s3.pk.arena.viewRivalAria',{name:rival?.name||''})} onClick={()=>openDetail('rival')}/><button className="pk-rival-identity" onClick={()=>openDetail('rival')}><img src={rival?.avatar_url||'/default-avatar.svg'} alt=""/>{rival?.name}</button>{pk.rival.status!=='connected'&&<div className="pk-reconnecting" role="status">{rival?.unavailable_since?t('s3.pk.arena.competitorAwayTimer'):t('s3.pk.arena.reconnectingRival')} <button onClick={()=>pk.retryMedia()}>{t('s3.pk.arena.retry')}</button></div>}{pk.rival.audioBlocked&&<button className="pk-enable-audio" onClick={pk.startAudio}>{t('s3.pk.arena.enableRivalSound')}</button>}</>}</div>
+    <div ref={rivalTileRef} className="pk-rival-video" data-gift-hit={rival&&scoreHit?.side===rival.side||undefined}>{rivalLeft?<div className="pk-camera-off" role="status">{t('s3.pk.arena.openSeatAddHost')}</div>:<>{camera?<BroadcastVideo track={camera.track}/>:<div className="pk-camera-off"><img className="pk-avatar-backdrop" src={rival?.avatar_url||'/default-avatar.svg'} alt=""/><img className="pk-avatar-portrait" src={rival?.avatar_url||'/default-avatar.svg'} alt={rival?.name||t('s3.pk.arena.competitor')}/><span>{rival?.unavailable_since?t('s3.pk.arena.away'):pk.rival.status==='connected'&&pk.rival.cameraOff?t('s3.pk.arena.cameraOff'):t('s3.pk.arena.reconnecting')}</span></div>}<button className="pk-rival-open" aria-label={t('s3.pk.arena.viewRivalAria',{name:rival?.name||''})} onClick={()=>openDetail('rival')}/><button className="pk-rival-identity" onClick={()=>openDetail('rival')}><img src={rival?.avatar_url||'/default-avatar.svg'} alt=""/>{rival?.name}</button>{pk.rival.status!=='connected'&&<div className="pk-reconnecting" role="status">{rival?.unavailable_since?t('s3.pk.arena.competitorAwayTimer'):t('s3.pk.arena.reconnectingRival')} <button onClick={()=>pk.retryMedia()}>{t('s3.pk.arena.retry')}</button></div>}{pk.rival.audioBlocked&&<button className="pk-enable-audio" onClick={pk.startAudio}>{t('s3.pk.arena.enableRivalSound')}</button>}</>}</div>
     {s.state==='battle'&&<div className="pk-supporters">{visibleSides.map(side=><button key={side.side} data-stack={side.supporters.length>2||undefined} onClick={()=>openDetail(side.side)} aria-label={t('s3.pk.arena.supportersOfAria',{name:side.name||''})}>{side.supporters.slice(0,3).map((p,i)=><span className="pk-supporter-avatar" key={p.sender_id}><img src={p.avatar_url||'/default-avatar.svg'} alt={p.name}/><small aria-label={t('s3.pk.arena.rankAria',{rank:i+1})}>{['🥇','🥈','🥉'][i]}</small></span>)}{side.supporters.length===1&&<span className="pk-supporter-name">{side.supporters[0].name}</span>}{!side.supporters.length&&<small>{t('s3.pk.arena.supporters')}</small>}{side.supporters.length>3&&<small className="pk-supporter-more">+{side.supporters.length-3}</small>}</button>)}</div>}
     {activity&&<small key={activity.key} className="pk-lead" data-comeback={isComeback||undefined} role="status">{activity.tie?<span aria-hidden="true">＝</span>:<img src={activity.avatar||'/default-avatar.svg'} alt=""/>}<span className="pk-lead-copy"><strong>{activity.tie?t('s3.pk.arena.scoresLevel'):activity.name}</strong><span>{activity.tie?t('s3.pk.arena.battleIsOn'):isComeback?(isAr?'⚡ انقلاب الصدارة!':'🔥 Comeback Lead!'):t('s3.pk.arena.takesTheLead')}</span></span></small>}
     {gift&&<div key={gift.sent_gift_id} className="pk-gift-flight" data-target={gift.side===own?.side?'primary':'rival'} aria-label={t('s3.pk.arena.giftToAria',{name:sides.find(p=>p.side===gift.side)?.name||''})}><GiftAsset url={gift.icon_url||gift.animation_asset_url} fallbackUrl={gift.icon_url} alt={gift.name_en||gift.name_ar||t('s3.pk.arena.giftAlt')} className="pk-gift-art"/>{gift.multiplier===2&&<span className="pk-gift-mult-badge">2×</span>}</div>}

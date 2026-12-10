@@ -12,7 +12,7 @@
 .invisible-live[data-ui1][data-classic] .live-presence-bar{top:calc(60px + env(safe-area-inset-top,0px));background:#0b14228c;min-height:36px}
 .invisible-live[data-ui1][data-classic] .live-chrome-toggle{top:calc(60px + env(safe-area-inset-top,0px));min-height:36px}
 .invisible-live[data-ui1][data-classic] .live-connection{top:calc(100px + env(safe-area-inset-top,0px));background:transparent;text-shadow:0 1px 4px #000}
-.invisible-live[data-ui1][data-classic] .live-tile-devices{gap:0;border:1px solid #ffffff24;border-radius:16px;padding:3px;background:#0a1422b8;backdrop-filter:blur(12px)}
+.invisible-live[data-ui1][data-classic] .live-tile-devices{gap:0;border:1px solid #ffffff24;border-radius:16px;padding:3px;background:#0a1422de}
 .invisible-live[data-ui1][data-classic] .live-tile-devices button{background:transparent;border:0;min-height:40px;min-width:40px;border-radius:12px}
 .invisible-live[data-ui1][data-classic] .live-tile-devices button[aria-pressed=false]{background:#792c435e;color:#ffc7d3}
 .invisible-live[data-ui1][data-classic] .live-filter-entry{top:calc(152px + env(safe-area-inset-top,0px));font-size:12px;border-color:#ffffff24;background:#0a14229e;border-radius:14px}

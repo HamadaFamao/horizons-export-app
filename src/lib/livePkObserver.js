@@ -1,5 +1,6 @@
 import {createReceiverEvidence} from './livePkReceiverEvidence.js';
 import {createPkLiveness} from './livePkLiveness.js';
+const isMobileDevice=doc=>{const view=doc?.defaultView;return Boolean(view&&(view.matchMedia?.('(pointer: coarse)')?.matches||(Number(view.innerWidth||0)>0&&view.innerWidth<=768)||/Android|iPhone|iPad|iPod|Mobile/i.test(view.navigator?.userAgent||'')));};
 // One receive-only connection. Original-room media and music are never moved or republished.
 export function createPkObserver({Room,RoomEvent,request,document,onChange,beforeAudio,now=Date.now,retryDelays=[1000,2500],reconnectDelays=[2000,4000,8000],setExpiry=setTimeout,clearExpiry=clearTimeout,setHeartbeat=setInterval,clearHeartbeat=clearInterval}){
  let room=null,lease=null,context=null,epoch=0,connectEpoch=0,disposed=false,timer=null,busy=false,recoveringSince=0,hostWaitSince=0,retryWait=null;
@@ -22,6 +23,12 @@ export function createPkObserver({Room,RoomEvent,request,document,onChange,befor
  const snapshot=()=>{const participants=[...(room?.remoteParticipants?.values()||[])],video=participants.flatMap(p=>[...p.trackPublications.values()]).filter(p=>p.kind==='video');emit({status:room?.state||'disconnected',tracks:tracks(),cameraOff:participants.length>0&&(!video.length||video.every(p=>p.isMuted))});};
  const clearAudio=()=>{for(const {track,element} of audio.values()){track.detach(element);element.remove();}audio.clear();};
  const sync=()=>{
+  const quality=isMobileDevice(document)?0:1;
+  for(const participant of room?.remoteParticipants?.values()||[]){
+   for(const pub of participant.trackPublications?.values()||[]){
+    if(pub.kind==='video'&&pub.isSubscribed)pub.setVideoQuality?.(quality);
+   }
+  }
   const current=tracks().filter(t=>t.kind==='audio'),ids=new Set(current.map(t=>t.sid));
   for(const [sid,value] of audio)if(!ids.has(sid)){value.track.detach(value.element);value.element.remove();audio.delete(sid);}
   if(current.length&&!audio.size)beforeAudio?.();

@@ -1,7 +1,8 @@
 // Isolated adapter using the existing LiveKit transport and permission philosophy.
 // Constructor injection permits media/reconnect tests without real devices.
 import {recordBroadcastDiagnostic} from './broadcastDiagnostics.js';
-import {DisconnectReason} from 'livekit-client';
+import {DisconnectReason,VideoPresets} from 'livekit-client';
+const isMobileDevice=doc=>{const view=doc?.defaultView;return Boolean(view&&(view.matchMedia?.('(pointer: coarse)')?.matches||(Number(view.innerWidth||0)>0&&view.innerWidth<=768)||/Android|iPhone|iPad|iPod|Mobile/i.test(view.navigator?.userAgent||'')));};
 import {HOST_NAVIGATION_GRACE_MS} from './liveUx.js';
 import {MEETING_BACKGROUNDS} from './familyMeetingBackground.js';
 import {prepareLiveBackground} from './liveBackground.js';
@@ -98,7 +99,10 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
   const preserved=navigation&&credentialIdentity===credential.self?.identity?navigation:null;
   const epoch=generation+1;await disconnect(!!preserved);if(disposed||generation!==epoch)return false;classic=credential.broadcast?.stage_presentation?.mode==='classic';backgroundValue=classic?'none':credential.background||credential.setup?.background||'none';emit({background:backgroundValue});credentialIdentity=credential.self?.identity;owner=credential.self?.role==='host';navigationAllowed=owner&&!credential.broadcast?.host_away&&!credential.self?.media_suspended;host=['host','guest'].includes(credential.self?.role);micBlocked=!!credential.self?.mic_blocked;if(!facingInitialized){facing=credential.setup?.camera_facing||facing;facingInitialized=true;}
   musicAllowed=credential.self?.music_allowed===true;
-  const r=new Room({adaptiveStream:true,dynacast:true,reconnectPolicy:{nextRetryDelayInMs:ctx=>{const delays=[400,1000,2000,3500,5000];return ctx.retryCount<delays.length?delays[ctx.retryCount]:null;}},videoCaptureDefaults:{resolution:{width:1280,height:720,frameRate:24},facingMode:facing}});room=r;if(preserved)preserved.room=r;emit({status:'connecting',quality:'unknown',error:'',disconnectReason:''});
+  const mobile=isMobileDevice(document);
+  const captureResolution=mobile?{width:854,height:480,frameRate:20}:{width:960,height:540,frameRate:24};
+  const simLayers=mobile?[VideoPresets?.h180].filter(Boolean):[VideoPresets?.h180,VideoPresets?.h360].filter(Boolean);
+  const r=new Room({adaptiveStream:true,dynacast:true,reconnectPolicy:{nextRetryDelayInMs:ctx=>{const delays=[400,1000,2000,3500,5000];return ctx.retryCount<delays.length?delays[ctx.retryCount]:null;}},videoCaptureDefaults:{resolution:captureResolution,facingMode:facing},publishDefaults:{videoEncoding:mobile?{maxBitrate:650_000,maxFramerate:20}:{maxBitrate:1_200_000,maxFramerate:24},simulcast:true,...(simLayers.length?{videoSimulcastLayers:simLayers}:{}),degradationPreference:'balanced'}});room=r;if(preserved)preserved.room=r;emit({status:'connecting',quality:'unknown',error:'',disconnectReason:''});
   const current=()=>room===r&&generation===epoch&&!disposed;
   for(const event of [RoomEvent.ParticipantConnected,RoomEvent.ParticipantDisconnected,RoomEvent.TrackPublished,RoomEvent.TrackUnpublished,RoomEvent.LocalTrackUnpublished,RoomEvent.TrackMuted,RoomEvent.TrackUnmuted,RoomEvent.AudioPlaybackStatusChanged])r.on(event,()=>{if(current())snapshot();});
   if(RoomEvent.ActiveSpeakersChanged)r.on(RoomEvent.ActiveSpeakersChanged,speakers=>{if(!current()||!owner||!autoDucking||!musicPlayer.isPlaying){if(!autoDucking)clearVoiceDuck();return;}const hostSpeaking=speakers.some(s=>s===r.localParticipant||s.identity===r.localParticipant.identity);if(hostSpeaking){if(duckTimer){clearTimeout(duckTimer);duckTimer=null;}musicPlayer.setVoiceDucked?.(true);emit({musicDucked:true});}else if(!duckTimer){duckTimer=setTimeout(()=>{duckTimer=null;if(current()){musicPlayer.setVoiceDucked?.(false);emit({musicDucked:false});}},600);}});
@@ -138,7 +142,8 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
     const old=r.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
     if(old){await r.localParticipant.setCameraEnabled(true,{facingMode:facing});await filters.apply(old,videoFilter);}
     else {
-     const track=await captureCamera({facingMode:facing,resolution:{width:1280,height:720,frameRate:24}});pendingCameras.add(track);
+     const filterRes=isMobileDevice(document)?{width:854,height:480,frameRate:20}:{width:960,height:540,frameRate:24};
+     const track=await captureCamera({facingMode:facing,resolution:filterRes});pendingCameras.add(track);
      try{
       if(room!==r||ticket!==privacyEpoch||disposed||document.hidden||!presentationActive){track.stop();return false;}
       await filters.apply(track,videoFilter);

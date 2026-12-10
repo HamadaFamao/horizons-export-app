@@ -17,7 +17,7 @@ export function collectLiveActivities(state,previous,seen,now=Date.now()){
   if(previous&&!alreadyJoinedAtPreviousObservation)add(key,{text:person.name+' joined',avatar:person.avatar_url,joined:person});else seen.add(key);
  }
  for(const gift of state.giftEvents||[]){
-  const key='gift:'+gift.id;
+  const key='gift:'+(gift.sent_gift_id??gift.id);
   if(now-Date.parse(gift.created_at)<15000)add(key,{gift});else seen.add(key);
  }
  if(previous){
@@ -32,8 +32,9 @@ export function globalGiftPayload(state,gift,actorId,identityFor){
  const coinsSpent=Number(gift?.coins_spent||0);
  const tier=getGiftTier(coinsSpent);
  if(state.broadcast.visibility!=='public'||state.broadcast.state==='ended'||gift.sender_id!==actorId||coinsSpent<LIVE_GIFT_BANNER_MIN_COINS||!['large','global'].includes(tier))return null;
- return {event_id:'broadcast:'+state.broadcast.id+':'+gift.id,broadcast_id:state.broadcast.id,
+ return {event_id:gift.sent_gift_id?'gift:'+String(gift.sent_gift_id):'broadcast:'+state.broadcast.id+':'+gift.id,sent_gift_id:gift.sent_gift_id??null,broadcast_id:state.broadcast.id,
   coins_spent:coinsSpent,
+  sender_id:gift.sender_id,recipient_id:gift.recipient_id,
   sender_name:gift.sender_name,sender_avatar:identityFor({id:gift.sender_id})?.avatar_url,
   receiver_name:gift.recipient_name,receiver_avatar:identityFor({id:gift.recipient_id})?.avatar_url,
   gift_id:gift.gift_id,animation_duration_ms:gift.animation_duration_ms,gift_name:gift.gift_name,gift_icon:gift.icon_url,animation_url:gift.animation_url||gift.icon_url,

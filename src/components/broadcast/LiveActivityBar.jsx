@@ -38,6 +38,12 @@ export default function LiveActivityBar({ state, following, pkActive = false, te
   const teamRecentGifts = useMemo(() => teamPk?.snapshot?.scores?.recent_gifts || [], [teamPk?.snapshot?.scores?.recent_gifts]);
   const resolvedTeamGifts = useResolvedGiftCatalog(teamRecentGifts.map((g) => g.gift_id));
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
+  const teamHostBroadcastIdsRef = useRef(new Set());
+  useEffect(() => {
+    const ids = new Set((teamHosts || []).map((h) => h.broadcastId).filter(Boolean));
+    if (state?.broadcast?.id) ids.add(state.broadcast.id);
+    teamHostBroadcastIdsRef.current = ids;
+  }, [teamHosts, state?.broadcast?.id]);
 
   const identityFor = useParticipantIdentities([
     ...(state.audience || []).map((p) => ({
@@ -61,11 +67,18 @@ export default function LiveActivityBar({ state, following, pkActive = false, te
   const [queue, setQueue] = useState([]);
   const publishGlobal = useRoomGiftActivity(!ended, (p) => {
     if (p.broadcast_id === state.broadcast.id) return;
+    if (teamHostBroadcastIdsRef.current.has(p.broadcast_id)) return;
     const rawCoins = p.coins_spent ?? p.total_coins ?? p.coins;
     if (!isGameWinBanner(p) && rawCoins != null && Number.isFinite(Number(rawCoins)) && Number(rawCoins) < LIVE_GIFT_BANNER_MIN_COINS) {
       return;
     }
-    setQueue((v) => [...v, { key: p.event_id || 'global:' + p.ts, global: p }].slice(-20));
+    const dedupeKey = p.sent_gift_id
+      ? 'gift:' + String(p.sent_gift_id)
+      : (p.event_id || 'global:' + p.ts);
+    if (seen.current.has(dedupeKey)) return;
+    seen.current.add(dedupeKey);
+    while (seen.current.size > 500) seen.current.delete(seen.current.values().next().value);
+    setQueue((v) => [...v, { key: dedupeKey, global: p }].slice(-20));
   });
 
   const triggerVehicleEntrance = useCallback(

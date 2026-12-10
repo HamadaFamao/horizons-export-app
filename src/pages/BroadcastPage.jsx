@@ -221,7 +221,7 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  const teamSlot=hidePriorTeam?null:teamPkStageSlot(teamPk.snapshot,broadcastId);
  const lobbyIndex=teamSlot?undefined:(pk.state?.lobby?.slots||pk.state?.lobby?.hosts)?.findIndex(h=>h.broadcast_id===broadcastId);
  const teamLayoutEnabled=!!teamSlot||!!(teamPk.snapshot&&(!teamPk.snapshot.result||teamPk.snapshot.gathering))||!!pk.state?.lobby?.session?.lobby_expanded||(pk.state?.lobby?.hosts?.length||0)>2;
- const teamLayout=useTeamPkLayout(teamLayoutEnabled);
+ const teamLayout=useTeamPkLayout(teamLayoutEnabled,`${teamSlot||''}:${lobbyIndex??''}:${teamPk.snapshot?.state||''}:${Boolean(b?.pk_penalty)}`);
  const pkActive=!!teamPk.snapshot?.gathering||!!pk.state?.lobby||!!teamSlot||['setup','countdown','battle'].includes(pk.state?.session?.state);
  // Keep the accepted split layout while a completed duel's gathering is retained.
  // Presentation only: media hooks and guest authority continue to use pkActive.
