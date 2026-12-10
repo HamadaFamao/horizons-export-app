@@ -26,9 +26,26 @@ const { collectLiveActivities, globalGiftPayload } = await import('../src/lib/li
 const { dedupeTeamPkGifts } = await import('../src/lib/pkGiftCatalog.js');
 const { teamPkLayout } = await import('../src/lib/teamPkLayout.js');
 const { createTeamPkObserver } = await import('../src/lib/teamPkObserver.js');
+const { createTeamPkStartCue } = await import('../src/lib/teamPkStartCue.js');
 
 const teamPkArenaSrc = fs.readFileSync(
   new URL('../src/components/broadcast/TeamPkArena.jsx', import.meta.url),
+  'utf8'
+);
+const livePkArenaSrc = fs.readFileSync(
+  new URL('../src/components/broadcast/LivePkArena.jsx', import.meta.url),
+  'utf8'
+);
+const teamPkAssemblySrc = fs.readFileSync(
+  new URL('../src/components/broadcast/TeamPkAssembly.jsx', import.meta.url),
+  'utf8'
+);
+const useTeamPkSrc = fs.readFileSync(
+  new URL('../src/hooks/useTeamPk.js', import.meta.url),
+  'utf8'
+);
+const useLivePkSrc = fs.readFileSync(
+  new URL('../src/hooks/useLivePk.js', import.meta.url),
   'utf8'
 );
 const broadcastMediaSrc = fs.readFileSync(
@@ -178,4 +195,49 @@ test('broadcastMedia configures mobile thermal-friendly capture resolution and c
   assert.match(broadcastMediaSrc, /width:854,height:480,frameRate:20/);
   assert.match(broadcastMediaSrc, /maxBitrate:650_000/);
   assert.match(broadcastMediaSrc, /videoSimulcastLayers:simLayers/);
+});
+
+test('TeamPkArena and LivePkArena depend on stable serverNow instead of unstable team/pk wrapper objects', () => {
+  assert.match(teamPkArenaSrc, /const serverNow\s*=\s*team\.serverNow/);
+  assert.match(teamPkArenaSrc, /setNow\(serverNow\(\)\);\s*\n\s*const ms\s*=\s*replayState==='countdown'\?500:1000;/);
+  assert.match(teamPkArenaSrc, /\[serverNow,replayState,s\?\.state,s\?\.startsAt,s\?\.endsAt\]/);
+  assert.doesNotMatch(teamPkArenaSrc, /setInterval\(\(\)\s*=>\s*setNow\(team\.serverNow\(\)\)/);
+  assert.match(livePkArenaSrc, /setNow\(serverNow\(\)\);const ms=s\?\.state==='countdown'\?250:1000;/);
+  assert.match(livePkArenaSrc, /\[serverNow,s\?\.state,s\?\.starts_at,s\?\.ends_at\]/);
+});
+
+test('useTeamPk and useLivePk memoize returned state/callback bundles', () => {
+  assert.match(useTeamPkSrc, /return useMemo\(\(\)=>\(\{snapshot,media,error,serverNow,stop,retry,startAudio\}\)/);
+  assert.match(useLivePkSrc, /return useMemo\(\(\)=>\(\{duelId,stopPreview,state,error,busy,rival,received,command,refresh,serverNow,diagnostics,retryMedia,startAudio,discover\}\)/);
+});
+
+test('TeamPkAssembly gates high-frequency timer on team_countdown and speeds up countdown coordinator polling', () => {
+  assert.doesNotMatch(teamPkAssemblySrc, /setInterval\(\(\)=>setNow\(Date\.now\(\)\+offset\.current\),200\)/);
+  assert.match(teamPkAssemblySrc, /if\(own\?\.state!=='team_countdown'\)return undefined;/);
+  assert.match(teamPkAssemblySrc, /setInterval\(\(\)=>setNow\(Date\.now\(\)\+offset\.current\),250\)/);
+  assert.match(teamPkAssemblySrc, /own\?\.state==='team_countdown'\?650:2000/);
+});
+
+test('createTeamPkStartCue triggers once now catches up to startsAt and suppresses stale pre-start now', () => {
+  const store = new Map();
+  const cue = createTeamPkStartCue({
+    audio: () => ({ muted: false, currentTime: 0, play: () => Promise.resolve(), pause: () => {} }),
+    vibrate: () => {},
+    storage: {
+      getItem: (k) => store.get(k) ?? null,
+      setItem: (k, v) => store.set(k, v),
+    },
+    onBlocked: () => {},
+  });
+  const startMs = Date.UTC(2026, 11, 10, 21, 11, 1);
+  const snapshot = {
+    state: 'battle',
+    pkId: 'pk-timer-fix',
+    battleId: 'battle-1',
+    startsAt: new Date(startMs).toISOString(),
+  };
+  assert.equal(cue.update(snapshot, startMs - 500), false);
+  assert.equal(cue.update(snapshot, startMs + 200), true);
+  assert.equal(cue.update(snapshot, startMs + 1200), false);
+  cue.dispose();
 });

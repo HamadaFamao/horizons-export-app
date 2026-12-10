@@ -1,7 +1,7 @@
 import {retainsDuel,gatheringTargets} from '@/lib/pkGatheringView';
 import {duelSuccessor} from '@/lib/pkDuelHandoff';
 import {createPkSnapshotReader} from '@/lib/pkSnapshotReader';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Room,RoomEvent} from 'livekit-client';
 import {livePk,pkMessage} from '@/lib/livePk';
 import {createPkObserver} from '@/lib/livePkObserver';
@@ -44,7 +44,11 @@ export default function useLivePk({broadcastId,enabled,host,sourceProgress,suppr
   const timer=setInterval(sample,2000);return()=>{cancelled=true;clearInterval(timer);};
  },[mediaActive,host,sourceProgress,pkId]);
  const rivalId=state?.sides?.find(h=>h.broadcast_id!==broadcastId)?.broadcast_id;
- return {duelId:duelSuccessor(state),stopPreview:()=>controllers.current.stop(),state,error,busy,rival:received[pkId+':'+rivalId]||EMPTY,received,command,refresh,serverNow,diagnostics,
-  retryMedia:id=>controllers.current.retry({pkId,primaryId:broadcastId},id),
-  startAudio:()=>controllers.current.startAudio(),discover:()=>livePk('discover',{broadcastId})};
+ const duelId=duelSuccessor(state);
+ const rival=received[pkId+':'+rivalId]||EMPTY;
+ const stopPreview=useCallback(()=>controllers.current.stop(),[]);
+ const retryMedia=useCallback(id=>controllers.current.retry({pkId,primaryId:broadcastId},id),[pkId,broadcastId]);
+ const startAudio=useCallback(()=>controllers.current.startAudio(),[]);
+ const discover=useCallback(()=>livePk('discover',{broadcastId}),[broadcastId]);
+ return useMemo(()=>({duelId,stopPreview,state,error,busy,rival,received,command,refresh,serverNow,diagnostics,retryMedia,startAudio,discover}),[duelId,stopPreview,state,error,busy,rival,received,command,refresh,serverNow,diagnostics,retryMedia,startAudio,discover]);
 }

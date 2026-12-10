@@ -17,23 +17,29 @@ export default function TeamPkAssembly({broadcastId,user,isHost,enabled,pk,activ
  const [snapshot,setSnapshot]=useState(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[clearingGuests,setClearingGuests]=useState(false),[discovering,setDiscovering]=useState(false),[error,setError]=useState(''),[readError,setReadError]=useState(''),[slot,setSlot]=useState(null),[candidates,setCandidates]=useState([]),[pool,setPool]=useState('rivals'),[query,setQuery]=useState(''),[now,setNow]=useState(Date.now()),[teamA,setTeamA]=useState([]),[duration,setDuration]=useState(180),[initialMode,setInitialMode]=useState('1v1');
  const [arenaOpen,setArenaOpen]=useState(false),[leaving,setLeaving]=useState(null),[dismissedDeclineId,setDismissedDeclineId]=useState(null);
  const [replacement,setReplacement]=useState(null);
- useEffect(()=>{const handleOpen=e=>{if(e.detail?.broadcastId===broadcastId){setReplacement(e.detail.openPlayers===false?null:{pkId:e.detail.pkId});void pk.refresh({fresh:true});}};window.addEventListener('famo:team-pk-replacement',handleOpen);return()=>window.removeEventListener('famo:team-pk-replacement',handleOpen);},[broadcastId,pk]);
+ const pkRefresh=pk.refresh;
+ useEffect(()=>{const handleOpen=e=>{if(e.detail?.broadcastId===broadcastId){setReplacement(e.detail.openPlayers===false?null:{pkId:e.detail.pkId});void pkRefresh({fresh:true});}};window.addEventListener('famo:team-pk-replacement',handleOpen);return()=>window.removeEventListener('famo:team-pk-replacement',handleOpen);},[broadcastId,pkRefresh]);
  const assemblyIds=snapshot?.server_time?snapshot?.assemblies?.map(s=>s.id).join(','):'';
  useEffect(()=>setLeaving(null),[broadcastId,assemblyIds]);
  const mounted=useRef(false),pending=useRef(new Map()),mutation=useRef(false),generation=useRef(0),lastTime=useRef(0),offset=useRef(0),lastOpenLobbySignal=useRef(0),lastAddPlayersSignal=useRef(0),prevOwnId=useRef(null),lastDeclineIdRef=useRef(null);
  const apply=useCallback(value=>{const time=Date.parse(value.server_time);if(mounted.current&&value.assemblies&&time>=lastTime.current){lastTime.current=time;offset.current=time-Date.now();setSnapshot(value);}},[]);
- const refresh=useCallback(()=>pk.refresh({fresh:true}),[pk]);
- useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()+offset.current),200);return()=>clearInterval(timer);},[]);
+ const refresh=useCallback(()=>pkRefresh({fresh:true}),[pkRefresh]);
  useEffect(()=>{mounted.current=true;lastTime.current=0;++generation.current;setSnapshot(null);return()=>{mounted.current=false;};},[broadcastId,enabled]);
  useEffect(()=>{if(pk.state?.teamSnapshot){apply(pk.state.teamSnapshot);setReadError('');}},[pk.state,apply]);
  const own=snapshot?.assemblies?.find(s=>s.slots.some(q=>q.host_id===user.id&&q.status==='accepted'));
+ useEffect(()=>{
+  if(own?.state!=='team_countdown')return undefined;
+  setNow(Date.now()+offset.current);
+  const timer=setInterval(()=>setNow(Date.now()+offset.current),250);
+  return()=>clearInterval(timer);
+ },[own?.state]);
  useEffect(()=>{if(own?.state!=='media_pending')setArenaOpen(false);},[own?.id,own?.state,own?.revision]);
  // Only the current lobby coordinator refreshes provider proof during Ready.
  // Everyone else reads the same database snapshot without taking write locks.
  useEffect(()=>{
   if(!enabled||!isHost||own?.invited_by!==user.id||!['assembled','team_countdown'].includes(own?.state))return;
   let stopped=false,timer;
-  const observe=async()=>{try{if(!document.hidden){const value=await livePk('team_read',{broadcastId});if(!stopped){apply(value);setReadError('');}}}catch(e){if(!stopped)setReadError(pkMessage(e));}finally{if(!stopped)timer=setTimeout(observe,2000);}};
+  const observe=async()=>{try{if(!document.hidden){const value=await livePk('team_read',{broadcastId});if(!stopped){apply(value);setReadError('');}}}catch(e){if(!stopped)setReadError(pkMessage(e));}finally{if(!stopped)timer=setTimeout(observe,own?.state==='team_countdown'?650:2000);}};
   void observe();return()=>{stopped=true;clearTimeout(timer);};
  },[enabled,isHost,own?.id,own?.invited_by,own?.state,user.id,broadcastId,apply]);
  const assignmentKey=JSON.stringify(own?.slots.filter(q=>q.status==='accepted'&&q.team_side==='A').map(q=>q.host_id)||[]);

@@ -22,11 +22,11 @@ export default function LivePkArena({pk,broadcastId,user,isHost,sourceProgress,e
  const {t,i18n}=useTranslation(),locale=i18n.resolvedLanguage||i18n.language||undefined;
  const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
  const [addPlayersSignal,setAddPlayersSignal]=useState(0);
- const [detail,setDetail]=useState(null),[dismissed,setDismissed]=useState(null),[now,setNow]=useState(Date.now()),[localError,setLocalError]=useState('');
+ const serverNow=pk.serverNow;
+ const [detail,setDetail]=useState(null),[dismissed,setDismissed]=useState(null),[now,setNow]=useState(()=>serverNow()),[localError,setLocalError]=useState('');
  const [penaltyTitle,setPenaltyTitle]=useState(''),[penaltyDuration,setPenaltyDuration]=useState(120),[penaltyBusy,setPenaltyBusy]=useState(false);
  const navigate=useNavigate(),sounds=useRef(new Map()),previousLeader=useRef({round:null,leader:null,announcedAt:0}),[activity,setActivity]=useState('');
  const seenGifts=useRef(new Set()),[gift,setGift]=useState(null),[scoreHit,setScoreHit]=useState(null),autoDismissedPenalty=useRef(''),rivalTileRef=useRef(null);
- const serverNow=pk.serverNow;
  const state=pk.state,s=state?.session,sides=state?.sides||EMPTY_SIDES,own=sides.find(p=>p.broadcast_id===broadcastId),rival=sides.find(p=>p.broadcast_id!==broadcastId);
  const rivalLeft=retainedDuelRivalLeft(state,broadcastId);
  const visibleSides=[own,rival].filter(Boolean);
@@ -48,7 +48,7 @@ export default function LivePkArena({pk,broadcastId,user,isHost,sourceProgress,e
   if(prev.roundId===roundKey&&((!prev.a&&aOn)||(!prev.b&&bOn)))playPkBoostSound();
   prevBoostRef.current={roundId:roundKey,a:aOn,b:bOn};
  },[s?.id,s?.state,ownBoost.active,rivalBoost.active]);
- useEffect(()=>{const ms=s?.state==='countdown'?250:1000;const timer=setInterval(()=>setNow(serverNow()),ms);return()=>clearInterval(timer);},[serverNow,s?.state]);
+ useEffect(()=>{setNow(serverNow());const ms=s?.state==='countdown'?250:1000;const timer=setInterval(()=>setNow(serverNow()),ms);return()=>clearInterval(timer);},[serverNow,s?.state,s?.starts_at,s?.ends_at]);
  useEffect(()=>{for(const name of ['last-seconds'])sounds.current.set(name,new Audio('/sounds/pk-audio/'+name+'.mp3'));const map=sounds.current;return()=>{for(const audio of map.values()){audio.pause();audio.removeAttribute('src');audio.load();}};},[]);
  useEffect(()=>{
   for(const cue of pkRoundCues(s,now)){if(cue==='haptic')navigator.vibrate?.(70);else void sounds.current.get('last-seconds')?.play().catch(()=>{});}

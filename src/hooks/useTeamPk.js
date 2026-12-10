@@ -1,5 +1,5 @@
 import {createPkReceiverPool} from '@/lib/pkReceiverPool';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Room,RoomEvent,DisconnectReason} from 'livekit-client';
 import {livePk,pkMessage} from '@/lib/livePk';
 import {createTeamPkObserver} from '@/lib/teamPkObserver';
@@ -65,5 +65,9 @@ export default function useTeamPk({broadcastId,enabled,beforeAudio,arenaId=null,
   return()=>{clearTimeout(retry);document.removeEventListener('visibilitychange',reconnect);};
  },[enabled,pkId,snapshot?.mediaReady,snapshot?.state,media.status]);
 
- return {snapshot,media,error,serverNow,stop:()=>pool.current.dispose(),retry:()=>selection.current&&pool.current.retry(selection.current),startAudio:()=>pool.current.startAudio()};
+ const stop=useCallback(()=>pool.current.dispose(),[]);
+ const retry=useCallback(()=>selection.current&&pool.current.retry(selection.current),[]);
+ const startAudio=useCallback(()=>pool.current.startAudio(),[]);
+
+ return useMemo(()=>({snapshot,media,error,serverNow,stop,retry,startAudio}),[snapshot,media,error,serverNow,stop,retry,startAudio]);
 }

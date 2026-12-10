@@ -19,9 +19,16 @@ import './team-pk-arena.css';
 export default function TeamPkArena({team,broadcastId,user,hidden,gatheringControls,isHost=false,pkPenalty=null,onPkPenalty}){
  const {t,i18n}=useTranslation(),locale=i18n.resolvedLanguage||i18n.language||undefined;
  const isAr=String(i18n?.language||'').toLowerCase().startsWith('ar');
- const [now,setNow]=useState(Date.now());
- const replayState=team.snapshot?.replay?.state;
- useEffect(()=>{const ms=replayState==='countdown'?500:1000;const timer=setInterval(()=>setNow(team.serverNow()),ms);return()=>clearInterval(timer);},[team,replayState]);
+ const s=team.snapshot;
+ const serverNow=team.serverNow;
+ const [now,setNow]=useState(()=>serverNow());
+ const replayState=s?.replay?.state;
+ useEffect(()=>{
+  setNow(serverNow());
+  const ms=replayState==='countdown'?500:1000;
+  const timer=setInterval(()=>setNow(serverNow()),ms);
+  return()=>clearInterval(timer);
+ },[serverNow,replayState,s?.state,s?.startsAt,s?.endsAt]);
  const [confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[dismissed,setDismissed]=useState(null);
  const [penaltyTitle,setPenaltyTitle]=useState(''),[penaltyDuration,setPenaltyDuration]=useState(120),[penaltyBusy,setPenaltyBusy]=useState(false);
  const [activity,setActivity]=useState(null),[giftFlight,setGiftFlight]=useState(null),[giftHit,setGiftHit]=useState(null);
@@ -40,7 +47,6 @@ export default function TeamPkArena({team,broadcastId,user,hidden,gatheringContr
   autoDismissedPenalty.current='';
  },[team.snapshot?.pkId,team.snapshot?.scores?.battle_id,team.snapshot?.result?.battle_id]);
 
- const s=team.snapshot;
  const score=useMemo(()=>s?.scores||{},[s?.scores]);
  const roundId=score?.battle_id||s?.result?.battle_id||s?.pkId;
  const teamA=Number(score.team_a||0),teamB=Number(score.team_b||0),totalScore=teamA+teamB;
