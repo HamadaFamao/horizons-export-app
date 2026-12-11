@@ -19,19 +19,21 @@ import {
 import { useTranslation } from 'react-i18next';
 import {
   ArrowUpRight,
+  Clapperboard,
   Clock,
   Flame,
   Image,
   MessageCircle,
   Mic,
+  PenSquare,
   RefreshCw,
   Sparkles,
   UserCheck,
   Users,
 } from 'lucide-react';
 import HomeBackToTop from '@/components/home/HomeBackToTop';
-import HomeEntrance from '@/components/home/HomeEntrance';
 import ActiveCircleStrip from '@/components/home/ActiveCircleStrip';
+import useActiveLiveBroadcasts from '@/hooks/useActiveLiveBroadcasts';
 import SuggestedAccountsStrip from '@/components/home/SuggestedAccountsStrip';
 import HomeMomentsShelf from '@/components/home/HomeMomentsShelf';
 import HomeBusinessPagesShelf from '@/components/home/HomeBusinessPagesShelf';
@@ -375,12 +377,14 @@ function HomeExperience() {
     () => posts.filter((post) => post.media_url && post.type === 'video'),
     [posts]
   );
+  const { items: homeLiveBroadcasts } = useActiveLiveBroadcasts({ limit: 10 });
   const frozenAvailable = frozenTypes.current;
   const interleavedSlots = useMemo(
     () =>
       buildHomeFeedInterleaveMap({
         postCount: posts.length,
         hasMoments: true,
+        hasLiveNow: homeLiveBroadcasts.length > 0,
         hasBusinessPages: Boolean(invitations?.businessPages?.length),
         hasSuggestedAccounts: Boolean(user?.id),
         hasChampionships: true,
@@ -390,7 +394,7 @@ function HomeExperience() {
         adsenseEnabled: Boolean(adsBundle?.adsense?.enabled),
         seed: numericSeed,
       }),
-    [posts.length, invitations?.businessPages?.length, user?.id, frozenAvailable, adsBundle, numericSeed]
+    [posts.length, homeLiveBroadcasts.length, invitations?.businessPages?.length, user?.id, frozenAvailable, adsBundle, numericSeed]
   );
 
   const handleToggleInlineComposer = useCallback(() => {
@@ -894,27 +898,34 @@ function HomeExperience() {
 
       <div className="home-brand-entrance">
         <AppHeader onOpenSearch={() => setSearch(true)} />
-        <HomeEntrance
-          moments={invitations?.moments}
-          onSearch={() => setSearch(true)}
-          onCreate={handleNewPost}
-          onCreateMoment={handleCreateMoment}
-        />
         <ActiveCircleStrip />
       </div>
 
       <main className="home-layout">
         <div className="home-stream">
-          <HomeLivePreviews />
           <ExploreFamoShowcase live />
 
-          <Link
-            to="/discover/podcasts"
-            className="mx-3 inline-flex items-center gap-2 rounded-xl border border-amber-200/70 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 transition hover:bg-amber-100/80 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/40 sm:mx-0"
-          >
-            <Mic className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
-            <span>{t('feed_moments.home.discover_podcasts')}</span>
-          </Link>
+          <div className="home-quick-create-row mx-3 mb-2.5 flex items-center gap-2 sm:mx-0">
+            <button
+              type="button"
+              onClick={handleCreateMoment}
+              aria-label={t('feed_moments.entrance.create_moment')}
+              className="btn-gradient inline-flex h-9 flex-1 items-center justify-center gap-1.5 !rounded-full px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 sm:flex-none"
+            >
+              <Clapperboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{t('feed_moments.entrance.create_moment')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNewPost}
+              aria-label={t('feed_moments.entrance.new_post')}
+              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:bg-cyan-400 dark:text-slate-950 dark:hover:bg-cyan-300 sm:flex-none"
+            >
+              <PenSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{t('feed_moments.entrance.new_post')}</span>
+            </button>
+          </div>
 
           <div className="home-composer">
             <span className="home-composer__spark">
@@ -1075,6 +1086,10 @@ function HomeExperience() {
                         onOpenAllMoments={() => openMomentsViewer(null)}
                       />
                     )}
+
+                  {slot?.kind === 'live_now' && homeLiveBroadcasts.length > 0 && (
+                    <HomeLivePreviews prefetchedItems={homeLiveBroadcasts} />
+                  )}
 
                   {slot?.kind === 'suggested_accounts' && <SuggestedAccountsStrip />}
 
@@ -1356,6 +1371,7 @@ function HomeExperience() {
             open={momentsViewer.open}
             initialPostId={momentsViewer.postId}
             initialPosts={moments}
+            liveBroadcasts={homeLiveBroadcasts}
             momentsOnly
             seed={sessionSeed}
             feedKind={feedKind}
@@ -1370,6 +1386,7 @@ function HomeExperience() {
             open={videoReelViewer.open}
             initialPostId={videoReelViewer.postId}
             initialPosts={feedVideoPosts}
+            liveBroadcasts={homeLiveBroadcasts}
             momentsOnly={false}
             seed={sessionSeed}
             feedKind={feedKind}

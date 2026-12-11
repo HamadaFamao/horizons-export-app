@@ -114,6 +114,7 @@ export function homeModuleSlots(count, available, seed) {
 export function buildHomeFeedInterleaveMap({
   postCount = 0,
   hasMoments = false,
+  hasLiveNow = false,
   hasBusinessPages = false,
   hasSuggestedAccounts = false,
   hasChampionships = false,
@@ -137,6 +138,7 @@ export function buildHomeFeedInterleaveMap({
 
   const organicPool = [];
   if (hasMoments) organicPool.push({ kind: 'moments' });
+  if (hasLiveNow) organicPool.push({ kind: 'live_now' });
   if (hasBusinessPages) organicPool.push({ kind: 'business_pages' });
   if (hasSuggestedAccounts) organicPool.push({ kind: 'suggested_accounts' });
   if (hasChampionships) organicPool.push({ kind: 'championships' });

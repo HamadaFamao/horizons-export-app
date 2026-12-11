@@ -1,7 +1,7 @@
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useNavigate,useSearchParams} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
-import {ArrowLeft,ArrowUpRight,Calendar,Radio,Search,Video,X} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,Calendar,Mic,Radio,RefreshCw,Search,Video,X} from 'lucide-react';
 import {useAuth} from '@/contexts/AuthContext';
 import useClassicLiveEligibility from '@/hooks/useClassicLiveEligibility';
 import {broadcast,broadcastMessage} from '@/lib/broadcast';
@@ -34,7 +34,7 @@ function ClassicBroadcastDirectory(){
  const triviaSuffix=nextGame==='trivia'?'?game=trivia&create=1':'';
  const broadcastPathFor=(item)=>item?.channel_id?'/live/channel/'+item.channel_id:'/live/'+item?.id;
  const [mine,setMine]=useState([]),[publicLive,setPublic]=useState([]),[title,setTitle]=useState(''),[visibility,setVisibility]=useState('public');
- const [searchQuery,setSearchQuery]=useState(''),[selectedCategory,setSelectedCategory]=useState('all'),[sortBy,setSortBy]=useState('popular');
+ const [viewTab,setViewTab]=useState('live'),[searchQuery,setSearchQuery]=useState(''),[selectedCategory,setSelectedCategory]=useState('all'),[sortBy,setSortBy]=useState('popular');
  const [scheduleModalOpen,setScheduleModalOpen]=useState(()=>params.get('schedule')==='1');
  const schedulePrefillRef=useRef(false);
  const [channelId,setChannelId]=useState(null),[cover,setCover]=useState(null),[background,setBackground]=useState('none');
@@ -185,39 +185,52 @@ function ClassicBroadcastDirectory(){
     {createError&&<p role="alert">{createError}</p>}
    </div></LivePreparation>}
   </>:<>
-   <div className="live-directory-intro"><span className="live-eyebrow"><Radio size={16}/> {t('s3.directory.rightHereNow')}</span><h1>{t('s3.directory.bePartOfMoment')}</h1><p>{t('s3.directory.discoverSubtitle')}</p></div>
-   {current&&<Link className="live-resume" to={'/live/'+current.id}><Video size={22}/><span><strong>{t('s3.directory.returnToYourLive')}</strong><small>{current.title}</small></span><ArrowUpRight size={20}/></Link>}
-   <div className="live-discovery-heading">
-    <div className="live-discovery-heading-title">
-     <h2>{t('s3.directory.liveNow')}</h2>
-     <span className="home-live-count-pill">{filteredPublic.length}</span>
-    </div>
-    <div className="live-discovery-heading-actions">
-     <div className="live-sort-pills" role="group" aria-label={isAr?'ترتيب البثوث':'Sort broadcasts'}>
-      <button type="button" aria-pressed={sortBy==='popular'} onClick={()=>setSortBy('popular')}>{isAr?'الأكثر مشاهدة':'Top'}</button>
-      <button type="button" aria-pressed={sortBy==='newest'} onClick={()=>setSortBy('newest')}>{isAr?'الأحدث':'Newest'}</button>
-      <button type="button" aria-pressed={sortBy==='pk'} onClick={()=>setSortBy('pk')}>PK</button>
+   <nav className="live-dir-view-tabs" role="tablist" aria-label={isAr?'عرض البثوث والقنوات':'Live directory sections'} dir={isAr?'rtl':'ltr'}>
+    <button type="button" role="tab" aria-selected={viewTab==='live'} data-active={viewTab==='live'||undefined} onClick={()=>setViewTab('live')}>
+     <Radio size={14} aria-hidden="true"/>
+     <span>{t('s3.directory.liveNow')}</span>
+     <em className="home-live-count-pill">{filteredPublic.length}</em>
+    </button>
+    <button type="button" role="tab" aria-selected={viewTab==='following'} data-active={viewTab==='following'||undefined} onClick={()=>setViewTab('following')}>
+     <span>{t('s3.collections.following')}</span>
+    </button>
+    <button type="button" role="tab" aria-selected={viewTab==='saved'} data-active={viewTab==='saved'||undefined} onClick={()=>setViewTab('saved')}>
+     <span>{t('s3.collections.saved')}</span>
+    </button>
+   </nav>
+   {current&&<Link className="live-resume" to={broadcastPathFor(current)}><Video size={20}/><span><strong>{t('s3.directory.returnToYourLive')}</strong><small>{current.title}</small></span><ArrowUpRight size={18}/></Link>}
+   {viewTab==='live'?<>
+    <div className="live-discovery-heading">
+     <div className="live-discovery-heading-actions">
+      <div className="live-sort-pills" role="group" aria-label={isAr?'ترتيب البثوث':'Sort broadcasts'}>
+       <button type="button" aria-pressed={sortBy==='popular'} onClick={()=>setSortBy('popular')}>{isAr?'الأكثر مشاهدة':'Top'}</button>
+       <button type="button" aria-pressed={sortBy==='newest'} onClick={()=>setSortBy('newest')}>{isAr?'الأحدث':'Newest'}</button>
+       <button type="button" aria-pressed={sortBy==='pk'} onClick={()=>setSortBy('pk')}>PK</button>
+      </div>
+      <button type="button" className="live-compact-refresh-btn" onClick={load} disabled={loading}>
+       <RefreshCw size={13} className={loading?'animate-spin':''} aria-hidden="true"/>
+       <span>{t('s3.directory.refresh')}</span>
+      </button>
      </div>
-     <button type="button" onClick={load} disabled={loading}>{t('s3.directory.refresh')}</button>
     </div>
-   </div>
-   <div className="live-discovery-filters" dir={isAr?'rtl':'ltr'}>
-    <div className="live-discovery-search">
-     <Search size={16} aria-hidden="true"/>
-     <input type="search" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} placeholder={isAr?'ابحث عن بث، مذيع أو تصنيف...':'Search lives, hosts or topics...'} aria-label={isAr?'بحث في البثوث المباشرة':'Search live broadcasts'}/>
-     {searchQuery&&<button type="button" onClick={()=>setSearchQuery('')} aria-label={isAr?'مسح البحث':'Clear search'}><X size={15}/></button>}
+    <div className="live-discovery-filters" dir={isAr?'rtl':'ltr'}>
+     <div className="live-discovery-search">
+      <Search size={15} aria-hidden="true"/>
+      <input type="search" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} placeholder={isAr?'ابحث عن بث، مذيع أو تصنيف...':'Search lives, hosts or topics...'} aria-label={isAr?'بحث في البثوث المباشرة':'Search live broadcasts'}/>
+      {searchQuery&&<button type="button" onClick={()=>setSearchQuery('')} aria-label={isAr?'مسح البحث':'Clear search'}><X size={14}/></button>}
+     </div>
+     <div className="live-discovery-chips" role="tablist" aria-label={isAr?'تصنيفات البث':'Live categories'}>
+      {directoryCategories.map(cat=><button key={cat.id} type="button" role="tab" aria-selected={selectedCategory===cat.id} data-active={selectedCategory===cat.id||undefined} onClick={()=>setSelectedCategory(cat.id)}>{isAr?cat.ar:cat.en}</button>)}
+     </div>
     </div>
-    <div className="live-discovery-chips" role="tablist" aria-label={isAr?'تصنيفات البث':'Live categories'}>
-     {directoryCategories.map(cat=><button key={cat.id} type="button" role="tab" aria-selected={selectedCategory===cat.id} data-active={selectedCategory===cat.id||undefined} onClick={()=>setSelectedCategory(cat.id)}>{isAr?cat.ar:cat.en}</button>)}
-    </div>
-   </div>
-   {loading?<p role="status">{t('s3.directory.findingMoments')}</p>:filteredPublic.length?<div className="live-discovery-grid">{filteredPublic.map(b=><LivePreviewCard key={b.id} item={b} isOwn={b.host_id===user?.id}/>)}</div>:publicLive.length?<section className="live-directory-empty"><Search size={34}/><h2>{isAr?'لا توجد نتائج مطابقة':'No matching live streams'}</h2><p>{isAr?'جرّب كلمة بحث أخرى أو استعرض جميع التصنيفات.':'Try another keyword or clear category filters.'}</p><button type="button" onClick={()=>{setSearchQuery('');setSelectedCategory('all');}}>{isAr?'عرض الكل':'Show All'}</button></section>:!error&&<section className="live-directory-empty"><Radio size={38}/><h2>{t('s3.directory.emptyTitle')}</h2><p>{t('s3.directory.emptyDescription')}</p><Link to="/live?create=1">{t('s3.directory.goLive')} <ArrowUpRight size={18}/></Link></section>}
-   {channelId&&!current&&<Link className="live-resume mt-6" to={'/live/channel/'+channelId}>{t('s3.directory.yourChannelOffline')}</Link>}
-   <ChannelCollections/>
+    {selectedCategory==='podcast'&&<Link to="/discover/podcasts" className="live-podcast-discover-bar"><Mic size={14} aria-hidden="true"/><span>{isAr?'استكشف جلسات البودكاست المباشرة والمسجلة':'Explore live & interactive podcast sessions'}</span><ArrowUpRight size={14} aria-hidden="true"/></Link>}
+    {loading?<p role="status">{t('s3.directory.findingMoments')}</p>:filteredPublic.length?<div className="live-discovery-grid">{filteredPublic.map(b=><LivePreviewCard key={b.id} item={b} isOwn={b.host_id===user?.id}/>)}</div>:publicLive.length?<section className="live-directory-empty"><Search size={30}/><h2>{isAr?'لا توجد نتائج مطابقة':'No matching live streams'}</h2><p>{isAr?'جرّب كلمة بحث أخرى أو استعرض جميع التصنيفات.':'Try another keyword or clear category filters.'}</p><button type="button" onClick={()=>{setSearchQuery('');setSelectedCategory('all');}}>{isAr?'عرض الكل':'Show All'}</button></section>:!error&&<section className="live-directory-empty"><Radio size={34}/><h2>{t('s3.directory.emptyTitle')}</h2><p>{t('s3.directory.emptyDescription')}</p><Link to="/live?create=1">{t('s3.directory.goLive')} <ArrowUpRight size={16}/></Link></section>}
+   </>:<ChannelCollections mode={viewTab} embedded/>}
+   {channelId&&!current&&<Link className="live-resume mt-4" to={'/live/channel/'+channelId}>{t('s3.directory.yourChannelOffline')}</Link>}
    <LiveSchedulesSection user={user} scheduleModalOpen={scheduleModalOpen} onScheduleModalOpenChange={open=>{setScheduleModalOpen(open);if(!open&&params.get('schedule')==='1'){const next=new URLSearchParams(params);next.delete('schedule');setParams(next,{replace:true});}}}/>
    {mine.some(b=>b.state==='ended')&&<details className="live-history"><summary>{t('s3.directory.recentLives')}</summary>{mine.filter(b=>b.state==='ended').slice(0,5).map(b=><Link className="broadcast-list-item" key={b.id} to={'/live/'+b.id}>{b.title}<small>{t('s3.directory.viewSummary')}</small></Link>)}</details>}
   </>}
   {error&&<p role="alert">{t('s3.directory.updatesUnavailable')} {error} <button onClick={load}>{t('s3.directory.tryAgain')}</button></p>}
-  <footer className="live-directory-footer"><Link to="/creator?studio=live">{t('s3.directory.creatorStudio')} <ArrowUpRight size={16}/></Link></footer>
+  <footer className="live-directory-footer"><Link to="/creator?studio=live">{t('s3.directory.creatorStudio')} <ArrowUpRight size={15}/></Link><Link to="/discover/podcasts"><Mic size={14}/> {isAr?'جلسات البودكاست':'Podcast Sessions'} <ArrowUpRight size={15}/></Link></footer>
  </main>;
 }

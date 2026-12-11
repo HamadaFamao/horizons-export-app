@@ -70,22 +70,18 @@ test('broadcastMedia emits activeSpeakers on ActiveSpeakersChanged and caps remo
   assert.match(broadcastMediaSrc, /if\(remoteCams\.length>=3\)\{for\(const pub of remoteCams\)pub\.setVideoQuality\?\.\(0\);\}/);
 });
 
-test('HomePage elevates HomeLivePreviews above ExploreFamoShowcase and hides automatically when empty', () => {
-  const livePos = homePageSrc.indexOf('<HomeLivePreviews />');
-  const showcasePos = homePageSrc.indexOf('<ExploreFamoShowcase live />');
-  assert.ok(livePos > 0 && showcasePos > livePos, 'HomeLivePreviews must appear above ExploreFamoShowcase');
-  assert.match(homeLivePreviewsSrc, /if\(!items\.length\)return null;/);
+test('HomePage interleaves HomeLivePreviews inside feed slots and HomeLivePreviews hides cleanly when empty', () => {
+  assert.match(homePageSrc, /slot\?\.kind\s*===\s*'live_now'[\s\S]*?<HomeLivePreviews/);
+  assert.match(homeLivePreviewsSrc, /if\s*\(!items\.length\)\s*return null;/);
   assert.match(homeLivePreviewsSrc, /to="\/live"/);
   assert.match(homeLivePreviewsSrc, /variant="strip"/);
 });
 
-test('LivePreviewCard uses LOW preview video quality, renders mode/PK/guest badges, and /live keeps 2-column mobile grid above Channels/Schedules', () => {
+test('LivePreviewCard uses LOW preview video quality, renders mode/PK/guest badges, and /live keeps 2-column mobile grid with top Following/Saved tabs', () => {
   assert.match(livePreviewCardSrc, /setVideoQuality\?\.\(0\)/);
   assert.match(livePreviewCardSrc, /live-mode-badge/);
   assert.match(livePreviewCardSrc, /live-guests-chip/);
   assert.doesNotMatch(livePreviewCssSrc, /\.live-discovery-grid:has\(\.live-preview-card\)\{grid-template-columns:minmax\(0,1fr\)\}/);
-  const liveHeadingPos = broadcastDirectorySrc.indexOf('live-discovery-heading');
-  const collectionsPos = broadcastDirectorySrc.indexOf('<ChannelCollections/>');
-  const schedulesPos = broadcastDirectorySrc.indexOf('<LiveSchedulesSection');
-  assert.ok(liveHeadingPos > 0 && collectionsPos > liveHeadingPos && schedulesPos > liveHeadingPos, 'Live Now section must appear above ChannelCollections and LiveSchedulesSection');
+  assert.match(broadcastDirectorySrc, /live-dir-view-tabs/);
+  assert.match(broadcastDirectorySrc, /ChannelCollections mode=\{viewTab\}/);
 });

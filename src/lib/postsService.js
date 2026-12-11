@@ -796,21 +796,40 @@ export async function getFeed({
   offset = 0,
   country = null,
   language = null,
+  seed = null,
 } = {}) {
   const safeKind = FEED_KINDS.includes(kind) ? kind : 'foryou';
   const safeLimit = Math.min(Math.max(toInt(limit, 12), 1), 50);
-  const res = await callRpc('get_ranked_feed_posts', {
-    p_kind: safeKind,
-    p_limit: safeLimit,
-    p_offset: Math.max(toInt(offset, 0), 0),
-    p_country: country || null,
-    p_language: language || null,
-  });
+  const safeOffset = Math.max(toInt(offset, 0), 0);
+  const rpcParams =
+    safeKind === 'video'
+      ? {
+          p_feed_kind: 'video',
+          p_limit: safeLimit,
+          p_offset: safeOffset,
+          p_seed: seed || null,
+          p_content_kind: 'all',
+        }
+      : {
+          p_kind: safeKind,
+          p_limit: safeLimit,
+          p_offset: safeOffset,
+          p_country: country || null,
+          p_language: language || null,
+        };
+  const res = await callRpc('get_ranked_feed_posts', rpcParams);
   if (!res.ok) return fail(res);
   const rows = extractRows(res.data);
+  const normalized = rows.map(normalizePost).filter(Boolean);
+  const posts =
+    safeKind === 'video'
+      ? normalized.filter(
+          (p) => p.type === 'video' && Boolean(safeMediaUrl(p.mediaUrl ?? p.media_url))
+        )
+      : normalized;
   return {
     success: true,
-    posts: rows.map(normalizePost).filter(Boolean),
+    posts,
     rawCount: rows.length,
     hasMore: rows.length >= safeLimit,
   };

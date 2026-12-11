@@ -59,6 +59,9 @@ import { getBusinessPageDetail, toggleFollowBusinessPage } from '@/lib/phase6Ser
 import { loadHomeMoments, recordFeedImpressions } from '@/lib/homeApi';
 import { createSessionSeed } from '@/lib/homeExperience';
 import VideoPostPlayer from '@/components/posts/VideoPostPlayer';
+import ReelLiveSlide from '@/components/posts/ReelLiveSlide';
+import { buildReelTimeline, isPlayableVideoPost } from '@/lib/reelTimeline';
+import useActiveLiveBroadcasts from '@/hooks/useActiveLiveBroadcasts';
 import PostAudioBadge from '@/components/posts/PostAudioBadge';
 import CommentEmojiPopover, { QUICK_BAR_EMOJIS } from '@/components/posts/CommentEmojiPopover';
 import ReportPostDialog from '@/components/posts/ReportPostDialog';
@@ -568,6 +571,8 @@ export default function ReelsFeed({
   seed = null,
   feedKind = 'foryou',
   disablePagination = false,
+  liveBroadcasts = null,
+  includeLive = !disablePagination,
 }) {
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
@@ -577,9 +582,29 @@ export default function ReelsFeed({
   const isRtl = i18n.dir() === 'rtl';
   const [scroller, setScroller] = useState(null);
   const [posts, setPosts] = useState(() =>
-    Array.isArray(initialPosts) ? orderWithInitialFirst(initialPosts, initialPostId) : []
+    Array.isArray(initialPosts)
+      ? orderWithInitialFirst(initialPosts.filter(isPlayableVideoPost), initialPostId)
+      : []
   );
+  const [endedLiveIds, setEndedLiveIds] = useState([]);
   const [activeIndex, setActiveIndex] = useState(0);
+  const { items: fetchedLiveBroadcasts } = useActiveLiveBroadcasts({
+    enabled: Boolean(open && includeLive && !disablePagination && liveBroadcasts === null),
+    limit: 10,
+  });
+  const activeLives = useMemo(() => {
+    const raw = Array.isArray(liveBroadcasts) ? liveBroadcasts : fetchedLiveBroadcasts;
+    if (!endedLiveIds.length) return raw;
+    const endedSet = new Set(endedLiveIds.map(String));
+    return raw.filter((item) => !endedSet.has(String(item.id)));
+  }, [liveBroadcasts, fetchedLiveBroadcasts, endedLiveIds]);
+  const timeline = useMemo(
+    () =>
+      buildReelTimeline(posts, activeLives, {
+        includeLive: Boolean(includeLive && !disablePagination),
+      }),
+    [posts, activeLives, includeLive, disablePagination]
+  );
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(!disablePagination);
@@ -647,7 +672,7 @@ export default function ReelsFeed({
 
       const baseSeedList =
         reset && Array.isArray(seedItems) && seedItems.length > 0
-          ? orderWithInitialFirst(seedItems, anchorPostId)
+          ? orderWithInitialFirst(seedItems.filter(isPlayableVideoPost), anchorPostId)
           : [];
 
       if (reset) {
@@ -672,7 +697,7 @@ export default function ReelsFeed({
           !baseSeedList.some((p) => String(p.id) === String(anchorPostId))
         ) {
           const single = await getPostById(anchorPostId);
-          if (single.success && single.post) {
+          if (single.success && single.post && isPlayableVideoPost(single.post)) {
             anchorItem = single.post;
           }
         }
@@ -719,6 +744,7 @@ export default function ReelsFeed({
               kind: 'video',
               limit: MOMENTS_PAGE_SIZE,
               offset: nextOffset,
+              seed: effectiveSeed,
             });
             if (res.success) {
               fetched = {
@@ -758,7 +784,9 @@ export default function ReelsFeed({
               : baseSeedList
             : prev;
           const seen = new Set(starting.map((p) => String(p.id)));
-          const additions = (fetched?.posts || []).filter((p) => !seen.has(String(p.id)));
+          const additions = (fetched?.posts || []).filter(
+            (p) => isPlayableVideoPost(p) && !seen.has(String(p.id))
+          );
           const merged = [...starting, ...additions];
           return reset && anchorPostId != null
             ? orderWithInitialFirst(merged, anchorPostId)
@@ -794,6 +822,7 @@ export default function ReelsFeed({
       return undefined;
     }
     offsetRef.current = 0;
+    setEndedLiveIds([]);
     setActiveIndex(0);
     if (scroller) {
       scroller.scrollTo({ top: 0, behavior: 'auto' });
@@ -811,13 +840,14 @@ export default function ReelsFeed({
 
   // Record impression when user watches a Moment slide for >= 1.2s
   useEffect(() => {
-    const activePost = posts[activeIndex];
+    const activeEntry = timeline[activeIndex];
+    const activePost = activeEntry?.kind === 'post' ? activeEntry.post : null;
     if (!open || !activePost?.id) return undefined;
     const timer = setTimeout(() => {
       void recordFeedImpressions([activePost.id]);
     }, 1200);
     return () => clearTimeout(timer);
-  }, [open, activeIndex, posts]);
+  }, [open, activeIndex, timeline]);
 
   // Lock body scroll when open as overlay
   useEffect(() => {
@@ -876,7 +906,7 @@ export default function ReelsFeed({
     );
     scroller.querySelectorAll('[data-reel-index]').forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [open, scroller, posts.length]);
+  }, [open, scroller, timeline.length]);
 
   // Infinite scroll when 3 slides from the end
   useEffect(() => {
@@ -887,13 +917,14 @@ export default function ReelsFeed({
       !loading &&
       !loadingMore &&
       posts.length > 0 &&
-      activeIndex >= posts.length - 3
+      activeIndex >= timeline.length - 3
     ) {
       void loadMomentsPage({ reset: false });
     }
   }, [
     open,
     activeIndex,
+    timeline.length,
     posts.length,
     hasMore,
     disablePagination,
@@ -930,6 +961,7 @@ export default function ReelsFeed({
     const freshSeed = createSessionSeed();
     setViewerSeed(freshSeed);
     offsetRef.current = 0;
+    setEndedLiveIds([]);
     setActiveIndex(0);
     if (scroller) {
       scroller.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1522,12 +1554,43 @@ export default function ReelsFeed({
             aria-busy={loadingMore}
             onKeyDown={handleKeyDown}
           >
-            {posts.map((post, index) => {
+            {timeline.map((entry, index) => {
+              if (entry.kind === 'live') {
+                return (
+                  <ReelLiveSlide
+                    key={entry.key}
+                    item={entry.broadcast}
+                    index={index}
+                    active={index === activeIndex && !anyModalOpen}
+                    onEnterLive={(liveItem) => {
+                      stopAllPostPlayback();
+                      onClose?.();
+                      navigate(
+                        liveItem?.channel_id
+                          ? `/live/channel/${liveItem.channel_id}`
+                          : `/live/${liveItem?.id}`
+                      );
+                    }}
+                    onEnded={(liveId) => {
+                      if (
+                        timeline[activeIndex]?.kind === 'live' &&
+                        String(timeline[activeIndex]?.broadcast?.id) === String(liveId)
+                      ) {
+                        return;
+                      }
+                      setEndedLiveIds((prev) =>
+                        prev.includes(String(liveId)) ? prev : [...prev, String(liveId)]
+                      );
+                    }}
+                  />
+                );
+              }
+              const post = entry.post;
               const postAuthorId = post?.author?.id || post?.user_id;
               const postBpId = post?.business_page?.id || post?.business_page_id;
               return (
                 <MomentSlide
-                  key={post.id}
+                  key={entry.key}
                   post={post}
                   index={index}
                   active={index === activeIndex && !anyModalOpen}
@@ -1578,7 +1641,7 @@ export default function ReelsFeed({
             <button
               type="button"
               onClick={() => scrollBySlide(1)}
-              disabled={activeIndex >= posts.length - 1}
+              disabled={activeIndex >= timeline.length - 1}
               className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-30"
               aria-label={t('feed_moments.moments.next')}
             >
