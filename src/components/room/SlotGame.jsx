@@ -792,15 +792,12 @@ export default function SlotGame({
                         {giftDisplayName}
                       </div>
                       <div
-                        className="flex items-center gap-1 text-purple-300 text-[11px] font-bold"
+                        className="flex items-center gap-1 text-cyan-300 text-[11px] font-bold"
                         dir="ltr"
                       >
-                        <span>💎</span>
+                        <span>+💎</span>
                         <span>
-                          {t('s2.slotGame.gemsCount', {
-                            count: Number(item.gems_awarded || 0),
-                            defaultValue: `${Number(item.gems_awarded || 0)} gems`,
-                          })}
+                          {Number(item.gems_awarded || 0).toLocaleString()}
                         </span>
                       </div>
                     </div>
@@ -919,8 +916,8 @@ export default function SlotGame({
                             defaultValue: `Unlocked from 🪙 ${minBet.toLocaleString()}+`,
                           })}
                         </div>
-                        <div className="text-[10px] font-bold text-purple-300" dir="ltr">
-                          💎 {gems.toLocaleString()}
+                        <div className="text-[10px] font-bold text-cyan-300" dir="ltr">
+                          +💎 {gems.toLocaleString()}
                         </div>
                       </div>
                     </div>
@@ -1053,8 +1050,8 @@ export default function SlotGame({
                         })}
                       </div>
                       {Number(result.gift_gems || 0) > 0 ? (
-                        <div className="text-[11px] font-bold text-purple-200" dir="ltr">
-                          💎 {Number(result.gift_gems)}
+                        <div className="text-[11px] font-bold text-cyan-200" dir="ltr">
+                          +💎 {Number(result.gift_gems).toLocaleString()}
                         </div>
                       ) : null}
                     </div>

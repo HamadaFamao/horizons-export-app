@@ -344,7 +344,7 @@ export default function GiftPanel({
               const { data: catalogRows } = await supabase
                 .from('gift_catalog')
                 .select(
-                  'id, code, cost, sound_key, display_size, effect_level, animation_type, animation_asset_url, animation_asset_type, animation_duration_ms, show_in_room_overlay, show_in_room_chat, show_in_global_ticker, metadata, is_seasonal, season_label_en, season_label_ar, season_starts_at, season_ends_at, season_manual_active, pin_priority'
+                  'id, code, cost, gems_awarded, sound_key, display_size, effect_level, animation_type, animation_asset_url, animation_asset_type, animation_duration_ms, show_in_room_overlay, show_in_room_chat, show_in_global_ticker, metadata, is_seasonal, season_label_en, season_label_ar, season_starts_at, season_ends_at, season_manual_active, pin_priority'
                 )
                 .in('id', missingIds);
               (catalogRows || []).forEach((row) => {
@@ -384,11 +384,14 @@ export default function GiftPanel({
                 season_ends_at: meta?.season_ends_at ?? null,
                 season_manual_active: Boolean(meta?.season_manual_active),
                 pin_priority: meta?.pin_priority ?? 0,
-                gems_awarded: item.gems_awarded,
+                gems_awarded: Number(item.gems_awarded || meta?.gems_awarded || 0),
                 cost: 0,
-                display_value: Number(
-                  meta?.cost ?? item.gift_cost ?? item.cost ?? item.gems_awarded ?? 0
-                ),
+                display_value:
+                  Number(item.gems_awarded || 0) ||
+                  Number(meta?.gems_awarded || 0) ||
+                  Number(meta?.cost || 0) ||
+                  Number(item.gift_cost || 0) ||
+                  Number(item.cost || 0),
                 quantity: Number(item.quantity || 0),
                 expires_at: item.expires_at || null,
                 bag_only: true,
@@ -1200,8 +1203,11 @@ export default function GiftPanel({
                         {gift.is_bag_gift ? (
                           <>
                             {Number(gift.display_value || 0) > 0 && (
-                              <span className="text-[10px] text-emerald-300 font-bold tabular-nums">
-                                ➕ {Number(gift.display_value).toLocaleString(locale)}
+                              <span
+                                className="text-[10px] text-cyan-300 font-bold tabular-nums"
+                                dir="ltr"
+                              >
+                                +💎 {Number(gift.display_value).toLocaleString(locale)}
                               </span>
                             )}
                             <span className="text-[10px] text-purple-300 font-bold">
@@ -1327,8 +1333,8 @@ export default function GiftPanel({
                   <p className="text-purple-300 text-xs flex items-center gap-2">
                     <span>🎒 ×{Math.min(quantity, selectedGift.quantity)}</span>
                     {Number(selectedGift.display_value || 0) > 0 && (
-                      <span className="text-emerald-300 font-bold tabular-nums">
-                        ➕ {(
+                      <span className="text-cyan-300 font-bold tabular-nums" dir="ltr">
+                        +💎 {(
                           Number(selectedGift.display_value) *
                           Math.min(quantity, selectedGift.quantity)
                         ).toLocaleString(locale)}

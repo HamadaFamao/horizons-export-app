@@ -34,18 +34,29 @@ test('cross-room/broadcast giant gifts show global banner only without fullscree
   assert.ok(!activityBar.includes('global?.animation_url ? { ...global'));
 });
 
-test('bag gifts fetch catalog cost for display value with plus icon and no coin/gem symbols', () => {
+test('bag gifts fetch catalog cost and gems_awarded for display value (+💎, no coin icon) and XP', () => {
   const giftPanel = readText('src/components/room/GiftPanel.jsx');
-  assert.ok(giftPanel.includes("'id, code, cost, sound_key,"));
-  assert.ok(giftPanel.includes('display_value: Number('));
-  assert.ok(giftPanel.includes('➕ {Number(gift.display_value).toLocaleString(locale)}'));
+  assert.ok(giftPanel.includes("'id, code, cost, gems_awarded, sound_key,"));
+  assert.ok(giftPanel.includes('display_value:'));
+  assert.ok(giftPanel.includes('Number(item.gems_awarded || 0) ||'));
+  assert.ok(giftPanel.includes('+💎 {Number(gift.display_value).toLocaleString(locale)}'));
   assert.ok(!giftPanel.includes('bagVoiceRoomsOnly'));
 
   const bagCardStart = giftPanel.indexOf('{gift.is_bag_gift ? (');
   const bagCardEnd = giftPanel.indexOf(') : (', bagCardStart);
   const bagCardBlock = giftPanel.slice(bagCardStart, bagCardEnd);
   assert.ok(!bagCardBlock.includes('🪙'));
-  assert.ok(!bagCardBlock.includes('💎'));
+
+  const slotGame = readText('src/components/room/SlotGame.jsx');
+  const crackGame = readText('src/components/room/CrackGame.jsx');
+  assert.ok(slotGame.includes('+💎'));
+  assert.ok(crackGame.includes('+💎'));
+
+  const bagXpMigration = readText(
+    'supabase/migrations/20261213020000_bag_gift_xp_from_gems_awarded.sql'
+  );
+  assert.ok(bagXpMigration.includes('GREATEST(COALESCE(v_gift.cost, 0), v_gems_awarded)'));
+  assert.ok(bagXpMigration.includes('GREATEST(COALESCE(v_gift.cost, 0), COALESCE(v_gift.gems_awarded, 0))'));
 });
 
 test('voice room floating heart formatter, button placement next to GiftAudioControlPill, and i18n', () => {

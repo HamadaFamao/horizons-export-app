@@ -1289,10 +1289,10 @@ export default function CrackGame({
                         </div>
                       </div>
                       <div
-                        className="shrink-0 rounded-full bg-purple-500/20 border border-purple-300/40 px-2 py-0.5 text-[11px] font-black text-purple-200"
+                        className="shrink-0 rounded-full bg-cyan-500/15 border border-cyan-300/40 px-2 py-0.5 text-[11px] font-black text-cyan-200"
                         dir="ltr"
                       >
-                        💎 {Number(gift.gems_awarded || 0).toLocaleString()}
+                        +💎 {Number(gift.gems_awarded || 0).toLocaleString()}
                       </div>
                     </div>
                   );
@@ -1382,8 +1382,8 @@ export default function CrackGame({
                         <div className="text-white text-xs font-bold line-clamp-1">
                           {displayName}
                         </div>
-                        <div className="text-purple-300 text-[11px] font-bold" dir="ltr">
-                          💎 {Number(item.gems_awarded || 0).toLocaleString()}
+                        <div className="text-cyan-300 text-[11px] font-bold" dir="ltr">
+                          +💎 {Number(item.gems_awarded || 0).toLocaleString()}
                         </div>
                       </div>
                     );
@@ -1472,8 +1472,8 @@ export default function CrackGame({
                     })}
                   </div>
                   {Number(victorySummary.giftGems || 0) > 0 ? (
-                    <div className="text-[11px] font-bold text-purple-200" dir="ltr">
-                      💎 {Number(victorySummary.giftGems).toLocaleString()}
+                    <div className="text-[11px] font-bold text-cyan-200" dir="ltr">
+                      +💎 {Number(victorySummary.giftGems).toLocaleString()}
                     </div>
                   ) : null}
                 </div>
@@ -1615,10 +1615,10 @@ export default function CrackGame({
                         </span>
                       </div>
                       <span
-                        className="shrink-0 text-[10px] font-black text-purple-200"
+                        className="shrink-0 text-[10px] font-black text-cyan-200"
                         dir="ltr"
                       >
-                        💎 {Number(tierGift.gems_awarded || 0).toLocaleString()}
+                        +💎 {Number(tierGift.gems_awarded || 0).toLocaleString()}
                       </span>
                     </div>
                   </button>
