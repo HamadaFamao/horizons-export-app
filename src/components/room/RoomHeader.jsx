@@ -563,15 +563,13 @@ export default function RoomHeader({
               onClick={onRoomHeartTap}
               data-testid="room-engagement-heart-btn"
               className="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border border-rose-200/80 bg-gradient-to-r from-rose-50 to-pink-50 hover:from-rose-100 hover:to-pink-100 active:scale-95 text-rose-600 shadow-sm transition-all duration-150 shrink-0"
-              title={t("s2.roomCore.tapHeartTitle")}
-              aria-label={t("s2.roomCore.tapHeart")}
+              title={canModerate ? t("s2.roomCore.viewRoomEngagement") : t("s2.roomCore.tapHeartTitle")}
+              aria-label={canModerate ? t("s2.roomCore.viewRoomEngagement") : t("s2.roomCore.tapHeart")}
             >
               <FamoHeartMark size={15} />
-              {Number(roomLikeCount || 0) > 0 ? (
-                <span className="text-[11px] font-bold tabular-nums leading-none">
-                  {formatCompactTapCount(roomLikeCount)}
-                </span>
-              ) : null}
+              <span className="text-[11px] font-bold tabular-nums leading-none">
+                {formatCompactTapCount(roomLikeCount)}
+              </span>
             </button>
           ) : null}
 

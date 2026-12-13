@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getLevelStats } from '../src/utils/levels.js';
-import { formatCompactTapCount } from '../src/lib/roomTapCount.js';
+import { formatCompactTapCount, calculateTapEngagementPoints } from '../src/lib/roomTapCount.js';
 import { createVoiceReconnect } from '../src/lib/voiceReconnect.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -59,26 +59,51 @@ test('bag gifts fetch catalog cost and gems_awarded for display value (+💎, no
   assert.ok(bagXpMigration.includes('GREATEST(COALESCE(v_gift.cost, 0), COALESCE(v_gift.gems_awarded, 0))'));
 });
 
-test('voice room floating heart formatter, button placement next to GiftAudioControlPill, and i18n', () => {
+test('voice room floating heart matches live broadcast scoring (1pt 1st tap, +1 per 100 taps) & host/mod breakdown modal', () => {
   assert.equal(formatCompactTapCount(0), '0');
   assert.equal(formatCompactTapCount(42), '42');
   assert.equal(formatCompactTapCount(1250), '1.3K');
   assert.equal(formatCompactTapCount(2500000), '2.5M');
 
+  assert.equal(calculateTapEngagementPoints(0), 0);
+  assert.equal(calculateTapEngagementPoints(1), 1);
+  assert.equal(calculateTapEngagementPoints(2), 1);
+  assert.equal(calculateTapEngagementPoints(100), 1);
+  assert.equal(calculateTapEngagementPoints(101), 2);
+  assert.equal(calculateTapEngagementPoints(200), 2);
+  assert.equal(calculateTapEngagementPoints(201), 3);
+
   const header = readText('src/components/room/RoomHeader.jsx');
   const actionIdx = header.indexOf('data-testid="room-engagement-heart-btn"');
   const audioIdx = header.indexOf('<GiftAudioControlPill compact pauseBackdropBlur={pauseBackdropBlur} />');
   assert.ok(actionIdx > 0 && audioIdx > actionIdx, 'Heart button sits beside GiftAudioControlPill in header');
+  assert.ok(header.includes('viewRoomEngagement'));
 
   const liveRoom = readText('src/pages/LiveRoomPage.jsx');
   assert.ok(liveRoom.includes('record_live_room_taps'));
+  assert.ok(liveRoom.includes('get_live_room_engagement_summary'));
+  assert.ok(liveRoom.includes('RoomEngagementModal'));
+  assert.ok(liveRoom.includes('calculateTapEngagementPoints(nextTaps)'));
+  assert.ok(!liveRoom.includes('setRoomLikeCount((prev) => prev + 1)'));
   assert.ok(liveRoom.includes('room_heart_tap'));
   assert.ok(liveRoom.includes('<RoomFloatingHearts ref={roomHeartsRef} />'));
 
+  const modal = readText('src/components/room/RoomEngagementModal.jsx');
+  assert.ok(modal.includes('get_live_room_engagement_summary'));
+  assert.ok(modal.includes('data-testid="room-engagement-modal"'));
+
+  const migration = readText(
+    'supabase/migrations/20261213030000_voice_room_engagement_parity.sql'
+  );
+  assert.ok(migration.includes('public.live_room_engagement_taps'));
+  assert.ok(migration.includes('1 + ((v_new_taps - 1) / 100)'));
+  assert.ok(migration.includes('ignored_host'));
+  assert.ok(migration.includes('get_live_room_engagement_summary'));
+
   const ar = JSON.parse(readText('src/locales/ar.json'));
   const en = JSON.parse(readText('src/locales/en.json'));
-  assert.ok(ar.s2?.roomCore?.tapHeart && ar.s2?.roomCore?.tapHeartTitle);
-  assert.ok(en.s2?.roomCore?.tapHeart && en.s2?.roomCore?.tapHeartTitle);
+  assert.ok(ar.s2?.roomCore?.tapHeart && ar.s2?.roomCore?.tapHeartTitle && ar.s2?.roomCore?.viewRoomEngagement);
+  assert.ok(en.s2?.roomCore?.tapHeart && en.s2?.roomCore?.tapHeartTitle && en.s2?.roomCore?.viewRoomEngagement);
 });
 
 test('voice room session continuity avoids 120s token expiry, 90s idle kicks, and 3-attempt reconnect ceiling', () => {

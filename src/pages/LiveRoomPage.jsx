@@ -76,6 +76,8 @@ import {
 import { GLOBAL_MESSAGE_TEMPLATES } from "@/lib/globalMessageTemplates";
 import RoomHeader from "@/components/room/RoomHeader";
 import RoomFloatingHearts from "@/components/room/RoomFloatingHearts";
+import RoomEngagementModal from "@/components/room/RoomEngagementModal";
+import { calculateTapEngagementPoints } from "@/lib/roomTapCount";
 import RoomSeats from "@/components/room/RoomSeats";
 import RoomChat from "@/components/room/RoomChat";
 import RoomGiftInteractionLayer from "@/components/room/RoomGiftInteractionLayer";
@@ -1719,15 +1721,20 @@ useEffect(() => {
   const [largeGiftBanner, setLargeGiftBanner] = useState(null);
   const largeGiftBannerTimerRef = useRef(null);
   const [roomLikeCount, setRoomLikeCount] = useState(0);
+  const [showRoomEngagement, setShowRoomEngagement] = useState(false);
   const roomHeartsRef = useRef(null);
   const pendingHeartTapsRef = useRef(0);
+  const myRoomTapsRef = useRef(0);
   const heartFlushTimerRef = useRef(null);
   const roomLikeCountRef = useRef(0);
+  const canModerateRoomRef = useRef(false);
   roomLikeCountRef.current = roomLikeCount;
 
   useEffect(() => {
     setRoomLikeCount(0);
+    setShowRoomEngagement(false);
     pendingHeartTapsRef.current = 0;
+    myRoomTapsRef.current = 0;
     if (heartFlushTimerRef.current) {
       clearTimeout(heartFlushTimerRef.current);
       heartFlushTimerRef.current = null;
@@ -1736,10 +1743,25 @@ useEffect(() => {
 
   useEffect(() => {
     const serverLikes = Number(room?.like_count || 0);
-    if (serverLikes > 0) {
+    if (serverLikes >= 0) {
       setRoomLikeCount((prev) => Math.max(prev, serverLikes));
     }
   }, [room?.id, room?.like_count]);
+
+  const loadRoomEngagementSummary = useCallback(async () => {
+    if (!roomId || !user?.id) return;
+    try {
+      const { data } = await supabase.rpc('get_live_room_engagement_summary', {
+        p_room_id: roomId,
+      });
+      if (mountedRef.current && data?.success) {
+        setRoomLikeCount(Number(data.total_points || 0));
+        if (typeof data.my_taps === 'number') {
+          myRoomTapsRef.current = Math.max(myRoomTapsRef.current, Number(data.my_taps));
+        }
+      }
+    } catch { }
+  }, [roomId, user?.id]);
 
   useEffect(() => {
     return () => {
@@ -1754,7 +1776,24 @@ useEffect(() => {
     heartFlushTimerRef.current = null;
     const batch = Math.min(25, pendingHeartTapsRef.current);
     pendingHeartTapsRef.current = Math.max(0, pendingHeartTapsRef.current - batch);
-    if (batch <= 0 || !roomId || !user?.id) return;
+    if (batch <= 0 || !roomId || !user?.id || canModerateRoomRef.current) return;
+
+    let authoritativeTotal = roomLikeCountRef.current;
+    try {
+      const { data } = await supabase.rpc('record_live_room_taps', {
+        p_room_id: roomId,
+        p_tap_count: batch,
+      });
+      if (mountedRef.current && data?.success) {
+        if (typeof data.user_taps === 'number' && !data.ignored_host) {
+          myRoomTapsRef.current = Math.max(myRoomTapsRef.current, Number(data.user_taps));
+        }
+        if (typeof data.total_points === 'number') {
+          authoritativeTotal = Number(data.total_points);
+          setRoomLikeCount(authoritativeTotal);
+        }
+      }
+    } catch { }
 
     try {
       if (channelRef.current) {
@@ -1765,40 +1804,41 @@ useEffect(() => {
             room_id: roomId,
             sender_id: user.id,
             count: batch,
-            total_count: roomLikeCountRef.current,
+            total_points: authoritativeTotal,
           },
         });
       }
     } catch { }
 
-    try {
-      const { data } = await supabase.rpc('record_live_room_taps', {
-        p_room_id: roomId,
-        p_tap_count: batch,
-      });
-      if (mountedRef.current && data?.success && typeof data.like_count === 'number') {
-        setRoomLikeCount((prev) => Math.max(prev, Number(data.like_count)));
-      }
-    } catch { }
-
     if (pendingHeartTapsRef.current > 0 && !heartFlushTimerRef.current) {
-      heartFlushTimerRef.current = setTimeout(flushRoomHeartTaps, 600);
+      heartFlushTimerRef.current = setTimeout(flushRoomHeartTaps, 550);
     }
   }, [roomId, user?.id]);
 
   const handleRoomHeartTap = useCallback(() => {
     if (!roomId || !user?.id) return;
+    if (canModerateRoomRef.current) {
+      setShowRoomEngagement(true);
+      return;
+    }
     roomHeartsRef.current?.spawn(1);
-    setRoomLikeCount((prev) => prev + 1);
+    const prevTaps = myRoomTapsRef.current;
+    const nextTaps = prevTaps + 1;
+    myRoomTapsRef.current = nextTaps;
+    const pointDelta =
+      calculateTapEngagementPoints(nextTaps) - calculateTapEngagementPoints(prevTaps);
+    if (pointDelta > 0) {
+      setRoomLikeCount((prev) => prev + pointDelta);
+    }
     pendingHeartTapsRef.current += 1;
-    if (pendingHeartTapsRef.current >= 15) {
+    if (pendingHeartTapsRef.current >= 10) {
       if (heartFlushTimerRef.current) {
         clearTimeout(heartFlushTimerRef.current);
         heartFlushTimerRef.current = null;
       }
       void flushRoomHeartTaps();
     } else if (!heartFlushTimerRef.current) {
-      heartFlushTimerRef.current = setTimeout(flushRoomHeartTaps, 600);
+      heartFlushTimerRef.current = setTimeout(flushRoomHeartTaps, 550);
     }
   }, [roomId, user?.id, flushRoomHeartTaps]);
   const [micGiftTotals, setMicGiftTotals] = useState({});
@@ -2388,6 +2428,16 @@ useEffect(() => {
   const isRoomHostOrMod = Boolean(isOwner || isRoomAdmin || isMod);
   const canManageSettings = Boolean(isOwner || isRoomAdmin || isStaff);
   const canModerate = Boolean(isOwner || isRoomAdmin || isMod || isStaff);
+canModerateRoomRef.current = canModerate;
+
+useEffect(() => {
+  if (!roomId || !user?.id || !isJoinedToRoom) return undefined;
+  void loadRoomEngagementSummary();
+  const id = setInterval(() => {
+    if (!document.hidden) void loadRoomEngagementSummary();
+  }, 30000);
+  return () => clearInterval(id);
+}, [roomId, user?.id, isJoinedToRoom, loadRoomEngagementSummary]);
   const canManageRoomGames = Boolean(isOwner || isRoomAdmin || isMod);
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth <= 767 : false
@@ -10383,8 +10433,9 @@ useEffect(() => {
         if (payload?.sender_id && String(payload.sender_id) === String(user?.id)) return;
         const count = Math.max(1, Math.min(4, Number(payload?.count || 1)));
         roomHeartsRef.current?.spawn(count);
-        const total = Number(payload?.total_count || 0);
-        setRoomLikeCount((prev) => Math.max(prev, total || prev + count));
+        if (typeof payload?.total_points === 'number') {
+          setRoomLikeCount((prev) => Math.max(prev, Number(payload.total_points)));
+        }
       });
 
       ch.on("broadcast", { event: "room_locked" }, ({ payload }) => {
@@ -12197,6 +12248,17 @@ useEffect(() => {
           </Suspense>
         ) : null;
       })()}
+
+      {showRoomEngagement && canModerate && (
+        <RoomEngagementModal
+          roomId={roomId}
+          onClose={() => setShowRoomEngagement(false)}
+          onSelectUser={(uid) => {
+            setShowRoomEngagement(false);
+            openProfile(uid);
+          }}
+        />
+      )}
 
       {showFollowersModal && (
         <div className="fixed inset-0 z-[95]" onClick={() => setShowFollowersModal(false)}>
