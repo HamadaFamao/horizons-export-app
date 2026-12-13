@@ -1,6 +1,8 @@
 import GiftActivityBanner from './GiftActivityBanner';
 import GlobalMessageBanner from './GlobalMessageBanner';
 import PkButton from './PkButton';
+import FamoHeartMark from '@/components/FamoHeartMark';
+import { formatCompactTapCount } from '@/lib/roomTapCount';
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -465,6 +467,8 @@ export default function RoomHeader({
   onGlobalMsgClick,
   pauseBackdropBlur = false,
   showGiftAudioPill = false,
+  roomLikeCount = 0,
+  onRoomHeartTap = null,
 }) {
   const { t, i18n } = useTranslation();
   const [showRoomCard, setShowRoomCard] = useState(false);
@@ -553,6 +557,24 @@ export default function RoomHeader({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {typeof onRoomHeartTap === "function" ? (
+            <button
+              type="button"
+              onClick={onRoomHeartTap}
+              data-testid="room-engagement-heart-btn"
+              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border border-rose-200/80 bg-gradient-to-r from-rose-50 to-pink-50 hover:from-rose-100 hover:to-pink-100 active:scale-95 text-rose-600 shadow-sm transition-all duration-150 shrink-0"
+              title={t("s2.roomCore.tapHeartTitle")}
+              aria-label={t("s2.roomCore.tapHeart")}
+            >
+              <FamoHeartMark size={15} />
+              {Number(roomLikeCount || 0) > 0 ? (
+                <span className="text-[11px] font-bold tabular-nums leading-none">
+                  {formatCompactTapCount(roomLikeCount)}
+                </span>
+              ) : null}
+            </button>
+          ) : null}
+
           {showGiftAudioPill ? (
             <GiftAudioControlPill compact pauseBackdropBlur={pauseBackdropBlur} />
           ) : null}

@@ -4784,6 +4784,8 @@
       "giftErrExclusive": "هذه الهدية الحصرية غير متاحة لحسابك حاليًا",
       "giftErrRecipientLeft": "المستلم المحدد غادر الغرفة",
       "minimizeRoom": "تصغير الغرفة",
+      "tapHeart": "تفاعل بالإعجاب",
+      "tapHeartTitle": "اضغط لإرسال تفاعل للغرفة",
       "reconnectingRoomAudio": "جارٍ إعادة الاتصال بصوت الغرفة...",
       "tapToHearRoomMusic": "اضغط لسماع موسيقى الغرفة",
       "roomLevelShort": "مستوى {{level}}",

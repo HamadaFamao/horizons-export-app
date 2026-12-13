@@ -188,7 +188,7 @@ export default function LiveActivityBar({ state, following, pkActive = false, te
   }, [ended, announcement, activity, queue]);
 
   useEffect(() => {
-    if (!activity || announcement || activity.gift || activity.global?.animation_url) return;
+    if (!activity || announcement || activity.gift) return;
     const timer = setTimeout(() => setActivity(null), 3500);
     return () => clearTimeout(timer);
   }, [activity, announcement]);
@@ -197,8 +197,7 @@ export default function LiveActivityBar({ state, following, pkActive = false, te
   const global = activity?.global;
   const tier = getGiftTier(gift?.coins_spent);
   const giftEligibleForBanner = Boolean(gift && Number(gift.coins_spent || 0) >= LIVE_GIFT_BANNER_MIN_COINS);
-  const presentationGift =
-    gift || (global?.animation_url ? { ...global, icon_url: global.gift_icon } : null);
+  const presentationGift = gift || null;
   const banner = global
     ? fromGlobalBannerBroadcastPayload(global)
     : giftEligibleForBanner

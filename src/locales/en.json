@@ -4784,6 +4784,8 @@
       "giftErrExclusive": "This exclusive gift is not unlocked for your account",
       "giftErrRecipientLeft": "Selected recipient has left the room",
       "minimizeRoom": "Minimize Room",
+      "tapHeart": "Tap to like",
+      "tapHeartTitle": "Tap to send room hearts",
       "reconnectingRoomAudio": "Reconnecting room audio...",
       "tapToHearRoomMusic": "Tap to hear room music",
       "roomLevelShort": "Lv.{{level}}",

@@ -75,6 +75,7 @@ import {
 
 import { GLOBAL_MESSAGE_TEMPLATES } from "@/lib/globalMessageTemplates";
 import RoomHeader from "@/components/room/RoomHeader";
+import RoomFloatingHearts from "@/components/room/RoomFloatingHearts";
 import RoomSeats from "@/components/room/RoomSeats";
 import RoomChat from "@/components/room/RoomChat";
 import RoomGiftInteractionLayer from "@/components/room/RoomGiftInteractionLayer";
@@ -1163,40 +1164,8 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
             while (globalGiftSeenRef.current.size > 200) globalGiftSeenRef.current.delete(globalGiftSeenRef.current.values().next().value);
           }
 
-          const animUrl = payload.animation_url || '';
-
-          // Global announcements retain their price rules. Media from this room
-          // is already admitted by its confirmed event; never play it twice.
-          if (animUrl && String(payload.room_id) !== String(roomId)) {
-            const id = 'global:' + (payload.event_id || payload.ts || Date.now());
-            enqueueStageItemSafe({
-              id,
-              kind: 'gift',
-              priority: resolveStagePriority('gift', payload),
-              senderId: payload.sender_id,
-              giftId: payload.gift_id,
-              receiverId: payload.receiver_id,
-              quantity: Math.max(1, Number(payload.quantity || 1) || 1),
-              coinsSpent: Number(payload.coins_spent || 0),
-              payload: {
-                id,
-                animation_asset_url: animUrl,
-                animation_asset_type: payload.animation_asset_type,
-                animation_type: payload.gift_animation_type || payload.animation_type,
-                icon_url: payload.gift_icon,
-                gift_name: payload.gift_name,
-                gift_id: payload.gift_id,
-                gift_code: payload.gift_code,
-                display_size: payload.display_size,
-                effect_level: payload.effect_level,
-                cost: payload.cost ?? payload.coins_spent,
-                metadata: payload.metadata,
-                animation_duration_ms: payload.animation_duration_ms,
-                show_in_room_overlay: true,
-              },
-            });
-          }
-
+          // Cross-room/broadcast giant gifts show ONLY the Global Banner in other rooms.
+          // Full-screen gift animations remain scoped strictly to their originating room/broadcast.
           enqueueLargeGiftBanner(fromGlobalBannerBroadcastPayload(payload));
         };
     receiveGlobalGiftRef.current = receiveGlobalGift;
@@ -1209,7 +1178,7 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
       globalGiftChannelRef.current = null;
       supabase.removeChannel(globalGiftChannel);
     };
-  }, [roomId, enqueueLargeGiftBanner, enqueueStageItemSafe]);
+  }, [enqueueLargeGiftBanner]);
 
   const fetchRoomFollowState = async () => {
     if (!roomId) return;
@@ -1749,6 +1718,89 @@ useEffect(() => {
   const [showRepeatButton, setShowRepeatButton] = useState(false);
   const [largeGiftBanner, setLargeGiftBanner] = useState(null);
   const largeGiftBannerTimerRef = useRef(null);
+  const [roomLikeCount, setRoomLikeCount] = useState(0);
+  const roomHeartsRef = useRef(null);
+  const pendingHeartTapsRef = useRef(0);
+  const heartFlushTimerRef = useRef(null);
+  const roomLikeCountRef = useRef(0);
+  roomLikeCountRef.current = roomLikeCount;
+
+  useEffect(() => {
+    setRoomLikeCount(0);
+    pendingHeartTapsRef.current = 0;
+    if (heartFlushTimerRef.current) {
+      clearTimeout(heartFlushTimerRef.current);
+      heartFlushTimerRef.current = null;
+    }
+  }, [roomId]);
+
+  useEffect(() => {
+    const serverLikes = Number(room?.like_count || 0);
+    if (serverLikes > 0) {
+      setRoomLikeCount((prev) => Math.max(prev, serverLikes));
+    }
+  }, [room?.id, room?.like_count]);
+
+  useEffect(() => {
+    return () => {
+      if (heartFlushTimerRef.current) {
+        clearTimeout(heartFlushTimerRef.current);
+        heartFlushTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const flushRoomHeartTaps = useCallback(async () => {
+    heartFlushTimerRef.current = null;
+    const batch = Math.min(25, pendingHeartTapsRef.current);
+    pendingHeartTapsRef.current = Math.max(0, pendingHeartTapsRef.current - batch);
+    if (batch <= 0 || !roomId || !user?.id) return;
+
+    try {
+      if (channelRef.current) {
+        void channelRef.current.send({
+          type: 'broadcast',
+          event: 'room_heart_tap',
+          payload: {
+            room_id: roomId,
+            sender_id: user.id,
+            count: batch,
+            total_count: roomLikeCountRef.current,
+          },
+        });
+      }
+    } catch { }
+
+    try {
+      const { data } = await supabase.rpc('record_live_room_taps', {
+        p_room_id: roomId,
+        p_tap_count: batch,
+      });
+      if (mountedRef.current && data?.success && typeof data.like_count === 'number') {
+        setRoomLikeCount((prev) => Math.max(prev, Number(data.like_count)));
+      }
+    } catch { }
+
+    if (pendingHeartTapsRef.current > 0 && !heartFlushTimerRef.current) {
+      heartFlushTimerRef.current = setTimeout(flushRoomHeartTaps, 600);
+    }
+  }, [roomId, user?.id]);
+
+  const handleRoomHeartTap = useCallback(() => {
+    if (!roomId || !user?.id) return;
+    roomHeartsRef.current?.spawn(1);
+    setRoomLikeCount((prev) => prev + 1);
+    pendingHeartTapsRef.current += 1;
+    if (pendingHeartTapsRef.current >= 15) {
+      if (heartFlushTimerRef.current) {
+        clearTimeout(heartFlushTimerRef.current);
+        heartFlushTimerRef.current = null;
+      }
+      void flushRoomHeartTaps();
+    } else if (!heartFlushTimerRef.current) {
+      heartFlushTimerRef.current = setTimeout(flushRoomHeartTaps, 600);
+    }
+  }, [roomId, user?.id, flushRoomHeartTaps]);
   const [micGiftTotals, setMicGiftTotals] = useState({});
   const [micGiftTotalsReady, setMicGiftTotalsReady] = useState(false);
 
@@ -6646,13 +6698,20 @@ useEffect(() => {
     lastPresenceTouchMsRef.current = now;
 
     try {
-      const { error } = await supabase.rpc("touch_live_room_presence", { p_room_id: roomId });
+      const { data: touched, error } = await supabase.rpc("touch_live_room_presence", { p_room_id: roomId });
       if (error) {
         await supabase
           .from("live_room_presence")
           .update({ last_seen: new Date().toISOString() })
           .eq("user_id", user.id)
           .eq("room_id", roomId);
+      } else if (
+        touched?.success === false &&
+        touched?.error === "room_admission_required" &&
+        mountedRef.current &&
+        !admissionAttemptRef.current.leaving
+      ) {
+        void ensureJoinedToRoom();
       }
     } catch { }
   };
@@ -8801,7 +8860,12 @@ useEffect(() => {
       isActive: () => active && document.visibilityState !== 'hidden' && navigator.onLine !== false && !livekitRoomRef.current && !voiceConnectingRef.current,
     });
     voiceReconnectRef.current = recovery;
-    const resume = () => { if (!livekitRoomRef.current) recovery.schedule(); };
+    const resume = () => {
+      if (!livekitRoomRef.current) {
+        recovery.reset();
+        recovery.schedule();
+      }
+    };
     window.addEventListener('online', resume);
     document.addEventListener('visibilitychange', resume);
     return () => { active=false; recovery.dispose(); window.removeEventListener('online',resume); document.removeEventListener('visibilitychange',resume); if(voiceReconnectRef.current===recovery)voiceReconnectRef.current=null; };
@@ -8913,7 +8977,7 @@ useEffect(() => {
         try {
           const { data: cleanedCount, error: cleanErr } = await supabase.rpc(
             "cleanup_stale_live_room_participants",
-            { p_room_id: roomId }
+            { p_room_id: roomId, p_idle_seconds: 1800 }
           );
           if (!cancelled && !cleanErr && Number(cleanedCount || 0) > 0) {
             await loadActiveParticipants();
@@ -10314,6 +10378,15 @@ useEffect(() => {
         void chatInvalidatorRef.current?.hint(payload);
       });
 
+      ch.on("broadcast", { event: "room_heart_tap" }, ({ payload }) => {
+        if (!payload || (payload?.room_id && String(payload.room_id) !== String(roomId))) return;
+        if (payload?.sender_id && String(payload.sender_id) === String(user?.id)) return;
+        const count = Math.max(1, Math.min(4, Number(payload?.count || 1)));
+        roomHeartsRef.current?.spawn(count);
+        const total = Number(payload?.total_count || 0);
+        setRoomLikeCount((prev) => Math.max(prev, total || prev + count));
+      });
+
       ch.on("broadcast", { event: "room_locked" }, ({ payload }) => {
   if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
   setRoom((prev) => ({
@@ -11587,10 +11660,14 @@ useEffect(() => {
         </Suspense>
       )}
 
+      {!isMinimized && <RoomFloatingHearts ref={roomHeartsRef} />}
+
       <div className="relative z-10 flex flex-col h-full overflow-hidden">
       <RoomHeader
         room={room}
         showGiftAudioPill
+        roomLikeCount={roomLikeCount}
+        onRoomHeartTap={handleRoomHeartTap}
         hostUser={hostUser}
         setLeaveRoomOpen={setLeaveRoomOpen}
         onLeave={() => setLeaveRoomOpen(true)}

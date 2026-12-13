@@ -79,11 +79,13 @@ serve(async (req) => {
     }
     // Fixed birth nbf: signing/delivery racing retirement never creates a post-cutoff token for X.
     // Every connection receives a new server context; no token reissue to a retired identity.
+    // Use a 24h token exp so LiveKit SDK internal WebSocket reconnects during long rooms never fail with expired JWT;
+    // server-side kick/ban/leave still revokes access immediately via voice_media_worker REMOVE operations.
     const token = await new SignJWT({ video: {
       roomJoin: true, room: String(room), canSubscribe: true, canPublish: false,
       canPublishData: false, canUpdateOwnMetadata: false, canPublishSources: [],
     } }).setProtectedHeader({ alg: 'HS256' }).setIssuer(apiKey).setSubject(context.identity)
-      .setNotBefore(context.nbf).setExpirationTime(context.nbf + 120)
+      .setNotBefore(context.nbf).setExpirationTime(context.nbf + 86400)
       .sign(new TextEncoder().encode(apiSecret));
     const { data: current, error: currentError } = await supabase.rpc('voice_media_snapshot', { p_room_id: room });
     if (currentError || !current?.some((c: { context_id: string }) => c.context_id === context.context_id)) {

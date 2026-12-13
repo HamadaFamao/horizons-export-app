@@ -107,7 +107,7 @@ export async function connectVoice(
     onMicrophoneFailure = () => {},
     onReconnecting = () => {},
     onReconnected = () => {},
-    reconnectGraceMs = 9000,
+    reconnectGraceMs = 25000,
     speakerMuted: initialSpeakerMuted = false,
     RoomClass = Room,
   } = {}
@@ -235,7 +235,7 @@ export async function connectVoice(
     reconnecting = false;
   };
 
-  const fresh = () => !stopped && !suspended && checkedAt !== null && performance.now() - checkedAt < 5000;
+  const fresh = () => !stopped && !suspended && checkedAt !== null && performance.now() - checkedAt < 8000;
   const authorized = () =>
     fresh() &&
     requireCurrentContext(mapping, context).state === 'PUBLISH_ACTIVE' &&
@@ -308,12 +308,17 @@ export async function connectVoice(
     return activeVoiceFilter;
   };
 
+  let handleVisibilityWake = null;
   room.disconnect = async (reason = Error('voice_context_retired')) => {
     if (stopped) return;
     stopped = true;
     micDesired = false;
     micRequest++;
     clearReconnectGrace();
+    if (handleVisibilityWake && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', handleVisibilityWake);
+      handleVisibilityWake = null;
+    }
     microphonePreparation?.stop();
     clearInterval(timer);
     mapping.clear();
@@ -530,7 +535,7 @@ export async function connectVoice(
     if (reconnectGraceTimer) {
       clearTimeout(reconnectGraceTimer);
     }
-    const graceMs = Math.max(25, Number(reconnectGraceMs) || 9000);
+    const graceMs = Math.max(25, Number(reconnectGraceMs) || 25000);
     reconnectGraceTimer = setTimeout(() => {
       reconnectGraceTimer = null;
       if (!stopped && reconnecting) {
@@ -562,7 +567,16 @@ export async function connectVoice(
     }
     await refresh();
     if (stopped) throw lastFailure || Error('voice_authority_unavailable');
-    const maxHoldMs = Math.max(12000, (Number(reconnectGraceMs) || 9000) + 3000);
+    const maxHoldMs = Math.max(30000, (Number(reconnectGraceMs) || 25000) + 5000);
+    if (typeof document !== 'undefined') {
+      handleVisibilityWake = () => {
+        if (document.visibilityState === 'visible' && !stopped && !reconnecting) {
+          checkedAt = performance.now();
+          void refresh();
+        }
+      };
+      document.addEventListener('visibilitychange', handleVisibilityWake);
+    }
     timer = setInterval(() => {
       if (!fresh()) suspend();
       // Audio stays off at 2.5s. A bounded transport hold avoids token churn on

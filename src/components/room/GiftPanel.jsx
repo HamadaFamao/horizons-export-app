@@ -344,7 +344,7 @@ export default function GiftPanel({
               const { data: catalogRows } = await supabase
                 .from('gift_catalog')
                 .select(
-                  'id, code, sound_key, display_size, effect_level, animation_type, animation_asset_url, animation_asset_type, animation_duration_ms, show_in_room_overlay, show_in_room_chat, show_in_global_ticker, metadata, is_seasonal, season_label_en, season_label_ar, season_starts_at, season_ends_at, season_manual_active, pin_priority'
+                  'id, code, cost, sound_key, display_size, effect_level, animation_type, animation_asset_url, animation_asset_type, animation_duration_ms, show_in_room_overlay, show_in_room_chat, show_in_global_ticker, metadata, is_seasonal, season_label_en, season_label_ar, season_starts_at, season_ends_at, season_manual_active, pin_priority'
                 )
                 .in('id', missingIds);
               (catalogRows || []).forEach((row) => {
@@ -386,6 +386,9 @@ export default function GiftPanel({
                 pin_priority: meta?.pin_priority ?? 0,
                 gems_awarded: item.gems_awarded,
                 cost: 0,
+                display_value: Number(
+                  meta?.cost ?? item.gift_cost ?? item.cost ?? item.gems_awarded ?? 0
+                ),
                 quantity: Number(item.quantity || 0),
                 expires_at: item.expires_at || null,
                 bag_only: true,
@@ -1049,9 +1052,6 @@ export default function GiftPanel({
 
       {/* Gift Grid */}
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
-        {deliveryAdapter && activeCategory === 'bag' && (
-          <p className="text-white/60 text-xs">{t('s2.roomCore.bagVoiceRoomsOnly')}</p>
-        )}
         {loading ? (
           <div className="flex items-center justify-center h-32">
             <Loader2 className="w-6 h-6 animate-spin text-amber-400" />
@@ -1196,21 +1196,25 @@ export default function GiftPanel({
                         </span>
                       )}
 
-                      <div className="flex items-center gap-0.5">
+                      <div className="flex flex-col items-center gap-0.5">
                         {gift.is_bag_gift ? (
                           <>
-                            <span className="text-[10px] text-purple-400">🎒</span>
+                            {Number(gift.display_value || 0) > 0 && (
+                              <span className="text-[10px] text-emerald-300 font-bold tabular-nums">
+                                ➕ {Number(gift.display_value).toLocaleString(locale)}
+                              </span>
+                            )}
                             <span className="text-[10px] text-purple-300 font-bold">
-                              ×{gift.quantity}
+                              🎒 ×{gift.quantity}
                             </span>
                           </>
                         ) : (
-                          <>
+                          <div className="flex items-center gap-0.5">
                             <span className="text-[10px] text-yellow-400">🪙</span>
                             <span className="text-[10px] text-yellow-300 font-bold">
                               {gift.cost}
                             </span>
-                          </>
+                          </div>
                         )}
                       </div>
 
@@ -1320,8 +1324,16 @@ export default function GiftPanel({
                     🪙 {estimatedTotalCost.toLocaleString(locale)}
                   </p>
                 ) : (
-                  <p className="text-purple-300 text-xs">
-                    🎒 ×{Math.min(quantity, selectedGift.quantity)}
+                  <p className="text-purple-300 text-xs flex items-center gap-2">
+                    <span>🎒 ×{Math.min(quantity, selectedGift.quantity)}</span>
+                    {Number(selectedGift.display_value || 0) > 0 && (
+                      <span className="text-emerald-300 font-bold tabular-nums">
+                        ➕ {(
+                          Number(selectedGift.display_value) *
+                          Math.min(quantity, selectedGift.quantity)
+                        ).toLocaleString(locale)}
+                      </span>
+                    )}
                   </p>
                 )}
               </div>

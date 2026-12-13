@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { getLevelStats } from '../src/utils/levels.js';
+import { formatCompactTapCount } from '../src/lib/roomTapCount.js';
+import { createVoiceReconnect } from '../src/lib/voiceReconnect.mjs';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const readText = (relPath) => fs.readFileSync(path.join(ROOT, relPath), 'utf8').replaceAll('\r', '');
+
+test('getLevelStats matches SQL calculate_level_from_xp thresholds and backfilled wallets', () => {
+  assert.equal(getLevelStats(0).level, 1);
+  assert.equal(getLevelStats(4999).level, 1);
+  assert.equal(getLevelStats(5000).level, 2);
+  assert.equal(getLevelStats(229709).level, 17);
+  assert.equal(getLevelStats(437598).level, 22);
+  assert.equal(getLevelStats(604419).level, 24);
+  assert.equal(getLevelStats(5420907).level, 59);
+});
+
+test('cross-room/broadcast giant gifts show global banner only without fullscreen animations', () => {
+  const liveRoom = readText('src/pages/LiveRoomPage.jsx');
+  const globalEffectStart = liveRoom.indexOf('const receiveGlobalGift = ({ payload }) => {');
+  const globalEffectEnd = liveRoom.indexOf('const fetchRoomFollowState = async () => {', globalEffectStart);
+  assert.ok(globalEffectStart > 0 && globalEffectEnd > globalEffectStart);
+  const globalEffectSlice = liveRoom.slice(globalEffectStart, globalEffectEnd);
+  assert.ok(globalEffectSlice.includes('enqueueLargeGiftBanner(fromGlobalBannerBroadcastPayload(payload))'));
+  assert.ok(!globalEffectSlice.includes('enqueueStageItemSafe'));
+
+  const activityBar = readText('src/components/broadcast/LiveActivityBar.jsx');
+  assert.ok(activityBar.includes('if (!activity || announcement || activity.gift) return;'));
+  assert.ok(activityBar.includes('const presentationGift = gift || null;'));
+  assert.ok(!activityBar.includes('global?.animation_url ? { ...global'));
+});
+
+test('bag gifts fetch catalog cost for display value with plus icon and no coin/gem symbols', () => {
+  const giftPanel = readText('src/components/room/GiftPanel.jsx');
+  assert.ok(giftPanel.includes("'id, code, cost, sound_key,"));
+  assert.ok(giftPanel.includes('display_value: Number('));
+  assert.ok(giftPanel.includes('➕ {Number(gift.display_value).toLocaleString(locale)}'));
+  assert.ok(!giftPanel.includes('bagVoiceRoomsOnly'));
+
+  const bagCardStart = giftPanel.indexOf('{gift.is_bag_gift ? (');
+  const bagCardEnd = giftPanel.indexOf(') : (', bagCardStart);
+  const bagCardBlock = giftPanel.slice(bagCardStart, bagCardEnd);
+  assert.ok(!bagCardBlock.includes('🪙'));
+  assert.ok(!bagCardBlock.includes('💎'));
+});
+
+test('voice room floating heart formatter, button placement next to GiftAudioControlPill, and i18n', () => {
+  assert.equal(formatCompactTapCount(0), '0');
+  assert.equal(formatCompactTapCount(42), '42');
+  assert.equal(formatCompactTapCount(1250), '1.3K');
+  assert.equal(formatCompactTapCount(2500000), '2.5M');
+
+  const header = readText('src/components/room/RoomHeader.jsx');
+  const actionIdx = header.indexOf('data-testid="room-engagement-heart-btn"');
+  const audioIdx = header.indexOf('<GiftAudioControlPill compact pauseBackdropBlur={pauseBackdropBlur} />');
+  assert.ok(actionIdx > 0 && audioIdx > actionIdx, 'Heart button sits beside GiftAudioControlPill in header');
+
+  const liveRoom = readText('src/pages/LiveRoomPage.jsx');
+  assert.ok(liveRoom.includes('record_live_room_taps'));
+  assert.ok(liveRoom.includes('room_heart_tap'));
+  assert.ok(liveRoom.includes('<RoomFloatingHearts ref={roomHeartsRef} />'));
+
+  const ar = JSON.parse(readText('src/locales/ar.json'));
+  const en = JSON.parse(readText('src/locales/en.json'));
+  assert.ok(ar.s2?.roomCore?.tapHeart && ar.s2?.roomCore?.tapHeartTitle);
+  assert.ok(en.s2?.roomCore?.tapHeart && en.s2?.roomCore?.tapHeartTitle);
+});
+
+test('voice room session continuity avoids 120s token expiry, 90s idle kicks, and 3-attempt reconnect ceiling', () => {
+  const tokenFn = readText('supabase/functions/livekit-token/index.ts');
+  assert.ok(tokenFn.includes('context.nbf + 86400'));
+  assert.ok(!tokenFn.includes('context.nbf + 120'));
+
+  const livekitJs = readText('src/lib/livekit.js');
+  assert.ok(livekitJs.includes('reconnectGraceMs = 25000'));
+  assert.ok(livekitJs.includes('Math.max(30000,'));
+  assert.ok(livekitJs.includes('visibilitychange'));
+
+  const migration = readText(
+    'supabase/migrations/20261213010000_level_xp_voice_engagement_and_session_continuity.sql'
+  );
+  assert.ok(migration.includes('sync_wallet_level_from_xp'));
+  assert.ok(migration.includes('record_live_room_taps'));
+  assert.ok(migration.includes('p_idle_seconds integer DEFAULT 1800'));
+
+  let active = true;
+  let retries = 0;
+  let nextDelay = null;
+  const fakeTimers = new Map();
+  let timerSeq = 0;
+  const reconnect = createVoiceReconnect({
+    retry: () => { retries += 1; },
+    isActive: () => active,
+    setTimer: (fn, delay) => {
+      nextDelay = delay;
+      const id = ++timerSeq;
+      fakeTimers.set(id, fn);
+      return id;
+    },
+    clearTimer: (id) => fakeTimers.delete(id),
+  });
+
+  for (const expectedDelay of [1500, 4000, 10000, 20000, 20000]) {
+    assert.equal(reconnect.schedule(), true);
+    assert.equal(nextDelay, expectedDelay);
+    const entries = [...fakeTimers.entries()];
+    fakeTimers.clear();
+    entries[0][1]();
+  }
+  assert.equal(retries, 5);
+  reconnect.dispose();
+});
