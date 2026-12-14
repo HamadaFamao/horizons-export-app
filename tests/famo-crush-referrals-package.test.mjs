@@ -244,9 +244,20 @@ test('crushPresence formats online and last seen accurately & migration 20261214
   assert.ok(chat.includes('data-testid="crush-chat-presence-pill"'));
 
   const adminSeed = readText('src/pages/admin/AdminSeed.jsx');
-  assert.ok(adminSeed.includes('data-testid="admin-demos-all-online-btn"'));
+  assert.ok(adminSeed.includes('data-testid="admin-demos-online-summary"'));
+  assert.ok(adminSeed.includes('data-testid="admin-demos-online-count-input"'));
+  assert.ok(adminSeed.includes('data-testid="admin-demos-apply-online-btn"'));
   assert.ok(adminSeed.includes('data-testid="admin-demos-all-offline-btn"'));
   assert.ok(adminSeed.includes('data-testid="admin-crush-toggle-online-btn"'));
+
+  const sql5 = readText(
+    'supabase/migrations/20261214050000_fix_admin_demo_offline_and_count.sql'
+  );
+  assert.ok(sql5.includes("'online_demo_players'"));
+  assert.ok(sql5.includes('v_requested_count'));
+  assert.ok(sql5.includes('ORDER BY random()'));
+  assert.ok(sql5.includes('LEAST('));
+  assert.ok(sql5.includes('NOT famo_private.dating_is_profile_online'));
 
   const adminModal = readText('src/features/crush/AdminCrushProfileModal.jsx');
   assert.ok(adminModal.includes('data-testid="admin-crush-modal-force-online"'));
