@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  buildContextReferralOptions,
   buildUserReferralUrl,
   calculateReferralCommissionGems,
 } from '../src/lib/userReferralUtils.js';
+import { formatCrushPresence } from '../src/lib/crushPresence.js';
 import {
   externalSharePayload,
   sharePath,
@@ -16,15 +18,37 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const readText = (relPath) =>
   fs.readFileSync(path.join(ROOT, relPath), 'utf8').replaceAll('\r', '');
 
-test('user referral URL builder & 5% Gems commission calculator work accurately', () => {
+test('user referral URL builder, context path preservation & 5% Gems commission calculator work accurately', () => {
   assert.equal(
     buildUserReferralUrl('https://getfamo.com/', 'fmabc123'),
+    'https://getfamo.com/?ref=FMABC123'
+  );
+  assert.equal(
+    buildUserReferralUrl('https://getfamo.com/', 'fmabc123', '/crush'),
     'https://getfamo.com/crush?ref=FMABC123'
   );
   assert.equal(
-    buildUserReferralUrl('https://getfamo.com', ''),
+    buildUserReferralUrl('https://getfamo.com/', 'fmabc123', '/crush?card=123e4567-e89b-12d3-a456-426614174000'),
+    'https://getfamo.com/crush?card=123e4567-e89b-12d3-a456-426614174000&ref=FMABC123'
+  );
+  assert.equal(
+    buildUserReferralUrl('https://getfamo.com', 'fmabc123', '/user/7788'),
+    'https://getfamo.com/user/7788?ref=FMABC123'
+  );
+  assert.equal(
+    buildUserReferralUrl('https://getfamo.com', '', '/crush'),
     'https://getfamo.com/crush'
   );
+
+  const opts = buildContextReferralOptions({
+    currentPath: '/user/7788',
+    profileId: '7788',
+    crushCardId: 'abc-123',
+    isAr: true,
+  });
+  assert.equal(opts[0].path, '/user/7788');
+  assert.ok(opts.some((o) => o.path === '/crush?card=abc-123'));
+  assert.ok(opts.some((o) => o.path === '/'));
 
   // 5% Gems commission on recharged coins (e.g. 100 coins -> 5 gems)
   assert.equal(calculateReferralCommissionGems(100, 5), 5);
@@ -156,4 +180,75 @@ test('Famo Pulse UI wires Share, Preview Browse, Admin-gated Referral Panel, Blu
 
   const appJsx = readText('src/App.jsx');
   assert.ok(appJsx.includes('register_user_referral'));
+});
+
+test('crushPresence formats online and last seen accurately & migration 20261214040000 + UI support presence and context referrals', () => {
+  const now = Date.UTC(2026, 11, 14, 12, 0, 0);
+
+  const forcedOnlineAr = formatCrushPresence({ isOnline: true, lastActiveAt: null, isAr: true, nowMs: now });
+  assert.deepEqual(forcedOnlineAr, { online: true, label: 'نشط الآن', shortLabel: 'أونلاين' });
+
+  const recentOnlineEn = formatCrushPresence({
+    isOnline: false,
+    lastActiveAt: new Date(now - 5 * 60 * 1000).toISOString(),
+    isAr: false,
+    nowMs: now,
+  });
+  assert.equal(recentOnlineEn?.online, true);
+  assert.equal(recentOnlineEn?.label, 'Active now');
+
+  const hoursAgoAr = formatCrushPresence({
+    isOnline: false,
+    lastActiveAt: new Date(now - 3 * 60 * 60 * 1000).toISOString(),
+    isAr: true,
+    nowMs: now,
+  });
+  assert.equal(hoursAgoAr?.online, false);
+  assert.equal(hoursAgoAr?.label, 'آخر ظهور منذ 3 س');
+
+  assert.equal(formatCrushPresence({ isOnline: false, lastActiveAt: null, isAr: true, nowMs: now }), null);
+
+  const sql4 = readText(
+    'supabase/migrations/20261214040000_crush_presence_and_admin_demo_online.sql'
+  );
+  assert.ok(sql4.includes('ADD COLUMN IF NOT EXISTS admin_force_online boolean NOT NULL DEFAULT false'));
+  assert.ok(sql4.includes('famo_private.dating_is_profile_online'));
+  assert.ok(sql4.includes("p_action = 'toggle_online'"));
+  assert.ok(sql4.includes("p_action = 'set_demos_online'"));
+  assert.ok(sql4.includes('CREATE OR REPLACE FUNCTION public.dating_discover_cards'));
+  assert.ok(sql4.includes('CREATE OR REPLACE FUNCTION public.dating_search_cards'));
+  assert.ok(sql4.includes('CREATE OR REPLACE FUNCTION public.dating_get_shared_card'));
+  assert.ok(sql4.includes('CREATE OR REPLACE FUNCTION public.dating_get_messages'));
+  assert.ok(sql4.includes('CREATE OR REPLACE FUNCTION public.dating_list_matches_and_likes'));
+
+  const refPanel = readText('src/features/crush/UserReferralPanel.jsx');
+  assert.ok(refPanel.includes('data-testid="referral-destination-pills"'));
+  assert.ok(refPanel.includes('defaultPath = null'));
+  assert.ok(refPanel.includes('buildUserReferralUrl(origin, hub.referral_code, selectedPath)'));
+
+  const profilePage = readText('src/pages/ProfilePage.jsx');
+  assert.ok(profilePage.includes('buildContextReferralOptions'));
+  assert.ok(profilePage.includes('defaultPath={profile?.profile_id ? `/user/${profile.profile_id}` : \'/\'}'));
+
+  const crushPage = readText('src/pages/FamoCrushPage.jsx');
+  assert.ok(crushPage.includes('buildContextReferralOptions'));
+  assert.ok(crushPage.includes('data-testid="crush-shared-presence-pill"'));
+
+  const discover = readText('src/features/crush/CrushDiscoverDeck.jsx');
+  assert.ok(discover.includes('data-testid="crush-discover-presence-pill"'));
+
+  const browse = readText('src/features/crush/CrushBrowseResults.jsx');
+  assert.ok(browse.includes('data-testid="crush-browse-presence-pill"'));
+
+  const chat = readText('src/features/crush/CrushMatchesAndChat.jsx');
+  assert.ok(chat.includes('data-testid="crush-chat-presence-pill"'));
+
+  const adminSeed = readText('src/pages/admin/AdminSeed.jsx');
+  assert.ok(adminSeed.includes('data-testid="admin-demos-all-online-btn"'));
+  assert.ok(adminSeed.includes('data-testid="admin-demos-all-offline-btn"'));
+  assert.ok(adminSeed.includes('data-testid="admin-crush-toggle-online-btn"'));
+
+  const adminModal = readText('src/features/crush/AdminCrushProfileModal.jsx');
+  assert.ok(adminModal.includes('data-testid="admin-crush-modal-force-online"'));
+  assert.ok(adminModal.includes('admin_force_online: Boolean(adminForceOnline)'));
 });

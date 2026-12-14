@@ -52,6 +52,7 @@ import {
   unlockCrushFeature,
 } from '@/lib/crushApi';
 import { QUICK_EMOJIS, SAFE_FALLBACK_PHOTO } from './crushConstants';
+import { formatCrushPresence } from '@/lib/crushPresence';
 
 // Two-stage human-paced AI turn coordinator per match_id:
 // 1) "Reading" delay before showing typing indicator (burst messages coalesce)
@@ -1080,7 +1081,30 @@ export default function CrushMatchesAndChat({
                         <p className="truncate text-xs sm:text-sm font-bold text-gray-900 group-hover:text-rose-600">
                           {activePeer.display_name}, {activePeer.age}
                         </p>
-                        <div className="flex items-center gap-1 text-[10px] text-gray-500">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-gray-500">
+                          {(() => {
+                            const presence = formatCrushPresence({
+                              isOnline: activePeer.is_online,
+                              lastActiveAt: activePeer.last_active_at,
+                              isAr,
+                            });
+                            if (!presence) return null;
+                            return (
+                              <span
+                                data-testid="crush-chat-presence-pill"
+                                className={`inline-flex items-center gap-1 font-semibold ${
+                                  presence.online ? 'text-emerald-600' : 'text-slate-500'
+                                }`}
+                              >
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    presence.online ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                                  }`}
+                                />
+                                {presence.label}
+                              </span>
+                            );
+                          })()}
                           <CountryDisplay code={activePeer.country_code} />
                           {activePeer.city && <span>· {activePeer.city}</span>}
                         </div>
@@ -1609,6 +1633,30 @@ export default function CrushMatchesAndChat({
 
             <div className="space-y-2 rounded-2xl bg-rose-50/50 p-3.5 text-sm">
               <div className="flex flex-wrap items-center gap-2 text-xs text-gray-700">
+                {(() => {
+                  const presence = formatCrushPresence({
+                    isOnline: activePeer.is_online,
+                    lastActiveAt: activePeer.last_active_at,
+                    isAr,
+                  });
+                  if (!presence) return null;
+                  return (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${
+                        presence.online
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-white text-slate-600 border border-slate-200'
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          presence.online ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                        }`}
+                      />
+                      {presence.label}
+                    </span>
+                  );
+                })()}
                 <CountryDisplay code={activePeer.country_code} />
                 {activePeer.city && <span>· {activePeer.city}</span>}
                 <span>· {t(`crush.marital.${activePeer.marital_status || 'single'}`)}</span>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Check,
@@ -24,11 +24,26 @@ export default function UserReferralPanel({
   hub,
   loading = false,
   onRefresh,
+  defaultPath = null,
+  pathOptions = [],
 }) {
   const { i18n } = useTranslation();
   const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const [copied, setCopied] = useState(false);
+
+  const resolvedDefaultPath =
+    defaultPath ||
+    (typeof window !== 'undefined'
+      ? `${window.location.pathname || '/'}${window.location.search || ''}`
+      : '/');
+  const [selectedPath, setSelectedPath] = useState(resolvedDefaultPath);
+
+  useEffect(() => {
+    if (open) {
+      setSelectedPath(resolvedDefaultPath);
+    }
+  }, [open, resolvedDefaultPath]);
 
   if (!open || !hub?.enabled) return null;
 
@@ -36,7 +51,7 @@ export default function UserReferralPanel({
     typeof window !== 'undefined' && window.location?.origin
       ? window.location.origin
       : 'https://getfamo.com';
-  const shareUrl = buildUserReferralUrl(origin, hub.referral_code, '/crush');
+  const shareUrl = buildUserReferralUrl(origin, hub.referral_code, selectedPath);
   const totals = hub.totals || {};
   const referredUsers = Array.isArray(hub.referred_users) ? hub.referred_users : [];
   const ratePct = Number(hub.commission_rate ?? 5);
@@ -58,14 +73,14 @@ export default function UserReferralPanel({
   };
 
   const handleShare = async () => {
-    const shareTitle = isAr ? 'انضم إليّ في نبض فامو' : 'Join me on Famo Pulse';
+    const shareTitle = isAr ? 'انضم إليّ في FAMO' : 'Join me on FAMO';
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
           title: shareTitle,
           text: isAr
-            ? 'أنشئ بطاقتك في نبض فامو وتعرّف على أشخاص جدد!'
-            : 'Join Famo Pulse and discover new connections!',
+            ? 'انضم إليّ في FAMO عبر رابط الدعوة الخاص بي!'
+            : 'Join me on FAMO using my personal invite link!',
           url: shareUrl,
         });
         return;
@@ -134,6 +149,31 @@ export default function UserReferralPanel({
                 {hub.referral_code}
               </span>
             </div>
+
+            {Array.isArray(pathOptions) && pathOptions.length > 0 && (
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                data-testid="referral-destination-pills"
+              >
+                {pathOptions.map((opt) => {
+                  const active = selectedPath === opt.path;
+                  return (
+                    <button
+                      key={opt.id || opt.path}
+                      type="button"
+                      onClick={() => setSelectedPath(opt.path)}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                        active
+                          ? 'bg-emerald-600 text-white shadow-xs'
+                          : 'border border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-100/70 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-200'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <input

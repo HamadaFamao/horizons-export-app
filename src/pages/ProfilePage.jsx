@@ -79,7 +79,7 @@ import {
   User,
   Wallet,
 } from 'lucide-react';
-import { getMyUserReferralHub } from '@/lib/userReferralApi';
+import { buildContextReferralOptions, getMyUserReferralHub } from '@/lib/userReferralApi';
 import UserReferralPanel from '@/features/crush/UserReferralPanel';
 
 export default function ProfilePage() {
@@ -1304,6 +1304,12 @@ export default function ProfilePage() {
         hub={referralHub}
         loading={referralHubLoading}
         onRefresh={() => void loadReferralHub(false)}
+        defaultPath={profile?.profile_id ? `/user/${profile.profile_id}` : '/'}
+        pathOptions={buildContextReferralOptions({
+          currentPath: profile?.profile_id ? `/user/${profile.profile_id}` : '/',
+          profileId: profile?.profile_id || null,
+          isAr,
+        })}
       />
     </div>
   );

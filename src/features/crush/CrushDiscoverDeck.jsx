@@ -40,6 +40,7 @@ import {
   swipeCrushCard,
   unlockCrushFeature,
 } from '@/lib/crushApi';
+import { formatCrushPresence } from '@/lib/crushPresence';
 import {
   GOAL_OPTIONS,
   INTEREST_PRESETS,
@@ -898,6 +899,31 @@ export default function CrushDiscoverDeck({
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-white/90 mt-0.5">
+                      {(() => {
+                        const presence = formatCrushPresence({
+                          isOnline: currentCard.is_online,
+                          lastActiveAt: currentCard.last_active_at,
+                          isAr,
+                        });
+                        if (!presence) return null;
+                        return (
+                          <span
+                            data-testid="crush-discover-presence-pill"
+                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold backdrop-blur ${
+                              presence.online
+                                ? 'bg-emerald-500/85 text-white'
+                                : 'bg-black/45 text-white/90'
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                presence.online ? 'bg-white animate-pulse' : 'bg-slate-300'
+                              }`}
+                            />
+                            {presence.label}
+                          </span>
+                        );
+                      })()}
                       <span className="inline-flex items-center gap-1 [&_span]:text-white/95">
                         <CountryDisplay code={currentCard.country_code} />
                       </span>
@@ -1244,9 +1270,35 @@ export default function CrushDiscoverDeck({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 backdrop-blur-xs">
           <div className="w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:border dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-rose-100 px-4 py-3 shrink-0 dark:border-slate-800">
-              <h3 className="text-base font-extrabold text-gray-900 dark:text-slate-100">
-                {currentCard.display_name}, {currentCard.age}
-              </h3>
+              <div className="min-w-0">
+                <h3 className="text-base font-extrabold text-gray-900 dark:text-slate-100 truncate">
+                  {currentCard.display_name}, {currentCard.age}
+                </h3>
+                {(() => {
+                  const presence = formatCrushPresence({
+                    isOnline: currentCard.is_online,
+                    lastActiveAt: currentCard.last_active_at,
+                    isAr,
+                  });
+                  if (!presence) return null;
+                  return (
+                    <span
+                      className={`mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold ${
+                        presence.online
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-slate-500 dark:text-slate-400'
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          presence.online ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                        }`}
+                      />
+                      {presence.label}
+                    </span>
+                  );
+                })()}
+              </div>
               <div className="flex items-center gap-1">
                 {typeof onShareCard === 'function' && (
                   <button

@@ -30,7 +30,8 @@ import {
   setCrushNotificationsEnabled,
   swipeCrushCard,
 } from '@/lib/crushApi';
-import { getMyUserReferralHub } from '@/lib/userReferralApi';
+import { buildContextReferralOptions, getMyUserReferralHub } from '@/lib/userReferralApi';
+import { formatCrushPresence } from '@/lib/crushPresence';
 import ContentShareDialog from '@/components/ContentShareDialog';
 import CountryDisplay from '@/components/CountryDisplay';
 import UserReferralPanel from '@/features/crush/UserReferralPanel';
@@ -839,6 +840,31 @@ export default function FamoCrushPage() {
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+                    {(() => {
+                      const presence = formatCrushPresence({
+                        isOnline: sharedCardData.is_online,
+                        lastActiveAt: sharedCardData.last_active_at,
+                        isAr,
+                      });
+                      if (!presence) return null;
+                      return (
+                        <span
+                          data-testid="crush-shared-presence-pill"
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold ${
+                            presence.online
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
+                              : 'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+                          }`}
+                        >
+                          <span
+                            className={`h-2 w-2 rounded-full ${
+                              presence.online ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                            }`}
+                          />
+                          {presence.label}
+                        </span>
+                      );
+                    })()}
                     <CountryDisplay code={sharedCardData.country_code} />
                     {sharedCardData.city && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 dark:bg-slate-800">
@@ -1004,6 +1030,12 @@ export default function FamoCrushPage() {
         hub={referralHub}
         loading={referralLoading}
         onRefresh={() => void loadReferralHub({ silent: false })}
+        defaultPath={state?.card?.player_id ? `/crush?card=${state.card.player_id}` : '/crush'}
+        pathOptions={buildContextReferralOptions({
+          currentPath: state?.card?.player_id ? `/crush?card=${state.card.player_id}` : '/crush',
+          crushCardId: state?.card?.player_id || null,
+          isAr,
+        })}
       />
     </div>
   );

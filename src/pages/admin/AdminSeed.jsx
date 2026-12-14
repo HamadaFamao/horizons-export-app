@@ -39,7 +39,8 @@ import AdminCrushReportsPanel from '@/features/crush/AdminCrushReportsPanel';
 import { SAFE_FALLBACK_PHOTO } from '@/features/crush/crushConstants';
 
 export default function AdminSeed() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
 
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState('');
@@ -210,6 +211,49 @@ export default function AdminSeed() {
     try {
       await adminManageCrushGame('toggle_ai_reply', { player_id: playerId });
       toast({ title: t('crush.admin.ai_reply_toggled') });
+      await loadDashboard(searchQuery);
+    } catch (err) {
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
+    } finally {
+      setBusyAction('');
+    }
+  };
+
+  const handleToggleOnline = async (playerId) => {
+    setBusyAction(`online:${playerId}`);
+    try {
+      const res = await adminManageCrushGame('toggle_online', { player_id: playerId });
+      toast({
+        title: res?.admin_force_online
+          ? isAr
+            ? 'تم تفعيل ظهور البطاقة (نشط الآن)'
+            : 'Demo card set Online'
+          : isAr
+            ? 'تم إيقاف الظهور المباشر للبطاقة'
+            : 'Demo card set Offline',
+      });
+      await loadDashboard(searchQuery);
+    } catch (err) {
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
+    } finally {
+      setBusyAction('');
+    }
+  };
+
+  const handleSetAllDemosOnline = async (online) => {
+    setBusyAction(`bulk_online:${online ? 'on' : 'off'}`);
+    try {
+      const res = await adminManageCrushGame('set_demos_online', { online: Boolean(online) });
+      const count = Number(res?.updated_count || 0);
+      toast({
+        title: online
+          ? isAr
+            ? `تم إظهار ${count} حساب تجريبي نشط الآن`
+            : `Set ${count} demo cards Active Now`
+          : isAr
+            ? `تم إيقاف الظهور المباشر عن ${count} حساب تجريبي`
+            : `Cleared Active Now on ${count} demo cards`,
+      });
       await loadDashboard(searchQuery);
     } catch (err) {
       toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
@@ -623,21 +667,49 @@ export default function AdminSeed() {
           <CardTitle className="text-base font-bold">
             {t('crush.admin.cards_directory_title', { count: filteredCards.length })}
           </CardTitle>
-          <div className="flex gap-1.5">
-            {['all', 'real', 'demo'].map((tab) => (
-              <button
-                key={tab}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <Button
                 type="button"
-                onClick={() => setCardFilter(tab)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  cardFilter === tab
-                    ? 'bg-gray-900 text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
+                size="sm"
+                variant="outline"
+                data-testid="admin-demos-all-online-btn"
+                disabled={Boolean(busyAction)}
+                onClick={() => void handleSetAllDemosOnline(true)}
+                className="h-7 rounded-full border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 gap-1.5"
               >
-                {t(`crush.admin.filter_${tab}`)}
-              </button>
-            ))}
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>{isAr ? 'إظهار التجريبية أونلاين' : 'Set Demos Online'}</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                data-testid="admin-demos-all-offline-btn"
+                disabled={Boolean(busyAction)}
+                onClick={() => void handleSetAllDemosOnline(false)}
+                className="h-7 rounded-full border-slate-200 bg-slate-50 px-2.5 text-[11px] font-bold text-slate-600 hover:bg-slate-100 gap-1.5"
+              >
+                <span className="h-2 w-2 rounded-full bg-slate-400" />
+                <span>{isAr ? 'إخفاء أونلاين التجريبية' : 'Set Demos Offline'}</span>
+              </Button>
+            </div>
+            <div className="flex gap-1.5">
+              {['all', 'real', 'demo'].map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setCardFilter(tab)}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    cardFilter === tab
+                      ? 'bg-gray-900 text-white'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  {t(`crush.admin.filter_${tab}`)}
+                </button>
+              ))}
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -684,6 +756,12 @@ export default function AdminSeed() {
                             <span className="inline-flex items-center gap-0.5 rounded-full bg-purple-100 px-1.5 py-0.5 text-[10px] font-bold text-purple-800">
                               <Bot className="h-2.5 w-2.5" />
                               {t('crush.admin.ai_active_badge')}
+                            </span>
+                          )}
+                          {(c.is_online || c.admin_force_online) && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                              {isAr ? 'نشط الآن' : 'Active now'}
                             </span>
                           )}
                           {c.is_paused && (
@@ -739,6 +817,43 @@ export default function AdminSeed() {
                           >
                             <Pencil className="h-3.5 w-3.5 text-sky-600" />
                             <span>{t('crush.admin.edit_game_profile_btn')}</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            data-testid="admin-crush-toggle-online-btn"
+                            disabled={Boolean(busyAction)}
+                            onClick={() => handleToggleOnline(c.player_id)}
+                            title={
+                              c.admin_force_online
+                                ? isAr
+                                  ? 'إيقاف الظهور أونلاين'
+                                  : 'Turn off Forced Online'
+                                : isAr
+                                  ? 'إظهار نشط الآن'
+                                  : 'Show as Active Now'
+                            }
+                            className={`h-7 rounded-full px-2.5 text-[11px] font-semibold gap-1.5 ${
+                              c.admin_force_online
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                            }`}
+                          >
+                            <span
+                              className={`h-2 w-2 rounded-full ${
+                                c.admin_force_online ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                              }`}
+                            />
+                            <span>
+                              {c.admin_force_online
+                                ? isAr
+                                  ? 'أونلاين'
+                                  : 'Online'
+                                : isAr
+                                  ? 'أوفلاين'
+                                  : 'Offline'}
+                            </span>
                           </Button>
                           <Button
                             type="button"

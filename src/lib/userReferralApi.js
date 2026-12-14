@@ -1,5 +1,9 @@
 import { supabase } from '@/lib/supabaseClient';
-export { buildUserReferralUrl, calculateReferralCommissionGems } from './userReferralUtils.js';
+export {
+  buildContextReferralOptions,
+  buildUserReferralUrl,
+  calculateReferralCommissionGems,
+} from './userReferralUtils.js';
 
 export async function getMyUserReferralHub() {
   const { data, error } = await supabase.rpc('get_my_user_referral_hub');

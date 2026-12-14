@@ -66,6 +66,7 @@ const RANDOM_PERSONAS = {
 export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
+  const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
   const fileRef = useRef(null);
   const formScrollRef = useRef(null);
   const tRef = useRef(t);
@@ -106,6 +107,9 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
   const [interests, setInterests] = useState(['Coffee', 'Travel']);
   const [lockExtraDefault, setLockExtraDefault] = useState(true);
   const [aiReplyEnabled, setAiReplyEnabled] = useState(Boolean(target?.isDemo));
+  const [adminForceOnline, setAdminForceOnline] = useState(
+    Boolean(target?.isDemo ?? target?.createStandaloneDemo)
+  );
   const [photos, setPhotos] = useState([]);
 
   const [uploading, setUploading] = useState(false);
@@ -150,6 +154,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
           setInterests(Array.isArray(c.interests) ? c.interests : []);
           setLockExtraDefault(c.lock_extra_photos_by_default ?? true);
           setAiReplyEnabled(Boolean(c.ai_reply_enabled));
+          setAdminForceOnline(Boolean(c.admin_force_online));
           setPhotos(
             Array.isArray(c.photos)
               ? c.photos.map((ph) => ({
@@ -166,6 +171,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
           setAge(String(res.suggested_age || 26));
           setCountryCode(res.suggested_country || 'NO');
           setAiReplyEnabled(Boolean(target?.isDemo ?? target?.createStandaloneDemo));
+          setAdminForceOnline(Boolean(target?.isDemo ?? target?.createStandaloneDemo));
         }
       } catch (err) {
         const desc =
@@ -305,6 +311,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
         interests,
         lock_extra_photos_by_default: lockExtraDefault,
         ai_reply_enabled: aiReplyEnabled,
+        admin_force_online: Boolean(adminForceOnline),
         photos,
       });
       if (res?.success === false) {
@@ -762,6 +769,33 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
                   checked={aiReplyEnabled}
                   onChange={(e) => setAiReplyEnabled(e.target.checked)}
                   className="h-4 w-4 accent-purple-600 shrink-0"
+                />
+              </label>
+
+              <label className="sm:col-span-2 flex cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-950">
+                <span className="flex items-center gap-2">
+                  <span
+                    className={`h-2.5 w-2.5 rounded-full shrink-0 ${
+                      adminForceOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                    }`}
+                  />
+                  <span>
+                    <span className="block font-bold">
+                      {isAr ? 'إظهار نشط الآن (أونلاين)' : 'Show Active Now (Online)'}
+                    </span>
+                    <span className="block text-[11px] text-emerald-800/80">
+                      {isAr
+                        ? 'تظهر هذه البطاقة التجريبية نشطة الآن للاعبين في نبض فامو'
+                        : 'Shows this demo card as Active Now in Famo Pulse'}
+                    </span>
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  data-testid="admin-crush-modal-force-online"
+                  checked={adminForceOnline}
+                  onChange={(e) => setAdminForceOnline(e.target.checked)}
+                  className="h-4 w-4 accent-emerald-600 shrink-0"
                 />
               </label>
             </div>

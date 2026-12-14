@@ -33,6 +33,7 @@ import {
   toggleCrushFavorite,
   unlockCrushFeature,
 } from '@/lib/crushApi';
+import { formatCrushPresence } from '@/lib/crushPresence';
 import {
   GOAL_OPTIONS,
   MARITAL_OPTIONS,
@@ -794,6 +795,26 @@ export default function CrushBrowseResults({
                           </span>
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-white/90 [&_span]:text-white/95">
+                          {(() => {
+                            const presence = formatCrushPresence({
+                              isOnline: card.is_online,
+                              lastActiveAt: card.last_active_at,
+                              isAr,
+                            });
+                            if (!presence) return null;
+                            return (
+                              <span
+                                data-testid="crush-browse-presence-pill"
+                                className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-semibold backdrop-blur-xs ${
+                                  presence.online
+                                    ? 'bg-emerald-500/85 text-white'
+                                    : 'bg-black/45 text-white/85'
+                                }`}
+                              >
+                                {presence.shortLabel}
+                              </span>
+                            );
+                          })()}
                           <CountryDisplay code={card.country_code} />
                           {card.city && (
                             <span className="inline-flex items-center gap-0.5 truncate max-w-[90px]">
@@ -945,11 +966,32 @@ export default function CrushBrowseResults({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 backdrop-blur-xs">
           <div className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:border dark:border-slate-800 dark:bg-slate-900">
             <div className="flex shrink-0 items-center justify-between border-b border-rose-100 px-4 py-3 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                {detailCard.is_online && <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />}
-                <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                  {detailCard.display_name}, {detailCard.age}
-                </h3>
+              <div className="flex items-center gap-2 min-w-0">
+                {detailCard.is_online && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500 animate-pulse" />}
+                <div className="min-w-0">
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                    {detailCard.display_name}, {detailCard.age}
+                  </h3>
+                  {(() => {
+                    const presence = formatCrushPresence({
+                      isOnline: detailCard.is_online,
+                      lastActiveAt: detailCard.last_active_at,
+                      isAr,
+                    });
+                    if (!presence) return null;
+                    return (
+                      <p
+                        className={`text-[11px] font-semibold ${
+                          presence.online
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {presence.label}
+                      </p>
+                    );
+                  })()}
+                </div>
               </div>
               <div className="flex items-center gap-1">
                 {typeof onShareCard === 'function' && (
