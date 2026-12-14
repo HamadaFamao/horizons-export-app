@@ -1,6 +1,7 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { RoomEmojiAsset } from '@/components/room/RoomChat';
+import { calculateTapEngagementPoints } from '@/lib/roomTapCount';
 import {
   FamoFloatingEmojiContent,
   pickRandomFamoTapItem,
@@ -14,15 +15,28 @@ export function formatEngagementCount(value) {
 }
 
 const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
-  { broadcastId, serverLikeCount = 0, isHost = false, canLike = true, ended = false, onPointsChange },
+  {
+    broadcastId,
+    serverLikeCount = 0,
+    isHost = false,
+    canLike = true,
+    ended = false,
+    onPointsChange,
+    onOptimisticPointDelta,
+  },
   ref
 ) {
   const [hearts, setHearts] = useState([]);
 
   const pendingBatchRef = useRef(0);
+  const myBroadcastTapsRef = useRef(0);
   const flushTimerRef = useRef(null);
   const prevServerCountRef = useRef(Number(serverLikeCount || 0));
   const idSeqRef = useRef(0);
+
+  useEffect(() => {
+    myBroadcastTapsRef.current = 0;
+  }, [broadcastId]);
 
   const spawnHearts = useCallback((count = 1) => {
     const safeCount = Math.max(1, Math.min(4, count));
@@ -74,6 +88,9 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
         p_delta: batchCount,
       });
       if (data?.success && typeof data.total_points === 'number') {
+        if (typeof data.user_taps === 'number' && !data.ignored_host) {
+          myBroadcastTapsRef.current = Math.max(myBroadcastTapsRef.current, Number(data.user_taps));
+        }
         onPointsChange?.(Number(data.total_points), {
           userTaps: Number(data.user_taps || 0),
           userPoints: Number(data.user_points || 0),
@@ -99,6 +116,15 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
       // Host taps never count toward engagement
       if (ended || isHost || !canLike) return;
       spawnHearts(1);
+      const prevTaps = myBroadcastTapsRef.current;
+      const nextTaps = prevTaps + 1;
+      myBroadcastTapsRef.current = nextTaps;
+      const pointDelta =
+        calculateTapEngagementPoints(nextTaps) - calculateTapEngagementPoints(prevTaps);
+      if (pointDelta > 0) {
+        prevServerCountRef.current += pointDelta;
+        onOptimisticPointDelta?.(pointDelta);
+      }
       pendingBatchRef.current += 1;
       if (pendingBatchRef.current >= 10) {
         if (flushTimerRef.current) {
@@ -110,7 +136,7 @@ const LiveFloatingHearts = forwardRef(function LiveFloatingHearts(
         flushTimerRef.current = setTimeout(flushBatch, 550);
       }
     },
-    [ended, isHost, canLike, spawnHearts, flushBatch]
+    [ended, isHost, canLike, spawnHearts, flushBatch, onOptimisticPointDelta]
   );
 
   useImperativeHandle(

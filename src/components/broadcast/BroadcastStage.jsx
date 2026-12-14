@@ -67,7 +67,6 @@ export default function BroadcastStage({
   onOpenGuests,
   onToggleSeatLock,
   onSpotlight,
-  onDoubleTapLike,
   onStopScreenShare,
   isGaming = false,
   seatGifts = {},
@@ -75,7 +74,6 @@ export default function BroadcastStage({
 }) {
   const { t, i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
-  const lastTapRef = useRef(0);
   const stageContainerRef = useRef(null);
   const pipGestureRef = useRef(null);
   const [pipState, setPipState] = useState(() => readGamingPipState());
@@ -497,18 +495,6 @@ export default function BroadcastStage({
     );
   };
 
-  const handleStageClickCapture = (e) => {
-    if (preLive || typeof onDoubleTapLike !== 'function') return;
-    if (e.target.closest('button,a,input,select,textarea')) return;
-    const tapNow = Date.now();
-    if (tapNow - lastTapRef.current < 320) {
-      lastTapRef.current = 0;
-      onDoubleTapLike(e.clientX);
-    } else {
-      lastTapRef.current = tapNow;
-    }
-  };
-
   const touchDistance = (touches) => {
     const a = touches[0];
     const bTouch = touches[1];
@@ -590,7 +576,7 @@ export default function BroadcastStage({
 
   if (screenTrackEntry?.screenTrack) {
     return (
-      <div className="broadcast-stage" ref={stageContainerRef} onClick={handleStageClickCapture}>
+      <div className="broadcast-stage" ref={stageContainerRef}>
         <div className="live-screen-stage">
           <BroadcastVideo
             track={screenTrackEntry.screenTrack}
@@ -672,7 +658,7 @@ export default function BroadcastStage({
   }
 
   return (
-    <div className="broadcast-stage" onClick={handleStageClickCapture}>
+    <div className="broadcast-stage">
       <div
         style={{
           '--guest-count': totalGuestsRendered,

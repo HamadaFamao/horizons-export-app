@@ -5,6 +5,11 @@ import path from 'node:path';
 import { getLevelStats } from '../src/utils/levels.js';
 import { formatCompactTapCount, calculateTapEngagementPoints } from '../src/lib/roomTapCount.js';
 import { createVoiceReconnect } from '../src/lib/voiceReconnect.mjs';
+import {
+  isInteractiveTapTarget,
+  isWithinTapMoveThreshold,
+  shouldTriggerScreenEngagementTap,
+} from '../src/lib/screenTapEngagement.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const readText = (relPath) => fs.readFileSync(path.join(ROOT, relPath), 'utf8').replaceAll('\r', '');
@@ -177,4 +182,94 @@ test('voice room session continuity avoids 120s token expiry, 90s idle kicks, an
   }
   assert.equal(retries, 5);
   reconnect.dispose();
+});
+
+test('screen tap engagement helper accepts clean stage taps, blocks controls/swipes, and wires Voice Rooms + Broadcasts', () => {
+  const stageTarget = {
+    closest: (sel) => (sel.includes('.broadcast-stage') ? stageTarget : null),
+  };
+  const buttonTarget = {
+    closest: (sel) => (sel.includes('button') ? buttonTarget : null),
+  };
+  const topbarTarget = {
+    closest: (sel) => (sel.includes('.live-unified-topbar') ? topbarTarget : null),
+  };
+  const optOutTarget = {
+    closest: (sel) => (sel.includes('[data-no-screen-tap]') ? optOutTarget : null),
+  };
+
+  assert.equal(isInteractiveTapTarget(stageTarget), false);
+  assert.equal(isInteractiveTapTarget(buttonTarget), true);
+  assert.equal(isInteractiveTapTarget(topbarTarget), true);
+  assert.equal(isInteractiveTapTarget(optOutTarget), true);
+  assert.equal(isInteractiveTapTarget(null), true);
+
+  assert.equal(isWithinTapMoveThreshold({ x: 100, y: 200 }, { x: 108, y: 206 }), true);
+  assert.equal(isWithinTapMoveThreshold({ x: 100, y: 200 }, { x: 120, y: 200 }), false);
+
+  assert.equal(
+    shouldTriggerScreenEngagementTap({
+      target: stageTarget,
+      startPoint: { x: 160, y: 300 },
+      endPoint: { x: 162, y: 303 },
+      selectedText: '',
+    }),
+    true
+  );
+  assert.equal(
+    shouldTriggerScreenEngagementTap({
+      target: buttonTarget,
+      startPoint: { x: 160, y: 300 },
+      endPoint: { x: 160, y: 300 },
+    }),
+    false
+  );
+  assert.equal(
+    shouldTriggerScreenEngagementTap({
+      target: stageTarget,
+      startPoint: { x: 160, y: 300 },
+      endPoint: { x: 160, y: 340 },
+    }),
+    false
+  );
+  assert.equal(
+    shouldTriggerScreenEngagementTap({
+      target: stageTarget,
+      startPoint: { x: 160, y: 300 },
+      endPoint: { x: 160, y: 300 },
+      selectedText: 'selected message',
+    }),
+    false
+  );
+
+  const liveRoom = readText('src/pages/LiveRoomPage.jsx');
+  assert.ok(liveRoom.includes('shouldTriggerScreenEngagementTap'));
+  assert.ok(liveRoom.includes('data-testid="room-screen-tap-surface"'));
+  assert.ok(liveRoom.includes('onPointerDown={handleRoomStagePointerDown}'));
+  assert.ok(liveRoom.includes('onClick={handleRoomStageClick}'));
+  const roomStageClickStart = liveRoom.indexOf('const handleRoomStageClick = useCallback(');
+  const roomStageClickEnd = liveRoom.indexOf('  );', roomStageClickStart);
+  assert.ok(roomStageClickStart > 0 && roomStageClickEnd > roomStageClickStart);
+  const roomStageClickSlice = liveRoom.slice(roomStageClickStart, roomStageClickEnd);
+  assert.ok(roomStageClickSlice.includes('handleRoomHeartTap()'));
+
+  const broadcastPage = readText('src/pages/BroadcastPage.jsx');
+  assert.ok(broadcastPage.includes('shouldTriggerScreenEngagementTap'));
+  assert.ok(broadcastPage.includes('onPointerDown={handleBroadcastScreenPointerDown}'));
+  assert.ok(broadcastPage.includes('onClick={handleBroadcastScreenClick}'));
+  assert.ok(broadcastPage.includes("heartsRef.current?.triggerLike?.(e.clientX)"));
+  assert.ok(!broadcastPage.includes('!chromeHidden&&joined'));
+  assert.ok(broadcastPage.includes('!chromeHidden&&!preLive&&!ended'));
+
+  const broadcastStage = readText('src/components/broadcast/BroadcastStage.jsx');
+  assert.ok(!broadcastStage.includes('tapNow - lastTapRef.current < 320'));
+  assert.ok(!broadcastStage.includes('handleStageClickCapture'));
+
+  const podcastStudio = readText('src/components/broadcast/PodcastStudio.jsx');
+  assert.ok(!podcastStudio.includes('now - lastTapRef.current < 320'));
+  assert.ok(!podcastStudio.includes('handleStageClickCapture'));
+
+  const hearts = readText('src/components/broadcast/LiveFloatingHearts.jsx');
+  assert.ok(hearts.includes('calculateTapEngagementPoints'));
+  assert.ok(hearts.includes('onOptimisticPointDelta'));
 });

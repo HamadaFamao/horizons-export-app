@@ -93,14 +93,12 @@ export default function PodcastStudio({
   onRequestSeat,
   onToggleSeatLock,
   onConfigureSeats,
-  onDoubleTapLike,
 }) {
   const { t, i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
   const [stageCfg, setStageCfg] = useState(() => readStageConfig());
   const [gradeMenuOpen, setGradeMenuOpen] = useState(false);
   const [guestControlsOpen, setGuestControlsOpen] = useState(false);
-  const lastTapRef = useRef(0);
   const guestControlsTimerRef = useRef(null);
   const wasOwnGuestRef = useRef(false);
   const ownGuestOnStage = !preLive && !isHost && Boolean(selfId && state?.guests?.some((g) => g.user_id === selfId));
@@ -167,24 +165,11 @@ export default function PodcastStudio({
   const totalSlots = Math.min(6, visiblePeople.length + emptySeatSlots.length);
   const slotsKey = String(Math.max(1, totalSlots));
 
-  const handleStageClickCapture = (e) => {
-    if (preLive || typeof onDoubleTapLike !== 'function') return;
-    if (e.target.closest('button,a,input,select,textarea')) return;
-    const now = Date.now();
-    if (now - lastTapRef.current < 320) {
-      lastTapRef.current = 0;
-      onDoubleTapLike(e.clientX);
-    } else {
-      lastTapRef.current = now;
-    }
-  };
-
   return (
     <section
       className="live-podcast-stage"
       data-testid="podcast-studio-stage"
       aria-label={t('s3.podcastStudio.aria_label', { defaultValue: 'Podcast Studio' })}
-      onClick={handleStageClickCapture}
     >
       <div
         className="podcast-stage-grid"

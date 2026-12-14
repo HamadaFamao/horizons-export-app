@@ -78,6 +78,7 @@ import RoomHeader from "@/components/room/RoomHeader";
 import RoomFloatingHearts from "@/components/room/RoomFloatingHearts";
 import RoomEngagementModal from "@/components/room/RoomEngagementModal";
 import { calculateTapEngagementPoints } from "@/lib/roomTapCount";
+import { shouldTriggerScreenEngagementTap } from "@/lib/screenTapEngagement";
 import RoomSeats from "@/components/room/RoomSeats";
 import RoomChat from "@/components/room/RoomChat";
 import RoomGiftInteractionLayer from "@/components/room/RoomGiftInteractionLayer";
@@ -2486,6 +2487,53 @@ useEffect(() => {
   );
   const spinStageExpandedRef = useRef(false);
   spinStageExpandedRef.current = spinStageExpanded;
+  const roomTapPointerRef = useRef(null);
+  const handleRoomStagePointerDown = useCallback((e) => {
+    roomTapPointerRef.current = { x: e.clientX, y: e.clientY };
+  }, []);
+  const handleRoomStageClick = useCallback(
+    (e) => {
+      const startPoint = roomTapPointerRef.current;
+      roomTapPointerRef.current = null;
+      if (!roomId || !user?.id || canModerateRoomRef.current) return;
+      if (
+        showRoomEngagement ||
+        giftPanelOpen ||
+        showGamesLobby ||
+        spinStageExpanded ||
+        showTriviaGame ||
+        showMusicPanel ||
+        showPkModal
+      ) {
+        return;
+      }
+      const selectedText =
+        typeof window !== "undefined" ? window.getSelection?.()?.toString?.() || "" : "";
+      if (
+        !shouldTriggerScreenEngagementTap({
+          target: e.target,
+          startPoint,
+          endPoint: { x: e.clientX, y: e.clientY },
+          selectedText,
+        })
+      ) {
+        return;
+      }
+      handleRoomHeartTap();
+    },
+    [
+      roomId,
+      user?.id,
+      showRoomEngagement,
+      giftPanelOpen,
+      showGamesLobby,
+      spinStageExpanded,
+      showTriviaGame,
+      showMusicPanel,
+      showPkModal,
+      handleRoomHeartTap,
+    ]
+  );
 
   useEffect(() => {
     const videoEl = bgVideoRef.current;
@@ -11819,6 +11867,9 @@ useEffect(() => {
 
       <div
         className="relative flex-1 min-h-0 flex flex-col bg-transparent sm:border sm:rounded-xl sm:mx-4 sm:mb-4 overflow-hidden"
+        data-testid="room-screen-tap-surface"
+        onPointerDown={handleRoomStagePointerDown}
+        onClick={handleRoomStageClick}
       >
 
         {err ? (
