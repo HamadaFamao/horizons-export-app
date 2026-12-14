@@ -9,7 +9,6 @@ import {
   Crown,
   Flame,
   Heart,
-  HeartHandshake,
   HelpCircle,
   Infinity as InfinityIcon,
   Info,
@@ -96,7 +95,6 @@ export default function CrushDiscoverDeck({
   entitlements,
   onEntitlementsUpdate,
   onMatchCreated,
-  onOpenMatch,
   onOpenMyCardTab,
   onOpenBrowseTab,
   onOpenSubscriptionModal,
@@ -127,7 +125,6 @@ export default function CrushDiscoverDeck({
   const [resettingPasses, setResettingPasses] = useState(false);
 
   const [cardDetailOpen, setCardDetailOpen] = useState(false);
-  const [matchPopup, setMatchPopup] = useState(null);
   const [unlockPrompt, setUnlockPrompt] = useState(null);
   const [unlockingFeature, setUnlockingFeature] = useState(false);
   const [confirmAction, setConfirmAction] = useState(null); // { kind: 'super_like' | 'rewind' }
@@ -412,10 +409,11 @@ export default function CrushDiscoverDeck({
         setSwipingDir(null);
         setDragOffset({ x: 0, y: 0, active: false });
 
-        if (res?.matched) {
-          setMatchPopup({
-            matchId: res.match_id,
-            peer: res.peer,
+        if (res?.matched === true) {
+          toast({
+            title: isAr
+              ? `✨ إعجاب متبادل مع ${res?.peer?.display_name || ''}!`
+              : `✨ Mutual match with ${res?.peer?.display_name || ''}!`,
           });
           callbacksRef.current.onMatchCreated?.();
         }
@@ -993,15 +991,29 @@ export default function CrushDiscoverDeck({
                 )}
               </button>
 
-              <button
-                type="button"
-                onClick={() => handleSwipe('like')}
-                disabled={busyAction}
-                aria-label={t('crush.discover.like_btn')}
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg shadow-rose-500/30 transition hover:scale-105 disabled:opacity-50"
-              >
-                <Heart className="h-6 w-6 fill-white" />
-              </button>
+              {(() => {
+                const isLikedState =
+                  swipingDir === 'like' ||
+                  Boolean(currentCard?.already_liked) ||
+                  currentCard?.my_swipe_direction === 'like' ||
+                  currentCard?.my_swipe_direction === 'super_like';
+                return (
+                  <button
+                    type="button"
+                    data-testid="crush-discover-like-btn"
+                    onClick={() => handleSwipe('like')}
+                    disabled={busyAction}
+                    aria-label={t('crush.discover.like_btn')}
+                    className={`flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg transition hover:scale-105 disabled:opacity-50 ${
+                      isLikedState
+                        ? 'bg-gradient-to-br from-rose-500 to-red-600 shadow-rose-500/35'
+                        : 'bg-gradient-to-br from-blue-500 to-sky-600 shadow-blue-500/30'
+                    }`}
+                  >
+                    <Heart className="h-6 w-6 fill-white" />
+                  </button>
+                );
+              })()}
             </div>
           </div>
         )}
@@ -1331,66 +1343,28 @@ export default function CrushDiscoverDeck({
               >
                 <Star className="h-5 w-5 fill-sky-500" />
               </button>
-              <button
-                type="button"
-                onClick={() => handleSwipe('like')}
-                disabled={busyAction}
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-md"
-                aria-label={t('crush.discover.like_btn')}
-              >
-                <Heart className="h-6 w-6 fill-white" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Match Celebration Modal */}
-      {matchPopup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl space-y-4 animate-in zoom-in-95 duration-200 dark:border dark:border-slate-800 dark:bg-slate-900">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg">
-              <HeartHandshake className="h-8 w-8" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-2xl font-extrabold text-gray-900 dark:text-slate-100">
-                {t('crush.match_modal.title')}
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-slate-300">
-                {t('crush.match_modal.subtitle', {
-                  name: matchPopup.peer?.display_name || '',
-                })}
-              </p>
-            </div>
-            {matchPopup.peer?.photos?.[0]?.url && (
-              <div className="mx-auto h-28 w-28 overflow-hidden rounded-full border-4 border-rose-200 shadow-md dark:border-rose-800">
-                <img
-                  src={matchPopup.peer.photos[0].url}
-                  alt={matchPopup.peer.display_name}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            )}
-            <div className="flex flex-col gap-2 pt-2">
-              <Button
-                type="button"
-                onClick={() => {
-                  const id = matchPopup.matchId;
-                  setMatchPopup(null);
-                  onOpenMatch?.(id);
-                }}
-                className="w-full rounded-full bg-gradient-to-r from-rose-500 to-pink-600 text-white py-5 font-bold"
-              >
-                {t('crush.match_modal.message_now')}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setMatchPopup(null)}
-                className="w-full rounded-full text-gray-600 dark:text-slate-300"
-              >
-                {t('crush.match_modal.keep_playing')}
-              </Button>
+              {(() => {
+                const isDetailLiked =
+                  swipingDir === 'like' ||
+                  Boolean(currentCard?.already_liked) ||
+                  currentCard?.my_swipe_direction === 'like' ||
+                  currentCard?.my_swipe_direction === 'super_like';
+                return (
+                  <button
+                    type="button"
+                    onClick={() => handleSwipe('like')}
+                    disabled={busyAction}
+                    className={`flex h-12 w-12 items-center justify-center rounded-full text-white shadow-md transition ${
+                      isDetailLiked
+                        ? 'bg-gradient-to-br from-rose-500 to-red-600'
+                        : 'bg-gradient-to-br from-blue-500 to-sky-600'
+                    }`}
+                    aria-label={t('crush.discover.like_btn')}
+                  >
+                    <Heart className="h-6 w-6 fill-white" />
+                  </button>
+                );
+              })()}
             </div>
           </div>
         </div>

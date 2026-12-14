@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X, Link as LinkIcon, Share2, MessageCircle, LockKeyhole } from 'lucide-react';
 import FriendsPicker from './FriendsPicker';
-import { externalSharePayload } from '@/lib/contentShare';
+import { externalSharePayload, shareText } from '@/lib/contentShare';
 import './famo-share-sheet.css';
 import useShareViewport from '@/hooks/useShareViewport';
 import { useAuth } from '@/contexts/AuthContext';
@@ -31,7 +31,7 @@ export default function ContentShareDialog({
   const [sentRecipient, setSentRecipient] = useState(null);
   const sendLock = useRef(false);
 
-  const inPlace = content?.kind === 'live';
+  const inPlace = content?.kind === 'live' || content?.kind === 'crush';
   const viewport = useShareViewport(open, searchRef);
   const dir = typeof i18n.dir === 'function' ? i18n.dir() : 'ltr';
   const isRtl = dir === 'rtl';
@@ -55,13 +55,28 @@ export default function ContentShareDialog({
     setSending(true);
     setNoticeState(null);
     try {
-      await sendLiveIndividualShare({
-        client: supabase,
-        getThread: getOrCreateThread,
-        actor: user?.id,
-        recipient: recipient.id,
-        content,
-      });
+      if (content?.kind === 'crush') {
+        const result = await getOrCreateThread(user?.id, recipient.id);
+        if (result?.status !== 'ok' || !result?.thread?.id) {
+          throw new Error('This chat is unavailable.');
+        }
+        const messageText = shareText(content, window.location.origin);
+        const { error: msgErr } = await supabase.from('messages').insert({
+          thread_id: result.thread.id,
+          sender_id: user?.id,
+          body: messageText,
+          created_at: new Date().toISOString(),
+        });
+        if (msgErr) throw msgErr;
+      } else {
+        await sendLiveIndividualShare({
+          client: supabase,
+          getThread: getOrCreateThread,
+          actor: user?.id,
+          recipient: recipient.id,
+          content,
+        });
+      }
       setSentRecipient(recipient.id);
       setNoticeState({ key: 's1.share.live_shared_success' });
       onShared?.();

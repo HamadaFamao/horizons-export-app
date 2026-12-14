@@ -106,6 +106,8 @@ export default function CrushMatchesAndChat({
   const [loading, setLoading] = useState(true);
   const [matches, setMatches] = useState([]);
   const [likesYou, setLikesYou] = useState([]);
+  const [myLikes, setMyLikes] = useState([]);
+  const [inboxTab, setInboxTab] = useState('matches'); // 'matches' | 'likes_you' | 'my_likes'
   const [busyLikeId, setBusyLikeId] = useState(null);
   const [previewLikeItem, setPreviewLikeItem] = useState(null);
 
@@ -178,6 +180,7 @@ export default function CrushMatchesAndChat({
       if (res) {
         setMatches(Array.isArray(res.matches) ? res.matches : []);
         setLikesYou(Array.isArray(res.likes_you) ? res.likes_you : []);
+        setMyLikes(Array.isArray(res.my_likes) ? res.my_likes : []);
         if (res.entitlements) {
           callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
         }
@@ -735,26 +738,212 @@ export default function CrushMatchesAndChat({
 
       {/* Viewport-Fitted Matches List & Isolated Thread Split Container */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[290px_1fr] gap-2.5">
-        {/* Match Sidebar List */}
+        {/* Match & Likes Sidebar List */}
         <div
           className={`min-h-0 flex flex-col overflow-hidden rounded-2xl border border-rose-100 bg-white p-2.5 shadow-sm ${
             selectedMatchId ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          <div className="shrink-0 flex items-center justify-between px-1.5 pb-2 border-b border-rose-50">
-            <h3 className="text-xs font-bold text-gray-900">
-              {t('crush.matches.list_title', { count: matches.length })}
+          <div className="shrink-0 flex items-center justify-between px-1 pb-2 border-b border-rose-50 gap-1">
+            <h3 className="text-xs font-bold text-gray-900 truncate">
+              {isAr ? 'الإعجابات والتطابقات' : 'Likes & Matches'}
             </h3>
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 shrink-0">
               <ShieldCheck className="h-3 w-3" />
               {t('crush.chat.isolated_badge')}
             </span>
+          </div>
+
+          <div
+            className="shrink-0 grid grid-cols-3 gap-1 rounded-xl bg-rose-50/70 p-1 mt-2"
+            data-testid="crush-inbox-tabs"
+          >
+            <button
+              type="button"
+              onClick={() => setInboxTab('matches')}
+              className={`rounded-lg px-1.5 py-1 text-[11px] font-bold transition truncate ${
+                inboxTab === 'matches'
+                  ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-xs'
+                  : 'text-gray-600 hover:bg-white'
+              }`}
+            >
+              {isAr ? `التطابقات (${matches.length})` : `Matches (${matches.length})`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setInboxTab('likes_you')}
+              className={`rounded-lg px-1.5 py-1 text-[11px] font-bold transition truncate ${
+                inboxTab === 'likes_you'
+                  ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-xs'
+                  : 'text-gray-600 hover:bg-white'
+              }`}
+            >
+              {isAr ? `أعجبوا بك (${likesYou.length})` : `Liked You (${likesYou.length})`}
+            </button>
+            <button
+              type="button"
+              data-testid="crush-inbox-tab-my-likes"
+              onClick={() => setInboxTab('my_likes')}
+              className={`rounded-lg px-1.5 py-1 text-[11px] font-bold transition truncate ${
+                inboxTab === 'my_likes'
+                  ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-xs'
+                  : 'text-gray-600 hover:bg-white'
+              }`}
+            >
+              {isAr ? `إعجاباتك (${myLikes.length})` : `My Likes (${myLikes.length})`}
+            </button>
           </div>
 
           {loading ? (
             <div className="flex flex-1 items-center justify-center">
               <Loader2 className="h-6 w-6 animate-spin text-rose-500" />
             </div>
+          ) : inboxTab === 'my_likes' ? (
+            myLikes.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center px-4 text-center space-y-1.5">
+                <Heart className="h-9 w-9 text-rose-300" />
+                <p className="text-sm font-semibold text-gray-800">
+                  {isAr ? 'لم تسجّل إعجابات بعد' : 'No sent likes yet'}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {isAr
+                    ? 'أي حساب تعجب به في اكتشف أو تصفح سيظهر هنا.'
+                    : 'Any profile you like in Discover or Browse appears here.'}
+                </p>
+              </div>
+            ) : (
+              <div className="flex-1 min-h-0 overflow-y-auto mt-1.5 space-y-1" data-testid="crush-my-likes-list">
+                {myLikes.map((item) => (
+                  <div
+                    key={item.player_id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-rose-100/80 bg-rose-50/25 p-2"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-rose-100">
+                        <img
+                          src={item.photo_url || SAFE_FALLBACK_PHOTO}
+                          alt={item.display_name}
+                          className="h-full w-full object-cover"
+                          onError={(e) => {
+                            e.currentTarget.src = SAFE_FALLBACK_PHOTO;
+                          }}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-gray-900">
+                          {item.display_name}, {item.age}
+                        </p>
+                        <div className="flex items-center gap-1 text-[10px] text-gray-500">
+                          <CountryDisplay code={item.country_code} />
+                          {item.city && <span className="truncate">· {item.city}</span>}
+                        </div>
+                      </div>
+                    </div>
+
+                    {item.is_matched && item.match_id ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInboxTab('matches');
+                          onSelectMatchId?.(item.match_id);
+                        }}
+                        className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800 hover:bg-emerald-200"
+                      >
+                        {isAr ? 'تطابق · محادثة' : 'Matched · Chat'}
+                      </button>
+                    ) : (
+                      <span className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                        {isAr ? 'تم الإعجاب' : 'Liked'}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )
+          ) : inboxTab === 'likes_you' ? (
+            likesYou.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center px-4 text-center space-y-1.5">
+                <Sparkles className="h-9 w-9 text-rose-300" />
+                <p className="text-sm font-semibold text-gray-800">
+                  {isAr ? 'لا توجد إعجابات واردة حالياً' : 'No incoming likes yet'}
+                </p>
+              </div>
+            ) : (
+              <div className="flex-1 min-h-0 overflow-y-auto mt-1.5 space-y-1.5">
+                {likesYou.map((item) => (
+                  <div
+                    key={item.player_id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-rose-100 bg-rose-50/40 p-2"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        item.blurred ? onOpenSubscriptionModal?.() : setPreviewLikeItem(item)
+                      }
+                      className="flex items-center gap-2 text-start min-w-0"
+                    >
+                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-slate-900">
+                        {item.blurred || !item.photo_url ? (
+                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-rose-900 to-purple-900 text-amber-300">
+                            <Lock className="h-3.5 w-3.5" />
+                          </div>
+                        ) : (
+                          <img
+                            src={item.photo_url}
+                            alt={item.display_name}
+                            className="h-full w-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.src = SAFE_FALLBACK_PHOTO;
+                            }}
+                          />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-gray-900">
+                          {item.display_name}
+                        </p>
+                        <p className="text-[10px] text-gray-500">{item.age}</p>
+                      </div>
+                    </button>
+
+                    {!item.blurred ? (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          disabled={busyLikeId === item.player_id}
+                          onClick={() => handleLikeBack(item.player_id, 'pass')}
+                          className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 hover:bg-gray-50"
+                          aria-label={t('crush.discover.pass_btn')}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyLikeId === item.player_id}
+                          onClick={() => handleLikeBack(item.player_id, 'like')}
+                          className="flex h-7 w-7 items-center justify-center rounded-full bg-rose-600 text-white hover:bg-rose-700"
+                          aria-label={t('crush.discover.like_btn')}
+                        >
+                          {busyLikeId === item.player_id ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Heart className="h-3 w-3 fill-white" />
+                          )}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onOpenSubscriptionModal?.()}
+                        className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-900 hover:bg-amber-200 shrink-0"
+                      >
+                        {isAr ? 'اشتراك' : 'Subscribe'}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )
           ) : matches.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center px-4 text-center space-y-1.5">
               <HeartHandshake className="h-9 w-9 text-rose-300" />
@@ -809,7 +998,7 @@ export default function CrushMatchesAndChat({
                         )}
                       </div>
                       <p className="truncate text-[11px] text-gray-500 flex items-center gap-1">
-                        {!canReadAndSend && m.last_message && !m.last_message.is_mine && (
+                        {Boolean(m.last_message?.is_locked || (m.is_message_locked && m.last_message && !m.last_message.is_mine)) && (
                           <Lock className="h-3 w-3 text-amber-500 shrink-0" />
                         )}
                         <span className="truncate">
@@ -1115,7 +1304,7 @@ export default function CrushMatchesAndChat({
                     );
                   }
 
-                  const isLockedMsg = Boolean(msg.is_locked || (!canReadAndSend && !msg.is_mine));
+                  const isLockedMsg = Boolean(msg.is_locked);
                   if (isLockedMsg) {
                     return (
                       <div key={msg.id} className="flex justify-start">
@@ -1183,30 +1372,56 @@ export default function CrushMatchesAndChat({
               </div>
 
               {/* Pinned Text + Emoji Composer OR Subscribe CTA */}
-              {!canReadAndSend || threadData?.messages_locked ? (
-                <div className="shrink-0 border-t border-amber-200 bg-gradient-to-r from-amber-50 to-rose-50 p-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Lock className="h-4 w-4 text-rose-600 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-slate-900 truncate">
-                        {isAr ? 'اشترك لقراءة الرسائل كاملة والرد بحرية' : 'Subscribe to read & reply freely'}
-                      </p>
-                      <p className="text-[11px] text-slate-600 truncate">
-                        {isAr ? 'باقات شهرية وموفرة (1 / 3 / 6 / 12 شهر)' : 'Monthly & multi-month savings plans (1/3/6/12m)'}
-                      </p>
+              {(() => {
+                const welcomeMessagesRemaining = Number(
+                  threadData?.welcome_messages_remaining ??
+                    entitlements?.welcome_messages_remaining ??
+                    0
+                );
+                const canSendInThread = Boolean(
+                  canReadAndSend ||
+                    threadData?.can_send_message ||
+                    welcomeMessagesRemaining > 0
+                );
+                if (!canSendInThread) {
+                  return (
+                    <div className="shrink-0 border-t border-amber-200 bg-gradient-to-r from-amber-50 to-rose-50 p-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Lock className="h-4 w-4 text-rose-600 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold text-slate-900 truncate">
+                            {isAr ? 'اشترك لقراءة الرسائل كاملة والرد بحرية' : 'Subscribe to read & reply freely'}
+                          </p>
+                          <p className="text-[11px] text-slate-600 truncate">
+                            {isAr ? 'باقات شهرية وموفرة (1 / 3 / 6 / 12 شهر)' : 'Monthly & multi-month savings plans (1/3/6/12m)'}
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={() => onOpenSubscriptionModal?.()}
+                        className="rounded-full bg-gradient-to-r from-rose-500 to-amber-500 text-xs font-extrabold text-white gap-1.5 shadow-sm shrink-0"
+                      >
+                        <Crown className="h-3.5 w-3.5" />
+                        {isAr ? 'تفعيل الاشتراك الآن' : 'Subscribe Now'}
+                      </Button>
                     </div>
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={() => onOpenSubscriptionModal?.()}
-                    className="rounded-full bg-gradient-to-r from-rose-500 to-amber-500 text-xs font-extrabold text-white gap-1.5 shadow-sm shrink-0"
-                  >
-                    <Crown className="h-3.5 w-3.5" />
-                    {isAr ? 'تفعيل الاشتراك الآن' : 'Subscribe Now'}
-                  </Button>
-                </div>
-              ) : (
+                  );
+                }
+                return (
                 <div className="shrink-0 border-t border-rose-100 bg-white p-2.5 space-y-1.5">
+                  {!canReadAndSend && welcomeMessagesRemaining > 0 && (
+                    <div
+                      data-testid="crush-free-messages-banner"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-bold text-emerald-800"
+                    >
+                      <span>
+                        {isAr
+                          ? `🎁 متبقي ${welcomeMessagesRemaining} من 3 رسائل مجانية — يمكنك قراءة الرد على رسائلك`
+                          : `🎁 ${welcomeMessagesRemaining} of 3 free messages left — replies stay readable`}
+                      </span>
+                    </div>
+                  )}
                   {!keyboardActive && (
                     <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
                       {QUICK_EMOJIS.map((em) => (
@@ -1276,7 +1491,8 @@ export default function CrushMatchesAndChat({
                     </Button>
                   </form>
                 </div>
-              )}
+                );
+              })()}
             </>
           ) : null}
         </div>

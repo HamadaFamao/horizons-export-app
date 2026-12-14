@@ -1,4 +1,5 @@
 import { staffRoleErrorMessage } from '@/lib/staffRoleError';
+import { adminGetUserReferralSummary, adminSetUserReferralAccess } from '@/lib/userReferralApi';
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
@@ -38,6 +39,17 @@ export default function AdminUsers() {
   const [totalCount, setTotalCount] = useState(0);
   const [postsRefreshKey, setPostsRefreshKey] = useState(0);
   const [adminStudioKind, setAdminStudioKind] = useState('standard');
+  const [referralAdminState, setReferralAdminState] = useState({
+    loading: false,
+    enabled: false,
+    commission_rate: 5,
+    referral_code: '',
+    referred_count: 0,
+    total_recharged_coins: 0,
+    total_commission_gems: 0,
+    orig_enabled: false,
+    orig_rate: 5,
+  });
   const PAGE_SIZE = 50;
   const addPhotoInputRef = useRef(null);
 
@@ -356,6 +368,26 @@ export default function AdminUsers() {
       }
     }
 
+    const nextRefEnabled = Boolean(referralAdminState.enabled);
+    const nextRefRate = Math.max(0, Math.min(25, Number(referralAdminState.commission_rate ?? 5) || 0));
+    if (
+      user_uuid &&
+      (nextRefEnabled !== Boolean(referralAdminState.orig_enabled) ||
+        nextRefRate !== Number(referralAdminState.orig_rate ?? 5))
+    ) {
+      try {
+        await adminSetUserReferralAccess(user_uuid, nextRefEnabled, nextRefRate);
+      } catch (refErr) {
+        toast({
+          title: '⚠️ Profile saved but referral settings failed',
+          description: staffRoleErrorMessage(refErr),
+          variant: 'destructive',
+        });
+        setIsSaving(false);
+        return;
+      }
+    }
+
     toast({ title: '✅ User updated successfully' });
     setEditingUser(null);
     setEditingOriginal(null);
@@ -538,6 +570,38 @@ export default function AdminUsers() {
                                 setAdminStudioKind('standard');
                                 setEditingOriginal(user);
                                 setEditingUser(user);
+                                setReferralAdminState({
+                                  loading: true,
+                                  enabled: false,
+                                  commission_rate: 5,
+                                  referral_code: '',
+                                  referred_count: 0,
+                                  total_recharged_coins: 0,
+                                  total_commission_gems: 0,
+                                  orig_enabled: false,
+                                  orig_rate: 5,
+                                });
+                                if (user?.user_uuid) {
+                                  void adminGetUserReferralSummary(user.user_uuid)
+                                    .then((res) => {
+                                      if (!res?.success) return;
+                                      const rate = Number(res.commission_rate ?? 5);
+                                      setReferralAdminState({
+                                        loading: false,
+                                        enabled: Boolean(res.enabled),
+                                        commission_rate: rate,
+                                        referral_code: res.referral_code || '',
+                                        referred_count: Number(res.referred_count || 0),
+                                        total_recharged_coins: Number(res.total_recharged_coins || 0),
+                                        total_commission_gems: Number(res.total_commission_gems || 0),
+                                        orig_enabled: Boolean(res.enabled),
+                                        orig_rate: rate,
+                                      });
+                                    })
+                                    .catch(() => {
+                                      setReferralAdminState((prev) => ({ ...prev, loading: false }));
+                                    });
+                                }
                               }}
                               title="Edit"
                             >
@@ -658,6 +722,65 @@ export default function AdminUsers() {
                                   <Label htmlFor="verified_toggle" className="cursor-pointer font-medium">
                                     ✓ Verified Account Badge
                                   </Label>
+                                </div>
+                                <div className="md:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-2.5">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                      <input
+                                        id="user_referral_toggle"
+                                        type="checkbox"
+                                        disabled={referralAdminState.loading}
+                                        checked={Boolean(referralAdminState.enabled)}
+                                        onChange={(e) =>
+                                          setReferralAdminState((prev) => ({
+                                            ...prev,
+                                            enabled: e.target.checked,
+                                          }))
+                                        }
+                                        className="h-4 w-4 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500"
+                                      />
+                                      <Label htmlFor="user_referral_toggle" className="cursor-pointer font-semibold text-emerald-950">
+                                        🔗 Enable Personal Referral Link (Admin-Gated)
+                                      </Label>
+                                    </div>
+                                    {referralAdminState.referral_code && (
+                                      <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-mono font-bold text-emerald-700 border border-emerald-200">
+                                        {referralAdminState.referral_code}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-3">
+                                    <div className="w-40">
+                                      <Label htmlFor="user_referral_rate" className="text-xs text-slate-600">
+                                        Commission % (in Gems 💎)
+                                      </Label>
+                                      <Input
+                                        id="user_referral_rate"
+                                        type="number"
+                                        min="0"
+                                        max="25"
+                                        step="0.5"
+                                        disabled={referralAdminState.loading}
+                                        value={referralAdminState.commission_rate ?? 5}
+                                        onChange={(e) =>
+                                          setReferralAdminState((prev) => ({
+                                            ...prev,
+                                            commission_rate: e.target.value === '' ? 0 : Number(e.target.value),
+                                          }))
+                                        }
+                                      />
+                                    </div>
+                                    <div className="text-xs text-slate-600 space-y-0.5 pt-3">
+                                      <p>
+                                        Default: <b>5%</b> = <b>5 💎</b> per 100 recharged coins (permanent).
+                                      </p>
+                                      <p>
+                                        Invited: <b>{referralAdminState.referred_count}</b> · Recharged:{' '}
+                                        <b>{Number(referralAdminState.total_recharged_coins || 0).toLocaleString()}</b> 🪙 · Earned:{' '}
+                                        <b>{Number(referralAdminState.total_commission_gems || 0).toLocaleString()}</b> 💎
+                                      </p>
+                                    </div>
+                                  </div>
                                 </div>
                                 {staffRole === 'manager' && (
                                   <div>

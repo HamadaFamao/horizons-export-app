@@ -1,8 +1,12 @@
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const number = /^[1-9][0-9]*$/;
-const routes = { post: 'post', room: 'rooms', studio: 'creator/session', profile: 'user', live: 'live', business: 'business' };
-const titles = { post: 'Famo post', room: 'Famo room', studio: 'Famo Podcast invitation', profile: 'Famo profile', live: 'Famo Live', business: 'Famo Business Page' };
+const routes = { post: 'post', room: 'rooms', studio: 'creator/session', profile: 'user', live: 'live', business: 'business', crush: 'crush' };
+const titles = { post: 'Famo post', room: 'Famo room', studio: 'Famo Podcast invitation', profile: 'Famo profile', live: 'Famo Live', business: 'Famo Business Page', crush: 'Famo Pulse · نبض فامو' };
 export function sharePath(content) {
+  if (content?.kind === 'crush') {
+    const cleanRef = String(content?.refCode || '').trim().toUpperCase();
+    return cleanRef ? `/crush?ref=${encodeURIComponent(cleanRef)}` : '/crush';
+  }
   const id=String(content?.id || '');
   if (!routes[content?.kind] || !(number.test(id) || uuid.test(id)) || (['studio','live','business'].includes(content.kind)&&!uuid.test(id))) return null;
   return `/${routes[content.kind]}/${id}`;

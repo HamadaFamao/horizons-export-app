@@ -344,3 +344,12 @@ export async function requestCrushAiReply(matchId, locale = 'ar') {
   }
   return data;
 }
+
+export async function fetchCrushPreviewShowcase(limit = 16) {
+  const safeLimit = Math.max(1, Math.min(20, Number(limit) || 16));
+  const { data, error } = await supabase.rpc('dating_home_showcase', {
+    p_limit: safeLimit,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return Array.isArray(data) ? data : [];
+}

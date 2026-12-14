@@ -460,7 +460,15 @@ function AppContent() {
         });
 
         if (data?.success) {
-          console.log('Referral registered');
+          console.log('Agency referral registered');
+        } else {
+          const { data: userRefData } = await supabase.rpc('register_user_referral', {
+            p_referred_user_id: user.id,
+            p_referral_code: refCode,
+          });
+          if (userRefData?.success) {
+            console.log('User referral registered');
+          }
         }
       } catch (e) {
         console.error('Referral error:', e);

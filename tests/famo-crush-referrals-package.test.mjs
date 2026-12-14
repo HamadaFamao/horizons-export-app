@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  buildUserReferralUrl,
+  calculateReferralCommissionGems,
+} from '../src/lib/userReferralUtils.js';
+import {
+  externalSharePayload,
+  sharePath,
+  shareText,
+} from '../src/lib/contentShare.js';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const readText = (relPath) =>
+  fs.readFileSync(path.join(ROOT, relPath), 'utf8').replaceAll('\r', '');
+
+test('user referral URL builder & 5% Gems commission calculator work accurately', () => {
+  assert.equal(
+    buildUserReferralUrl('https://getfamo.com/', 'fmabc123'),
+    'https://getfamo.com/crush?ref=FMABC123'
+  );
+  assert.equal(
+    buildUserReferralUrl('https://getfamo.com', ''),
+    'https://getfamo.com/crush'
+  );
+
+  // 5% Gems commission on recharged coins (e.g. 100 coins -> 5 gems)
+  assert.equal(calculateReferralCommissionGems(100, 5), 5);
+  assert.equal(calculateReferralCommissionGems(1000, 5), 50);
+  assert.equal(calculateReferralCommissionGems(55, 5), 2);
+  assert.equal(calculateReferralCommissionGems(0, 5), 0);
+  assert.equal(calculateReferralCommissionGems(-100, 5), 0);
+  assert.equal(calculateReferralCommissionGems(200, 10), 20);
+});
+
+test('contentShare supports Famo Pulse (/crush) with optional referral code without breaking existing kinds', () => {
+  assert.equal(sharePath({ kind: 'crush', id: 'famo-crush' }), '/crush');
+  assert.equal(
+    sharePath({ kind: 'crush', id: 'famo-crush', refCode: 'fm99aa' }),
+    '/crush?ref=FM99AA'
+  );
+  assert.equal(
+    externalSharePayload({ kind: 'crush', id: 'famo-crush', refCode: 'FM99AA' }, 'https://getfamo.com')?.url,
+    'https://getfamo.com/crush?ref=FM99AA'
+  );
+  assert.ok(shareText({ kind: 'crush', id: 'famo-crush' }, 'https://getfamo.com')?.includes('/crush'));
+
+  // Preserve existing validations
+  assert.equal(sharePath({ kind: 'post', id: '42' }), '/post/42');
+  assert.equal(sharePath({ kind: 'room', id: '123e4567-e89b-12d3-a456-426614174000' }), '/rooms/123e4567-e89b-12d3-a456-426614174000');
+  assert.equal(sharePath({ kind: 'live', id: 'not-a-uuid' }), null);
+});
+
+test('SQL migration enforces 3 free messages once, readable replies, true mutual likes, my_likes, and 5% Gems referral payout', () => {
+  const sql = readText(
+    'supabase/migrations/20261214020000_famo_crush_enhancements_and_user_referrals.sql'
+  );
+
+  // 3 welcome messages + readable replies
+  assert.ok(sql.includes('ADD COLUMN IF NOT EXISTS welcome_messages_remaining integer NOT NULL DEFAULT 3'));
+  assert.ok(sql.includes("'welcome_messages_remaining', v_w_msg"));
+  assert.ok(sql.includes('SET welcome_messages_remaining = GREATEST(0, welcome_messages_remaining - 1)'));
+  assert.ok(sql.includes('v_has_sent_in_thread boolean'));
+  assert.ok(sql.includes('v_can_read := (v_can_chat OR v_has_sent_in_thread)'));
+
+  // True mutual match only (no demo synthetic auto-match on one-sided like)
+  const swipeStart = sql.indexOf('CREATE OR REPLACE FUNCTION public.dating_swipe_card');
+  const swipeEnd = sql.indexOf('CREATE OR REPLACE FUNCTION public.dating_list_matches_and_likes', swipeStart);
+  assert.ok(swipeStart > 0 && swipeEnd > swipeStart);
+  const swipeSql = sql.slice(swipeStart, swipeEnd);
+  assert.ok(!swipeSql.includes('IF v_target.is_demo THEN'));
+  assert.ok(swipeSql.includes('FROM famo_private.dating_swipes rev'));
+
+  // my_likes list in inbox RPC
+  assert.ok(sql.includes("'my_likes', v_my_likes"));
+
+  // Admin-gated permanent user referral paying Gems into wallets & wallet_events
+  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.user_referral_settings'));
+  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.user_referrals'));
+  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.user_referral_earnings'));
+  assert.ok(sql.includes('public.admin_set_user_referral_access'));
+  assert.ok(sql.includes('public.admin_get_user_referral_summary'));
+  assert.ok(sql.includes('public.register_user_referral'));
+  assert.ok(sql.includes('public.get_my_user_referral_hub'));
+  assert.ok(sql.includes('SET gems = COALESCE(gems, 0) + v_commission_gems'));
+  assert.ok(sql.includes("'user_referral_commission'"));
+});
+
+test('Famo Pulse UI wires Share, Preview Browse, Admin-gated Referral Panel, Blue->Red Like, No match modal, and 3 free messages', () => {
+  const crushPage = readText('src/pages/FamoCrushPage.jsx');
+  assert.ok(crushPage.includes('data-testid="crush-share-btn"'));
+  assert.ok(crushPage.includes('data-testid="crush-referral-btn"'));
+  assert.ok(crushPage.includes('referralHub?.enabled'));
+  assert.ok(crushPage.includes('data-testid="crush-preview-grid"'));
+  assert.ok(crushPage.includes('ContentShareDialog'));
+  assert.ok(crushPage.includes('UserReferralPanel'));
+
+  const discover = readText('src/features/crush/CrushDiscoverDeck.jsx');
+  assert.ok(!discover.includes('matchPopup'));
+  assert.ok(discover.includes('from-blue-500 to-sky-600'));
+  assert.ok(discover.includes('from-rose-500 to-red-600'));
+  assert.ok(discover.includes('if (res?.matched === true)'));
+
+  const browse = readText('src/features/crush/CrushBrowseResults.jsx');
+  assert.ok(!browse.includes('matchPopup'));
+  assert.ok(browse.includes('bg-blue-50 text-blue-600'));
+  assert.ok(browse.includes('bg-rose-600 text-white'));
+
+  const matchesChat = readText('src/features/crush/CrushMatchesAndChat.jsx');
+  assert.ok(matchesChat.includes('data-testid="crush-inbox-tab-my-likes"'));
+  assert.ok(matchesChat.includes('data-testid="crush-my-likes-list"'));
+  assert.ok(matchesChat.includes('data-testid="crush-free-messages-banner"'));
+  assert.ok(matchesChat.includes('welcomeMessagesRemaining'));
+
+  const adminUsers = readText('src/pages/admin/AdminUsers.jsx');
+  assert.ok(adminUsers.includes('adminGetUserReferralSummary'));
+  assert.ok(adminUsers.includes('adminSetUserReferralAccess'));
+  assert.ok(adminUsers.includes('id="user_referral_toggle"'));
+
+  const appJsx = readText('src/App.jsx');
+  assert.ok(appJsx.includes('register_user_referral'));
+});

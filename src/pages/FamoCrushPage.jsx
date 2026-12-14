@@ -6,10 +6,14 @@ import {
   BellOff,
   Crown,
   Flame,
+  Heart,
   Home,
+  Link2,
   Loader2,
+  MapPin,
   MessageCircle,
   Search,
+  Share2,
   ShieldCheck,
   Sparkles,
   UserCircle2,
@@ -17,10 +21,16 @@ import {
 import { toast } from '@/components/ui/use-toast';
 import {
   emitCrushUnreadChanged,
+  fetchCrushPreviewShowcase,
   getCrushState,
   prepareCrushOnboarding,
   setCrushNotificationsEnabled,
 } from '@/lib/crushApi';
+import { getMyUserReferralHub } from '@/lib/userReferralApi';
+import ContentShareDialog from '@/components/ContentShareDialog';
+import CountryDisplay from '@/components/CountryDisplay';
+import UserReferralPanel from '@/features/crush/UserReferralPanel';
+import { SAFE_FALLBACK_PHOTO } from '@/features/crush/crushConstants';
 import CrushOnboarding from '@/features/crush/CrushOnboarding';
 import CrushDiscoverDeck from '@/features/crush/CrushDiscoverDeck';
 import CrushBrowseResults from '@/features/crush/CrushBrowseResults';
@@ -49,6 +59,13 @@ export default function FamoCrushPage() {
   const [selectedMatchId, setSelectedMatchId] = useState(initialMatch);
   const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
   const [togglingNotifications, setTogglingNotifications] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [referralModalOpen, setReferralModalOpen] = useState(false);
+  const [referralHub, setReferralHub] = useState(null);
+  const [referralLoading, setReferralLoading] = useState(false);
+  const [previewCards, setPreviewCards] = useState([]);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [nonEnrolledView, setNonEnrolledView] = useState('preview'); // 'preview' | 'onboarding'
 
   const mainScrollRef = useRef(null);
   const {
@@ -113,9 +130,43 @@ export default function FamoCrushPage() {
     }
   }, []);
 
+  const loadReferralHub = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setReferralLoading(true);
+    try {
+      const hub = await getMyUserReferralHub();
+      if (hub?.success) {
+        setReferralHub(hub);
+      }
+    } catch {
+      // Referral hub stays hidden when disabled or unavailable
+    } finally {
+      if (!silent) setReferralLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadState({ silent: false });
-  }, [loadState]);
+    void loadReferralHub({ silent: true });
+  }, [loadState, loadReferralHub]);
+
+  useEffect(() => {
+    if (loading || state?.enrolled) return undefined;
+    let active = true;
+    setPreviewLoading(true);
+    void fetchCrushPreviewShowcase(16)
+      .then((rows) => {
+        if (active) setPreviewCards(rows);
+      })
+      .catch(() => {
+        if (active) setPreviewCards([]);
+      })
+      .finally(() => {
+        if (active) setPreviewLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [loading, state?.enrolled]);
 
   const handleTabChange = useCallback(
     (nextTab) => {
@@ -336,8 +387,36 @@ export default function FamoCrushPage() {
               </nav>
             )}
 
-            {/* Notifications Toggle + Subscription Status Badge */}
+            {/* Share + Admin-Gated Referral + Notifications Toggle + Subscription Status Badge */}
             <div className="flex items-center gap-1.5 shrink-0">
+              {referralHub?.enabled && (
+                <button
+                  type="button"
+                  data-testid="crush-referral-btn"
+                  onClick={() => {
+                    setReferralModalOpen(true);
+                    void loadReferralHub({ silent: false });
+                  }}
+                  aria-label={isAr ? 'رابط الإحالة والأرباح' : 'Referral Link & Rewards'}
+                  title={isAr ? 'رابط الإحالة والأرباح' : 'Referral Link & Rewards'}
+                  className="inline-flex h-7 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 transition shrink-0 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300"
+                >
+                  <Link2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{isAr ? 'إحالاتي' : 'Referrals'}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                data-testid="crush-share-btn"
+                onClick={() => setShareOpen(true)}
+                aria-label={isAr ? 'مشاركة نبض فامو' : 'Share Famo Pulse'}
+                title={isAr ? 'مشاركة نبض فامو' : 'Share Famo Pulse'}
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 transition shrink-0 dark:border-slate-700 dark:bg-slate-800 dark:text-rose-300"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+              </button>
+
               {state?.enrolled && (
                 <button
                   type="button"
@@ -440,13 +519,138 @@ export default function FamoCrushPage() {
               isMobileViewport && (isKeyboardOpen || isTextInputFocused) ? 'pb-44' : 'pb-12'
             }`}
           >
-            <CrushOnboarding
-              initialOnboarding={state?.onboarding}
-              onCompleted={(nextState) => {
-                setState(nextState);
-                handleTabChange('browse');
-              }}
-            />
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-100 bg-white/95 p-2 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center gap-1 rounded-xl bg-rose-50/70 p-1 dark:bg-slate-800">
+                  <button
+                    type="button"
+                    data-testid="crush-preview-browse-tab"
+                    onClick={() => setNonEnrolledView('preview')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                      nonEnrolledView === 'preview'
+                        ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-rose-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <Search className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'تصفح نبض فامو' : 'Browse Famo Pulse'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="crush-preview-onboarding-tab"
+                    onClick={() => setNonEnrolledView('onboarding')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                      nonEnrolledView === 'onboarding'
+                        ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-rose-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'إنشاء بطاقتي' : 'Create My Card'}</span>
+                  </button>
+                </div>
+
+                {nonEnrolledView === 'preview' && (
+                  <button
+                    type="button"
+                    onClick={() => setNonEnrolledView('onboarding')}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-rose-500 to-pink-600 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm hover:opacity-95"
+                  >
+                    <Heart className="h-3.5 w-3.5 fill-white" />
+                    <span>
+                      {isAr
+                        ? 'أنشئ بطاقتك واحصل على 3 رسائل مجانية'
+                        : 'Create Card & Get 3 Free Messages'}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {nonEnrolledView === 'onboarding' ? (
+                <CrushOnboarding
+                  initialOnboarding={state?.onboarding}
+                  onCompleted={(nextState) => {
+                    setState(nextState);
+                    handleTabChange('browse');
+                  }}
+                />
+              ) : (
+                <div className="space-y-3" data-testid="crush-preview-grid">
+                  {previewLoading ? (
+                    <div className="flex items-center justify-center py-14">
+                      <Loader2 className="h-8 w-8 animate-spin text-rose-500" />
+                    </div>
+                  ) : previewCards.length === 0 ? (
+                    <div className="rounded-2xl border border-rose-100 bg-white p-8 text-center space-y-3 dark:border-slate-800 dark:bg-slate-900">
+                      <Sparkles className="mx-auto h-10 w-10 text-rose-400" />
+                      <p className="text-sm font-bold text-gray-800 dark:text-slate-100">
+                        {isAr ? 'ابدأ بإنشاء بطاقتك للدخول إلى نبض فامو' : 'Create your card to explore Famo Pulse'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setNonEnrolledView('onboarding')}
+                        className="rounded-full bg-gradient-to-r from-rose-500 to-pink-600 px-5 py-2 text-xs font-bold text-white"
+                      >
+                        {isAr ? 'إنشاء بطاقتي الآن' : 'Create My Card Now'}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
+                      {previewCards.map((card) => (
+                        <article
+                          key={card.player_id}
+                          className="flex flex-col overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setNonEnrolledView('onboarding')}
+                            className="relative aspect-[4/5] w-full overflow-hidden bg-slate-900 text-start"
+                          >
+                            <img
+                              src={card.primary_photo_url || SAFE_FALLBACK_PHOTO}
+                              alt={card.display_name}
+                              loading="lazy"
+                              className="h-full w-full object-cover object-top"
+                              onError={(e) => {
+                                e.currentTarget.src = SAFE_FALLBACK_PHOTO;
+                              }}
+                            />
+                            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+                            <div className="absolute inset-x-2 bottom-2 text-white">
+                              <h3 className="truncate text-sm font-extrabold">
+                                {card.display_name}, {card.age}
+                              </h3>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-white/90 [&_span]:text-white/95">
+                                <CountryDisplay code={card.country_code} />
+                                {card.city && (
+                                  <span className="inline-flex items-center gap-0.5 truncate max-w-[90px]">
+                                    <MapPin className="h-2.5 w-2.5 shrink-0" />
+                                    {card.city}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </button>
+                          <div className="flex items-center justify-between gap-1.5 p-2">
+                            <span className="truncate rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                              {t(`crush.goals.${card.looking_for || 'serious'}`)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setNonEnrolledView('onboarding')}
+                              className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-600 hover:bg-blue-100"
+                            >
+                              <Heart className="h-3 w-3" />
+                              <span>{isAr ? 'تفاعل' : 'Interact'}</span>
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         ) : (
           <div
@@ -516,6 +720,24 @@ export default function FamoCrushPage() {
         entitlements={state?.entitlements}
         onEntitlementsUpdate={handleEntitlementsUpdate}
         onSubscribed={refreshSilent}
+      />
+
+      <ContentShareDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        content={{
+          kind: 'crush',
+          id: 'famo-crush',
+          refCode: referralHub?.enabled ? referralHub.referral_code : null,
+        }}
+      />
+
+      <UserReferralPanel
+        open={referralModalOpen}
+        onClose={() => setReferralModalOpen(false)}
+        hub={referralHub}
+        loading={referralLoading}
+        onRefresh={() => void loadReferralHub({ silent: false })}
       />
     </div>
   );
