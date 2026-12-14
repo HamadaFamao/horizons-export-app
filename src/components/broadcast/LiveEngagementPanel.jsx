@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Gift, Heart, MessageCircle, MousePointerClick, RefreshCw } from 'lucide-react';
+import { Gift, Heart, Megaphone, MessageCircle, Mic, MousePointerClick, RefreshCw } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 
 export default function LiveEngagementPanel({ broadcastId, onSelect }) {
@@ -34,6 +34,18 @@ export default function LiveEngagementPanel({ broadcastId, onSelect }) {
 
   const rows = Array.isArray(summary?.host_breakdown) ? summary.host_breakdown : [];
   const totalPoints = Number(summary?.total_points || 0);
+  const dailyHostPoints = Number(summary?.daily_host_points || 0);
+  const sources = summary?.sources || null;
+
+  const sourceItems = sources
+    ? [
+        { key: 'taps', label: isAr ? 'النقرات' : 'Taps', value: Number(sources.tap_points || 0), Icon: MousePointerClick },
+        { key: 'chat', label: isAr ? 'الشات' : 'Chat', value: Number(sources.chat_points || 0), Icon: MessageCircle },
+        { key: 'mic', label: isAr ? 'الضيوف' : 'Guests', value: Number(sources.mic_points || 0), Icon: Mic },
+        { key: 'gifts', label: isAr ? 'الهدايا' : 'Gifts', value: Number(sources.gift_points || 0), Icon: Gift },
+        { key: 'global', label: isAr ? 'جلوبال' : 'Global', value: Number(sources.global_msg_points || 0), Icon: Megaphone },
+      ]
+    : [];
 
   return (
     <section className="live-engagement-sheet" data-testid="host-engagement-panel" dir={isAr ? 'rtl' : 'ltr'}>
@@ -42,13 +54,20 @@ export default function LiveEngagementPanel({ broadcastId, onSelect }) {
           <strong className="inline-flex items-center gap-1.5 text-sm text-white">
             <Heart className="w-4 h-4 text-rose-400 fill-rose-400" />
             <span>
-              {totalPoints.toLocaleString()} {isAr ? 'نقطة تفاعل' : 'Engagement pts'}
+              {totalPoints.toLocaleString()} {isAr ? 'نقطة في هذه الجلسة' : 'Session engagement pts'}
             </span>
           </strong>
+          {dailyHostPoints > 0 ? (
+            <p className="text-[11px] text-amber-300 font-bold mt-0.5 m-0">
+              {isAr
+                ? `إجمالي تفاعل اليوم بالترتيب: ${dailyHostPoints.toLocaleString()} نقطة`
+                : `Today's cumulative trending score: ${dailyHostPoints.toLocaleString()} pts`}
+            </p>
+          ) : null}
           <p className="text-[11px] text-slate-300 mt-1 m-0">
             {isAr
-              ? 'نقطة لأول نقرة + نقطة لكل 100 نقرة إضافية • هذا السجل يظهر للمذيع فقط.'
-              : '1 pt first tap + 1 pt per 100 extra taps • Visible to host only.'}
+              ? 'الهدايا ورسائل الجلوبال 1:1، النقرة الأولى + كل 100 نقرة، الشات والضيوف • يظهر للمذيع والمشرفين فقط.'
+              : 'Gifts & global msgs 1:1, taps, chat & guest voice • Visible to host & moderators only.'}
           </p>
         </div>
         <button
@@ -61,6 +80,25 @@ export default function LiveEngagementPanel({ broadcastId, onSelect }) {
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
+
+      {sourceItems.length > 0 ? (
+        <div data-testid="live-engagement-sources" className="grid grid-cols-5 gap-1.5 my-2">
+          {sourceItems.map(({ key, label, value, Icon }) => (
+            <div
+              key={key}
+              className="rounded-xl border border-white/10 bg-white/[0.05] px-1.5 py-1.5 text-center"
+            >
+              <div className="flex items-center justify-center gap-1 text-[10px] text-slate-300">
+                <Icon size={11} />
+                <span className="truncate">{label}</span>
+              </div>
+              <div className="text-xs font-extrabold text-white mt-0.5 tabular-nums">
+                {value.toLocaleString()}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       {error && (
         <p role="alert" className="text-xs text-rose-300">
@@ -112,6 +150,12 @@ export default function LiveEngagementPanel({ broadcastId, onSelect }) {
                     <Gift size={11} />
                     {Number(row.gift_coins || 0).toLocaleString()}
                   </span>
+                  {Number(row.global_msg_coins || 0) > 0 ? (
+                    <span title={isAr ? 'رسائل جلوبال' : 'Global messages'}>
+                      <Megaphone size={11} />
+                      {Number(row.global_msg_coins).toLocaleString()}
+                    </span>
+                  ) : null}
                 </div>
               </div>
             </button>

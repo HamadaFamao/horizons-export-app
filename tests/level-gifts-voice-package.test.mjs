@@ -83,6 +83,8 @@ test('voice room floating heart matches live broadcast scoring (1pt 1st tap, +1 
   assert.ok(liveRoom.includes('record_live_room_taps'));
   assert.ok(liveRoom.includes('get_live_room_engagement_summary'));
   assert.ok(liveRoom.includes('RoomEngagementModal'));
+  assert.ok(liveRoom.includes('canModerateRoomRef.current = isRoomHostOrMod;'));
+  assert.ok(liveRoom.includes('isRoomEngagementManager={isRoomHostOrMod}'));
   assert.ok(liveRoom.includes('calculateTapEngagementPoints(nextTaps)'));
   assert.ok(!liveRoom.includes('setRoomLikeCount((prev) => prev + 1)'));
   assert.ok(liveRoom.includes('room_heart_tap'));
@@ -91,14 +93,40 @@ test('voice room floating heart matches live broadcast scoring (1pt 1st tap, +1 
   const modal = readText('src/components/room/RoomEngagementModal.jsx');
   assert.ok(modal.includes('get_live_room_engagement_summary'));
   assert.ok(modal.includes('data-testid="room-engagement-modal"'));
+  assert.ok(modal.includes('data-testid="room-engagement-sources"'));
+
+  const roomsLobby = readText('src/pages/RoomsLobby.jsx');
+  assert.ok(roomsLobby.includes('get_rooms_daily_engagement_scores'));
+  assert.ok(roomsLobby.includes('daily_engagement_points'));
+  assert.ok(roomsLobby.includes('data-testid="room-lobby-engagement-pill"'));
+
+  const broadcastPage = readText('src/pages/BroadcastPage.jsx');
+  assert.ok(broadcastPage.includes('isBroadcastEngagementMod'));
+  assert.ok(broadcastPage.includes("panel==='engagement'&&isBroadcastEngagementMod"));
+
+  const liveEngPanel = readText('src/components/broadcast/LiveEngagementPanel.jsx');
+  assert.ok(liveEngPanel.includes('daily_host_points'));
+  assert.ok(liveEngPanel.includes('data-testid="live-engagement-sources"'));
+  assert.ok(liveEngPanel.includes('global_msg_coins'));
+
+  const broadcastDir = readText('src/pages/BroadcastDirectory.jsx');
+  assert.ok(broadcastDir.includes('daily_engagement_points'));
+
+  const previewCard = readText('src/components/broadcast/LivePreviewCard.jsx');
+  assert.ok(previewCard.includes('data-testid="live-preview-engagement-pill"'));
 
   const migration = readText(
-    'supabase/migrations/20261213030000_voice_room_engagement_parity.sql'
+    'supabase/migrations/20261214010000_unified_engagement_voice_and_broadcast.sql'
   );
-  assert.ok(migration.includes('public.live_room_engagement_taps'));
+  assert.ok(migration.includes('famo_daily_cycle_date'));
+  assert.ok(migration.includes('compute_room_daily_engagement'));
+  assert.ok(migration.includes('get_rooms_daily_engagement_scores'));
+  assert.ok(migration.includes('compute_broadcast_session_engagement'));
+  assert.ok(migration.includes('compute_host_daily_broadcast_engagement'));
+  assert.ok(migration.includes('FLOOR(COALESCE(v_game_coins, 0) / 50.0)'));
   assert.ok(migration.includes('1 + ((v_new_taps - 1) / 100)'));
-  assert.ok(migration.includes('ignored_host'));
-  assert.ok(migration.includes('get_live_room_engagement_summary'));
+  assert.ok(migration.includes('famo_competitions.room_activity_ranking'));
+  assert.ok(migration.includes('famo_competitions.broadcaster_activity_ranking'));
 
   const ar = JSON.parse(readText('src/locales/ar.json'));
   const en = JSON.parse(readText('src/locales/en.json'));

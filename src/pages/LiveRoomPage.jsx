@@ -1762,6 +1762,8 @@ useEffect(() => {
       }
     } catch { }
   }, [roomId, user?.id]);
+  const loadRoomEngagementSummaryRef = useRef(null);
+  loadRoomEngagementSummaryRef.current = loadRoomEngagementSummary;
 
   useEffect(() => {
     return () => {
@@ -2428,7 +2430,7 @@ useEffect(() => {
   const isRoomHostOrMod = Boolean(isOwner || isRoomAdmin || isMod);
   const canManageSettings = Boolean(isOwner || isRoomAdmin || isStaff);
   const canModerate = Boolean(isOwner || isRoomAdmin || isMod || isStaff);
-canModerateRoomRef.current = canModerate;
+canModerateRoomRef.current = isRoomHostOrMod;
 
 useEffect(() => {
   if (!roomId || !user?.id || !isJoinedToRoom) return undefined;
@@ -6875,6 +6877,7 @@ useEffect(() => {
       }
 
       setText('');
+      void loadRoomEngagementSummary();
     } catch (e) {
       showTransientErr(getLocalizedRpcError(e, 's2.liveRoom.failedSendMessage'), 3200);
     } finally {
@@ -9979,6 +9982,7 @@ useEffect(() => {
 
           // Schedule leaderboard refresh
           scheduleLeaderboardRefresh(400);
+          void loadRoomEngagementSummaryRef.current?.();
         } catch (err) {
           console.error("[GIFT_SENT_BROADCAST_ERROR]", err);
         }
@@ -11719,6 +11723,7 @@ useEffect(() => {
         showGiftAudioPill
         roomLikeCount={roomLikeCount}
         onRoomHeartTap={handleRoomHeartTap}
+        isRoomEngagementManager={isRoomHostOrMod}
         hostUser={hostUser}
         setLeaveRoomOpen={setLeaveRoomOpen}
         onLeave={() => setLeaveRoomOpen(true)}
@@ -12249,7 +12254,7 @@ useEffect(() => {
         ) : null;
       })()}
 
-      {showRoomEngagement && canModerate && (
+      {showRoomEngagement && isRoomHostOrMod && (
         <RoomEngagementModal
           roomId={roomId}
           onClose={() => setShowRoomEngagement(false)}

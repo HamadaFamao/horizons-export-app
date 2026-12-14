@@ -13,6 +13,8 @@ import {honorTierMeta} from '@/features/competitions/model';
 import HonorTierBadgeIcon from '@/features/competitions/HonorTierBadgeIcon';
 import BroadcastVideo from './BroadcastVideo';
 import { BusinessCategoryChip, PromotedDisclosureChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import FamoHeartMark from '@/components/FamoHeartMark';
+import { formatCompactTapCount } from '@/lib/roomTapCount';
 import './live-preview.css';
 
 const visibleCards=new Map();let chosen=null,chosenEpoch=null;
@@ -85,13 +87,14 @@ export default function LivePreviewCard({item,allowRetained=false,variant='grid'
  const pkMode=item?.pk_mode||null;
  const studioMode=item?.studio_mode||'classic';
  const guestCount=Number(item?.guest_count||0);
+ const displayEngagement=Math.max(Number(item?.daily_engagement_points||0),Number(item?.session_engagement_points||0),Number(item?.like_count||0));
  const modeLabel=pkMode==='team2v2'?'⚔ PK 2v2':pkMode==='1v1'?'⚔ PK 1v1':studioMode==='podcast'?(isAr?'🎙 بودكاست':'🎙 Podcast'):studioMode==='gaming'?(isAr?'🎮 ألعاب':'🎮 Gaming'):null;
  const modeTone=pkMode?'pk':studioMode==='podcast'?'podcast':studioMode==='gaming'?'gaming':'';
  const honorRingClass=showHonor?` live-preview-card--honor-${honorTone}`:'';
  return <article ref={element} className={`live-discovery-card live-preview-card${honorRingClass}`} data-variant={variant} data-preview-silent={silent||undefined}>
   <div className="live-discovery-art-wrap">
    <Link to={item.channel_id?'/live/channel/'+item.channel_id:'/live/'+item.id} onClick={()=>void livePreviewLease.stop()} aria-label={t('s3.previewCard.join_title',{title:item.title})}>
-    <div className="live-discovery-art">{track?<BroadcastVideo track={track}/>:<img src={liveArtwork(item)} alt="" loading="lazy"/>}<span className="live-discovery-badge"><i className="live-dot-pulse" aria-hidden="true"/>{t('s3.previewCard.live_badge')}</span>{modeLabel&&<span className="live-mode-badge" data-tone={modeTone}>{modeLabel}</span>}{isOwn&&<span className="live-own-chip">{isAr?'بثك':'Yours'}</span>}{guestCount>0&&<span className="live-guests-chip">+{guestCount}</span>}<span className="live-discovery-count" aria-label={t('s3.broadcastPage.joinedCountAria',{count:Number(item.viewer_count||0)})}><Eye size={12} aria-hidden="true"/><span>{Number(item.viewer_count||0)}</span></span>{item.is_promoted&&<PromotedDisclosureChip className="absolute bottom-2 start-2"/>}</div>
+    <div className="live-discovery-art">{track?<BroadcastVideo track={track}/>:<img src={liveArtwork(item)} alt="" loading="lazy"/>}<span className="live-discovery-badge"><i className="live-dot-pulse" aria-hidden="true"/>{t('s3.previewCard.live_badge')}</span>{modeLabel&&<span className="live-mode-badge" data-tone={modeTone}>{modeLabel}</span>}{isOwn&&<span className="live-own-chip">{isAr?'بثك':'Yours'}</span>}{guestCount>0&&<span className="live-guests-chip">+{guestCount}</span>}{displayEngagement>0&&<span className="live-engagement-chip" data-testid="live-preview-engagement-pill"><FamoHeartMark size={11}/><span>{formatCompactTapCount(displayEngagement)}</span></span>}<span className="live-discovery-count" aria-label={t('s3.broadcastPage.joinedCountAria',{count:Number(item.viewer_count||0)})}><Eye size={12} aria-hidden="true"/><span>{Number(item.viewer_count||0)}</span></span>{item.is_promoted&&<PromotedDisclosureChip className="absolute bottom-2 start-2"/>}</div>
    </Link>
    {track&&!silent&&<button type="button" className="live-preview-sound" aria-label={muted?t('s3.previewCard.unmute_preview'):t('s3.previewCard.mute_preview')} onClick={e=>{e.preventDefault();e.stopPropagation();void toggle();}}>{muted?<VolumeX size={16}/>:<Volume2 size={16}/>}</button>}
   </div>

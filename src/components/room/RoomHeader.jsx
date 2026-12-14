@@ -469,6 +469,7 @@ export default function RoomHeader({
   showGiftAudioPill = false,
   roomLikeCount = 0,
   onRoomHeartTap = null,
+  isRoomEngagementManager = false,
 }) {
   const { t, i18n } = useTranslation();
   const [showRoomCard, setShowRoomCard] = useState(false);
@@ -563,8 +564,8 @@ export default function RoomHeader({
               onClick={onRoomHeartTap}
               data-testid="room-engagement-heart-btn"
               className="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border border-rose-200/80 bg-gradient-to-r from-rose-50 to-pink-50 hover:from-rose-100 hover:to-pink-100 active:scale-95 text-rose-600 shadow-sm transition-all duration-150 shrink-0"
-              title={canModerate ? t("s2.roomCore.viewRoomEngagement") : t("s2.roomCore.tapHeartTitle")}
-              aria-label={canModerate ? t("s2.roomCore.viewRoomEngagement") : t("s2.roomCore.tapHeart")}
+              title={isRoomEngagementManager ? t("s2.roomCore.viewRoomEngagement") : t("s2.roomCore.tapHeartTitle")}
+              aria-label={isRoomEngagementManager ? t("s2.roomCore.viewRoomEngagement") : t("s2.roomCore.tapHeart")}
             >
               <FamoHeartMark size={15} />
               <span className="text-[11px] font-bold tabular-nums leading-none">

@@ -33,6 +33,8 @@ import SpinWheelIcon from '@/components/games/SpinWheelIcon';
 import RaceGameIcon from '@/components/games/RaceGameIcon';
 import LudoGameIcon from '@/components/games/LudoGameIcon';
 import TriviaGameIcon from '@/components/games/TriviaGameIcon';
+import FamoHeartMark from '@/components/FamoHeartMark';
+import { formatCompactTapCount } from '@/lib/roomTapCount';
 
 function renderActiveGameIcon(activeGameMeta) {
   if (activeGameMeta?.key === 'spin') return <SpinWheelIcon className="w-3 h-3" />;
@@ -251,6 +253,7 @@ export default function RoomsLobby() {
           demoCountsMap,
           activeGamesMap,
           winnerBadgesList,
+          dailyEngagementRows,
         ] = await Promise.all([
           Promise.all(
             chunks.map((chunk) =>
@@ -283,9 +286,20 @@ export default function RoomsLobby() {
               badgeErr || !Array.isArray(badgeData) ? [] : badgeData
             )
             .catch(() => []),
+          Promise.resolve(supabase.rpc('get_rooms_daily_engagement_scores', { p_room_ids: roomIds }))
+            .then(({ data: engData, error: engErr }) =>
+              engErr || !Array.isArray(engData) ? [] : engData
+            )
+            .catch(() => []),
         ]);
 
         if (requestVersion !== fetchVersionRef.current) return;
+
+        const dailyEngagementByRoomId = {};
+        for (const row of Array.isArray(dailyEngagementRows) ? dailyEngagementRows : []) {
+          const rid = String(row?.room_id || '');
+          if (rid) dailyEngagementByRoomId[rid] = Number(row?.total_points || 0);
+        }
 
         const winnerBadgeByRoomId = {};
         for (const badge of Array.isArray(winnerBadgesList)
@@ -350,6 +364,7 @@ export default function RoomsLobby() {
             active_games: gameSummary?.active_games || [],
             daily_winner_rank: winnerBadge?.rank ?? null,
             daily_winner_badge: winnerBadge,
+            daily_engagement_points: dailyEngagementByRoomId[rid] ?? Number(room.like_count || 0),
           };
         });
 
@@ -780,6 +795,15 @@ export default function RoomsLobby() {
               <Heart className="w-3.5 h-3.5" fill="currentColor" />
               {room.follows_count || 0}
             </span>
+            {Number(room.daily_engagement_points ?? room.like_count ?? 0) > 0 ? (
+              <span
+                data-testid="room-lobby-engagement-pill"
+                className="inline-flex items-center gap-1 text-pink-600 dark:text-pink-300 font-bold tabular-nums"
+              >
+                <FamoHeartMark size={13} />
+                <span>{formatCompactTapCount(room.daily_engagement_points ?? room.like_count ?? 0)}</span>
+              </span>
+            ) : null}
           </div>
 
           <div className="mt-auto pt-1 flex items-center justify-between gap-2">
@@ -830,6 +854,9 @@ export default function RoomsLobby() {
         if (aWinnerRank !== bWinnerRank) {
           return aWinnerRank - bWinnerRank;
         }
+        const aEngagement = Number(a.daily_engagement_points ?? a.like_count ?? 0);
+        const bEngagement = Number(b.daily_engagement_points ?? b.like_count ?? 0);
+        if (bEngagement !== aEngagement) return bEngagement - aEngagement;
         const aCount = Number(a.participant_count || 0);
         const bCount = Number(b.participant_count || 0);
         if (bCount !== aCount) return bCount - aCount;

@@ -100,6 +100,8 @@ function ClassicBroadcastDirectory(){
    if(promoDiff!==0)return promoDiff;
    const honorDiff=honorPriorityScore(y.broadcaster_honor)-honorPriorityScore(x.broadcaster_honor);
    if(honorDiff!==0)return honorDiff;
+   const engDiff=Number(y.daily_engagement_points||0)-Number(x.daily_engagement_points||0);
+   if(engDiff!==0)return engDiff;
    return Number(y.viewer_count||0)-Number(x.viewer_count||0);
   });
  },[publicLive,searchQuery,selectedCategory,sortBy,directoryCategories]);
@@ -124,7 +126,9 @@ function ClassicBroadcastDirectory(){
     .sort((x,y)=>{
      const promoDiff=Number(y.is_promoted)-Number(x.is_promoted);
      if(promoDiff!==0)return promoDiff;
-     return honorPriorityScore(y.broadcaster_honor)-honorPriorityScore(x.broadcaster_honor);
+     const honorDiff=honorPriorityScore(y.broadcaster_honor)-honorPriorityScore(x.broadcaster_honor);
+     if(honorDiff!==0)return honorDiff;
+     return Number(y.daily_engagement_points||0)-Number(x.daily_engagement_points||0);
     });
    if(ticket===generation.current){setMine(a.broadcasts||[]);setPublic(enrichedPublic);setError('');}
   }
