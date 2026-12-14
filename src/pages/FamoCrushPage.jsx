@@ -51,6 +51,7 @@ const VALID_TABS = new Set(['discover', 'browse', 'matches', 'card']);
 export default function FamoCrushPage() {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
+  const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -263,7 +264,6 @@ export default function FamoCrushPage() {
     setState((prev) => (prev ? { ...prev, entitlements: nextEntitlements } : prev));
   }, []);
 
-  const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
   const notificationsEnabled = state?.card?.notifications_enabled !== false;
 
   const handleToggleNotifications = useCallback(

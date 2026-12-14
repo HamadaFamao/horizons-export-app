@@ -109,6 +109,10 @@ test('Famo Pulse UI wires Share, Preview Browse, Admin-gated Referral Panel, Blu
   assert.ok(crushPage.includes('data-testid="crush-preview-grid"'));
   assert.ok(crushPage.includes('data-testid="crush-shared-card-modal"'));
   assert.ok(crushPage.includes('cardId: shareTarget?.player_id || state?.card?.player_id || null'));
+  assert.ok(
+    crushPage.indexOf('const isAr =') >= 0 &&
+      crushPage.indexOf('const isAr =') < crushPage.indexOf('[sharedCardParam, isAr]')
+  );
   assert.ok(crushPage.includes('ContentShareDialog'));
   assert.ok(crushPage.includes('UserReferralPanel'));
 
