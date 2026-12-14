@@ -1,5 +1,5 @@
 import { staffRoleErrorMessage } from '@/lib/staffRoleError';
-import { adminGetUserReferralSummary, adminSetUserReferralAccess } from '@/lib/userReferralApi';
+import { adminGetUserReferralSummary, adminListUserReferrals, adminSetUserReferralAccess } from '@/lib/userReferralApi';
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Search, Edit, Ban, Shield, Trash2, Eye, Mail, MailWarning, Users } from 'lucide-react';
+import { Loader2, Search, Edit, Ban, Shield, Trash2, Eye, Mail, MailWarning, Users, Link2 } from 'lucide-react';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import CountrySelect from '@/components/CountrySelect';
 import { DEFAULT_AVATAR } from '@/lib/constants';
@@ -39,6 +39,23 @@ export default function AdminUsers() {
   const [totalCount, setTotalCount] = useState(0);
   const [postsRefreshKey, setPostsRefreshKey] = useState(0);
   const [adminStudioKind, setAdminStudioKind] = useState('standard');
+  const [referralsList, setReferralsList] = useState([]);
+  const [referralsLoading, setReferralsLoading] = useState(false);
+  const [referralSearchTerm, setReferralSearchTerm] = useState('');
+  const [referralSearchResults, setReferralSearchResults] = useState([]);
+  const [referralSearchLoading, setReferralSearchLoading] = useState(false);
+  const [referralGrantRate, setReferralGrantRate] = useState(5);
+  const [referralBusyUserId, setReferralBusyUserId] = useState(null);
+  const [referralDialogUser, setReferralDialogUser] = useState(null);
+  const [referralDialogState, setReferralDialogState] = useState({
+    loading: false,
+    enabled: false,
+    commission_rate: 5,
+    referral_code: '',
+    referred_count: 0,
+    total_recharged_coins: 0,
+    total_commission_gems: 0,
+  });
   const [referralAdminState, setReferralAdminState] = useState({
     loading: false,
     enabled: false,
@@ -218,9 +235,22 @@ export default function AdminUsers() {
     setLoading(false);
   };
 
+  const fetchReferralsDirectory = async () => {
+    setReferralsLoading(true);
+    try {
+      const items = await adminListUserReferrals();
+      setReferralsList(items);
+    } catch (err) {
+      toast({ title: 'Error loading referrals', description: staffRoleErrorMessage(err), variant: 'destructive' });
+    } finally {
+      setReferralsLoading(false);
+    }
+  };
+
   useEffect(() => {
     const paramSearch = (searchParams.get('search') || '').trim();
     fetchEmailCounts();
+    void fetchReferralsDirectory();
     if (paramSearch) {
       setSearchTerm(paramSearch);
       setEmailFilterTab('all');
@@ -234,8 +264,89 @@ export default function AdminUsers() {
 
   const handleTabChange = (nextTab) => {
     setEmailFilterTab(nextTab);
+    if (nextTab === 'referrals') {
+      void fetchReferralsDirectory();
+      return;
+    }
     setPage(0);
     fetchUsers(0, nextTab);
+  };
+
+  const handleSearchUsersForReferral = async (e) => {
+    e?.preventDefault();
+    const clean = referralSearchTerm.trim();
+    setReferralSearchLoading(true);
+    try {
+      const { data: result, error } = await supabase.rpc('admin_list_users_secure', {
+        p_tab: 'all',
+        p_search: clean || null,
+        p_limit: 20,
+        p_offset: 0,
+      });
+      if (error) throw error;
+      setReferralSearchResults(Array.isArray(result?.rows) ? result.rows : []);
+    } catch (err) {
+      toast({ title: 'Search failed', description: staffRoleErrorMessage(err), variant: 'destructive' });
+    } finally {
+      setReferralSearchLoading(false);
+    }
+  };
+
+  const handleQuickToggleReferral = async (userId, nextEnabled, nextRate = 5) => {
+    if (!userId || referralBusyUserId) return;
+    setReferralBusyUserId(userId);
+    try {
+      const res = await adminSetUserReferralAccess(userId, nextEnabled, nextRate);
+      toast({
+        title: nextEnabled ? '✅ Referral Link Enabled' : '⏸️ Referral Link Disabled',
+        description: res?.referral_code ? `Code: ${res.referral_code} (${res.commission_rate}%)` : undefined,
+      });
+      await fetchReferralsDirectory();
+      if (referralDialogUser?.user_uuid === userId && res?.success) {
+        setReferralDialogState({
+          loading: false,
+          enabled: Boolean(res.enabled),
+          commission_rate: Number(res.commission_rate ?? 5),
+          referral_code: res.referral_code || '',
+          referred_count: Number(res.referred_count || 0),
+          total_recharged_coins: Number(res.total_recharged_coins || 0),
+          total_commission_gems: Number(res.total_commission_gems || 0),
+        });
+      }
+    } catch (err) {
+      toast({ title: 'Failed to update referral', description: staffRoleErrorMessage(err), variant: 'destructive' });
+    } finally {
+      setReferralBusyUserId(null);
+    }
+  };
+
+  const openReferralDialogForUser = (user) => {
+    setReferralDialogUser(user);
+    setReferralDialogState({
+      loading: true,
+      enabled: false,
+      commission_rate: 5,
+      referral_code: '',
+      referred_count: 0,
+      total_recharged_coins: 0,
+      total_commission_gems: 0,
+    });
+    if (user?.user_uuid) {
+      void adminGetUserReferralSummary(user.user_uuid)
+        .then((res) => {
+          if (!res?.success) return;
+          setReferralDialogState({
+            loading: false,
+            enabled: Boolean(res.enabled),
+            commission_rate: Number(res.commission_rate ?? 5),
+            referral_code: res.referral_code || '',
+            referred_count: Number(res.referred_count || 0),
+            total_recharged_coins: Number(res.total_recharged_coins || 0),
+            total_commission_gems: Number(res.total_commission_gems || 0),
+          });
+        })
+        .catch(() => setReferralDialogState((prev) => ({ ...prev, loading: false })));
+    }
   };
 
   const handleSearch = (e) => {
@@ -457,8 +568,203 @@ export default function AdminUsers() {
           <Users className="h-3.5 w-3.5" />
           <span>All Accounts ({emailCounts.all})</span>
         </button>
+
+        <button
+          type="button"
+          data-testid="admin-users-referrals-tab"
+          onClick={() => handleTabChange('referrals')}
+          className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+            emailFilterTab === 'referrals'
+              ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+          }`}
+        >
+          <Link2 className="h-3.5 w-3.5" />
+          <span>
+            User Referrals · صلاحيات الإحالة ({referralsList.filter((r) => r.enabled).length})
+          </span>
+        </button>
       </div>
 
+      {emailFilterTab === 'referrals' ? (
+        <div className="space-y-6" data-testid="admin-referrals-panel">
+          {/* Quick Search & Grant Referral Permission */}
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-4">
+            <div>
+              <h2 className="text-base font-bold text-emerald-950">
+                🔗 Grant User Referral Link Permission · منح صلاحية رابط الإحالة لمستخدم
+              </h2>
+              <p className="text-xs text-slate-600">
+                Search for any account by name, email, or Profile ID, set commission % in Gems (default 5% = 5 💎 per 100 coins), and click Enable.
+              </p>
+            </div>
+
+            <form onSubmit={handleSearchUsersForReferral} className="flex flex-wrap items-end gap-2">
+              <div className="flex-1 min-w-[220px]">
+                <Label className="text-xs">Search User (Name / Email / Profile ID)</Label>
+                <Input
+                  placeholder="Type name, email, or profile_id..."
+                  value={referralSearchTerm}
+                  onChange={(e) => setReferralSearchTerm(e.target.value)}
+                />
+              </div>
+              <div className="w-36">
+                <Label className="text-xs">Default Rate (% 💎)</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  max="25"
+                  step="0.5"
+                  value={referralGrantRate}
+                  onChange={(e) => setReferralGrantRate(e.target.value === '' ? 5 : Number(e.target.value))}
+                />
+              </div>
+              <Button type="submit" disabled={referralSearchLoading}>
+                {referralSearchLoading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Search className="h-4 w-4 mr-1" />}
+                Search
+              </Button>
+            </form>
+
+            {referralSearchResults.length > 0 && (
+              <div className="rounded-lg border bg-white divide-y max-h-72 overflow-y-auto">
+                {referralSearchResults.map((u) => {
+                  const existing = referralsList.find((r) => r.user_id === u.user_uuid);
+                  const isBusy = referralBusyUserId === u.user_uuid;
+                  return (
+                    <div key={u.user_uuid} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <img
+                          src={u.avatar_url || DEFAULT_AVATAR}
+                          alt={u.name}
+                          onError={(e) => { e.target.src = DEFAULT_AVATAR; }}
+                          className="h-9 w-9 rounded-full object-cover shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-900 truncate">
+                            {u.name} <span className="text-xs font-mono text-slate-500">#{u.profile_id}</span>
+                          </p>
+                          <p className="text-xs text-slate-500 truncate">{u.email || 'No email'}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {existing?.enabled ? (
+                          <>
+                            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                              ✓ Active · {existing.referral_code} ({existing.commission_rate}%)
+                            </span>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={isBusy}
+                              onClick={() => handleQuickToggleReferral(u.user_uuid, false, existing.commission_rate)}
+                            >
+                              Disable
+                            </Button>
+                          </>
+                        ) : (
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={isBusy}
+                            onClick={() => handleQuickToggleReferral(u.user_uuid, true, referralGrantRate)}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                          >
+                            {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <Link2 className="h-3.5 w-3.5 mr-1" />}
+                            Grant Referral ({referralGrantRate}%)
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Configured Referrers Directory */}
+          <div className="bg-white rounded-lg shadow-md overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>User</TableHead>
+                  <TableHead>Profile ID</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Referral Code</TableHead>
+                  <TableHead>Rate (% 💎)</TableHead>
+                  <TableHead>Invited</TableHead>
+                  <TableHead>Recharged (🪙)</TableHead>
+                  <TableHead>Earned (💎)</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {referralsLoading ? (
+                  <TableRow><TableCell colSpan={9} className="text-center p-6"><Loader2 className="mx-auto animate-spin" /></TableCell></TableRow>
+                ) : referralsList.length === 0 ? (
+                  <TableRow><TableCell colSpan={9} className="text-center p-6 text-slate-500">No users have referral permission yet. Search above to grant access.</TableCell></TableRow>
+                ) : referralsList.map((row) => {
+                  const isBusy = referralBusyUserId === row.user_id;
+                  return (
+                    <TableRow key={row.user_id}>
+                      <TableCell className="flex items-center gap-2">
+                        <img
+                          src={row.avatar_url || DEFAULT_AVATAR}
+                          alt={row.display_name}
+                          onError={(e) => { e.target.src = DEFAULT_AVATAR; }}
+                          className="h-8 w-8 rounded-full object-cover shrink-0"
+                        />
+                        <span className="font-semibold text-sm text-slate-900">{row.display_name}</span>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">{row.profile_id || '—'}</TableCell>
+                      <TableCell>
+                        {row.enabled ? (
+                          <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">Active</span>
+                        ) : (
+                          <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600">Disabled</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs font-bold">{row.referral_code}</TableCell>
+                      <TableCell className="font-bold text-emerald-700">{row.commission_rate}%</TableCell>
+                      <TableCell className="tabular-nums">{Number(row.referred_count || 0)}</TableCell>
+                      <TableCell className="tabular-nums">🪙 {Number(row.total_recharged_coins || 0).toLocaleString()}</TableCell>
+                      <TableCell className="tabular-nums font-bold text-cyan-700">💎 {Number(row.total_commission_gems || 0).toLocaleString()}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={row.enabled ? 'outline' : 'default'}
+                            disabled={isBusy}
+                            onClick={() => handleQuickToggleReferral(row.user_id, !row.enabled, row.commission_rate)}
+                          >
+                            {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : row.enabled ? 'Disable' : 'Enable'}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              openReferralDialogForUser({
+                                user_uuid: row.user_id,
+                                name: row.display_name,
+                                profile_id: row.profile_id,
+                              })
+                            }
+                          >
+                            Rate
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      ) : (
+      <>
       <form onSubmit={handleSearch} className="flex gap-2 mb-6">
         <Input
           placeholder="Search by name, email, or profile_id..."
@@ -997,6 +1303,17 @@ export default function AdminUsers() {
                         </DialogContent>
                     </Dialog>
 
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      data-testid="admin-row-referral-btn"
+                      className="text-emerald-700 hover:bg-emerald-50 border-emerald-200"
+                      onClick={() => openReferralDialogForUser(user)}
+                      title="Grant / Manage Referral Link"
+                    >
+                      <Link2 className="h-4 w-4" />
+                    </Button>
+
                     <Button variant="outline" size="sm"
                       className="text-orange-600 hover:bg-orange-50"
                       onClick={() => { setBanningUser(user); setBanDuration('24'); setBanReason(''); }}
@@ -1071,6 +1388,83 @@ export default function AdminUsers() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Focused Referral Permission Dialog */}
+      <Dialog open={!!referralDialogUser} onOpenChange={(o) => !o && setReferralDialogUser(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>🔗 Referral Permission: {referralDialogUser?.name} (#{referralDialogUser?.profile_id})</DialogTitle>
+          </DialogHeader>
+          {referralDialogState.loading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+            </div>
+          ) : (
+            <div className="space-y-4 py-2">
+              <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
+                <Label htmlFor="dialog_ref_enabled" className="cursor-pointer font-semibold">
+                  Enable Personal Referral Link
+                </Label>
+                <input
+                  id="dialog_ref_enabled"
+                  type="checkbox"
+                  checked={Boolean(referralDialogState.enabled)}
+                  onChange={(e) =>
+                    setReferralDialogState((prev) => ({ ...prev, enabled: e.target.checked }))
+                  }
+                  className="h-4 w-4 rounded border-emerald-400 text-emerald-600"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="dialog_ref_rate">Commission % (paid in Gems 💎)</Label>
+                <Input
+                  id="dialog_ref_rate"
+                  type="number"
+                  min="0"
+                  max="25"
+                  step="0.5"
+                  value={referralDialogState.commission_rate ?? 5}
+                  onChange={(e) =>
+                    setReferralDialogState((prev) => ({
+                      ...prev,
+                      commission_rate: e.target.value === '' ? 0 : Number(e.target.value),
+                    }))
+                  }
+                />
+                <p className="text-xs text-slate-500 mt-1">Default 5% = 5 💎 per 100 coins recharged (permanent).</p>
+              </div>
+
+              <div className="rounded-xl border bg-slate-50 p-3 text-xs space-y-1">
+                <p>Code: <b>{referralDialogState.referral_code || 'Will generate on enable'}</b></p>
+                <p>Invited Accounts: <b>{referralDialogState.referred_count}</b></p>
+                <p>Total Recharged: <b>🪙 {Number(referralDialogState.total_recharged_coins || 0).toLocaleString()}</b> · Earned: <b>💎 {Number(referralDialogState.total_commission_gems || 0).toLocaleString()}</b></p>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setReferralDialogUser(null)}>Cancel</Button>
+            <Button
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              disabled={referralDialogState.loading || referralBusyUserId === referralDialogUser?.user_uuid}
+              onClick={async () => {
+                if (!referralDialogUser?.user_uuid) return;
+                await handleQuickToggleReferral(
+                  referralDialogUser.user_uuid,
+                  referralDialogState.enabled,
+                  referralDialogState.commission_rate
+                );
+                setReferralDialogUser(null);
+              }}
+            >
+              {referralBusyUserId === referralDialogUser?.user_uuid ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+              Save Permission
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      </>
+      )}
     </div>
   );
 }

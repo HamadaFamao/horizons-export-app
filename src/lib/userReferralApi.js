@@ -38,3 +38,9 @@ export async function adminSetUserReferralAccess(targetUserId, enabled, commissi
   if (error) throw new Error(error.message || 'failed_to_update_referral_access');
   return data;
 }
+
+export async function adminListUserReferrals() {
+  const { data, error } = await supabase.rpc('admin_list_user_referrals');
+  if (error) throw new Error(error.message || 'failed_to_list_user_referrals');
+  return Array.isArray(data?.items) ? data.items : [];
+}

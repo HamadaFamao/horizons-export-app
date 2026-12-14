@@ -13,6 +13,7 @@ import {
   MessageCircle,
   RotateCcw,
   Search,
+  Share2,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -119,6 +120,7 @@ export default function CrushBrowseResults({
   onMatchCreated,
   onOpenMatch,
   onOpenSubscriptionModal,
+  onShareCard,
 }) {
   const { t, i18n } = useTranslation();
   const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
@@ -949,13 +951,25 @@ export default function CrushBrowseResults({
                   {detailCard.display_name}, {detailCard.age}
                 </h3>
               </div>
-              <button
-                type="button"
-                onClick={() => setDetailCard(null)}
-                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-1">
+                {typeof onShareCard === 'function' && (
+                  <button
+                    type="button"
+                    onClick={() => onShareCard(detailCard)}
+                    aria-label={isAr ? 'مشاركة البطاقة' : 'Share card'}
+                    className="rounded-full p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-slate-800"
+                  >
+                    <Share2 className="h-4 w-4" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setDetailCard(null)}
+                  className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-4">

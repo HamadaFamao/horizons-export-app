@@ -75,9 +75,12 @@ import {
   Clapperboard,
   BadgeCheck,
   Globe,
+  Link2,
   User,
   Wallet,
 } from 'lucide-react';
+import { getMyUserReferralHub } from '@/lib/userReferralApi';
+import UserReferralPanel from '@/features/crush/UserReferralPanel';
 
 export default function ProfilePage() {
   const { t, i18n } = useTranslation();
@@ -154,6 +157,9 @@ export default function ProfilePage() {
   const [activeQuickSection, setActiveQuickSection] = useState(null); // null | 'about' | 'wallet'
   const [isBagModalOpen, setIsBagModalOpen] = useState(false);
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
+  const [referralHub, setReferralHub] = useState(null);
+  const [referralHubLoading, setReferralHubLoading] = useState(false);
+  const [isReferralModalOpen, setIsReferralModalOpen] = useState(false);
 
   const profileTabs = useMemo(
     () => [
@@ -219,6 +225,28 @@ export default function ProfilePage() {
     return () => {
       mounted = false;
     };
+  }, [authUser?.id]);
+
+  const loadReferralHub = async (silent = true) => {
+    if (!authUser?.id) return;
+    if (!silent) setReferralHubLoading(true);
+    try {
+      const res = await getMyUserReferralHub();
+      if (res?.success) setReferralHub(res);
+    } catch {
+      // Hidden unless admin-enabled
+    } finally {
+      if (!silent) setReferralHubLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!authUser?.id) {
+      setReferralHub(null);
+      return;
+    }
+    void loadReferralHub(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authUser?.id]);
 
   useEffect(() => {
@@ -916,6 +944,23 @@ export default function ProfilePage() {
                   {t('s1.collections_entry.store')}
                 </span>
               </button>
+
+              {referralHub?.enabled && (
+                <button
+                  type="button"
+                  data-testid="profile-referral-btn"
+                  onClick={() => {
+                    setIsReferralModalOpen(true);
+                    void loadReferralHub(false);
+                  }}
+                  className="col-span-4 flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/90 to-teal-50/80 px-3 py-2.5 text-center text-emerald-800 transition hover:bg-emerald-50 shadow-2xs dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-950/60"
+                >
+                  <Link2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span className="text-[11px] font-bold leading-tight truncate max-w-full">
+                    {isAr ? 'رابط الإحالة' : 'Referrals'}
+                  </span>
+                </button>
+              )}
             </div>
 
             {activeQuickSection === 'about' && (
@@ -1251,6 +1296,14 @@ export default function ProfilePage() {
           refreshUserProfile(authUser?.id);
           emitWalletUpdated();
         }}
+      />
+
+      <UserReferralPanel
+        open={isReferralModalOpen}
+        onClose={() => setIsReferralModalOpen(false)}
+        hub={referralHub}
+        loading={referralHubLoading}
+        onRefresh={() => void loadReferralHub(false)}
       />
     </div>
   );

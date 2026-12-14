@@ -17,14 +17,18 @@ import {
   ShieldCheck,
   Sparkles,
   UserCircle2,
+  X,
 } from 'lucide-react';
 import { toast } from '@/components/ui/use-toast';
 import {
   emitCrushUnreadChanged,
   fetchCrushPreviewShowcase,
   getCrushState,
+  getSharedCrushCard,
+  openCrushChatThread,
   prepareCrushOnboarding,
   setCrushNotificationsEnabled,
+  swipeCrushCard,
 } from '@/lib/crushApi';
 import { getMyUserReferralHub } from '@/lib/userReferralApi';
 import ContentShareDialog from '@/components/ContentShareDialog';
@@ -60,12 +64,17 @@ export default function FamoCrushPage() {
   const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
   const [togglingNotifications, setTogglingNotifications] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [shareTarget, setShareTarget] = useState(null);
   const [referralModalOpen, setReferralModalOpen] = useState(false);
   const [referralHub, setReferralHub] = useState(null);
   const [referralLoading, setReferralLoading] = useState(false);
   const [previewCards, setPreviewCards] = useState([]);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [nonEnrolledView, setNonEnrolledView] = useState('preview'); // 'preview' | 'onboarding'
+  const [sharedCardData, setSharedCardData] = useState(null);
+  const [sharedCardLoading, setSharedCardLoading] = useState(false);
+  const [sharedCardBusy, setSharedCardBusy] = useState(false);
+  const sharedCardParam = searchParams.get('card') || '';
 
   const mainScrollRef = useRef(null);
   const {
@@ -167,6 +176,49 @@ export default function FamoCrushPage() {
       active = false;
     };
   }, [loading, state?.enrolled]);
+
+  useEffect(() => {
+    if (!sharedCardParam) {
+      setSharedCardData(null);
+      return undefined;
+    }
+    let active = true;
+    setSharedCardLoading(true);
+    void getSharedCrushCard(sharedCardParam)
+      .then((res) => {
+        if (!active) return;
+        if (res?.success && res.card) {
+          setSharedCardData(res.card);
+        } else {
+          setSharedCardData(null);
+          toast({
+            title: isAr ? 'البطاقة غير متاحة حالياً' : 'Card unavailable',
+            variant: 'destructive',
+          });
+        }
+      })
+      .catch(() => {
+        if (active) setSharedCardData(null);
+      })
+      .finally(() => {
+        if (active) setSharedCardLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [sharedCardParam, isAr]);
+
+  const closeSharedCardModal = useCallback(() => {
+    setSharedCardData(null);
+    const nextParams = new URLSearchParams(searchParamsRef.current);
+    nextParams.delete('card');
+    setSearchParams(nextParams, { replace: true });
+  }, [setSearchParams]);
+
+  const openShareForCard = useCallback((card = null) => {
+    setShareTarget(card);
+    setShareOpen(true);
+  }, []);
 
   const handleTabChange = useCallback(
     (nextTab) => {
@@ -409,9 +461,25 @@ export default function FamoCrushPage() {
               <button
                 type="button"
                 data-testid="crush-share-btn"
-                onClick={() => setShareOpen(true)}
-                aria-label={isAr ? 'مشاركة نبض فامو' : 'Share Famo Pulse'}
-                title={isAr ? 'مشاركة نبض فامو' : 'Share Famo Pulse'}
+                onClick={() => openShareForCard(state?.card || null)}
+                aria-label={
+                  state?.card?.player_id
+                    ? isAr
+                      ? 'مشاركة صفحتي في نبض فامو'
+                      : 'Share my Famo Pulse card'
+                    : isAr
+                      ? 'مشاركة نبض فامو'
+                      : 'Share Famo Pulse'
+                }
+                title={
+                  state?.card?.player_id
+                    ? isAr
+                      ? 'مشاركة صفحتي في نبض فامو'
+                      : 'Share my Famo Pulse card'
+                    : isAr
+                      ? 'مشاركة نبض فامو'
+                      : 'Share Famo Pulse'
+                }
                 className="flex h-7 w-7 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 transition shrink-0 dark:border-slate-700 dark:bg-slate-800 dark:text-rose-300"
               >
                 <Share2 className="h-3.5 w-3.5" />
@@ -673,6 +741,7 @@ export default function FamoCrushPage() {
                 onOpenMyCardTab={handleOpenMyCardTab}
                 onOpenBrowseTab={() => handleTabChange('browse')}
                 onOpenSubscriptionModal={() => setSubscriptionModalOpen(true)}
+                onShareCard={openShareForCard}
               />
             )}
 
@@ -683,6 +752,7 @@ export default function FamoCrushPage() {
                 onMatchCreated={refreshSilent}
                 onOpenMatch={handleOpenMatchFromDiscover}
                 onOpenSubscriptionModal={() => setSubscriptionModalOpen(true)}
+                onShareCard={openShareForCard}
               />
             )}
 
@@ -703,6 +773,7 @@ export default function FamoCrushPage() {
                 notificationsEnabled={notificationsEnabled}
                 onToggleNotifications={handleToggleNotifications}
                 togglingNotifications={togglingNotifications}
+                onShareMyCard={() => openShareForCard(state.card)}
                 onStateUpdated={(nextState) => setState(nextState)}
                 onWiped={() => {
                   setSelectedMatchId(null);
@@ -714,6 +785,193 @@ export default function FamoCrushPage() {
         )}
       </div>
 
+      {(sharedCardLoading || sharedCardData) && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 backdrop-blur-xs"
+          data-testid="crush-shared-card-modal"
+        >
+          <div className="w-full max-w-md max-h-[88dvh] flex flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:border dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between border-b border-rose-100 px-4 py-3 dark:border-slate-800">
+              <h3 className="text-base font-extrabold text-gray-900 dark:text-slate-100 truncate">
+                {sharedCardData
+                  ? `${sharedCardData.display_name}, ${sharedCardData.age}`
+                  : isAr
+                    ? 'جاري فتح البطاقة...'
+                    : 'Loading card...'}
+              </h3>
+              <div className="flex items-center gap-1">
+                {sharedCardData && (
+                  <button
+                    type="button"
+                    onClick={() => openShareForCard(sharedCardData)}
+                    aria-label={isAr ? 'مشاركة البطاقة' : 'Share card'}
+                    className="rounded-full p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-slate-800"
+                  >
+                    <Share2 className="h-4 w-4" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={closeSharedCardModal}
+                  aria-label={isAr ? 'إغلاق' : 'Close'}
+                  className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            {sharedCardLoading ? (
+              <div className="flex items-center justify-center py-14">
+                <Loader2 className="h-8 w-8 animate-spin text-rose-500" />
+              </div>
+            ) : sharedCardData ? (
+              <>
+                <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-3">
+                  <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-slate-900">
+                    <img
+                      src={sharedCardData.photos?.[0]?.url || SAFE_FALLBACK_PHOTO}
+                      alt={sharedCardData.display_name}
+                      className="h-full w-full object-cover object-top"
+                      onError={(e) => {
+                        e.currentTarget.src = SAFE_FALLBACK_PHOTO;
+                      }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+                    <CountryDisplay code={sharedCardData.country_code} />
+                    {sharedCardData.city && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 dark:bg-slate-800">
+                        <MapPin className="h-3 w-3" />
+                        {sharedCardData.city}
+                      </span>
+                    )}
+                    <span className="rounded-full bg-rose-50 px-2.5 py-0.5 font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                      {t(`crush.goals.${sharedCardData.looking_for || 'serious'}`)}
+                    </span>
+                  </div>
+                  {sharedCardData.bio && (
+                    <p className="text-sm leading-relaxed text-gray-700 dark:text-slate-200">
+                      {sharedCardData.bio}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 border-t border-rose-100 p-3 dark:border-slate-800">
+                  {!state?.enrolled ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeSharedCardModal();
+                        setNonEnrolledView('onboarding');
+                      }}
+                      className="w-full rounded-full bg-gradient-to-r from-rose-500 to-pink-600 py-2.5 text-xs font-extrabold text-white"
+                    >
+                      {isAr
+                        ? 'أنشئ بطاقتك للتفاعل وإرسال 3 رسائل مجانية'
+                        : 'Create Your Card to Like & Send 3 Free Messages'}
+                    </button>
+                  ) : sharedCardData.is_self ? (
+                    <button
+                      type="button"
+                      onClick={() => openShareForCard(sharedCardData)}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-rose-500 to-pink-600 py-2.5 text-xs font-extrabold text-white"
+                    >
+                      <Share2 className="h-4 w-4" />
+                      <span>{isAr ? 'مشاركة بطاقتي' : 'Share My Card'}</span>
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        disabled={sharedCardBusy}
+                        onClick={async () => {
+                          setSharedCardBusy(true);
+                          try {
+                            const res = await swipeCrushCard(sharedCardData.player_id, 'like');
+                            if (res?.success === false) throw new Error(res.error || 'like_failed');
+                            setSharedCardData((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    my_swipe_direction: 'like',
+                                    is_matched: prev.is_matched || Boolean(res?.matched),
+                                    match_id: res?.match_id || prev.match_id,
+                                  }
+                                : prev
+                            );
+                            if (res?.matched === true) {
+                              toast({
+                                title: isAr
+                                  ? `✨ إعجاب متبادل مع ${sharedCardData.display_name}!`
+                                  : `✨ Mutual match with ${sharedCardData.display_name}!`,
+                              });
+                              void refreshSilent();
+                            }
+                          } catch (err) {
+                            toast({
+                              title: t('common.error'),
+                              description: err.message,
+                              variant: 'destructive',
+                            });
+                          } finally {
+                            setSharedCardBusy(false);
+                          }
+                        }}
+                        className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-extrabold text-white transition ${
+                          sharedCardData.my_swipe_direction === 'like' ||
+                          sharedCardData.my_swipe_direction === 'super_like'
+                            ? 'bg-gradient-to-r from-rose-500 to-red-600'
+                            : 'bg-gradient-to-r from-blue-500 to-sky-600'
+                        }`}
+                      >
+                        <Heart className="h-4 w-4 fill-white" />
+                        <span>
+                          {sharedCardData.my_swipe_direction === 'like' ||
+                          sharedCardData.my_swipe_direction === 'super_like'
+                            ? isAr
+                              ? 'تم الإعجاب'
+                              : 'Liked'
+                            : isAr
+                              ? 'إعجاب'
+                              : 'Like'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={sharedCardBusy}
+                        onClick={async () => {
+                          setSharedCardBusy(true);
+                          try {
+                            const res = await openCrushChatThread(sharedCardData.player_id);
+                            if (res?.success && res.match_id) {
+                              closeSharedCardModal();
+                              handleOpenMatchFromDiscover(res.match_id);
+                            }
+                          } catch (err) {
+                            toast({
+                              title: t('common.error'),
+                              description: err.message,
+                              variant: 'destructive',
+                            });
+                          } finally {
+                            setSharedCardBusy(false);
+                          }
+                        }}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 py-2.5 text-xs font-extrabold text-white"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        <span>{isAr ? 'مراسلة' : 'Message'}</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </>
+            ) : null}
+          </div>
+        </div>
+      )}
+
       <CrushSubscriptionModal
         open={subscriptionModalOpen}
         onClose={() => setSubscriptionModalOpen(false)}
@@ -724,11 +982,19 @@ export default function FamoCrushPage() {
 
       <ContentShareDialog
         open={shareOpen}
-        onOpenChange={setShareOpen}
+        onOpenChange={(nextOpen) => {
+          setShareOpen(nextOpen);
+          if (!nextOpen) setShareTarget(null);
+        }}
         content={{
           kind: 'crush',
-          id: 'famo-crush',
+          id: shareTarget?.player_id || state?.card?.player_id || 'famo-crush',
+          cardId: shareTarget?.player_id || state?.card?.player_id || null,
           refCode: referralHub?.enabled ? referralHub.referral_code : null,
+          title:
+            shareTarget?.display_name || state?.card?.display_name
+              ? `${shareTarget?.display_name || state?.card?.display_name} · ${isAr ? 'نبض فامو' : 'Famo Pulse'}`
+              : undefined,
         }}
       />
 

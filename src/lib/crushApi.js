@@ -353,3 +353,12 @@ export async function fetchCrushPreviewShowcase(limit = 16) {
   if (error) throw new Error(extractErrorCode(error));
   return Array.isArray(data) ? data : [];
 }
+
+export async function getSharedCrushCard(playerId) {
+  if (!playerId) throw new Error('card_not_found');
+  const { data, error } = await supabase.rpc('dating_get_shared_card', {
+    p_player_id: playerId,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}

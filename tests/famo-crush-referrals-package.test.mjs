@@ -41,9 +41,22 @@ test('contentShare supports Famo Pulse (/crush) with optional referral code with
     sharePath({ kind: 'crush', id: 'famo-crush', refCode: 'fm99aa' }),
     '/crush?ref=FM99AA'
   );
+  const sampleCardUuid = '123e4567-e89b-12d3-a456-426614174000';
+  assert.equal(
+    sharePath({ kind: 'crush', id: sampleCardUuid, cardId: sampleCardUuid }),
+    `/crush?card=${sampleCardUuid}`
+  );
+  assert.equal(
+    sharePath({ kind: 'crush', id: sampleCardUuid, cardId: sampleCardUuid, refCode: 'fm99aa' }),
+    `/crush?card=${sampleCardUuid}&ref=FM99AA`
+  );
   assert.equal(
     externalSharePayload({ kind: 'crush', id: 'famo-crush', refCode: 'FM99AA' }, 'https://getfamo.com')?.url,
     'https://getfamo.com/crush?ref=FM99AA'
+  );
+  assert.equal(
+    externalSharePayload({ kind: 'crush', id: sampleCardUuid, cardId: sampleCardUuid, title: 'Noor · نبض فامو' }, 'https://getfamo.com')?.text,
+    'Noor · نبض فامو'
   );
   assert.ok(shareText({ kind: 'crush', id: 'famo-crush' }, 'https://getfamo.com')?.includes('/crush'));
 
@@ -94,8 +107,13 @@ test('Famo Pulse UI wires Share, Preview Browse, Admin-gated Referral Panel, Blu
   assert.ok(crushPage.includes('data-testid="crush-referral-btn"'));
   assert.ok(crushPage.includes('referralHub?.enabled'));
   assert.ok(crushPage.includes('data-testid="crush-preview-grid"'));
+  assert.ok(crushPage.includes('data-testid="crush-shared-card-modal"'));
+  assert.ok(crushPage.includes('cardId: shareTarget?.player_id || state?.card?.player_id || null'));
   assert.ok(crushPage.includes('ContentShareDialog'));
   assert.ok(crushPage.includes('UserReferralPanel'));
+
+  const myCardSettings = readText('src/features/crush/CrushMyCardSettings.jsx');
+  assert.ok(myCardSettings.includes('data-testid="crush-share-my-card-btn"'));
 
   const discover = readText('src/features/crush/CrushDiscoverDeck.jsx');
   assert.ok(!discover.includes('matchPopup'));
@@ -116,8 +134,21 @@ test('Famo Pulse UI wires Share, Preview Browse, Admin-gated Referral Panel, Blu
 
   const adminUsers = readText('src/pages/admin/AdminUsers.jsx');
   assert.ok(adminUsers.includes('adminGetUserReferralSummary'));
+  assert.ok(adminUsers.includes('adminListUserReferrals'));
   assert.ok(adminUsers.includes('adminSetUserReferralAccess'));
+  assert.ok(adminUsers.includes('data-testid="admin-users-referrals-tab"'));
+  assert.ok(adminUsers.includes('data-testid="admin-row-referral-btn"'));
   assert.ok(adminUsers.includes('id="user_referral_toggle"'));
+
+  const profilePage = readText('src/pages/ProfilePage.jsx');
+  assert.ok(profilePage.includes('data-testid="profile-referral-btn"'));
+  assert.ok(profilePage.includes('UserReferralPanel'));
+
+  const sql2 = readText(
+    'supabase/migrations/20261214030000_crush_shared_card_and_admin_referral_directory.sql'
+  );
+  assert.ok(sql2.includes('public.dating_get_shared_card'));
+  assert.ok(sql2.includes('public.admin_list_user_referrals'));
 
   const appJsx = readText('src/App.jsx');
   assert.ok(appJsx.includes('register_user_referral'));

@@ -13,6 +13,7 @@ import {
   PauseCircle,
   PlayCircle,
   RotateCcw,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   Star,
@@ -42,6 +43,7 @@ export default function CrushMyCardSettings({
   notificationsEnabled = true,
   onToggleNotifications,
   togglingNotifications = false,
+  onShareMyCard = null,
 }) {
   const { t, i18n } = useTranslation();
   const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
@@ -233,8 +235,20 @@ export default function CrushMyCardSettings({
               })}
             </h3>
           </div>
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+          <div className="flex items-center gap-2">
+            {typeof onShareMyCard === 'function' && card?.player_id && (
+              <button
+                type="button"
+                data-testid="crush-share-my-card-btn"
+                onClick={onShareMyCard}
+                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-rose-500 to-pink-600 px-3 py-1 text-xs font-bold text-white shadow-xs hover:opacity-95"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                <span>{isAr ? 'مشاركة بطاقتي' : 'Share My Card'}</span>
+              </button>
+            )}
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
               card?.is_paused
                 ? 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200'
                 : 'border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
@@ -249,6 +263,7 @@ export default function CrushMyCardSettings({
               ? t('phase21.crush.settings.status_paused', { defaultValue: 'Paused from Discovery' })
               : t('phase21.crush.settings.status_active', { defaultValue: 'Active in Discovery' })}
           </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">

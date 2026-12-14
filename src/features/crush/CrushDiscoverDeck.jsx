@@ -16,6 +16,7 @@ import {
   Lock,
   MapPin,
   RotateCcw,
+  Share2,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -98,6 +99,7 @@ export default function CrushDiscoverDeck({
   onOpenMyCardTab,
   onOpenBrowseTab,
   onOpenSubscriptionModal,
+  onShareCard,
 }) {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
@@ -1245,13 +1247,25 @@ export default function CrushDiscoverDeck({
               <h3 className="text-base font-extrabold text-gray-900 dark:text-slate-100">
                 {currentCard.display_name}, {currentCard.age}
               </h3>
-              <button
-                type="button"
-                onClick={() => setCardDetailOpen(false)}
-                className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-1">
+                {typeof onShareCard === 'function' && (
+                  <button
+                    type="button"
+                    onClick={() => onShareCard(currentCard)}
+                    aria-label={isAr ? 'مشاركة البطاقة' : 'Share card'}
+                    className="rounded-full p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-slate-800"
+                  >
+                    <Share2 className="h-4 w-4" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setCardDetailOpen(false)}
+                  className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
