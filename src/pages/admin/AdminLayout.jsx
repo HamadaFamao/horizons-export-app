@@ -31,6 +31,7 @@ import {
   Sparkles,
   KeyRound,
   Music2,
+  Clock,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
@@ -95,6 +96,14 @@ const AdminLayout = () => {
       href: 'project-notes',
       icon: ClipboardList,
       iconEmoji: '📋',
+      permission: 'can_manage_project_notes',
+    },
+    {
+      id: 'deferredEnhancements',
+      label: 'تحسينات مؤجلة',
+      href: 'deferred-enhancements',
+      icon: Clock,
+      iconEmoji: '⏳',
       permission: 'can_manage_project_notes',
     },
     {

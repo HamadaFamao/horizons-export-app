@@ -154,6 +154,7 @@ const AdminPhase6Hub = lazy(() => import('@/pages/admin/AdminPhase6Hub'));
 const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
 const AdminGamesPage = lazy(() => import('@/pages/admin/AdminGamesPage'));
 const AdminProjectNotes = lazy(() => import('@/pages/admin/AdminProjectNotes'));
+const AdminDeferredEnhancements = lazy(() => import('@/pages/admin/AdminDeferredEnhancements'));
 import AdminSectionGuard from '@/components/admin/AdminSectionGuard';
 
 const AdminCompetitionsGuarded = () => (
@@ -902,6 +903,7 @@ function AppContent() {
               <Route index element={<Navigate to="dashboard" />} />
               <Route path="dashboard" element={<AdminOverview />} />
               <Route path="project-notes" element={<AdminSectionGuard permission="can_manage_project_notes"><AdminProjectNotes /></AdminSectionGuard>} />
+              <Route path="deferred-enhancements" element={<AdminSectionGuard permission="can_manage_project_notes"><AdminDeferredEnhancements /></AdminSectionGuard>} />
               <Route path="users" element={<AdminSectionGuard permission="can_manage_users"><AdminUsers /></AdminSectionGuard>} />
               <Route path="users/migration" element={<AdminSectionGuard permission="can_manage_tools"><AccountMigrationPage /></AdminSectionGuard>} />
               <Route path="users/migration-history" element={<AdminSectionGuard permission="can_manage_tools"><MigrationHistoryPage /></AdminSectionGuard>} />
