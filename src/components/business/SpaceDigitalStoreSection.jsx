@@ -32,6 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCoins } from '@/contexts/CoinsContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -104,8 +105,11 @@ export default function SpaceDigitalStoreSection({
   canManage = false,
   isAr = false,
   onSalesUpdated,
+  initialShowcaseProductId = null,
+  onShowcaseConsumed,
 }) {
   const { user, profile, refreshProfile } = useAuth();
+  const { balance: walletCoins, fetchWalletData } = useCoins();
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
@@ -155,6 +159,23 @@ export default function SpaceDigitalStoreSection({
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!initialShowcaseProductId || products.length === 0) return;
+    const match = products.find((p) => p.id === initialShowcaseProductId);
+    if (match) {
+      setShowcaseItem(match);
+      setShowcaseMediaIdx(0);
+    }
+    onShowcaseConsumed?.();
+  }, [initialShowcaseProductId, products, onShowcaseConsumed]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    if (showcaseItem?.id || purchaseTarget?.id) {
+      void fetchWalletData?.();
+    }
+  }, [user?.id, showcaseItem?.id, purchaseTarget?.id, fetchWalletData]);
 
   // Recipient search when creating custom_client product
   useEffect(() => {
@@ -456,7 +477,7 @@ export default function SpaceDigitalStoreSection({
       });
       setPurchaseTarget(null);
       await load();
-      await refreshProfile?.();
+      await Promise.all([refreshProfile?.(), fetchWalletData?.()]);
       onSalesUpdated?.();
     } catch (err) {
       const msg =
@@ -1259,7 +1280,7 @@ export default function SpaceDigitalStoreSection({
             const priceCoins = Number(showcaseItem.price_coins || 0);
             const priceUsd = (priceCoins / GEMS_PER_USD_WITHDRAWAL).toFixed(2);
             const unlocked = canManage || showcaseItem.is_purchased || priceCoins === 0;
-            const userCoins = Number(profile?.coins || 0);
+            const userCoins = Number(walletCoins || 0);
             const enoughBalance = userCoins >= priceCoins;
             const mediaSlides = [
               ...(showcaseItem.preview_video_url
@@ -1545,10 +1566,10 @@ export default function SpaceDigitalStoreSection({
                     {Number(purchaseTarget.price_coins || 0).toLocaleString()} {isAr ? 'كوينز' : 'Coins'}
                   </span>
                 </div>
-                {typeof profile?.coins === 'number' && (
+                {user?.id && (
                   <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-white/55">
                     <span>{isAr ? 'رصيدك الحالي:' : 'Your balance:'}</span>
-                    <span>{Number(profile.coins || 0).toLocaleString()} {isAr ? 'كوينز' : 'Coins'}</span>
+                    <span>{Number(walletCoins || 0).toLocaleString()} {isAr ? 'كوينز' : 'Coins'}</span>
                   </div>
                 )}
               </div>

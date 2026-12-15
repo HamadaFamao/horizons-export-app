@@ -170,3 +170,12 @@ export function generateBookingTimeSlots(dayConfig, slotDurationMin = 60) {
   }
   return slots;
 }
+
+export function buildPrivateSpacePreviewUrl(origin, slugOrId, accessToken) {
+  const safeOrigin = String(origin || 'https://getfamo.com').replace(/\/+$/, '');
+  const idPart = encodeURIComponent(String(slugOrId || '').trim());
+  const token = String(accessToken || '').trim();
+  if (!idPart) return safeOrigin;
+  if (!token) return `${safeOrigin}/business/${idPart}`;
+  return `${safeOrigin}/business/${idPart}?access=${encodeURIComponent(token)}`;
+}

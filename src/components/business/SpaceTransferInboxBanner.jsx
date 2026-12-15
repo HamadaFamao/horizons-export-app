@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowRightLeft, Building2, Check, Coins, Loader2, Shield, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRightLeft, Building2, Check, Coins, ExternalLink, Loader2, Shield, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCoins } from '@/contexts/CoinsContext';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -18,6 +20,7 @@ import {
 
 export default function SpaceTransferInboxBanner({ pageId = null, isAr = false, onResolved }) {
   const { user } = useAuth();
+  const { balance: walletCoins, fetchWalletData } = useCoins();
   const [incoming, setIncoming] = useState([]);
   const [selected, setSelected] = useState(null);
   const [keepMod, setKeepMod] = useState(true);
@@ -93,6 +96,7 @@ export default function SpaceTransferInboxBanner({ pageId = null, isAr = false, 
       });
       setSelected(null);
       await load();
+      await fetchWalletData?.();
       onResolved?.();
     } catch (err) {
       const isShort = err?.code === 'insufficient_coins' || err?.message === 'insufficient_coins';
@@ -153,12 +157,20 @@ export default function SpaceTransferInboxBanner({ pageId = null, isAr = false, 
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Link
+                  to={`/business/${tr.page?.slug || tr.page_id}`}
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/20 dark:bg-white/10 dark:text-white"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>{isAr ? 'معاينة الصفحة' : 'Preview Space'}</span>
+                </Link>
                 <Button
                   type="button"
                   size="sm"
                   disabled={busyId === tr.id}
                   onClick={() => {
+                    void fetchWalletData?.();
                     setKeepMod(true);
                     setModRole('editor');
                     setPerms({
@@ -212,6 +224,33 @@ export default function SpaceTransferInboxBanner({ pageId = null, isAr = false, 
 
           {selected && (
             <div className="space-y-4 text-xs">
+              {selected.price_coins > 0 && (
+                <div className="rounded-xl border border-amber-300/70 bg-amber-50/70 p-3 flex flex-wrap items-center justify-between gap-2 dark:border-amber-500/35 dark:bg-amber-950/20">
+                  <div>
+                    <div className="text-[11px] text-slate-600 dark:text-white/70">
+                      {isAr ? 'رصيدك المتاح حالياً:' : 'Your Wallet Coins:'}
+                    </div>
+                    <div
+                      className={`text-sm font-extrabold ${
+                        Number(walletCoins || 0) >= Number(selected.price_coins || 0)
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {Number(walletCoins || 0).toLocaleString()} {isAr ? 'كوينز' : 'Coins'}
+                    </div>
+                  </div>
+                  {Number(walletCoins || 0) < Number(selected.price_coins || 0) && (
+                    <Link
+                      to="/coins"
+                      className="rounded-lg bg-amber-500 hover:bg-amber-600 px-3 py-1.5 text-[11px] font-extrabold text-slate-950"
+                    >
+                      {isAr ? 'شحن كوينز' : 'Top Up Coins'}
+                    </Link>
+                  )}
+                </div>
+              )}
+
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 dark:border-white/10 dark:bg-white/[0.03]">
                 <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-sky-500" />

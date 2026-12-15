@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  buildPrivateSpacePreviewUrl,
   generateBookingTimeSlots,
   getEffectiveModuleState,
   isApprovedDigitalSeller,
@@ -141,4 +142,52 @@ test('Business Space UI wires all 7 upgrades cleanly across Hub, Settings, Modul
   const agencyPanel = readText('src/components/family/AdAgencyStudioPanel.jsx');
   assert.ok(agencyPanel.includes('data-testid="agency-digital-creator-requests"'));
   assert.ok(agencyPanel.includes('reviewDigitalSellerRequest'));
+});
+
+test('SQL migration 20261215020000 & UI fixes resolve Save Modules TDZ, wallet coins balance, front showcases, and Space privacy', () => {
+  assert.equal(
+    buildPrivateSpacePreviewUrl('https://getfamo.com/', 'my-studio', 'tok123'),
+    'https://getfamo.com/business/my-studio?access=tok123'
+  );
+  assert.equal(
+    buildPrivateSpacePreviewUrl('', 'my-studio', ''),
+    'https://getfamo.com/business/my-studio'
+  );
+  assert.equal(buildPrivateSpacePreviewUrl('https://getfamo.com', '', 'tok123'), 'https://getfamo.com');
+
+  const sql = readText('supabase/migrations/20261215020000_business_space_privacy_and_fixes.sql');
+  assert.ok(sql.includes('ADD COLUMN IF NOT EXISTS is_unlisted boolean'));
+  assert.ok(sql.includes('ADD COLUMN IF NOT EXISTS private_access_token text'));
+  assert.ok(sql.includes('business_page_private'));
+  assert.ok(sql.includes('CREATE OR REPLACE FUNCTION public.owner_set_business_page_privacy'));
+
+  // 1. Save Modules TDZ bug fixed: mergedModules must be declared BEFORE nextBookingConfig reads mergedModules.booking
+  const settings = readText('src/components/business/BusinessPageSettingsModal.jsx');
+  const declIdx = settings.indexOf('const mergedModules =');
+  const readIdx = settings.indexOf('const nextBookingConfig = mergedModules.booking');
+  assert.ok(declIdx > 0 && readIdx > 0 && declIdx < readIdx, 'mergedModules must precede nextBookingConfig');
+  assert.ok(settings.includes('data-testid="space-privacy-card"'));
+  assert.ok(settings.includes('ownerSetBusinessPagePrivacy'));
+
+  // 2 & 3. Front portfolio & automatic front showcase strip on BusinessPagesHub
+  const showcase = readText('src/components/business/SpaceFrontShowcaseStrip.jsx');
+  assert.ok(showcase.includes('data-testid="front-digital-products-strip"'));
+  assert.ok(showcase.includes('data-testid="front-catalog-strip"'));
+
+  const hub = readText('src/pages/BusinessPagesHub.jsx');
+  assert.ok(hub.includes('data-testid="front-creator-portfolio-wrap"'));
+  assert.ok(hub.includes('<SpaceFrontShowcaseStrip'));
+  assert.ok(hub.includes('data-testid="space-unlisted-banner"'));
+  assert.ok(hub.includes('data-testid="space-editor-unlisted-checkbox"'));
+  assert.ok(hub.includes("searchParams.get('access')"));
+
+  // 4. Buyer wallet Coins fix (wallets via useCoins, never profile?.coins)
+  const store = readText('src/components/business/SpaceDigitalStoreSection.jsx');
+  assert.ok(store.includes('useCoins'));
+  assert.ok(store.includes('walletCoins'));
+  assert.ok(!store.includes('profile?.coins'));
+
+  const transfer = readText('src/components/business/SpaceTransferInboxBanner.jsx');
+  assert.ok(transfer.includes('useCoins'));
+  assert.ok(transfer.includes('walletCoins'));
 });

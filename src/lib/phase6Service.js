@@ -221,13 +221,32 @@ export async function listBusinessPages({
   return Array.isArray(data) ? data : [];
 }
 
-export async function getBusinessPageDetail(slugOrId) {
+export async function getBusinessPageDetail(slugOrId, accessToken = null) {
   const { data, error } = await supabase.rpc('get_business_page_detail', {
     p_slug_or_id: String(slugOrId || ''),
+    p_access_token: accessToken ? String(accessToken) : null,
   });
   if (error) throw error;
-  if (!data || data.success === false) return null;
+  if (!data || data.success === false) {
+    if (data?.error === 'business_page_private') {
+      return { _privateBlocked: true };
+    }
+    return null;
+  }
   return data.page || data;
+}
+
+export async function ownerSetBusinessPagePrivacy(pageId, isUnlisted, regenerateToken = false) {
+  const { data, error } = await supabase.rpc('owner_set_business_page_privacy', {
+    p_page_id: pageId,
+    p_is_unlisted: Boolean(isUnlisted),
+    p_regenerate_token: Boolean(regenerateToken),
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'update_privacy_failed');
+  }
+  return data?.page || data;
 }
 
 export async function toggleFollowBusinessPage(pageId) {

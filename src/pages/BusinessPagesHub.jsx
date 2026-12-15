@@ -56,6 +56,7 @@ import {
   listBusinessPageScheduleEvents,
   listBusinessPages,
   ownerSetBusinessPageActive,
+  ownerSetBusinessPagePrivacy,
   recordBusinessPageEvent,
   saveBusinessPage,
   toggleFollowBusinessPage,
@@ -78,7 +79,12 @@ import SpaceReviewsSection from '@/components/business/SpaceReviewsSection';
 import SpaceDigitalStoreSection from '@/components/business/SpaceDigitalStoreSection';
 import SpaceCreatorPortfolioApproval from '@/components/business/SpaceCreatorPortfolioApproval';
 import SpaceDigitalOffersBanner from '@/components/business/SpaceDigitalOffersBanner';
-import { isApprovedDigitalSeller, resolveSpaceModuleLabel } from '@/lib/businessSpaceHelpers';
+import SpaceFrontShowcaseStrip from '@/components/business/SpaceFrontShowcaseStrip';
+import {
+  buildPrivateSpacePreviewUrl,
+  isApprovedDigitalSeller,
+  resolveSpaceModuleLabel,
+} from '@/lib/businessSpaceHelpers';
 import KycVerificationModal from '@/components/verification/KycVerificationModal';
 import CountrySelect from '@/components/CountrySelect';
 import { Button } from '@/components/ui/button';
@@ -125,6 +131,7 @@ const EMPTY_FORM = {
   booking_url: '',
   directions_url: '',
   hide_directions: false,
+  is_unlisted: false,
   cta_type: 'chat',
   cta_label: '',
   cta_value: '',
@@ -178,6 +185,9 @@ export default function BusinessPagesHub() {
   const [visitorUnreadCount, setVisitorUnreadCount] = useState(0);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [resumingPaused, setResumingPaused] = useState(false);
+  const [privateBlocked, setPrivateBlocked] = useState(false);
+  const [privacyUpdating, setPrivacyUpdating] = useState(false);
+  const [pendingDigitalProductId, setPendingDigitalProductId] = useState(null);
 
   const fetchPages = useCallback(async () => {
     if ((tab === 'mine' || tab === 'following') && !user?.id) {
@@ -205,8 +215,11 @@ export default function BusinessPagesHub() {
     }
   }, [tab, user?.id, selectedCategory, searchQuery, filterCountry, filterCity]);
 
+  const accessTokenParam = searchParams.get('access') || null;
+
   const fetchDetail = useCallback(async () => {
     if (!slugOrId) {
+      setPrivateBlocked(false);
       setDetail(null);
       setDetailPosts([]);
       setUpcomingEvents([]);
@@ -214,7 +227,15 @@ export default function BusinessPagesHub() {
     }
     setLoadingDetail(true);
     try {
-      const res = await getBusinessPageDetail(slugOrId);
+      const res = await getBusinessPageDetail(slugOrId, accessTokenParam);
+      if (res?._privateBlocked) {
+        setPrivateBlocked(true);
+        setDetail(null);
+        setDetailPosts([]);
+        setUpcomingEvents([]);
+        return;
+      }
+      setPrivateBlocked(false);
       setDetail(res);
       setUnreadInboxCount(Number(res?.unread_messages_count || 0));
       setVisitorUnreadCount(Number(res?.visitor_unread_count || 0));
@@ -257,11 +278,12 @@ export default function BusinessPagesHub() {
       }
     } catch (err) {
       console.error('[BusinessPagesHub] detail failed:', err);
+      setPrivateBlocked(false);
       setDetail(null);
     } finally {
       setLoadingDetail(false);
     }
-  }, [slugOrId]);
+  }, [slugOrId, accessTokenParam]);
 
   useEffect(() => {
     if (slugOrId) {
@@ -347,6 +369,7 @@ export default function BusinessPagesHub() {
       booking_url: page.booking_url || '',
       directions_url: page.directions_url || '',
       hide_directions: Boolean(page.hide_directions),
+      is_unlisted: Boolean(page.is_unlisted),
       cta_type: page.cta_type || 'chat',
       cta_label: page.cta_label || '',
       cta_value: page.cta_value || '',
@@ -614,15 +637,101 @@ export default function BusinessPagesHub() {
               </Button>
             </div>
           )}
+          {detail && detail.is_unlisted && (
+            <div
+              data-testid="space-unlisted-banner"
+              className="mx-3 sm:mx-0 mt-3 rounded-2xl border border-indigo-300 bg-indigo-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs dark:border-indigo-500/40 dark:bg-indigo-950/35"
+            >
+              <div className="flex items-center gap-2 text-indigo-950 dark:text-indigo-100 font-bold">
+                <Lock className="w-4 h-4 text-indigo-600 dark:text-indigo-300 shrink-0" />
+                <span>
+                  {isAr
+                    ? 'مساحة خاصة (مخفية عن الدليل العام والبحث — متاحة عبر الرابط الخاص أو دعوة نقل الملكية فقط).'
+                    : 'Private Unlisted Space (hidden from public directory & search — accessible via private link or transfer invite only).'}
+                </span>
+              </div>
+              {isOwner && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {detail.private_access_token && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        const url = buildPrivateSpacePreviewUrl(
+                          typeof window !== 'undefined' ? window.location.origin : '',
+                          detail.slug || detail.id,
+                          detail.private_access_token
+                        );
+                        try {
+                          await navigator.clipboard.writeText(url);
+                          toast({
+                            title: isAr ? 'تم نسخ رابط المعاينة الخاص' : 'Private preview link copied',
+                          });
+                        } catch {
+                          toast({ title: isAr ? 'تعذر النسخ' : 'Copy failed', variant: 'destructive' });
+                        }
+                      }}
+                      className="h-8 border-indigo-300 bg-white text-indigo-900 hover:bg-indigo-100 text-xs font-bold dark:border-indigo-500/40 dark:bg-white/10 dark:text-indigo-100"
+                    >
+                      <Copy className="w-3.5 h-3.5 me-1" />
+                      {isAr ? 'نسخ الرابط الخاص' : 'Copy Private Link'}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={privacyUpdating}
+                    onClick={async () => {
+                      setPrivacyUpdating(true);
+                      try {
+                        await ownerSetBusinessPagePrivacy(detail.id, false, false);
+                        toast({
+                          title: isAr ? 'تم نشر المساحة للعامة' : 'Space published publicly',
+                        });
+                        await fetchDetail();
+                      } catch (err) {
+                        toast({
+                          title: isAr ? 'تعذر النشر العام' : 'Failed',
+                          description: err?.message,
+                          variant: 'destructive',
+                        });
+                      } finally {
+                        setPrivacyUpdating(false);
+                      }
+                    }}
+                    className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+                  >
+                    {privacyUpdating ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin me-1" />
+                    ) : (
+                      <Globe className="w-3.5 h-3.5 me-1" />
+                    )}
+                    {isAr ? 'نشر للعام' : 'Make Public'}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
           {loadingDetail ? (
             <div className="py-20 flex justify-center">
               <Loader2 className="w-8 h-8 animate-spin text-amber-500" />
             </div>
           ) : !detail ? (
             <div className="mx-4 mt-4 rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-3 dark:border-white/10 dark:bg-white/5">
-              <Store className="w-10 h-10 text-slate-400 dark:text-white/40 mx-auto" />
+              {privateBlocked ? (
+                <Lock className="w-10 h-10 text-indigo-500 mx-auto" />
+              ) : (
+                <Store className="w-10 h-10 text-slate-400 dark:text-white/40 mx-auto" />
+              )}
               <p className="text-sm text-slate-600 dark:text-white/75">
-                {isAr ? 'تعذر العثور على صفحة الأعمال المطلوبة.' : 'Business page not found.'}
+                {privateBlocked
+                  ? isAr
+                    ? 'هذه المساحة خاصة ومخفية؛ تحتاج إلى رابط المعاينة الخاص أو دعوة نقل ملكية لفتحها.'
+                    : 'This Space is private & unlisted. You need a valid private preview link or transfer invite to access it.'
+                  : isAr
+                  ? 'تعذر العثور على صفحة الأعمال المطلوبة.'
+                  : 'Business page not found.'}
               </p>
               <Button
                 onClick={() => navigate('/business')}
@@ -1298,18 +1407,42 @@ export default function BusinessPagesHub() {
               {/* Active Tab Content */}
               <div className="px-3 sm:px-0">
                 {detailTab === 'posts' && (
-                  <BusinessPageFeedSection
-                    detail={detail}
-                    detailPosts={detailPosts}
-                    canPublish={canPublish}
-                    showPageComposer={showPageComposer}
-                    setShowPageComposer={setShowPageComposer}
-                    onPostCreated={() => {
-                      setShowPageComposer(false);
-                      fetchDetail();
-                    }}
-                    isAr={isAr}
-                  />
+                  <div className="space-y-4">
+                    {(detail.category === 'creative_content' ||
+                      (Array.isArray(detail.creator_portfolio) && detail.creator_portfolio.length > 0) ||
+                      detail.digital_seller_status === 'pending' ||
+                      detail.digital_seller_status === 'rejected') && (
+                      <div data-testid="front-creator-portfolio-wrap">
+                        <SpaceCreatorPortfolioApproval
+                          page={detail}
+                          canManage={canEditPage}
+                          isAr={isAr}
+                          onUpdated={fetchDetail}
+                        />
+                      </div>
+                    )}
+                    <SpaceFrontShowcaseStrip
+                      page={detail}
+                      isAr={isAr}
+                      onOpenTab={setDetailTab}
+                      onOpenDigitalProduct={(prod) => {
+                        setPendingDigitalProductId(prod.id);
+                        setDetailTab('digital_store');
+                      }}
+                    />
+                    <BusinessPageFeedSection
+                      detail={detail}
+                      detailPosts={detailPosts}
+                      canPublish={canPublish}
+                      showPageComposer={showPageComposer}
+                      setShowPageComposer={setShowPageComposer}
+                      onPostCreated={() => {
+                        setShowPageComposer(false);
+                        fetchDetail();
+                      }}
+                      isAr={isAr}
+                    />
+                  </div>
                 )}
 
                 {detailTab === 'media' && (
@@ -1351,6 +1484,8 @@ export default function BusinessPagesHub() {
                           canManage={canEditPage}
                           isAr={isAr}
                           onSalesUpdated={fetchDetail}
+                          initialShowcaseProductId={pendingDigitalProductId}
+                          onShowcaseConsumed={() => setPendingDigitalProductId(null)}
                         />
                       )}
                     </div>
@@ -1675,8 +1810,14 @@ export default function BusinessPagesHub() {
 
                   <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-2.5 text-center">
                     <div className="flex items-center justify-between gap-1.5">
-                      <div className="min-w-0 truncate">
+                      <div className="min-w-0 flex items-center gap-1 truncate">
                         <BusinessCategoryChip category={page.category} compact />
+                        {page.is_unlisted && (
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-indigo-300 bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-200">
+                            <Lock className="w-2.5 h-2.5" />
+                            {isAr ? 'خاص بالرابط' : 'Private'}
+                          </span>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -2076,6 +2217,32 @@ export default function BusinessPagesHub() {
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Space Privacy / Unlisted Mode */}
+            <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/50 p-3 dark:border-indigo-500/25 dark:bg-indigo-950/15">
+              <label className="inline-flex items-start gap-2.5 cursor-pointer text-[11px] text-slate-800 dark:text-white/85">
+                <input
+                  type="checkbox"
+                  data-testid="space-editor-unlisted-checkbox"
+                  checked={Boolean(form.is_unlisted)}
+                  onChange={(e) => setForm((p) => ({ ...p, is_unlisted: e.target.checked }))}
+                  className="accent-indigo-600 mt-0.5"
+                />
+                <span>
+                  <strong className="flex items-center gap-1 text-xs text-slate-900 dark:text-white">
+                    <Lock className="w-3.5 h-3.5 text-indigo-500" />
+                    {isAr
+                      ? 'إخفاء المساحة (خاصة بالرابط والدعوات فقط)'
+                      : 'Private Space (Unlisted — Invite & Preview Link Only)'}
+                  </strong>
+                  <span className="block text-[11px] text-slate-500 dark:text-white/60 mt-0.5">
+                    {isAr
+                      ? 'مثالي للمصمم عند تجهيز المساحة للعميل وعرضها عبر الرابط الخاص أو إرسال دعوة نقل الملكية قبل نشرها للجمهور.'
+                      : 'Ideal when designing a draft Space for a client to preview via private link or transfer invite before publishing.'}
+                  </span>
+                </span>
+              </label>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

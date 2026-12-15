@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
+  Check,
   ArrowRightLeft,
   BadgeCheck,
   CalendarCheck,
@@ -12,6 +13,7 @@ import {
   Copy,
   Edit3,
   EyeOff,
+  Globe,
   Gem,
   Layers,
   Link2,
@@ -21,6 +23,7 @@ import {
   PauseCircle,
   PlayCircle,
   QrCode,
+  RefreshCw,
   Search,
   Settings,
   Shield,
@@ -49,6 +52,7 @@ import {
   listMyBusinessPageTransfers,
   ownerDeleteBusinessPage,
   ownerSetBusinessPageActive,
+  ownerSetBusinessPagePrivacy,
   removeBusinessPageModerator,
   searchBusinessSpaceUsers,
   updateBusinessPageModules,
@@ -59,6 +63,7 @@ import {
   BOOKING_SLOT_DURATIONS,
   CUSTOMIZABLE_MODULE_LABEL_KEYS,
   DEFAULT_BOOKING_SCHEDULE,
+  buildPrivateSpacePreviewUrl,
   getEffectiveModuleState,
   isApprovedDigitalSeller,
 } from '@/lib/businessSpaceHelpers';
@@ -153,8 +158,9 @@ export default function BusinessPageSettingsModal({
   const [transferNote, setTransferNote] = useState('');
   const [transferBusy, setTransferBusy] = useState(false);
 
-  // Owner-only Lifecycle (Pause / Permanent Delete) state
+  // Owner-only Lifecycle (Pause / Permanent Delete) & Privacy state
   const [statusBusy, setStatusBusy] = useState(false);
+  const [privacyBusy, setPrivacyBusy] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -309,6 +315,10 @@ export default function BusinessPageSettingsModal({
           .map(([k, v]) => [k, String(v || '').trim().slice(0, 48)])
           .filter(([, v]) => Boolean(v))
       );
+      const mergedModules = {
+        ...(page.enabled_modules || {}),
+        ...nextModules,
+      };
       const nextBookingConfig = mergedModules.booking
         ? {
             mode: bookingMode,
@@ -321,10 +331,6 @@ export default function BusinessPageSettingsModal({
             schedule: bookingSchedule,
           }
         : page.booking_config || { mode: 'auto', services: [] };
-      const mergedModules = {
-        ...(page.enabled_modules || {}),
-        ...nextModules,
-      };
       await updateBusinessPageModules(page.id, {
         enabledModules: mergedModules,
         weeklyHours: mergedModules.hours ? weeklyHours : page.weekly_hours || null,
@@ -566,6 +572,42 @@ export default function BusinessPageSettingsModal({
     }
   };
 
+  const privatePreviewUrl = buildPrivateSpacePreviewUrl(
+    typeof window !== 'undefined' ? window.location.origin : '',
+    page?.slug || page?.id,
+    page?.private_access_token
+  );
+
+  const handleTogglePrivacy = async (nextUnlisted, regenerateToken = false) => {
+    if (!isOwner || privacyBusy || !page?.id) return;
+    setPrivacyBusy(true);
+    try {
+      await ownerSetBusinessPagePrivacy(page.id, nextUnlisted, regenerateToken);
+      toast({
+        title: regenerateToken
+          ? isAr
+            ? 'تم تجديد رابط المعاينة الخاص'
+            : 'Private preview link rotated'
+          : nextUnlisted
+          ? isAr
+            ? 'أصبحت المساحة خاصة بالرابط والدعوات فقط'
+            : 'Space is now Private (Invite / Link Only)'
+          : isAr
+          ? 'تم نشر المساحة للعامة في الدليل'
+          : 'Space published publicly in Directory',
+      });
+      await onTeamChanged?.();
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر تحديث خصوصية المساحة' : 'Privacy update failed',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setPrivacyBusy(false);
+    }
+  };
+
   const confirmMatches =
     deleteConfirmText.trim().toLowerCase() === String(page.name || '').trim().toLowerCase();
 
@@ -619,6 +661,111 @@ export default function BusinessPageSettingsModal({
           </DialogHeader>
 
           <div className="space-y-5 text-xs">
+            {/* Space Privacy / Unlisted Preview Link (Owner Only) */}
+            {isOwner && (
+              <div
+                data-testid="space-privacy-card"
+                className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3.5 space-y-2.5 dark:border-indigo-500/30 dark:bg-indigo-950/20"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
+                    {page.is_unlisted ? (
+                      <Lock className="w-4 h-4 text-indigo-500" />
+                    ) : (
+                      <Globe className="w-4 h-4 text-emerald-500" />
+                    )}
+                    <span>
+                      {page.is_unlisted
+                        ? isAr
+                          ? 'الخصوصية: مخفية (خاصة بالرابط والدعوات)'
+                          : 'Privacy: Private (Invite & Link Only)'
+                        : isAr
+                        ? 'الخصوصية: منشورة للجميع'
+                        : 'Privacy: Public in Directory'}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={privacyBusy}
+                    data-testid="space-privacy-toggle-btn"
+                    onClick={() => handleTogglePrivacy(!page.is_unlisted, false)}
+                    className={
+                      page.is_unlisted
+                        ? 'h-8 border-emerald-400 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 font-bold dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200'
+                        : 'h-8 border-indigo-300 bg-white text-indigo-900 hover:bg-indigo-100 font-bold dark:border-indigo-500/40 dark:bg-white/10 dark:text-indigo-200'
+                    }
+                  >
+                    {privacyBusy ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin me-1" />
+                    ) : page.is_unlisted ? (
+                      <Globe className="w-3.5 h-3.5 me-1" />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5 me-1" />
+                    )}
+                    {page.is_unlisted
+                      ? isAr
+                        ? 'نشر للعام'
+                        : 'Make Public'
+                      : isAr
+                      ? 'إخفاء المساحة (رابط خاص)'
+                      : 'Make Private (Unlisted)'}
+                  </Button>
+                </div>
+
+                <p className="text-[11px] text-slate-600 dark:text-white/70">
+                  {isAr
+                    ? 'عند إخفاء المساحة لن تظهر في البحث أو الدليل العام؛ ويمكن للعميل معاينتها عبر الرابط الخاص أو قبول دعوة نقل الملكية قبل نشرها.'
+                    : 'When private, your Space is hidden from public search & directory. Share the private link with your client or send a transfer invite before publishing.'}
+                </p>
+
+                {page.is_unlisted && privatePreviewUrl && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        readOnly
+                        dir="ltr"
+                        value={privatePreviewUrl}
+                        onClick={(e) => e.currentTarget.select()}
+                        className="h-8 text-[11px] bg-white border-indigo-200 text-slate-800 dark:bg-black/30 dark:border-indigo-500/30 dark:text-white"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        data-testid="space-copy-private-link-btn"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(privatePreviewUrl);
+                            toast({
+                              title: isAr ? 'تم نسخ رابط المعاينة الخاص' : 'Private preview link copied',
+                            });
+                          } catch {
+                            toast({ title: isAr ? 'تعذر النسخ' : 'Copy failed', variant: 'destructive' });
+                          }
+                        }}
+                        className="h-8 shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold"
+                      >
+                        <Copy className="w-3.5 h-3.5 me-1" />
+                        {isAr ? 'نسخ' : 'Copy'}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={privacyBusy}
+                        title={isAr ? 'توليد رابط جديد وإلغاء الرابط السابق' : 'Rotate private link'}
+                        onClick={() => handleTogglePrivacy(true, true)}
+                        className="h-8 shrink-0 border-indigo-300 bg-white text-indigo-800 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-white/10 dark:text-indigo-200"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Promotion, Delegation, QR Card & Space Actions */}
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5 dark:border-white/10 dark:bg-white/[0.03]">
               <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
