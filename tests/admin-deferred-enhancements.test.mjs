@@ -120,3 +120,11 @@ test('AdminDeferredEnhancements page, route, and sidebar nav item are wired', ()
   assert.match(appJsx, /path="deferred-enhancements"/);
   assert.match(appJsx, /AdminDeferredEnhancements/);
 });
+
+test('SQL migration 20261215070000 seeds automated audio copyright fingerprinting deferred item', () => {
+  const sql = readText('supabase/migrations/20261215070000_defer_audio_auto_copyright_verification.sql');
+  assert.match(sql, /'audio-copyright-auto-fingerprinting'/);
+  assert.match(sql, /'posts_media'/);
+  assert.match(sql, /AudD/);
+  assert.match(sql, /ACRCloud/);
+});
