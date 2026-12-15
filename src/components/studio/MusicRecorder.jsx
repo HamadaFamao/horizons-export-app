@@ -299,8 +299,9 @@ export default function MusicRecorder({
 
   const applyCameraZoom = useCallback((rawZoom) => {
     const hw = hwZoomCapsRef.current;
+    const minCap = hw.supported ? Math.max(0.5, hw.min) : 1;
     const maxCap = hw.supported ? Math.min(5, Math.max(3, hw.max)) : 3.0;
-    const next = Number(Math.max(0.6, Math.min(maxCap, Number(rawZoom) || 1)).toFixed(2));
+    const next = Number(Math.max(minCap, Math.min(maxCap, Number(rawZoom) || 1)).toFixed(2));
     cameraZoomRef.current = next;
     setCameraZoom(next);
 
@@ -308,9 +309,9 @@ export default function MusicRecorder({
     if (hw.supported && track && typeof track.applyConstraints === 'function') {
       const hwTarget = Math.max(hw.min, Math.min(hw.max, next));
       track.applyConstraints({ advanced: [{ zoom: hwTarget }] }).catch(() => {});
-      digitalZoomRef.current = Number((next / Math.max(0.01, hwTarget)).toFixed(3));
+      digitalZoomRef.current = Number(Math.max(1, next / Math.max(0.01, hwTarget)).toFixed(3));
     } else {
-      digitalZoomRef.current = next;
+      digitalZoomRef.current = Math.max(1, next);
     }
   }, []);
 
@@ -1014,15 +1015,19 @@ export default function MusicRecorder({
             };
             hwZoomCapsRef.current = nextCaps;
             setHwZoomCaps(nextCaps);
+            const initialZoom = Number(Math.max(0.5, z.min).toFixed(2));
             initTrack.applyConstraints?.({ advanced: [{ zoom: z.min }] }).catch(() => {});
+            cameraZoomRef.current = initialZoom;
+            digitalZoomRef.current = 1;
+            setCameraZoom(initialZoom);
           } else {
             const fallbackCaps = { supported: false, min: 1, max: 3, step: 0.1 };
             hwZoomCapsRef.current = fallbackCaps;
             setHwZoomCaps(fallbackCaps);
+            cameraZoomRef.current = 1;
+            digitalZoomRef.current = 1;
+            setCameraZoom(1);
           }
-          cameraZoomRef.current = 1;
-          digitalZoomRef.current = 1;
-          setCameraZoom(1);
 
           if (typeof initTrack.applyConstraints === 'function') {
             const curAspect = aspectRatioRef.current;
@@ -2602,7 +2607,13 @@ export default function MusicRecorder({
               )}
 
               {/* Camera Zoom In / Zoom Out Controls Bar */}
-              {cameraVisible && activeTool === 'none' && (
+              {cameraVisible && activeTool === 'none' && (() => {
+                const minZoom = hwZoomCaps.supported
+                  ? Number(Math.max(0.5, hwZoomCaps.min).toFixed(2))
+                  : 1;
+                const maxZoom = hwZoomCaps.supported ? Math.min(5, Math.max(3, hwZoomCaps.max)) : 3;
+                const zoomPresets = minZoom < 0.95 ? [Number(minZoom.toFixed(1)), 1, 2, 3] : [1, 1.5, 2, 3];
+                return (
                 <div
                   data-testid="camera-zoom-controls"
                   className="pointer-events-auto absolute inset-x-3 bottom-24 z-20 mx-auto flex max-w-sm flex-col items-center gap-1.5"
@@ -2610,14 +2621,14 @@ export default function MusicRecorder({
                   {aspectRatio === '16:9' && !isLandscapeViewport && phase === 'ready' && (
                     <span className="rounded-full bg-black/70 px-3 py-0.5 text-[10px] font-semibold text-amber-200 backdrop-blur-md">
                       {isRtl
-                        ? 'لأوسع كادر عريض دوّر الهاتف بالعرض أو اختر 0.7×'
-                        : 'Rotate phone sideways or pick 0.7× for wider framing'}
+                        ? 'لأوسع زاوية سينمائية عريضة دوّر الهاتف بالعرض'
+                        : 'Rotate phone sideways for the widest cinema angle'}
                     </span>
                   )}
 
                   <div className="flex w-full items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-2.5 py-1.5 text-white shadow-xl backdrop-blur-md">
                     <div className="flex items-center gap-1 shrink-0">
-                      {[0.7, 1, 2, 3].map((preset) => {
+                      {zoomPresets.map((preset) => {
                         const active = Math.abs(cameraZoom - preset) < 0.08;
                         return (
                           <button
@@ -2650,8 +2661,8 @@ export default function MusicRecorder({
                     <input
                       type="range"
                       data-testid="camera-zoom-slider"
-                      min={0.6}
-                      max={hwZoomCaps.supported ? Math.min(5, Math.max(3, hwZoomCaps.max)) : 3}
+                      min={minZoom}
+                      max={maxZoom}
                       step={0.05}
                       value={cameraZoom}
                       onChange={(e) => applyCameraZoom(Number(e.target.value))}
@@ -2674,7 +2685,8 @@ export default function MusicRecorder({
                     </span>
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
               {/* Bottom Camera Shutter / Fullscreen Take Action Bar */}
               <div className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-center gap-3 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-8">

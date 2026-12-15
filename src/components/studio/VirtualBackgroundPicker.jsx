@@ -81,7 +81,7 @@ export function drawCanvasWithBackground(
   const mirror = Boolean(options.mirror);
   const activeFilter = filterCss && filterCss !== 'none' ? filterCss : 'none';
 
-  const zoom = Math.max(0.55, Math.min(4.0, Number(options.zoom) || 1));
+  const zoom = Math.max(1, Math.min(4.0, Number(options.zoom) || 1));
 
   ctx.save();
   ctx.filter = 'none';
@@ -92,39 +92,12 @@ export function drawCanvasWithBackground(
 
     const containScale = Math.min(canvasW / srcW, canvasH / srcH);
     const coverScale = Math.max(canvasW / srcW, canvasH / srcH);
-    let baseScale = containScale;
-    if (options.fit === 'cover') {
-      baseScale =
-        coverScale / Math.max(0.0001, containScale) > 1.85
-          ? containScale * 1.38
-          : coverScale;
-    }
-
-    let finalScale;
-    if (zoom < 1) {
-      finalScale = Math.max(
-        containScale * 0.85,
-        containScale + ((zoom - 0.6) / 0.4) * Math.max(0, baseScale - containScale)
-      );
-    } else {
-      finalScale = baseScale * zoom;
-    }
+    const finalScale = options.fit === 'cover' ? coverScale * zoom : containScale;
 
     const drawW = srcW * finalScale;
     const drawH = srcH * finalScale;
     const dx = (canvasW - drawW) / 2;
     const dy = (canvasH - drawH) / 2;
-
-    if (drawW < canvasW - 2 || drawH < canvasH - 2) {
-      ctx.save();
-      ctx.filter = 'blur(20px) brightness(0.45)';
-      if (mirror) {
-        ctx.translate(canvasW, 0);
-        ctx.scale(-1, 1);
-      }
-      drawCoverRect(ctx, mediaEl, srcW, srcH, canvasW, canvasH, 1.08);
-      ctx.restore();
-    }
 
     ctx.save();
     if (activeFilter !== 'none') ctx.filter = activeFilter;
