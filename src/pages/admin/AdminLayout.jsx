@@ -30,6 +30,7 @@ import {
   ClipboardList,
   Sparkles,
   KeyRound,
+  Music2,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
@@ -237,6 +238,14 @@ const AdminLayout = () => {
       href: 'reports',
       icon: BarChart,
       iconEmoji: '📊',
+      permission: 'can_manage_reports',
+    },
+    {
+      id: 'audioLibrary',
+      label: 'مكتبة الصوتيات / Audio',
+      href: 'audio-library',
+      icon: Music2,
+      iconEmoji: '🎵',
       permission: 'can_manage_reports',
     },
     {

@@ -10,6 +10,9 @@ import PostUploader from '@/components/PostUploader';
 import MediaViewer from '@/components/MediaViewer';
 import HomeMomentsShelf from '@/components/home/HomeMomentsShelf';
 import ReelsFeed from '@/components/posts/ReelsFeed';
+import LongVideoPlayerModal from '@/components/posts/LongVideoPlayerModal';
+import { stopAllPostPlayback } from '@/components/posts/postPlayback';
+import { isLongFormVideo } from '@/lib/videoFormatHelpers';
 import { nextViewCount } from '@/lib/postMedia';
 import {
   hydrateMissingPostAudio,
@@ -19,17 +22,24 @@ import {
 } from '@/lib/postsService';
 import { attachPublicIdentity } from '@/lib/publicIdentity';
 import { loadPostEngagement, mergePostEngagement } from '@/lib/postEngagement';
-import { Loader2, Grid, Film, Image, Megaphone } from 'lucide-react';
+import { Loader2, Grid, Film, Image, Megaphone, Repeat2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const LIMIT = 12;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default function UserWall({ profileId, userId = null, isOwner = false, initialFilter = 'all' }) {
+export default function UserWall({
+  profileId,
+  userId = null,
+  isOwner = false,
+  initialFilter = 'all',
+  repostMode = 'original', // 'original' | 'reposts' | 'all'
+}) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
 
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,6 +51,8 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
   const [mediaActionHost, setMediaActionHost] = useState(null);
   const [userMoments, setUserMoments] = useState([]);
   const [momentsViewer, setMomentsViewer] = useState({ open: false, postId: null });
+  const [videoReelViewer, setVideoReelViewer] = useState({ open: false, postId: null });
+  const [longVideoPost, setLongVideoPost] = useState(null);
   const playbackBridge = useRef(null);
   const offsetRef = useRef(0);
   const resolvedUuidRef = useRef(null);
@@ -49,7 +61,8 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
     setFilter(initialFilter);
   }, [initialFilter]);
 
-  const mediaPosts = posts.filter((post) => post.media_url);
+  const photoPosts = posts.filter((post) => post.media_url && post.type !== 'video');
+  const videoPosts = posts.filter((post) => post.media_url && post.type === 'video');
 
   const resolveTargetUuid = useCallback(async () => {
     if (userId && UUID_RE.test(String(userId))) {
@@ -76,7 +89,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
   }, [profileId, userId, isOwner, user?.id]);
 
   const fetchUserMoments = useCallback(async () => {
-    if (initialFilter !== 'all' || (!profileId && !userId)) return;
+    if (initialFilter !== 'all' || repostMode === 'reposts' || (!profileId && !userId)) return;
     try {
       const targetUuid = await resolveTargetUuid();
       if (!targetUuid) {
@@ -293,10 +306,17 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
             (p) => !p.business_page_id && p.content_kind !== 'moment' && p.content_kind !== 'story'
           );
 
+          const byRepostMode =
+            repostMode === 'reposts'
+              ? standardOnly.filter((p) => Boolean(p.repost_of))
+              : repostMode === 'original'
+              ? standardOnly.filter((p) => !p.repost_of)
+              : standardOnly;
+
           const filtered =
             filter === 'all'
-              ? standardOnly
-              : standardOnly.filter((p) =>
+              ? byRepostMode
+              : byRepostMode.filter((p) =>
                   filter === 'photo'
                     ? p.type === 'photo' || p.type === 'image'
                     : p.type === filter
@@ -332,7 +352,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
         setLoadingMore(false);
       }
     },
-    [profileId, filter]
+    [profileId, filter, repostMode]
   );
 
   useEffect(() => {
@@ -369,6 +389,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
 
   const showMomentsShelf =
     initialFilter === 'all' &&
+    repostMode !== 'reposts' &&
     (userMoments.length > 0 || (isOwner && studioReleasePolicy(import.meta.env).visible));
 
   return (
@@ -376,7 +397,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
       <MediaViewer
         onActionHost={setMediaActionHost}
         playbackBridge={playbackBridge.current}
-        items={mediaPosts.map((post) => ({
+        items={photoPosts.map((post) => ({
           url: post.media_url,
           album_id: post.album_id,
           type: post.type,
@@ -398,14 +419,41 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
         onClose={() => setMomentsViewer({ open: false, postId: null })}
       />
 
+      <ReelsFeed
+        open={videoReelViewer.open}
+        initialPostId={videoReelViewer.postId}
+        initialPosts={videoPosts}
+        momentsOnly={false}
+        disablePagination
+        onClose={() => {
+          setVideoReelViewer({ open: false, postId: null });
+          void fetchPosts(true);
+        }}
+      />
+
+      <LongVideoPlayerModal
+        open={Boolean(longVideoPost)}
+        post={longVideoPost}
+        onClose={() => setLongVideoPost(null)}
+        onSelectPost={(nextPost) => setLongVideoPost(nextPost)}
+        isOwner={isOwner}
+      />
+
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-gray-900">
-          {initialFilter === 'video'
-            ? t('feed_moments.wall.heading_videos')
-            : t('feed_moments.wall.heading_posts')}
+        <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+          {repostMode === 'reposts' ? (
+            <>
+              <Repeat2 className="h-5 w-5 text-rose-500" />
+              <span>{isAr ? 'إعادة النشر' : 'Reposts'}</span>
+            </>
+          ) : initialFilter === 'video' ? (
+            t('feed_moments.wall.heading_videos')
+          ) : (
+            t('feed_moments.wall.heading_posts')
+          )}
         </h2>
-        {isOwner && (
+        {isOwner && repostMode !== 'reposts' && (
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -434,7 +482,7 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
         )}
       </div>
 
-      {isOwner && studioReleasePolicy(import.meta.env).visible && (
+      {isOwner && repostMode !== 'reposts' && studioReleasePolicy(import.meta.env).visible && (
         <nav aria-label={t('feed_moments.wall.create_nav_aria')}>
           <Link className="moment-entry" to="/create-moment">
             <span aria-hidden="true">🎬</span>{' '}
@@ -499,15 +547,23 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
       ) : posts.length === 0 ? (
         <FamoEmptyState
           title={
-            filter === 'video'
+            repostMode === 'reposts'
+              ? isAr
+                ? 'لا توجد منشورات مُعاد نشرها بعد'
+                : 'No reposted posts yet'
+              : filter === 'video'
               ? t('feed_moments.wall.empty_video_title')
               : t('feed_moments.wall.empty_posts_title')
           }
         >
-          {isOwner
+          {repostMode === 'reposts'
+            ? isAr
+              ? 'ستظهر هنا المنشورات التي يعيد صاحب الصفحة نشرها بشكل مستقل عن منشوراته الأصلية.'
+              : 'Posts reposted to this profile will appear here separately from original posts.'
+            : isOwner
             ? t('feed_moments.wall.empty_owner_desc')
             : t('feed_moments.wall.empty_visitor_desc')}
-          {isOwner && !showUploader && (
+          {isOwner && repostMode !== 'reposts' && !showUploader && (
             <button
               type="button"
               onClick={() => setShowUploader(true)}
@@ -524,13 +580,24 @@ export default function UserWall({ profileId, userId = null, isOwner = false, in
               key={post.id}
               post={post}
               mediaActionHost={
-                mediaPosts[mediaIndex]?.id === post.id ? mediaActionHost : null
+                photoPosts[mediaIndex]?.id === post.id ? mediaActionHost : null
               }
               currentUserId={user?.id}
               onUpdate={() => fetchPosts(true)}
-              onOpenMedia={(id, bridge) => {
+              onOpenMedia={(id, bridge, mediaType) => {
+                const tapped = posts.find((item) => String(item.id) === String(id)) || post;
+                if (mediaType === 'video' || tapped?.type === 'video') {
+                  stopAllPostPlayback();
+                  void recordMediaView(id);
+                  if (isLongFormVideo(tapped)) {
+                    setLongVideoPost(tapped);
+                  } else {
+                    setVideoReelViewer({ open: true, postId: id });
+                  }
+                  return;
+                }
                 playbackBridge.current = bridge;
-                setMediaIndex(mediaPosts.findIndex((item) => item.id === id));
+                setMediaIndex(photoPosts.findIndex((item) => String(item.id) === String(id)));
               }}
             />
           ))}

@@ -26,6 +26,7 @@ export default function CreateMomentPage() {
   const initialAiPrompt = searchParams.get('prompt') || location.state?.initialAiPrompt || '';
   const initialAiVideo = location.state?.aiGeneratedVideo || null;
   const businessPageId = searchParams.get('page') || location.state?.businessPageId || null;
+  const initialAudioTrackId = searchParams.get('audio') || location.state?.audioTrackId || null;
 
   const commentOnPostParam = searchParams.get('commentOnPost');
   const replyPostParam = searchParams.get('replyPost');
@@ -161,6 +162,7 @@ export default function CreateMomentPage() {
           sourceVideoPost={sourceVideoPost}
           replyToComment={replyToComment}
           defaultBusinessPageId={businessPageId}
+          initialAudioTrackId={initialAudioTrackId}
         />
       ) : (
         <p>{t('studio_ai.moment_page.unavailable')}</p>

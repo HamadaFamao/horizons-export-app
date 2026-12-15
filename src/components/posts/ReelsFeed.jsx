@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clapperboard,
+  Download,
   ExternalLink,
   Eye,
   Film,
@@ -20,6 +21,7 @@ import {
   MessageCircle,
   Plus,
   RefreshCw,
+  Scissors,
   Send,
   Share2,
   Trash2,
@@ -63,6 +65,9 @@ import ReelLiveSlide from '@/components/posts/ReelLiveSlide';
 import { buildReelTimeline, isPlayableVideoPost } from '@/lib/reelTimeline';
 import useActiveLiveBroadcasts from '@/hooks/useActiveLiveBroadcasts';
 import PostAudioBadge from '@/components/posts/PostAudioBadge';
+import FamoVideoWatermark from '@/components/posts/FamoVideoWatermark';
+import QuoteAudioModal from '@/components/posts/QuoteAudioModal';
+import { downloadVideoWithFamoWatermark } from '@/lib/videoWatermarkDownload';
 import CommentEmojiPopover, { QUICK_BAR_EMOJIS } from '@/components/posts/CommentEmojiPopover';
 import ReportPostDialog from '@/components/posts/ReportPostDialog';
 import PostLikersDialog from '@/components/posts/PostLikersDialog';
@@ -211,6 +216,9 @@ function MomentSlideBase({
   onOpenShare,
   onOpenReport,
   onOpenCopyright,
+  onOpenQuoteAudio,
+  onDownloadVideo,
+  downloadingVideo = false,
   onNavigateProfile,
   onBeforeClose,
   onViewCountChange,
@@ -295,6 +303,17 @@ function MomentSlideBase({
             />
           )
         )}
+
+        <FamoVideoWatermark
+          handle={
+            post.business_page?.slug ||
+            displayIdentity.username ||
+            displayIdentity.profileId ||
+            ''
+          }
+          compact
+          className="pointer-events-none absolute top-14 start-3 z-10"
+        />
 
         {/* Bottom author + caption + licensed audio badge (safely elevated above seek bar & mobile footer) */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 space-y-2 bg-gradient-to-t from-black/90 via-black/45 to-transparent pb-[max(2.85rem,calc(2rem+env(safe-area-inset-bottom)))] pe-[4.75rem] ps-4 pt-20">
@@ -405,6 +424,7 @@ function MomentSlideBase({
             <PostAudioBadge
               audio={post.audio}
               tone="dark"
+              onUseSound={() => onOpenQuoteAudio?.(post)}
               onReportCopyright={() => onOpenCopyright(post)}
               className="max-w-[92%]"
             />
@@ -538,6 +558,40 @@ function MomentSlideBase({
           )}
         </button>
 
+        <button
+          type="button"
+          data-testid="reels-quote-audio-btn"
+          onClick={() => onOpenQuoteAudio?.(post)}
+          aria-label={language?.startsWith('ar') ? 'اقتباس الصوت' : 'Use / Quote Sound'}
+          title={language?.startsWith('ar') ? 'اقتباس / استخدام الصوت' : 'Use / Quote Sound'}
+          className="flex flex-col items-center gap-1 text-white focus-visible:outline-none"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-fuchsia-600/80 backdrop-blur-sm transition hover:bg-fuchsia-500">
+            <Scissors className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="text-[10px] font-semibold drop-shadow">
+            {language?.startsWith('ar') ? 'الصوت' : 'Sound'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="reels-download-btn"
+          disabled={downloadingVideo}
+          onClick={() => onDownloadVideo?.(post)}
+          aria-label={language?.startsWith('ar') ? 'حفظ الفيديو' : 'Download Video'}
+          title={language?.startsWith('ar') ? 'حفظ الفيديو بعلامة فامو' : 'Download Video'}
+          className="flex flex-col items-center gap-1 text-white focus-visible:outline-none"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/45 backdrop-blur-sm transition hover:bg-black/65">
+            {downloadingVideo ? (
+              <Loader2 className="h-5 w-5 animate-spin text-amber-300" aria-hidden="true" />
+            ) : (
+              <Download className="h-5 w-5" aria-hidden="true" />
+            )}
+          </span>
+        </button>
+
         {!isSelf && (
           <button
             type="button"
@@ -631,6 +685,8 @@ export default function ReelsFeed({
   const [sharePost, setSharePost] = useState(null);
   const [likersPost, setLikersPost] = useState(null);
   const [reportTarget, setReportTarget] = useState(null); // { post, audioMode }
+  const [quoteAudioPost, setQuoteAudioPost] = useState(null);
+  const [downloadingPostId, setDownloadingPostId] = useState(null);
   const [bpFollowingMap, setBpFollowingMap] = useState({});
   const fetchedBpFollowRef = useRef(new Set());
 
@@ -1263,6 +1319,46 @@ export default function ReelsFeed({
     setLikersPost(post);
   }, []);
 
+  const handleDownloadReelVideo = useCallback(
+    async (targetPost) => {
+      const url = safeMediaUrl(targetPost?.mediaUrl ?? targetPost?.media_url);
+      if (!url || downloadingPostId) return;
+      setDownloadingPostId(targetPost.id);
+      const isArLang = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
+      const disp = resolvePostDisplayIdentity(targetPost);
+      try {
+        const res = await downloadVideoWithFamoWatermark({
+          videoUrl: url,
+          creatorHandle:
+            targetPost.business_page?.slug ||
+            disp.username ||
+            disp.profileId ||
+            '',
+          postId: targetPost.id,
+          durationSeconds: targetPost.durationSeconds ?? targetPost.duration_seconds ?? 0,
+        });
+        toast({
+          title: res.watermarked
+            ? isArLang
+              ? 'تم حفظ الفيديو بعلامة فامو المائية!'
+              : 'Video saved with FAMO watermark!'
+            : isArLang
+            ? 'بدأ تنزيل الفيديو إلى جهازك'
+            : 'Video download started',
+        });
+      } catch (err) {
+        toast({
+          title: isArLang ? 'تعذر تنزيل الفيديو' : 'Video download failed',
+          description: err?.message,
+          variant: 'destructive',
+        });
+      } finally {
+        setDownloadingPostId(null);
+      }
+    },
+    [downloadingPostId, i18n.language, i18n.resolvedLanguage]
+  );
+
   const handleSeriesSelectPost = useCallback(
     (targetId) => {
       stopAllPostPlayback();
@@ -1425,7 +1521,14 @@ export default function ReelsFeed({
   if (!open) return null;
 
   const anyModalOpen = Boolean(
-    commentPost || giftPost || lockedGiftPost || sharePost || likersPost || videoReplyChoice || reportTarget
+    commentPost ||
+      giftPost ||
+      lockedGiftPost ||
+      sharePost ||
+      likersPost ||
+      videoReplyChoice ||
+      reportTarget ||
+      quoteAudioPost
   );
   const commentPostAuthorId = commentPost?.author?.id || commentPost?.user_id || null;
   const isCommentPostOwner = Boolean(
@@ -1613,6 +1716,9 @@ export default function ReelsFeed({
                   onOpenShare={handleOpenShare}
                   onOpenReport={handleOpenReport}
                   onOpenCopyright={handleOpenCopyright}
+                  onOpenQuoteAudio={(p) => setQuoteAudioPost(p)}
+                  onDownloadVideo={handleDownloadReelVideo}
+                  downloadingVideo={String(downloadingPostId) === String(post.id)}
                   onNavigateProfile={handleNavigateProfile}
                   onBeforeClose={onClose}
                   onViewCountChange={handleViewCountChange}
@@ -2086,6 +2192,16 @@ export default function ReelsFeed({
             onClose?.();
             navigate('/creator');
           }}
+        />
+      )}
+
+      {/* Quote / Extract Original Audio Modal */}
+      {quoteAudioPost && (
+        <QuoteAudioModal
+          open={Boolean(quoteAudioPost)}
+          onOpenChange={(next) => !next && setQuoteAudioPost(null)}
+          post={quoteAudioPost}
+          isAr={String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar')}
         />
       )}
 

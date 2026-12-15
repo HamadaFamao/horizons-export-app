@@ -513,6 +513,12 @@ export default function UserProfilePage() {
 
   const tabs = [
     { key: 'posts', label: t('feed_moments.profile_visitor.tab_posts') },
+    {
+      key: 'reposts',
+      label: t('feed_moments.profile_visitor.tab_reposts', {
+        defaultValue: i18n.language?.startsWith('ar') ? 'إعادة النشر' : 'Reposts',
+      }),
+    },
     { key: 'moments', label: t('feed_moments.profile_visitor.tab_moments') },
     { key: 'stories', label: t('feed_moments.profile_visitor.tab_stories') },
     { key: 'photos', label: t('feed_moments.profile_visitor.tab_photos') },
@@ -1120,8 +1126,22 @@ export default function UserProfilePage() {
                   section="posts"
                 />
               ) : (
-                <UserWall profileId={profile.profile_id} userId={profile.id} isOwner={isOwnProfile} />
+                <UserWall
+                  profileId={profile.profile_id}
+                  userId={profile.id}
+                  isOwner={isOwnProfile}
+                  repostMode="original"
+                />
               ))}
+
+            {activeTab === 'reposts' && (
+              <UserWall
+                profileId={profile.profile_id}
+                userId={profile.id}
+                isOwner={isOwnProfile}
+                repostMode="reposts"
+              />
+            )}
 
             {activeTab === 'moments' && (
               <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -1220,8 +1240,10 @@ export default function UserProfilePage() {
                 <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                   <UserWall
                     profileId={profile.profile_id}
-                    isOwner={false}
+                    userId={profile.id}
+                    isOwner={isOwnProfile}
                     initialFilter="video"
+                    repostMode="original"
                   />
                 </div>
               ))}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Flag, Music2, ShieldCheck, User } from 'lucide-react';
+import { ChevronDown, Flag, Music2, Scissors, ShieldCheck, User } from 'lucide-react';
 import {
   licenseLabel,
   resolveAudioTrackAttribution,
@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 export default function PostAudioBadge({
   audio,
   onReportCopyright,
+  onUseSound = null,
   tone = 'dark',
   className,
 }) {
@@ -219,22 +220,43 @@ export default function PostAudioBadge({
             </p>
           )}
 
-          {onReportCopyright && (
-            <button
-              type="button"
-              onClick={() => onReportCopyright()}
-              className={cn(
-                'inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400',
-                onDark
-                  ? 'bg-white/15 hover:bg-white/25'
-                  : 'border border-gray-200 bg-white hover:bg-gray-50'
+          {(onUseSound || onReportCopyright) && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              {onUseSound && !isMutedDmca && (
+                <button
+                  type="button"
+                  onClick={() => onUseSound()}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400',
+                    onDark
+                      ? 'bg-fuchsia-500/80 text-white hover:bg-fuchsia-500'
+                      : 'bg-fuchsia-600 text-white hover:bg-fuchsia-700'
+                  )}
+                >
+                  <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('music_lib.post_badge.use_sound', {
+                    defaultValue: 'استخدام الصوت',
+                  })}
+                </button>
               )}
-            >
-              <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('music_lib.post_badge.report_copyright', {
-                defaultValue: 'Report copyright',
-              })}
-            </button>
+              {onReportCopyright && (
+                <button
+                  type="button"
+                  onClick={() => onReportCopyright()}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400',
+                    onDark
+                      ? 'bg-white/15 hover:bg-white/25'
+                      : 'border border-gray-200 bg-white hover:bg-gray-50'
+                  )}
+                >
+                  <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('music_lib.post_badge.report_copyright', {
+                    defaultValue: 'Report copyright',
+                  })}
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}

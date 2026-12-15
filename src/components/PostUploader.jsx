@@ -129,6 +129,7 @@ export default function PostUploader({
   onProjectReset = null,
   onPendingStateChange = null,
   defaultBusinessPageId = null,
+  initialAudioTrackId = null,
   lockBusinessPage = false,
 }) {
   const { user } = useAuth();
@@ -388,6 +389,30 @@ export default function PostUploader({
       setCameraStudioOpen(true);
     }
   }, [defaultOpenCamera]);
+
+  useEffect(() => {
+    if (!initialAudioTrackId) return undefined;
+    let alive = true;
+    supabase
+      .from('platform_audio_tracks')
+      .select(
+        'id,title,title_ar,artist_name,original_source,category,track_kind,audio_url,cover_url,duration_sec,license_type,allowed_in_posts,allowed_for_commercial,uploaded_by,usage_count'
+      )
+      .eq('id', initialAudioTrackId)
+      .eq('is_active', true)
+      .eq('is_muted_dmca', false)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!alive || !data || !data.allowed_in_posts) return;
+        setType('video');
+        setSelectedTrack(data);
+        setMixOriginal(false);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [initialAudioTrackId]);
 
   useEffect(() => {
     if (defaultOpenAiModal) {
@@ -1937,9 +1962,24 @@ export default function PostUploader({
           })}
 
         {type === 'video' && !(draftMode && renderRecorder && !preview) && !isShortMode && (
-          <p className="mb-2.5 text-xs text-gray-500">
-            {t('studio_ai.uploader.video_limit_long', { maxMb: maxVideoMb, minutes: maxDurationMin })}
-          </p>
+          <div
+            data-testid="long-video-mode-banner"
+            className="mb-2.5 rounded-2xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/20 dark:text-amber-100 space-y-0.5"
+          >
+            <div className="font-bold flex items-center gap-1.5">
+              <Video className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 shrink-0" />
+              <span>
+                {preferArMeta
+                  ? `فيديو طويل / حلقة كاملة (حتى ${maxDurationMin} دقيقة · ${maxVideoMb} MB)`
+                  : `Full Video / Episode Mode (up to ${maxDurationMin} min · ${maxVideoMb} MB)`}
+              </span>
+            </div>
+            <p className="text-[11px] opacity-80">
+              {preferArMeta
+                ? 'مخصص للحلقات والمقاطع الطويلة مع رفع مجزّأ قابل للاستئناف، ويُعرض في مشغّل سينمائي. (أما اللحظات القصيرة 9:16 فتقتصر على 60 ثانية).'
+                : 'Built for full episodes with resumable chunked upload & cinema player. (Short vertical Moments stay capped at 60s.)'}
+            </p>
+          </div>
         )}
 
         {/* Hidden file input always mounted when renderRecorder owns UI so externalTriggerUploadRef works */}

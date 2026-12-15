@@ -9,8 +9,10 @@ export const MAX_CAPTION_LENGTH = 2200;
 export const MAX_HASHTAGS = 30;
 export const MAX_TEXT_OVERLAYS = 10;
 export const MAX_STANDARD_VIDEO_SECONDS = 1800;
-export const MAX_SHORT_VIDEO_SECONDS = 180;
-export const MAX_STANDARD_VIDEO_BYTES = 200 * 1024 * 1024;
+export const MAX_SHORT_VIDEO_SECONDS = 60;
+export const MAX_STANDARD_VIDEO_BYTES = 500 * 1024 * 1024;
+export const TUS_CHUNK_THRESHOLD_BYTES = 6 * 1024 * 1024;
+export const TUS_CHUNK_SIZE_BYTES = 6 * 1024 * 1024;
 export const VISIBILITY_OPTIONS = ['public', 'friends', 'followers', 'private'];
 export const CONTENT_KIND_OPTIONS = ['moment', 'story'];
 
@@ -117,8 +119,109 @@ export function buildStoragePath(userId, mime, suffix = '') {
   return `${userId}/${Date.now()}-${randomToken()}${suffix}.${ext}`;
 }
 
+function toBase64Utf8(str) {
+  const bytes = new TextEncoder().encode(String(str || ''));
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin);
+}
+
+async function uploadToPostBucketTus({ blob, path, contentType, token, onProgress, signal }) {
+  const totalSize = Number(blob?.size || 0);
+  const endpoint = `${SUPABASE_URL}/storage/v1/upload/resumable`;
+  const resolvedMime = contentType || blob.type || 'application/octet-stream';
+  const metadataHeader = [
+    `bucketName ${toBase64Utf8(POST_MEDIA_BUCKET)}`,
+    `objectName ${toBase64Utf8(path)}`,
+    `contentType ${toBase64Utf8(resolvedMime)}`,
+    `cacheControl ${toBase64Utf8('31536000')}`,
+  ].join(',');
+
+  const createRes = await fetch(endpoint, {
+    method: 'POST',
+    signal,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      apikey: SUPABASE_ANON_KEY,
+      'Tus-Resumable': '1.0.0',
+      'Upload-Length': String(totalSize),
+      'Upload-Metadata': metadataHeader,
+      'x-upsert': 'false',
+    },
+  });
+
+  if (!createRes.ok) {
+    const errText = await createRes.text().catch(() => '');
+    const err = new Error(errText || `tus_init_failed_${createRes.status}`);
+    err.status = createRes.status;
+    throw err;
+  }
+
+  const rawLocation = createRes.headers.get('Location') || createRes.headers.get('location');
+  if (!rawLocation) {
+    throw new Error('tus_location_missing');
+  }
+  const uploadUrl = /^https?:\/\//i.test(rawLocation)
+    ? rawLocation
+    : `${SUPABASE_URL}${rawLocation.startsWith('/') ? '' : '/'}${rawLocation}`;
+
+  let offset = 0;
+  while (offset < totalSize) {
+    if (signal?.aborted) throw new UploadAbortedError();
+    const end = Math.min(totalSize, offset + TUS_CHUNK_SIZE_BYTES);
+    const chunk = blob.slice(offset, end);
+
+    let chunkOk = false;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 3 && !chunkOk; attempt += 1) {
+      if (signal?.aborted) throw new UploadAbortedError();
+      try {
+        const patchRes = await fetch(uploadUrl, {
+          method: 'PATCH',
+          signal,
+          headers: {
+            Authorization: `Bearer ${token}`,
+            apikey: SUPABASE_ANON_KEY,
+            'Tus-Resumable': '1.0.0',
+            'Upload-Offset': String(offset),
+            'Content-Type': 'application/offset+octet-stream',
+          },
+          body: chunk,
+        });
+
+        if (!patchRes.ok) {
+          const msg = await patchRes.text().catch(() => '');
+          const err = new Error(msg || `tus_patch_failed_${patchRes.status}`);
+          err.status = patchRes.status;
+          throw err;
+        }
+
+        const nextHeader = patchRes.headers.get('Upload-Offset') || patchRes.headers.get('upload-offset');
+        const nextOffset = nextHeader ? Number(nextHeader) : end;
+        offset = Number.isFinite(nextOffset) && nextOffset > offset ? nextOffset : end;
+        chunkOk = true;
+        onProgress?.(Math.min(1, offset / Math.max(1, totalSize)));
+      } catch (err) {
+        if (err?.name === 'AbortError' || err instanceof UploadAbortedError || signal?.aborted) {
+          throw new UploadAbortedError();
+        }
+        lastErr = err;
+        await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      }
+    }
+
+    if (!chunkOk) {
+      throw lastErr || new Error('tus_chunk_upload_failed');
+    }
+  }
+}
+
 /**
  * Upload a Blob/File to Supabase Storage with progress + cancel support.
+ * Uses TUS 1.0.0 Resumable Upload for files > 6 MB (long episodes / HD video),
+ * falling back to standard XHR for smaller assets.
  * @returns {Promise<{path: string, publicUrl: string}>}
  */
 export async function uploadToPostBucket({ blob, path, contentType, onProgress, signal }) {
@@ -126,6 +229,20 @@ export async function uploadToPostBucket({ blob, path, contentType, onProgress, 
   const { data: sessionData } = await supabase.auth.getSession();
   const token = sessionData?.session?.access_token;
   if (!token) throw new Error('not_authenticated');
+
+  if (Number(blob?.size || 0) > TUS_CHUNK_THRESHOLD_BYTES) {
+    try {
+      await uploadToPostBucketTus({ blob, path, contentType, token, onProgress, signal });
+      const { data } = supabase.storage.from(POST_MEDIA_BUCKET).getPublicUrl(path);
+      return { path, publicUrl: data?.publicUrl || '' };
+    } catch (tusErr) {
+      if (tusErr instanceof UploadAbortedError || signal?.aborted) throw tusErr;
+      if (Number(blob?.size || 0) > 100 * 1024 * 1024) {
+        throw tusErr;
+      }
+      // Fall back to direct XHR only for medium files if TUS endpoint rejects preflight
+    }
+  }
 
   const encodedPath = path.split('/').map(encodeURIComponent).join('/');
   const url = `${SUPABASE_URL}/storage/v1/object/${POST_MEDIA_BUCKET}/${encodedPath}`;

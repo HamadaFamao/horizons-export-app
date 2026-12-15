@@ -22,6 +22,8 @@ const MediaViewer = lazy(() => import('@/components/MediaViewer'));
 const PostPrivacySettings = lazy(() => import('@/components/profile/PostPrivacySettings'));
 const PostLikersDialog = lazy(() => import('@/components/posts/PostLikersDialog'));
 const ReelsFeed = lazy(() => import('@/components/posts/ReelsFeed'));
+const LongVideoPlayerModal = lazy(() => import('@/components/posts/LongVideoPlayerModal'));
+const QuoteAudioModal = lazy(() => import('@/components/posts/QuoteAudioModal'));
 const ReportPostDialog = lazy(() => import('@/components/posts/ReportPostDialog'));
 import { useToast } from '@/components/ui/use-toast';
 import {
@@ -46,8 +48,11 @@ import {
   Check,
   Copy,
   CornerDownLeft,
+  Download,
+  Film,
   Lock,
   Pencil,
+  Scissors,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -80,6 +85,9 @@ import {
   updateMyPost,
 } from '@/lib/postsService';
 import PostAudioBadge from '@/components/posts/PostAudioBadge';
+import FamoVideoWatermark from '@/components/posts/FamoVideoWatermark';
+import { downloadVideoWithFamoWatermark } from '@/lib/videoWatermarkDownload';
+import { formatEpisodeDuration, isLongFormVideo } from '@/lib/videoFormatHelpers';
 import CommentEmojiPopover, { QUICK_BAR_EMOJIS } from '@/components/posts/CommentEmojiPopover';
 import { InteractiveMediaOverlays } from '@/components/posts/VideoPostPlayer';
 import PostSeriesBar from '@/components/posts/PostSeriesBar';
@@ -264,6 +272,8 @@ export default function PostCard({
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showPostPermissions, setShowPostPermissions] = useState(false);
   const [showRepostConfirm, setShowRepostConfirm] = useState(false);
+  const [showQuoteAudioModal, setShowQuoteAudioModal] = useState(false);
+  const [downloadingVideo, setDownloadingVideo] = useState(false);
   const [comments, setComments] = useState([]);
 
   const author = {
@@ -347,6 +357,43 @@ export default function PostCard({
   const [playing, setPlaying] = useState(false);
   const [showLightbox, setShowLightbox] = useState(false);
   const [showVideoReel, setShowVideoReel] = useState(false);
+  const longVideoMode = postType === 'video' && isLongFormVideo(post);
+  const authorHandle =
+    post.business_page?.slug ||
+    author?.username ||
+    author?.settings?.username ||
+    (author?.profile_id ? String(author.profile_id) : '');
+
+  const handleDownloadPostVideo = async (event) => {
+    event?.stopPropagation();
+    if (!mediaUrl || downloadingVideo) return;
+    setDownloadingVideo(true);
+    try {
+      const res = await downloadVideoWithFamoWatermark({
+        videoUrl: mediaUrl,
+        creatorHandle: authorHandle,
+        postId: post.id,
+        durationSeconds: post.duration_seconds ?? post.durationSeconds ?? 0,
+      });
+      toast({
+        title: res.watermarked
+          ? isArabic
+            ? 'تم حفظ الفيديو بعلامة فامو المائية!'
+            : 'Video saved with FAMO watermark!'
+          : isArabic
+          ? 'بدأ تنزيل الفيديو إلى جهازك'
+          : 'Video download started',
+      });
+    } catch (err) {
+      toast({
+        title: isArabic ? 'تعذر تنزيل الفيديو' : 'Video download failed',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setDownloadingVideo(false);
+    }
+  };
 
   useEffect(() => {
     ensureStudioSvgFilters();
@@ -360,7 +407,7 @@ export default function PostCard({
     [setInViewRef]
   );
 
-  useSilentPreview(videoRef, silentPreview, previewBlocked || showComments || showVideoReel, previewMuted);
+  useSilentPreview(videoRef, silentPreview, previewBlocked || showComments || showVideoReel || showQuoteAudioModal, previewMuted);
 
   // ---- Watch progress reporting (`record_post_view_progress`) -------------------------
   const watchRef = useRef({ watched: 0, lastTime: null, sent: 0, lastSentAt: 0, completed: false });
@@ -1706,11 +1753,33 @@ export default function PostCard({
                 />
               )}
 
-              {/* View count (pinned opposite to VideoSoundButton on the right edge) */}
-              <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold tabular-nums text-white backdrop-blur-sm">
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{viewCount.toLocaleString(activeLocale)}</span>
+              {/* View count + Long Video duration pill + FAMO Watermark */}
+              <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-wrap items-center gap-1.5">
+                <div className="flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold tabular-nums text-white backdrop-blur-sm">
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{viewCount.toLocaleString(activeLocale)}</span>
+                </div>
+                {longVideoMode && (
+                  <span
+                    data-testid="long-video-badge"
+                    className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/85 px-2 py-0.5 text-[10px] font-extrabold text-slate-950 shadow-xs"
+                  >
+                    <Film className="h-3 w-3" aria-hidden="true" />
+                    <span>
+                      {isArabic ? 'حلقة / فيديو طويل' : 'Full Video'}
+                      {Number(post.duration_seconds || 0) > 0
+                        ? ` · ${formatEpisodeDuration(post.duration_seconds)}`
+                        : ''}
+                    </span>
+                  </span>
+                )}
               </div>
+
+              <FamoVideoWatermark
+                handle={authorHandle}
+                compact
+                className="absolute bottom-3 start-3 z-10"
+              />
             </div>
           ) : (
             <div className="relative">
@@ -1762,6 +1831,11 @@ export default function PostCard({
           <PostAudioBadge
             audio={postAudio}
             tone={isDark ? 'dark' : 'light'}
+            onUseSound={
+              postType === 'video'
+                ? () => setShowQuoteAudioModal(true)
+                : undefined
+            }
             onReportCopyright={
               currentUserId
                 ? () => {
@@ -1954,6 +2028,47 @@ export default function PostCard({
               <Share2 className="h-[18px] w-[18px]" />
               {shareCount > 0 && <span>{shareCount.toLocaleString(activeLocale)}</span>}
             </button>
+
+            {/* Video Download + Quote Sound */}
+            {postType === 'video' && mediaUrl && (
+              <>
+                <button
+                  type="button"
+                  data-testid="post-quote-audio-btn"
+                  onClick={() => setShowQuoteAudioModal(true)}
+                  title={isArabic ? 'اقتباس / استخدام الصوت' : 'Quote / Use Sound'}
+                  aria-label={isArabic ? 'اقتباس الصوت' : 'Quote Sound'}
+                  className={cn(
+                    'group inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition',
+                    isDark
+                      ? 'text-white/75 hover:bg-white/10 hover:text-fuchsia-300'
+                      : 'text-gray-600 hover:bg-fuchsia-50/80 hover:text-fuchsia-600'
+                  )}
+                >
+                  <Scissors className="h-[16px] w-[16px]" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="post-download-video-btn"
+                  disabled={downloadingVideo}
+                  onClick={handleDownloadPostVideo}
+                  title={isArabic ? 'حفظ الفيديو بعلامة فامو' : 'Save video'}
+                  aria-label={isArabic ? 'حفظ الفيديو' : 'Download video'}
+                  className={cn(
+                    'group inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition',
+                    isDark
+                      ? 'text-white/75 hover:bg-white/10 hover:text-amber-300'
+                      : 'text-gray-600 hover:bg-amber-50/80 hover:text-amber-600'
+                  )}
+                >
+                  {downloadingVideo ? (
+                    <Loader2 className="h-[16px] w-[16px] animate-spin" />
+                  ) : (
+                    <Download className="h-[16px] w-[16px]" />
+                  )}
+                </button>
+              </>
+            )}
 
             {/* Gift (video + photo posts when eligible; locked indicator on videos if creator ineligible; disabled on business posts) */}
             {canGiftPost && currentUserId && currentUserId !== post.user_id && (
@@ -2825,19 +2940,43 @@ export default function PostCard({
         typeof document !== 'undefined' &&
         createPortal(
           <Suspense fallback={null}>
-            <ReelsFeed
-              open={showVideoReel}
-              momentsOnly={(post.content_kind ?? post.contentKind) === 'moment'}
-              initialPosts={[normalizePost(post) || post]}
-              initialPostId={post.id}
-              onClose={() => {
-                setShowVideoReel(false);
-                onUpdate?.();
-              }}
-            />
+            {longVideoMode ? (
+              <LongVideoPlayerModal
+                open={showVideoReel}
+                post={normalizePost(post) || post}
+                onClose={() => {
+                  setShowVideoReel(false);
+                  onUpdate?.();
+                }}
+                onSelectPost={() => {}}
+                isOwner={Boolean(currentUserId && String(currentUserId) === String(post.user_id))}
+              />
+            ) : (
+              <ReelsFeed
+                open={showVideoReel}
+                momentsOnly={(post.content_kind ?? post.contentKind) === 'moment'}
+                initialPosts={[normalizePost(post) || post]}
+                initialPostId={post.id}
+                onClose={() => {
+                  setShowVideoReel(false);
+                  onUpdate?.();
+                }}
+              />
+            )}
           </Suspense>,
           document.body
         )}
+
+      {showQuoteAudioModal && (
+        <Suspense fallback={null}>
+          <QuoteAudioModal
+            open={showQuoteAudioModal}
+            onOpenChange={setShowQuoteAudioModal}
+            post={normalizePost(post) || post}
+            isAr={isArabic}
+          />
+        </Suspense>
+      )}
 
       {showLightbox && (
         <Suspense fallback={null}>

@@ -76,6 +76,7 @@ import {
   BadgeCheck,
   Globe,
   Link2,
+  Repeat2,
   User,
   Wallet,
 } from 'lucide-react';
@@ -164,6 +165,13 @@ export default function ProfilePage() {
   const profileTabs = useMemo(
     () => [
       { key: 'posts', label: t('feed_moments.profile_owner.tab_posts'), icon: Grid },
+      {
+        key: 'reposts',
+        label: t('feed_moments.profile_owner.tab_reposts', {
+          defaultValue: isAr ? 'إعادة النشر' : 'Reposts',
+        }),
+        icon: Repeat2,
+      },
       { key: 'moments', label: t('feed_moments.profile_owner.tab_moments'), icon: Clapperboard },
       { key: 'stories', label: t('feed_moments.profile_owner.tab_stories'), icon: Sparkles },
       { key: 'photos', label: t('feed_moments.profile_owner.tab_photos'), icon: Image },
@@ -172,7 +180,7 @@ export default function ProfilePage() {
       { key: 'liked', label: t('feed_moments.profile_owner.tab_liked'), icon: Heart },
       { key: 'achievements', label: t('feed_moments.profile_owner.tab_achievements'), icon: Trophy },
     ],
-    [t]
+    [t, isAr]
   );
 
   useEffect(() => {
@@ -1102,7 +1110,27 @@ export default function ProfilePage() {
                   forceMount
                   className="mt-0 data-[state=inactive]:hidden"
                 >
-                  <UserWall profileId={profile.profile_id} userId={profile.id} isOwner />
+                  <UserWall
+                    profileId={profile.profile_id}
+                    userId={profile.id}
+                    isOwner
+                    repostMode="original"
+                  />
+                </TabsContent>
+
+                <TabsContent
+                  value="reposts"
+                  forceMount
+                  className="mt-0 data-[state=inactive]:hidden"
+                >
+                  {visitedTabs.has('reposts') && (
+                    <UserWall
+                      profileId={profile.profile_id}
+                      userId={profile.id}
+                      isOwner
+                      repostMode="reposts"
+                    />
+                  )}
                 </TabsContent>
 
                 <TabsContent
@@ -1163,8 +1191,10 @@ export default function ProfilePage() {
                   {visitedTabs.has('videos') && (
                     <UserWall
                       profileId={profile.profile_id}
+                      userId={profile.id}
                       isOwner
                       initialFilter="video"
+                      repostMode="original"
                     />
                   )}
                 </TabsContent>

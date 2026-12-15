@@ -149,6 +149,7 @@ const AdminMessages = lazy(() => import('@/pages/admin/AdminMessages'));
 const BusinessPagesHub = lazy(() => import('@/pages/BusinessPagesHub'));
 const AdsCenterPage = lazy(() => import('@/pages/AdsCenterPage'));
 const AdminBusinessPages = lazy(() => import('@/pages/admin/AdminBusinessPages'));
+const AdminAudioLibrary = lazy(() => import('@/pages/admin/AdminAudioLibrary'));
 const AdminPhase6Hub = lazy(() => import('@/pages/admin/AdminPhase6Hub'));
 const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
 const AdminGamesPage = lazy(() => import('@/pages/admin/AdminGamesPage'));
@@ -913,6 +914,7 @@ function AppContent() {
               <Route path="ads-verification" element={<AdminSectionGuard permission="can_manage_ads_verification"><AdminPhase6Hub /></AdminSectionGuard>} />
               <Route path="business-ads" element={<Navigate to="/admin/ads-verification" replace />} />
               <Route path="reports" element={<AdminSectionGuard permission="can_manage_reports"><AdminReports /></AdminSectionGuard>} />
+              <Route path="audio-library" element={<AdminSectionGuard permission="can_manage_reports"><AdminAudioLibrary /></AdminSectionGuard>} />
               <Route path="seed" element={<AdminSectionGuard permission="can_manage_seed"><AdminSeed /></AdminSectionGuard>} />
               <Route path="tools/profile-id" element={<AdminSectionGuard permission="can_manage_tools"><ProfileIdTool /></AdminSectionGuard>} />
               <Route path="withdrawals" element={<AdminSectionGuard permission="can_manage_withdrawals"><AdminWithdrawals /></AdminSectionGuard>} />

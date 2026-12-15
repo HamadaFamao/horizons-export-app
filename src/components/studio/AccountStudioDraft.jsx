@@ -38,6 +38,7 @@ function Workspace({
   sourceVideoPost = null,
   replyToComment = null,
   defaultBusinessPageId = null,
+  initialAudioTrackId = null,
 }) {
   const { t, i18n } = useTranslation();
   const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
@@ -280,6 +281,7 @@ function Workspace({
           sourceVideoPost={sourceVideoPost}
           replyToComment={replyToComment}
           defaultBusinessPageId={defaultBusinessPageId}
+          initialAudioTrackId={initialAudioTrackId}
           lockBusinessPage={Boolean(defaultBusinessPageId)}
           externalTriggerUploadRef={triggerDeviceUploadRef}
           externalResetProjectRef={resetProjectRef}
@@ -342,6 +344,7 @@ export default function AccountStudioDraft({
   sourceVideoPost = null,
   replyToComment = null,
   defaultBusinessPageId = null,
+  initialAudioTrackId = null,
 }) {
   const { t, i18n } = useTranslation();
   const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
@@ -397,6 +400,7 @@ export default function AccountStudioDraft({
       sourceVideoPost={sourceVideoPost}
       replyToComment={replyToComment}
       defaultBusinessPageId={defaultBusinessPageId}
+      initialAudioTrackId={initialAudioTrackId}
     />
   );
 }

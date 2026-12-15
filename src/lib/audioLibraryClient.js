@@ -41,7 +41,8 @@ const SUPABASE_ANON_KEY = String(import.meta.env?.VITE_SUPABASE_ANON_KEY || '');
 export const AUDIO_STORAGE_BUCKET = 'room-songs';
 export const MAX_AUDIO_UPLOAD_MB = 45;
 export const MAX_AUDIO_UPLOAD_BYTES = MAX_AUDIO_UPLOAD_MB * 1024 * 1024;
-export const MAX_SHORT_CLIP_SECONDS = 60;
+export const MAX_SHORT_CLIP_SECONDS = 30;
+export const MAX_PERSONAL_TRACK_SECONDS = 600;
 export const MAX_PODCAST_AUDIO_SECONDS = 1800;
 export const ALLOWED_AUDIO_EXTENSIONS = [
   '.mp3',
@@ -656,6 +657,9 @@ export async function uploadAndRegisterAudioTrack({
   visibility = 'personal',
   category = 'community',
   coverUrl = null,
+  ownershipProofUrl = '',
+  ownershipDeclaration = '',
+  licenseType = 'user_uploaded',
   onProgress,
   signal,
 } = {}) {
@@ -677,6 +681,9 @@ export async function uploadAndRegisterAudioTrack({
   const cleanOriginalSource = String(originalSource || artistName || '').trim();
   const cleanArtist = String(artistName || originalSource || '').trim();
   const cleanSourceUrl = String(sourceUrl || '').trim();
+  const cleanProofUrl = String(ownershipProofUrl || cleanSourceUrl || '').trim();
+  const cleanDeclaration = String(ownershipDeclaration || '').trim();
+  const cleanLicenseType = String(licenseType || 'user_uploaded').trim() || 'user_uploaded';
 
   if (cleanSourceUrl && !/^https?:\/\//i.test(cleanSourceUrl)) {
     return {
@@ -711,13 +718,37 @@ export async function uploadAndRegisterAudioTrack({
   const cleanCategory =
     category && category !== 'all' ? String(category).trim() : 'community';
 
-  if (cleanCategory !== 'podcast' && durationSec > MAX_SHORT_CLIP_SECONDS + 5) {
+  if (cleanVisibility === 'global') {
+    const isShort = durationSec <= MAX_SHORT_CLIP_SECONDS + 2;
+    if (!isShort) {
+      if (!/^https?:\/\//i.test(cleanProofUrl) || cleanDeclaration.length < 10) {
+        return {
+          success: false,
+          track: null,
+          error: tr(
+            'music_lib.errors.full_track_proof_required',
+            'الأغاني الكاملة (> 30 ثانية) تتطلب رابط إثبات ملكية/ترخيص وإقراراً قانونياً قبل إرسالها لمراجعة الإدارة. أو قصّ المقطع لـ 30 ثانية للنشر الفوري.'
+          ),
+        };
+      }
+      if (cleanCategory !== 'podcast' && durationSec > MAX_PERSONAL_TRACK_SECONDS) {
+        return {
+          success: false,
+          track: null,
+          error: tr(
+            'music_lib.errors.clip_too_long',
+            'الحد الأقصى للملف المرفوع هو 10 دقائق.'
+          ),
+        };
+      }
+    }
+  } else if (cleanCategory !== 'podcast' && durationSec > MAX_PERSONAL_TRACK_SECONDS) {
     return {
       success: false,
       track: null,
       error: tr(
-        'music_lib.errors.clip_too_long',
-        'الحد الأقصى لمقاطع الأغاني والصوتيات المرفوعة هو 60 ثانية فقط حمايةً لحقوق النشر. يرجى قص المقطع أو اختيار فئة بودكاست للتسجيلات الأصلية.'
+        'music_lib.errors.personal_too_long',
+        'الحد الأقصى للأغاني في مكتبتك الخاصة للغرف الصوتية هو 10 دقائق.'
       ),
     };
   }
@@ -752,14 +783,26 @@ export async function uploadAndRegisterAudioTrack({
       p_visibility: cleanVisibility,
       p_category: cleanCategory,
       p_cover_url: coverUrl || null,
+      p_ownership_proof_url: cleanProofUrl || null,
+      p_ownership_declaration: cleanDeclaration || null,
+      p_license_type: cleanLicenseType,
     });
 
     if (error) {
-      if (String(error.message || '').includes('audio_clip_duration_exceeded')) {
+      const rawErr = String(error.message || '');
+      if (rawErr.includes('full_track_ownership_proof_required')) {
+        throw new Error(
+          tr(
+            'music_lib.errors.full_track_proof_required',
+            'نشر الأغنية الكاملة في المكتبة العامة يتطلب إثبات ملكية وإقراراً قانونياً وموافقة الإدارة، أو قصّ المقطع لـ 30 ثانية للنشر المباشر.'
+          )
+        );
+      }
+      if (rawErr.includes('audio_clip_duration_exceeded') || rawErr.includes('personal_audio_duration_exceeded')) {
         throw new Error(
           tr(
             'music_lib.errors.clip_too_long',
-            'الحد الأقصى لمقاطع الأغاني والصوتيات المرفوعة هو 60 ثانية فقط حمايةً لحقوق النشر.'
+            'الحد الأقصى للمقاطع العامة دون مراجعة هو 30 ثانية، وللمكتبة الخاصة 10 دقائق.'
           )
         );
       }
@@ -786,8 +829,11 @@ export async function uploadAndRegisterAudioTrack({
       audio_url: rawTrack?.audio_url || uploaded.publicUrl,
       duration_sec: rawTrack?.duration_sec || durationSec,
       visibility: rawTrack?.visibility || cleanVisibility,
+      global_review_status: rawTrack?.global_review_status || 'none',
+      allowed_in_rooms: rawTrack?.allowed_in_rooms !== false,
+      allowed_in_posts: Boolean(rawTrack?.allowed_in_posts),
       category: rawTrack?.category || cleanCategory,
-      license_type: rawTrack?.license_type || 'user_uploaded',
+      license_type: rawTrack?.license_type || cleanLicenseType,
       uploaded_by: rawTrack?.uploaded_by || userId,
       publisher_name: rawTrack?.publisher_name || null,
       publisher_username: rawTrack?.publisher_username || null,
@@ -795,10 +841,16 @@ export async function uploadAndRegisterAudioTrack({
       is_owned_by_me: true,
       is_saved_by_me: true,
       save_count: Number(rawTrack?.save_count ?? 1),
+      usage_count: Number(rawTrack?.usage_count ?? 0),
     });
 
     onProgress?.(1);
-    return { success: true, track: registered, error: null };
+    return {
+      success: true,
+      track: registered,
+      pending_review: Boolean(payload?.pending_review || rawTrack?.global_review_status === 'pending'),
+      error: null,
+    };
   } catch (err) {
     // Clean up orphaned storage object on registration failure
     try {
@@ -886,6 +938,9 @@ export async function publishAudioTrackToGlobal({
   trackId,
   originalSource = '',
   artistName = '',
+  ownershipProofUrl = '',
+  ownershipDeclaration = '',
+  licenseType = '',
 } = {}) {
   const cleanId = String(trackId || '').trim();
   if (!UUID_REGEX.test(cleanId)) {
@@ -897,11 +952,17 @@ export async function publishAudioTrackToGlobal({
 
   const cleanSource = String(originalSource || '').trim();
   const cleanArtist = String(artistName || originalSource || '').trim();
+  const cleanProofUrl = String(ownershipProofUrl || '').trim();
+  const cleanDeclaration = String(ownershipDeclaration || '').trim();
+  const cleanLicense = String(licenseType || '').trim();
 
   const { data, error } = await supabase.rpc('publish_audio_track_to_global', {
     p_track_id: cleanId,
     p_original_source: cleanSource || null,
     p_artist_name: cleanArtist || null,
+    p_ownership_proof_url: cleanProofUrl || null,
+    p_ownership_declaration: cleanDeclaration || null,
+    p_license_type: cleanLicense || null,
   });
 
   if (error) {
@@ -987,6 +1048,95 @@ export async function deleteMyAudioTrack(trackId) {
 
   unregisterLicensedTrack(cleanId);
   return { success: true, data: payload, error: null };
+}
+
+/**
+ * Extracts & registers a quoted audio clip (<= 30s) from a published video post
+ * into the Public Library credited to the original post's creator (`original_creator_id`).
+ */
+export async function registerQuotedPostAudio({
+  sourcePostId,
+  audioFile,
+  title = '',
+  durationSec = 30,
+  onProgress,
+  signal,
+} = {}) {
+  if (!sourcePostId || !audioFile) {
+    return { success: false, track: null, error: 'missing_source_or_file' };
+  }
+  const { data: sessionData } = await supabase.auth.getSession();
+  const userId = sessionData?.session?.user?.id || null;
+  if (!userId) {
+    return {
+      success: false,
+      track: null,
+      error: tr('music_lib.errors.sign_in_required', 'Please sign in first.'),
+    };
+  }
+
+  const safeName = sanitizeAudioFileName(audioFile.name || 'quoted-sound.wav', audioFile.type);
+  const objectPath = `user-audio/${userId}/${Date.now()}-${safeName}`;
+  const uploaded = await uploadFileToRoomSongsBucket({
+    file: audioFile,
+    objectPath,
+    onProgress,
+    signal,
+  });
+
+  try {
+    const { data, error } = await supabase.rpc('register_quoted_post_audio', {
+      p_source_post_id: Number(sourcePostId),
+      p_audio_url: uploaded.publicUrl,
+      p_title: String(title || '').trim() || null,
+      p_duration_sec: Math.max(1, Math.min(30, Math.round(Number(durationSec) || 30))),
+    });
+    if (error) throw error;
+    const parsed = parseRpcJson(data);
+    const payload = Array.isArray(parsed) ? parsed[0] : parsed || {};
+    if (payload.success === false || payload.ok === false) {
+      throw new Error(payload.message || payload.error || 'quote_audio_failed');
+    }
+    const track = registerLicensedTrack(payload.track || payload);
+    return { success: true, track, error: null };
+  } catch (err) {
+    try {
+      await supabase.storage.from(AUDIO_STORAGE_BUCKET).remove([objectPath]);
+    } catch {
+      /* ignore cleanup error */
+    }
+    return {
+      success: false,
+      track: null,
+      error: err?.message || 'quote_audio_failed',
+    };
+  }
+}
+
+export async function adminListAudioModeration() {
+  const { data, error } = await supabase.rpc('admin_list_audio_moderation');
+  if (error) throw error;
+  return data || { pending_tracks: [], reports: [], top_original_sounds: [] };
+}
+
+export async function adminReviewAudioTrack(trackId, action, note = '') {
+  const { data, error } = await supabase.rpc('admin_review_audio_track', {
+    p_track_id: trackId,
+    p_action: action,
+    p_note: note ? String(note).trim() : null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminResolveAudioCopyrightReport(reportId, action, note = '') {
+  const { data, error } = await supabase.rpc('admin_resolve_audio_copyright_report', {
+    p_report_id: reportId,
+    p_action: action,
+    p_note: note ? String(note).trim() : null,
+  });
+  if (error) throw error;
+  return data;
 }
 
 // Deduplicated attribution enrichment cache for `PostAudioBadge`

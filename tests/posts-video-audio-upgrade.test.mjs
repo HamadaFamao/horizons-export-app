@@ -1,0 +1,172 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  SHORT_MOMENT_MAX_SECONDS,
+  LONG_VIDEO_MAX_SECONDS,
+  LONG_VIDEO_MAX_BYTES,
+  isLongFormVideo,
+  formatEpisodeDuration,
+} from '../src/lib/videoFormatHelpers.js';
+import {
+  MAX_PUBLIC_CLIP_SECONDS,
+  encodeAudioBufferToWav,
+} from '../src/lib/audioClipTools.js';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const readText = (relPath) =>
+  fs.readFileSync(path.join(ROOT, relPath), 'utf8').replaceAll('\r', '');
+
+test('videoFormatHelpers distinguish Moments (<=60s) from Long-Form Videos/Episodes (500MB / 30min) and format durations', () => {
+  assert.equal(SHORT_MOMENT_MAX_SECONDS, 60);
+  assert.equal(LONG_VIDEO_MAX_SECONDS, 1800);
+  assert.equal(LONG_VIDEO_MAX_BYTES, 500 * 1024 * 1024);
+
+  // Non-video or short moments are never long-form
+  assert.equal(isLongFormVideo(null), false);
+  assert.equal(isLongFormVideo({ type: 'image', duration_seconds: 120 }), false);
+  assert.equal(isLongFormVideo({ type: 'video', content_kind: 'moment', duration_seconds: 59 }), false);
+  assert.equal(isLongFormVideo({ type: 'video', content_kind: 'moment', duration_seconds: 90 }), false);
+  assert.equal(isLongFormVideo({ type: 'video', content_kind: 'story', duration_seconds: 75 }), false);
+  assert.equal(isLongFormVideo({ type: 'video', duration_seconds: 60 }), false);
+
+  // Trimmed below threshold stays short
+  assert.equal(
+    isLongFormVideo({ type: 'video', duration_seconds: 180, trim_start_sec: 10, trim_end_sec: 55 }),
+    false
+  );
+
+  // Long video (> 60s) or explicit content_kind = 'long_video' is long-form
+  assert.equal(isLongFormVideo({ type: 'video', content_kind: 'long_video', duration_seconds: 40 }), true);
+  assert.equal(isLongFormVideo({ type: 'video', duration_seconds: 61 }), true);
+  assert.equal(
+    isLongFormVideo({ type: 'video', duration_seconds: 900, trim_start_sec: 0, trim_end_sec: 300 }),
+    true
+  );
+
+  // Duration formatting
+  assert.equal(formatEpisodeDuration(0), '0:00');
+  assert.equal(formatEpisodeDuration(45), '0:45');
+  assert.equal(formatEpisodeDuration(725), '12:05');
+  assert.equal(formatEpisodeDuration(3723), '1:02:03');
+});
+
+test('audioClipTools enforces 30s public clip limit and encodes valid 16-bit PCM RIFF/WAVE buffers', () => {
+  assert.equal(MAX_PUBLIC_CLIP_SECONDS, 30);
+
+  const length = 16;
+  const numChannels = 2;
+  const sampleRate = 22050;
+  const fakeBuffer = {
+    numberOfChannels: numChannels,
+    sampleRate,
+    length,
+    getChannelData: (ch) => {
+      const arr = new Float32Array(length);
+      for (let i = 0; i < length; i += 1) {
+        arr[i] = ch === 0 ? 1.5 : -1.5; // test [-1, 1] clamping
+      }
+      return arr;
+    },
+  };
+
+  const wav = encodeAudioBufferToWav(fakeBuffer);
+  assert.equal(wav.byteLength, 44 + length * numChannels * 2);
+
+  const view = new DataView(wav);
+  const tag = (offset) =>
+    String.fromCharCode(
+      view.getUint8(offset),
+      view.getUint8(offset + 1),
+      view.getUint8(offset + 2),
+      view.getUint8(offset + 3)
+    );
+  assert.equal(tag(0), 'RIFF');
+  assert.equal(tag(8), 'WAVE');
+  assert.equal(tag(12), 'fmt ');
+  assert.equal(tag(36), 'data');
+  assert.equal(view.getUint16(20, true), 1); // PCM format
+  assert.equal(view.getUint16(22, true), numChannels);
+  assert.equal(view.getUint32(24, true), sampleRate);
+  assert.equal(view.getUint16(34, true), 16);
+  // Clamped sample assertions at offset 44 (ch 0 = +1.0 => 32767, ch 1 = -1.0 => -32768)
+  assert.equal(view.getInt16(44, true), 0x7fff);
+  assert.equal(view.getInt16(46, true), -0x8000);
+});
+
+test('migration upgrades posts bucket to 500MB, enforces music copyright triggers, and registers quote audio RPC', () => {
+  const sql = readText('supabase/migrations/20261215040000_posts_music_policy_and_audio_quote.sql');
+  assert.match(sql, /file_size_limit = 524288000/);
+  assert.match(sql, /524288000 THEN RETURN 'video_too_large'/);
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS original_creator_id uuid NULL/);
+  assert.match(sql, /CREATE TRIGGER trg_sync_audio_track_usage_count/);
+  assert.match(sql, /CREATE TRIGGER trg_guard_post_audio_track_policy/);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.register_quoted_post_audio\(/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.register_quoted_post_audio\(bigint, text, text, integer\) TO authenticated/);
+});
+
+test('profile video viewer unification & dedicated reposts tab are wired in UserWall, ProfilePage, and UserProfilePage', () => {
+  const userWall = readText('src/components/UserWall.jsx');
+  const profilePage = readText('src/pages/ProfilePage.jsx');
+  const userProfilePage = readText('src/pages/UserProfilePage.jsx');
+
+  assert.match(userWall, /import ReelsFeed from '@\/components\/posts\/ReelsFeed'/);
+  assert.match(userWall, /import LongVideoPlayerModal from '@\/components\/posts\/LongVideoPlayerModal'/);
+  assert.match(userWall, /repostMode = 'original'/);
+  assert.match(userWall, /repostMode === 'reposts'/);
+
+  assert.match(profilePage, /repostMode="original"/);
+  assert.match(profilePage, /repostMode="reposts"/);
+
+  assert.match(userProfilePage, /repostMode="original"/);
+  assert.match(userProfilePage, /repostMode="reposts"/);
+  assert.match(userProfilePage, /isOwner=\{isOwnProfile\}/);
+});
+
+test('500MB TUS long video upload, FAMO watermark, download, and audio quoting are wired across uploaders & players', () => {
+  const studioSvc = readText('src/lib/studioService.js');
+  const postCard = readText('src/components/PostCard.jsx');
+  const reelsFeed = readText('src/components/posts/ReelsFeed.jsx');
+  const longModal = readText('src/components/posts/LongVideoPlayerModal.jsx');
+  const watermark = readText('src/components/posts/FamoVideoWatermark.jsx');
+  const quoteModal = readText('src/components/posts/QuoteAudioModal.jsx');
+
+  assert.match(studioSvc, /export const MAX_STANDARD_VIDEO_BYTES = 500 \* 1024 \* 1024/);
+  assert.match(studioSvc, /\/storage\/v1\/upload\/resumable/);
+  assert.match(studioSvc, /'Tus-Resumable': '1\.0\.0'/);
+
+  assert.match(watermark, /export default function FamoVideoWatermark/);
+  assert.match(longModal, /FamoVideoWatermark/);
+  assert.match(longModal, /downloadVideoWithFamoWatermark/);
+  assert.match(longModal, /QuoteAudioModal/);
+  assert.match(quoteModal, /registerQuotedPostAudio/);
+
+  assert.match(postCard, /data-testid="long-video-badge"/);
+  assert.match(postCard, /FamoVideoWatermark/);
+  assert.match(postCard, /data-testid="post-quote-audio-btn"/);
+  assert.match(postCard, /data-testid="post-download-video-btn"/);
+
+  assert.match(reelsFeed, /FamoVideoWatermark/);
+  assert.match(reelsFeed, /data-testid="reels-quote-audio-btn"/);
+  assert.match(reelsFeed, /data-testid="reels-download-btn"/);
+  assert.match(reelsFeed, /<QuoteAudioModal/);
+});
+
+test('30s music copyright policy, personal Voice-Room-only tracks, and Admin Audio Library route/nav are wired', () => {
+  const audioClient = readText('src/lib/audioLibraryClient.js');
+  const musicMgr = readText('src/components/audio/MusicLibraryManager.jsx');
+  const adminAudio = readText('src/pages/admin/AdminAudioLibrary.jsx');
+  const appJsx = readText('src/App.jsx');
+  const adminLayout = readText('src/pages/admin/AdminLayout.jsx');
+
+  assert.match(audioClient, /export const MAX_SHORT_CLIP_SECONDS = 30/);
+  assert.match(audioClient, /export async function registerQuotedPostAudio\(/);
+  assert.match(audioClient, /export async function adminReviewAudioTrack\(/);
+
+  assert.match(musicMgr, /data-testid="audio-clip-trimmer"/);
+  assert.match(musicMgr, /data-testid="audio-ownership-proof-panel"/);
+  assert.match(adminAudio, /adminReviewAudioTrack/);
+  assert.match(appJsx, /path="audio-library"/);
+  assert.match(adminLayout, /href: 'audio-library'/);
+});

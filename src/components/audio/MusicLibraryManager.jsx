@@ -13,16 +13,23 @@ import {
   Pause,
   Play,
   Plus,
+  Scissors,
   Search,
+  ShieldCheck,
   Trash2,
+  Trophy,
   Upload,
   User,
   X,
 } from 'lucide-react';
+import { supabase } from '@/lib/supabaseClient';
+import { uploadToPostBucket } from '@/lib/studioService';
+import { trimAudioFileToWavFile } from '@/lib/audioClipTools';
 import {
   AUDIO_CATEGORIES,
   AUDIO_FILE_ACCEPT,
   MAX_AUDIO_UPLOAD_MB,
+  MAX_PERSONAL_TRACK_SECONDS,
   MAX_SHORT_CLIP_SECONDS,
   POST_AUDIO_CATEGORIES,
   SharedAudioPreview,
@@ -94,6 +101,9 @@ export default function MusicLibraryManager({
   const [publishTarget, setPublishTarget] = useState(null);
   const [publishSourceInput, setPublishSourceInput] = useState('');
   const [publishArtistInput, setPublishArtistInput] = useState('');
+  const [publishProofUrl, setPublishProofUrl] = useState('');
+  const [publishDeclaration, setPublishDeclaration] = useState('');
+  const [publishLicenseType, setPublishLicenseType] = useState('commercial_licensed');
   const [publishingBusy, setPublishingBusy] = useState(false);
 
   // Upload drawer/modal state
@@ -105,12 +115,21 @@ export default function MusicLibraryManager({
   const [uploadOriginalSource, setUploadOriginalSource] = useState('');
   const [uploadCategory, setUploadCategory] = useState('community');
   const [uploadVisibility, setUploadVisibility] = useState('personal');
+  const [globalLongMode, setGlobalLongMode] = useState('trim'); // 'trim' | 'proof'
+  const [clipStartSec, setClipStartSec] = useState(0);
+  const [clipEndSec, setClipEndSec] = useState(MAX_SHORT_CLIP_SECONDS);
+  const [trimmingClip, setTrimmingClip] = useState(false);
+  const [uploadLicenseType, setUploadLicenseType] = useState('commercial_licensed');
+  const [uploadProofUrl, setUploadProofUrl] = useState('');
+  const [uploadDeclaration, setUploadDeclaration] = useState('');
+  const [uploadingProofFile, setUploadingProofFile] = useState(false);
   const [copyrightConfirmed, setCopyrightConfirmed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState('');
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef(null);
+  const uploadAudioElRef = useRef(null);
 
   if (!previewRef.current) {
     previewRef.current = new SharedAudioPreview();
@@ -284,6 +303,17 @@ export default function MusicLibraryManager({
     if (e?.preventDefault) e.preventDefault();
     if (e?.stopPropagation) e.stopPropagation();
     if (!publishTarget?.id) return;
+    const needsProof =
+      Number(publishTarget.duration_sec || 0) > MAX_SHORT_CLIP_SECONDS + 2;
+    if (needsProof && (!/^https?:\/\//i.test(publishProofUrl.trim()) || publishDeclaration.trim().length < 10)) {
+      setErrorMsg(
+        isRtl
+          ? 'المقاطع الأطول من 30 ثانية تتطلب رابط إثبات ملكية/ترخيص وإقراراً واضحاً لإرسالها لمراجعة الإدارة.'
+          : 'Tracks longer than 30 seconds require a license/ownership proof URL and declaration for Admin review.'
+      );
+      return;
+    }
+
     setPublishingBusy(true);
     setErrorMsg('');
 
@@ -291,6 +321,9 @@ export default function MusicLibraryManager({
       trackId: publishTarget.id,
       originalSource: publishSourceInput.trim() || publishArtistInput.trim(),
       artistName: publishArtistInput.trim() || publishSourceInput.trim(),
+      ownershipProofUrl: publishProofUrl.trim(),
+      ownershipDeclaration: publishDeclaration.trim(),
+      licenseType: publishLicenseType,
     });
 
     if (!mountedRef.current) return;
@@ -316,6 +349,8 @@ export default function MusicLibraryManager({
       )
     );
     setPublishTarget(null);
+    setPublishProofUrl('');
+    setPublishDeclaration('');
     setNoticeMsg(
       res.pending_review
         ? isRtl
@@ -366,6 +401,12 @@ export default function MusicLibraryManager({
     setUploadOriginalSource('');
     setUploadCategory(surface === 'posts' ? 'arabic' : 'community');
     setUploadVisibility('personal');
+    setGlobalLongMode('trim');
+    setClipStartSec(0);
+    setClipEndSec(MAX_SHORT_CLIP_SECONDS);
+    setUploadLicenseType('commercial_licensed');
+    setUploadProofUrl('');
+    setUploadDeclaration('');
     setCopyrightConfirmed(false);
     setUploadProgress(0);
     setUploadError('');
@@ -406,6 +447,75 @@ export default function MusicLibraryManager({
     const dur = await detectAudioFileDuration(file, 30);
     if (mountedRef.current) {
       setUploadDurationSec(dur);
+      setClipStartSec(0);
+      setClipEndSec(Math.min(dur, MAX_SHORT_CLIP_SECONDS));
+    }
+  };
+
+  const handleTrimClipNow = async () => {
+    if (!uploadFile || trimmingClip) return;
+    setTrimmingClip(true);
+    setUploadError('');
+    try {
+      const clampedEnd = Math.min(uploadDurationSec, clipStartSec + MAX_SHORT_CLIP_SECONDS, Math.max(clipStartSec + 1, clipEndSec));
+      const { file: trimmedFile, durationSec } = await trimAudioFileToWavFile(
+        uploadFile,
+        clipStartSec,
+        clampedEnd,
+        uploadTitle.trim() || uploadFile.name
+      );
+      if (uploadPreviewUrl) {
+        try {
+          URL.revokeObjectURL(uploadPreviewUrl);
+        } catch {
+          /* ignore */
+        }
+      }
+      setUploadFile(trimmedFile);
+      setUploadDurationSec(durationSec);
+      setUploadPreviewUrl(URL.createObjectURL(trimmedFile));
+      setClipStartSec(0);
+      setClipEndSec(durationSec);
+      setNoticeMsg(
+        isRtl
+          ? `تم قص المقطع إلى ${durationSec} ثانية وجاهز للنشر الفوري في المكتبة العامة!`
+          : `Clip trimmed to ${durationSec}s and ready for instant Public Library publishing!`
+      );
+    } catch (err) {
+      setUploadError(
+        err?.message ||
+          (isRtl ? 'تعذر قص الملف الصوتي في المتصفح.' : 'Could not trim audio file in browser.')
+      );
+    } finally {
+      setTrimmingClip(false);
+    }
+  };
+
+  const handleProofImageUpload = async (e) => {
+    const proofFile = e.target.files?.[0];
+    e.target.value = '';
+    if (!proofFile) return;
+    setUploadingProofFile(true);
+    setUploadError('');
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const uid = sessionData?.session?.user?.id;
+      if (!uid) throw new Error('not_authenticated');
+      const safeExt = (proofFile.name?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const path = `${uid}/audio-proofs/${Date.now()}.${safeExt}`;
+      const { publicUrl } = await uploadToPostBucket({
+        blob: proofFile,
+        path,
+        contentType: proofFile.type || 'image/jpeg',
+      });
+      setUploadProofUrl(publicUrl);
+    } catch (err) {
+      setUploadError(
+        err?.message ||
+          (isRtl ? 'تعذر رفع صورة مستند الملكية.' : 'Failed to upload ownership proof image.')
+      );
+    } finally {
+      setUploadingProofFile(false);
     }
   };
 
@@ -420,13 +530,33 @@ export default function MusicLibraryManager({
       );
       return;
     }
-    if (uploadCategory !== 'podcast' && uploadDurationSec > MAX_SHORT_CLIP_SECONDS + 5) {
-      setUploadError(
-        isRtl
-          ? 'الحد الأقصى لمقاطع الأغاني والصوتيات المرفوعة هو 60 ثانية فقط حمايةً لحقوق النشر. اختر فئة بودكاست للتسجيلات الأصلية أو قص المقطع.'
-          : 'Uploaded music clips are capped at 60 seconds for copyright protection. Choose Podcast for original recordings or trim the clip.'
-      );
-      return;
+    const isLongTrack = uploadCategory !== 'podcast' && uploadDurationSec > MAX_SHORT_CLIP_SECONDS + 2;
+    if (uploadVisibility === 'personal') {
+      if (uploadCategory !== 'podcast' && uploadDurationSec > MAX_PERSONAL_TRACK_SECONDS) {
+        setUploadError(
+          isRtl
+            ? 'الحد الأقصى للأغاني في مكتبتك الخاصة للغرف الصوتية هو 10 دقائق.'
+            : 'Personal Voice-Room tracks are capped at 10 minutes.'
+        );
+        return;
+      }
+    } else if (isLongTrack) {
+      if (globalLongMode === 'trim') {
+        setUploadError(
+          isRtl
+            ? 'المدة أكبر من 30 ثانية: اضغط "قص المقطع الآن" للنشر الفوري في المكتبة العامة، أو اختر "تقديم إثبات ملكية" لمراجعة الإدارة.'
+            : 'Clip exceeds 30s: click "Trim Clip Now" for instant publishing, or submit Ownership Proof for Admin review.'
+        );
+        return;
+      }
+      if (!/^https?:\/\//i.test(uploadProofUrl.trim()) || uploadDeclaration.trim().length < 10) {
+        setUploadError(
+          isRtl
+            ? 'يرجى إرفاق رابط/مستند إثبات الملكية وكتابة إقرار واضح (10 أحرف على الأقل) لمراجعة الإدارة.'
+            : 'Please provide an ownership proof URL/document and a clear declaration (10+ chars) for Admin review.'
+        );
+        return;
+      }
     }
     if (!uploadTitle.trim()) {
       setUploadError(
@@ -465,6 +595,12 @@ export default function MusicLibraryManager({
       originalSource: uploadOriginalSource.trim(),
       visibility: uploadVisibility,
       category: uploadCategory,
+      ownershipProofUrl:
+        uploadVisibility === 'global' && isLongTrack ? uploadProofUrl.trim() : '',
+      ownershipDeclaration:
+        uploadVisibility === 'global' && isLongTrack ? uploadDeclaration.trim() : '',
+      licenseType:
+        uploadVisibility === 'global' && isLongTrack ? uploadLicenseType : 'user_uploaded',
       onProgress: (p) => {
         if (mountedRef.current) setUploadProgress(p);
       },
@@ -494,13 +630,17 @@ export default function MusicLibraryManager({
       return next;
     });
     setNoticeMsg(
-      createdTrack.visibility === 'global'
+      res.pending_review
+        ? isRtl
+          ? 'تم حفظ الأغنية في مكتبتك الخاصة للغرف، وإرسال طلب إثبات الملكية لمراجعة الإدارة قبل النشر العام.'
+          : 'Saved to your Voice-Room library & ownership proof submitted for Admin review before Public Library publishing.'
+        : createdTrack.visibility === 'global'
         ? t('music_lib.notices.uploaded_global', {
             defaultValue: 'Song uploaded to My Library & shared in Global Library!',
           })
-        : t('music_lib.notices.uploaded_personal', {
-            defaultValue: 'Song uploaded to My Library!',
-          })
+        : isRtl
+        ? 'تم رفع الأغنية لمكتبتك الخاصة (متاحة للاستخدام داخل غرفتك الصوتية فقط).'
+        : 'Song uploaded to My Library (Voice Rooms only).'
     );
     onTrackUploaded?.(createdTrack);
   };
@@ -738,11 +878,13 @@ export default function MusicLibraryManager({
                   {formatFileSizeMb(uploadFile.size)}
                   {uploadDurationSec > 0 ? ` • ${formatTrackDuration(uploadDurationSec)}` : ''}
                 </p>
-                {uploadCategory !== 'podcast' && uploadDurationSec > MAX_SHORT_CLIP_SECONDS + 5 && (
-                  <p className="text-[11px] font-bold text-rose-500">
+                {uploadVisibility === 'global' &&
+                  uploadCategory !== 'podcast' &&
+                  uploadDurationSec > MAX_SHORT_CLIP_SECONDS + 2 && (
+                  <p className="text-[11px] font-bold text-amber-500">
                     {isRtl
-                      ? 'تجاوز الحد المسموح (60 ثانية) — يرجى قص المقطع قبل الرفع.'
-                      : 'Exceeds 60s short-clip limit — please trim before uploading.'}
+                      ? 'المدة تتجاوز 30 ثانية: يمكنك قص 30 ثانية للنشر المباشر أو تقديم إثبات ملكية.'
+                      : 'Over 30s: trim a 30s clip for instant publishing or submit ownership proof.'}
                   </p>
                 )}
               </div>
@@ -767,9 +909,20 @@ export default function MusicLibraryManager({
           {uploadPreviewUrl && (
             <div onClick={(e) => e.stopPropagation()}>
               <audio
+                ref={uploadAudioElRef}
                 controls
                 preload="metadata"
                 src={uploadPreviewUrl}
+                onTimeUpdate={(e) => {
+                  if (
+                    uploadVisibility === 'global' &&
+                    globalLongMode === 'trim' &&
+                    uploadDurationSec > MAX_SHORT_CLIP_SECONDS + 2 &&
+                    e.currentTarget.currentTime >= Math.min(uploadDurationSec, clipStartSec + MAX_SHORT_CLIP_SECONDS, clipEndSec)
+                  ) {
+                    e.currentTarget.pause();
+                  }
+                }}
                 className="w-full h-9 rounded-lg"
               />
             </div>
@@ -885,9 +1038,9 @@ export default function MusicLibraryManager({
                     })}
                   </div>
                   <div className={`text-[10px] ${isDark ? 'text-white/60' : 'text-gray-500'}`}>
-                    {t('music_lib.upload.visibility_personal_desc', {
-                      defaultValue: 'Only visible to you for your rooms, live streams & videos',
-                    })}
+                    {isRtl
+                      ? 'أغانٍ كاملة (حتى 10 دقائق) لاستخدامها داخل غرفتك الصوتية فقط ولا تظهر في المنشورات.'
+                      : 'Full songs (up to 10 min) for your Voice Room ONLY — never shown in public posts.'}
                   </div>
                 </div>
               </button>
@@ -914,14 +1067,204 @@ export default function MusicLibraryManager({
                     })}
                   </div>
                   <div className={`text-[10px] ${isDark ? 'text-white/60' : 'text-gray-500'}`}>
-                    {t('music_lib.upload.visibility_global_desc', {
-                      defaultValue: 'Available to everyone with your Original Publisher credit',
-                    })}
+                    {isRtl
+                      ? 'مقاطع قصيرة (حتى 30 ثانية) تنشر فوراً؛ أما الأغاني الكاملة فتتطلب إثبات ملكية ومراجعة الإدارة.'
+                      : 'Short clips (up to 30s) publish instantly; full songs require ownership proof & Admin review.'}
                   </div>
                 </div>
               </button>
             </div>
           </div>
+
+          {/* Public Library >30s Controls: 30s Trimmer vs Full-Track Ownership Proof */}
+          {uploadVisibility === 'global' &&
+            uploadFile &&
+            uploadCategory !== 'podcast' &&
+            uploadDurationSec > MAX_SHORT_CLIP_SECONDS + 2 && (
+              <div
+                className={`p-3 rounded-2xl border space-y-2.5 ${
+                  isDark
+                    ? 'bg-amber-500/10 border-amber-400/35 text-white'
+                    : 'bg-amber-50 border-amber-300 text-gray-900'
+                }`}
+              >
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setGlobalLongMode('trim')}
+                    className={`flex-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer ${
+                      globalLongMode === 'trim'
+                        ? 'bg-amber-500 text-slate-950'
+                        : isDark
+                        ? 'bg-white/10 text-white/75'
+                        : 'bg-white text-gray-700 border border-gray-200'
+                    }`}
+                  >
+                    <Scissors className="w-3.5 h-3.5" />
+                    <span>{isRtl ? 'قص 30ث (نشر فوري)' : 'Trim 30s (Instant)'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGlobalLongMode('proof')}
+                    className={`flex-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer ${
+                      globalLongMode === 'proof'
+                        ? 'bg-sky-500 text-slate-950'
+                        : isDark
+                        ? 'bg-white/10 text-white/75'
+                        : 'bg-white text-gray-700 border border-gray-200'
+                    }`}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>{isRtl ? 'أغنية كاملة (إثبات ملكية)' : 'Full Song (Proof)'}</span>
+                  </button>
+                </div>
+
+                {globalLongMode === 'trim' ? (
+                  <div data-testid="audio-clip-trimmer" className="space-y-2 text-[11px]">
+                    <div className="flex items-center justify-between font-bold">
+                      <span>{isRtl ? 'تحديد جزء 30 ثانية للفيديو القصير' : 'Select up to 30s Clip'}</span>
+                      <span className="text-amber-500">
+                        {formatTrackDuration(clipStartSec)} –{' '}
+                        {formatTrackDuration(
+                          Math.min(uploadDurationSec, clipStartSec + MAX_SHORT_CLIP_SECONDS, clipEndSec)
+                        )}
+                      </span>
+                    </div>
+                    <label className="block space-y-1">
+                      <span className="opacity-75">
+                        {isRtl ? 'البداية:' : 'Start:'} {formatTrackDuration(clipStartSec)}
+                      </span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={Math.max(0, uploadDurationSec - 1)}
+                        step={1}
+                        value={clipStartSec}
+                        onChange={(e) => {
+                          const s = Math.max(0, Number(e.target.value) || 0);
+                          setClipStartSec(s);
+                          setClipEndSec(Math.min(uploadDurationSec, s + MAX_SHORT_CLIP_SECONDS));
+                        }}
+                        className="w-full accent-amber-500"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="opacity-75">
+                        {isRtl ? 'النهاية (حتى 30ث):' : 'End (max 30s):'}{' '}
+                        {formatTrackDuration(
+                          Math.min(uploadDurationSec, clipStartSec + MAX_SHORT_CLIP_SECONDS, clipEndSec)
+                        )}
+                      </span>
+                      <input
+                        type="range"
+                        min={Math.min(uploadDurationSec, clipStartSec + 1)}
+                        max={Math.min(uploadDurationSec, clipStartSec + MAX_SHORT_CLIP_SECONDS)}
+                        step={1}
+                        value={Math.min(uploadDurationSec, clipStartSec + MAX_SHORT_CLIP_SECONDS, clipEndSec)}
+                        onChange={(e) => setClipEndSec(Math.max(clipStartSec + 1, Number(e.target.value) || 1))}
+                        className="w-full accent-rose-500"
+                      />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const el = uploadAudioElRef.current;
+                          if (!el) return;
+                          el.currentTime = clipStartSec;
+                          void el.play().catch(() => {});
+                        }}
+                        className={`px-3 py-1.5 rounded-xl font-bold ${
+                          isDark ? 'bg-white/15 hover:bg-white/25' : 'bg-white border border-gray-300'
+                        }`}
+                      >
+                        {isRtl ? 'معاينة الجزء' : 'Preview Clip'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={trimmingClip}
+                        onClick={handleTrimClipNow}
+                        className="flex-1 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        {trimmingClip ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Scissors className="w-3.5 h-3.5" />
+                        )}
+                        <span>{isRtl ? 'قص المقطع الآن واعتماده' : 'Trim Clip Now'}</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div data-testid="audio-ownership-proof-panel" className="space-y-2 text-[11px]">
+                    <p className="opacity-85">
+                      {isRtl
+                        ? 'لإتاحة عمل كامل في المكتبة العامة، يرجى إرفاق مستند الملكية أو رابط الترخيص الرسمي وسيُراجَع الطلب من إدارة فامو.'
+                        : 'To publish a full track publicly, attach your ownership proof or license URL for Famo Admin review.'}
+                    </p>
+                    <select
+                      value={uploadLicenseType}
+                      onChange={(e) => setUploadLicenseType(e.target.value)}
+                      className={`w-full px-3 py-1.5 rounded-xl border text-xs ${
+                        isDark ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-gray-300'
+                      }`}
+                    >
+                      <option value="commercial_licensed">
+                        {isRtl ? 'ترخيص تجاري / منتج موسيقي مالك للحقوق' : 'Commercial License / Copyright Owner'}
+                      </option>
+                      <option value="platform_original">
+                        {isRtl ? 'تأليف وإنتاج أصلي 100%' : '100% Original Composition'}
+                      </option>
+                      <option value="cc0">{isRtl ? 'مشاع إبداعي CC0' : 'Creative Commons CC0'}</option>
+                      <option value="cc_by">{isRtl ? 'مشاع إبداعي CC-BY' : 'Creative Commons CC-BY'}</option>
+                    </select>
+                    <div className="flex flex-wrap gap-1.5">
+                      <input
+                        type="url"
+                        value={uploadProofUrl}
+                        onChange={(e) => setUploadProofUrl(e.target.value)}
+                        dir="ltr"
+                        placeholder="https://... (ISRC / License / Distributor link)"
+                        className={`flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border text-xs ${
+                          isDark ? 'bg-white/10 border-white/15 text-white' : 'bg-white border-gray-300'
+                        }`}
+                      />
+                      <label
+                        className={`px-2.5 py-1.5 rounded-xl border font-bold cursor-pointer inline-flex items-center gap-1 ${
+                          isDark ? 'bg-white/10 border-white/20 text-white' : 'bg-white border-gray-300'
+                        }`}
+                      >
+                        {uploadingProofFile ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="w-3.5 h-3.5" />
+                        )}
+                        <span>{isRtl ? 'رفع صورة مستند' : 'Upload Doc'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleProofImageUpload}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={uploadDeclaration}
+                      onChange={(e) => setUploadDeclaration(e.target.value)}
+                      placeholder={
+                        isRtl
+                          ? 'إقرار الملكية: أقر بأنني المالك/المرخّص القانوني لهذا العمل وأتحمل المسؤولية الكاملة...'
+                          : 'Ownership declaration: I certify I hold full distribution rights...'
+                      }
+                      className={`w-full px-3 py-1.5 rounded-xl border text-xs ${
+                        isDark ? 'bg-white/10 border-white/15 text-white' : 'bg-white border-gray-300'
+                      }`}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
           {/* Copyright Responsibility Confirmation */}
           <label className="flex items-start gap-2 text-[11px] cursor-pointer select-none">
@@ -1090,6 +1433,39 @@ export default function MusicLibraryManager({
                   }`}
                 />
               </div>
+
+              {Number(publishTarget.duration_sec || 0) > MAX_SHORT_CLIP_SECONDS + 2 && (
+                <div className="space-y-2 pt-1 text-[11px]">
+                  <p className={isDark ? 'text-amber-300' : 'text-amber-800'}>
+                    {isRtl
+                      ? 'هذا العمل أطول من 30 ثانية: يتطلب رابط إثبات ملكية وإقراراً للموافقة الإدارية.'
+                      : 'Over 30s: ownership proof URL & declaration are required for Admin approval.'}
+                  </p>
+                  <input
+                    type="url"
+                    dir="ltr"
+                    value={publishProofUrl}
+                    onChange={(e) => setPublishProofUrl(e.target.value)}
+                    placeholder="https://... (License / Distributor proof URL)"
+                    className={`w-full px-3 py-1.5 rounded-xl border text-xs ${
+                      isDark ? 'bg-white/10 border-white/15 text-white' : 'bg-white border-gray-300'
+                    }`}
+                  />
+                  <textarea
+                    rows={2}
+                    value={publishDeclaration}
+                    onChange={(e) => setPublishDeclaration(e.target.value)}
+                    placeholder={
+                      isRtl
+                        ? 'إقرار الملكية والمسؤولية القانونية...'
+                        : 'Ownership & legal responsibility declaration...'
+                    }
+                    className={`w-full px-3 py-1.5 rounded-xl border text-xs ${
+                      isDark ? 'bg-white/10 border-white/15 text-white' : 'bg-white border-gray-300'
+                    }`}
+                  />
+                </div>
+              )}
 
               <div className="flex justify-end gap-2">
                 <button
@@ -1447,6 +1823,27 @@ export default function MusicLibraryManager({
                               ? t('music_lib.badges.sfx', { defaultValue: 'SFX' })
                               : licenseLabel(track.license_type)}
                           </span>
+
+                          {track.allowed_in_posts === false && track.visibility === 'personal' && (
+                            <span
+                              className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                                isDark ? 'bg-indigo-500/20 text-indigo-200' : 'bg-indigo-100 text-indigo-800'
+                              }`}
+                            >
+                              {isRtl ? 'للغرف فقط' : 'Rooms Only'}
+                            </span>
+                          )}
+
+                          {Number(track.usage_count || 0) > 0 && (
+                            <span
+                              className={`inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                                isDark ? 'bg-fuchsia-500/20 text-fuchsia-200' : 'bg-fuchsia-100 text-fuchsia-800'
+                              }`}
+                            >
+                              <Trophy className="w-2.5 h-2.5" />
+                              {Number(track.usage_count).toLocaleString()}
+                            </span>
+                          )}
                         </div>
 
                         {/* Original Publisher Credit Line (Community Tracks) */}

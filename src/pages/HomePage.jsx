@@ -43,6 +43,8 @@ const HomeChampionshipsStrip = lazy(() => import('@/features/competitions/HomeCh
 const PostUploader = lazy(() => import('@/components/PostUploader'));
 const MediaViewer = lazy(() => import('@/components/MediaViewer'));
 const ReelsFeed = lazy(() => import('@/components/posts/ReelsFeed'));
+const LongVideoPlayerModal = lazy(() => import('@/components/posts/LongVideoPlayerModal'));
+import { isLongFormVideo } from '@/lib/videoFormatHelpers';
 import { stopAllPostPlayback } from '@/components/posts/postPlayback';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -129,6 +131,7 @@ function HomeExperience() {
     open: false,
     postId: null,
   });
+  const [longVideoPost, setLongVideoPost] = useState(null);
   const [posts, setPosts] = useState(initial?.posts || []);
   const [moments, setMoments] = useState(initial?.moments || []);
   const [invitations, setInvitations] = useState(initial?.invitations || null);
@@ -1052,7 +1055,8 @@ function HomeExperience() {
                       previewBlocked={
                         mediaIndex !== null ||
                         momentsViewer.open ||
-                        videoReelViewer.open
+                        videoReelViewer.open ||
+                        Boolean(longVideoPost)
                       }
                       post={post}
                       currentUserId={user?.id}
@@ -1063,8 +1067,12 @@ function HomeExperience() {
                       onOpenMedia={(id, playback, mediaType) => {
                         if (mediaType === 'video' || post.type === 'video') {
                           stopAllPostPlayback();
-                          setVideoReelViewer({ open: true, postId: id });
                           void recordView(id);
+                          if (isLongFormVideo(post)) {
+                            setLongVideoPost(post);
+                          } else {
+                            setVideoReelViewer({ open: true, postId: id });
+                          }
                           return;
                         }
                         bridge.current = playback;
@@ -1376,6 +1384,21 @@ function HomeExperience() {
             seed={sessionSeed}
             feedKind={feedKind}
             onClose={closeMomentsViewer}
+          />
+        </Suspense>
+      )}
+
+      {longVideoPost && (
+        <Suspense fallback={null}>
+          <LongVideoPlayerModal
+            open={Boolean(longVideoPost)}
+            post={longVideoPost}
+            onClose={() => {
+              stopAllPostPlayback();
+              setLongVideoPost(null);
+            }}
+            onSelectPost={(nextPost) => setLongVideoPost(nextPost)}
+            isOwner={Boolean(user?.id && longVideoPost?.user_id === user.id)}
           />
         </Suspense>
       )}
