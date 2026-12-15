@@ -303,14 +303,6 @@ export default function MusicRecorder({
     setTargetDurationSec(maxDurationSec);
   }, [maxDurationSec]);
 
-  useEffect(() => {
-    if (lockAspectRatio) return;
-    if (['recording', 'paused', 'countdown'].includes(phase)) return;
-    if (defaultAspectRatio === '16:9' || defaultAspectRatio === '9:16' || defaultAspectRatio === '1:1') {
-      setAspectRatio(defaultAspectRatio);
-    }
-  }, [defaultAspectRatio, lockAspectRatio, phase]);
-
   const [liveFilter, setLiveFilter] = useState('none');
   const [bgPreset, setBgPreset] = useState('none');
   const [customBgUrl, setCustomBgUrl] = useState('');
@@ -358,6 +350,14 @@ export default function MusicRecorder({
   const [error, setError] = useState('');
   const [take, setTake] = useState(null);
   const [takeUrl, setTakeUrl] = useState('');
+
+  useEffect(() => {
+    if (lockAspectRatio) return;
+    if (['recording', 'paused', 'countdown'].includes(phase)) return;
+    if (defaultAspectRatio === '16:9' || defaultAspectRatio === '9:16' || defaultAspectRatio === '1:1') {
+      setAspectRatio(defaultAspectRatio);
+    }
+  }, [defaultAspectRatio, lockAspectRatio, phase]);
 
   const session = useRef(null);
   if (!session.current && typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
@@ -1015,7 +1015,7 @@ export default function MusicRecorder({
         if (own === operation.current || !stream.current) locked.current = false;
       }
     },
-    [facing, mic, release, stop, t, activeOverlayVideoUrl]
+    [facing, mic, lockAspectRatio, release, stop, t, activeOverlayVideoUrl]
   );
 
   useEffect(() => {
