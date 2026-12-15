@@ -596,10 +596,12 @@ const StudioPreview = ({
   };
 
   const handleContainerPointerDown = (event) => {
-    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (beginPinchIfReady()) {
-      event.currentTarget.setPointerCapture?.(event.pointerId);
-      return;
+    if (fullscreen) {
+      pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (beginPinchIfReady()) {
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        return;
+      }
     }
 
     onSelectOverlay?.(null);
@@ -788,8 +790,10 @@ const StudioPreview = ({
   return (
     <div
       ref={containerRef}
-      className={`relative mx-auto w-full overflow-hidden bg-black touch-none ${
-        fullscreen ? `h-full ${resolvedAspectClass}` : `max-h-[72vh] rounded-2xl ${resolvedAspectClass}`
+      className={`relative mx-auto w-full overflow-hidden bg-black ${
+        fullscreen
+          ? `touch-none h-full ${resolvedAspectClass}`
+          : `touch-pan-y max-h-[72vh] rounded-2xl ${resolvedAspectClass}`
       }`}
       onPointerDown={handleContainerPointerDown}
       onPointerMove={handlePointerMove}

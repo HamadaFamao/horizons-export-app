@@ -87,19 +87,29 @@ export function drawCanvasWithBackground(
   if (bgPreset !== 'blur') {
     ctx.fillStyle = '#090d14';
     ctx.fillRect(0, 0, canvasW, canvasH);
-    const scale = Math.min(canvasW / srcW, canvasH / srcH);
-    const drawW = srcW * scale;
-    const drawH = srcH * scale;
-    const dx = (canvasW - drawW) / 2;
-    const dy = (canvasH - drawH) / 2;
+    ctx.save();
     if (activeFilter !== 'none') ctx.filter = activeFilter;
-    if (mirror) {
-      ctx.translate(canvasW, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(mediaEl, canvasW - dx - drawW, dy, drawW, drawH);
+    if (options.fit === 'cover') {
+      if (mirror) {
+        ctx.translate(canvasW, 0);
+        ctx.scale(-1, 1);
+      }
+      drawCoverRect(ctx, mediaEl, srcW, srcH, canvasW, canvasH, 1);
     } else {
-      ctx.drawImage(mediaEl, dx, dy, drawW, drawH);
+      const scale = Math.min(canvasW / srcW, canvasH / srcH);
+      const drawW = srcW * scale;
+      const drawH = srcH * scale;
+      const dx = (canvasW - drawW) / 2;
+      const dy = (canvasH - drawH) / 2;
+      if (mirror) {
+        ctx.translate(canvasW, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(mediaEl, canvasW - dx - drawW, dy, drawW, drawH);
+      } else {
+        ctx.drawImage(mediaEl, dx, dy, drawW, drawH);
+      }
     }
+    ctx.restore();
     ctx.restore();
     return;
   }

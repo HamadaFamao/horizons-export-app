@@ -274,6 +274,11 @@ export default function MusicRecorder({
   const [facing, setFacing] = useState('user');
   const [aspectRatioState, setAspectRatio] = useState(lockAspectRatio ? '9:16' : defaultAspectRatio);
   const aspectRatio = lockAspectRatio ? '9:16' : aspectRatioState;
+  const aspectRatioRef = useRef(aspectRatio);
+  aspectRatioRef.current = aspectRatio;
+  const [isLandscapeViewport, setIsLandscapeViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > window.innerHeight : false
+  );
   const [countdownSec, setCountdownSec] = useState(0); // 0 | 3 | 10
   const [countdownRemaining, setCountdownRemaining] = useState(0);
   const [targetDurationSec, setTargetDurationSec] = useState(maxDurationSec);
@@ -297,6 +302,14 @@ export default function MusicRecorder({
   useEffect(() => {
     setTargetDurationSec(maxDurationSec);
   }, [maxDurationSec]);
+
+  useEffect(() => {
+    if (lockAspectRatio) return;
+    if (['recording', 'paused', 'countdown'].includes(phase)) return;
+    if (defaultAspectRatio === '16:9' || defaultAspectRatio === '9:16' || defaultAspectRatio === '1:1') {
+      setAspectRatio(defaultAspectRatio);
+    }
+  }, [defaultAspectRatio, lockAspectRatio, phase]);
 
   const [liveFilter, setLiveFilter] = useState('none');
   const [bgPreset, setBgPreset] = useState('none');
@@ -790,6 +803,7 @@ export default function MusicRecorder({
           {
             mirror: facingRef.current === 'user' ? mirrorFrontRef.current : false,
             timeSec: elapsed,
+            fit: 'cover',
           }
         );
 
@@ -948,6 +962,22 @@ export default function MusicRecorder({
         const s = await session.current.open(nextFacing, nextMic);
         if (!s || !alive.current || own !== operation.current) return;
         stream.current = s;
+        const initTrack = s.getVideoTracks()[0];
+        if (initTrack && typeof initTrack.applyConstraints === 'function') {
+          const curAspect = aspectRatioRef.current;
+          const landscapeNow =
+            typeof window !== 'undefined' && window.innerWidth > window.innerHeight;
+          const wantWide = curAspect === '16:9' || (!lockAspectRatio && landscapeNow);
+          initTrack
+            .applyConstraints(
+              wantWide
+                ? { width: { ideal: 1280 }, height: { ideal: 720 }, aspectRatio: { ideal: 16 / 9 } }
+                : curAspect === '1:1'
+                ? { width: { ideal: 720 }, height: { ideal: 720 }, aspectRatio: { ideal: 1 } }
+                : { width: { ideal: 720 }, height: { ideal: 1280 }, aspectRatio: { ideal: 9 / 16 } }
+            )
+            .catch(() => {});
+        }
         s.getVideoTracks().forEach((tr) => {
           tr.onended = () => {
             if (recorder.current && ['recording', 'paused'].includes(recorder.current.state)) {
@@ -994,6 +1024,44 @@ export default function MusicRecorder({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Respond dynamically when the user rotates the phone or switches 16:9 / 9:16 / 1:1
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleOrientation = () => {
+      const landscape = window.innerWidth > window.innerHeight;
+      setIsLandscapeViewport(landscape);
+      if (
+        !lockAspectRatio &&
+        landscape &&
+        !['recording', 'paused', 'countdown'].includes(phase)
+      ) {
+        setAspectRatio((prev) => (prev === '9:16' ? '16:9' : prev));
+      }
+      const track = stream.current?.getVideoTracks?.()[0];
+      if (track && typeof track.applyConstraints === 'function') {
+        const wantWide = landscape || aspectRatio === '16:9';
+        track
+          .applyConstraints(
+            wantWide
+              ? { width: { ideal: 1280 }, height: { ideal: 720 }, aspectRatio: { ideal: 16 / 9 } }
+              : aspectRatio === '1:1'
+              ? { width: { ideal: 720 }, height: { ideal: 720 }, aspectRatio: { ideal: 1 } }
+              : { width: { ideal: 720 }, height: { ideal: 1280 }, aspectRatio: { ideal: 9 / 16 } }
+          )
+          .catch(() => {});
+      }
+    };
+    handleOrientation();
+    window.addEventListener('resize', handleOrientation);
+    window.addEventListener('orientationchange', handleOrientation);
+    window.screen?.orientation?.addEventListener?.('change', handleOrientation);
+    return () => {
+      window.removeEventListener('resize', handleOrientation);
+      window.removeEventListener('orientationchange', handleOrientation);
+      window.screen?.orientation?.removeEventListener?.('change', handleOrientation);
+    };
+  }, [lockAspectRatio, phase, aspectRatio]);
 
   async function selectSoundFile(file, customProvenance = null) {
     if (!file || soundLoadingRef.current || ['recording', 'finishing'].includes(phase)) return;
@@ -1307,6 +1375,7 @@ export default function MusicRecorder({
         sound && mixOnDevice
           ? {
               ...buildEditorState(),
+              recordedAspectRatio: aspectRatio,
               embeddedAudio: true,
               bakedVisuals: true,
               mix: { original: 1, added: 0, offset: 0, sound: false },
@@ -1314,6 +1383,7 @@ export default function MusicRecorder({
             }
           : {
               ...buildEditorState(),
+              recordedAspectRatio: aspectRatio,
               embeddedAudio: true,
               bakedVisuals: true,
             };
@@ -1634,7 +1704,9 @@ export default function MusicRecorder({
                     'block touch-none',
                     aspectRatio === '9:16'
                       ? 'h-full w-full object-cover'
-                      : 'max-h-[82dvh] w-full max-w-[96vw] aspect-video object-contain rounded-2xl'
+                      : isLandscapeViewport
+                      ? 'h-[100dvh] w-auto max-w-[100vw] aspect-video object-cover rounded-xl'
+                      : 'w-full max-w-[98vw] max-h-[82dvh] aspect-video object-cover rounded-2xl'
                   )}
                 />
               )}
@@ -1710,7 +1782,9 @@ export default function MusicRecorder({
                     'block',
                     aspectRatio === '9:16'
                       ? 'h-full w-full object-cover'
-                      : 'max-h-[82dvh] w-full max-w-[96vw] aspect-video object-contain rounded-2xl'
+                      : isLandscapeViewport
+                      ? 'h-[100dvh] w-auto max-w-[100vw] aspect-video object-cover rounded-xl'
+                      : 'w-full max-w-[98vw] max-h-[82dvh] aspect-video object-cover rounded-2xl'
                   )}
                 />
               )}

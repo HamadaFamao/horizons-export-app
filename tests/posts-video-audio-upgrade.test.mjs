@@ -258,3 +258,25 @@ test('30s music copyright policy, personal Voice-Room-only tracks, and Admin Aud
   assert.match(appJsx, /path="audio-library"/);
   assert.match(adminLayout, /href: 'audio-library'/);
 });
+
+test('16:9 camera edge-to-edge fill, orientation response, format preservation, and mobile preview touch-pan-y scrolling work cleanly', () => {
+  const bgPicker = readText('src/components/studio/VirtualBackgroundPicker.jsx');
+  const recorder = readText('src/components/studio/MusicRecorder.jsx');
+  const preview = readText('src/components/studio/StudioPreview.jsx');
+  const uploader = readText('src/components/PostUploader.jsx');
+
+  assert.match(bgPicker, /options\.fit === 'cover'/);
+  assert.match(bgPicker, /drawCoverRect\(ctx, mediaEl, srcW, srcH, canvasW, canvasH, 1\)/);
+
+  assert.match(recorder, /fit:\s*'cover'/);
+  assert.match(recorder, /orientationchange/);
+  assert.match(recorder, /applyConstraints/);
+  assert.match(recorder, /recordedAspectRatio:\s*aspectRatio/);
+
+  assert.match(uploader, /defaultAspectRatio=\{effectiveStudioAspect\}/);
+  assert.doesNotMatch(uploader, /<MusicRecorder[\s\S]*defaultAspectRatio="9:16"/);
+  assert.match(uploader, /resetEnhancements\(\{\s*keepFormat:\s*true\s*\}\)/);
+  assert.match(uploader, /\{effectiveStudioAspect\} HD/);
+
+  assert.match(preview, /touch-pan-y/);
+});

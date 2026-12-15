@@ -565,10 +565,12 @@ export default function PostUploader({
     };
   }, [fullscreenEditorOpen]);
 
-  const resetEnhancements = useCallback(() => {
+  const resetEnhancements = useCallback(({ keepFormat = false } = {}) => {
     setFullscreenEditorOpen(false);
     setFullscreenTool('none');
-    setFullscreenFit('cover');
+    if (!keepFormat) {
+      setFullscreenFit('cover');
+    }
     setVoiceoverRecordedFlag(false);
     setEnhanceOpen(Boolean(momentLayout || isShortMode));
     setEnhanceTab('filters');
@@ -615,8 +617,10 @@ export default function PostUploader({
       return '';
     });
     setEpisodeCoverScrubOpen(false);
-    userPickedFormatRef.current = false;
-    setVideoFormatPreset('short_9_16');
+    if (!keepFormat) {
+      userPickedFormatRef.current = false;
+      setVideoFormatPreset('short_9_16');
+    }
     requestIdRef.current = null;
   }, [momentLayout, isShortMode]);
 
@@ -742,7 +746,7 @@ export default function PostUploader({
     }
 
     setSubmitError('');
-    resetEnhancements();
+    resetEnhancements({ keepFormat: true });
     bakedVisualsRef.current = false;
     setEnhanceOpen(true);
     setCameraStudioOpen(false);
@@ -764,7 +768,16 @@ export default function PostUploader({
         throw new Error(msg);
       }
       setSubmitError('');
-      resetEnhancements();
+      resetEnhancements({ keepFormat: true });
+      if (!isExplicitShortProp) {
+        if (nextEditorState?.recordedAspectRatio === '16:9') {
+          selectVideoFormatPreset('episode_16_9', true);
+        } else if (nextEditorState?.recordedAspectRatio === '1:1') {
+          selectVideoFormatPreset('square_1_1', true);
+        } else if (nextEditorState?.recordedAspectRatio === '9:16') {
+          selectVideoFormatPreset('short_9_16', true);
+        }
+      }
       bakedVisualsRef.current = Boolean(nextEditorState?.bakedVisuals);
       if (nextEditorState?.compositionConfig) {
         setCompositionConfig(nextEditorState.compositionConfig);
@@ -806,7 +819,19 @@ export default function PostUploader({
       setPreview(URL.createObjectURL(recordedFile));
       setFullscreenEditorOpen(true);
     },
-    [validateVideoFileSize, maxVideoMb, t, resetEnhancements, draftMode, onLocalDraftChange, caption, tagDraft, visibility]
+    [
+      validateVideoFileSize,
+      maxVideoMb,
+      t,
+      resetEnhancements,
+      isExplicitShortProp,
+      selectVideoFormatPreset,
+      draftMode,
+      onLocalDraftChange,
+      caption,
+      tagDraft,
+      visibility,
+    ]
   );
 
   const handleAiVideoGenerated = useCallback(
@@ -2277,7 +2302,7 @@ export default function PostUploader({
                     lockAspectRatio={isShortMode}
                     maxDurationSec={maxDurationSec}
                     maxSizeBytes={draftMode ? RECORDING_STOP_BYTES : MAX_STANDARD_VIDEO_BYTES - 4 * 1024 * 1024}
-                    defaultAspectRatio="9:16"
+                    defaultAspectRatio={effectiveStudioAspect}
                     sourceVideoPost={sourceVideoPost}
                     compositionConfig={compositionConfig}
                     onCompositionChange={setCompositionConfig}
@@ -2398,7 +2423,7 @@ export default function PostUploader({
                         ? 'aspect-square w-full'
                         : 'aspect-[9/16] w-full'
                     }
-                    fit={effectiveStudioAspect === '9:16' ? 'cover' : 'contain'}
+                    fit="cover"
                     overlays={textOverlays}
                     selectedOverlayId={selectedOverlayId}
                     onSelectOverlay={setSelectedOverlayId}
@@ -2439,8 +2464,11 @@ export default function PostUploader({
                     mixOriginal={mixOriginal}
                   />
                 )}
-                <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-full bg-black/65 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
-                  9:16 HD
+                <span
+                  data-testid="studio-aspect-badge"
+                  className="pointer-events-none absolute start-2 top-2 z-10 rounded-full bg-black/65 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm"
+                >
+                  {effectiveStudioAspect} HD
                 </span>
                 <button
                   type="button"
@@ -2984,7 +3012,14 @@ export default function PostUploader({
                       bgPreset={bgPreset}
                       customBgUrl={customBgUrl}
                       arEffects={arEffects}
-                      aspectClass={isShortMode ? 'aspect-[9/16] max-w-[320px] mx-auto' : 'aspect-video max-w-[560px] mx-auto'}
+                      aspectClass={
+                        effectiveStudioAspect === '16:9'
+                          ? 'aspect-video max-w-[560px] mx-auto'
+                          : effectiveStudioAspect === '1:1'
+                          ? 'aspect-square max-w-[360px] mx-auto'
+                          : 'aspect-[9/16] max-w-[320px] mx-auto'
+                      }
+                      fit="cover"
                       overlays={textOverlays}
                       selectedOverlayId={selectedOverlayId}
                       onSelectOverlay={setSelectedOverlayId}
@@ -4223,12 +4258,12 @@ export default function PostUploader({
           <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-black">
             <div
               className={cn(
-                'relative h-full w-full overflow-hidden',
+                'relative overflow-hidden flex items-center justify-center',
                 isShortMode || effectiveStudioAspect === '9:16'
-                  ? 'mx-auto max-w-[520px]'
+                  ? 'h-full w-full mx-auto max-w-[520px]'
                   : effectiveStudioAspect === '1:1'
-                  ? 'mx-auto max-w-[680px]'
-                  : 'mx-auto w-full max-w-5xl'
+                  ? 'w-full max-w-[680px] aspect-square max-h-[84dvh] mx-auto'
+                  : 'w-full max-w-5xl aspect-video max-h-[84dvh] mx-auto'
               )}
             >
               <StudioPreview
@@ -4240,7 +4275,14 @@ export default function PostUploader({
                 bgPreset={bgPreset}
                 customBgUrl={customBgUrl}
                 arEffects={arEffects}
-                fit={isShortMode || effectiveStudioAspect === '9:16' ? 'cover' : 'contain'}
+                aspectClass={
+                  isShortMode || effectiveStudioAspect === '9:16'
+                    ? 'aspect-[9/16] max-w-[320px]'
+                    : effectiveStudioAspect === '1:1'
+                    ? 'aspect-square w-full'
+                    : 'aspect-video w-full'
+                }
+                fit="cover"
                 overlays={textOverlays}
                 selectedOverlayId={selectedOverlayId}
                 onSelectOverlay={setSelectedOverlayId}
@@ -4744,7 +4786,7 @@ export default function PostUploader({
     <AiVideoGeneratorModal
       open={aiModalOpen}
       onOpenChange={setAiModalOpen}
-      defaultAspectRatio="9:16"
+      defaultAspectRatio={effectiveStudioAspect}
       lockAspectRatio={isShortMode}
       bypassVipGate={isAdminOperation}
       initialPrompt={initialAiPrompt}
