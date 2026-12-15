@@ -266,7 +266,7 @@ test('16:9 camera edge-to-edge fill, orientation response, format preservation, 
   const uploader = readText('src/components/PostUploader.jsx');
 
   assert.match(bgPicker, /options\.fit === 'cover'/);
-  assert.match(bgPicker, /drawCoverRect\(ctx, mediaEl, srcW, srcH, canvasW, canvasH, 1\)/);
+  assert.match(bgPicker, /drawCoverRect\(ctx, mediaEl, srcW, srcH, canvasW, canvasH, 1\.08\)/);
 
   assert.match(recorder, /fit:\s*'cover'/);
   assert.match(recorder, /orientationchange/);
@@ -279,4 +279,22 @@ test('16:9 camera edge-to-edge fill, orientation response, format preservation, 
   assert.match(uploader, /\{effectiveStudioAspect\} HD/);
 
   assert.match(preview, /touch-pan-y/);
+});
+
+test('camera opens uncropped 4:3 FOV without over-zooming and provides hardware/digital Zoom In & Out controls', () => {
+  const session = readText('src/lib/audioStudio/cameraSession.mjs');
+  const bgPicker = readText('src/components/studio/VirtualBackgroundPicker.jsx');
+  const recorder = readText('src/components/studio/MusicRecorder.jsx');
+
+  assert.match(session, /height:\{ideal:960\}/);
+  assert.match(bgPicker, /containScale \* 1\.38/);
+  assert.match(bgPicker, /Number\(options\.zoom\)/);
+
+  assert.match(recorder, /getCapabilities/);
+  assert.match(recorder, /applyCameraZoom/);
+  assert.match(recorder, /kind:\s*'camera_zoom'/);
+  assert.match(recorder, /data-testid="camera-zoom-controls"/);
+  assert.match(recorder, /data-testid="camera-zoom-slider"/);
+  assert.match(recorder, /data-testid="camera-zoom-in-btn"/);
+  assert.match(recorder, /data-testid="camera-zoom-out-btn"/);
 });

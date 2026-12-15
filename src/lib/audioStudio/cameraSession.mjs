@@ -8,6 +8,6 @@ export function cameraMessage(error){
 export function createCameraSession(getUserMedia){
  let generation=0,active=null;
  function close(){generation++;active?.getTracks().forEach(t=>t.stop());active=null;}
- async function open(facing,mic){close();const own=generation;const next=await getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}},audio:mic?{echoCancellation:true}:false});if(own!==generation){next.getTracks().forEach(t=>t.stop());return null;}active=next;return next;}
+ async function open(facing,mic){close();const own=generation;const next=await getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:960}},audio:mic?{echoCancellation:true}:false});if(own!==generation){next.getTracks().forEach(t=>t.stop());return null;}active=next;return next;}
  return {open,close};
 }

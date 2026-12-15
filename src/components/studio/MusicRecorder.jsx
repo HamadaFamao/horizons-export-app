@@ -26,6 +26,8 @@ import {
   Volume2,
   VolumeX,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { RECORDING_STOP_BYTES, VIDEO_MAX_BYTES, videoSizeAllowed } from '../../lib/audioStudio/videoLimits.mjs';
 import { createCameraSession } from '../../lib/audioStudio/cameraSession.mjs';
@@ -279,6 +281,39 @@ export default function MusicRecorder({
   const [isLandscapeViewport, setIsLandscapeViewport] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth > window.innerHeight : false
   );
+  const [cameraZoom, setCameraZoom] = useState(1);
+  const cameraZoomRef = useRef(1);
+  const digitalZoomRef = useRef(1);
+  const [hwZoomCaps, setHwZoomCaps] = useState({
+    supported: false,
+    min: 1,
+    max: 3,
+    step: 0.1,
+  });
+  const hwZoomCapsRef = useRef({
+    supported: false,
+    min: 1,
+    max: 3,
+    step: 0.1,
+  });
+
+  const applyCameraZoom = useCallback((rawZoom) => {
+    const hw = hwZoomCapsRef.current;
+    const maxCap = hw.supported ? Math.min(5, Math.max(3, hw.max)) : 3.0;
+    const next = Number(Math.max(0.6, Math.min(maxCap, Number(rawZoom) || 1)).toFixed(2));
+    cameraZoomRef.current = next;
+    setCameraZoom(next);
+
+    const track = stream.current?.getVideoTracks?.()[0];
+    if (hw.supported && track && typeof track.applyConstraints === 'function') {
+      const hwTarget = Math.max(hw.min, Math.min(hw.max, next));
+      track.applyConstraints({ advanced: [{ zoom: hwTarget }] }).catch(() => {});
+      digitalZoomRef.current = Number((next / Math.max(0.01, hwTarget)).toFixed(3));
+    } else {
+      digitalZoomRef.current = next;
+    }
+  }, []);
+
   const [countdownSec, setCountdownSec] = useState(0); // 0 | 3 | 10
   const [countdownRemaining, setCountdownRemaining] = useState(0);
   const [targetDurationSec, setTargetDurationSec] = useState(maxDurationSec);
@@ -804,6 +839,7 @@ export default function MusicRecorder({
             mirror: facingRef.current === 'user' ? mirrorFrontRef.current : false,
             timeSec: elapsed,
             fit: 'cover',
+            zoom: digitalZoomRef.current,
           }
         );
 
@@ -963,20 +999,52 @@ export default function MusicRecorder({
         if (!s || !alive.current || own !== operation.current) return;
         stream.current = s;
         const initTrack = s.getVideoTracks()[0];
-        if (initTrack && typeof initTrack.applyConstraints === 'function') {
-          const curAspect = aspectRatioRef.current;
-          const landscapeNow =
-            typeof window !== 'undefined' && window.innerWidth > window.innerHeight;
-          const wantWide = curAspect === '16:9' || (!lockAspectRatio && landscapeNow);
-          initTrack
-            .applyConstraints(
-              wantWide
-                ? { width: { ideal: 1280 }, height: { ideal: 720 }, aspectRatio: { ideal: 16 / 9 } }
-                : curAspect === '1:1'
-                ? { width: { ideal: 720 }, height: { ideal: 720 }, aspectRatio: { ideal: 1 } }
-                : { width: { ideal: 720 }, height: { ideal: 1280 }, aspectRatio: { ideal: 9 / 16 } }
-            )
-            .catch(() => {});
+        if (initTrack) {
+          const caps =
+            typeof initTrack.getCapabilities === 'function'
+              ? initTrack.getCapabilities()
+              : null;
+          const z = caps?.zoom;
+          if (z && Number.isFinite(z.min) && Number.isFinite(z.max) && z.max > z.min) {
+            const nextCaps = {
+              supported: true,
+              min: z.min,
+              max: z.max,
+              step: Number.isFinite(z.step) && z.step > 0 ? z.step : 0.1,
+            };
+            hwZoomCapsRef.current = nextCaps;
+            setHwZoomCaps(nextCaps);
+            initTrack.applyConstraints?.({ advanced: [{ zoom: z.min }] }).catch(() => {});
+          } else {
+            const fallbackCaps = { supported: false, min: 1, max: 3, step: 0.1 };
+            hwZoomCapsRef.current = fallbackCaps;
+            setHwZoomCaps(fallbackCaps);
+          }
+          cameraZoomRef.current = 1;
+          digitalZoomRef.current = 1;
+          setCameraZoom(1);
+
+          if (typeof initTrack.applyConstraints === 'function') {
+            const curAspect = aspectRatioRef.current;
+            const landscapeNow =
+              typeof window !== 'undefined' && window.innerWidth > window.innerHeight;
+            if (landscapeNow) {
+              initTrack
+                .applyConstraints({
+                  width: { ideal: 1280 },
+                  height: { ideal: 720 },
+                  aspectRatio: { ideal: 16 / 9 },
+                })
+                .catch(() => {});
+            } else if (curAspect === '1:1') {
+              initTrack
+                .applyConstraints({
+                  width: { ideal: 960 },
+                  height: { ideal: 960 },
+                })
+                .catch(() => {});
+            }
+          }
         }
         s.getVideoTracks().forEach((tr) => {
           tr.onended = () => {
@@ -1040,16 +1108,22 @@ export default function MusicRecorder({
       }
       const track = stream.current?.getVideoTracks?.()[0];
       if (track && typeof track.applyConstraints === 'function') {
-        const wantWide = landscape || aspectRatio === '16:9';
-        track
-          .applyConstraints(
-            wantWide
-              ? { width: { ideal: 1280 }, height: { ideal: 720 }, aspectRatio: { ideal: 16 / 9 } }
-              : aspectRatio === '1:1'
-              ? { width: { ideal: 720 }, height: { ideal: 720 }, aspectRatio: { ideal: 1 } }
-              : { width: { ideal: 720 }, height: { ideal: 1280 }, aspectRatio: { ideal: 9 / 16 } }
-          )
-          .catch(() => {});
+        if (landscape) {
+          track
+            .applyConstraints({
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              aspectRatio: { ideal: 16 / 9 },
+            })
+            .catch(() => {});
+        } else {
+          track
+            .applyConstraints({
+              width: { ideal: 1280 },
+              height: { ideal: 960 },
+            })
+            .catch(() => {});
+        }
       }
     };
     handleOrientation();
@@ -1427,6 +1501,8 @@ export default function MusicRecorder({
         } else if (hasVid) {
           const box = resolveCompositionBox(activeOverlayComp, aspectRatio);
           pinchRef.current = { kind: 'video', startDist: dist, baseVal: Number(activeOverlayComp?.scale) || box.rw || 0.34 };
+        } else {
+          pinchRef.current = { kind: 'camera_zoom', startDist: dist, baseVal: cameraZoomRef.current };
         }
         canvasDragRef.current = null;
         e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -1532,6 +1608,8 @@ export default function MusicRecorder({
           setCustomVideoOverlay((prev) => (prev ? { ...prev, scale: nextScale } : prev));
         }
         updateComposition({ ...effectiveComposition, scale: nextScale });
+      } else if (p.kind === 'camera_zoom') {
+        applyCameraZoom(p.baseVal * (dist / Math.max(12, p.startDist)));
       }
       return;
     }
@@ -2520,6 +2598,81 @@ export default function MusicRecorder({
                       <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
                   </button>
+                </div>
+              )}
+
+              {/* Camera Zoom In / Zoom Out Controls Bar */}
+              {cameraVisible && activeTool === 'none' && (
+                <div
+                  data-testid="camera-zoom-controls"
+                  className="pointer-events-auto absolute inset-x-3 bottom-24 z-20 mx-auto flex max-w-sm flex-col items-center gap-1.5"
+                >
+                  {aspectRatio === '16:9' && !isLandscapeViewport && phase === 'ready' && (
+                    <span className="rounded-full bg-black/70 px-3 py-0.5 text-[10px] font-semibold text-amber-200 backdrop-blur-md">
+                      {isRtl
+                        ? 'لأوسع كادر عريض دوّر الهاتف بالعرض أو اختر 0.7×'
+                        : 'Rotate phone sideways or pick 0.7× for wider framing'}
+                    </span>
+                  )}
+
+                  <div className="flex w-full items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-2.5 py-1.5 text-white shadow-xl backdrop-blur-md">
+                    <div className="flex items-center gap-1 shrink-0">
+                      {[0.7, 1, 2, 3].map((preset) => {
+                        const active = Math.abs(cameraZoom - preset) < 0.08;
+                        return (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => applyCameraZoom(preset)}
+                            className={cn(
+                              'rounded-full px-2 py-0.5 text-[10px] font-extrabold transition cursor-pointer',
+                              active
+                                ? 'bg-amber-500 text-slate-950'
+                                : 'bg-white/10 text-white/85 hover:bg-white/25'
+                            )}
+                          >
+                            {preset}×
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      data-testid="camera-zoom-out-btn"
+                      aria-label={isRtl ? 'تصغير الكاميرا' : 'Zoom Out'}
+                      onClick={() => applyCameraZoom(cameraZoom - 0.2)}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/25 cursor-pointer"
+                    >
+                      <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+
+                    <input
+                      type="range"
+                      data-testid="camera-zoom-slider"
+                      min={0.6}
+                      max={hwZoomCaps.supported ? Math.min(5, Math.max(3, hwZoomCaps.max)) : 3}
+                      step={0.05}
+                      value={cameraZoom}
+                      onChange={(e) => applyCameraZoom(Number(e.target.value))}
+                      aria-label={isRtl ? 'مستوى تقريب الكاميرا' : 'Camera zoom level'}
+                      className="h-1 min-w-0 flex-1 accent-amber-400 cursor-pointer"
+                    />
+
+                    <button
+                      type="button"
+                      data-testid="camera-zoom-in-btn"
+                      aria-label={isRtl ? 'تقريب الكاميرا' : 'Zoom In'}
+                      onClick={() => applyCameraZoom(cameraZoom + 0.2)}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 hover:bg-white/25 cursor-pointer"
+                    >
+                      <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+
+                    <span className="shrink-0 text-[10px] font-bold tabular-nums text-amber-300 min-w-[28px] text-center">
+                      {cameraZoom.toFixed(1)}×
+                    </span>
+                  </div>
                 </div>
               )}
 
