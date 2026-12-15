@@ -69,6 +69,7 @@ const PlansPage = lazy(() => import('@/pages/PlansPage'));
 const WalletPage = lazy(() => import('@/pages/WalletPage'));
 const WalletActivityPage = lazy(() => import('@/pages/WalletActivityPage'));
 const PayPalReturnPage = lazy(() => import('@/pages/PayPalReturnPage'));
+const StripeReturnPage = lazy(() => import('@/pages/StripeReturnPage'));
 
 const AgencyEarningsPage = lazy(() => import('@/pages/AgencyEarningsPage'));
 const AgencyMonthlyWithdrawal = lazy(() => import('@/pages/agency/AgencyMonthlyWithdrawal'));
@@ -768,6 +769,14 @@ function AppContent() {
                 element={
                   <ProtectedRoute>
                     <PayPalReturnPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/payment/stripe/return"
+                element={
+                  <ProtectedRoute>
+                    <StripeReturnPage />
                   </ProtectedRoute>
                 }
               />

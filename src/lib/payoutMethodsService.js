@@ -196,3 +196,11 @@ export async function triggerDirectPayPalPayout(requestId) {
   if (error) throw error;
   return data;
 }
+
+export async function fetchMyWithdrawalRequests(limit = 20) {
+  const { data, error } = await supabase.rpc('get_my_withdrawal_requests', {
+    p_limit: Math.max(1, Math.min(50, Number(limit) || 20)),
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}

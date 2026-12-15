@@ -500,7 +500,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    if (action === 'capture-order') {
+    if (action === 'capture-order' || action === 'reconcile-order') {
       const providerOrderId = cleanStr(body?.orderId);
       if (!providerOrderId) {
         return jsonResponse({ ok: false, error: 'missing_order_id' }, 400);
@@ -517,7 +517,10 @@ Deno.serve(async (req: Request) => {
       }
 
       if (orderRow.buyer_user_id !== user.id) {
-        return jsonResponse({ ok: false, error: 'forbidden' }, 403);
+        const { error: permErr } = await userClient.rpc('admin_get_economy_gateway_settings');
+        if (permErr) {
+          return jsonResponse({ ok: false, error: 'forbidden' }, 403);
+        }
       }
 
       if (orderRow.status === 'completed') {
@@ -547,23 +550,9 @@ Deno.serve(async (req: Request) => {
       }
 
       const baseUrl = getPayPalBaseUrl(creds.mode);
-      const capResp = await fetch(
-        `${baseUrl}/v2/checkout/orders/${encodeURIComponent(providerOrderId)}/capture`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${tokenRes.accessToken}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
+      let ppData: Record<string, unknown> = {};
 
-      let ppData = await capResp.json().catch(() => ({}));
-
-      if (
-        !capResp.ok &&
-        ppData?.details?.some?.((d: { issue?: string }) => d.issue === 'ORDER_ALREADY_CAPTURED')
-      ) {
+      if (action === 'reconcile-order') {
         const inspectResp = await fetch(
           `${baseUrl}/v2/checkout/orders/${encodeURIComponent(providerOrderId)}`,
           {
@@ -571,17 +560,73 @@ Deno.serve(async (req: Request) => {
             headers: { Authorization: `Bearer ${tokenRes.accessToken}` },
           }
         );
-        ppData = await inspectResp.json().catch(() => ({}));
-      } else if (!capResp.ok) {
-        await serviceClient
-          .from('payment_orders')
-          .update({ metadata: { paypal_capture_error: ppData } })
-          .eq('id', orderRow.id);
-        return jsonResponse({
-          ok: false,
-          error: 'paypal_capture_failed',
-          detail: ppData?.details?.[0]?.description || ppData?.message || 'Payment capture did not succeed.',
-        }, 400);
+        ppData = (await inspectResp.json().catch(() => ({}))) as Record<string, unknown>;
+        if (!inspectResp.ok) {
+          return jsonResponse({
+            ok: false,
+            error: 'paypal_reconcile_failed',
+            detail: (ppData?.message as string) || 'Could not inspect PayPal order.',
+          }, 400);
+        }
+        if (cleanStr(ppData?.status).toUpperCase() === 'APPROVED') {
+          const capResp = await fetch(
+            `${baseUrl}/v2/checkout/orders/${encodeURIComponent(providerOrderId)}/capture`,
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${tokenRes.accessToken}`,
+                'Content-Type': 'application/json',
+              },
+            }
+          );
+          ppData = (await capResp.json().catch(() => ({}))) as Record<string, unknown>;
+        } else if (cleanStr(ppData?.status).toUpperCase() !== 'COMPLETED') {
+          return jsonResponse({
+            ok: false,
+            error: 'paypal_payment_incomplete',
+            detail: `PayPal status is ${ppData?.status || 'CREATED'}.`,
+          }, 400);
+        }
+      } else {
+        const capResp = await fetch(
+          `${baseUrl}/v2/checkout/orders/${encodeURIComponent(providerOrderId)}/capture`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${tokenRes.accessToken}`,
+              'Content-Type': 'application/json',
+            },
+          }
+        );
+
+        ppData = (await capResp.json().catch(() => ({}))) as Record<string, unknown>;
+
+        if (
+          !capResp.ok &&
+          (ppData?.details as Array<{ issue?: string }> | undefined)?.some?.((d) => d.issue === 'ORDER_ALREADY_CAPTURED')
+        ) {
+          const inspectResp = await fetch(
+            `${baseUrl}/v2/checkout/orders/${encodeURIComponent(providerOrderId)}`,
+            {
+              method: 'GET',
+              headers: { Authorization: `Bearer ${tokenRes.accessToken}` },
+            }
+          );
+          ppData = (await inspectResp.json().catch(() => ({}))) as Record<string, unknown>;
+        } else if (!capResp.ok) {
+          await serviceClient
+            .from('payment_orders')
+            .update({ metadata: { paypal_capture_error: ppData } })
+            .eq('id', orderRow.id);
+          return jsonResponse({
+            ok: false,
+            error: 'paypal_capture_failed',
+            detail:
+              (ppData?.details as Array<{ description?: string }> | undefined)?.[0]?.description ||
+              (ppData?.message as string) ||
+              'Payment capture did not succeed.',
+          }, 400);
+        }
       }
 
       const capture = ppData?.purchase_units?.[0]?.payments?.captures?.[0];

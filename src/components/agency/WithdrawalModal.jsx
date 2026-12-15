@@ -73,6 +73,8 @@ const DEFAULT_SPLIT_STRUCTURE = {
 };
 
 const COUNTRY_NAMES_AR = {
+  NO: 'النرويج (Norway)',
+  EU: 'أوروبا (Europe / SEPA)',
   EG: 'مصر (Egypt)',
   SA: 'السعودية (Saudi Arabia)',
   JO: 'الأردن (Jordan)',
@@ -207,8 +209,19 @@ const SplitRow = ({
           {activeMethodCfg && (
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {isAr ? activeMethodCfg.processing_eta_ar : activeMethodCfg.processing_eta_en}
+              {` · ${isAr ? 'الحد الأدنى' : 'Min'}: $${Number(activeMethodCfg.min_usd || 100).toFixed(0)}`}
               {Number(activeMethodCfg.fee_percent || 0) > 0 || Number(activeMethodCfg.fee_fixed_usd || 0) > 0
-                ? ` · ${isAr ? 'الرسوم' : 'Fee'}: ${Number(activeMethodCfg.fee_percent || 0)}%${Number(activeMethodCfg.fee_fixed_usd || 0) > 0 ? ` + $${Number(activeMethodCfg.fee_fixed_usd).toFixed(2)}` : ''}`
+                ? ` · ${isAr ? 'الرسوم' : 'Fee'}: ${
+                    Number(activeMethodCfg.fee_percent || 0) > 0 ? `${Number(activeMethodCfg.fee_percent)}%` : ''
+                  }${
+                    Number(activeMethodCfg.fee_percent || 0) > 0 && Number(activeMethodCfg.fee_fixed_usd || 0) > 0
+                      ? ' + '
+                      : ''
+                  }${
+                    Number(activeMethodCfg.fee_fixed_usd || 0) > 0
+                      ? `$${Number(activeMethodCfg.fee_fixed_usd).toFixed(2)}`
+                      : ''
+                  }`
                 : ''}
             </p>
           )}
@@ -836,17 +849,62 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
   );
   const totalRequestedCents = estimateGemsUsdCents(pricing.quote, totalRequested);
   const quoteReady = pricing.status === 'ready' && !!splitCents;
+  const activeRequiredMinUsd = useMemo(() => {
+    const selectedMins = splits
+      .map((s) => {
+        const cfg = methodsConfig.find((m) => m.method_code === s.method);
+        return Number(cfg?.min_usd || 100);
+      })
+      .filter((n) => Number.isFinite(n) && n > 0);
+    if (selectedMins.length > 0) return Math.min(...selectedMins);
+    return Number(pricing.quote?.min_payout_usd || 20);
+  }, [splits, methodsConfig, pricing.quote?.min_payout_usd]);
+  const lowestEnabledMinUsd = useMemo(() => {
+    if (methodsConfig.length > 0) {
+      return Math.min(...methodsConfig.map((m) => Number(m.min_usd || 100)));
+    }
+    return Number(pricing.quote?.min_payout_usd || 20);
+  }, [methodsConfig, pricing.quote?.min_payout_usd]);
+  const splitLimitIssue = useMemo(() => {
+    if (!quoteReady || !Array.isArray(splitCents)) return null;
+    for (let i = 0; i < splits.length; i += 1) {
+      const split = splits[i];
+      const gemsVal = Number(split.gems) || 0;
+      if (gemsVal <= 0) continue;
+      const cfg = methodsConfig.find((m) => m.method_code === split.method);
+      const methodMinUsd = Number(cfg?.min_usd || 100);
+      const methodMaxUsd = Number(cfg?.max_usd || 25000);
+      const cents = Number(splitCents[i] || 0);
+      if (cents < Math.round(methodMinUsd * 100)) {
+        return {
+          type: 'min',
+          methodLabel: isAr ? cfg?.title_ar || split.method : cfg?.title_en || split.method,
+          limitUsd: methodMinUsd,
+          currentUsd: quoteUsd(cents),
+        };
+      }
+      if (cents > Math.round(methodMaxUsd * 100)) {
+        return {
+          type: 'max',
+          methodLabel: isAr ? cfg?.title_ar || split.method : cfg?.title_en || split.method,
+          limitUsd: methodMaxUsd,
+          currentUsd: quoteUsd(cents),
+        };
+      }
+    }
+    return null;
+  }, [quoteReady, splitCents, splits, methodsConfig, isAr]);
   const belowMinimum =
     pricing.status === 'ready' &&
-    (pricing.quote?.meets_minimum === false || Number(pricing.quote?.usd_cents || 0) < 10000);
+    Number(pricing.quote?.usd_cents || 0) < Math.round(lowestEnabledMinUsd * 100);
   const requestedBelowMinimum =
     pricing.status === 'ready' &&
     !belowMinimum &&
     totalRequested > 0 &&
-    Number(totalRequestedCents || 0) < 10000;
+    Boolean(splitLimitIssue);
   const minGemsNeeded = useMemo(
-    () => minGemsForMinimumPayout(pricing.quote, 100),
-    [pricing.quote]
+    () => minGemsForMinimumPayout(pricing.quote, activeRequiredMinUsd),
+    [pricing.quote, activeRequiredMinUsd]
   );
   const hasActiveRequestForThisCycle = !!existingRequest;
 
@@ -878,12 +936,20 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
       });
       return;
     }
-    if (requestedBelowMinimum || Number(totalRequestedCents || 0) < 10000) {
+    if (splitLimitIssue || requestedBelowMinimum) {
       toast({
         title: t('s4.agency.withdrawalModal.toasts.validationErrorTitle'),
-        description: isAr
-          ? `الحد الأدنى للسحب النقدي هو $100.00 (ما يعادل ${minGemsNeeded.toLocaleString(locale)} جوهرة).`
-          : `Minimum withdrawal is $100.00 (${minGemsNeeded.toLocaleString(locale)} Gems).`,
+        description: splitLimitIssue
+          ? isAr
+            ? splitLimitIssue.type === 'max'
+              ? `الحد الأقصى لوسيلة (${splitLimitIssue.methodLabel}) هو $${splitLimitIssue.limitUsd.toFixed(2)}.`
+              : `الحد الأدنى لوسيلة (${splitLimitIssue.methodLabel}) هو $${splitLimitIssue.limitUsd.toFixed(2)} (المحدد حالياً $${splitLimitIssue.currentUsd}).`
+            : splitLimitIssue.type === 'max'
+              ? `Maximum limit for ${splitLimitIssue.methodLabel} is $${splitLimitIssue.limitUsd.toFixed(2)}.`
+              : `Minimum for ${splitLimitIssue.methodLabel} is $${splitLimitIssue.limitUsd.toFixed(2)} (currently $${splitLimitIssue.currentUsd}).`
+          : isAr
+            ? `الحد الأدنى للسحب النقدي هو $${activeRequiredMinUsd.toFixed(2)}.`
+            : `Minimum withdrawal is $${activeRequiredMinUsd.toFixed(2)}.`,
         variant: 'destructive',
       });
       return;
@@ -936,7 +1002,11 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
       const { data, error } = result;
 
       if (error) throw error;
-      if (data && data.success === false) throw new Error(data.error);
+      if (data && data.success === false) {
+        const rpcErr = new Error(data.error);
+        rpcErr.rpcData = data;
+        throw rpcErr;
+      }
 
       // Persist saved payout details when user opted in
       if (user?.id) {
@@ -975,6 +1045,14 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
       let msg = rawMsg || t('s4.agency.withdrawalModal.errors.requestFailed');
       if (rawMsg === 'payout_method_unavailable') {
         msg = isAr ? 'وسيلة السحب المختارة مخفية أو معطلة حالياً.' : 'Selected payout method is currently unavailable.';
+      } else if (rawMsg === 'split_below_method_minimum' || rawMsg === 'below_minimum_payout') {
+        msg = isAr
+          ? `المبلغ أقل من الحد الأدنى المسموح لوسيلة السحب المختارة ($${Number(err?.rpcData?.min_usd || activeRequiredMinUsd).toFixed(2)}).`
+          : `Amount is below the minimum required ($${Number(err?.rpcData?.min_usd || activeRequiredMinUsd).toFixed(2)}) for this payout method.`;
+      } else if (rawMsg === 'split_above_method_maximum') {
+        msg = isAr
+          ? `المبلغ يتجاوز الحد الأقصى المسموح لوسيلة السحب المختارة ($${Number(err?.rpcData?.max_usd || 0).toFixed(2)}).`
+          : `Amount exceeds the maximum allowed ($${Number(err?.rpcData?.max_usd || 0).toFixed(2)}) for this payout method.`;
       } else if (rawMsg === 'insufficient_cycle_balance') {
         msg = t('s4.agency.withdrawalModal.errors.insufficientCycleBalance');
       } else if (rawMsg === 'insufficient_gems') {
@@ -1183,7 +1261,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             )}
           </div>
 
-          {requestedBelowMinimum && (
+          {requestedBelowMinimum && splitLimitIssue && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs sm:text-sm text-amber-900 flex items-start gap-2.5">
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-600" />
               <div className="space-y-0.5">
@@ -1194,8 +1272,12 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
                 </p>
                 <p className="text-xs text-amber-800">
                   {isAr
-                    ? `الحد الأدنى للسحب النقدي هو $100.00 (ما يعادل ${minGemsNeeded.toLocaleString(locale)} جوهرة).`
-                    : `Minimum cash withdrawal is $100.00 (${minGemsNeeded.toLocaleString(locale)} Gems).`}
+                    ? splitLimitIssue.type === 'max'
+                      ? `الحد الأقصى لوسيلة (${splitLimitIssue.methodLabel}) هو $${splitLimitIssue.limitUsd.toFixed(2)}.`
+                      : `الحد الأدنى لوسيلة (${splitLimitIssue.methodLabel}) هو $${splitLimitIssue.limitUsd.toFixed(2)}.`
+                    : splitLimitIssue.type === 'max'
+                      ? `Maximum for ${splitLimitIssue.methodLabel} is $${splitLimitIssue.limitUsd.toFixed(2)}.`
+                      : `Minimum for ${splitLimitIssue.methodLabel} is $${splitLimitIssue.limitUsd.toFixed(2)}.`}
                 </p>
               </div>
             </div>
@@ -1216,16 +1298,14 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-600" />
               <div className="space-y-0.5">
                 <p className="font-semibold">
-                  {t('phase21.withdrawals.min_payout_title', {
-                    defaultValue: 'Minimum external withdrawal is $100.00',
-                  })}
+                  {isAr
+                    ? `أقل حد متاح للسحب النقدي يبدأ من $${lowestEnabledMinUsd.toFixed(2)}`
+                    : `Minimum cash withdrawal starts at $${lowestEnabledMinUsd.toFixed(2)}`}
                 </p>
                 <p className="text-xs text-amber-800">
-                  {t('phase21.withdrawals.min_payout_desc', {
-                    defaultValue:
-                      'Your withdrawable balance is currently ${{current}} of $100.00 required (150,000 Gems individually, or Family Leader commission).',
-                    current: quoteUsd(pricing.quote?.usd_cents),
-                  })}
+                  {isAr
+                    ? `رصيدك القابل للسحب حالياً $${quoteUsd(pricing.quote?.usd_cents)} من أصل $${lowestEnabledMinUsd.toFixed(2)} المطلوبة.`
+                    : `Your withdrawable balance is currently $${quoteUsd(pricing.quote?.usd_cents)} of $${lowestEnabledMinUsd.toFixed(2)} required.`}
                 </p>
               </div>
             </div>

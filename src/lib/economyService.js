@@ -22,6 +22,12 @@ export async function fetchEconomyConfig() {
     paypal_mode: 'live',
     paypal_client_id: '',
     paypal_currency: 'USD',
+    stripe_enabled: false,
+    stripe_mode: 'live',
+    stripe_publishable_key: '',
+    stripe_currency: 'USD',
+    stripe_vipps_nok_enabled: true,
+    stripe_nok_per_usd: 10.8,
   };
 }
 
@@ -366,6 +372,120 @@ export async function capturePayPalOrder(orderId) {
   });
   emitWalletUpdated();
   return res;
+}
+
+export async function reconcilePayPalOrder(orderId) {
+  const res = await invokePayPalFunction({
+    action: 'reconcile-order',
+    orderId,
+  });
+  emitWalletUpdated();
+  return res;
+}
+
+// ============================================================================
+// Stripe Checkout Edge Function Wrappers (Cards / Apple Pay / Google Pay / Vipps)
+// ============================================================================
+async function invokeStripeFunction(payload) {
+  const { data, error } = await supabase.functions.invoke('stripe-checkout', {
+    body: payload,
+  });
+  if (error) {
+    const contextMsg = error?.context?.message || error?.message || 'Stripe service error';
+    throw new Error(contextMsg);
+  }
+  if (data && data.ok === false) {
+    throw new Error(data.detail || data.error || 'Stripe request failed');
+  }
+  return data;
+}
+
+export async function getStripePublicConfig() {
+  try {
+    const cfg = await fetchEconomyConfig();
+    const mode = String(cfg?.stripe_mode || 'live').toLowerCase() === 'test' ? 'test' : 'live';
+    const publishableKey = String(
+      mode === 'test' ? cfg?.stripe_test_publishable_key || '' : cfg?.stripe_publishable_key || ''
+    ).trim();
+    if (cfg?.stripe_enabled && publishableKey) {
+      return {
+        ok: true,
+        enabled: true,
+        mode,
+        publishableKey,
+        currency: String(cfg?.stripe_currency || 'USD').toUpperCase(),
+        vippsNokEnabled: cfg?.stripe_vipps_nok_enabled !== false,
+        nokPerUsd: Math.max(1, Number(cfg?.stripe_nok_per_usd || 10.8)),
+      };
+    }
+  } catch {
+    /* fallback to Edge Function */
+  }
+  return invokeStripeFunction({ action: 'get-config' });
+}
+
+export async function createStripeCheckoutSession({
+  orderKind,
+  itemKey,
+  checkoutChannel = 'standard',
+  recipientProfileId = null,
+  giftMessage = '',
+  returnUrl = '',
+  cancelUrl = '',
+  customCoins = null,
+  customUsd = null,
+  storeDurationDays = undefined,
+}) {
+  const payload = {
+    action: 'create-session',
+    orderKind,
+    itemKey: String(itemKey),
+    checkoutChannel,
+    recipientProfileId: recipientProfileId ? Number(recipientProfileId) : null,
+    giftMessage: giftMessage || '',
+    returnUrl: returnUrl || '',
+    cancelUrl: cancelUrl || '',
+  };
+  if (customCoins != null) payload.customCoins = Number(customCoins);
+  if (customUsd != null) payload.customUsd = Number(customUsd);
+  if (storeDurationDays !== undefined) {
+    payload.storeDurationDays =
+      storeDurationDays != null && Number(storeDurationDays) > 0 ? Number(storeDurationDays) : null;
+  }
+  return invokeStripeFunction(payload);
+}
+
+export async function verifyStripeCheckoutSession(sessionId) {
+  const res = await invokeStripeFunction({
+    action: 'verify-session',
+    sessionId,
+  });
+  emitWalletUpdated();
+  return res;
+}
+
+export async function testStripeConnection() {
+  return invokeStripeFunction({ action: 'test-connection' });
+}
+
+export async function adminSaveStripeGatewaySettings(payload) {
+  const { data, error } = await supabase.rpc('admin_save_stripe_gateway_settings', {
+    p_stripe_enabled: Boolean(payload.stripe_enabled),
+    p_stripe_mode: payload.stripe_mode || 'live',
+    p_stripe_currency: payload.stripe_currency || 'USD',
+    p_stripe_vipps_nok_enabled: payload.stripe_vipps_nok_enabled !== false,
+    p_stripe_nok_per_usd: Number(payload.stripe_nok_per_usd || 10.8),
+    p_stripe_publishable_key:
+      payload.stripe_publishable_key !== undefined ? payload.stripe_publishable_key : null,
+    p_stripe_secret_key: payload.stripe_secret_key || null,
+    p_stripe_webhook_secret: payload.stripe_webhook_secret || null,
+    p_stripe_test_publishable_key:
+      payload.stripe_test_publishable_key !== undefined ? payload.stripe_test_publishable_key : null,
+    p_stripe_test_secret_key: payload.stripe_test_secret_key || null,
+    p_stripe_test_webhook_secret: payload.stripe_test_webhook_secret || null,
+  });
+  if (error) throw error;
+  return data;
 }
 
 // ============================================================================

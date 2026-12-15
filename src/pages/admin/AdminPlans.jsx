@@ -29,12 +29,14 @@ import {
   adminListVipSubscribers,
   adminManageVipSubscription,
   adminSaveEconomyGatewaySettings,
+  adminSaveStripeGatewaySettings,
   adminUpdateVipPlan,
   adminUpsertCoinPackage,
   fetchCoinPackages,
   fetchVipPlanCatalog,
   lookupRecipientByProfileId,
   testPayPalConnection,
+  testStripeConnection,
 } from '@/lib/economyService';
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import AdminCrushEconomyPanel from '@/features/crush/AdminCrushEconomyPanel';
@@ -52,11 +54,15 @@ export default function AdminPlans() {
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const { toast } = useToast();
 
+  const isAr = (locale || '').toLowerCase().startsWith('ar');
   const [activeTab, setActiveTab] = useState('gateway');
   const [loading, setLoading] = useState(true);
   const [savingGateway, setSavingGateway] = useState(false);
   const [testingPayPal, setTestingPayPal] = useState(false);
   const [testResult, setTestResult] = useState(null);
+  const [savingStripe, setSavingStripe] = useState(false);
+  const [testingStripe, setTestingStripe] = useState(false);
+  const [stripeTestResult, setStripeTestResult] = useState(null);
 
   // Gateway & Economy Settings
   const [gateway, setGateway] = useState({
@@ -73,6 +79,21 @@ export default function AdminPlans() {
     paypal_sandbox_client_id: '',
     paypal_sandbox_client_secret: '',
     has_paypal_sandbox_secret: false,
+    stripe_enabled: false,
+    stripe_mode: 'live',
+    stripe_currency: 'USD',
+    stripe_vipps_nok_enabled: true,
+    stripe_nok_per_usd: 10.8,
+    stripe_publishable_key: '',
+    stripe_secret_key: '',
+    stripe_webhook_secret: '',
+    has_stripe_secret: false,
+    has_stripe_webhook_secret: false,
+    stripe_test_publishable_key: '',
+    stripe_test_secret_key: '',
+    stripe_test_webhook_secret: '',
+    has_stripe_test_secret: false,
+    has_stripe_test_webhook_secret: false,
   });
 
   // VIP plans & subscribers directory
@@ -130,6 +151,21 @@ export default function AdminPlans() {
           paypal_sandbox_client_id: gw.paypal_sandbox_client_id || '',
           paypal_sandbox_client_secret: '',
           has_paypal_sandbox_secret: Boolean(gw.has_paypal_sandbox_secret),
+          stripe_enabled: Boolean(gw.stripe_enabled),
+          stripe_mode: gw.stripe_mode || 'live',
+          stripe_currency: gw.stripe_currency || 'USD',
+          stripe_vipps_nok_enabled: gw.stripe_vipps_nok_enabled !== false,
+          stripe_nok_per_usd: Number(gw.stripe_nok_per_usd || 10.8),
+          stripe_publishable_key: gw.stripe_publishable_key || '',
+          stripe_secret_key: '',
+          stripe_webhook_secret: '',
+          has_stripe_secret: Boolean(gw.has_stripe_secret),
+          has_stripe_webhook_secret: Boolean(gw.has_stripe_webhook_secret),
+          stripe_test_publishable_key: gw.stripe_test_publishable_key || '',
+          stripe_test_secret_key: '',
+          stripe_test_webhook_secret: '',
+          has_stripe_test_secret: Boolean(gw.has_stripe_test_secret),
+          has_stripe_test_webhook_secret: Boolean(gw.has_stripe_test_webhook_secret),
         }));
       }
       setVipPlans(Array.isArray(plans) ? plans : []);
@@ -198,6 +234,59 @@ export default function AdminPlans() {
       });
     } finally {
       setTestingPayPal(false);
+    }
+  };
+
+  const handleSaveStripe = async () => {
+    setSavingStripe(true);
+    setStripeTestResult(null);
+    try {
+      const saved = await adminSaveStripeGatewaySettings(gateway);
+      setGateway((prev) => ({
+        ...prev,
+        ...saved,
+        stripe_secret_key: '',
+        stripe_webhook_secret: '',
+        stripe_test_secret_key: '',
+        stripe_test_webhook_secret: '',
+        has_stripe_secret: Boolean(saved?.has_stripe_secret),
+        has_stripe_webhook_secret: Boolean(saved?.has_stripe_webhook_secret),
+        has_stripe_test_secret: Boolean(saved?.has_stripe_test_secret),
+        has_stripe_test_webhook_secret: Boolean(saved?.has_stripe_test_webhook_secret),
+      }));
+      toast({
+        title: isAr ? 'تم حفظ إعدادات Stripe بنجاح' : 'Stripe gateway settings saved',
+      });
+    } catch (err) {
+      toast({
+        title: t('phase7.admin_plans.save_error'),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setSavingStripe(false);
+    }
+  };
+
+  const handleTestStripe = async () => {
+    setTestingStripe(true);
+    setStripeTestResult(null);
+    try {
+      const res = await testStripeConnection();
+      setStripeTestResult({ ok: true, mode: res.mode, currency: res.currency });
+      toast({
+        title: isAr ? 'تم التحقق من اتصال Stripe بنجاح' : 'Stripe connection verified',
+        description: `${String(res.mode).toUpperCase()} · ${res.currency || 'USD'}`,
+      });
+    } catch (err) {
+      setStripeTestResult({ ok: false, message: err?.message });
+      toast({
+        title: t('phase7.admin_plans.test_failed_title'),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setTestingStripe(false);
     }
   };
 
@@ -531,6 +620,260 @@ export default function AdminPlans() {
                       <Loader2 className="w-4 h-4 animate-spin me-2" />
                     ) : (
                       <ShieldCheck className="w-4 h-4 me-2 text-blue-600" />
+                    )}
+                    {t('phase7.admin_plans.test_connection')}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Stripe Gateway Settings (Cards, Apple Pay, Google Pay & Vipps Norway) */}
+              <div
+                data-testid="admin-stripe-gateway-card"
+                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                      <CreditCard className="w-5 h-5 text-indigo-600" />
+                      {isAr ? 'بوابة Stripe (بطاقات · Apple Pay · Vipps النرويج)' : 'Stripe Gateway (Cards · Apple Pay · Vipps NO)'}
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {isAr
+                        ? 'فعّل البطاقات العالمية وApple Pay وGoogle Pay وVipps في النرويج فور ربط حساب Stripe.'
+                        : 'Enable global cards, Apple Pay, Google Pay, and Norway Vipps checkout.'}
+                    </p>
+                  </div>
+                  <Switch
+                    checked={Boolean(gateway.stripe_enabled)}
+                    onCheckedChange={(val) =>
+                      setGateway((prev) => ({ ...prev, stripe_enabled: val }))
+                    }
+                  />
+                </div>
+
+                <div className="rounded-xl bg-indigo-50 border border-indigo-100 p-3 text-[11px] text-indigo-950 space-y-1">
+                  <p className="font-bold">
+                    {isAr ? 'رابط Webhook المطلوب إضافته في لوحة Stripe:' : 'Stripe Webhook Endpoint URL:'}
+                  </p>
+                  <code className="block break-all rounded bg-white/80 px-2 py-1 text-[11px] text-indigo-900 border border-indigo-200" dir="ltr">
+                    https://wymywyrdahtahkfxxkkt.supabase.co/functions/v1/stripe-checkout
+                  </code>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label>{isAr ? 'الوضع (Mode)' : 'Stripe Mode'}</Label>
+                    <select
+                      value={gateway.stripe_mode}
+                      onChange={(e) =>
+                        setGateway((prev) => ({ ...prev, stripe_mode: e.target.value }))
+                      }
+                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                    >
+                      <option value="live">{t('phase7.admin_plans.mode_live')}</option>
+                      <option value="test">{t('phase7.admin_plans.mode_sandbox')}</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label>{isAr ? 'عملة الحساب (Currency)' : 'Stripe Currency'}</Label>
+                    <select
+                      value={gateway.stripe_currency}
+                      onChange={(e) =>
+                        setGateway((prev) => ({ ...prev, stripe_currency: e.target.value }))
+                      }
+                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                    >
+                      <option value="USD">USD ($)</option>
+                      <option value="NOK">NOK (kr)</option>
+                      <option value="EUR">EUR (€)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                    <span className="text-xs font-semibold text-slate-700">
+                      {isAr ? 'زر Vipps النرويج (NOK)' : 'Vipps Norway (NOK)'}
+                    </span>
+                    <Switch
+                      checked={Boolean(gateway.stripe_vipps_nok_enabled)}
+                      onCheckedChange={(val) =>
+                        setGateway((prev) => ({ ...prev, stripe_vipps_nok_enabled: val }))
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">{isAr ? 'سعر الصرف (NOK لكل 1$)' : 'NOK per 1 USD'}</Label>
+                    <Input
+                      type="number"
+                      step="0.05"
+                      min="1"
+                      max="100"
+                      dir="ltr"
+                      value={gateway.stripe_nok_per_usd}
+                      onChange={(e) =>
+                        setGateway((prev) => ({ ...prev, stripe_nok_per_usd: Number(e.target.value || 10.8) }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                {gateway.stripe_mode === 'test' ? (
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <Label>Test Publishable Key (pk_test_...)</Label>
+                      <Input
+                        dir="ltr"
+                        value={gateway.stripe_test_publishable_key}
+                        onChange={(e) =>
+                          setGateway((prev) => ({ ...prev, stripe_test_publishable_key: e.target.value }))
+                        }
+                        placeholder="pk_test_..."
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label>Test Secret Key (sk_test_...)</Label>
+                        {gateway.has_stripe_test_secret && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                            <ShieldCheck className="w-3 h-3" />
+                            {t('phase7.admin_plans.secret_saved')}
+                          </span>
+                        )}
+                      </div>
+                      <Input
+                        dir="ltr"
+                        type="password"
+                        value={gateway.stripe_test_secret_key}
+                        onChange={(e) =>
+                          setGateway((prev) => ({ ...prev, stripe_test_secret_key: e.target.value }))
+                        }
+                        placeholder={gateway.has_stripe_test_secret ? '••••••••••••••••' : 'sk_test_...'}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label>Test Webhook Secret (whsec_...)</Label>
+                        {gateway.has_stripe_test_webhook_secret && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                            <ShieldCheck className="w-3 h-3" />
+                            {t('phase7.admin_plans.secret_saved')}
+                          </span>
+                        )}
+                      </div>
+                      <Input
+                        dir="ltr"
+                        type="password"
+                        value={gateway.stripe_test_webhook_secret}
+                        onChange={(e) =>
+                          setGateway((prev) => ({ ...prev, stripe_test_webhook_secret: e.target.value }))
+                        }
+                        placeholder={gateway.has_stripe_test_webhook_secret ? '••••••••••••••••' : 'whsec_...'}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <Label>Live Publishable Key (pk_live_...)</Label>
+                      <Input
+                        dir="ltr"
+                        value={gateway.stripe_publishable_key}
+                        onChange={(e) =>
+                          setGateway((prev) => ({ ...prev, stripe_publishable_key: e.target.value }))
+                        }
+                        placeholder="pk_live_..."
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label>Live Secret Key (sk_live_...)</Label>
+                        {gateway.has_stripe_secret && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                            <ShieldCheck className="w-3 h-3" />
+                            {t('phase7.admin_plans.secret_saved')}
+                          </span>
+                        )}
+                      </div>
+                      <Input
+                        dir="ltr"
+                        type="password"
+                        value={gateway.stripe_secret_key}
+                        onChange={(e) =>
+                          setGateway((prev) => ({ ...prev, stripe_secret_key: e.target.value }))
+                        }
+                        placeholder={gateway.has_stripe_secret ? '••••••••••••••••' : 'sk_live_...'}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label>Live Webhook Secret (whsec_...)</Label>
+                        {gateway.has_stripe_webhook_secret && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                            <ShieldCheck className="w-3 h-3" />
+                            {t('phase7.admin_plans.secret_saved')}
+                          </span>
+                        )}
+                      </div>
+                      <Input
+                        dir="ltr"
+                        type="password"
+                        value={gateway.stripe_webhook_secret}
+                        onChange={(e) =>
+                          setGateway((prev) => ({ ...prev, stripe_webhook_secret: e.target.value }))
+                        }
+                        placeholder={gateway.has_stripe_webhook_secret ? '••••••••••••••••' : 'whsec_...'}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {stripeTestResult && (
+                  <div
+                    className={`rounded-xl border p-3 text-xs flex items-start gap-2 ${
+                      stripeTestResult.ok
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-rose-50 border-rose-200 text-rose-800'
+                    }`}
+                  >
+                    {stripeTestResult.ok ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    )}
+                    <div>
+                      {stripeTestResult.ok
+                        ? `Stripe ${String(stripeTestResult.mode).toUpperCase()} verified (${stripeTestResult.currency})`
+                        : stripeTestResult.message}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <Button
+                    type="button"
+                    onClick={handleSaveStripe}
+                    disabled={savingStripe}
+                    className="btn-gradient text-white"
+                  >
+                    {savingStripe ? (
+                      <Loader2 className="w-4 h-4 animate-spin me-2" />
+                    ) : (
+                      <Save className="w-4 h-4 me-2" />
+                    )}
+                    {isAr ? 'حفظ إعدادات Stripe' : 'Save Stripe Settings'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleTestStripe}
+                    disabled={testingStripe}
+                  >
+                    {testingStripe ? (
+                      <Loader2 className="w-4 h-4 animate-spin me-2" />
+                    ) : (
+                      <ShieldCheck className="w-4 h-4 me-2 text-indigo-600" />
                     )}
                     {t('phase7.admin_plans.test_connection')}
                   </Button>

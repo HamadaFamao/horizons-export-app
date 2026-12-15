@@ -24,8 +24,10 @@ import { useToast } from '@/components/ui/use-toast';
 import {
   capturePayPalOrder,
   createPayPalOrder,
+  createStripeCheckoutSession,
   equipStoreAwardNow,
   getFastPayPalPublicConfig,
+  getStripePublicConfig,
   loadPayPalSdkScript,
 } from '@/lib/economyService';
 
@@ -54,6 +56,7 @@ export default function PayPalCheckoutModal({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const isAr = locale.toLowerCase().startsWith('ar');
   const navigate = useNavigate();
   const { toast } = useToast();
   const buttonContainerRef = useRef(null);
@@ -68,6 +71,15 @@ export default function PayPalCheckoutModal({
     currency: 'USD',
     error: null,
   });
+  const [stripeState, setStripeState] = useState({
+    loading: !isCoinsMode,
+    enabled: false,
+    mode: 'live',
+    currency: 'USD',
+    vippsNokEnabled: false,
+    nokPerUsd: 10.8,
+  });
+  const [stripeRedirecting, setStripeRedirecting] = useState('');
   const [sdkReady, setSdkReady] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [confirmCoinSpend, setConfirmCoinSpend] = useState(false);
@@ -102,6 +114,7 @@ export default function PayPalCheckoutModal({
       setConfirmCoinSpend(false);
       setProcessingCoinPay(false);
       setRedirecting(false);
+      setStripeRedirecting('');
       setEquippingNow(false);
       setEquippedAfterPay(false);
       return;
@@ -111,21 +124,29 @@ export default function PayPalCheckoutModal({
     setCompletedInfo(null);
     setEquippingNow(false);
     setEquippedAfterPay(false);
+    setStripeRedirecting('');
     setLocalEquipNow(Boolean(equipNow));
 
     if (isCoinsMode) {
       setConfigState((prev) => ({ ...prev, loading: false, error: null }));
+      setStripeState((prev) => ({ ...prev, loading: false }));
       return;
     }
 
     let cancelled = false;
     setConfigState((prev) => ({ ...prev, loading: true, error: null }));
+    setStripeState((prev) => ({ ...prev, loading: true }));
     setSdkReady(false);
 
     (async () => {
-      try {
-        const cfg = await getFastPayPalPublicConfig();
-        if (cancelled) return;
+      const [ppResult, stResult] = await Promise.allSettled([
+        getFastPayPalPublicConfig(),
+        getStripePublicConfig(),
+      ]);
+      if (cancelled) return;
+
+      if (ppResult.status === 'fulfilled') {
+        const cfg = ppResult.value;
         setConfigState({
           loading: false,
           enabled: Boolean(cfg?.enabled && cfg?.clientId),
@@ -134,15 +155,35 @@ export default function PayPalCheckoutModal({
           currency: cfg?.currency || 'USD',
           error: null,
         });
-      } catch (err) {
-        if (cancelled) return;
+      } else {
         setConfigState({
           loading: false,
           enabled: false,
           mode: 'live',
           clientId: '',
           currency: 'USD',
-          error: err?.message || 'Unable to verify PayPal gateway',
+          error: ppResult.reason?.message || 'Unable to verify PayPal gateway',
+        });
+      }
+
+      if (stResult.status === 'fulfilled' && stResult.value?.enabled) {
+        const sc = stResult.value;
+        setStripeState({
+          loading: false,
+          enabled: true,
+          mode: sc.mode || 'live',
+          currency: sc.currency || 'USD',
+          vippsNokEnabled: sc.vippsNokEnabled !== false,
+          nokPerUsd: Math.max(1, Number(sc.nokPerUsd || 10.8)),
+        });
+      } else {
+        setStripeState({
+          loading: false,
+          enabled: false,
+          mode: 'live',
+          currency: 'USD',
+          vippsNokEnabled: false,
+          nokPerUsd: 10.8,
         });
       }
     })();
@@ -274,6 +315,39 @@ export default function PayPalCheckoutModal({
     t,
     toast,
   ]);
+
+  const handleOpenStripeCheckout = async (checkoutChannel = 'standard') => {
+    setStripeRedirecting(checkoutChannel);
+    try {
+      const origin = window.location.origin;
+      const fromPath = `${window.location.pathname}${window.location.search}`;
+      const returnUrl = `${origin}/payment/stripe/return?from=${encodeURIComponent(fromPath)}`;
+      const cancelUrl = `${origin}/payment/stripe/return?cancelled=1&from=${encodeURIComponent(fromPath)}`;
+      const res = await createStripeCheckoutSession({
+        orderKind,
+        itemKey,
+        checkoutChannel,
+        recipientProfileId: recipient?.profile_id || null,
+        giftMessage,
+        returnUrl,
+        cancelUrl,
+        customCoins,
+        customUsd,
+        storeDurationDays: orderKind === 'store_item' ? storeDurationDays : undefined,
+      });
+      if (!res?.url) {
+        throw new Error(isAr ? 'رابط الدفع غير متاح حالياً.' : 'Stripe checkout URL unavailable');
+      }
+      window.location.assign(res.url);
+    } catch (err) {
+      setStripeRedirecting('');
+      toast({
+        title: t('phase7.paypal.error_title'),
+        description: err?.message || (isAr ? 'تعذر بدء جلسة الدفع عبر Stripe.' : 'Unable to start Stripe checkout'),
+        variant: 'destructive',
+      });
+    }
+  };
 
   const handleOpenFullPagePayPal = async () => {
     setRedirecting(true);
@@ -629,25 +703,30 @@ export default function PayPalCheckoutModal({
                 </div>
               )}
 
-              {/* MODE B: STRICT FAIL-CLOSED ELECTRONIC PAYPAL / CARD */}
+              {/* MODE B: MULTI-GATEWAY ELECTRONIC CHECKOUT (STRIPE CARDS / APPLE PAY / VIPPS + PAYPAL) */}
               {!isCoinsMode && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
+                  <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
                     <span className="flex items-center gap-1.5">
                       <CreditCard className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                       {t('phase7.paypal.electronic_checkout')}
                     </span>
-                    <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider">
-                      <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-800">
-                        PayPal
+                    <div className="flex flex-wrap items-center gap-1 text-[10px] font-black uppercase tracking-wider">
+                      <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-800">
+                        Cards / Apple Pay
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
-                        VISA / MC
+                      {stripeState.vippsNokEnabled && (
+                        <span className="px-1.5 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/60 dark:text-orange-200 dark:border-orange-800">
+                          Vipps
+                        </span>
+                      )}
+                      <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-800">
+                        PayPal
                       </span>
                     </div>
                   </div>
 
-                  {configState.loading || capturing ? (
+                  {configState.loading || stripeState.loading || capturing ? (
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-7 flex flex-col items-center justify-center gap-2.5 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200">
                       <Loader2 className="w-7 h-7 animate-spin text-indigo-600 dark:text-indigo-400" />
                       <span className="font-semibold">
@@ -656,38 +735,83 @@ export default function PayPalCheckoutModal({
                           : t('phase7.paypal.loading_gateway')}
                       </span>
                     </div>
-                  ) : configState.enabled && !configState.error ? (
+                  ) : stripeState.enabled || (configState.enabled && !configState.error) ? (
                     <div className="space-y-3">
-                      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-inner dark:border-slate-700">
-                        {!sdkReady && (
-                          <div className="py-5 flex items-center justify-center gap-2 text-xs text-slate-500">
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            {t('phase7.paypal.loading_gateway')}
-                          </div>
-                        )}
-                        <div ref={buttonContainerRef} />
-                      </div>
+                      {stripeState.enabled && (
+                        <div className="space-y-2 rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-3.5 dark:border-indigo-800/60 dark:bg-indigo-950/25">
+                          <Button
+                            type="button"
+                            data-testid="stripe-standard-checkout-btn"
+                            disabled={Boolean(stripeRedirecting) || capturing || redirecting}
+                            onClick={() => handleOpenStripeCheckout('standard')}
+                            className="w-full h-11 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-bold text-sm shadow-sm dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                          >
+                            {stripeRedirecting === 'standard' ? (
+                              <Loader2 className="w-4 h-4 animate-spin me-2" />
+                            ) : (
+                              <CreditCard className="w-4 h-4 me-2" />
+                            )}
+                            {isAr
+                              ? 'الدفع بالبطاقة / Apple Pay / Google Pay'
+                              : 'Pay with Card / Apple Pay / Google Pay'}
+                          </Button>
 
-                      {/* Full-Page Redirect Checkout Fallback for Fast Mobile Typing / Autofill */}
-                      <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3 space-y-2 dark:border-blue-800/60 dark:bg-blue-950/40">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={redirecting || capturing}
-                          onClick={handleOpenFullPagePayPal}
-                          className="w-full h-11 rounded-xl border-blue-300 bg-white hover:bg-blue-50 text-blue-900 font-bold text-xs sm:text-sm dark:border-blue-700 dark:bg-slate-900 dark:text-blue-200 dark:hover:bg-blue-900/50"
-                        >
-                          {redirecting ? (
-                            <Loader2 className="w-4 h-4 animate-spin me-2" />
-                          ) : (
-                            <ExternalLink className="w-4 h-4 me-2 text-blue-600 dark:text-blue-400" />
+                          {stripeState.vippsNokEnabled && (
+                            <Button
+                              type="button"
+                              data-testid="stripe-vipps-checkout-btn"
+                              variant="outline"
+                              disabled={Boolean(stripeRedirecting) || capturing || redirecting}
+                              onClick={() => handleOpenStripeCheckout('vipps_nok')}
+                              className="w-full h-10 rounded-xl border-orange-300 bg-orange-50/80 hover:bg-orange-100 text-orange-950 font-bold text-xs sm:text-sm dark:border-orange-700/60 dark:bg-orange-950/40 dark:text-orange-200"
+                            >
+                              {stripeRedirecting === 'vipps_nok' ? (
+                                <Loader2 className="w-4 h-4 animate-spin me-2" />
+                              ) : (
+                                <ShieldCheck className="w-4 h-4 me-2 text-orange-600 dark:text-orange-400" />
+                              )}
+                              {isAr
+                                ? `Vipps النرويج (≈ ${Math.round(Number(amountUsd || 0) * stripeState.nokPerUsd)} NOK)`
+                                : `Vipps Norway (≈ ${Math.round(Number(amountUsd || 0) * stripeState.nokPerUsd)} NOK)`}
+                            </Button>
                           )}
-                          {t('phase7.checkout.open_full_page')}
-                        </Button>
-                        <p className="text-[11px] text-center text-blue-800/80 dark:text-blue-200/80">
-                          {t('phase7.checkout.full_page_hint')}
-                        </p>
-                      </div>
+                        </div>
+                      )}
+
+                      {configState.enabled && !configState.error && (
+                        <>
+                          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-inner dark:border-slate-700">
+                            {!sdkReady && (
+                              <div className="py-5 flex items-center justify-center gap-2 text-xs text-slate-500">
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                {t('phase7.paypal.loading_gateway')}
+                              </div>
+                            )}
+                            <div ref={buttonContainerRef} />
+                          </div>
+
+                          {/* Full-Page Redirect Checkout Fallback for Fast Mobile Typing / Autofill */}
+                          <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3 space-y-2 dark:border-blue-800/60 dark:bg-blue-950/40">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={redirecting || capturing || Boolean(stripeRedirecting)}
+                              onClick={handleOpenFullPagePayPal}
+                              className="w-full h-11 rounded-xl border-blue-300 bg-white hover:bg-blue-50 text-blue-900 font-bold text-xs sm:text-sm dark:border-blue-700 dark:bg-slate-900 dark:text-blue-200 dark:hover:bg-blue-900/50"
+                            >
+                              {redirecting ? (
+                                <Loader2 className="w-4 h-4 animate-spin me-2" />
+                              ) : (
+                                <ExternalLink className="w-4 h-4 me-2 text-blue-600 dark:text-blue-400" />
+                              )}
+                              {t('phase7.checkout.open_full_page')}
+                            </Button>
+                            <p className="text-[11px] text-center text-blue-800/80 dark:text-blue-200/80">
+                              {t('phase7.checkout.full_page_hint')}
+                            </p>
+                          </div>
+                        </>
+                      )}
                     </div>
                   ) : (
                     <div className="rounded-2xl border-2 border-slate-900/15 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-5 text-white space-y-3 shadow-lg">

@@ -42,6 +42,7 @@ import {
   preloadPayPalSdk,
 } from '@/lib/economyService';
 import {
+  fetchMyWithdrawalRequests,
   fetchPayoutMethodsConfig,
   fetchSavedPayoutMethods,
 } from '@/lib/payoutMethodsService';
@@ -98,6 +99,7 @@ export default function WalletPage() {
   const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
   const [payoutMethods, setPayoutMethods] = useState([]);
   const [savedPayoutMethods, setSavedPayoutMethods] = useState([]);
+  const [myWithdrawals, setMyWithdrawals] = useState([]);
   const [loadingPayoutMethods, setLoadingPayoutMethods] = useState(false);
 
   const loadConfig = useCallback(async () => {
@@ -112,12 +114,14 @@ export default function WalletPage() {
   const loadPayoutMeta = useCallback(async () => {
     setLoadingPayoutMethods(true);
     try {
-      const [cfg, saved] = await Promise.all([
+      const [cfg, saved, reqs] = await Promise.all([
         fetchPayoutMethodsConfig(false),
         fetchSavedPayoutMethods().catch(() => []),
+        fetchMyWithdrawalRequests(12).catch(() => []),
       ]);
       setPayoutMethods(Array.isArray(cfg) ? cfg : []);
       setSavedPayoutMethods(Array.isArray(saved) ? saved : []);
+      setMyWithdrawals(Array.isArray(reqs) ? reqs : []);
     } catch {
       setPayoutMethods([]);
     } finally {
@@ -619,7 +623,9 @@ export default function WalletPage() {
                       {isAr ? 'الحد الأدنى للسحب النقدي' : 'Minimum Cash Payout'}
                     </span>
                     <span className="font-black text-emerald-900 dark:text-emerald-100 text-base" dir="ltr">
-                      $100 USD
+                      {payoutMethods.length > 0
+                        ? `${isAr ? 'يبدأ من' : 'From'} $${Math.min(...payoutMethods.map((m) => Number(m.min_usd || 100))).toFixed(0)} USD`
+                        : '$20 USD'}
                     </span>
                   </div>
                   {savedPayoutMethods.length > 0 && (
@@ -657,8 +663,19 @@ export default function WalletPage() {
                           ? method.sub_providers.filter((sp) => sp.is_visible !== false)
                           : [];
                         const eta = isAr ? method.processing_eta_ar : method.processing_eta_en;
+                        const minUsdMethod = Number(method.min_usd || 100);
                         const feePctMethod = Number(method.fee_percent || 0);
                         const feeFixedMethod = Number(method.fee_fixed_usd || 0);
+                        const feeLabel =
+                          feePctMethod > 0 && feeFixedMethod > 0
+                            ? `${feePctMethod}% + $${feeFixedMethod.toFixed(2)}`
+                            : feePctMethod > 0
+                              ? `${feePctMethod}%`
+                              : feeFixedMethod > 0
+                                ? `$${feeFixedMethod.toFixed(2)}`
+                                : isAr
+                                  ? 'بدون رسوم'
+                                  : 'No fee';
                         return (
                           <div
                             key={method.method_code}
@@ -677,11 +694,14 @@ export default function WalletPage() {
                                     <CheckCircle2 className="w-3 h-3" />
                                     {isAr ? 'متاح' : 'Active'}
                                   </span>
+                                  <span className="inline-flex items-center rounded-full bg-slate-200/70 dark:bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-200" dir="ltr">
+                                    {isAr ? `الحد الأدنى $${minUsdMethod}` : `Min $${minUsdMethod}`}
+                                  </span>
                                 </div>
                                 {subs.length > 0 ? (
                                   <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                                     {subs
-                                      .slice(0, 4)
+                                      .slice(0, 5)
                                       .map((sp) =>
                                         isAr
                                           ? sp.name_ar || sp.label_ar || sp.name_en || sp.label_en
@@ -692,7 +712,9 @@ export default function WalletPage() {
                                   </p>
                                 ) : (
                                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                    {isAr ? method.description_ar : method.description_en}
+                                    {isAr
+                                      ? method.subtitle_ar || method.description_ar
+                                      : method.subtitle_en || method.description_en}
                                   </p>
                                 )}
                                 <div className="flex flex-wrap items-center gap-3 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
@@ -702,12 +724,9 @@ export default function WalletPage() {
                                       {eta}
                                     </span>
                                   )}
-                                  {(feePctMethod > 0 || feeFixedMethod > 0) && (
-                                    <span dir="ltr">
-                                      {isAr ? 'رسوم:' : 'Fee:'} {feePctMethod}%
-                                      {feeFixedMethod > 0 ? ` + $${feeFixedMethod.toFixed(2)}` : ''}
-                                    </span>
-                                  )}
+                                  <span dir="ltr">
+                                    {isAr ? 'الرسوم:' : 'Fee:'} {feeLabel}
+                                  </span>
                                 </div>
                               </div>
                             </div>
@@ -727,6 +746,79 @@ export default function WalletPage() {
                   <Banknote className="w-5 h-5 me-2" />
                   {isAr ? 'طلب سحب الأرباح الآن' : 'Request Cash Withdrawal'}
                 </Button>
+
+                {/* My Withdrawal Requests Tracker */}
+                <div
+                  data-testid="my-withdrawal-requests"
+                  className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    <span>{isAr ? 'سجل طلبات السحب الخاصة بي' : 'My Withdrawal Requests'}</span>
+                    <span>{myWithdrawals.length}</span>
+                  </div>
+                  {myWithdrawals.length === 0 ? (
+                    <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
+                      {isAr ? 'لا توجد طلبات سحب مسجّلة حتى الآن.' : 'No withdrawal requests submitted yet.'}
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-64 overflow-y-auto pe-1">
+                      {myWithdrawals.map((req) => {
+                        const statusMap = {
+                          pending: {
+                            label: isAr ? 'قيد المراجعة' : 'Pending',
+                            cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+                          },
+                          approved: {
+                            label: isAr ? 'معتمد (جاري الصرف)' : 'Approved',
+                            cls: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
+                          },
+                          paid: {
+                            label: isAr ? 'تم الصرف' : 'Paid',
+                            cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+                          },
+                          rejected: {
+                            label: isAr ? 'مرفوض' : 'Rejected',
+                            cls: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
+                          },
+                        };
+                        const st = statusMap[String(req.status || 'pending').toLowerCase()] || statusMap.pending;
+                        return (
+                          <div
+                            key={req.id}
+                            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 p-3 text-xs space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-extrabold text-slate-900 dark:text-slate-100" dir="ltr">
+                                #{req.id} · ${Number(req.payout_usd || 0).toFixed(2)} USD
+                              </span>
+                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>
+                                {st.label}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                              <span>
+                                {Number(req.gems_requested || 0).toLocaleString(locale)} {isAr ? 'جوهرة' : 'Gems'}
+                                {Array.isArray(req.splits) && req.splits.length > 0
+                                  ? ` · ${req.splits.map((s) => s.provider_label || s.payout_method).join(', ')}`
+                                  : ''}
+                              </span>
+                              <span>
+                                {req.created_at ? new Date(req.created_at).toLocaleDateString(locale) : ''}
+                              </span>
+                            </div>
+                            {(req.direct_payout_batch_id || req.paid_proof_note) && (
+                              <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold truncate" dir="ltr">
+                                {req.direct_payout_batch_id
+                                  ? `Batch: ${req.direct_payout_batch_id}`
+                                  : req.paid_proof_note}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}
