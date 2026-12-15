@@ -21,11 +21,15 @@ import {
   ArrowUpRight,
   Clapperboard,
   Clock,
+  Eye,
+  Film,
   Flame,
   Image,
+  Layers,
   MessageCircle,
   Mic,
   PenSquare,
+  Play,
   RefreshCw,
   Sparkles,
   UserCheck,
@@ -44,12 +48,17 @@ const PostUploader = lazy(() => import('@/components/PostUploader'));
 const MediaViewer = lazy(() => import('@/components/MediaViewer'));
 const ReelsFeed = lazy(() => import('@/components/posts/ReelsFeed'));
 const LongVideoPlayerModal = lazy(() => import('@/components/posts/LongVideoPlayerModal'));
-import { isLongFormVideo } from '@/lib/videoFormatHelpers';
+import { formatEpisodeDuration, isLongFormVideo } from '@/lib/videoFormatHelpers';
 import { stopAllPostPlayback } from '@/components/posts/postPlayback';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { nextViewCount } from '@/lib/postMedia';
-import { getPostsViewCounts } from '@/lib/postsService';
+import {
+  getFeed,
+  getPostsViewCounts,
+  resolvePostDisplayIdentity,
+  safeMediaUrl,
+} from '@/lib/postsService';
 import {
   loadHomeInvitations,
   loadHomeMoments,
@@ -450,6 +459,28 @@ function HomeExperience() {
       if (reset) before.current = new Date().toISOString();
       try {
         const limit = HOME_PAGE_SIZE;
+        if (targetKind === 'episodes') {
+          const epRes = await getFeed({
+            kind: 'video',
+            contentKind: 'long_video',
+            limit,
+            offset: reset ? 0 : offset.current,
+            seed: activeSeed,
+          });
+          if (run !== generation.current) return;
+          if (!epRes?.success) {
+            setError(true);
+            return;
+          }
+          const episodes = (epRes.posts || []).filter(isLongFormVideo);
+          setPosts((previous) =>
+            reset ? episodes : appendHomePosts(previous, episodes)
+          );
+          offset.current = (reset ? 0 : offset.current) + (epRes.rawCount || episodes.length);
+          setHasMore(Boolean(epRes.hasMore));
+          setError(false);
+          return;
+        }
         const result = await loadHomePosts({
           userId: user?.id,
           offset: reset ? 0 : offset.current,
@@ -462,7 +493,7 @@ function HomeExperience() {
         });
         if (run !== generation.current) return;
         const standardPosts = (result.posts || []).filter(
-          (item) => !item.content_kind
+          (item) => !item.content_kind || item.content_kind === 'long_video'
         );
         setPosts((previous) =>
           reset ? standardPosts : appendHomePosts(previous, standardPosts)
@@ -857,6 +888,11 @@ function HomeExperience() {
       label: t('feed_moments.home.tab_trending'),
       Icon: Flame,
     },
+    {
+      id: 'episodes',
+      label: isRtl ? 'الحلقات الكاملة' : 'Full Episodes',
+      Icon: Film,
+    },
   ];
 
   return (
@@ -1040,7 +1076,95 @@ function HomeExperience() {
             className="famo-wall home-posts"
             aria-busy={loading}
           >
-            {posts.map((post, index) => {
+            {feedKind === 'episodes' ? (
+              posts.length > 0 ? (
+                <div
+                  data-testid="home-episodes-feed"
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 px-2 sm:px-0 py-1"
+                >
+                  {posts.map((post) => {
+                    const thumb = safeMediaUrl(post.thumbnail_url || post.thumbnailUrl);
+                    const vid = safeMediaUrl(post.media_url || post.mediaUrl);
+                    const dur = Number(post.duration_seconds ?? post.durationSeconds ?? 0);
+                    const iden = resolvePostDisplayIdentity(post);
+                    return (
+                      <button
+                        key={post.id}
+                        type="button"
+                        data-testid={`home-episode-card-${post.id}`}
+                        onClick={() => {
+                          stopAllPostPlayback();
+                          void recordView(post.id);
+                          setLongVideoPost(post);
+                        }}
+                        className="group text-start rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm hover:border-amber-400 transition"
+                      >
+                        <div className="relative aspect-video bg-black overflow-hidden">
+                          {thumb ? (
+                            <img
+                              src={thumb}
+                              alt=""
+                              className="w-full h-full object-cover group-hover:scale-105 transition"
+                              loading="lazy"
+                            />
+                          ) : vid ? (
+                            <video
+                              src={vid}
+                              muted
+                              playsInline
+                              preload="metadata"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : null}
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/10 transition">
+                            <span className="h-11 w-11 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shadow-lg">
+                              <Play className="w-5 h-5 fill-current ms-0.5" />
+                            </span>
+                          </div>
+                          {post.series?.title && (
+                            <span className="absolute top-2 start-2 inline-flex items-center gap-1 rounded-full bg-indigo-600/90 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+                              <Layers className="w-3 h-3" />
+                              <span className="truncate max-w-[140px]">{post.series.title}</span>
+                            </span>
+                          )}
+                          {dur > 0 && (
+                            <span className="absolute bottom-2 end-2 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                              {formatEpisodeDuration(dur)}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="p-3 space-y-1.5">
+                          <p
+                            dir="auto"
+                            className="text-sm font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug"
+                          >
+                            {post.caption || iden?.name || (isRtl ? 'حلقة فيديو كاملة' : 'Full Video Episode')}
+                          </p>
+                          <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              {iden?.avatarUrl && (
+                                <img
+                                  src={iden.avatarUrl}
+                                  alt=""
+                                  className="h-5 w-5 rounded-full object-cover shrink-0"
+                                />
+                              )}
+                              <span className="truncate font-semibold">{iden?.name}</span>
+                            </div>
+                            <span className="inline-flex items-center gap-1 tabular-nums shrink-0 text-[11px]">
+                              <Eye className="w-3.5 h-3.5" />
+                              {Number(post.view_count ?? post.viewsCount ?? 0).toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null
+            ) : (
+              posts.map((post, index) => {
               const slot = interleavedSlots[index];
               const shelfMoments =
                 slot?.kind === 'moments'
@@ -1142,7 +1266,8 @@ function HomeExperience() {
                   )}
                 </React.Fragment>
               );
-            })}
+              })
+            )}
 
             {!loading && !error && posts.length === 0 && (
               <HomeMomentsShelf
@@ -1212,11 +1337,19 @@ function HomeExperience() {
                 <h2>
                   {feedKind === 'following'
                     ? t('feed_moments.home.empty_following_title')
+                    : feedKind === 'episodes'
+                    ? isRtl
+                      ? 'لا توجد حلقات كاملة بعد'
+                      : 'No full episodes yet'
                     : t('feed_moments.home.empty_default_title')}
                 </h2>
                 <p>
                   {feedKind === 'following'
                     ? t('feed_moments.home.empty_following_body')
+                    : feedKind === 'episodes'
+                    ? isRtl
+                      ? 'انشر أول حلقة أو فيديو عريض 16:9 ليظهر هنا في قسم الحلقات الكاملة.'
+                      : 'Publish the first 16:9 full episode to appear here.'
                     : t('feed_moments.home.empty_default_body')}
                 </p>
                 {feedKind === 'following' ? (

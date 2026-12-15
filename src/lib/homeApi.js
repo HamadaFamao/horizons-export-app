@@ -163,7 +163,7 @@ async function invokeRankedFeedRpc({
   let posts = rows.map(normalizeHomeRow).filter(Boolean);
 
   if (contentKind === 'standard') {
-    posts = posts.filter((post) => !post.content_kind);
+    posts = posts.filter((post) => !post.content_kind || post.content_kind === 'long_video');
   } else if (contentKind === 'moment') {
     posts = posts.filter((post) => post.content_kind === 'moment');
   }
@@ -307,7 +307,7 @@ export async function loadHomePosts({
     .eq('visibility', 'public');
 
   if (contentKind === 'standard' && postId == null) {
-    query = query.is('content_kind', null);
+    query = query.or('content_kind.is.null,content_kind.eq.long_video');
   } else if (contentKind === 'moment') {
     query = query.eq('content_kind', 'moment').eq('type', 'video').not('media_url', 'is', null);
   }

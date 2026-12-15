@@ -7,6 +7,7 @@ import {
   LONG_VIDEO_MAX_SECONDS,
   LONG_VIDEO_MAX_BYTES,
   isLongFormVideo,
+  isShortReelVideo,
   formatEpisodeDuration,
   buildLongVideoPlaylist,
   getAdjacentLongVideos,
@@ -54,19 +55,29 @@ test('videoFormatHelpers distinguish Moments (<=60s) from Long-Form Videos/Episo
   assert.equal(formatEpisodeDuration(3723), '1:02:03');
 });
 
-test('buildLongVideoPlaylist and getAdjacentLongVideos navigate queues, deduplicate, and rotate suggested videos', () => {
+test('buildLongVideoPlaylist enforces strict episode separation (no short fallback) and prioritizes series episodes', () => {
   const active = { id: 101, type: 'video', content_kind: 'long_video', duration_seconds: 240, media_url: 'https://cdn.example/101.mp4' };
   const ep2 = { id: 102, type: 'video', content_kind: 'long_video', duration_seconds: 310, media_url: 'https://cdn.example/102.mp4' };
   const ep3 = { id: 103, type: 'video', duration_seconds: 120, media_url: 'https://cdn.example/103.mp4' };
   const moment = { id: 104, type: 'video', content_kind: 'moment', duration_seconds: 30, media_url: 'https://cdn.example/104.mp4' };
   const stdVideo = { id: 105, type: 'video', duration_seconds: 40, media_url: 'https://cdn.example/105.mp4' };
 
+  assert.equal(isShortReelVideo(moment), true);
+  assert.equal(isShortReelVideo(stdVideo), true);
+  assert.equal(isShortReelVideo(active), false);
+  assert.equal(isShortReelVideo(ep3), false);
+
   const queue = buildLongVideoPlaylist(active, [active, ep2, moment], [ep2, ep3]);
   assert.deepEqual(queue.map((x) => x.id), [101, 102, 103]);
 
-  // Fallback to standard non-moment video when fewer than 2 long-form videos exist
-  const fallbackQueue = buildLongVideoPlaylist(active, [moment], [stdVideo]);
-  assert.deepEqual(fallbackQueue.map((x) => x.id), [101, 105]);
+  // Strict separation: short standard videos or moments never mix into long-video queue
+  const strictOnlyQueue = buildLongVideoPlaylist(active, [moment], [stdVideo]);
+  assert.deepEqual(strictOnlyQueue.map((x) => x.id), [101]);
+
+  // Same-album episodes prioritize after-active then before-active before general suggestions
+  const ep0 = { id: 100, type: 'video', content_kind: 'long_video', duration_seconds: 180, media_url: 'https://cdn.example/100.mp4' };
+  const seriesQueue = buildLongVideoPlaylist(active, [ep3], [], [ep0, active, ep2]);
+  assert.deepEqual(seriesQueue.map((x) => x.id), [101, 102, 100, 103]);
 
   const adjMid = getAdjacentLongVideos(queue, 102);
   assert.equal(adjMid.currentIndex, 1);
@@ -194,6 +205,40 @@ test('500MB TUS long video upload, FAMO watermark, download, and audio quoting a
   assert.match(reelsFeed, /data-testid="reels-quote-audio-btn"/);
   assert.match(reelsFeed, /data-testid="reels-download-btn"/);
   assert.match(reelsFeed, /<QuoteAudioModal/);
+  assert.match(reelsFeed, /contentKind:\s*'short_video'/);
+  assert.match(reelsFeed, /isLongFormVideo/);
+
+  assert.match(longModal, /visualViewport/);
+  assert.match(longModal, /contentKind:\s*'long_video'/);
+  assert.match(longModal, /getSeriesDetail/);
+  assert.match(longModal, /readPlayback/);
+});
+
+test('episodes SQL migration, wide 16:9 editor + cover/album picker, Home Episodes tab, and Profile Albums tab are wired', () => {
+  const sql = readText('supabase/migrations/20261215060000_long_video_episodes_and_albums.sql');
+  const uploader = readText('src/components/PostUploader.jsx');
+  const homePage = readText('src/pages/HomePage.jsx');
+  const albumsComp = readText('src/components/profile/ProfileEpisodeAlbums.jsx');
+  const profilePage = readText('src/pages/ProfilePage.jsx');
+  const userProfilePage = readText('src/pages/UserProfilePage.jsx');
+
+  assert.match(sql, /content_kind = 'long_video'/);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.create_post\(/);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.get_ranked_feed_posts\(/);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.get_user_episode_albums\(/);
+
+  assert.match(uploader, /data-testid="video-format-selector"/);
+  assert.match(uploader, /data-testid="episode-cover-picker"/);
+  assert.match(uploader, /data-testid="episode-series-picker"/);
+  assert.match(uploader, /'long_video'/);
+
+  assert.match(homePage, /id:\s*'episodes'/);
+  assert.match(homePage, /data-testid="home-episodes-feed"/);
+
+  assert.match(albumsComp, /data-testid="profile-episode-albums"/);
+  assert.match(albumsComp, /getUserEpisodeAlbums/);
+  assert.match(profilePage, /<ProfileEpisodeAlbums/);
+  assert.match(userProfilePage, /<ProfileEpisodeAlbums/);
 });
 
 test('30s music copyright policy, personal Voice-Room-only tracks, and Admin Audio Library route/nav are wired', () => {

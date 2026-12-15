@@ -49,6 +49,7 @@ import { useQualityGate } from '@/contexts/QualityGateContext';
 import { supabase } from '@/lib/supabaseClient';
 import { repostCaption } from '@/lib/postText';
 import { downloadVideoWithFamoWatermark } from '@/lib/videoWatermarkDownload';
+import { readPlayback, savePlayback } from '@/lib/mediaResume';
 import {
   buildLongVideoPlaylist,
   formatEpisodeDuration,
@@ -60,6 +61,7 @@ import {
   formatTimeAgo,
   getComments,
   getFeed,
+  getSeriesDetail,
   normalizePost,
   recordShare,
   recordViewProgress,
@@ -92,6 +94,7 @@ export default function LongVideoPlayerModal({
 
   const [activePost, setActivePost] = useState(() => (post ? normalizePost(post) || post : null));
   const [fetchedVideos, setFetchedVideos] = useState([]);
+  const [seriesPosts, setSeriesPosts] = useState([]);
   const [loadingSuggested, setLoadingSuggested] = useState(false);
 
   const [playing, setPlaying] = useState(false);
@@ -101,6 +104,13 @@ export default function LongVideoPlayerModal({
   const [speedIdx, setSpeedIdx] = useState(1);
   const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
   const [endedPrompt, setEndedPrompt] = useState(false);
+  const [resumePill, setResumePill] = useState('');
+  const lastSavedSecRef = useRef(0);
+  const [viewportLayout, setViewportLayout] = useState(() => ({
+    top: 0,
+    height: typeof window !== 'undefined' ? window.visualViewport?.height || window.innerHeight : 800,
+    keyboardOpen: false,
+  }));
 
   const [downloading, setDownloading] = useState(false);
   const [downloadPct, setDownloadPct] = useState(0);
@@ -152,12 +162,12 @@ export default function LongVideoPlayerModal({
     setCommentText('');
   }, [activePost]);
 
-  // Fetch video candidates once per open to populate Next/Prev + Same-page Suggested Videos
+  // Fetch strict long-video candidates once per open to populate Next/Prev + Suggested Episodes
   useEffect(() => {
     if (!open) return undefined;
     let cancelled = false;
     setLoadingSuggested(true);
-    getFeed({ kind: 'video', limit: 40 })
+    getFeed({ kind: 'video', contentKind: 'long_video', limit: 30 })
       .then((res) => {
         if (cancelled) return;
         if (res?.success && Array.isArray(res.posts)) {
@@ -170,6 +180,80 @@ export default function LongVideoPlayerModal({
       });
     return () => {
       cancelled = true;
+    };
+  }, [open]);
+
+  // Fetch same-series episodes so series items queue in order before other suggestions
+  useEffect(() => {
+    const sid = activePost?.series?.id;
+    if (!open || !sid) {
+      setSeriesPosts([]);
+      return undefined;
+    }
+    let cancelled = false;
+    getSeriesDetail(sid)
+      .then((res) => {
+        if (cancelled) return;
+        const rawItems = Array.isArray(res?.series?.items) ? res.series.items : [];
+        const normalizedItems = rawItems.map(normalizePost).filter(Boolean);
+        setSeriesPosts(normalizedItems);
+      })
+      .catch(() => {
+        if (!cancelled) setSeriesPosts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, activePost?.series?.id]);
+
+  // Keep player container fitted above mobile virtual keyboard using visualViewport
+  useEffect(() => {
+    if (!open) return undefined;
+    try {
+      if (window.navigator?.virtualKeyboard) {
+        window.navigator.virtualKeyboard.overlaysContent = true;
+      }
+    } catch {
+      /* ignore unsupported virtualKeyboard */
+    }
+    const vp = window.visualViewport;
+    let baseline = Math.max(window.innerHeight || 0, vp?.height || 0);
+    let rafId = null;
+
+    const measure = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const vpH = vp?.height || window.innerHeight || 800;
+        const vpTop = vp?.offsetTop || 0;
+        if (vpH > baseline) baseline = vpH;
+        const vkHeight = window.navigator?.virtualKeyboard?.boundingRect?.height || 0;
+        const vkTop = window.navigator?.virtualKeyboard?.boundingRect?.top;
+        const visibleHeight =
+          vkHeight && Number.isFinite(vkTop)
+            ? Math.max(260, Math.min(vpH, vkTop - vpTop))
+            : vpH;
+        const keyboardOpen =
+          (baseline - visibleHeight > 90 || vkHeight > 0) && (vp?.scale || 1) < 1.15;
+        setViewportLayout({ top: vpTop, height: visibleHeight, keyboardOpen });
+      });
+    };
+
+    vp?.addEventListener('resize', measure);
+    vp?.addEventListener('scroll', measure);
+    window.navigator?.virtualKeyboard?.addEventListener('geometrychange', measure);
+    window.addEventListener('resize', measure);
+    document.addEventListener('focusin', measure);
+    document.addEventListener('focusout', measure);
+    measure();
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      vp?.removeEventListener('resize', measure);
+      vp?.removeEventListener('scroll', measure);
+      window.navigator?.virtualKeyboard?.removeEventListener('geometrychange', measure);
+      window.removeEventListener('resize', measure);
+      document.removeEventListener('focusin', measure);
+      document.removeEventListener('focusout', measure);
     };
   }, [open]);
 
@@ -212,9 +296,14 @@ export default function LongVideoPlayerModal({
     };
   }, [open]);
 
+  const seriesPostIds = useMemo(
+    () => new Set(seriesPosts.map((sp) => String(sp.id))),
+    [seriesPosts]
+  );
+
   const queue = useMemo(
-    () => buildLongVideoPlaylist(activePost, playlist, fetchedVideos),
-    [activePost, playlist, fetchedVideos]
+    () => buildLongVideoPlaylist(activePost, playlist, fetchedVideos, seriesPosts),
+    [activePost, playlist, fetchedVideos, seriesPosts]
   );
 
   const { currentIndex, prevPost, nextPost, suggestedPosts } = useMemo(
@@ -286,6 +375,12 @@ export default function LongVideoPlayerModal({
       window.removeEventListener('keydown', onKey);
     };
   }, [open, quoteOpen, shareOpen, repostOpen, handleExitFullscreenOnly, handleMinimizeOrClose]);
+
+  useEffect(() => {
+    if (!resumePill) return undefined;
+    const t = setTimeout(() => setResumePill(''), 4000);
+    return () => clearTimeout(t);
+  }, [resumePill]);
 
   if (!open || !activePost) return null;
 
@@ -497,7 +592,11 @@ export default function LongVideoPlayerModal({
     <div
       data-testid="long-video-cinema-player"
       dir={isAr ? 'rtl' : 'ltr'}
-      className="fixed inset-0 z-[70] bg-slate-950/95 backdrop-blur-md flex flex-col overflow-y-auto text-white"
+      style={{
+        top: `${viewportLayout.top}px`,
+        height: `${viewportLayout.height}px`,
+      }}
+      className="fixed left-0 right-0 z-[70] bg-slate-950/95 backdrop-blur-md flex flex-col overflow-y-auto text-white overscroll-contain"
     >
       {/* Top Cinema Bar */}
       <div className="sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-2.5 border-b border-white/10 bg-slate-950/90 backdrop-blur-md">
@@ -552,7 +651,9 @@ export default function LongVideoPlayerModal({
           {/* Video Stage */}
           <div
             ref={stageRef}
-            className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl flex items-center justify-center group"
+            className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl flex items-center justify-center group ${
+              viewportLayout.keyboardOpen ? 'max-h-[26vh] sm:max-h-none' : ''
+            }`}
           >
             {mediaUrl && (
               <video
@@ -565,18 +666,50 @@ export default function LongVideoPlayerModal({
                 muted={muted}
                 onClick={togglePlay}
                 onLoadedMetadata={(e) => {
-                  const dur = e.currentTarget.duration;
+                  const vid = e.currentTarget;
+                  const dur = vid.duration;
                   if (Number.isFinite(dur) && dur > 0) setDuration(dur);
-                  if (videoRef.current) videoRef.current.playbackRate = SPEED_OPTIONS[speedIdx];
+                  vid.playbackRate = SPEED_OPTIONS[speedIdx];
+                  lastSavedSecRef.current = 0;
+                  const prevSaved = readPlayback(mediaUrl);
+                  if (
+                    prevSaved &&
+                    !prevSaved.completed &&
+                    prevSaved.time > 5 &&
+                    (!dur || prevSaved.time < dur - 5)
+                  ) {
+                    vid.currentTime = prevSaved.time;
+                    setCurrentTime(prevSaved.time);
+                    setResumePill(formatEpisodeDuration(prevSaved.time));
+                  }
                 }}
-                onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+                onTimeUpdate={(e) => {
+                  const t = e.currentTarget.currentTime;
+                  setCurrentTime(t);
+                  if (Math.abs(t - lastSavedSecRef.current) >= 3) {
+                    lastSavedSecRef.current = t;
+                    savePlayback(mediaUrl, {
+                      time: t,
+                      duration: e.currentTarget.duration || duration || 0,
+                      completed: false,
+                    });
+                  }
+                }}
                 onPlay={() => {
                   setPlaying(true);
                   setEndedPrompt(false);
                 }}
-                onPause={() => setPlaying(false)}
+                onPause={(e) => {
+                  setPlaying(false);
+                  savePlayback(mediaUrl, {
+                    time: e.currentTarget.currentTime,
+                    duration: e.currentTarget.duration || duration || 0,
+                    completed: false,
+                  });
+                }}
                 onEnded={() => {
                   setPlaying(false);
+                  savePlayback(mediaUrl, { time: 0, duration: duration || 0, completed: true });
                   if (nextPost) setEndedPrompt(true);
                 }}
                 className="h-full w-full object-contain cursor-pointer"
@@ -587,6 +720,15 @@ export default function LongVideoPlayerModal({
               handle={creatorHandle}
               className="absolute top-3 end-3 z-10"
             />
+
+            {resumePill && (
+              <div
+                data-testid="long-video-resume-pill"
+                className="absolute bottom-3 start-3 z-20 rounded-full bg-black/75 border border-amber-400/50 px-3 py-1 text-[11px] font-bold text-amber-200 shadow-lg backdrop-blur-sm"
+              >
+                {isAr ? `تم استكمال المشاهدة من ${resumePill}` : `Resumed from ${resumePill}`}
+              </div>
+            )}
 
             {/* Floating Exit-Fullscreen Button inside stage when native fullscreen is active */}
             {isNativeFullscreen && (
@@ -995,22 +1137,27 @@ export default function LongVideoPlayerModal({
             <form
               data-testid="long-video-comment-form"
               onSubmit={handleSubmitComment}
-              className="flex items-center gap-2"
+              className="sticky bottom-0 z-20 bg-slate-950/95 backdrop-blur-sm py-2 flex items-center gap-2 border-t border-white/10"
             >
               <input
                 ref={commentInputRef}
                 data-testid="long-video-comment-input"
                 type="text"
                 value={commentText}
+                onFocus={() => {
+                  setTimeout(() => {
+                    commentInputRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                  }, 180);
+                }}
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder={isAr ? 'اكتب تعليقك أثناء تشغيل الفيديو...' : 'Write a comment while watching...'}
-                className="flex-1 h-9 rounded-xl border border-white/15 bg-black/40 px-3 text-xs text-white placeholder:text-white/45 focus:outline-none focus:border-amber-400"
+                className="flex-1 h-10 rounded-xl border border-white/15 bg-black/50 px-3 text-xs text-white placeholder:text-white/45 focus:outline-none focus:border-amber-400"
               />
               <Button
                 type="submit"
                 size="sm"
                 disabled={commentSubmitting || !commentText.trim()}
-                className="h-9 px-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs"
+                className="h-10 px-3.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shrink-0"
               >
                 {commentSubmitting ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1128,6 +1275,11 @@ export default function LongVideoPlayerModal({
                 const itemIdentity = resolvePostDisplayIdentity(item);
                 const itemDur = Number(item.duration_seconds ?? item.durationSeconds ?? 0);
                 const isUpNext = nextPost && String(item.id) === String(nextPost.id) && idx === 0;
+                const isSameAlbum = Boolean(
+                  activePost?.series?.id &&
+                    (String(item.series?.id || '') === String(activePost.series.id) ||
+                      seriesPostIds.has(String(item.id)))
+                );
 
                 return (
                   <button
@@ -1164,9 +1316,16 @@ export default function LongVideoPlayerModal({
                     </div>
 
                     <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
-                      <p dir="auto" className="text-xs font-bold text-white line-clamp-2 leading-snug">
-                        {item.caption || itemIdentity?.name || (isAr ? 'فيديو فامو' : 'Famo Video')}
-                      </p>
+                      <div className="space-y-0.5">
+                        {isSameAlbum && (
+                          <span className="inline-block rounded bg-indigo-500/25 border border-indigo-400/40 px-1.5 py-0.5 text-[9px] font-bold text-indigo-200">
+                            {isAr ? 'من نفس الألبوم' : 'Same Album'}
+                          </span>
+                        )}
+                        <p dir="auto" className="text-xs font-bold text-white line-clamp-2 leading-snug">
+                          {item.caption || itemIdentity?.name || (isAr ? 'فيديو فامو' : 'Famo Video')}
+                        </p>
+                      </div>
                       <div className="space-y-0.5">
                         {itemIdentity?.name && (
                           <div className="text-[11px] text-white/65 truncate">{itemIdentity.name}</div>

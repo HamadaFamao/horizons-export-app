@@ -6,6 +6,7 @@ import PersistentProfileCover from '@/components/profile/PersistentProfileCover'
 import { PublicProfilePhoto } from '@/components/profile/PublicProfilePhoto';
 import PhotoAlbumSection from '@/components/profile/PhotoAlbumSection';
 import ProfileStoryVideos from '@/components/profile/ProfileStoryVideos';
+import ProfileEpisodeAlbums from '@/components/profile/ProfileEpisodeAlbums';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import ProfileSocialSummary from '@/components/profile/ProfileSocialSummary';
 import VipBadge from '@/components/VipBadge';
@@ -67,6 +68,7 @@ import {
   Grid,
   Image,
   Film,
+  Layers,
   Trophy,
   Settings,
   Pencil,
@@ -176,6 +178,11 @@ export default function ProfilePage() {
       { key: 'stories', label: t('feed_moments.profile_owner.tab_stories'), icon: Sparkles },
       { key: 'photos', label: t('feed_moments.profile_owner.tab_photos'), icon: Image },
       { key: 'videos', label: t('feed_moments.profile_owner.tab_videos'), icon: Film },
+      {
+        key: 'episodes',
+        label: isAr ? 'ألبومات الحلقات' : 'Episode Albums',
+        icon: Layers,
+      },
       { key: 'saved', label: t('feed_moments.profile_owner.tab_saved'), icon: Bookmark },
       { key: 'liked', label: t('feed_moments.profile_owner.tab_liked'), icon: Heart },
       { key: 'achievements', label: t('feed_moments.profile_owner.tab_achievements'), icon: Trophy },
@@ -1160,6 +1167,16 @@ export default function ProfilePage() {
                       contentKind="story"
                       isOwner
                     />
+                  )}
+                </TabsContent>
+
+                <TabsContent
+                  value="episodes"
+                  forceMount
+                  className="mt-0 data-[state=inactive]:hidden"
+                >
+                  {visitedTabs.has('episodes') && (
+                    <ProfileEpisodeAlbums userId={profile.id} isOwner />
                   )}
                 </TabsContent>
 

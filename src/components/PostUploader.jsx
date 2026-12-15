@@ -140,7 +140,20 @@ export default function PostUploader({
   const { requireQuality, status: qualityStatus } = useQualityGate();
   const { toast } = useToast();
 
-  const effectiveContentKind = contentKind || (momentLayout ? 'moment' : null);
+  const [type, setType] = useState(draftMode ? localDraft?.type || initialType : initialType); // 'photo' | 'video' | 'text'
+  const isExplicitShortProp = Boolean(
+    momentLayout || contentKind === 'moment' || contentKind === 'story'
+  );
+  const [videoFormatPreset, setVideoFormatPreset] = useState('short_9_16'); // 'short_9_16' | 'square_1_1' | 'episode_16_9'
+  const userPickedFormatRef = useRef(false);
+
+  const effectiveContentKind =
+    contentKind ||
+    (momentLayout
+      ? 'moment'
+      : type === 'video' && videoFormatPreset === 'episode_16_9'
+      ? 'long_video'
+      : null);
   const isShortMode = effectiveContentKind === 'moment' || effectiveContentKind === 'story';
   const maxDurationSec = getMaxVideoDurationSeconds(effectiveContentKind);
   const maxDurationMin = Math.max(1, Math.round(maxDurationSec / 60));
@@ -151,7 +164,6 @@ export default function PostUploader({
   const maxVideoBytes = draftMode || receiptMode ? VIDEO_MAX_BYTES : MAX_STANDARD_VIDEO_BYTES;
   const maxVideoMb = Math.round(maxVideoBytes / (1024 * 1024));
 
-  const [type, setType] = useState(draftMode ? localDraft?.type || initialType : initialType); // 'photo' | 'video' | 'text'
   const [file, setFile] = useState(draftMode ? localDraft?.file || null : null);
   const [sourceFile, setSourceFile] = useState(draftMode ? localDraft?.sourceFile || null : null);
   const [preview, setPreview] = useState(() =>
@@ -216,6 +228,9 @@ export default function PostUploader({
   const [trimEnd, setTrimEnd] = useState(null);
   const [coverTime, setCoverTime] = useState(0);
   const [coverBlob, setCoverBlob] = useState(null);
+  const [customCoverPreviewUrl, setCustomCoverPreviewUrl] = useState('');
+  const [episodeCoverScrubOpen, setEpisodeCoverScrubOpen] = useState(false);
+  const customCoverInputRef = useRef(null);
   const [isBusiness, setIsBusiness] = useState(false);
   const [selectedBusinessPageId, setSelectedBusinessPageId] = useState(defaultBusinessPageId || null);
   const [countryCode, setCountryCode] = useState(null);
@@ -512,8 +527,21 @@ export default function PostUploader({
         const dur = Math.max(0, Number(info.duration) || 0);
         setVideoDuration(dur);
         setTrimStart(0);
-        setTrimEnd(dur > maxDurationSec ? maxDurationSec : dur || null);
         setCoverTime(0);
+        let nextMaxDur = maxDurationSec;
+        if (
+          !isExplicitShortProp &&
+          !userPickedFormatRef.current &&
+          ((Number(info.width) > Number(info.height) + 20 && Number(info.width) > 0) || dur > 60)
+        ) {
+          setVideoFormatPreset('episode_16_9');
+          setFullscreenFit('contain');
+          if (!adminManagement && user?.id) {
+            setSeriesOpen(true);
+          }
+          nextMaxDur = getMaxVideoDurationSeconds('long_video');
+        }
+        setTrimEnd(dur > nextMaxDur ? nextMaxDur : dur || null);
       })
       .catch(() => {
         if (alive) {
@@ -582,8 +610,60 @@ export default function PostUploader({
     setTrimEnd(null);
     setCoverTime(0);
     setCoverBlob(null);
+    setCustomCoverPreviewUrl((prevUrl) => {
+      if (prevUrl && prevUrl.startsWith('blob:')) URL.revokeObjectURL(prevUrl);
+      return '';
+    });
+    setEpisodeCoverScrubOpen(false);
+    userPickedFormatRef.current = false;
+    setVideoFormatPreset('short_9_16');
     requestIdRef.current = null;
   }, [momentLayout, isShortMode]);
+
+  const selectVideoFormatPreset = useCallback(
+    (preset, explicit = true) => {
+      if (explicit) userPickedFormatRef.current = true;
+      setVideoFormatPreset(preset);
+      if (preset === 'episode_16_9') {
+        setFullscreenFit('contain');
+        if (!adminManagement && contentKind !== 'story' && user?.id) {
+          setSeriesOpen(true);
+        }
+      } else {
+        setFullscreenFit('cover');
+      }
+    },
+    [adminManagement, contentKind, user?.id]
+  );
+
+  const handleCustomCoverUpload = useCallback(
+    (e) => {
+      const imgFile = e.target.files?.[0];
+      if (!imgFile) return;
+      if (!imgFile.type.startsWith('image/')) {
+        toast({
+          title: preferArMeta ? 'اختر ملف صورة صالحاً للغلاف' : 'Please select an image file',
+          variant: 'destructive',
+        });
+        return;
+      }
+      if (imgFile.size > 10 * 1024 * 1024) {
+        toast({
+          title: preferArMeta ? 'حجم صورة الغلاف يجب أن يكون أقل من 10 MB' : 'Cover image must be under 10 MB',
+          variant: 'destructive',
+        });
+        return;
+      }
+      const nextUrl = URL.createObjectURL(imgFile);
+      setCustomCoverPreviewUrl((prevUrl) => {
+        if (prevUrl && prevUrl.startsWith('blob:')) URL.revokeObjectURL(prevUrl);
+        return nextUrl;
+      });
+      setCoverBlob(imgFile);
+      setEpisodeCoverScrubOpen(false);
+    },
+    [preferArMeta, toast]
+  );
 
   // Accept externally injected File (e.g. from AI Video Studio on StoryWorld / CreatorStudio)
   useEffect(() => {
@@ -816,7 +896,14 @@ export default function PostUploader({
     [handleLocalAudioImport]
   );
 
-  const effectiveStudioAspect = !isShortMode && fullscreenFit === 'contain' ? '16:9' : '9:16';
+  const effectiveStudioAspect =
+    isExplicitShortProp || effectiveContentKind === 'moment' || effectiveContentKind === 'story'
+      ? '9:16'
+      : videoFormatPreset === 'episode_16_9' || fullscreenFit === 'contain'
+      ? '16:9'
+      : videoFormatPreset === 'square_1_1'
+      ? '1:1'
+      : '9:16';
 
   const buildFinalOverlays = useCallback(() => {
     const cleanText = textOverlays.filter(
@@ -1081,6 +1168,17 @@ export default function PostUploader({
   const handleCoverChange = useCallback((sec, blob) => {
     setCoverTime(sec);
     setCoverBlob(blob);
+    if (blob) {
+      try {
+        const url = URL.createObjectURL(blob);
+        setCustomCoverPreviewUrl((prevUrl) => {
+          if (prevUrl && prevUrl.startsWith('blob:')) URL.revokeObjectURL(prevUrl);
+          return url;
+        });
+      } catch {
+        // ignore
+      }
+    }
   }, []);
 
   const snapshot = (marker) => ({
@@ -1961,7 +2059,52 @@ export default function PostUploader({
             },
           })}
 
-        {type === 'video' && !(draftMode && renderRecorder && !preview) && !isShortMode && (
+        {type === 'video' && !isExplicitShortProp && !(draftMode && renderRecorder && !preview) && (
+          <div
+            data-testid="video-format-selector"
+            className="mb-2.5 flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50/90 p-2 dark:border-slate-700 dark:bg-slate-800/70"
+          >
+            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 px-1.5">
+              {preferArMeta ? 'نوع ومقاس الفيديو:' : 'Video Format:'}
+            </span>
+            {[
+              {
+                id: 'episode_16_9',
+                label: preferArMeta ? 'حلقة عريضة 16:9 (حتى 30د)' : 'Episode 16:9 (30m)',
+              },
+              {
+                id: 'short_9_16',
+                label: preferArMeta ? 'قصير رأسي 9:16 (60ث)' : 'Short Reel 9:16 (60s)',
+              },
+              {
+                id: 'square_1_1',
+                label: preferArMeta ? 'مربع 1:1' : 'Square 1:1',
+              },
+            ].map((opt) => {
+              const active = videoFormatPreset === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`video-format-opt-${opt.id}`}
+                  onClick={() => selectVideoFormatPreset(opt.id, true)}
+                  className={cn(
+                    'rounded-full px-3 py-1 text-[11px] font-bold transition cursor-pointer border',
+                    active
+                      ? opt.id === 'episode_16_9'
+                        ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-sm'
+                        : 'border-cyan-500 bg-cyan-600 text-white shadow-sm'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200'
+                  )}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {type === 'video' && !(draftMode && renderRecorder && !preview) && effectiveContentKind === 'long_video' && (
           <div
             data-testid="long-video-mode-banner"
             className="mb-2.5 rounded-2xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/20 dark:text-amber-100 space-y-0.5"
@@ -2210,10 +2353,28 @@ export default function PostUploader({
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-              {/* Clear 9:16 Preview Card + One-Tap Fullscreen Studio Button */}
-              <div className="relative mx-auto w-full max-w-[260px] shrink-0 overflow-hidden rounded-2xl bg-black shadow-md sm:mx-0 sm:w-[240px]">
+              {/* Responsive Preview Card matching chosen aspect (16:9 wide, 1:1 square, or 9:16 vertical) */}
+              <div
+                className={cn(
+                  'relative mx-auto w-full shrink-0 overflow-hidden rounded-2xl bg-black shadow-md sm:mx-0',
+                  effectiveStudioAspect === '16:9'
+                    ? 'max-w-[520px] sm:w-[420px]'
+                    : effectiveStudioAspect === '1:1'
+                    ? 'max-w-[300px] sm:w-[270px]'
+                    : 'max-w-[260px] sm:w-[240px]'
+                )}
+              >
                 {fullscreenEditorOpen ? (
-                  <div className="flex aspect-[9/16] w-full flex-col items-center justify-center gap-3 bg-slate-950 p-4 text-center text-white">
+                  <div
+                    className={cn(
+                      'flex w-full flex-col items-center justify-center gap-3 bg-slate-950 p-4 text-center text-white',
+                      effectiveStudioAspect === '16:9'
+                        ? 'aspect-video'
+                        : effectiveStudioAspect === '1:1'
+                        ? 'aspect-square'
+                        : 'aspect-[9/16]'
+                    )}
+                  >
                     <Sparkles className="h-8 w-8 text-fuchsia-400" aria-hidden="true" />
                     <p className="text-xs font-semibold text-white/90">
                       {t('studio_ai.uploader.fullscreen_active_hint', {
@@ -2230,8 +2391,14 @@ export default function PostUploader({
                     bgPreset={bgPreset}
                     customBgUrl={customBgUrl}
                     arEffects={arEffects}
-                    aspectClass="aspect-[9/16] w-full"
-                    fit="cover"
+                    aspectClass={
+                      effectiveStudioAspect === '16:9'
+                        ? 'aspect-video w-full'
+                        : effectiveStudioAspect === '1:1'
+                        ? 'aspect-square w-full'
+                        : 'aspect-[9/16] w-full'
+                    }
+                    fit={effectiveStudioAspect === '9:16' ? 'cover' : 'contain'}
                     overlays={textOverlays}
                     selectedOverlayId={selectedOverlayId}
                     onSelectOverlay={setSelectedOverlayId}
@@ -3468,12 +3635,103 @@ export default function PostUploader({
           </>
         )}
 
+        {type === 'video' && preview && !isShortMode && (
+          <div
+            data-testid="episode-cover-picker"
+            className="mt-3 rounded-2xl border border-amber-200/80 bg-amber-50/60 p-3 text-slate-900 dark:border-amber-500/30 dark:bg-slate-800/80 dark:text-slate-100 space-y-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-300">
+                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-xs font-bold">
+                    {preferArMeta ? 'غلاف وصورة مصغرة للحلقة (اختياري)' : 'Episode Cover Thumbnail (Optional)'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {preferArMeta
+                      ? 'ارفع صورة مخصصة أو التقط لقطة من الفيديو لتظهر كغلاف عريض 16:9.'
+                      : 'Upload a custom image or capture a frame from the video.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <input
+                  ref={customCoverInputRef}
+                  data-testid="episode-cover-upload-input"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleCustomCoverUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => customCoverInputRef.current?.click()}
+                  className="rounded-lg border border-amber-400/60 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-50 dark:bg-slate-900 dark:text-amber-200 cursor-pointer"
+                >
+                  {preferArMeta ? 'رفع صورة غلاف' : 'Upload Cover'}
+                </button>
+                {videoDuration > 0 && (
+                  <button
+                    type="button"
+                    data-testid="episode-cover-scrubber"
+                    onClick={() => setEpisodeCoverScrubOpen((v) => !v)}
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                  >
+                    {preferArMeta
+                      ? episodeCoverScrubOpen
+                        ? 'إخفاء أداة اللقطة'
+                        : 'تحديد لقطة من الفيديو'
+                      : 'Pick Video Frame'}
+                  </button>
+                )}
+                {coverBlob && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCoverBlob(null);
+                      setCustomCoverPreviewUrl((prevUrl) => {
+                        if (prevUrl && prevUrl.startsWith('blob:')) URL.revokeObjectURL(prevUrl);
+                        return '';
+                      });
+                    }}
+                    className="rounded-lg px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-300"
+                  >
+                    {preferArMeta ? 'إزالة الغلاف' : 'Clear'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {customCoverPreviewUrl && (
+              <div className="aspect-video max-w-[240px] overflow-hidden rounded-xl border border-amber-300/60 bg-black">
+                <img src={customCoverPreviewUrl} alt="" className="h-full w-full object-cover" />
+              </div>
+            )}
+
+            {episodeCoverScrubOpen && videoDuration > 0 && (
+              <CoverFramePicker
+                videoUrl={preview}
+                trimStart={trimStart}
+                trimEnd={trimEnd ?? videoDuration}
+                coverTime={coverTime}
+                onChange={handleCoverChange}
+              />
+            )}
+          </div>
+        )}
+
         {canAttachSeries && (() => {
           const selectedSeriesObj = mySeriesList.find((s) => String(s.id) === String(selectedSeriesId)) || null;
           const existingItems = Array.isArray(selectedSeriesObj?.items) ? selectedSeriesObj.items : [];
           const nextEpisodeNumber = existingItems.length + 1;
           return (
-            <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-3 text-slate-900 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100">
+            <div
+              data-testid="episode-series-picker"
+              className="mt-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-3 text-slate-900 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100"
+            >
               <button
                 type="button"
                 onClick={() => setSeriesOpen((prev) => !prev)}
@@ -3486,9 +3744,11 @@ export default function PostUploader({
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-xs font-bold">
-                      {t('feed_moments.series.uploader_title', {
-                        defaultValue: 'Connected Series (Optional)',
-                      })}
+                      {preferArMeta
+                        ? 'ألبوم / سلسلة الحلقات المتصلة (اختياري)'
+                        : t('feed_moments.series.uploader_title', {
+                            defaultValue: 'Connected Series / Episode Album (Optional)',
+                          })}
                     </p>
                     <p className="truncate text-[11px] text-slate-500 dark:text-slate-400" dir="auto">
                       {selectedSeriesObj
@@ -3964,7 +4224,11 @@ export default function PostUploader({
             <div
               className={cn(
                 'relative h-full w-full overflow-hidden',
-                isShortMode || fullscreenFit === 'cover' ? 'mx-auto max-w-[520px]' : 'w-full'
+                isShortMode || effectiveStudioAspect === '9:16'
+                  ? 'mx-auto max-w-[520px]'
+                  : effectiveStudioAspect === '1:1'
+                  ? 'mx-auto max-w-[680px]'
+                  : 'mx-auto w-full max-w-5xl'
               )}
             >
               <StudioPreview
@@ -3976,7 +4240,7 @@ export default function PostUploader({
                 bgPreset={bgPreset}
                 customBgUrl={customBgUrl}
                 arEffects={arEffects}
-                fit={isShortMode ? 'cover' : fullscreenFit}
+                fit={isShortMode || effectiveStudioAspect === '9:16' ? 'cover' : 'contain'}
                 overlays={textOverlays}
                 selectedOverlayId={selectedOverlayId}
                 onSelectOverlay={setSelectedOverlayId}
@@ -4073,17 +4337,25 @@ export default function PostUploader({
                 ) : (
                   <button
                     type="button"
-                    onClick={() =>
-                      setFullscreenFit((prev) => (prev === 'cover' ? 'contain' : 'cover'))
-                    }
+                    onClick={() => {
+                      if (videoFormatPreset === 'episode_16_9') {
+                        selectVideoFormatPreset('short_9_16', true);
+                      } else if (videoFormatPreset === 'short_9_16') {
+                        selectVideoFormatPreset('square_1_1', true);
+                      } else {
+                        selectVideoFormatPreset('episode_16_9', true);
+                      }
+                    }}
                     className="rounded-full border border-white/25 bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white/95 backdrop-blur-md transition hover:bg-black/85 cursor-pointer"
                     title={t('studio_ai.uploader.toggle_fit_hint', {
-                      defaultValue: 'تبديل بين ملء الشاشة والأبعاد الأصلية',
+                      defaultValue: 'تبديل مقاس الشاشة (16:9 / 9:16 / 1:1)',
                     })}
                   >
-                    {fullscreenFit === 'cover'
-                      ? t('studio_ai.uploader.fit_fullscreen_badge', { defaultValue: '9:16 ملء الشاشة' })
-                      : t('studio_ai.uploader.fit_contain_badge', { defaultValue: '16:9 كامل' })}
+                    {effectiveStudioAspect === '16:9'
+                      ? '16:9 عريض (حلقة)'
+                      : effectiveStudioAspect === '1:1'
+                      ? '1:1 مربع'
+                      : '9:16 قصير'}
                   </button>
                 )}
               </div>

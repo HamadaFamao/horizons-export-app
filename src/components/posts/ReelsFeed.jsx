@@ -63,6 +63,7 @@ import { createSessionSeed } from '@/lib/homeExperience';
 import VideoPostPlayer from '@/components/posts/VideoPostPlayer';
 import ReelLiveSlide from '@/components/posts/ReelLiveSlide';
 import { buildReelTimeline, isPlayableVideoPost } from '@/lib/reelTimeline';
+import { isLongFormVideo } from '@/lib/videoFormatHelpers';
 import useActiveLiveBroadcasts from '@/hooks/useActiveLiveBroadcasts';
 import PostAudioBadge from '@/components/posts/PostAudioBadge';
 import FamoVideoWatermark from '@/components/posts/FamoVideoWatermark';
@@ -88,6 +89,8 @@ import { cn } from '@/lib/utils';
 import '@/components/wall-experience.css';
 
 const MOMENTS_PAGE_SIZE = 12;
+
+const isReelEligibleVideo = (post) => isPlayableVideoPost(post) && !isLongFormVideo(post);
 
 function orderWithInitialFirst(list, initialPostId) {
   if (!Array.isArray(list) || list.length === 0) return [];
@@ -117,7 +120,9 @@ async function fetchPublicMomentsFallback(offset, limit, userId, momentsOnly, de
   if (momentsOnly) {
     query = query.eq('content_kind', 'moment');
   } else {
-    query = query.or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
+    query = query
+      .or('content_kind.is.null,content_kind.eq.moment')
+      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
   }
 
   const { data: rows, error } = await query
@@ -149,7 +154,7 @@ async function fetchPublicMomentsFallback(offset, limit, userId, momentsOnly, de
     hydrateMissingPostGiftEligibility(normalized),
   ]);
   return {
-    posts: normalized,
+    posts: normalized.filter((p) => momentsOnly || !isLongFormVideo(p)),
     hasMore: (rows || []).length >= limit,
   };
 }
@@ -728,7 +733,7 @@ export default function ReelsFeed({
 
       const baseSeedList =
         reset && Array.isArray(seedItems) && seedItems.length > 0
-          ? orderWithInitialFirst(seedItems.filter(isPlayableVideoPost), anchorPostId)
+          ? orderWithInitialFirst(seedItems.filter(isReelEligibleVideo), anchorPostId)
           : [];
 
       if (reset) {
@@ -753,7 +758,7 @@ export default function ReelsFeed({
           !baseSeedList.some((p) => String(p.id) === String(anchorPostId))
         ) {
           const single = await getPostById(anchorPostId);
-          if (single.success && single.post && isPlayableVideoPost(single.post)) {
+          if (single.success && single.post && isReelEligibleVideo(single.post)) {
             anchorItem = single.post;
           }
         }
@@ -798,6 +803,7 @@ export default function ReelsFeed({
           if (user?.id) {
             const res = await getFeed({
               kind: 'video',
+              contentKind: 'short_video',
               limit: MOMENTS_PAGE_SIZE,
               offset: nextOffset,
               seed: effectiveSeed,
@@ -841,7 +847,7 @@ export default function ReelsFeed({
             : prev;
           const seen = new Set(starting.map((p) => String(p.id)));
           const additions = (fetched?.posts || []).filter(
-            (p) => isPlayableVideoPost(p) && !seen.has(String(p.id))
+            (p) => isReelEligibleVideo(p) && !seen.has(String(p.id))
           );
           const merged = [...starting, ...additions];
           return reset && anchorPostId != null

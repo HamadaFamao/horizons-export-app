@@ -797,6 +797,7 @@ export async function getFeed({
   country = null,
   language = null,
   seed = null,
+  contentKind = null,
 } = {}) {
   const safeKind = FEED_KINDS.includes(kind) ? kind : 'foryou';
   const safeLimit = Math.min(Math.max(toInt(limit, 12), 1), 50);
@@ -808,7 +809,7 @@ export async function getFeed({
           p_limit: safeLimit,
           p_offset: safeOffset,
           p_seed: seed || null,
-          p_content_kind: 'all',
+          p_content_kind: contentKind || 'all',
         }
       : {
           p_kind: safeKind,
@@ -1240,5 +1241,26 @@ export async function managePostSeries(op, input = {}) {
   return {
     success: true,
     ...obj,
+  };
+}
+
+export async function getUserEpisodeAlbums(userId) {
+  if (!userId) {
+    return { success: false, error: 'invalid_user_id', albums: [], standaloneEpisodes: [] };
+  }
+  const res = await callRpc('get_user_episode_albums', { p_user_id: String(userId) });
+  if (!res.ok) {
+    return { ...fail(res), albums: [], standaloneEpisodes: [] };
+  }
+  const obj = asObject(res.data) || {};
+  const rawAlbums = Array.isArray(obj.albums) ? obj.albums : [];
+  const rawStandalone = Array.isArray(obj.standalone_episodes) ? obj.standalone_episodes : [];
+  return {
+    success: true,
+    albums: rawAlbums.map((alb) => ({
+      ...alb,
+      items: Array.isArray(alb?.items) ? alb.items.map(normalizePost).filter(Boolean) : [],
+    })),
+    standaloneEpisodes: rawStandalone.map(normalizePost).filter(Boolean),
   };
 }

@@ -8,6 +8,7 @@ import { giftRequest } from '@/lib/giftRequest';
 import PersistentProfileCover from '@/components/profile/PersistentProfileCover';
 import { PublicProfilePhoto } from '@/components/profile/PublicProfilePhoto';
 import ProfileStoryVideos from '@/components/profile/ProfileStoryVideos';
+import ProfileEpisodeAlbums from '@/components/profile/ProfileEpisodeAlbums';
 import useConnectionStats from '@/hooks/useConnectionStats';
 import {
   setConnectionFollow,
@@ -523,6 +524,10 @@ export default function UserProfilePage() {
     { key: 'stories', label: t('feed_moments.profile_visitor.tab_stories') },
     { key: 'photos', label: t('feed_moments.profile_visitor.tab_photos') },
     { key: 'videos', label: t('feed_moments.profile_visitor.tab_videos') },
+    {
+      key: 'episodes',
+      label: i18n.language?.startsWith('ar') ? 'ألبومات الحلقات' : 'Episode Albums',
+    },
     { key: 'saved', label: t('feed_moments.profile_visitor.tab_saved') },
     { key: 'liked', label: t('feed_moments.profile_visitor.tab_liked') },
     {
@@ -1094,7 +1099,7 @@ export default function UserProfilePage() {
                 (tab) =>
                   sectionDisplay(
                     sectionAccess,
-                    tab.key === 'moments' || tab.key === 'stories'
+                    tab.key === 'moments' || tab.key === 'stories' || tab.key === 'episodes'
                       ? 'videos'
                       : tab.key
                   ) !== 'hidden'
@@ -1162,6 +1167,12 @@ export default function UserProfilePage() {
                   contentKind="story"
                   isOwner={isOwnProfile}
                 />
+              </div>
+            )}
+
+            {activeTab === 'episodes' && (
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                <ProfileEpisodeAlbums userId={profile.id} isOwner={isOwnProfile} />
               </div>
             )}
 

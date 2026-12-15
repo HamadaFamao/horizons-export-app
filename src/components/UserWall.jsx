@@ -12,7 +12,7 @@ import HomeMomentsShelf from '@/components/home/HomeMomentsShelf';
 import ReelsFeed from '@/components/posts/ReelsFeed';
 import LongVideoPlayerModal from '@/components/posts/LongVideoPlayerModal';
 import { stopAllPostPlayback } from '@/components/posts/postPlayback';
-import { isLongFormVideo } from '@/lib/videoFormatHelpers';
+import { isLongFormVideo, isShortReelVideo } from '@/lib/videoFormatHelpers';
 import { nextViewCount } from '@/lib/postMedia';
 import {
   hydrateMissingPostAudio,
@@ -422,7 +422,7 @@ export default function UserWall({
       <ReelsFeed
         open={videoReelViewer.open}
         initialPostId={videoReelViewer.postId}
-        initialPosts={videoPosts}
+        initialPosts={videoPosts.filter(isShortReelVideo)}
         momentsOnly={false}
         disablePagination
         onClose={() => {

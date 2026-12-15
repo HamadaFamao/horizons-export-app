@@ -39,12 +39,24 @@ function resolveVideoMediaUrl(post) {
   return String(post?.media_url ?? post?.mediaUrl ?? '').trim();
 }
 
+export function isShortReelVideo(post) {
+  if (!post || post.type !== 'video') return false;
+  const kind = post.content_kind ?? post.contentKind ?? null;
+  if (kind === 'story') return false;
+  return !isLongFormVideo(post);
+}
+
 /**
- * Builds a deduplicated long-video queue (activePost guaranteed, then long-form videos
- * from current context & feed). If fewer than 2 long-form videos exist, fills with
- * standard non-moment/non-story videos up to 15 items so navigation & suggestions work.
+ * Builds a strictly separated long-video queue (episodes / >60s videos only).
+ * Short vertical reels/moments are never mixed in. When `seriesPosts` is provided,
+ * episodes belonging to the same album/series are queued in episode order first.
  */
-export function buildLongVideoPlaylist(activePost, contextPosts = [], fetchedPosts = []) {
+export function buildLongVideoPlaylist(
+  activePost,
+  contextPosts = [],
+  fetchedPosts = [],
+  seriesPosts = []
+) {
   const seen = new Set();
   const queue = [];
 
@@ -60,28 +72,34 @@ export function buildLongVideoPlaylist(activePost, contextPosts = [], fetchedPos
     pushUnique(activePost);
   }
 
+  // 1. Prioritize episodes from the same album/series in order (upcoming then earlier)
+  if (Array.isArray(seriesPosts) && seriesPosts.length > 0 && activePost?.id != null) {
+    const activeKey = String(activePost.id);
+    const validSeries = seriesPosts.filter(
+      (item) => item && item.id != null && item.type === 'video' && resolveVideoMediaUrl(item)
+    );
+    const idx = validSeries.findIndex((item) => String(item.id) === activeKey);
+    const orderedSeries =
+      idx >= 0
+        ? [...validSeries.slice(idx + 1), ...validSeries.slice(0, idx)]
+        : validSeries;
+    for (const item of orderedSeries) {
+      if (queue.length >= 25) break;
+      pushUnique(item);
+    }
+  }
+
+  // 2. Append remaining long-form videos strictly (no short-video fallback)
   const combined = [
     ...(Array.isArray(contextPosts) ? contextPosts : []),
     ...(Array.isArray(fetchedPosts) ? fetchedPosts : []),
   ];
 
   for (const item of combined) {
-    if (queue.length >= 15) break;
+    if (queue.length >= 25) break;
     if (!item || item.id == null) continue;
     if (isLongFormVideo(item) && resolveVideoMediaUrl(item)) {
       pushUnique(item);
-    }
-  }
-
-  if (queue.length < 2) {
-    for (const item of combined) {
-      if (queue.length >= 15) break;
-      if (!item || item.id == null || item.type !== 'video') continue;
-      const kind = item.content_kind ?? item.contentKind ?? null;
-      if (kind === 'moment' || kind === 'story') continue;
-      if (resolveVideoMediaUrl(item)) {
-        pushUnique(item);
-      }
     }
   }
 
