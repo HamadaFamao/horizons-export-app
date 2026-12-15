@@ -434,6 +434,7 @@ export default function UserWall({
       <LongVideoPlayerModal
         open={Boolean(longVideoPost)}
         post={longVideoPost}
+        playlist={videoPosts.filter(isLongFormVideo)}
         onClose={() => setLongVideoPost(null)}
         onSelectPost={(nextPost) => setLongVideoPost(nextPost)}
         isOwner={isOwner}

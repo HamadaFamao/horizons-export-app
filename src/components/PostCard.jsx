@@ -23,7 +23,6 @@ const PostPrivacySettings = lazy(() => import('@/components/profile/PostPrivacyS
 const PostLikersDialog = lazy(() => import('@/components/posts/PostLikersDialog'));
 const ReelsFeed = lazy(() => import('@/components/posts/ReelsFeed'));
 const LongVideoPlayerModal = lazy(() => import('@/components/posts/LongVideoPlayerModal'));
-const QuoteAudioModal = lazy(() => import('@/components/posts/QuoteAudioModal'));
 const ReportPostDialog = lazy(() => import('@/components/posts/ReportPostDialog'));
 import { useToast } from '@/components/ui/use-toast';
 import {
@@ -52,7 +51,6 @@ import {
   Film,
   Lock,
   Pencil,
-  Scissors,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -272,7 +270,7 @@ export default function PostCard({
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showPostPermissions, setShowPostPermissions] = useState(false);
   const [showRepostConfirm, setShowRepostConfirm] = useState(false);
-  const [showQuoteAudioModal, setShowQuoteAudioModal] = useState(false);
+  const [activeLongVideoPost, setActiveLongVideoPost] = useState(null);
   const [downloadingVideo, setDownloadingVideo] = useState(false);
   const [comments, setComments] = useState([]);
 
@@ -407,7 +405,7 @@ export default function PostCard({
     [setInViewRef]
   );
 
-  useSilentPreview(videoRef, silentPreview, previewBlocked || showComments || showVideoReel || showQuoteAudioModal, previewMuted);
+  useSilentPreview(videoRef, silentPreview, previewBlocked || showComments || showVideoReel, previewMuted);
 
   // ---- Watch progress reporting (`record_post_view_progress`) -------------------------
   const watchRef = useRef({ watched: 0, lastTime: null, sent: 0, lastSentAt: 0, completed: false });
@@ -1831,11 +1829,6 @@ export default function PostCard({
           <PostAudioBadge
             audio={postAudio}
             tone={isDark ? 'dark' : 'light'}
-            onUseSound={
-              postType === 'video'
-                ? () => setShowQuoteAudioModal(true)
-                : undefined
-            }
             onReportCopyright={
               currentUserId
                 ? () => {
@@ -2029,45 +2022,28 @@ export default function PostCard({
               {shareCount > 0 && <span>{shareCount.toLocaleString(activeLocale)}</span>}
             </button>
 
-            {/* Video Download + Quote Sound */}
+            {/* Video Download (Quote Sound available inside fullscreen player) */}
             {postType === 'video' && mediaUrl && (
-              <>
-                <button
-                  type="button"
-                  data-testid="post-quote-audio-btn"
-                  onClick={() => setShowQuoteAudioModal(true)}
-                  title={isArabic ? 'اقتباس / استخدام الصوت' : 'Quote / Use Sound'}
-                  aria-label={isArabic ? 'اقتباس الصوت' : 'Quote Sound'}
-                  className={cn(
-                    'group inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition',
-                    isDark
-                      ? 'text-white/75 hover:bg-white/10 hover:text-fuchsia-300'
-                      : 'text-gray-600 hover:bg-fuchsia-50/80 hover:text-fuchsia-600'
-                  )}
-                >
-                  <Scissors className="h-[16px] w-[16px]" />
-                </button>
-                <button
-                  type="button"
-                  data-testid="post-download-video-btn"
-                  disabled={downloadingVideo}
-                  onClick={handleDownloadPostVideo}
-                  title={isArabic ? 'حفظ الفيديو بعلامة فامو' : 'Save video'}
-                  aria-label={isArabic ? 'حفظ الفيديو' : 'Download video'}
-                  className={cn(
-                    'group inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition',
-                    isDark
-                      ? 'text-white/75 hover:bg-white/10 hover:text-amber-300'
-                      : 'text-gray-600 hover:bg-amber-50/80 hover:text-amber-600'
-                  )}
-                >
-                  {downloadingVideo ? (
-                    <Loader2 className="h-[16px] w-[16px] animate-spin" />
-                  ) : (
-                    <Download className="h-[16px] w-[16px]" />
-                  )}
-                </button>
-              </>
+              <button
+                type="button"
+                data-testid="post-download-video-btn"
+                disabled={downloadingVideo}
+                onClick={handleDownloadPostVideo}
+                title={isArabic ? 'حفظ الفيديو بعلامة فامو' : 'Save video'}
+                aria-label={isArabic ? 'حفظ الفيديو' : 'Download video'}
+                className={cn(
+                  'group inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition',
+                  isDark
+                    ? 'text-white/75 hover:bg-white/10 hover:text-amber-300'
+                    : 'text-gray-600 hover:bg-amber-50/80 hover:text-amber-600'
+                )}
+              >
+                {downloadingVideo ? (
+                  <Loader2 className="h-[16px] w-[16px] animate-spin" />
+                ) : (
+                  <Download className="h-[16px] w-[16px]" />
+                )}
+              </button>
             )}
 
             {/* Gift (video + photo posts when eligible; locked indicator on videos if creator ineligible; disabled on business posts) */}
@@ -2943,12 +2919,13 @@ export default function PostCard({
             {longVideoMode ? (
               <LongVideoPlayerModal
                 open={showVideoReel}
-                post={normalizePost(post) || post}
+                post={activeLongVideoPost || normalizePost(post) || post}
                 onClose={() => {
+                  setActiveLongVideoPost(null);
                   setShowVideoReel(false);
                   onUpdate?.();
                 }}
-                onSelectPost={() => {}}
+                onSelectPost={(nextPost) => setActiveLongVideoPost(nextPost)}
                 isOwner={Boolean(currentUserId && String(currentUserId) === String(post.user_id))}
               />
             ) : (
@@ -2966,17 +2943,6 @@ export default function PostCard({
           </Suspense>,
           document.body
         )}
-
-      {showQuoteAudioModal && (
-        <Suspense fallback={null}>
-          <QuoteAudioModal
-            open={showQuoteAudioModal}
-            onOpenChange={setShowQuoteAudioModal}
-            post={normalizePost(post) || post}
-            isAr={isArabic}
-          />
-        </Suspense>
-      )}
 
       {showLightbox && (
         <Suspense fallback={null}>

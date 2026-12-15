@@ -1,91 +1,303 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Eye,
   Film,
+  Heart,
   Loader2,
   Maximize2,
+  MessageCircle,
+  Minimize2,
   Pause,
   Play,
+  Repeat2,
   RotateCcw,
   RotateCw,
   Scissors,
+  Send,
   Share2,
+  SkipBack,
+  SkipForward,
+  Trash2,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
+import FamoHeartMark from '@/components/FamoHeartMark';
 import FamoVideoWatermark from '@/components/posts/FamoVideoWatermark';
 import PostSeriesBar from '@/components/posts/PostSeriesBar';
 import PostAudioBadge from '@/components/posts/PostAudioBadge';
 import QuoteAudioModal from '@/components/posts/QuoteAudioModal';
 import ContentShareDialog from '@/components/ContentShareDialog';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { toast } from '@/components/ui/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
+import { useQualityGate } from '@/contexts/QualityGateContext';
+import { supabase } from '@/lib/supabaseClient';
+import { repostCaption } from '@/lib/postText';
 import { downloadVideoWithFamoWatermark } from '@/lib/videoWatermarkDownload';
-import { formatEpisodeDuration } from '@/lib/videoFormatHelpers';
-import { resolvePostDisplayIdentity, safeMediaUrl } from '@/lib/postsService';
+import {
+  buildLongVideoPlaylist,
+  formatEpisodeDuration,
+  getAdjacentLongVideos,
+} from '@/lib/videoFormatHelpers';
+import {
+  addComment,
+  deleteComment,
+  formatTimeAgo,
+  getComments,
+  getFeed,
+  normalizePost,
+  recordShare,
+  recordViewProgress,
+  resolvePostDisplayIdentity,
+  safeMediaUrl,
+  toggleLike,
+  toggleSave,
+} from '@/lib/postsService';
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
 
 export default function LongVideoPlayerModal({
   open,
   post,
+  playlist = [],
   onClose,
   onSelectPost,
   isOwner = false,
 }) {
   const { i18n } = useTranslation();
   const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
+  const { user } = useAuth() || {};
+  const qualityGate = useQualityGate?.() || {};
+  const requireQuality =
+    typeof qualityGate.requireQuality === 'function' ? qualityGate.requireQuality : () => true;
+
   const videoRef = useRef(null);
   const stageRef = useRef(null);
+  const commentInputRef = useRef(null);
+
+  const [activePost, setActivePost] = useState(() => (post ? normalizePost(post) || post : null));
+  const [fetchedVideos, setFetchedVideos] = useState([]);
+  const [loadingSuggested, setLoadingSuggested] = useState(false);
 
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(() => Number(post?.duration_seconds || 0));
   const [speedIdx, setSpeedIdx] = useState(1);
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+  const [endedPrompt, setEndedPrompt] = useState(false);
+
   const [downloading, setDownloading] = useState(false);
   const [downloadPct, setDownloadPct] = useState(0);
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [repostOpen, setRepostOpen] = useState(false);
+  const [repostBusy, setRepostBusy] = useState(false);
 
-  const mediaUrl = safeMediaUrl(post?.media_url || post?.mediaUrl);
-  const posterUrl = safeMediaUrl(post?.thumbnail_url || post?.thumbnailUrl);
-  const identity = resolvePostDisplayIdentity(post);
-  const creatorHandle = identity?.username || identity?.profileId || '';
+  // Engagement state for the active long video
+  const [liked, setLiked] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
+  const [saved, setSaved] = useState(false);
+  const [repostCount, setRepostCount] = useState(0);
+  const [shareCount, setShareCount] = useState(0);
+  const [commentCount, setCommentCount] = useState(0);
 
+  // Inline live comments state
+  const [comments, setComments] = useState([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentText, setCommentText] = useState('');
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [replyTo, setReplyTo] = useState(null);
+
+  // Keep activePost synced whenever the parent passes a newly opened post
+  useEffect(() => {
+    if (!open) return;
+    if (post) {
+      setActivePost(normalizePost(post) || post);
+    } else {
+      setActivePost(null);
+    }
+  }, [open, post]);
+
+  // Sync player timers & engagement counters when activePost changes
+  useEffect(() => {
+    if (!activePost) return;
+    setCurrentTime(0);
+    setDuration(Number(activePost.duration_seconds ?? activePost.durationSeconds ?? 0));
+    setSpeedIdx(1);
+    setPlaying(false);
+    setEndedPrompt(false);
+    setLiked(Boolean(activePost.viewerLiked ?? activePost.viewer_liked));
+    setLikeCount(Number(activePost.likesCount ?? activePost.like_count ?? 0));
+    setSaved(Boolean(activePost.viewerSaved ?? activePost.viewer_saved));
+    setRepostCount(Number(activePost.repostsCount ?? activePost.repost_count ?? 0));
+    setShareCount(Number(activePost.sharesCount ?? activePost.share_count ?? 0));
+    setCommentCount(Number(activePost.commentsCount ?? activePost.comment_count ?? 0));
+    setReplyTo(null);
+    setCommentText('');
+  }, [activePost]);
+
+  // Fetch video candidates once per open to populate Next/Prev + Same-page Suggested Videos
+  useEffect(() => {
+    if (!open) return undefined;
+    let cancelled = false;
+    setLoadingSuggested(true);
+    getFeed({ kind: 'video', limit: 40 })
+      .then((res) => {
+        if (cancelled) return;
+        if (res?.success && Array.isArray(res.posts)) {
+          setFetchedVideos(res.posts);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingSuggested(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  // Load comments for activePost while video plays
+  const loadComments = useCallback(async (postId) => {
+    if (!postId) {
+      setComments([]);
+      return;
+    }
+    setCommentsLoading(true);
+    try {
+      const res = await getComments(postId, { limit: 40, offset: 0 });
+      if (res?.success && Array.isArray(res.comments)) {
+        setComments(res.comments);
+      }
+    } catch {
+      // ignore transient error
+    } finally {
+      setCommentsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open || !activePost?.id) return;
+    void loadComments(activePost.id);
+  }, [open, activePost?.id, loadComments]);
+
+  // Track native HTML5 fullscreen changes
+  useEffect(() => {
+    if (!open) return undefined;
+    const syncFullscreen = () => {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+      setIsNativeFullscreen(Boolean(fsEl));
+    };
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    document.addEventListener('webkitfullscreenchange', syncFullscreen);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFullscreen);
+      document.removeEventListener('webkitfullscreenchange', syncFullscreen);
+    };
+  }, [open]);
+
+  const queue = useMemo(
+    () => buildLongVideoPlaylist(activePost, playlist, fetchedVideos),
+    [activePost, playlist, fetchedVideos]
+  );
+
+  const { currentIndex, prevPost, nextPost, suggestedPosts } = useMemo(
+    () => getAdjacentLongVideos(queue, activePost?.id),
+    [queue, activePost?.id]
+  );
+
+  const selectVideo = useCallback(
+    (targetPost) => {
+      if (!targetPost?.id) return;
+      const normalized = normalizePost(targetPost) || targetPost;
+      setActivePost(normalized);
+      setCurrentTime(0);
+      setEndedPrompt(false);
+      onSelectPost?.(normalized);
+      recordViewProgress(normalized.id, { watchMs: 0, durationMs: 0, completed: false }).catch(() => {});
+    },
+    [onSelectPost]
+  );
+
+  const handleMinimizeOrClose = useCallback(() => {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try {
+        void (document.exitFullscreen?.() || document.webkitExitFullscreen?.());
+      } catch {
+        // ignore
+      }
+    }
+    onClose?.();
+  }, [onClose]);
+
+  const handleExitFullscreenOnly = useCallback(() => {
+    try {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen();
+      } else if (document.webkitFullscreenElement) {
+        document.webkitExitFullscreen?.();
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Keyboard shortcuts (ignoring while typing in comments or modals)
   useEffect(() => {
     if (!open) return undefined;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+
     const onKey = (e) => {
-      if (e.key === 'Escape' && !quoteOpen && !shareOpen) {
-        onClose?.();
+      const el = document.activeElement;
+      const isTyping =
+        el &&
+        (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+      if (isTyping) return;
+
+      if (e.key === 'Escape' && !quoteOpen && !shareOpen && !repostOpen) {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          handleExitFullscreenOnly();
+        } else {
+          handleMinimizeOrClose();
+        }
       }
     };
+
     window.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKey);
     };
-  }, [open, quoteOpen, shareOpen, onClose]);
+  }, [open, quoteOpen, shareOpen, repostOpen, handleExitFullscreenOnly, handleMinimizeOrClose]);
 
-  useEffect(() => {
-    setCurrentTime(0);
-    setDuration(Number(post?.duration_seconds || 0));
-    setSpeedIdx(1);
-    setPlaying(false);
-  }, [post?.id, post?.duration_seconds]);
+  if (!open || !activePost) return null;
 
-  if (!open || !post) return null;
+  const mediaUrl = safeMediaUrl(activePost.media_url || activePost.mediaUrl);
+  const posterUrl = safeMediaUrl(activePost.thumbnail_url || activePost.thumbnailUrl);
+  const identity = resolvePostDisplayIdentity(activePost);
+  const creatorHandle = identity?.username || identity?.profileId || '';
 
   const togglePlay = () => {
     const v = videoRef.current;
     if (!v) return;
+    setEndedPrompt(false);
     if (v.paused) {
       void v.play().catch(() => {});
     } else {
@@ -109,15 +321,144 @@ export default function LongVideoPlayerModal({
     }
   };
 
-  const handleFullscreen = () => {
+  const handleToggleNativeFullscreen = () => {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      handleExitFullscreenOnly();
+      return;
+    }
     const el = stageRef.current || videoRef.current;
     if (!el) return;
-    if (document.fullscreenElement) {
-      void document.exitFullscreen?.();
-    } else if (el.requestFullscreen) {
+    if (el.requestFullscreen) {
       void el.requestFullscreen();
+    } else if (el.webkitRequestFullscreen) {
+      el.webkitRequestFullscreen();
     } else if (videoRef.current?.webkitEnterFullscreen) {
       videoRef.current.webkitEnterFullscreen();
+    }
+  };
+
+  const handleLike = async () => {
+    if (!user?.id) {
+      toast({ title: isAr ? 'سجّل الدخول للتفاعل مع الفيديو' : 'Sign in to like' });
+      return;
+    }
+    const prevLiked = liked;
+    const prevCount = likeCount;
+    setLiked(!prevLiked);
+    setLikeCount(Math.max(0, prevCount + (prevLiked ? -1 : 1)));
+    const res = await toggleLike(activePost.id);
+    if (res?.success) {
+      setLiked(Boolean(res.liked));
+      if (typeof res.likesCount === 'number') setLikeCount(res.likesCount);
+    } else {
+      setLiked(prevLiked);
+      setLikeCount(prevCount);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!user?.id) {
+      toast({ title: isAr ? 'سجّل الدخول لحفظ الفيديو' : 'Sign in to save' });
+      return;
+    }
+    const prev = saved;
+    setSaved(!prev);
+    const res = await toggleSave(activePost.id);
+    if (res?.success) {
+      setSaved(Boolean(res.saved));
+      toast({
+        title: res.saved
+          ? isAr ? 'تم حفظ الفيديو في المحفوظات' : 'Saved'
+          : isAr ? 'تمت الإزالة من المحفوظات' : 'Removed from saved',
+      });
+    } else {
+      setSaved(prev);
+    }
+  };
+
+  const handleConfirmRepost = async () => {
+    if (repostBusy || !user?.id || !requireQuality()) return;
+    setRepostBusy(true);
+    try {
+      let nextCaption = activePost.caption || '';
+      try {
+        nextCaption = repostCaption(activePost.caption || '', []);
+      } catch {
+        nextCaption = activePost.caption || '';
+      }
+      const { error } = await supabase.from('posts').insert({
+        user_id: user.id,
+        type: activePost.type || 'video',
+        caption: nextCaption,
+        media_url: activePost.media_url || activePost.mediaUrl,
+        thumbnail_url: activePost.thumbnail_url || activePost.thumbnailUrl,
+        duration_seconds: activePost.duration_seconds || activePost.durationSeconds || null,
+        visibility: 'public',
+        repost_of: activePost.id,
+        repost_user_id: activePost.user_id || activePost.author?.id || null,
+      });
+      if (error) throw error;
+      setRepostCount((c) => c + 1);
+      setRepostOpen(false);
+      toast({
+        title: isAr ? 'تمت إعادة نشر الفيديو في صفحتك' : 'Video reposted to your profile',
+      });
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذرت إعادة النشر' : 'Repost failed',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setRepostBusy(false);
+    }
+  };
+
+  const handleShareOpen = () => {
+    setShareOpen(true);
+    recordShare(activePost.id)
+      .then((res) => {
+        if (res?.success && res.counted) {
+          setShareCount((c) => (typeof res.count === 'number' ? res.count : c + 1));
+        }
+      })
+      .catch(() => {});
+  };
+
+  const handleSubmitComment = async (e) => {
+    e.preventDefault();
+    if (!user?.id) {
+      toast({ title: isAr ? 'سجّل الدخول لكتابة تعليق' : 'Sign in to comment' });
+      return;
+    }
+    const clean = String(commentText || '').trim();
+    if (!clean || commentSubmitting) return;
+    setCommentSubmitting(true);
+    try {
+      const res = await addComment(activePost.id, clean, replyTo?.id || null);
+      if (!res?.success) {
+        toast({
+          title: isAr ? 'تعذر إرسال التعليق' : 'Could not post comment',
+          description: res?.message,
+          variant: 'destructive',
+        });
+        return;
+      }
+      setCommentText('');
+      setReplyTo(null);
+      setCommentCount((c) => c + 1);
+      await loadComments(activePost.id);
+    } finally {
+      setCommentSubmitting(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    if (!commentId) return;
+    const res = await deleteComment(commentId);
+    if (res?.success) {
+      setComments((prev) => prev.filter((c) => String(c.id) !== String(commentId)));
+      setCommentCount((c) => Math.max(0, c - (res.count || 1)));
     }
   };
 
@@ -129,8 +470,8 @@ export default function LongVideoPlayerModal({
       const res = await downloadVideoWithFamoWatermark({
         videoUrl: mediaUrl,
         creatorHandle,
-        postId: post.id,
-        durationSeconds: duration || post.duration_seconds || 0,
+        postId: activePost.id,
+        durationSeconds: duration || activePost.duration_seconds || 0,
         onProgress: (p) => setDownloadPct(Math.round(p * 100)),
       });
       toast({
@@ -150,272 +491,756 @@ export default function LongVideoPlayerModal({
     }
   };
 
+  const isPostOwner = isOwner || (user?.id && String(user.id) === String(activePost.user_id));
+
   return createPortal(
     <div
       data-testid="long-video-cinema-player"
       dir={isAr ? 'rtl' : 'ltr'}
-      className="fixed inset-0 z-[125] bg-black/90 backdrop-blur-md flex flex-col justify-between overflow-y-auto text-white"
+      className="fixed inset-0 z-[70] bg-slate-950/95 backdrop-blur-md flex flex-col overflow-y-auto text-white"
     >
       {/* Top Cinema Bar */}
-      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10">
+      <div className="sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-2.5 border-b border-white/10 bg-slate-950/90 backdrop-blur-md">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/40 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-300 shrink-0">
             <Film className="w-3.5 h-3.5" />
             <span>{isAr ? 'فيديو طويل / حلقة' : 'Full Video / Episode'}</span>
           </span>
           {duration > 0 && (
-            <span className="text-xs font-semibold text-white/75 tabular-nums shrink-0">
+            <span className="text-xs font-semibold text-white/80 tabular-nums shrink-0">
               {formatEpisodeDuration(duration)}
             </span>
           )}
           <span className="inline-flex items-center gap-1 text-xs text-white/65 tabular-nums">
             <Eye className="w-3.5 h-3.5" />
-            {Number(post.view_count || 0).toLocaleString()}
+            {Number(activePost.view_count ?? activePost.viewsCount ?? 0).toLocaleString()}
           </span>
+          {queue.length > 1 && currentIndex >= 0 && (
+            <span className="hidden sm:inline-flex items-center rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/80 tabular-nums">
+              {currentIndex + 1} / {queue.length}
+            </span>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={isAr ? 'إغلاق المشغل' : 'Close Player'}
-          className="h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition"
-        >
-          <X className="w-5 h-5" />
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            data-testid="long-video-minimize-btn"
+            onClick={handleMinimizeOrClose}
+            aria-label={isAr ? 'تصغير الشاشة' : 'Minimize player'}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition"
+          >
+            <Minimize2 className="w-4 h-4 text-amber-300" />
+            <span>{isAr ? 'تصغير الشاشة' : 'Minimize'}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="long-video-close-btn"
+            onClick={handleMinimizeOrClose}
+            aria-label={isAr ? 'إغلاق المشغل' : 'Close Player'}
+            className="h-8 w-8 rounded-full bg-white/10 hover:bg-rose-500/80 flex items-center justify-center transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      {/* Center Video Stage */}
-      <div className="max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 flex-1 flex flex-col justify-center gap-3">
-        <div
-          ref={stageRef}
-          className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl flex items-center justify-center"
-        >
-          {mediaUrl && (
-            <video
-              ref={videoRef}
-              src={mediaUrl}
-              poster={posterUrl || undefined}
-              playsInline
-              autoPlay
-              muted={muted}
-              onClick={togglePlay}
-              onLoadedMetadata={(e) => {
-                const dur = e.currentTarget.duration;
-                if (Number.isFinite(dur) && dur > 0) setDuration(dur);
-              }}
-              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-              onPlay={() => setPlaying(true)}
-              onPause={() => setPlaying(false)}
-              className="h-full w-full object-contain cursor-pointer"
+      {/* Main 2-Column Watch Layout */}
+      <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_350px] xl:grid-cols-[minmax(0,1fr)_390px] gap-5 items-start">
+        {/* Left/Main Column: Video Stage + Controls + Engagement + Inline Comments */}
+        <div className="min-w-0 space-y-3">
+          {/* Video Stage */}
+          <div
+            ref={stageRef}
+            className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl flex items-center justify-center group"
+          >
+            {mediaUrl && (
+              <video
+                key={activePost.id}
+                ref={videoRef}
+                src={mediaUrl}
+                poster={posterUrl || undefined}
+                playsInline
+                autoPlay
+                muted={muted}
+                onClick={togglePlay}
+                onLoadedMetadata={(e) => {
+                  const dur = e.currentTarget.duration;
+                  if (Number.isFinite(dur) && dur > 0) setDuration(dur);
+                  if (videoRef.current) videoRef.current.playbackRate = SPEED_OPTIONS[speedIdx];
+                }}
+                onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+                onPlay={() => {
+                  setPlaying(true);
+                  setEndedPrompt(false);
+                }}
+                onPause={() => setPlaying(false)}
+                onEnded={() => {
+                  setPlaying(false);
+                  if (nextPost) setEndedPrompt(true);
+                }}
+                className="h-full w-full object-contain cursor-pointer"
+              />
+            )}
+
+            <FamoVideoWatermark
+              handle={creatorHandle}
+              className="absolute top-3 end-3 z-10"
             />
-          )}
 
-          <FamoVideoWatermark
-            handle={creatorHandle}
-            className="absolute top-3 end-3 z-10"
-          />
+            {/* Floating Exit-Fullscreen Button inside stage when native fullscreen is active */}
+            {isNativeFullscreen && (
+              <button
+                type="button"
+                data-testid="long-video-exit-fullscreen-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleExitFullscreenOnly();
+                }}
+                className="absolute top-3 start-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/75 hover:bg-black/90 border border-white/25 px-3 py-1.5 text-xs font-bold text-white shadow-lg backdrop-blur-sm transition"
+              >
+                <Minimize2 className="w-4 h-4 text-amber-300" />
+                <span>{isAr ? 'تصغير الشاشة' : 'Exit Fullscreen'}</span>
+              </button>
+            )}
 
-          {!playing && (
-            <button
-              type="button"
-              onClick={togglePlay}
-              aria-label={isAr ? 'تشغيل' : 'Play'}
-              className="absolute inset-0 flex items-center justify-center bg-black/25"
-            >
-              <span className="h-16 w-16 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shadow-xl hover:scale-105 transition">
-                <Play className="w-7 h-7 fill-current ms-0.5" />
-              </span>
-            </button>
-          )}
-        </div>
+            {/* Overlay Prev / Next Navigation Arrows */}
+            {prevPost && (
+              <button
+                type="button"
+                data-testid="long-video-prev-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  selectVideo(prevPost);
+                }}
+                aria-label={isAr ? 'الفيديو السابق' : 'Previous Video'}
+                title={isAr ? 'الفيديو السابق' : 'Previous Video'}
+                className="absolute start-2.5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-black/60 hover:bg-amber-500 hover:text-slate-950 border border-white/20 flex items-center justify-center text-white shadow-lg backdrop-blur-sm transition sm:opacity-85 sm:group-hover:opacity-100"
+              >
+                {isAr ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
+              </button>
+            )}
 
-        {/* Custom Cinema Controls Bar */}
-        <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 space-y-2">
-          <div className="flex items-center gap-2.5">
-            <span className="text-[11px] font-mono tabular-nums text-white/80 shrink-0">
-              {formatEpisodeDuration(currentTime)}
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={Math.max(1, Math.floor(duration || 1))}
-              value={Math.min(Math.floor(currentTime), Math.max(1, Math.floor(duration || 1)))}
-              onChange={(e) => {
-                const val = Number(e.target.value) || 0;
-                if (videoRef.current) videoRef.current.currentTime = val;
-                setCurrentTime(val);
-              }}
-              className="w-full accent-amber-500 cursor-pointer"
-            />
-            <span className="text-[11px] font-mono tabular-nums text-white/60 shrink-0">
-              {formatEpisodeDuration(duration)}
-            </span>
+            {nextPost && (
+              <button
+                type="button"
+                data-testid="long-video-next-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  selectVideo(nextPost);
+                }}
+                aria-label={isAr ? 'الفيديو التالي' : 'Next Video'}
+                title={isAr ? 'الفيديو التالي' : 'Next Video'}
+                className="absolute end-2.5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-black/60 hover:bg-amber-500 hover:text-slate-950 border border-white/20 flex items-center justify-center text-white shadow-lg backdrop-blur-sm transition sm:opacity-85 sm:group-hover:opacity-100"
+              >
+                {isAr ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
+              </button>
+            )}
+
+            {!playing && !endedPrompt && (
+              <button
+                type="button"
+                onClick={togglePlay}
+                aria-label={isAr ? 'تشغيل' : 'Play'}
+                className="absolute inset-0 flex items-center justify-center bg-black/25 pointer-events-auto"
+              >
+                <span className="h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shadow-xl hover:scale-105 transition">
+                  <Play className="w-7 h-7 fill-current ms-0.5" />
+                </span>
+              </button>
+            )}
+
+            {endedPrompt && nextPost && (
+              <div className="absolute inset-0 z-20 bg-black/70 backdrop-blur-xs flex flex-col items-center justify-center gap-3 p-4 text-center">
+                <span className="text-xs font-semibold text-white/75">
+                  {isAr ? 'انتهى الفيديو • التالي:' : 'Ended • Up Next:'}
+                </span>
+                <p className="text-sm font-bold text-white line-clamp-2 max-w-md">
+                  {nextPost.caption || nextPost.author?.name || (isAr ? 'الفيديو التالي' : 'Next Video')}
+                </p>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => selectVideo(nextPost)}
+                    className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold"
+                  >
+                    <SkipForward className="w-4 h-4 me-1" />
+                    <span>{isAr ? 'تشغيل التالي' : 'Play Next'}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={togglePlay}
+                    className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+                  >
+                    <RotateCcw className="w-4 h-4 me-1" />
+                    <span>{isAr ? 'إعادة التشغيل' : 'Replay'}</span>
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                size="sm"
-                onClick={togglePlay}
-                className="h-8 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs"
-              >
-                {playing ? <Pause className="w-3.5 h-3.5 me-1" /> : <Play className="w-3.5 h-3.5 me-1" />}
-                <span>{playing ? (isAr ? 'إيقاف' : 'Pause') : (isAr ? 'تشغيل' : 'Play')}</span>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => skipBy(-10)}
-                className="h-8 text-xs text-white hover:bg-white/10"
-              >
-                <RotateCcw className="w-3.5 h-3.5 me-1" />
-                10s
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => skipBy(10)}
-                className="h-8 text-xs text-white hover:bg-white/10"
-              >
-                10s
-                <RotateCw className="w-3.5 h-3.5 ms-1" />
-              </Button>
-              <button
-                type="button"
-                onClick={cycleSpeed}
-                className="h-8 px-2.5 rounded-md border border-white/20 bg-white/10 text-[11px] font-extrabold hover:bg-white/20"
-              >
-                {SPEED_OPTIONS[speedIdx]}x
-              </button>
-              <button
-                type="button"
-                onClick={() => setMuted((m) => !m)}
-                aria-label={muted ? 'Unmute' : 'Mute'}
-                className="h-8 w-8 rounded-md bg-white/10 hover:bg-white/20 flex items-center justify-center"
-              >
-                {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={handleFullscreen}
-                aria-label={isAr ? 'ملء الشاشة' : 'Fullscreen'}
-                className="h-8 w-8 rounded-md bg-white/10 hover:bg-white/20 flex items-center justify-center"
-              >
-                <Maximize2 className="w-4 h-4" />
-              </button>
+          {/* Cinema Controls Bar */}
+          <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 space-y-2">
+            <div className="flex items-center gap-2.5">
+              <span className="text-[11px] font-mono tabular-nums text-white/80 shrink-0">
+                {formatEpisodeDuration(currentTime)}
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={Math.max(1, Math.floor(duration || 1))}
+                value={Math.min(Math.floor(currentTime), Math.max(1, Math.floor(duration || 1)))}
+                onChange={(e) => {
+                  const val = Number(e.target.value) || 0;
+                  if (videoRef.current) videoRef.current.currentTime = val;
+                  setCurrentTime(val);
+                }}
+                className="w-full accent-amber-500 cursor-pointer"
+              />
+              <span className="text-[11px] font-mono tabular-nums text-white/60 shrink-0">
+                {formatEpisodeDuration(duration)}
+              </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={togglePlay}
+                  className="h-8 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs"
+                >
+                  {playing ? <Pause className="w-3.5 h-3.5 me-1" /> : <Play className="w-3.5 h-3.5 me-1" />}
+                  <span>{playing ? (isAr ? 'إيقاف' : 'Pause') : (isAr ? 'تشغيل' : 'Play')}</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={!prevPost}
+                  onClick={() => prevPost && selectVideo(prevPost)}
+                  className="h-8 text-xs text-white hover:bg-white/10 disabled:opacity-35"
+                >
+                  <SkipBack className="w-3.5 h-3.5 me-1" />
+                  <span className="hidden sm:inline">{isAr ? 'السابق' : 'Prev'}</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={!nextPost}
+                  onClick={() => nextPost && selectVideo(nextPost)}
+                  className="h-8 text-xs text-white hover:bg-white/10 disabled:opacity-35"
+                >
+                  <span className="hidden sm:inline">{isAr ? 'التالي' : 'Next'}</span>
+                  <SkipForward className="w-3.5 h-3.5 ms-1" />
+                </Button>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => skipBy(-10)}
+                  className="h-8 text-xs text-white hover:bg-white/10"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 me-1" />
+                  10s
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => skipBy(10)}
+                  className="h-8 text-xs text-white hover:bg-white/10"
+                >
+                  10s
+                  <RotateCw className="w-3.5 h-3.5 ms-1" />
+                </Button>
+                <button
+                  type="button"
+                  onClick={cycleSpeed}
+                  className="h-8 px-2.5 rounded-md border border-white/20 bg-white/10 text-[11px] font-extrabold hover:bg-white/20"
+                >
+                  {SPEED_OPTIONS[speedIdx]}x
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMuted((m) => !m)}
+                  aria-label={muted ? 'Unmute' : 'Mute'}
+                  className="h-8 w-8 rounded-md bg-white/10 hover:bg-white/20 flex items-center justify-center"
+                >
+                  {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleToggleNativeFullscreen}
+                  aria-label={
+                    isNativeFullscreen
+                      ? isAr ? 'تصغير الشاشة' : 'Exit fullscreen'
+                      : isAr ? 'ملء الشاشة' : 'Fullscreen'
+                  }
+                  title={
+                    isNativeFullscreen
+                      ? isAr ? 'تصغير الشاشة' : 'Exit fullscreen'
+                      : isAr ? 'ملء الشاشة' : 'Fullscreen'
+                  }
+                  className="h-8 w-8 rounded-md bg-white/10 hover:bg-white/20 flex items-center justify-center"
+                >
+                  {isNativeFullscreen ? (
+                    <Minimize2 className="w-4 h-4 text-amber-300" />
+                  ) : (
+                    <Maximize2 className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+
+              {/* Quote Sound + Download + Share inside Fullscreen Cinema */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  data-testid="long-video-quote-audio-btn"
+                  onClick={() => {
+                    videoRef.current?.pause();
+                    setQuoteOpen(true);
+                  }}
+                  className="h-8 border-fuchsia-400/50 bg-fuchsia-500/15 text-fuchsia-100 hover:bg-fuchsia-500/25 text-xs font-bold"
+                >
+                  <Scissors className="w-3.5 h-3.5 me-1" />
+                  <span>{isAr ? 'اقتباس الصوت' : 'Quote Sound'}</span>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  data-testid="long-video-download-btn"
+                  disabled={downloading}
+                  onClick={handleDownload}
+                  className="h-8 border-white/25 bg-white/10 text-white hover:bg-white/20 text-xs font-bold"
+                >
+                  {downloading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin me-1" />
+                  ) : (
+                    <Download className="w-3.5 h-3.5 me-1" />
+                  )}
+                  <span>
+                    {downloading
+                      ? `${downloadPct || 1}%`
+                      : isAr
+                      ? 'تحميل'
+                      : 'Download'}
+                  </span>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleShareOpen}
+                  className="h-8 border-white/25 bg-white/10 text-white hover:bg-white/20 text-xs font-bold"
+                >
+                  <Share2 className="w-3.5 h-3.5 me-1" />
+                  <span>{isAr ? 'مشاركة' : 'Share'}</span>
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Engagement Actions + Creator Meta */}
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              {identity?.name && (
+                <Link
+                  to={identity.profilePath || '/profile'}
+                  onClick={handleMinimizeOrClose}
+                  className="inline-flex items-center gap-2 font-bold text-white hover:text-amber-300"
+                >
+                  {identity.avatarUrl && (
+                    <img src={identity.avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
+                  )}
+                  <span className="text-sm">{identity.name}</span>
+                </Link>
+              )}
+
+              {/* Live Reaction Pills */}
+              <div
+                data-testid="long-video-actions-bar"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                <button
+                  type="button"
+                  data-testid="long-video-like-btn"
+                  onClick={handleLike}
+                  aria-pressed={liked}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    liked
+                      ? 'bg-rose-500/25 text-rose-300 border border-rose-400/40'
+                      : 'bg-white/10 text-white/85 hover:bg-white/20'
+                  }`}
+                >
+                  {liked ? <FamoHeartMark /> : <Heart className="w-4 h-4" />}
+                  <span className="tabular-nums">{likeCount.toLocaleString()}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="long-video-comments-toggle"
+                  onClick={() => commentInputRef.current?.focus()}
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold bg-white/10 text-white/85 hover:bg-white/20 transition"
+                >
+                  <MessageCircle className="w-4 h-4 text-sky-300" />
+                  <span className="tabular-nums">{commentCount.toLocaleString()}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="long-video-repost-btn"
+                  onClick={() => {
+                    if (!user?.id) {
+                      toast({ title: isAr ? 'سجّل الدخول لإعادة النشر' : 'Sign in to repost' });
+                      return;
+                    }
+                    setRepostOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold bg-white/10 text-white/85 hover:bg-white/20 transition"
+                >
+                  <Repeat2 className="w-4 h-4 text-emerald-300" />
+                  <span className="tabular-nums">{repostCount.toLocaleString()}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="long-video-save-btn"
+                  onClick={handleSave}
+                  aria-pressed={saved}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    saved
+                      ? 'bg-amber-500/25 text-amber-300 border border-amber-400/40'
+                      : 'bg-white/10 text-white/85 hover:bg-white/20'
+                  }`}
+                >
+                  <Bookmark className="w-4 h-4" />
+                  <span>{isAr ? (saved ? 'محفوظ' : 'حفظ') : (saved ? 'Saved' : 'Save')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleShareOpen}
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold bg-white/10 text-white/85 hover:bg-white/20 transition"
+                >
+                  <Share2 className="w-4 h-4 text-cyan-300" />
+                  {shareCount > 0 && <span className="tabular-nums">{shareCount.toLocaleString()}</span>}
+                </button>
+              </div>
+            </div>
+
+            {activePost.series?.id && (
+              <PostSeriesBar
+                postId={activePost.id}
+                seriesPreview={activePost.series}
+                isOwner={isPostOwner}
+                onSelectPost={(targetPost) => selectVideo(targetPost)}
+              />
+            )}
+
+            {activePost.caption && (
+              <p dir="auto" className="text-white/90 whitespace-pre-line leading-relaxed text-xs sm:text-sm">
+                {activePost.caption}
+              </p>
+            )}
+
+            {activePost.audio && (
+              <PostAudioBadge
+                audio={activePost.audio}
+                tone="dark"
+                onUseSound={() => {
                   videoRef.current?.pause();
                   setQuoteOpen(true);
                 }}
-                className="h-8 border-fuchsia-400/50 bg-fuchsia-500/15 text-fuchsia-100 hover:bg-fuchsia-500/25 text-xs font-bold"
-              >
-                <Scissors className="w-3.5 h-3.5 me-1" />
-                <span>{isAr ? 'اقتباس الصوت' : 'Quote Sound'}</span>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={downloading}
-                onClick={handleDownload}
-                className="h-8 border-white/25 bg-white/10 text-white hover:bg-white/20 text-xs font-bold"
-              >
-                {downloading ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin me-1" />
-                ) : (
-                  <Download className="w-3.5 h-3.5 me-1" />
-                )}
+              />
+            )}
+          </div>
+
+          {/* Inline Comments Panel while watching */}
+          <div
+            data-testid="long-video-comments-section"
+            className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+                <MessageCircle className="w-4 h-4 text-sky-400" />
                 <span>
-                  {downloading
-                    ? `${downloadPct || 1}%`
-                    : isAr
-                    ? 'تحميل'
-                    : 'Download'}
+                  {isAr ? 'التعليقات أثناء المشاهدة' : 'Comments'} ({commentCount.toLocaleString()})
                 </span>
-              </Button>
+              </h3>
+            </div>
+
+            {replyTo && (
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-sky-500/15 border border-sky-400/30 px-2.5 py-1 text-[11px] text-sky-200">
+                <span>
+                  {isAr ? 'الرد على:' : 'Replying to:'} {replyTo.author?.name || replyTo.profiles?.name || ''}
+                </span>
+                <button type="button" onClick={() => setReplyTo(null)} className="hover:text-white">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            <form
+              data-testid="long-video-comment-form"
+              onSubmit={handleSubmitComment}
+              className="flex items-center gap-2"
+            >
+              <input
+                ref={commentInputRef}
+                data-testid="long-video-comment-input"
+                type="text"
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder={isAr ? 'اكتب تعليقك أثناء تشغيل الفيديو...' : 'Write a comment while watching...'}
+                className="flex-1 h-9 rounded-xl border border-white/15 bg-black/40 px-3 text-xs text-white placeholder:text-white/45 focus:outline-none focus:border-amber-400"
+              />
               <Button
-                type="button"
+                type="submit"
                 size="sm"
-                variant="outline"
-                onClick={() => setShareOpen(true)}
-                className="h-8 border-white/25 bg-white/10 text-white hover:bg-white/20 text-xs font-bold"
+                disabled={commentSubmitting || !commentText.trim()}
+                className="h-9 px-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs"
               >
-                <Share2 className="w-3.5 h-3.5 me-1" />
-                <span>{isAr ? 'مشاركة' : 'Share'}</span>
+                {commentSubmitting ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Send className="w-3.5 h-3.5" />
+                )}
               </Button>
+            </form>
+
+            <div className="max-h-64 overflow-y-auto space-y-2 pe-1">
+              {commentsLoading && comments.length === 0 ? (
+                <div className="text-xs text-white/50 py-3 text-center">
+                  {isAr ? 'جاري تحميل التعليقات...' : 'Loading comments...'}
+                </div>
+              ) : comments.length === 0 ? (
+                <div className="text-xs text-white/45 py-3 text-center">
+                  {isAr ? 'كن أول من يعلّق على هذا الفيديو.' : 'Be the first to comment.'}
+                </div>
+              ) : (
+                comments.map((c) => {
+                  const cName = c.author?.name || c.profiles?.name || (isAr ? 'عضو فامو' : 'Member');
+                  const cAvatar = safeMediaUrl(c.author?.avatarUrl || c.profiles?.avatar_url);
+                  const canDelete = user?.id && String(user.id) === String(c.user_id || c.userId);
+                  return (
+                    <div
+                      key={c.id}
+                      className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 flex items-start gap-2.5 text-xs"
+                    >
+                      {cAvatar ? (
+                        <img src={cAvatar} alt="" className="h-7 w-7 rounded-full object-cover shrink-0 mt-0.5" />
+                      ) : (
+                        <div className="h-7 w-7 rounded-full bg-white/10 shrink-0 mt-0.5 flex items-center justify-center font-bold">
+                          {cName.slice(0, 1)}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0 space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-white/95 truncate">{cName}</span>
+                          <span className="text-[10px] text-white/45 shrink-0">
+                            {formatTimeAgo(c.created_at || c.createdAt, i18n.language)}
+                          </span>
+                        </div>
+                        <p dir="auto" className="text-white/85 whitespace-pre-line break-words">
+                          {c.content}
+                        </p>
+                        <div className="flex items-center gap-3 pt-0.5 text-[11px] text-white/55">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReplyTo(c);
+                              commentInputRef.current?.focus();
+                            }}
+                            className="hover:text-amber-300"
+                          >
+                            {isAr ? 'رد' : 'Reply'}
+                          </button>
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteComment(c.id)}
+                              className="hover:text-rose-400 inline-flex items-center gap-0.5"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>{isAr ? 'حذف' : 'Delete'}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>
 
-        {/* Episode Meta, Series Bar, & Audio */}
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 space-y-2.5 text-xs">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            {identity?.name && (
-              <Link
-                to={identity.profilePath || '/profile'}
-                onClick={() => onClose?.()}
-                className="inline-flex items-center gap-2 font-bold text-white hover:text-amber-300"
-              >
-                {identity.avatarUrl && (
-                  <img src={identity.avatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" />
-                )}
-                <span>{identity.name}</span>
-              </Link>
-            )}
-            {post.series?.id && (
-              <PostSeriesBar
-                postId={post.id}
-                seriesPreview={post.series}
-                isOwner={isOwner}
-                onSelectPost={(targetPost) => onSelectPost?.(targetPost)}
-              />
+        {/* Right Side Column: Same-page Suggested Long Videos */}
+        <aside
+          data-testid="long-video-suggested-list"
+          className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 space-y-3 lg:sticky lg:top-16"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs sm:text-sm font-extrabold text-white flex items-center gap-1.5">
+              <Film className="w-4 h-4 text-amber-400" />
+              <span>{isAr ? 'فيديوهات مقترحة للمشاهدة' : 'Suggested Videos'}</span>
+            </h3>
+            {suggestedPosts.length > 0 && (
+              <span className="text-[11px] text-white/55 tabular-nums">{suggestedPosts.length}</span>
             )}
           </div>
-          {post.caption && (
-            <p dir="auto" className="text-white/85 whitespace-pre-line leading-relaxed">
-              {post.caption}
+
+          {loadingSuggested && suggestedPosts.length === 0 ? (
+            <div className="space-y-2.5">
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="flex gap-2.5 animate-pulse">
+                  <div className="w-32 h-20 rounded-xl bg-white/10 shrink-0" />
+                  <div className="flex-1 space-y-2 py-1">
+                    <div className="h-3 rounded bg-white/10 w-4/5" />
+                    <div className="h-2.5 rounded bg-white/10 w-1/2" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : suggestedPosts.length === 0 ? (
+            <p className="text-xs text-white/50 py-4 text-center">
+              {isAr
+                ? 'لا توجد فيديوهات مقترحة أخرى متاحة الآن.'
+                : 'No other suggested videos right now.'}
             </p>
+          ) : (
+            <div className="space-y-2.5 max-h-[70vh] overflow-y-auto pe-1">
+              {suggestedPosts.map((item, idx) => {
+                const thumb = safeMediaUrl(item.thumbnail_url || item.thumbnailUrl);
+                const videoSrc = safeMediaUrl(item.media_url || item.mediaUrl);
+                const itemIdentity = resolvePostDisplayIdentity(item);
+                const itemDur = Number(item.duration_seconds ?? item.durationSeconds ?? 0);
+                const isUpNext = nextPost && String(item.id) === String(nextPost.id) && idx === 0;
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={`suggested-video-item-${item.id}`}
+                    onClick={() => selectVideo(item)}
+                    className={`w-full text-start flex gap-2.5 rounded-xl p-1.5 border transition ${
+                      isUpNext
+                        ? 'border-amber-400/40 bg-amber-500/10 hover:bg-amber-500/20'
+                        : 'border-white/5 bg-white/[0.02] hover:bg-white/10'
+                    }`}
+                  >
+                    <div className="relative w-32 h-20 rounded-lg overflow-hidden bg-black shrink-0 border border-white/10">
+                      {thumb ? (
+                        <img src={thumb} alt="" className="w-full h-full object-cover" loading="lazy" />
+                      ) : videoSrc ? (
+                        <video src={videoSrc} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-white/30">
+                          <Film className="w-5 h-5" />
+                        </div>
+                      )}
+                      {itemDur > 0 && (
+                        <span className="absolute bottom-1 end-1 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
+                          {formatEpisodeDuration(itemDur)}
+                        </span>
+                      )}
+                      {isUpNext && (
+                        <span className="absolute top-1 start-1 rounded bg-amber-500 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-950">
+                          {isAr ? 'التالي' : 'Next'}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                      <p dir="auto" className="text-xs font-bold text-white line-clamp-2 leading-snug">
+                        {item.caption || itemIdentity?.name || (isAr ? 'فيديو فامو' : 'Famo Video')}
+                      </p>
+                      <div className="space-y-0.5">
+                        {itemIdentity?.name && (
+                          <div className="text-[11px] text-white/65 truncate">{itemIdentity.name}</div>
+                        )}
+                        <div className="text-[10px] text-white/45 flex items-center gap-1 tabular-nums">
+                          <Eye className="w-3 h-3" />
+                          <span>{Number(item.view_count ?? item.viewsCount ?? 0).toLocaleString()}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           )}
-          {post.audio && (
-            <PostAudioBadge
-              audio={post.audio}
-              tone="dark"
-              onUseSound={() => {
-                videoRef.current?.pause();
-                setQuoteOpen(true);
-              }}
-            />
-          )}
-        </div>
+        </aside>
       </div>
 
+      {/* Quote Sound Modal (Fullscreen Only) */}
       <QuoteAudioModal
         open={quoteOpen}
         onOpenChange={setQuoteOpen}
-        post={post}
+        post={activePost}
         isAr={isAr}
       />
 
+      {/* Share Sheet */}
       <ContentShareDialog
         open={shareOpen}
         onOpenChange={setShareOpen}
         content={{
           kind: 'post',
-          id: post.id,
-          title: post.caption || identity?.name || 'Famo Video',
-          path: `/post/${post.id}`,
+          id: activePost.id,
+          title: activePost.caption || identity?.name || 'Famo Video',
+          path: `/post/${activePost.id}`,
         }}
       />
+
+      {/* Repost Confirmation Dialog (z-[110] safely above z-[70]) */}
+      <Dialog open={repostOpen} onOpenChange={(v) => !repostBusy && setRepostOpen(v)}>
+        <DialogContent dir={isAr ? 'rtl' : 'ltr'} className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Repeat2 className="w-5 h-5 text-emerald-500" />
+              <span>{isAr ? 'إعادة نشر الفيديو' : 'Repost Video'}</span>
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            {isAr
+              ? 'هل تريد إعادة نشر هذا الفيديو على صفحتك ليظهر لمتابعيك في تبويب «إعادة النشر»؟'
+              : 'Repost this video to your profile Reposts tab?'}
+          </p>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={repostBusy}
+              onClick={() => setRepostOpen(false)}
+            >
+              {isAr ? 'إلغاء' : 'Cancel'}
+            </Button>
+            <Button
+              type="button"
+              disabled={repostBusy}
+              onClick={handleConfirmRepost}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              {repostBusy
+                ? isAr ? 'جاري النشر...' : 'Reposting...'
+                : isAr ? 'تأكيد إعادة النشر' : 'Repost'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>,
     document.body
   );

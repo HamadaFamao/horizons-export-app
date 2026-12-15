@@ -8,6 +8,8 @@ import {
   LONG_VIDEO_MAX_BYTES,
   isLongFormVideo,
   formatEpisodeDuration,
+  buildLongVideoPlaylist,
+  getAdjacentLongVideos,
 } from '../src/lib/videoFormatHelpers.js';
 import {
   MAX_PUBLIC_CLIP_SECONDS,
@@ -50,6 +52,31 @@ test('videoFormatHelpers distinguish Moments (<=60s) from Long-Form Videos/Episo
   assert.equal(formatEpisodeDuration(45), '0:45');
   assert.equal(formatEpisodeDuration(725), '12:05');
   assert.equal(formatEpisodeDuration(3723), '1:02:03');
+});
+
+test('buildLongVideoPlaylist and getAdjacentLongVideos navigate queues, deduplicate, and rotate suggested videos', () => {
+  const active = { id: 101, type: 'video', content_kind: 'long_video', duration_seconds: 240, media_url: 'https://cdn.example/101.mp4' };
+  const ep2 = { id: 102, type: 'video', content_kind: 'long_video', duration_seconds: 310, media_url: 'https://cdn.example/102.mp4' };
+  const ep3 = { id: 103, type: 'video', duration_seconds: 120, media_url: 'https://cdn.example/103.mp4' };
+  const moment = { id: 104, type: 'video', content_kind: 'moment', duration_seconds: 30, media_url: 'https://cdn.example/104.mp4' };
+  const stdVideo = { id: 105, type: 'video', duration_seconds: 40, media_url: 'https://cdn.example/105.mp4' };
+
+  const queue = buildLongVideoPlaylist(active, [active, ep2, moment], [ep2, ep3]);
+  assert.deepEqual(queue.map((x) => x.id), [101, 102, 103]);
+
+  // Fallback to standard non-moment video when fewer than 2 long-form videos exist
+  const fallbackQueue = buildLongVideoPlaylist(active, [moment], [stdVideo]);
+  assert.deepEqual(fallbackQueue.map((x) => x.id), [101, 105]);
+
+  const adjMid = getAdjacentLongVideos(queue, 102);
+  assert.equal(adjMid.currentIndex, 1);
+  assert.equal(adjMid.prevPost?.id, 101);
+  assert.equal(adjMid.nextPost?.id, 103);
+  assert.deepEqual(adjMid.suggestedPosts.map((x) => x.id), [103, 101]);
+
+  const adjFirst = getAdjacentLongVideos(queue, 101);
+  assert.equal(adjFirst.prevPost, null);
+  assert.equal(adjFirst.nextPost?.id, 102);
 });
 
 test('audioClipTools enforces 30s public clip limit and encodes valid 16-bit PCM RIFF/WAVE buffers', () => {
@@ -129,6 +156,8 @@ test('500MB TUS long video upload, FAMO watermark, download, and audio quoting a
   const postCard = readText('src/components/PostCard.jsx');
   const reelsFeed = readText('src/components/posts/ReelsFeed.jsx');
   const longModal = readText('src/components/posts/LongVideoPlayerModal.jsx');
+  const homePage = readText('src/pages/HomePage.jsx');
+  const userWall = readText('src/components/UserWall.jsx');
   const watermark = readText('src/components/posts/FamoVideoWatermark.jsx');
   const quoteModal = readText('src/components/posts/QuoteAudioModal.jsx');
 
@@ -140,11 +169,25 @@ test('500MB TUS long video upload, FAMO watermark, download, and audio quoting a
   assert.match(longModal, /FamoVideoWatermark/);
   assert.match(longModal, /downloadVideoWithFamoWatermark/);
   assert.match(longModal, /QuoteAudioModal/);
+  assert.match(longModal, /data-testid="long-video-quote-audio-btn"/);
+  assert.match(longModal, /data-testid="long-video-prev-btn"/);
+  assert.match(longModal, /data-testid="long-video-next-btn"/);
+  assert.match(longModal, /data-testid="long-video-minimize-btn"/);
+  assert.match(longModal, /data-testid="long-video-exit-fullscreen-btn"/);
+  assert.match(longModal, /data-testid="long-video-actions-bar"/);
+  assert.match(longModal, /data-testid="long-video-like-btn"/);
+  assert.match(longModal, /data-testid="long-video-comments-section"/);
+  assert.match(longModal, /data-testid="long-video-comment-input"/);
+  assert.match(longModal, /data-testid="long-video-suggested-list"/);
+  assert.match(homePage, /playlist=\{posts\.filter\(isLongFormVideo\)\}/);
+  assert.match(userWall, /playlist=\{videoPosts\.filter\(isLongFormVideo\)\}/);
   assert.match(quoteModal, /registerQuotedPostAudio/);
 
+  // Quote Sound must be hidden outside fullscreen (PostCard feed/profile) and kept inside fullscreen players
   assert.match(postCard, /data-testid="long-video-badge"/);
   assert.match(postCard, /FamoVideoWatermark/);
-  assert.match(postCard, /data-testid="post-quote-audio-btn"/);
+  assert.doesNotMatch(postCard, /data-testid="post-quote-audio-btn"/);
+  assert.doesNotMatch(postCard, /onUseSound=/);
   assert.match(postCard, /data-testid="post-download-video-btn"/);
 
   assert.match(reelsFeed, /FamoVideoWatermark/);

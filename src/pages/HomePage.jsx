@@ -1393,6 +1393,7 @@ function HomeExperience() {
           <LongVideoPlayerModal
             open={Boolean(longVideoPost)}
             post={longVideoPost}
+            playlist={posts.filter(isLongFormVideo)}
             onClose={() => {
               stopAllPostPlayback();
               setLongVideoPost(null);
