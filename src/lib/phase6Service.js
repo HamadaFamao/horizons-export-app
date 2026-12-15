@@ -1016,13 +1016,21 @@ export function getCreatorSalesTier(salesCoinsTotal = 0) {
 
 export async function updateBusinessPageModules(
   pageId,
-  { enabledModules = {}, weeklyHours = null, bookingConfig = null }
+  {
+    enabledModules = {},
+    weeklyHours = null,
+    bookingConfig = null,
+    moduleLabels = null,
+    catalogGallery = null,
+  }
 ) {
   const { data, error } = await supabase.rpc('update_business_page_modules', {
     p_page_id: pageId,
     p_enabled_modules: enabledModules || {},
     p_weekly_hours: weeklyHours || null,
     p_booking_config: bookingConfig || null,
+    p_module_labels: moduleLabels || null,
+    p_catalog_gallery: catalogGallery || null,
   });
   if (error) throw error;
   if (data && data.success === false) {
@@ -1302,4 +1310,92 @@ export async function listMyDigitalPurchases() {
     purchases: Array.isArray(data?.purchases) ? data.purchases : [],
     customOffers: Array.isArray(data?.custom_offers) ? data.custom_offers : [],
   };
+}
+
+export async function searchBusinessSpaceUsers(query, limit = 12) {
+  const q = String(query || '').trim();
+  if (!q) return [];
+  const { data, error } = await supabase.rpc('search_business_space_users', {
+    p_query: q,
+    p_limit: limit,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'user_search_failed');
+  }
+  return Array.isArray(data?.users) ? data.users : [];
+}
+
+export async function getBusinessPageBookingAvailability(pageId, date) {
+  if (!pageId || !date) return null;
+  const { data, error } = await supabase.rpc('get_business_page_booking_availability', {
+    p_page_id: pageId,
+    p_date: date,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'booking_availability_failed');
+  }
+  return data;
+}
+
+export async function saveBusinessPageCreatorPortfolio(pageId, portfolio = []) {
+  const { data, error } = await supabase.rpc('save_business_page_creator_portfolio', {
+    p_page_id: pageId,
+    p_portfolio: Array.isArray(portfolio) ? portfolio : [],
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'save_portfolio_failed');
+  }
+  return data?.page || data;
+}
+
+export async function listAdvertisingAgenciesForCreators(search = '') {
+  const { data, error } = await supabase.rpc('list_advertising_agencies_for_creators', {
+    p_search: String(search || '').trim() || null,
+  });
+  if (error) throw error;
+  return Array.isArray(data?.agencies) ? data.agencies : [];
+}
+
+export async function submitDigitalSellerApprovalRequest(
+  pageId,
+  { channel = 'admin', agencyId = null, note = '' } = {}
+) {
+  const { data, error } = await supabase.rpc('submit_digital_seller_approval_request', {
+    p_page_id: pageId,
+    p_channel: channel,
+    p_agency_id: agencyId || null,
+    p_note: String(note || '').trim() || null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'submit_digital_approval_failed');
+  }
+  return data?.page || data;
+}
+
+export async function reviewDigitalSellerRequest(pageId, decision, note = '') {
+  const { data, error } = await supabase.rpc('review_digital_seller_request', {
+    p_page_id: pageId,
+    p_decision: decision,
+    p_note: String(note || '').trim() || null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'review_digital_approval_failed');
+  }
+  return data?.page || data;
+}
+
+export async function listDigitalSellerRequests(agencyId = null) {
+  const { data, error } = await supabase.rpc('list_digital_seller_requests', {
+    p_agency_id: agencyId || null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'list_digital_requests_failed');
+  }
+  return Array.isArray(data?.items) ? data.items : [];
 }

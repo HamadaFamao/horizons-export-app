@@ -7,9 +7,11 @@ import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/use-toast';
 import {
   createBusinessPageBooking,
+  getBusinessPageBookingAvailability,
   listBusinessPageBookings,
   respondBusinessPageBooking,
 } from '@/lib/phase6Service';
+import { resolveSpaceModuleLabel } from '@/lib/businessSpaceHelpers';
 
 export function resolveBookingMode(page) {
   const explicit = page?.booking_config?.mode;
@@ -20,10 +22,7 @@ export function resolveBookingMode(page) {
 }
 
 export function getBookingTabLabel(page, isAr = false) {
-  const mode = resolveBookingMode(page);
-  if (mode === 'table') return isAr ? 'حجز طاولة' : 'Book Table';
-  if (mode === 'appointment') return isAr ? 'حجز موعد' : 'Book Appointment';
-  return isAr ? 'حجز زيارة' : 'Book Visit';
+  return resolveSpaceModuleLabel(page, 'booking', isAr);
 }
 
 export default function SpaceBookingSection({ page, canManage = false, isAr = false }) {
@@ -35,8 +34,13 @@ export default function SpaceBookingSection({ page, canManage = false, isAr = fa
     [page?.booking_config?.services]
   );
 
+  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const availabilityEnabled = Boolean(page?.booking_config?.availability_enabled);
+
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [availability, setAvailability] = useState(null);
+  const [loadingAvailability, setLoadingAvailability] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -68,9 +72,37 @@ export default function SpaceBookingSection({ page, canManage = false, isAr = fa
     }
   }, [page?.id, user?.id]);
 
+  const loadAvailability = useCallback(async () => {
+    if (!page?.id || !date || !availabilityEnabled) {
+      setAvailability(null);
+      return;
+    }
+    setLoadingAvailability(true);
+    try {
+      const res = await getBusinessPageBookingAvailability(page.id, date);
+      setAvailability(res);
+      if (res?.is_open && Array.isArray(res.slots)) {
+        const availableSlots = res.slots.filter((s) => s.available);
+        setTime((prev) =>
+          availableSlots.some((s) => s.time === prev) ? prev : availableSlots[0]?.time || ''
+        );
+      } else {
+        setTime('');
+      }
+    } catch {
+      setAvailability(null);
+    } finally {
+      setLoadingAvailability(false);
+    }
+  }, [page?.id, date, availabilityEnabled]);
+
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    void loadAvailability();
+  }, [loadAvailability]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -96,9 +128,19 @@ export default function SpaceBookingSection({ page, canManage = false, isAr = fa
         description: isAr ? 'سيصلك إشعار فور تأكيد الإدارة.' : 'You will be notified once confirmed.',
       });
       setNotes('');
-      await load();
+      await Promise.all([load(), loadAvailability()]);
     } catch (err) {
-      toast({ title: isAr ? 'تعذر إرسال الحجز' : 'Booking failed', description: err?.message, variant: 'destructive' });
+      const msg =
+        err?.message === 'booking_day_closed'
+          ? isAr ? 'هذا اليوم مغلق أو غير متاح للحجز.' : 'Selected date is closed for bookings.'
+          : err?.message === 'booking_slot_full'
+            ? isAr ? 'عذراً، هذا الموعد مكتمل العدد بالفعل.' : 'Sorry, this time slot is fully booked.'
+            : err?.message === 'booking_slot_unavailable'
+              ? isAr ? 'الوقت المختار غير ضمن المواعيد المتاحة.' : 'Selected time is outside available slots.'
+              : err?.message === 'booking_date_in_past'
+                ? isAr ? 'لا يمكن الحجز في تاريخ ماضٍ.' : 'Cannot book a past date.'
+                : err?.message;
+      toast({ title: isAr ? 'تعذر إرسال الحجز' : 'Booking failed', description: msg, variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -159,21 +201,76 @@ export default function SpaceBookingSection({ page, canManage = false, isAr = fa
             <input
               type="date"
               required
+              min={todayStr}
               value={date}
               onChange={(e) => setDate(e.target.value)}
               className="w-full h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs dark:border-white/15 dark:bg-[#171a26] dark:text-white"
             />
           </label>
-          <label className="space-y-1">
-            <span className="font-semibold text-slate-700 dark:text-white/80">{isAr ? 'الوقت *' : 'Time *'}</span>
-            <input
-              type="time"
-              required
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              className="w-full h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs dark:border-white/15 dark:bg-[#171a26] dark:text-white"
-            />
-          </label>
+          {availabilityEnabled ? (
+            <div className="space-y-1 sm:col-span-2" data-testid="booking-slot-picker">
+              <span className="font-semibold text-slate-700 dark:text-white/80 block">
+                {isAr ? 'اختر الموعد المتاح *' : 'Available Time Slots *'}
+              </span>
+              {loadingAvailability ? (
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-500 py-1.5">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-500" />
+                  <span>{isAr ? 'جارٍ تحميل المواعيد المتاحة...' : 'Loading available slots...'}</span>
+                </div>
+              ) : availability && !availability.is_open ? (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/25 dark:text-rose-300">
+                  {availability.reason === 'blocked_date'
+                    ? isAr ? 'هذا التاريخ إجازة مغلقة للحجوزات. اختر يوماً آخر.' : 'This date is closed for bookings. Pick another day.'
+                    : availability.reason === 'date_in_past'
+                      ? isAr ? 'اختر تاريخاً قادماً.' : 'Please choose an upcoming date.'
+                      : isAr ? 'النشاط مغلق للحجز في هذا اليوم. اختر يوماً آخر.' : 'Closed for bookings on this day.'}
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pt-0.5">
+                  {(availability?.slots || []).map((slot) => {
+                    const selected = time === slot.time;
+                    return (
+                      <button
+                        key={slot.time}
+                        type="button"
+                        disabled={!slot.available}
+                        onClick={() => setTime(slot.time)}
+                        dir="ltr"
+                        className={`rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
+                          !slot.available
+                            ? 'border-slate-200 bg-slate-100 text-slate-400 line-through cursor-not-allowed dark:border-white/10 dark:bg-white/5 dark:text-white/30'
+                            : selected
+                              ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                              : 'border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-50 dark:border-emerald-500/30 dark:bg-[#171a26] dark:text-emerald-200'
+                        }`}
+                      >
+                        {slot.time}
+                        {slot.available && slot.capacity > 1 && (
+                          <span className="ms-1 text-[9px] opacity-80">({slot.remaining})</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                  {availability?.is_open && (availability?.slots || []).length === 0 && (
+                    <span className="text-[11px] text-slate-500">
+                      {isAr ? 'لا توجد فترات متاحة لهذا اليوم.' : 'No available slots for this day.'}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <label className="space-y-1">
+              <span className="font-semibold text-slate-700 dark:text-white/80">{isAr ? 'الوقت *' : 'Time *'}</span>
+              <input
+                type="time"
+                required
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                className="w-full h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs dark:border-white/15 dark:bg-[#171a26] dark:text-white"
+              />
+            </label>
+          )}
           {mode === 'appointment' ? (
             <label className="space-y-1">
               <span className="font-semibold text-slate-700 dark:text-white/80">{isAr ? 'الخدمة المطلوبة' : 'Service'}</span>
@@ -246,7 +343,11 @@ export default function SpaceBookingSection({ page, canManage = false, isAr = fa
         />
 
         <div className="flex justify-end">
-          <Button type="submit" disabled={submitting} className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">
+          <Button
+            type="submit"
+            disabled={submitting || (availabilityEnabled && (!availability?.is_open || !time))}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+          >
             {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin me-1.5" />}
             {isAr ? 'إرسال طلب الحجز' : 'Submit Booking Request'}
           </Button>

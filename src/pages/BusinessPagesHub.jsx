@@ -19,6 +19,7 @@ import {
   Image,
   Inbox,
   Info,
+  Link2,
   Loader2,
   Lock,
   Mail,
@@ -36,6 +37,7 @@ import {
   Share2,
   Shield,
   ShoppingBag,
+  Sparkles,
   Star,
   Store,
   Ticket,
@@ -74,7 +76,9 @@ import SpaceBookingSection, { getBookingTabLabel } from '@/components/business/S
 import SpaceCouponsSection from '@/components/business/SpaceCouponsSection';
 import SpaceReviewsSection from '@/components/business/SpaceReviewsSection';
 import SpaceDigitalStoreSection from '@/components/business/SpaceDigitalStoreSection';
+import SpaceCreatorPortfolioApproval from '@/components/business/SpaceCreatorPortfolioApproval';
 import SpaceDigitalOffersBanner from '@/components/business/SpaceDigitalOffersBanner';
+import { isApprovedDigitalSeller, resolveSpaceModuleLabel } from '@/lib/businessSpaceHelpers';
 import KycVerificationModal from '@/components/verification/KycVerificationModal';
 import CountrySelect from '@/components/CountrySelect';
 import { Button } from '@/components/ui/button';
@@ -120,6 +124,7 @@ const EMPTY_FORM = {
   menu_url: '',
   booking_url: '',
   directions_url: '',
+  hide_directions: false,
   cta_type: 'chat',
   cta_label: '',
   cta_value: '',
@@ -284,17 +289,24 @@ export default function BusinessPagesHub() {
   useEffect(() => {
     if (!detail) return;
     const mods = detail.enabled_modules || {};
+    const hasPortfolioOrCreative = Boolean(
+      mods.digital_store ||
+        detail.category === 'creative_content' ||
+        (Array.isArray(detail.creator_portfolio) && detail.creator_portfolio.length > 0) ||
+        detail.digital_seller_status === 'pending' ||
+        detail.digital_seller_status === 'rejected'
+    );
     if (
       (detailTab === 'catalog' && !mods.catalog) ||
-      (detailTab === 'digital_store' && !mods.digital_store) ||
+      (detailTab === 'digital_store' && !hasPortfolioOrCreative) ||
       (detailTab === 'booking' && !mods.booking) ||
       (detailTab === 'coupons' && !mods.coupons) ||
       (detailTab === 'reviews' && !mods.reviews) ||
-      (detailTab === 'events' && !mods.events && upcomingEvents.length === 0)
+      (detailTab === 'events' && !mods.events)
     ) {
       setDetailTab('posts');
     }
-  }, [detail, detailTab, upcomingEvents.length]);
+  }, [detail, detailTab]);
 
   useEffect(() => {
     if (!slugOrId && searchParams.get('create') === '1' && user?.id) {
@@ -334,6 +346,7 @@ export default function BusinessPagesHub() {
       menu_url: page.menu_url || '',
       booking_url: page.booking_url || '',
       directions_url: page.directions_url || '',
+      hide_directions: Boolean(page.hide_directions),
       cta_type: page.cta_type || 'chat',
       cta_label: page.cta_label || '',
       cta_value: page.cta_value || '',
@@ -735,8 +748,23 @@ export default function BusinessPagesHub() {
                         </div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <BusinessCategoryChip category={detail.category} />
-                          {(detail.enabled_modules?.digital_store || Number(detail.digital_sales_coins_total || 0) > 0) && (
+                          {isApprovedDigitalSeller(detail) && (
                             <CreatorTierBadge salesCoinsTotal={detail.digital_sales_coins_total} />
+                          )}
+                          {isApprovedDigitalSeller(detail) && detail.affiliated_agency?.id && (
+                            <Link
+                              to={detail.affiliated_agency.offers_path || '/ads'}
+                              data-testid="creator-affiliated-agency-badge"
+                              className="inline-flex items-center gap-1 rounded-full border border-indigo-300 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-800 hover:bg-indigo-100 transition dark:border-indigo-400/40 dark:bg-indigo-500/15 dark:text-indigo-200"
+                            >
+                              <Building2 className="w-3 h-3 shrink-0" />
+                              <span>
+                                {isAr
+                                  ? `وكالة الإعلان: ${detail.affiliated_agency.name} (عروض الوكالة)`
+                                  : `Ad Agency: ${detail.affiliated_agency.name}`}
+                              </span>
+                              <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                            </Link>
                           )}
                           {detail.viewer_role && detail.viewer_role !== 'owner' && (
                             <span className="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-200">
@@ -856,13 +884,19 @@ export default function BusinessPagesHub() {
                   </div>
 
                   {(detail.category === 'restaurant_cafe' ||
+                    detail.category === 'creative_content' ||
                     detail.menu_url ||
                     detail.booking_url ||
-                    detail.directions_url ||
+                    (!detail.hide_directions && (detail.directions_url || detail.address || detail.city)) ||
                     detail.enabled_modules?.catalog ||
                     detail.enabled_modules?.digital_store ||
                     detail.enabled_modules?.booking) && (() => {
                     const mods = detail.enabled_modules || {};
+                    const showCreatorBtn = Boolean(
+                      mods.digital_store ||
+                        detail.category === 'creative_content' ||
+                        (Array.isArray(detail.creator_portfolio) && detail.creator_portfolio.length > 0)
+                    );
                     const normalizeHref = (raw) =>
                       !raw ? null : /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
                     const menuHref = normalizeHref(detail.menu_url);
@@ -877,14 +911,16 @@ export default function BusinessPagesHub() {
                         ? `tel:${detail.phone}`
                         : null;
                     const mapsFallback =
-                      detail.address || detail.city
+                      !detail.hide_directions && (detail.address || detail.city)
                         ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
                             [detail.name, detail.address, detail.city, detail.country_code]
                               .filter(Boolean)
                               .join(', ')
                           )}`
                         : null;
-                    const directionsHref = normalizeHref(detail.directions_url) || mapsFallback;
+                    const directionsHref = detail.hide_directions
+                      ? null
+                      : normalizeHref(detail.directions_url) || mapsFallback;
                     const openExternal = (url) => {
                       if (!url) return;
                       recordBusinessPageEvent(detail.id, 'cta_click');
@@ -896,7 +932,7 @@ export default function BusinessPagesHub() {
                     };
                     return (
                       <div className="flex flex-wrap items-center gap-2 pt-1">
-                        {mods.digital_store && (
+                        {showCreatorBtn && (
                           <Button
                             type="button"
                             size="sm"
@@ -904,7 +940,7 @@ export default function BusinessPagesHub() {
                             className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold shadow-xs"
                           >
                             <ShoppingBag className="w-3.5 h-3.5 me-1.5" />
-                            <span>{isAr ? 'المتجر الرقمي' : 'Digital Store'}</span>
+                            <span>{resolveSpaceModuleLabel(detail, 'digital_store', isAr)}</span>
                           </Button>
                         )}
                         {mods.catalog && (
@@ -919,7 +955,7 @@ export default function BusinessPagesHub() {
                             ) : (
                               <Package className="w-3.5 h-3.5 me-1.5" />
                             )}
-                            <span>{getCatalogTabLabel(detail.category, isAr)}</span>
+                            <span>{resolveSpaceModuleLabel(detail, 'catalog', isAr)}</span>
                           </Button>
                         )}
                         {menuHref ? (
@@ -934,8 +970,8 @@ export default function BusinessPagesHub() {
                                 : 'bg-orange-500 hover:bg-orange-600 text-white font-bold shadow-xs'
                             }
                           >
-                            <Utensils className="w-3.5 h-3.5 me-1.5" />
-                            <span>{isAr ? 'قائمة الطعام (Menu)' : 'View Menu'}</span>
+                            <Link2 className="w-3.5 h-3.5 me-1.5" />
+                            <span>{resolveSpaceModuleLabel(detail, 'external_menu', isAr)}</span>
                           </Button>
                         ) : (
                           !mods.catalog &&
@@ -962,7 +998,7 @@ export default function BusinessPagesHub() {
                             className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs"
                           >
                             <CalendarCheck className="w-3.5 h-3.5 me-1.5" />
-                            <span>{getBookingTabLabel(detail, isAr)}</span>
+                            <span>{resolveSpaceModuleLabel(detail, 'booking', isAr)}</span>
                           </Button>
                         ) : bookingHref ? (
                           <Button
@@ -972,7 +1008,7 @@ export default function BusinessPagesHub() {
                             className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs"
                           >
                             <CalendarCheck className="w-3.5 h-3.5 me-1.5" />
-                            <span>{isAr ? 'حجز طاولة' : 'Book a Table'}</span>
+                            <span>{resolveSpaceModuleLabel(detail, 'external_booking', isAr)}</span>
                           </Button>
                         ) : (
                           detail.category === 'restaurant_cafe' && (
@@ -992,7 +1028,7 @@ export default function BusinessPagesHub() {
                               <span>
                                 {isManager
                                   ? isAr ? '+ أضف رابط الحجز' : '+ Add Booking Link'
-                                  : isAr ? 'حجز طاولة' : 'Book a Table'}
+                                  : resolveSpaceModuleLabel(detail, 'external_booking', isAr)}
                               </span>
                             </Button>
                           )
@@ -1007,7 +1043,7 @@ export default function BusinessPagesHub() {
                             className="border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100 font-bold dark:border-sky-400/40 dark:bg-sky-500/15 dark:text-sky-200 dark:hover:bg-sky-500/25"
                           >
                             <Navigation className="w-3.5 h-3.5 me-1.5" />
-                            <span>{isAr ? 'الاتجاهات' : 'Directions'}</span>
+                            <span>{resolveSpaceModuleLabel(detail, 'directions', isAr)}</span>
                           </Button>
                         )}
                       </div>
@@ -1139,36 +1175,47 @@ export default function BusinessPagesHub() {
                 <div className="px-4 sm:px-6 border-t border-slate-200 dark:border-white/10 flex items-center gap-1.5 overflow-x-auto py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {(() => {
                     const mods = detail.enabled_modules || {};
+                    const showCreatorPortfolioTab = Boolean(
+                      mods.digital_store ||
+                        detail.category === 'creative_content' ||
+                        (Array.isArray(detail.creator_portfolio) && detail.creator_portfolio.length > 0) ||
+                        detail.digital_seller_status === 'pending' ||
+                        detail.digital_seller_status === 'rejected'
+                    );
                     const tabs = [
                       { id: 'posts', label: isAr ? 'المنشورات' : 'Posts', Icon: Newspaper },
                       { id: 'media', label: isAr ? 'الصور والفيديو' : 'Media', Icon: Image },
                       ...(mods.catalog
-                        ? [{ id: 'catalog', label: getCatalogTabLabel(detail.category, isAr), Icon: Package }]
+                        ? [{ id: 'catalog', label: resolveSpaceModuleLabel(detail, 'catalog', isAr), Icon: Package }]
                         : []),
-                      ...(mods.digital_store
-                        ? [{ id: 'digital_store', label: isAr ? 'المتجر الرقمي' : 'Digital Store', Icon: ShoppingBag }]
+                      ...(showCreatorPortfolioTab
+                        ? [{
+                            id: 'digital_store',
+                            label: resolveSpaceModuleLabel(detail, 'digital_store', isAr),
+                            Icon: isApprovedDigitalSeller(detail) ? ShoppingBag : Sparkles,
+                          }]
                         : []),
                       ...(mods.booking
-                        ? [{ id: 'booking', label: getBookingTabLabel(detail, isAr), Icon: CalendarCheck }]
+                        ? [{ id: 'booking', label: resolveSpaceModuleLabel(detail, 'booking', isAr), Icon: CalendarCheck }]
                         : []),
-                      ...(mods.events || upcomingEvents.length > 0
+                      ...(mods.events
                         ? [
                             {
                               id: 'events',
-                              label: isAr ? 'الفعاليات' : 'Events',
+                              label: resolveSpaceModuleLabel(detail, 'events', isAr),
                               Icon: Calendar,
                               badge: upcomingEvents.length,
                             },
                           ]
                         : []),
                       ...(mods.coupons
-                        ? [{ id: 'coupons', label: isAr ? 'العروض' : 'Coupons', Icon: Ticket }]
+                        ? [{ id: 'coupons', label: resolveSpaceModuleLabel(detail, 'coupons', isAr), Icon: Ticket }]
                         : []),
                       ...(mods.reviews
                         ? [
                             {
                               id: 'reviews',
-                              label: isAr ? 'التقييمات' : 'Reviews',
+                              label: resolveSpaceModuleLabel(detail, 'reviews', isAr),
                               Icon: Star,
                               badge: Number(detail.reviews_count || 0),
                             },
@@ -1280,18 +1327,34 @@ export default function BusinessPagesHub() {
                     page={detail}
                     canManage={canEditPage || canPublish}
                     isAr={isAr}
+                    onPageUpdated={fetchDetail}
                   />
                 )}
 
-                {detailTab === 'digital_store' && detail.enabled_modules?.digital_store && (
-                  <SpaceDigitalStoreSection
-                    page={detail}
-                    isOwner={isOwner}
-                    canManage={canEditPage}
-                    isAr={isAr}
-                    onSalesUpdated={fetchDetail}
-                  />
-                )}
+                {detailTab === 'digital_store' &&
+                  (detail.enabled_modules?.digital_store ||
+                    detail.category === 'creative_content' ||
+                    (Array.isArray(detail.creator_portfolio) && detail.creator_portfolio.length > 0) ||
+                    detail.digital_seller_status === 'pending' ||
+                    detail.digital_seller_status === 'rejected') && (
+                    <div className="space-y-4">
+                      <SpaceCreatorPortfolioApproval
+                        page={detail}
+                        canManage={canEditPage}
+                        isAr={isAr}
+                        onUpdated={fetchDetail}
+                      />
+                      {isApprovedDigitalSeller(detail) && (detail.enabled_modules?.digital_store || canEditPage) && (
+                        <SpaceDigitalStoreSection
+                          page={detail}
+                          isOwner={isOwner}
+                          canManage={canEditPage}
+                          isAr={isAr}
+                          onSalesUpdated={fetchDetail}
+                        />
+                      )}
+                    </div>
+                  )}
 
                 {detailTab === 'booking' && detail.enabled_modules?.booking && (
                   <SpaceBookingSection
@@ -1322,7 +1385,7 @@ export default function BusinessPagesHub() {
                   />
                 )}
 
-                {detailTab === 'events' && (detail.enabled_modules?.events || upcomingEvents.length > 0) && (
+                {detailTab === 'events' && detail.enabled_modules?.events && (
                   <SpaceEventsSection
                     pageId={detail.id}
                     canManage={canEditPage || canPublish}
@@ -1650,7 +1713,7 @@ export default function BusinessPagesHub() {
                         <VerifiedCheckBadge verified={page.is_verified} size="sm" />
                       </div>
 
-                      {(page.enabled_modules?.digital_store || Number(page.digital_sales_coins_total || 0) > 0) && (
+                      {isApprovedDigitalSeller(page) && (
                         <div className="mt-1 flex justify-center">
                           <CreatorTierBadge salesCoinsTotal={page.digital_sales_coins_total} compact />
                         </div>
@@ -1932,15 +1995,64 @@ export default function BusinessPagesHub() {
               </div>
             </div>
 
-            {/* Restaurant & Quick Action Bar Links */}
-            <div className="rounded-xl border border-orange-200/80 bg-orange-50/40 p-3 space-y-2.5 dark:border-orange-500/25 dark:bg-orange-950/15">
+            {/* Location & Google Maps Directions (Available to ALL Business Activities) */}
+            <div
+              data-testid="space-directions-section"
+              className="rounded-xl border border-sky-200/80 bg-sky-50/40 p-3 space-y-2.5 dark:border-sky-500/25 dark:bg-sky-950/15"
+            >
               <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Utensils className="w-3.5 h-3.5 text-orange-500" />
-                <span>{isAr ? 'أزرار المطاعم والوصول السريع (اختياري)' : 'Restaurant & Quick Action Links (Optional)'}</span>
+                <Navigation className="w-3.5 h-3.5 text-sky-500" />
+                <span>
+                  {isAr
+                    ? 'الموقع واتجاهات Google Maps (اختياري لجميع الأنشطة)'
+                    : 'Google Maps Directions & Location (Optional for Any Activity)'}
+                </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="space-y-2">
                 <div>
-                  <label className="text-slate-700 dark:text-white/80 font-medium block mb-1">{isAr ? 'رابط قائمة الطعام (Menu)' : 'Menu URL'}</label>
+                  <label className="text-slate-700 dark:text-white/80 font-medium block mb-1">
+                    {isAr ? 'رابط الاتجاهات على خرائط جوجل (Google Maps)' : 'Google Maps / Directions URL'}
+                  </label>
+                  <Input
+                    value={form.directions_url}
+                    onChange={(e) => setForm((p) => ({ ...p, directions_url: e.target.value }))}
+                    onFocus={scrollOnFocus}
+                    placeholder={isAr ? 'اختياري (يتولّد تلقائياً من العنوان أو المدينة إن لم يُترك فارغاً)' : 'Optional (auto-generated from address/city)'}
+                    dir="ltr"
+                    className="bg-white border-slate-200 text-slate-900 dark:bg-white/5 dark:border-white/15 dark:text-white"
+                  />
+                </div>
+                <label className="inline-flex items-center gap-2 cursor-pointer text-[11px] text-slate-700 dark:text-white/80">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.hide_directions)}
+                    onChange={(e) => setForm((p) => ({ ...p, hide_directions: e.target.checked }))}
+                    className="accent-sky-600"
+                  />
+                  <span>
+                    {isAr
+                      ? 'إخفاء زر الاتجاهات (للأنشطة الرقمية والأونلاين فقط)'
+                      : 'Hide Directions button (for online-only spaces)'}
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {/* General External Quick Action Links (Optional for All Categories) */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2.5 dark:border-white/10 dark:bg-white/[0.03]">
+              <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <Link2 className="w-3.5 h-3.5 text-amber-500" />
+                <span>
+                  {isAr
+                    ? 'روابط خارجية سريعة إضافية (اختياري لأي نشاط)'
+                    : 'Optional External Links (Catalog / Booking)'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label className="text-slate-700 dark:text-white/80 font-medium block mb-1">
+                    {isAr ? 'رابط خارجي للكتالوج أو المنيو' : 'External Catalog / Menu URL'}
+                  </label>
                   <Input
                     value={form.menu_url}
                     onChange={(e) => setForm((p) => ({ ...p, menu_url: e.target.value }))}
@@ -1951,23 +2063,14 @@ export default function BusinessPagesHub() {
                   />
                 </div>
                 <div>
-                  <label className="text-slate-700 dark:text-white/80 font-medium block mb-1">{isAr ? 'رابط أو رقم حجز الطاولة' : 'Table Booking URL / Phone'}</label>
+                  <label className="text-slate-700 dark:text-white/80 font-medium block mb-1">
+                    {isAr ? 'رابط أو رقم حجز خارجي' : 'External Booking URL / Phone'}
+                  </label>
                   <Input
                     value={form.booking_url}
                     onChange={(e) => setForm((p) => ({ ...p, booking_url: e.target.value }))}
                     onFocus={scrollOnFocus}
                     placeholder="https://.../book or +47..."
-                    dir="ltr"
-                    className="bg-white border-slate-200 text-slate-900 dark:bg-white/5 dark:border-white/15 dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="text-slate-700 dark:text-white/80 font-medium block mb-1">{isAr ? 'رابط الاتجاهات (Google Maps)' : 'Directions / Maps URL'}</label>
-                  <Input
-                    value={form.directions_url}
-                    onChange={(e) => setForm((p) => ({ ...p, directions_url: e.target.value }))}
-                    onFocus={scrollOnFocus}
-                    placeholder={isAr ? 'اختياري (يتولّد من العنوان تلقائياً)' : 'Auto from address if empty'}
                     dir="ltr"
                     className="bg-white border-slate-200 text-slate-900 dark:bg-white/5 dark:border-white/15 dark:text-white"
                   />
@@ -2008,6 +2111,10 @@ export default function BusinessPagesHub() {
           canManageTeam={canManageTeam}
           onOpenEdit={() => openEditModal(detail)}
           onOpenKyc={() => setKycOpen(true)}
+          onOpenDigitalApproval={() => {
+            setSettingsOpen(false);
+            setDetailTab('digital_store');
+          }}
           onTeamChanged={fetchDetail}
           onDeleted={() => {
             setDetail(null);

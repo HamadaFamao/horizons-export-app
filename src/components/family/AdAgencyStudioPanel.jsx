@@ -4,11 +4,14 @@ import {
   BarChart3,
   Briefcase,
   Check,
+  CheckCircle2,
   Coins,
   Copy,
   CreditCard,
+  ExternalLink,
   Eye,
   FilePlus2,
+  Film,
   Globe,
   ImagePlus,
   Link2,
@@ -26,6 +29,7 @@ import {
   Trash2,
   UserPlus,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getAllCountries } from '@/lib/countries';
@@ -33,6 +37,8 @@ import {
   AD_FORMATS,
   GEO_SCOPES,
   calculateAdCampaignQuote,
+  listDigitalSellerRequests,
+  reviewDigitalSellerRequest,
   uploadBusinessAsset,
 } from '@/lib/phase6Service';
 import {
@@ -143,6 +149,11 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
   const [postVisibility, setPostVisibility] = useState('public');
   const [publishingPost, setPublishingPost] = useState(false);
 
+  // Digital Creators Join / Portfolio Approval Requests for this Ad Agency
+  const [creatorRequests, setCreatorRequests] = useState([]);
+  const [loadingCreators, setLoadingCreators] = useState(false);
+  const [busyCreatorPageId, setBusyCreatorPageId] = useState('');
+
   const activeHub = hubData || localHub;
 
   const loadHub = useCallback(async ({ silent = false } = {}) => {
@@ -194,6 +205,51 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
   const agency = activeHub?.agency || {};
   const normalizedTrack = normalizeAgencyTrack(agency.agency_type);
   const hasAdTrack = hasAdAgencyTrack(agency) || hasAdAgencyTrack(normalizedTrack);
+
+  const loadAgencyCreatorRequests = useCallback(async () => {
+    if (!agency?.id || !hasAdTrack) {
+      setCreatorRequests([]);
+      return;
+    }
+    setLoadingCreators(true);
+    try {
+      const items = await listDigitalSellerRequests(agency.id);
+      setCreatorRequests(items);
+    } catch {
+      setCreatorRequests([]);
+    } finally {
+      setLoadingCreators(false);
+    }
+  }, [agency?.id, hasAdTrack]);
+
+  useEffect(() => {
+    void loadAgencyCreatorRequests();
+  }, [loadAgencyCreatorRequests]);
+
+  const handleReviewCreatorJoin = async (pageId, decision) => {
+    if (!pageId || busyCreatorPageId) return;
+    setBusyCreatorPageId(pageId);
+    try {
+      await reviewDigitalSellerRequest(pageId, decision);
+      toast({
+        title:
+          decision === 'approved'
+            ? isAr ? 'تم قبول الصانع وتفعيل متجره الرقمي' : 'Creator accepted & Digital Store enabled'
+            : decision === 'rejected'
+              ? isAr ? 'تم رفض الطلب' : 'Request declined'
+              : isAr ? 'تم فك ارتباط الصانع بالوكالة' : 'Creator unlinked',
+      });
+      await loadAgencyCreatorRequests();
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر تنفيذ الإجراء' : 'Action failed',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setBusyCreatorPageId('');
+    }
+  };
   const isHybrid =
     normalizedTrack === AGENCY_TRACKS.HYBRID ||
     (hasCreatorTrack(agency) && hasAdAgencyTrack(agency));
@@ -824,6 +880,13 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
               count: delegatedCampaigns.length,
               defaultValue: 'Campaigns & Payouts ({{count}})',
             }),
+          },
+          {
+            id: 'creators',
+            icon: Sparkles,
+            label: isAr
+              ? `صناع المحتوى (${creatorRequests.length})`
+              : `Digital Creators (${creatorRequests.length})`,
           },
         ].map(({ id, icon: TabIcon, label }) => (
           <button
@@ -1884,6 +1947,155 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
               </div>
             )}
           </div>
+        </div>
+      )}
+      {/* TAB 5: DIGITAL CREATORS JOINING THIS AD AGENCY */}
+      {subTab === 'creators' && (
+        <div
+          data-testid="agency-digital-creator-requests"
+          className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/70 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-fuchsia-500" />
+                <span>{isAr ? 'طلبات انضمام صناع المحتوى الرقمي للوكالة' : 'Digital Creators Portfolio & Join Requests'}</span>
+              </h4>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {isAr
+                  ? 'قبول طلب الصانع يفعّل متجره الرقمي ويضيف شارة وكالتك على صفحته للترويج المتبادل وبيع الأعمال للوكالة.'
+                  : 'Accepting activates the creator store and links your Agency badge to their page.'}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={loadingCreators}
+              onClick={() => void loadAgencyCreatorRequests()}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingCreators ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
+
+          {loadingCreators ? (
+            <div className="py-8 flex justify-center">
+              <Loader2 className="w-6 h-6 animate-spin text-amber-500" />
+            </div>
+          ) : creatorRequests.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white/80 p-6 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-400">
+              {isAr
+                ? 'لا توجد طلبات انضمام من صناع المحتوى الرقمي لوكالتك حتى الآن.'
+                : 'No digital creator join requests for your agency yet.'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {creatorRequests.map((req) => {
+                const samples = Array.isArray(req.creator_portfolio) ? req.creator_portfolio : [];
+                const st = req.digital_seller_status;
+                return (
+                  <div
+                    key={req.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5 text-xs dark:border-slate-800 dark:bg-slate-950/70"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
+                          {req.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {req.owner?.name || 'Creator'} (#{req.owner?.profile_id || '—'})
+                        </div>
+                      </div>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                          STATUS_BADGE_MAP[st] || STATUS_BADGE_MAP.pending
+                        }`}
+                      >
+                        {st === 'approved'
+                          ? isAr ? 'معتمد ومرتبط ✓' : 'Approved ✓'
+                          : st === 'rejected'
+                            ? isAr ? 'مرفوض' : 'Declined'
+                            : isAr ? 'قيد الانتظار' : 'Pending'}
+                      </span>
+                    </div>
+
+                    {req.digital_seller_note && (
+                      <p className="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-slate-700 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300">
+                        {req.digital_seller_note}
+                      </p>
+                    )}
+
+                    {samples.length > 0 && (
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {samples.slice(0, 6).map((s, idx) => (
+                          <a
+                            key={s.id || idx}
+                            href={s.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="aspect-[4/3] overflow-hidden rounded-lg border border-slate-200 bg-slate-900 dark:border-slate-800"
+                          >
+                            {s.media_type === 'video' ? (
+                              <div className="h-full w-full flex items-center justify-center text-amber-300">
+                                <Film className="w-4 h-4" />
+                              </div>
+                            ) : (
+                              <img src={s.url} alt={s.title || ''} className="h-full w-full object-cover" />
+                            )}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <a
+                        href={`/business/${req.slug || req.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:underline dark:text-indigo-400"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        <span>{isAr ? 'معاينة الصفحة' : 'Open Space'}</span>
+                      </a>
+
+                      <div className="flex items-center gap-1.5">
+                        {st !== 'approved' && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={busyCreatorPageId === req.id}
+                            onClick={() => void handleReviewCreatorJoin(req.id, 'approved')}
+                            className="h-7 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]"
+                          >
+                            <CheckCircle2 className="w-3 h-3 me-1" />
+                            <span>{isAr ? 'قبول وتفعيل البيع' : 'Accept & Enable'}</span>
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={busyCreatorPageId === req.id}
+                          onClick={() =>
+                            void handleReviewCreatorJoin(req.id, st === 'approved' ? 'revoked' : 'rejected')
+                          }
+                          className="h-7 border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300 text-[11px]"
+                        >
+                          <XCircle className="w-3 h-3 me-1" />
+                          <span>
+                            {st === 'approved'
+                              ? isAr ? 'فك الارتباط' : 'Unlink'
+                              : isAr ? 'رفض' : 'Decline'}
+                          </span>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

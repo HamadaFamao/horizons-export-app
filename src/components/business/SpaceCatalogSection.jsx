@@ -1,21 +1,29 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Camera, Check, Edit3, Loader2, Package, Plus, Sparkles, Tag, Trash2, Utensils } from 'lucide-react';
+import { Camera, Check, Edit3, ExternalLink, ImagePlus, Loader2, Maximize2, Package, Plus, Sparkles, Tag, Trash2, Utensils, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { toast } from '@/components/ui/use-toast';
 import {
   deleteBusinessPageCatalogItem,
   listBusinessPageCatalogItems,
+  updateBusinessPageModules,
   uploadBusinessAsset,
   upsertBusinessPageCatalogItem,
 } from '@/lib/phase6Service';
+import { resolveSpaceModuleLabel } from '@/lib/businessSpaceHelpers';
 
-export function getCatalogTabLabel(category, isAr = false) {
-  if (category === 'restaurant_cafe') return isAr ? 'قائمة الطعام' : 'Menu';
-  if (['store', 'fashion', 'beauty'].includes(category)) return isAr ? 'المنتجات' : 'Products';
-  if (['services', 'education', 'tech', 'real_estate'].includes(category)) return isAr ? 'الخدمات والباقات' : 'Services';
-  return isAr ? 'الكتالوج' : 'Catalog';
+export function getCatalogTabLabel(categoryOrPage, isAr = false) {
+  if (categoryOrPage && typeof categoryOrPage === 'object') {
+    return resolveSpaceModuleLabel(categoryOrPage, 'catalog', isAr);
+  }
+  return resolveSpaceModuleLabel({ category: categoryOrPage }, 'catalog', isAr);
 }
 
 const EMPTY_ITEM = {
@@ -30,7 +38,7 @@ const EMPTY_ITEM = {
   is_available: true,
 };
 
-export default function SpaceCatalogSection({ page, canManage = false, isAr = false }) {
+export default function SpaceCatalogSection({ page, canManage = false, isAr = false, onPageUpdated }) {
   const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -38,8 +46,17 @@ export default function SpaceCatalogSection({ page, canManage = false, isAr = fa
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_ITEM);
   const [uploading, setUploading] = useState(false);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [lightboxImage, setLightboxImage] = useState(null);
+  const [gallery, setGallery] = useState(() =>
+    Array.isArray(page?.catalog_gallery) ? page.catalog_gallery : []
+  );
+
+  useEffect(() => {
+    setGallery(Array.isArray(page?.catalog_gallery) ? page.catalog_gallery : []);
+  }, [page?.catalog_gallery]);
 
   const load = useCallback(async () => {
     if (!page?.id) return;
@@ -130,7 +147,66 @@ export default function SpaceCatalogSection({ page, canManage = false, isAr = fa
     }
   };
 
-  const title = getCatalogTabLabel(page?.category, isAr);
+  const handleGalleryUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length || !user?.id || !page?.id) return;
+    setUploadingGallery(true);
+    try {
+      const nextEntries = [];
+      for (const file of files.slice(0, 8)) {
+        const uploaded = await uploadBusinessAsset(user.id, file, 'catalog-gallery');
+        const url = typeof uploaded === 'string' ? uploaded : uploaded?.publicUrl;
+        if (url) {
+          nextEntries.push({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            url,
+            title: file.name.replace(/\.[^.]+$/, '').slice(0, 60),
+          });
+        }
+      }
+      if (!nextEntries.length) return;
+      const mergedGallery = [...gallery, ...nextEntries].slice(0, 24);
+      await updateBusinessPageModules(page.id, {
+        enabledModules: page.enabled_modules || {},
+        catalogGallery: mergedGallery,
+      });
+      setGallery(mergedGallery);
+      toast({ title: isAr ? 'تم رفع صور الكتالوج بنجاح' : 'Catalog photos uploaded' });
+      onPageUpdated?.();
+    } catch (err) {
+      toast({
+        title: isAr ? 'فشل رفع صور الكتالوج' : 'Gallery upload failed',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setUploadingGallery(false);
+    }
+  };
+
+  const handleRemoveGalleryImage = async (imgId) => {
+    if (!canManage || !page?.id) return;
+    const nextGallery = gallery.filter((g) => g.id !== imgId);
+    try {
+      await updateBusinessPageModules(page.id, {
+        enabledModules: page.enabled_modules || {},
+        catalogGallery: nextGallery,
+      });
+      setGallery(nextGallery);
+      toast({ title: isAr ? 'تمت إزالة الصورة' : 'Photo removed' });
+      onPageUpdated?.();
+    } catch (err) {
+      toast({ title: isAr ? 'تعذر الحذف' : 'Remove failed', description: err?.message, variant: 'destructive' });
+    }
+  };
+
+  const title = resolveSpaceModuleLabel(page, 'catalog', isAr);
+  const externalMenuUrl = page?.menu_url
+    ? /^https?:\/\//i.test(String(page.menu_url).trim())
+      ? String(page.menu_url).trim()
+      : `https://${String(page.menu_url).trim()}`
+    : null;
   const HeaderIcon = page?.category === 'restaurant_cafe' ? Utensils : Package;
 
   return (
@@ -142,25 +218,113 @@ export default function SpaceCatalogSection({ page, canManage = false, isAr = fa
             <span>{title}</span>
           </h3>
           <p className="text-[11px] text-slate-500 dark:text-white/55">
-            {isAr ? 'استعرض الأصناف والخدمات والأسعار المتاحة مباشرة.' : 'Browse items, services, and prices directly in this Space.'}
+            {isAr
+              ? 'استعرض الأصناف أو صور الكتالوج والمنيو وروابط القوائم مباشرة.'
+              : 'Browse items, uploaded catalog photos, services, and prices directly.'}
           </p>
         </div>
 
-        {canManage && (
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => {
-              setForm(EMPTY_ITEM);
-              setFormOpen((v) => !v);
-            }}
-            className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs"
-          >
-            <Plus className="w-3.5 h-3.5 me-1" />
-            {isAr ? 'إضافة صنف / خدمة' : 'Add Item'}
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {externalMenuUrl && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => window.open(externalMenuUrl, '_blank', 'noopener,noreferrer')}
+              className="border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 font-bold text-xs dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
+            >
+              <ExternalLink className="w-3.5 h-3.5 me-1.5" />
+              <span>{resolveSpaceModuleLabel(page, 'external_menu', isAr)}</span>
+            </Button>
+          )}
+          {canManage && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setForm(EMPTY_ITEM);
+                setFormOpen((v) => !v);
+              }}
+              className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs"
+            >
+              <Plus className="w-3.5 h-3.5 me-1" />
+              {isAr ? 'إضافة صنف / خدمة' : 'Add Item'}
+            </Button>
+          )}
+        </div>
       </div>
+
+      {/* Catalog Photos / Brochure Uploader & Gallery */}
+      {(canManage || gallery.length > 0) && (
+        <div
+          data-testid="catalog-gallery-section"
+          className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-3.5 space-y-2.5 dark:border-white/10 dark:bg-white/[0.03]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+              <ImagePlus className="w-4 h-4 text-amber-500" />
+              <span>
+                {isAr
+                  ? `صور الكتالوج / المنيو (${gallery.length})`
+                  : `Catalog / Brochure Photos (${gallery.length})`}
+              </span>
+            </span>
+            {canManage && (
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-amber-400 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={handleGalleryUpload}
+                />
+                {uploadingGallery ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <ImagePlus className="w-3.5 h-3.5" />
+                )}
+                <span>{isAr ? 'رفع صور للكتالوج (مع/بديل الرابط)' : 'Upload Catalog Photos'}</span>
+              </label>
+            )}
+          </div>
+
+          {gallery.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {gallery.map((g, idx) => (
+                <div
+                  key={g.id || idx}
+                  className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-slate-200 bg-slate-900 dark:border-white/10"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setLightboxImage({ url: g.url, title: g.title || title })}
+                    className="h-full w-full block text-start"
+                  >
+                    <img
+                      src={g.url}
+                      alt={g.title || title}
+                      className="h-full w-full object-cover transition group-hover:scale-105"
+                    />
+                    <span className="absolute bottom-1.5 end-1.5 rounded-full bg-black/60 p-1 text-white opacity-85">
+                      <Maximize2 className="w-3 h-3" />
+                    </span>
+                  </button>
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => void handleRemoveGalleryImage(g.id)}
+                      aria-label={isAr ? 'حذف الصورة' : 'Remove photo'}
+                      className="absolute top-1.5 end-1.5 rounded-full bg-rose-600/90 p-1 text-white hover:bg-rose-700"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {canManage && formOpen && (
         <form
@@ -238,12 +402,27 @@ export default function SpaceCatalogSection({ page, canManage = false, isAr = fa
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-50 dark:border-white/20 dark:bg-white/5">
-              <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
-              {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5 text-amber-500" />}
-              <span>{form.image_url ? (isAr ? 'تغيير الصورة' : 'Change Image') : (isAr ? 'رفع صورة (اختياري)' : 'Upload Image')}</span>
-              {form.image_url && <Check className="w-3.5 h-3.5 text-emerald-500" />}
-            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              {form.image_url && (
+                <div className="relative h-11 w-11 rounded-lg overflow-hidden border border-slate-200 shrink-0">
+                  <img src={form.image_url} alt="" className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setForm((p) => ({ ...p, image_url: '' }))}
+                    className="absolute top-0.5 end-0.5 rounded-full bg-rose-600 p-0.5 text-white"
+                    aria-label={isAr ? 'حذف الصورة' : 'Remove image'}
+                  >
+                    <X className="w-2.5 h-2.5" />
+                  </button>
+                </div>
+              )}
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-50 dark:border-white/20 dark:bg-white/5">
+                <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+                {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5 text-amber-500" />}
+                <span>{form.image_url ? (isAr ? 'تغيير الصورة' : 'Change Image') : (isAr ? 'رفع صورة (اختياري)' : 'Upload Image')}</span>
+                {form.image_url && <Check className="w-3.5 h-3.5 text-emerald-500" />}
+              </label>
+            </div>
 
             <div className="flex items-center gap-2">
               <Button
@@ -314,11 +493,17 @@ export default function SpaceCatalogSection({ page, canManage = false, isAr = fa
               }`}
             >
               {it.image_url && (
-                <img
-                  src={it.image_url}
-                  alt={it.name}
-                  className="w-20 h-20 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-white/10"
-                />
+                <button
+                  type="button"
+                  onClick={() => setLightboxImage({ url: it.image_url, title: it.name })}
+                  className="shrink-0"
+                >
+                  <img
+                    src={it.image_url}
+                    alt={it.name}
+                    className="w-20 h-20 rounded-xl object-cover border border-slate-200 hover:opacity-90 transition dark:border-white/10"
+                  />
+                </button>
               )}
               <div className="flex-1 min-w-0 space-y-1">
                 <div className="flex items-start justify-between gap-2">
@@ -398,6 +583,21 @@ export default function SpaceCatalogSection({ page, canManage = false, isAr = fa
           ))}
         </div>
       )}
+
+      <Dialog open={Boolean(lightboxImage)} onOpenChange={(v) => !v && setLightboxImage(null)}>
+        <DialogContent className="max-w-2xl w-[95vw] border border-slate-200 bg-white text-slate-900 p-3 dark:border-white/15 dark:bg-[#0f111a] dark:text-white">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-bold truncate">{lightboxImage?.title || title}</DialogTitle>
+          </DialogHeader>
+          {lightboxImage?.url && (
+            <img
+              src={lightboxImage.url}
+              alt={lightboxImage.title || ''}
+              className="w-full max-h-[75dvh] object-contain rounded-xl bg-slate-950"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

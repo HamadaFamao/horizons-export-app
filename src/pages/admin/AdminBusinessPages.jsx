@@ -2,10 +2,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  BadgeCheck,
   Building2,
+  CheckCircle2,
   Edit3,
   ExternalLink,
   Eye,
+  Film,
   Loader2,
   MapPin,
   MousePointerClick,
@@ -14,7 +17,9 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  Sparkles,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,6 +42,8 @@ import {
   BUSINESS_CATEGORIES,
   adminListBusinessPagesModeration,
   adminModerateBusinessPage,
+  listDigitalSellerRequests,
+  reviewDigitalSellerRequest,
 } from '@/lib/phase6Service';
 
 const CTA_TYPES = [
@@ -48,10 +55,16 @@ const CTA_TYPES = [
 ];
 
 export default function AdminBusinessPages() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
   const { toast } = useToast();
 
+  const [adminTab, setAdminTab] = useState('pages'); // 'pages' | 'digital_creators'
   const [pages, setPages] = useState([]);
+  const [creatorRequests, setCreatorRequests] = useState([]);
+  const [loadingRequests, setLoadingRequests] = useState(false);
+  const [requestNotes, setRequestNotes] = useState({});
+  const [reviewingId, setReviewingId] = useState('');
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
 
@@ -95,9 +108,43 @@ export default function AdminBusinessPages() {
     }
   }, [t, toast]);
 
+  const loadCreatorRequests = useCallback(async () => {
+    setLoadingRequests(true);
+    try {
+      const items = await listDigitalSellerRequests(null);
+      setCreatorRequests(items);
+    } catch {
+      setCreatorRequests([]);
+    } finally {
+      setLoadingRequests(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadPages();
-  }, [loadPages]);
+    loadCreatorRequests();
+  }, [loadPages, loadCreatorRequests]);
+
+  const handleReviewCreator = async (pageId, decision) => {
+    if (!pageId || reviewingId) return;
+    setReviewingId(pageId);
+    try {
+      await reviewDigitalSellerRequest(pageId, decision, requestNotes[pageId] || '');
+      toast({
+        title:
+          decision === 'approved'
+            ? isAr ? 'تم اعتماد الصانع وتفعيل متجره الرقمي' : 'Digital creator approved'
+            : decision === 'rejected'
+              ? isAr ? 'تم رفض الطلب' : 'Request rejected'
+              : isAr ? 'تم إلغاء اعتماد البيع الرقمي' : 'Approval revoked',
+      });
+      await Promise.all([loadCreatorRequests(), loadPages()]);
+    } catch (err) {
+      toast({ title: isAr ? 'تعذر تنفيذ القرار' : 'Review failed', description: err?.message, variant: 'destructive' });
+    } finally {
+      setReviewingId('');
+    }
+  };
 
   const filteredPages = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -118,6 +165,10 @@ export default function AdminBusinessPages() {
 
   const activeCount = useMemo(() => pages.filter((p) => p.is_active).length, [pages]);
   const suspendedCount = useMemo(() => pages.filter((p) => !p.is_active).length, [pages]);
+  const pendingCreatorCount = useMemo(
+    () => creatorRequests.filter((r) => r.digital_seller_status === 'pending').length,
+    [creatorRequests]
+  );
 
   const handleToggleActive = async (page) => {
     setBusyId(page.id);
@@ -217,11 +268,181 @@ export default function AdminBusinessPages() {
           </p>
         </div>
 
-        <Button type="button" variant="outline" size="sm" onClick={loadPages} disabled={loading}>
-          <RefreshCw className={`w-4 h-4 me-1.5 ${loading ? 'animate-spin' : ''}`} />
-          {t('phase6.admin.refresh', { defaultValue: 'Refresh' })}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant={adminTab === 'pages' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setAdminTab('pages')}
+          >
+            <Building2 className="w-4 h-4 me-1.5" />
+            {isAr ? `جميع المساحات (${pages.length})` : `All Spaces (${pages.length})`}
+          </Button>
+          <Button
+            type="button"
+            variant={adminTab === 'digital_creators' ? 'default' : 'outline'}
+            size="sm"
+            data-testid="admin-digital-seller-tab"
+            onClick={() => setAdminTab('digital_creators')}
+          >
+            <Sparkles className="w-4 h-4 me-1.5" />
+            {isAr ? 'طلبات اعتماد البيع الرقمي' : 'Digital Creator Approvals'}
+            {pendingCreatorCount > 0 && (
+              <span className="ms-1.5 rounded-full bg-rose-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                {pendingCreatorCount}
+              </span>
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              loadPages();
+              loadCreatorRequests();
+            }}
+            disabled={loading || loadingRequests}
+          >
+            <RefreshCw className={`w-4 h-4 me-1.5 ${loading || loadingRequests ? 'animate-spin' : ''}`} />
+            {t('phase6.admin.refresh', { defaultValue: 'Refresh' })}
+          </Button>
+        </div>
       </div>
+
+      {adminTab === 'digital_creators' ? (
+        <div className="space-y-4">
+          {loadingRequests ? (
+            <div className="py-16 flex justify-center">
+              <Loader2 className="w-8 h-8 animate-spin text-amber-600" />
+            </div>
+          ) : creatorRequests.length === 0 ? (
+            <Card>
+              <CardContent className="py-14 text-center text-sm text-slate-500">
+                {isAr
+                  ? 'لا توجد طلبات اعتماد بيع رقمي أو صناع محتوى إبداعي حالياً.'
+                  : 'No digital creator approval requests found yet.'}
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {creatorRequests.map((req) => {
+                const samples = Array.isArray(req.creator_portfolio) ? req.creator_portfolio : [];
+                const st = req.digital_seller_status;
+                return (
+                  <Card key={req.id} className={st === 'pending' ? 'border-amber-300 bg-amber-50/30' : ''}>
+                    <CardHeader className="pb-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <CardTitle className="text-base flex items-center gap-1.5 flex-wrap">
+                            <span className="truncate">{req.name}</span>
+                            {st === 'approved' && <BadgeCheck className="w-4 h-4 text-emerald-600 shrink-0" />}
+                          </CardTitle>
+                          <CardDescription className="text-xs mt-0.5">
+                            {req.owner?.name || 'Member'} (#{req.owner?.profile_id || '—'})
+                            {' · '}
+                            {req.digital_seller_channel === 'ad_agency'
+                              ? isAr
+                                ? `عبر وكالة: ${req.agency?.name || 'وكالة إعلان'}`
+                                : `Agency: ${req.agency?.name || 'Ad Agency'}`
+                              : isAr
+                                ? 'تقديم مستقل للإدارة'
+                                : 'Direct Admin Request'}
+                          </CardDescription>
+                        </div>
+                        <Badge
+                          variant="outline"
+                          className={
+                            st === 'approved'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : st === 'rejected'
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : 'bg-amber-50 text-amber-800 border-amber-300'
+                          }
+                        >
+                          {st}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-xs">
+                      {req.digital_seller_note && (
+                        <p className="rounded-lg bg-white border border-slate-200 px-2.5 py-1.5 text-slate-700">
+                          {req.digital_seller_note}
+                        </p>
+                      )}
+                      {samples.length > 0 && (
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {samples.slice(0, 6).map((s, idx) => (
+                            <a
+                              key={s.id || idx}
+                              href={s.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="relative aspect-[4/3] overflow-hidden rounded-lg border border-slate-200 bg-slate-900"
+                            >
+                              {s.media_type === 'video' ? (
+                                <div className="h-full w-full flex items-center justify-center text-amber-300">
+                                  <Film className="w-5 h-5" />
+                                </div>
+                              ) : (
+                                <img src={s.url} alt={s.title || ''} className="h-full w-full object-cover" />
+                              )}
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                      <Input
+                        value={requestNotes[req.id] ?? ''}
+                        onChange={(e) => setRequestNotes((prev) => ({ ...prev, [req.id]: e.target.value }))}
+                        placeholder={isAr ? 'ملاحظة للمتقدم (اختياري)...' : 'Reviewer note (optional)...'}
+                        className="h-8 text-xs"
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Link
+                          to={`/business/${req.slug || req.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>{isAr ? 'عرض الصفحة' : 'View Space'}</span>
+                        </Link>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {st !== 'approved' && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={reviewingId === req.id}
+                              onClick={() => handleReviewCreator(req.id, 'approved')}
+                              className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5 me-1" />
+                              {isAr ? 'اعتماد وتفعيل المتجر' : 'Approve & Activate'}
+                            </Button>
+                          )}
+                          {st !== 'rejected' && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={reviewingId === req.id}
+                              onClick={() => handleReviewCreator(req.id, st === 'approved' ? 'revoked' : 'rejected')}
+                              className="h-8 border-rose-200 text-rose-700 hover:bg-rose-50 text-xs"
+                            >
+                              <XCircle className="w-3.5 h-3.5 me-1" />
+                              {st === 'approved' ? (isAr ? 'إلغاء الاعتماد' : 'Revoke') : (isAr ? 'رفض' : 'Reject')}
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -571,6 +792,8 @@ export default function AdminBusinessPages() {
           </form>
         </DialogContent>
       </Dialog>
+        </>
+      )}
     </div>
   );
 }

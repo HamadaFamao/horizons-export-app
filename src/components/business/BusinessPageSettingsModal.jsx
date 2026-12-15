@@ -6,13 +6,17 @@ import {
   ArrowRightLeft,
   BadgeCheck,
   CalendarCheck,
+  CheckCircle2,
   Clock,
   Coins,
+  Copy,
   Edit3,
   EyeOff,
   Gem,
   Layers,
+  Link2,
   Loader2,
+  Lock,
   Megaphone,
   PauseCircle,
   PlayCircle,
@@ -21,6 +25,7 @@ import {
   Settings,
   Shield,
   ShieldCheck,
+  Tag,
   Trash2,
   UserPlus,
   Users,
@@ -36,7 +41,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/use-toast';
-import { findHomePeople } from '@/lib/homeApi';
 import {
   GEMS_PER_USD_WITHDRAWAL,
   cancelBusinessPageTransferInvite,
@@ -46,9 +50,18 @@ import {
   ownerDeleteBusinessPage,
   ownerSetBusinessPageActive,
   removeBusinessPageModerator,
+  searchBusinessSpaceUsers,
   updateBusinessPageModules,
   upsertBusinessPageModerator,
 } from '@/lib/phase6Service';
+import {
+  BOOKING_DAY_DEFS,
+  BOOKING_SLOT_DURATIONS,
+  CUSTOMIZABLE_MODULE_LABEL_KEYS,
+  DEFAULT_BOOKING_SCHEDULE,
+  getEffectiveModuleState,
+  isApprovedDigitalSeller,
+} from '@/lib/businessSpaceHelpers';
 import SpaceQrCardModal from '@/components/business/SpaceQrCardModal';
 
 const WEEK_DAYS = [
@@ -88,6 +101,7 @@ export default function BusinessPageSettingsModal({
   canManageTeam,
   onOpenEdit,
   onOpenKyc,
+  onOpenDigitalApproval,
   onTeamChanged,
   onDeleted,
 }) {
@@ -112,9 +126,16 @@ export default function BusinessPageSettingsModal({
 
   // Opt-In Modules state
   const [modules, setModules] = useState({});
+  const [moduleLabels, setModuleLabels] = useState({});
   const [weeklyHours, setWeeklyHours] = useState(DEFAULT_WEEKLY_HOURS);
   const [bookingMode, setBookingMode] = useState('auto');
   const [bookingServicesText, setBookingServicesText] = useState('');
+  const [bookingAvailabilityEnabled, setBookingAvailabilityEnabled] = useState(false);
+  const [bookingSlotDuration, setBookingSlotDuration] = useState('60');
+  const [bookingMaxPerSlot, setBookingMaxPerSlot] = useState('2');
+  const [bookingMinLeadHours, setBookingMinLeadHours] = useState('1');
+  const [bookingBlockedDatesText, setBookingBlockedDatesText] = useState('');
+  const [bookingSchedule, setBookingSchedule] = useState(DEFAULT_BOOKING_SCHEDULE);
   const [savingModules, setSavingModules] = useState(false);
   const [confirmHideState, setConfirmHideState] = useState(null);
 
@@ -171,11 +192,26 @@ export default function BusinessPageSettingsModal({
           OPTIONAL_MODULE_DEFS.map((m) => [m.k, Boolean(page.enabled_modules?.[m.k])])
         )
       );
-      setWeeklyHours({ ...DEFAULT_WEEKLY_HOURS, ...(page.weekly_hours || {}) });
-      setBookingMode(page.booking_config?.mode || 'auto');
-      setBookingServicesText(
-        Array.isArray(page.booking_config?.services) ? page.booking_config.services.join(', ') : ''
+      setModuleLabels(
+        page.module_labels && typeof page.module_labels === 'object' ? { ...page.module_labels } : {}
       );
+      setWeeklyHours({ ...DEFAULT_WEEKLY_HOURS, ...(page.weekly_hours || {}) });
+      const bCfg = page.booking_config || {};
+      setBookingMode(bCfg.mode || 'auto');
+      setBookingServicesText(
+        Array.isArray(bCfg.services) ? bCfg.services.join(', ') : ''
+      );
+      setBookingAvailabilityEnabled(Boolean(bCfg.availability_enabled));
+      setBookingSlotDuration(String(bCfg.slot_duration_min || 60));
+      setBookingMaxPerSlot(String(bCfg.max_per_slot || 2));
+      setBookingMinLeadHours(String(bCfg.min_lead_hours ?? 1));
+      setBookingBlockedDatesText(
+        Array.isArray(bCfg.blocked_dates) ? bCfg.blocked_dates.join(', ') : ''
+      );
+      setBookingSchedule({
+        ...DEFAULT_BOOKING_SCHEDULE,
+        ...(bCfg.schedule && typeof bCfg.schedule === 'object' ? bCfg.schedule : {}),
+      });
       void loadModerators();
       void loadTransfers();
     } else if (!open) {
@@ -203,7 +239,7 @@ export default function BusinessPageSettingsModal({
     setSearching(true);
     const timer = setTimeout(async () => {
       try {
-        const rows = await findHomePeople(q);
+        const rows = await searchBusinessSpaceUsers(q, 12);
         if (active) {
           const existingIds = new Set([
             String(page?.owner_user_id || ''),
@@ -234,7 +270,7 @@ export default function BusinessPageSettingsModal({
     setTransferSearching(true);
     const timer = setTimeout(async () => {
       try {
-        const rows = await findHomePeople(q);
+        const rows = await searchBusinessSpaceUsers(q, 12);
         if (active) {
           setTransferResults(
             (rows || []).filter((r) => r?.id && String(r.id) !== String(page?.owner_user_id || ''))
@@ -263,6 +299,28 @@ export default function BusinessPageSettingsModal({
         .map((s) => s.trim())
         .filter(Boolean)
         .slice(0, 15);
+      const parsedBlockedDates = bookingBlockedDatesText
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s))
+        .slice(0, 60);
+      const cleanLabels = Object.fromEntries(
+        Object.entries(moduleLabels || {})
+          .map(([k, v]) => [k, String(v || '').trim().slice(0, 48)])
+          .filter(([, v]) => Boolean(v))
+      );
+      const nextBookingConfig = mergedModules.booking
+        ? {
+            mode: bookingMode,
+            services: parsedServices,
+            availability_enabled: Boolean(bookingAvailabilityEnabled),
+            slot_duration_min: Math.max(15, Math.min(180, Number(bookingSlotDuration || 60))),
+            max_per_slot: Math.max(1, Math.min(50, Number(bookingMaxPerSlot || 2))),
+            min_lead_hours: Math.max(0, Math.min(72, Number(bookingMinLeadHours || 0))),
+            blocked_dates: parsedBlockedDates,
+            schedule: bookingSchedule,
+          }
+        : page.booking_config || { mode: 'auto', services: [] };
       const mergedModules = {
         ...(page.enabled_modules || {}),
         ...nextModules,
@@ -270,9 +328,8 @@ export default function BusinessPageSettingsModal({
       await updateBusinessPageModules(page.id, {
         enabledModules: mergedModules,
         weeklyHours: mergedModules.hours ? weeklyHours : page.weekly_hours || null,
-        bookingConfig: mergedModules.booking
-          ? { mode: bookingMode, services: parsedServices }
-          : page.booking_config || { mode: 'auto', services: [] },
+        bookingConfig: nextBookingConfig,
+        moduleLabels: cleanLabels,
       });
       setModules(
         Object.fromEntries(
@@ -659,61 +716,152 @@ export default function BusinessPageSettingsModal({
                   {OPTIONAL_MODULE_DEFS.map((mod) => {
                     const checked = Boolean(modules[mod.k]);
                     const isSavedActive = Boolean(page.enabled_modules?.[mod.k]);
+                    const effectiveState = getEffectiveModuleState(page, mod.k);
+                    const digitalLocked = mod.k === 'digital_store' && !isApprovedDigitalSeller(page);
+                    const hasPendingChange = checked !== isSavedActive;
                     return (
                       <div
                         key={mod.k}
-                        className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 transition ${
-                          checked
-                            ? 'border-sky-400/75 bg-white shadow-2xs dark:border-sky-400/45 dark:bg-[#141724]'
+                        className={`flex flex-col justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${
+                          isSavedActive || checked
+                            ? 'border-emerald-400/75 bg-white shadow-2xs dark:border-emerald-500/45 dark:bg-[#141724]'
                             : 'border-slate-200 bg-white/80 dark:border-white/10 dark:bg-[#141724]'
                         }`}
                       >
-                        <label className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={(e) => setModules((prev) => ({ ...prev, [mod.k]: e.target.checked }))}
-                            className="h-4 w-4 accent-sky-600 shrink-0"
-                          />
-                          <div className="min-w-0">
-                            <div className="font-semibold text-slate-800 dark:text-white leading-snug">
-                              {isAr ? mod.labelAr : mod.labelEn}
+                        <div className="flex items-center justify-between gap-2">
+                          <label className={`flex items-center gap-2 min-w-0 flex-1 ${digitalLocked ? 'cursor-not-allowed opacity-80' : 'cursor-pointer'}`}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={digitalLocked}
+                              onChange={(e) =>
+                                setModules((prev) => ({ ...prev, [mod.k]: e.target.checked }))
+                              }
+                              className="h-4 w-4 accent-emerald-600 shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <div className="font-semibold text-slate-800 dark:text-white leading-snug">
+                                {isAr ? mod.labelAr : mod.labelEn}
+                              </div>
+                              <span
+                                data-testid={`module-status-badge-${mod.k}`}
+                                className={`inline-flex items-center gap-1 text-[10px] font-bold mt-0.5 ${
+                                  hasPendingChange
+                                    ? 'text-amber-600 dark:text-amber-300'
+                                    : isSavedActive
+                                      ? 'text-emerald-600 dark:text-emerald-400'
+                                      : effectiveState === 'external_only'
+                                        ? 'text-sky-600 dark:text-sky-400'
+                                        : 'text-slate-400 dark:text-white/45'
+                                }`}
+                              >
+                                {hasPendingChange ? (
+                                  checked
+                                    ? isAr ? '⏳ جاهز للتفعيل عند الحفظ' : '⏳ Pending enable'
+                                    : isAr ? '⏳ سيتم الإخفاء عند الحفظ' : '⏳ Pending hide'
+                                ) : isSavedActive ? (
+                                  <>
+                                    <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                    <span>{isAr ? 'مفعّلة' : 'Enabled'}</span>
+                                  </>
+                                ) : effectiveState === 'external_only' ? (
+                                  <>
+                                    <Link2 className="w-3 h-3 shrink-0" />
+                                    <span>{isAr ? 'رابط خارجي فقط' : 'External link only'}</span>
+                                  </>
+                                ) : (
+                                  <span>{isAr ? 'غير مفعّلة' : 'Disabled'}</span>
+                                )}
+                              </span>
                             </div>
-                            <span
-                              className={`inline-block text-[10px] font-bold ${
-                                isSavedActive
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-slate-400 dark:text-white/45'
-                              }`}
-                            >
-                              {isSavedActive
-                                ? isAr ? 'مفعّلة حالياً' : 'Active'
-                                : isAr ? 'غير مفعّلة' : 'Hidden'}
-                            </span>
-                          </div>
-                        </label>
+                          </label>
 
-                        {isSavedActive && (
-                          <button
-                            type="button"
-                            onClick={() => handleRequestHideSingleModule(mod)}
-                            title={isAr ? 'إخفاء أو حذف الوحدة' : 'Hide or remove module'}
-                            className="inline-flex items-center gap-1 shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-950/30 dark:text-rose-300"
-                          >
-                            <EyeOff className="w-3 h-3" />
-                            <span>{isAr ? 'إخفاء' : 'Hide'}</span>
-                          </button>
+                          {isSavedActive && (
+                            <button
+                              type="button"
+                              onClick={() => handleRequestHideSingleModule(mod)}
+                              title={isAr ? 'إخفاء أو حذف الوحدة' : 'Hide or remove module'}
+                              className="inline-flex items-center gap-1 shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-950/30 dark:text-rose-300"
+                            >
+                              <EyeOff className="w-3 h-3" />
+                              <span>{isAr ? 'إخفاء' : 'Hide'}</span>
+                            </button>
+                          )}
+                        </div>
+
+                        {digitalLocked && (
+                          <div className="rounded-lg border border-fuchsia-200 bg-fuchsia-50/70 px-2 py-1.5 flex items-center justify-between gap-2 text-[10px] dark:border-fuchsia-500/30 dark:bg-fuchsia-950/25">
+                            <span className="inline-flex items-center gap-1 font-semibold text-fuchsia-800 dark:text-fuchsia-200">
+                              <Lock className="w-3 h-3 shrink-0" />
+                              <span>
+                                {page.digital_seller_status === 'pending'
+                                  ? isAr ? 'طلب الاعتماد قيد المراجعة' : 'Approval pending review'
+                                  : isAr ? 'يتطلب اعتماد الإدارة أو وكالة إعلان' : 'Requires Admin / Agency approval'}
+                              </span>
+                            </span>
+                            {typeof onOpenDigitalApproval === 'function' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onOpenChange?.(false);
+                                  onOpenDigitalApproval();
+                                }}
+                                className="rounded-md bg-fuchsia-600 px-2 py-0.5 font-bold text-white hover:bg-fuchsia-700 shrink-0"
+                              >
+                                {isAr ? 'المعرض والاعتماد' : 'Portfolio'}
+                              </button>
+                            )}
+                          </div>
                         )}
                       </div>
                     );
                   })}
                 </div>
 
+                {/* Custom Button & Tab Labels for All Modules & Links */}
+                <div
+                  data-testid="module-custom-labels-panel"
+                  className="rounded-xl border border-slate-200 bg-white p-3 space-y-2 dark:border-white/10 dark:bg-[#141724]"
+                >
+                  <div className="font-bold flex items-center gap-1.5 text-slate-800 dark:text-white">
+                    <Tag className="w-3.5 h-3.5 text-sky-500" />
+                    <span>{isAr ? 'تخصيص أسماء الأزرار والتبويبات (لجميع الأنشطة)' : 'Customize Button & Tab Labels'}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-white/60">
+                    {isAr
+                      ? 'اكتب أي اسم يناسب نشاطك لكل زر أو قسم (اتركه فارغاً للاسم التلقائي).'
+                      : 'Set custom button names matching your business (leave blank for automatic defaults).'}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {CUSTOMIZABLE_MODULE_LABEL_KEYS.map((item) => (
+                      <div key={item.key} className="space-y-0.5">
+                        <label className="text-[10px] font-semibold text-slate-600 dark:text-white/75 block">
+                          {isAr ? item.settingAr : item.settingEn}
+                        </label>
+                        <Input
+                          maxLength={48}
+                          value={moduleLabels[item.key] || ''}
+                          onChange={(e) =>
+                            setModuleLabels((prev) => ({ ...prev, [item.key]: e.target.value }))
+                          }
+                          placeholder={isAr ? item.placeholderAr : item.placeholderEn}
+                          className="h-8 text-xs bg-slate-50 border-slate-200 dark:bg-white/5 dark:border-white/15"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
                 {modules.booking && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2 dark:border-white/10 dark:bg-[#141724]">
-                    <div className="font-bold flex items-center gap-1.5 text-slate-800 dark:text-white">
-                      <CalendarCheck className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>{isAr ? 'تخصيص نموذج الحجوزات' : 'Booking Form Configuration'}</span>
+                  <div
+                    data-testid="booking-availability-config"
+                    className="rounded-xl border border-slate-200 bg-white p-3 space-y-3 dark:border-white/10 dark:bg-[#141724]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-bold flex items-center gap-1.5 text-slate-800 dark:text-white">
+                        <CalendarCheck className="w-3.5 h-3.5 text-emerald-500" />
+                        <span>{isAr ? 'تخصيص نموذج الحجوزات والمواعيد المتاحة' : 'Booking Form & Available Slots'}</span>
+                      </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <select
@@ -733,6 +881,155 @@ export default function BusinessPageSettingsModal({
                         className="h-9 text-xs bg-slate-50 border-slate-200 dark:bg-white/5 dark:border-white/15"
                       />
                     </div>
+
+                    <label className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 px-2.5 py-2 cursor-pointer dark:border-emerald-500/30 dark:bg-emerald-950/20">
+                      <input
+                        type="checkbox"
+                        data-testid="booking-availability-toggle"
+                        checked={bookingAvailabilityEnabled}
+                        onChange={(e) => setBookingAvailabilityEnabled(e.target.checked)}
+                        className="h-4 w-4 accent-emerald-600 shrink-0"
+                      />
+                      <span className="font-semibold text-emerald-900 dark:text-emerald-200">
+                        {isAr
+                          ? 'تفعيل جدول المواعيد المتاحة (عرض الأوقات الفارغة فقط ومنع الحجز في الأيام المغلقة)'
+                          : 'Enable Available Time Slots Schedule (enforce open days, slots & max capacity)'}
+                      </span>
+                    </label>
+
+                    {bookingAvailabilityEnabled && (
+                      <div className="space-y-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 dark:border-white/10 dark:bg-white/[0.02]">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <div>
+                            <label className="text-[10px] font-semibold text-slate-600 dark:text-white/70 block mb-0.5">
+                              {isAr ? 'مدة كل موعد (دقيقة)' : 'Slot Duration (min)'}
+                            </label>
+                            <select
+                              value={bookingSlotDuration}
+                              onChange={(e) => setBookingSlotDuration(e.target.value)}
+                              className="w-full h-8 rounded-md border border-slate-200 bg-white px-2 text-xs dark:border-white/15 dark:bg-[#1a1e2e] dark:text-white"
+                            >
+                              {BOOKING_SLOT_DURATIONS.map((dur) => (
+                                <option key={dur} value={String(dur)}>
+                                  {dur} {isAr ? 'دقيقة' : 'min'}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="text-[10px] font-semibold text-slate-600 dark:text-white/70 block mb-0.5">
+                              {isAr ? 'أقصى حجوزات بنفس الوقت' : 'Max Bookings / Slot'}
+                            </label>
+                            <Input
+                              type="number"
+                              min={1}
+                              max={50}
+                              value={bookingMaxPerSlot}
+                              onChange={(e) => setBookingMaxPerSlot(e.target.value)}
+                              className="h-8 text-xs bg-white border-slate-200 dark:bg-white/5 dark:border-white/15"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] font-semibold text-slate-600 dark:text-white/70 block mb-0.5">
+                              {isAr ? 'أقل مهلة قبل الحجز' : 'Min Advance Notice'}
+                            </label>
+                            <select
+                              value={bookingMinLeadHours}
+                              onChange={(e) => setBookingMinLeadHours(e.target.value)}
+                              className="w-full h-8 rounded-md border border-slate-200 bg-white px-2 text-xs dark:border-white/15 dark:bg-[#1a1e2e] dark:text-white"
+                            >
+                              {[0, 1, 2, 4, 12, 24, 48].map((hr) => (
+                                <option key={hr} value={String(hr)}>
+                                  {hr === 0
+                                    ? isAr ? 'فوري' : 'Immediate'
+                                    : isAr ? `قبل ${hr} ساعة` : `${hr} hours before`}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-[10px] font-semibold text-slate-600 dark:text-white/70 block mb-0.5">
+                            {isAr ? 'تواريخ الإجازات المغلقة (اختياري، مفصولة بفاصلة YYYY-MM-DD)' : 'Closed / Holiday Dates (YYYY-MM-DD, comma-separated)'}
+                          </label>
+                          <Input
+                            value={bookingBlockedDatesText}
+                            onChange={(e) => setBookingBlockedDatesText(e.target.value)}
+                            dir="ltr"
+                            placeholder="2026-12-25, 2026-12-31"
+                            className="h-8 text-xs bg-white border-slate-200 dark:bg-white/5 dark:border-white/15"
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1">
+                          <span className="text-[11px] font-bold text-slate-700 dark:text-white/80">
+                            {isAr ? 'أيام وساعات استقبال الحجوزات:' : 'Available Booking Days & Hours:'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setBookingSchedule({ ...DEFAULT_BOOKING_SCHEDULE, ...weeklyHours })}
+                            className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 hover:bg-sky-100 dark:border-sky-500/30 dark:bg-sky-950/30 dark:text-sky-300"
+                          >
+                            <Copy className="w-3 h-3" />
+                            <span>{isAr ? 'نسخ من ساعات العمل' : 'Copy from Hours'}</span>
+                          </button>
+                        </div>
+
+                        <div className="space-y-1.5 max-h-44 overflow-y-auto">
+                          {BOOKING_DAY_DEFS.map((day) => {
+                            const row = bookingSchedule[day.key] || { closed: false, open: '09:00', close: '21:00' };
+                            return (
+                              <div key={day.key} className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <label className="inline-flex items-center gap-1.5 min-w-[85px] cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={!row.closed}
+                                    onChange={(e) =>
+                                      setBookingSchedule((prev) => ({
+                                        ...prev,
+                                        [day.key]: { ...row, closed: !e.target.checked },
+                                      }))
+                                    }
+                                    className="accent-emerald-600"
+                                  />
+                                  <span className="font-semibold">{isAr ? day.labelAr : day.labelEn}</span>
+                                </label>
+                                {row.closed ? (
+                                  <span className="text-rose-500 font-semibold">{isAr ? 'مغلق' : 'Closed'}</span>
+                                ) : (
+                                  <div className="flex items-center gap-1.5" dir="ltr">
+                                    <input
+                                      type="time"
+                                      value={row.open || '09:00'}
+                                      onChange={(e) =>
+                                        setBookingSchedule((prev) => ({
+                                          ...prev,
+                                          [day.key]: { ...row, open: e.target.value },
+                                        }))
+                                      }
+                                      className="h-7 rounded border border-slate-200 bg-white px-1.5 dark:border-white/15 dark:bg-[#1a1e2e]"
+                                    />
+                                    <span>–</span>
+                                    <input
+                                      type="time"
+                                      value={row.close || '21:00'}
+                                      onChange={(e) =>
+                                        setBookingSchedule((prev) => ({
+                                          ...prev,
+                                          [day.key]: { ...row, close: e.target.value },
+                                        }))
+                                      }
+                                      className="h-7 rounded border border-slate-200 bg-white px-1.5 dark:border-white/15 dark:bg-[#1a1e2e]"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -900,6 +1197,13 @@ export default function BusinessPageSettingsModal({
                             <span>{isAr ? 'جارٍ البحث...' : 'Searching...'}</span>
                           </div>
                         )}
+                        {!transferSearching && transferSearch.trim().length > 0 && transferResults.length === 0 && (
+                          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-white/60">
+                            {isAr
+                              ? 'لا توجد نتائج مطابقة لهذا الاسم أو الرقم التعريفي.'
+                              : 'No matching account found for that name or ID.'}
+                          </div>
+                        )}
                         {transferResults.length > 0 && (
                           <div className="max-h-36 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-white/5 dark:border-white/10">
                             {transferResults.slice(0, 5).map((person) => (
@@ -1058,6 +1362,14 @@ export default function BusinessPageSettingsModal({
                     <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-white/60">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       <span>{isAr ? 'جارٍ البحث...' : 'Searching...'}</span>
+                    </div>
+                  )}
+
+                  {!searching && searchQuery.trim().length > 0 && searchResults.length === 0 && (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-white/60">
+                      {isAr
+                        ? 'لا توجد حسابات مطابقة لبحثك.'
+                        : 'No matching accounts found.'}
                     </div>
                   )}
 
