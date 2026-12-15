@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
+  Backpack,
   CheckCircle2,
   Coins,
   CreditCard,
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,6 +41,7 @@ import {
   testStripeConnection,
 } from '@/lib/economyService';
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
+import AdminUserFinancialAuditModal from '@/components/admin/AdminUserFinancialAuditModal';
 import AdminCrushEconomyPanel from '@/features/crush/AdminCrushEconomyPanel';
 
 const VIP_LABELS = {
@@ -121,8 +124,14 @@ export default function AdminPlans() {
     sort_order: 20,
   });
 
-  // Payment Orders Ledger
+  // Payment Orders Ledger & Detailed User Audit
   const [orders, setOrders] = useState([]);
+  const [ordersSearch, setOrdersSearch] = useState('');
+  const [ordersProvider, setOrdersProvider] = useState('all');
+  const [ordersStatus, setOrdersStatus] = useState('all');
+  const [ordersUserFilter, setOrdersUserFilter] = useState(null);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [auditTarget, setAuditTarget] = useState(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -392,6 +401,51 @@ export default function AdminPlans() {
     }
   };
 
+  const fetchFilteredOrders = useCallback(
+    async ({
+      search = ordersSearch,
+      provider = ordersProvider,
+      status = ordersStatus,
+      userId = ordersUserFilter?.id || null,
+    } = {}) => {
+      setOrdersLoading(true);
+      try {
+        const ords = await adminListPaymentOrders({
+          limit: 150,
+          search,
+          provider,
+          status,
+          userId,
+        });
+        setOrders(Array.isArray(ords) ? ords : []);
+      } catch (err) {
+        toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+      } finally {
+        setOrdersLoading(false);
+      }
+    },
+    [ordersSearch, ordersProvider, ordersStatus, ordersUserFilter?.id, toast]
+  );
+
+  const ordersSummary = useMemo(() => {
+    return orders.reduce(
+      (acc, ord) => {
+        if (ord.status === 'completed') {
+          const amt = Number(ord.amount_usd || 0);
+          acc.completedUsd += amt;
+          acc.completedCount += 1;
+          if (String(ord.provider || '').toLowerCase() === 'stripe') {
+            acc.stripeUsd += amt;
+          } else {
+            acc.paypalUsd += amt;
+          }
+        }
+        return acc;
+      },
+      { completedUsd: 0, stripeUsd: 0, paypalUsd: 0, completedCount: 0 }
+    );
+  }, [orders]);
+
   const TABS = [
     { id: 'gateway', label: t('phase7.admin_plans.tabs.gateway'), Icon: KeyRound },
     { id: 'vip', label: t('phase7.admin_plans.tabs.vip'), Icon: Crown },
@@ -404,9 +458,15 @@ export default function AdminPlans() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
-            {t('phase7.admin_plans.title')}
+            {isAr
+              ? 'الخطط والاقتصاد وبوابات الدفع (Stripe & PayPal)'
+              : 'Plans, Economy & Payment Gateways (Stripe & PayPal)'}
           </h1>
-          <p className="text-sm text-slate-500 mt-1">{t('phase7.admin_plans.subtitle')}</p>
+          <p className="text-sm text-slate-500 mt-1">
+            {isAr
+              ? 'إدارة باقات VIP وحزم العملات، إعدادات Stripe و PayPal المباشرة، ومراجعة محافظ ومصروفات المستخدمين.'
+              : 'Manage VIP tiers, coin packages, Stripe & PayPal live gateways, and audit user wallets and spending.'}
+          </p>
         </div>
         <Button variant="outline" size="sm" onClick={loadAll} disabled={loading}>
           <RefreshCw className={`w-4 h-4 me-2 ${loading ? 'animate-spin' : ''}`} />
@@ -875,7 +935,7 @@ export default function AdminPlans() {
                     ) : (
                       <ShieldCheck className="w-4 h-4 me-2 text-indigo-600" />
                     )}
-                    {t('phase7.admin_plans.test_connection')}
+                    {isAr ? 'اختبار الاتصال بـ Stripe' : 'Test Stripe Connection'}
                   </Button>
                 </div>
               </div>
@@ -1420,77 +1480,322 @@ export default function AdminPlans() {
             </div>
           )}
 
-          {/* TAB 4: PAYMENT ORDERS LEDGER */}
+          {/* TAB 4: PAYMENT ORDERS LEDGER & USER WALLET AUDIT */}
           {activeTab === 'orders' && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-              <h2 className="text-base font-bold text-slate-900">
-                {t('phase7.admin_plans.orders_title')} ({orders.length})
-              </h2>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b text-slate-500">
-                      <th className="py-2 px-2 text-start">Date</th>
-                      <th className="py-2 px-2 text-start">Type / Item</th>
-                      <th className="py-2 px-2 text-start">Buyer</th>
-                      <th className="py-2 px-2 text-start">Recipient</th>
-                      <th className="py-2 px-2 text-start">Amount</th>
-                      <th className="py-2 px-2 text-start">PayPal Capture ID</th>
-                      <th className="py-2 px-2 text-start">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {orders.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="py-8 text-center text-slate-400">
-                          {t('phase7.admin_plans.no_orders')}
-                        </td>
+            <div className="space-y-5">
+              {/* Search, User Lookup & Filter Toolbar */}
+              <div
+                data-testid="admin-orders-search-toolbar"
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                      <Receipt className="w-4 h-4 text-indigo-600" />
+                      {t('phase7.admin_plans.orders_title')} ({orders.length})
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {isAr
+                        ? 'ابحث عن أي مستخدم بالاسم أو المعرّف (#ID) أو البريد الإلكتروني لتصفية مدفوعاته وفتح كشف المحفظة والمصروفات المفصل.'
+                        : 'Search any user by name, #Profile ID, or email to inspect payments and open a detailed wallet & spending audit.'}
+                    </p>
+                  </div>
+
+                  {ordersUserFilter?.id && (
+                    <Button
+                      type="button"
+                      data-testid="audit-selected-user-wallet-btn"
+                      onClick={() =>
+                        setAuditTarget({
+                          id: ordersUserFilter.id,
+                          name: ordersUserFilter.name,
+                          profile_id: ordersUserFilter.profile_id,
+                          avatar_url: ordersUserFilter.avatar_url,
+                        })
+                      }
+                      className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs h-10 px-4"
+                    >
+                      <Wallet className="w-4 h-4 me-1.5 text-amber-300" />
+                      {isAr
+                        ? `مراجعة محفظة ومصروفات ${ordersUserFilter.name || ''}`
+                        : `Audit ${ordersUserFilter.name || 'User'} Wallet & Spending`}
+                    </Button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+                  <div className="lg:col-span-5">
+                    <AdminUserLookupField
+                      valueUser={ordersUserFilter}
+                      showWallet
+                      label={
+                        isAr
+                          ? 'تصفية وفحص مستخدم محدد (للمحفظة والسجل)'
+                          : 'Select User (Filter Orders & Open Wallet Audit)'
+                      }
+                      placeholder={
+                        isAr ? 'ابحث باسم المستخدم أو #ID...' : 'Search by name or #Profile ID...'
+                      }
+                      onSelect={(selected) => {
+                        setOrdersUserFilter(selected || null);
+                        fetchFilteredOrders({ userId: selected?.id || null });
+                      }}
+                    />
+                  </div>
+
+                  <div className="lg:col-span-3 space-y-1">
+                    <Label className="text-xs">
+                      {isAr ? 'بحث نصي (اسم / #ID / مرجع الدفع)' : 'Keyword / Capture ID'}
+                    </Label>
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Input
+                        value={ordersSearch}
+                        onChange={(e) => setOrdersSearch(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            fetchFilteredOrders();
+                          }
+                        }}
+                        placeholder={isAr ? 'اسم، إيميل، pi_...' : 'Name, email, pi_...'}
+                        className="ps-8 bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-2 space-y-1">
+                    <Label className="text-xs">{isAr ? 'بوابة الدفع' : 'Provider'}</Label>
+                    <select
+                      value={ordersProvider}
+                      onChange={(e) => {
+                        const nextProvider = e.target.value;
+                        setOrdersProvider(nextProvider);
+                        fetchFilteredOrders({ provider: nextProvider });
+                      }}
+                      className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800"
+                    >
+                      <option value="all">{isAr ? 'الكل (Stripe & PayPal)' : 'All Gateways'}</option>
+                      <option value="stripe">Stripe</option>
+                      <option value="paypal">PayPal</option>
+                    </select>
+                  </div>
+
+                  <div className="lg:col-span-2 space-y-1">
+                    <Label className="text-xs">{isAr ? 'الحالة' : 'Status'}</Label>
+                    <select
+                      value={ordersStatus}
+                      onChange={(e) => {
+                        const nextStatus = e.target.value;
+                        setOrdersStatus(nextStatus);
+                        fetchFilteredOrders({ status: nextStatus });
+                      }}
+                      className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800"
+                    >
+                      <option value="all">{isAr ? 'كل الحالات' : 'All Statuses'}</option>
+                      <option value="completed">{isAr ? 'مكتملة (completed)' : 'Completed'}</option>
+                      <option value="created">{isAr ? 'قيد الإنشاء (created)' : 'Created'}</option>
+                      <option value="failed">{isAr ? 'فاشلة (failed)' : 'Failed'}</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="rounded-xl bg-slate-100 border border-slate-200 px-3 py-1.5 font-bold text-slate-800" dir="ltr">
+                      {isAr ? 'إجمالي المكتمل:' : 'Completed:'} ${ordersSummary.completedUsd.toFixed(2)} ({ordersSummary.completedCount})
+                    </span>
+                    <span className="rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-1.5 font-bold text-indigo-800" dir="ltr">
+                      Stripe: ${ordersSummary.stripeUsd.toFixed(2)}
+                    </span>
+                    <span className="rounded-xl bg-blue-50 border border-blue-200 px-3 py-1.5 font-bold text-blue-800" dir="ltr">
+                      PayPal: ${ordersSummary.paypalUsd.toFixed(2)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={ordersLoading}
+                      onClick={() => fetchFilteredOrders()}
+                      className="bg-slate-900 hover:bg-slate-800 text-white"
+                    >
+                      {ordersLoading ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin me-1.5" />
+                      ) : (
+                        <Search className="w-3.5 h-3.5 me-1.5" />
+                      )}
+                      {isAr ? 'بحث' : 'Search'}
+                    </Button>
+                    {(ordersSearch || ordersProvider !== 'all' || ordersStatus !== 'all' || ordersUserFilter) && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={ordersLoading}
+                        onClick={() => {
+                          setOrdersSearch('');
+                          setOrdersProvider('all');
+                          setOrdersStatus('all');
+                          setOrdersUserFilter(null);
+                          fetchFilteredOrders({
+                            search: '',
+                            provider: 'all',
+                            status: 'all',
+                            userId: null,
+                          });
+                        }}
+                      >
+                        {isAr ? 'إعادة ضبط' : 'Reset'}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Orders Table */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b text-slate-500">
+                        <th className="py-2 px-2 text-start">{isAr ? 'التاريخ' : 'Date'}</th>
+                        <th className="py-2 px-2 text-start">{isAr ? 'البوابة' : 'Provider'}</th>
+                        <th className="py-2 px-2 text-start">{isAr ? 'المنتج' : 'Type / Item'}</th>
+                        <th className="py-2 px-2 text-start">{isAr ? 'المشتري' : 'Buyer'}</th>
+                        <th className="py-2 px-2 text-start">{isAr ? 'المستلم' : 'Recipient'}</th>
+                        <th className="py-2 px-2 text-start">{isAr ? 'المبلغ' : 'Amount'}</th>
+                        <th className="py-2 px-2 text-start">Payment / Capture ID</th>
+                        <th className="py-2 px-2 text-start">{isAr ? 'الحالة' : 'Status'}</th>
+                        <th className="py-2 px-2 text-end">{isAr ? 'مراجعة المحفظة' : 'Wallet Audit'}</th>
                       </tr>
-                    ) : (
-                      orders.map((ord) => (
-                        <tr key={ord.id} className="border-b last:border-0">
-                          <td className="py-2.5 px-2 text-slate-500" dir="ltr">
-                            {new Date(ord.created_at).toLocaleString(locale)}
-                          </td>
-                          <td className="py-2.5 px-2">
-                            <span className="font-bold text-slate-900">{ord.order_kind}</span>
-                            <div className="text-slate-500 font-mono">{ord.item_key}</div>
-                          </td>
-                          <td className="py-2.5 px-2">
-                            {ord.buyer_name || 'User'} <span dir="ltr">#{ord.buyer_profile_id}</span>
-                          </td>
-                          <td className="py-2.5 px-2">
-                            {ord.recipient_name || 'User'} <span dir="ltr">#{ord.recipient_profile_id}</span>
-                          </td>
-                          <td className="py-2.5 px-2 font-bold" dir="ltr">
-                            ${Number(ord.amount_usd).toFixed(2)} {ord.currency}
-                          </td>
-                          <td className="py-2.5 px-2 font-mono text-[11px]" dir="ltr">
-                            {ord.provider_capture_id || ord.provider_order_id || '—'}
-                          </td>
-                          <td className="py-2.5 px-2">
-                            <span
-                              className={`inline-flex rounded-full px-2 py-0.5 font-bold ${
-                                ord.status === 'completed'
-                                  ? 'bg-emerald-100 text-emerald-700'
-                                  : ord.status === 'failed'
-                                    ? 'bg-rose-100 text-rose-700'
-                                    : 'bg-amber-100 text-amber-800'
-                              }`}
-                            >
-                              {ord.status}
-                            </span>
+                    </thead>
+                    <tbody>
+                      {orders.length === 0 ? (
+                        <tr>
+                          <td colSpan={9} className="py-8 text-center text-slate-400">
+                            {t('phase7.admin_plans.no_orders')}
                           </td>
                         </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+                      ) : (
+                        orders.map((ord) => {
+                          const targetAuditUser = {
+                            id: ord.buyer_user_id,
+                            name: ord.buyer_name,
+                            profile_id: ord.buyer_profile_id,
+                            avatar_url: ord.buyer_avatar_url,
+                            email: ord.buyer_email,
+                          };
+                          return (
+                            <tr key={ord.id} className="border-b last:border-0 hover:bg-slate-50/70">
+                              <td className="py-2.5 px-2 text-slate-500 whitespace-nowrap" dir="ltr">
+                                {new Date(ord.created_at).toLocaleString(locale)}
+                              </td>
+                              <td className="py-2.5 px-2">
+                                <span
+                                  className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-black uppercase ${
+                                    String(ord.provider || '').toLowerCase() === 'stripe'
+                                      ? 'bg-indigo-100 text-indigo-800'
+                                      : 'bg-blue-100 text-blue-800'
+                                  }`}
+                                >
+                                  {ord.provider || 'paypal'}
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-2">
+                                <span className="font-bold text-slate-900">{ord.order_kind}</span>
+                                <div className="text-slate-500 font-mono">{ord.item_key}</div>
+                                {ord.stashed_in_bag && (
+                                  <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px] font-bold">
+                                    <Backpack className="w-3 h-3" />
+                                    {isAr ? 'حُفظت في الحقيبة' : 'Saved in Bag'}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setAuditTarget(targetAuditUser)}
+                                  className="text-start hover:underline text-slate-900 font-semibold"
+                                >
+                                  {ord.buyer_name || 'User'}{' '}
+                                  <span dir="ltr" className="text-indigo-700 font-mono">
+                                    #{ord.buyer_profile_id}
+                                  </span>
+                                </button>
+                              </td>
+                              <td className="py-2.5 px-2">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setAuditTarget({
+                                      id: ord.recipient_user_id,
+                                      name: ord.recipient_name,
+                                      profile_id: ord.recipient_profile_id,
+                                      avatar_url: ord.recipient_avatar_url,
+                                      email: ord.recipient_email,
+                                    })
+                                  }
+                                  className="text-start hover:underline text-slate-700"
+                                >
+                                  {ord.recipient_name || 'User'}{' '}
+                                  <span dir="ltr" className="text-slate-500 font-mono">
+                                    #{ord.recipient_profile_id}
+                                  </span>
+                                </button>
+                              </td>
+                              <td className="py-2.5 px-2 font-bold whitespace-nowrap" dir="ltr">
+                                ${Number(ord.amount_usd).toFixed(2)} {ord.currency}
+                              </td>
+                              <td className="py-2.5 px-2 font-mono text-[11px]" dir="ltr">
+                                {ord.provider_capture_id || ord.provider_order_id || '—'}
+                              </td>
+                              <td className="py-2.5 px-2">
+                                <span
+                                  className={`inline-flex rounded-full px-2 py-0.5 font-bold ${
+                                    ord.status === 'completed'
+                                      ? 'bg-emerald-100 text-emerald-700'
+                                      : ord.status === 'failed'
+                                        ? 'bg-rose-100 text-rose-700'
+                                        : 'bg-amber-100 text-amber-800'
+                                  }`}
+                                >
+                                  {ord.status}
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-2 text-end">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  data-testid="audit-user-wallet-btn"
+                                  onClick={() => setAuditTarget(targetAuditUser)}
+                                  className="h-7 px-2.5 text-[11px] font-bold rounded-lg border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+                                >
+                                  <Wallet className="w-3 h-3 me-1" />
+                                  {isAr ? 'مراجعة المحفظة' : 'Audit'}
+                                </Button>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}
         </>
       )}
+
+      <AdminUserFinancialAuditModal
+        open={Boolean(auditTarget?.id)}
+        userId={auditTarget?.id || null}
+        initialUserSummary={auditTarget}
+        onClose={() => setAuditTarget(null)}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   ArrowLeft,
+  Backpack,
   CheckCircle2,
   Loader2,
   ShieldCheck,
@@ -124,8 +125,18 @@ export default function StripeReturnPage() {
 
         {state.status === 'success' && (
           <>
-            <div className="mx-auto w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center ring-8 ring-emerald-50 dark:bg-emerald-950 dark:ring-emerald-900/40">
-              <CheckCircle2 className="w-9 h-9 text-emerald-600 dark:text-emerald-400" />
+            <div
+              className={`mx-auto w-16 h-16 rounded-full flex items-center justify-center ring-8 ${
+                state.fulfillment?.stashed_in_bag
+                  ? 'bg-amber-100 ring-amber-50 dark:bg-amber-950 dark:ring-amber-900/40'
+                  : 'bg-emerald-100 ring-emerald-50 dark:bg-emerald-950 dark:ring-emerald-900/40'
+              }`}
+            >
+              {state.fulfillment?.stashed_in_bag ? (
+                <Backpack className="w-8 h-8 text-amber-600 dark:text-amber-300" />
+              ) : (
+                <CheckCircle2 className="w-9 h-9 text-emerald-600 dark:text-emerald-400" />
+              )}
             </div>
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full dark:bg-emerald-950/70 dark:text-emerald-300">
@@ -133,12 +144,31 @@ export default function StripeReturnPage() {
                 {t('phase7.checkout.secure_badge')}
               </div>
               <h1 className="text-2xl font-black text-slate-900 dark:text-white">
-                {t('phase7.paypal.success_title')}
+                {state.fulfillment?.stashed_in_bag
+                  ? isAr
+                    ? 'تم الدفع وحفظ الباقة في حقيبتك بأمان'
+                    : 'Paid & VIP Pass Saved to Your Bag'
+                  : t('phase7.paypal.success_title')}
               </h1>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
-                {t('phase7.paypal.success_desc')}
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                {state.fulfillment?.stashed_in_bag
+                  ? isAr
+                    ? `بما أن لديك اشتراك VIP نشط بالفعل، لم نمس باقتك الحالية وتم حفظ ${state.fulfillment?.plan_name || 'باقة VIP'} في حقيبتك بكامل مدتها لتفعيلها في أي وقت.`
+                    : `Because you already have an active VIP plan, ${state.fulfillment?.plan_name || 'your new VIP pass'} was saved safely inside your Bag so you can activate it anytime.`
+                  : t('phase7.paypal.success_desc')}
               </p>
             </div>
+
+            {state.fulfillment?.stashed_in_bag && (
+              <Button
+                type="button"
+                onClick={() => navigate('/inventory')}
+                className="w-full h-11 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-950 font-black shadow-md"
+              >
+                <Backpack className="w-4 h-4 me-2" />
+                {isAr ? 'افتح الحقيبة لإدارة الباقة' : 'Open Bag to Manage Pass'}
+              </Button>
+            )}
 
             {canInstantEquip && (
               <div>

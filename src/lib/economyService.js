@@ -131,6 +131,26 @@ export async function purchaseOrGiftVipWithCoins({
   return data;
 }
 
+export async function fetchMyVipVouchers() {
+  const { data, error } = await supabase.rpc('get_my_vip_vouchers');
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function activateMyVipVoucher(voucherId) {
+  if (!voucherId) {
+    throw new Error('Missing VIP voucher ID');
+  }
+  const { data, error } = await supabase.rpc('activate_my_vip_voucher', {
+    p_voucher_id: voucherId,
+  });
+  if (error) throw error;
+  if (data?.ok) {
+    emitWalletUpdated();
+  }
+  return data;
+}
+
 export async function purchaseOrGiftStoreCosmetic({
   itemCode,
   recipientProfileId = null,
@@ -562,12 +582,29 @@ export async function adminManageVipSubscription({ targetUserId, action, tier = 
   return data;
 }
 
-export async function adminListPaymentOrders(limit = 100) {
+export async function adminListPaymentOrders(options = 100) {
+  const opts = typeof options === 'number' ? { limit: options } : options || {};
   const { data, error } = await supabase.rpc('admin_list_payment_orders', {
-    p_limit: Number(limit || 100),
+    p_limit: Number(opts.limit || 100),
+    p_search: opts.search ? String(opts.search).trim() : null,
+    p_provider: opts.provider && opts.provider !== 'all' ? String(opts.provider).trim() : null,
+    p_status: opts.status && opts.status !== 'all' ? String(opts.status).trim() : null,
+    p_user_id: opts.userId || null,
   });
   if (error) throw error;
   return data || [];
+}
+
+export async function adminGetUserFinancialAudit(targetUserId, limit = 100) {
+  if (!targetUserId) {
+    throw new Error('Target user ID is required');
+  }
+  const { data, error } = await supabase.rpc('admin_get_user_financial_audit', {
+    p_target_user_id: targetUserId,
+    p_limit: Number(limit || 100),
+  });
+  if (error) throw error;
+  return data;
 }
 
 export async function adminUpsertStoreCatalogItem(item) {

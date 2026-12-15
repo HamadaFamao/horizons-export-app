@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowRightLeft,
   Award,
+  Backpack,
   Banknote,
   Bookmark,
   CheckCircle2,
@@ -38,6 +39,7 @@ import WithdrawalModal from '@/components/agency/WithdrawalModal';
 import {
   convertGemsToCoins,
   fetchEconomyConfig,
+  fetchMyVipVouchers,
   giftWalletCoins,
   preloadPayPalSdk,
 } from '@/lib/economyService';
@@ -100,6 +102,7 @@ export default function WalletPage() {
   const [payoutMethods, setPayoutMethods] = useState([]);
   const [savedPayoutMethods, setSavedPayoutMethods] = useState([]);
   const [myWithdrawals, setMyWithdrawals] = useState([]);
+  const [availableVipVouchers, setAvailableVipVouchers] = useState(0);
   const [loadingPayoutMethods, setLoadingPayoutMethods] = useState(false);
 
   const loadConfig = useCallback(async () => {
@@ -114,14 +117,18 @@ export default function WalletPage() {
   const loadPayoutMeta = useCallback(async () => {
     setLoadingPayoutMethods(true);
     try {
-      const [cfg, saved, reqs] = await Promise.all([
+      const [cfg, saved, reqs, vouchers] = await Promise.all([
         fetchPayoutMethodsConfig(false),
         fetchSavedPayoutMethods().catch(() => []),
         fetchMyWithdrawalRequests(12).catch(() => []),
+        fetchMyVipVouchers().catch(() => []),
       ]);
       setPayoutMethods(Array.isArray(cfg) ? cfg : []);
       setSavedPayoutMethods(Array.isArray(saved) ? saved : []);
       setMyWithdrawals(Array.isArray(reqs) ? reqs : []);
+      setAvailableVipVouchers(
+        (Array.isArray(vouchers) ? vouchers : []).filter((v) => v.status === 'available').length
+      );
     } catch {
       setPayoutMethods([]);
     } finally {
@@ -260,8 +267,10 @@ export default function WalletPage() {
 
       <div dir={i18n.dir()} className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-20">
         {/* Luxury Obsidian Vault Header */}
-        <header className="bg-gradient-to-br from-[#090d16] via-[#11192f] to-[#1e1238] text-white border-b border-white/10">
-          <div className="container mx-auto px-4 py-4 max-w-6xl space-y-6">
+        <header className="relative overflow-hidden bg-gradient-to-br from-[#070b14] via-[#111936] to-[#1e1238] text-white border-b border-white/10">
+          <div className="pointer-events-none absolute -top-24 -end-20 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -start-20 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl" />
+          <div className="relative container mx-auto px-4 py-4 max-w-6xl space-y-6">
             <div className="flex items-center justify-between gap-3">
               <Button
                 variant="ghost"
@@ -334,7 +343,7 @@ export default function WalletPage() {
                   <Crown className="w-5 h-5 text-fuchsia-300" />
                 </div>
                 {vipInfo.isVip ? (
-                  <div className="mt-2">
+                  <div className="mt-2 space-y-2">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-black ${
                         vipStyle.badgeClassName || 'bg-amber-400 text-slate-950'
@@ -343,20 +352,45 @@ export default function WalletPage() {
                       <Crown className="w-3.5 h-3.5" />
                       {vipInfo.label}
                     </span>
-                    <p className="text-xs text-slate-300 mt-1.5">{vipInfo.expiresLabel}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs text-slate-300">{vipInfo.expiresLabel}</p>
+                      {availableVipVouchers > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => navigate('/inventory')}
+                          className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-400/40 px-2.5 py-0.5 text-[11px] font-black text-amber-200 hover:bg-amber-400/30 transition"
+                        >
+                          <Backpack className="w-3 h-3" />
+                          {isAr ? `حقيبة VIP (${availableVipVouchers})` : `VIP Bag (${availableVipVouchers})`}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ) : (
-                  <div className="mt-2 flex items-center justify-between gap-2">
+                  <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-sm font-semibold text-slate-300">
                       {t('phase7.wallet.standard_tier')}
                     </span>
-                    <Button
-                      size="sm"
-                      onClick={() => navigate('/plans')}
-                      className="bg-white text-slate-950 hover:bg-slate-100 font-bold rounded-xl"
-                    >
-                      {t('phase7.wallet.upgrade_vip')}
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      {availableVipVouchers > 0 && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => navigate('/inventory')}
+                          className="border-amber-400/50 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25 font-bold rounded-xl"
+                        >
+                          <Backpack className="w-3.5 h-3.5 me-1" />
+                          {isAr ? `تفعيل (${availableVipVouchers})` : `Activate (${availableVipVouchers})`}
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        onClick={() => navigate('/plans')}
+                        className="bg-white text-slate-950 hover:bg-slate-100 font-bold rounded-xl"
+                      >
+                        {t('phase7.wallet.upgrade_vip')}
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>

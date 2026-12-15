@@ -42,6 +42,7 @@ export default function CoinPacksSection({
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const isAr = locale.toLowerCase().startsWith('ar');
   const { refreshBalance } = useCoins();
 
   const [packs, setPacks] = useState(FALLBACK_PACKS);
@@ -178,10 +179,16 @@ export default function CoinPacksSection({
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 px-3.5 py-1.5 text-xs font-black">
-          <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-          <span dir="ltr">{coinsPerUsd.toLocaleString(locale)}</span>{' '}
-          {t('phase7.common.coins', { defaultValue: 'Coins' })} = $1.00 USD
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 dark:bg-slate-800 border border-slate-700 text-slate-100 px-3 py-1.5 text-[11px] font-bold">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Visa · Mastercard · Apple Pay · G Pay · PayPal</span>
+          </div>
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 px-3.5 py-1.5 text-xs font-black">
+            <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            <span dir="ltr">{coinsPerUsd.toLocaleString(locale)}</span>{' '}
+            {t('phase7.common.coins', { defaultValue: 'Coins' })} = $1.00 USD
+          </div>
         </div>
       </div>
 
@@ -295,10 +302,10 @@ export default function CoinPacksSection({
               return (
                 <div
                   key={pack.pack_key}
-                  className={`rounded-3xl border p-5 flex flex-col justify-between gap-4 transition-all shadow-sm hover:shadow-lg ${
+                  className={`rounded-3xl border p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5 shadow-sm hover:shadow-lg ${
                     pack.is_popular
                       ? 'border-amber-400/60 bg-gradient-to-b from-[#0b1021] via-[#131b35] to-[#0f172a] text-white shadow-xl'
-                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 hover:border-amber-400/50'
                   }`}
                 >
                   {/* Card Header */}
@@ -398,10 +405,10 @@ export default function CoinPacksSection({
                       type="button"
                       disabled={disabledGift}
                       onClick={() => handleBuyPack(pack)}
-                      className={`flex-1 h-10 rounded-xl font-black text-xs shadow-sm ${
+                      className={`flex-1 h-11 rounded-xl font-black text-xs shadow-md transition-all ${
                         pack.is_popular
-                          ? 'bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-950'
-                          : 'bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white'
+                          ? 'bg-gradient-to-r from-amber-400 via-orange-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-950'
+                          : 'bg-gradient-to-r from-slate-900 to-indigo-950 dark:from-indigo-600 dark:to-indigo-500 hover:opacity-95 text-white'
                       }`}
                     >
                       <CreditCard className="w-3.5 h-3.5 me-1.5 shrink-0" />
@@ -410,7 +417,9 @@ export default function CoinPacksSection({
                           ? t('phase7.gift.select_friend_first', { defaultValue: 'Select friend' })
                           : isGiftMode
                             ? t('phase7.gift.send_gift_btn', { defaultValue: 'Gift Now' })
-                            : t('phase21.coins.buy_gift_now', { defaultValue: 'Buy / Gift Now' })}
+                            : isAr
+                              ? 'اشحن الآن · بطاقة / PayPal'
+                              : t('phase21.coins.buy_gift_now', { defaultValue: 'Buy / Gift Now' })}
                       </span>
                     </Button>
                   </div>

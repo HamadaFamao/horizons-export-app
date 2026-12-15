@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
 import {
+  Backpack,
   Check,
   Coins,
   CreditCard,
@@ -10,6 +11,7 @@ import {
   Gem,
   Globe2,
   Shield,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Star,
@@ -27,6 +29,7 @@ import { useCoins } from '@/contexts/CoinsContext';
 import { useToast } from '@/components/ui/use-toast';
 import {
   fetchEconomyConfig,
+  fetchMyVipVouchers,
   fetchVipPlanCatalog,
   preloadPayPalSdk,
   purchaseOrGiftVipWithCoins,
@@ -50,6 +53,7 @@ const DEFAULT_VIP_ROWS = [
 export default function PlansPage() {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const isAr = locale.toLowerCase().startsWith('ar');
   const location = useLocation();
   const navigate = useNavigate();
   const { user, profile, refreshUserProfile } = useAuth();
@@ -64,6 +68,7 @@ export default function PlansPage() {
   const [catalogRows, setCatalogRows] = useState(DEFAULT_VIP_ROWS);
   const [allowCoinVip, setAllowCoinVip] = useState(true);
   const [checkoutTarget, setCheckoutTarget] = useState(null);
+  const [availableBagVouchers, setAvailableBagVouchers] = useState(0);
 
   const [isGiftMode, setIsGiftMode] = useState(false);
   const [recipient, setRecipient] = useState(null);
@@ -100,6 +105,32 @@ export default function PlansPage() {
       mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setAvailableBagVouchers(0);
+      return;
+    }
+    let mounted = true;
+    const loadBagCount = async () => {
+      try {
+        const list = await fetchMyVipVouchers();
+        if (mounted) {
+          setAvailableBagVouchers(
+            (Array.isArray(list) ? list : []).filter((v) => v.status === 'available').length
+          );
+        }
+      } catch {
+        /* ignore voucher count fallback */
+      }
+    };
+    loadBagCount();
+    window.addEventListener('famo-wallet-updated', loadBagCount);
+    return () => {
+      mounted = false;
+      window.removeEventListener('famo-wallet-updated', loadBagCount);
+    };
+  }, [user?.id]);
 
   const catalogByKey = useMemo(() => {
     const map = {};
@@ -290,13 +321,20 @@ export default function PlansPage() {
         <AppHeader />
 
         {/* Obsidian + Glass Header */}
-        <section className="bg-gradient-to-br from-[#090d16] via-[#11182c] to-[#1d1136] text-white border-b border-white/10">
-          <div className="max-w-7xl mx-auto px-4 py-6 sm:py-8 space-y-5">
+        <section className="relative overflow-hidden bg-gradient-to-br from-[#070b14] via-[#111936] to-[#1d1038] text-white border-b border-white/10">
+          <div className="pointer-events-none absolute -top-24 -end-20 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -start-20 w-72 h-72 rounded-full bg-indigo-500/15 blur-3xl" />
+          <div className="relative max-w-7xl mx-auto px-4 py-6 sm:py-8 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 px-3 py-0.5 text-[11px] font-bold text-amber-300">
-                  <Crown className="w-3.5 h-3.5" />
-                  {t('phase7.checkout.secure_badge')}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 px-3 py-0.5 text-[11px] font-bold text-amber-300">
+                    <Crown className="w-3.5 h-3.5" />
+                    {t('phase7.checkout.secure_badge')}
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-[10px] font-bold text-slate-200">
+                    Visa · Mastercard · Apple Pay · G Pay · PayPal
+                  </span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
                   {t('s4.economy.plans.headerTitle')}
@@ -336,6 +374,18 @@ export default function PlansPage() {
                       <Crown className="w-3.5 h-3.5" />
                       {vipInfo.label}
                     </span>
+                  )}
+                  {availableBagVouchers > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => navigate('/inventory')}
+                      className="rounded-2xl bg-amber-400/20 border border-amber-400/45 px-3.5 py-2 text-xs font-black text-amber-200 flex items-center gap-1.5 hover:bg-amber-400/30 transition-colors"
+                    >
+                      <Backpack className="w-3.5 h-3.5 text-amber-300" />
+                      <span>
+                        {isAr ? `حقيبة VIP (${availableBagVouchers})` : `VIP Bag (${availableBagVouchers})`}
+                      </span>
+                    </button>
                   )}
                 </div>
               )}
@@ -404,6 +454,47 @@ export default function PlansPage() {
           {/* TAB 1: VIP SUBSCRIPTIONS */}
           {activeTab === 'subscriptions' && (
             <div className="space-y-6 animate-in fade-in duration-300">
+              {/* Active VIP Duplicate-Subscription Safety Banner */}
+              {!isGiftMode && vipInfo.isVip && (
+                <div
+                  data-testid="active-vip-protection-banner"
+                  className="rounded-3xl border border-amber-300/80 dark:border-amber-600/45 bg-gradient-to-r from-amber-50 via-orange-50/70 to-amber-50 dark:from-amber-950/45 dark:via-slate-900 dark:to-amber-950/35 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center shrink-0">
+                      <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-300" />
+                    </div>
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="text-sm font-black text-amber-950 dark:text-amber-200">
+                        {isAr
+                          ? `أنت مشترك بالفعل في باقة ${vipInfo.label} (${vipInfo.expiresLabel || ''})`
+                          : `You already have an active ${vipInfo.label} membership (${vipInfo.expiresLabel || ''})`}
+                      </div>
+                      <p className="text-xs text-amber-900/90 dark:text-amber-100/85 leading-relaxed">
+                        {isAr
+                          ? 'لحماية اشتراكك الحالي وعدم استبدال باقتك الأعلى، أي باقة VIP تشتريها الآن سيتم الدفع واستلام عملاتها وحفظ الباقة بأمان داخل حقيبتك لتفعيلها بكامل مدتها وقتما تشاء.'
+                          : 'For your protection, buying any additional VIP plan will credit immediate coins and store the new pass safely inside your Bag for anytime activation without touching your active tier.'}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => navigate('/inventory')}
+                    className="rounded-xl border-amber-400 bg-white dark:bg-slate-900 text-amber-950 dark:text-amber-200 font-black text-xs h-10 px-4 shrink-0 hover:bg-amber-100/70"
+                  >
+                    <Backpack className="w-4 h-4 me-1.5 text-amber-600 dark:text-amber-300" />
+                    {availableBagVouchers > 0
+                      ? isAr
+                        ? `افتح الحقيبة (${availableBagVouchers})`
+                        : `Open Bag (${availableBagVouchers})`
+                      : isAr
+                        ? 'افتح الحقيبة'
+                        : 'Open Bag'}
+                  </Button>
+                </div>
+              )}
+
               {/* Board Controls Bar */}
               <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -464,11 +555,17 @@ export default function PlansPage() {
                       : 0;
 
                   const isDarkSurface = tier.isDiamond || tier.highlighted;
+                  const cardTierNum = Number(tier.row?.tier_number || 0);
+                  const activeTierNum = Number(vipInfo.tier || 0);
+                  const isSelfWithActiveVip = Boolean(!isGiftMode && vipInfo.isVip && activeTierNum > 0);
+                  const isLowerThanActive = isSelfWithActiveVip && cardTierNum < activeTierNum;
+                  const isSameAsActive = isSelfWithActiveVip && cardTierNum === activeTierNum;
+                  const isHigherThanActive = isSelfWithActiveVip && cardTierNum > activeTierNum;
 
                   return (
                     <div
                       key={tier.id}
-                      className={`rounded-3xl border p-5 sm:p-6 flex flex-col justify-between gap-5 transition-all ${
+                      className={`rounded-3xl border p-5 sm:p-6 flex flex-col justify-between gap-5 transition-all hover:-translate-y-0.5 ${
                         tier.isDiamond
                           ? 'border-cyan-400/40 bg-gradient-to-b from-[#090d16] via-[#131932] to-[#1e1036] text-white shadow-xl'
                           : tier.highlighted
@@ -570,6 +667,33 @@ export default function PlansPage() {
                           </div>
                         </div>
 
+                        {isSelfWithActiveVip && (
+                          <div
+                            className={`rounded-xl border px-3 py-2 text-[11px] font-bold flex items-center gap-2 ${
+                              isLowerThanActive
+                                ? 'border-amber-400/40 bg-amber-500/15 text-amber-800 dark:text-amber-200'
+                                : isSameAsActive
+                                  ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+                                  : 'border-cyan-400/40 bg-cyan-500/15 text-cyan-800 dark:text-cyan-200'
+                            } ${isDarkSurface ? '!text-white' : ''}`}
+                          >
+                            <Backpack className="w-3.5 h-3.5 shrink-0" />
+                            <span>
+                              {isLowerThanActive
+                                ? isAr
+                                  ? 'لديك باقة أعلى نشطة · ستُحفظ في الحقيبة بكامل مدتها'
+                                  : 'Higher tier active · Saved to Bag for later'
+                                : isSameAsActive
+                                  ? isAr
+                                    ? 'باقتك النشطة حالياً · تُحفظ قسيمة إضافية في الحقيبة'
+                                    : 'Your active tier · Saved to Bag as a pass'
+                                  : isAr
+                                    ? 'ترقية متاحة · تُحفظ في الحقيبة للتفعيل وقتما تشاء'
+                                    : 'Upgrade pass · Saved to Bag for anytime use'}
+                            </span>
+                          </div>
+                        )}
+
                         {/* Perks Highlights */}
                         <div className="space-y-2 text-xs">
                           <div
@@ -623,16 +747,28 @@ export default function PlansPage() {
                           type="button"
                           disabled={disabledGift}
                           onClick={() => openPlanCheckout(tier.planKey, tier.name, 'electronic')}
-                          className={`w-full h-10 rounded-xl font-bold text-xs shadow-sm ${
+                          className={`w-full h-11 rounded-xl font-black text-xs shadow-md transition-all ${
                             tier.isDiamond
-                              ? 'bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-500 hover:to-indigo-600 text-slate-950'
+                              ? 'bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-500 hover:from-cyan-500 hover:to-indigo-600 text-slate-950'
                               : tier.highlighted
-                                ? 'bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-950'
-                                : 'bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white'
+                                ? 'bg-gradient-to-r from-amber-400 via-orange-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-950'
+                                : 'bg-gradient-to-r from-slate-900 to-indigo-950 dark:from-indigo-600 dark:to-indigo-500 hover:opacity-95 text-white'
                           }`}
                         >
-                          <CreditCard className="w-3.5 h-3.5 me-1.5 shrink-0" />
-                          <span className="truncate">{t('phase7.plans.pay_paypal_card')}</span>
+                          {isSelfWithActiveVip ? (
+                            <Backpack className="w-3.5 h-3.5 me-1.5 shrink-0" />
+                          ) : (
+                            <CreditCard className="w-3.5 h-3.5 me-1.5 shrink-0" />
+                          )}
+                          <span className="truncate">
+                            {isSelfWithActiveVip
+                              ? isAr
+                                ? 'شراء وحفظ في الحقيبة · بطاقة / PayPal'
+                                : 'Buy & Save to Bag · Card / PayPal'
+                              : isAr
+                                ? 'اشترك الآن · بطاقة / Apple Pay / PayPal'
+                                : t('phase7.plans.pay_paypal_card')}
+                          </span>
                         </Button>
 
                         {allowCoinVip && (
@@ -641,17 +777,21 @@ export default function PlansPage() {
                             variant="outline"
                             disabled={disabledGift}
                             onClick={() => openPlanCheckout(tier.planKey, tier.name, 'coins')}
-                            className={`w-full h-9 rounded-xl font-bold text-xs ${
+                            className={`w-full h-10 rounded-xl font-bold text-xs ${
                               isDarkSurface
                                 ? 'border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white'
-                                : 'border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50'
+                                : 'border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50'
                             }`}
                           >
                             <Wallet className="w-3.5 h-3.5 me-1.5 shrink-0" />
                             <span className="truncate">
                               {isGiftMode
                                 ? t('phase7.plans.gift_with_coins')
-                                : t('phase7.plans.activate_with_coins')}
+                                : isSelfWithActiveVip
+                                  ? isAr
+                                    ? 'شراء بالعملات وحفظ في الحقيبة'
+                                    : 'Buy with Coins & Save to Bag'
+                                  : t('phase7.plans.activate_with_coins')}
                             </span>
                           </Button>
                         )}
@@ -759,6 +899,7 @@ export default function PlansPage() {
           walletCoinsBalance={balance}
           recipient={isGiftMode ? recipient : null}
           giftMessage={isGiftMode ? giftMessage : ''}
+          activeVipInfo={!isGiftMode && vipInfo.isVip ? vipInfo : null}
           onPayWithCoins={async () => {
             const res = await purchaseOrGiftVipWithCoins({
               planKey: checkoutTarget.row.plan_key,

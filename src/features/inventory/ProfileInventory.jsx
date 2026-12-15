@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import Inventory from './Inventory';
+import VipVouchersBagPanel from './VipVouchersBagPanel';
 import { createInventoryAdapter } from './adapter';
 
 export default function ProfileInventory({ embedded = false }) {
@@ -13,6 +14,7 @@ export default function ProfileInventory({ embedded = false }) {
 
   return (
     <div className={embedded ? 'w-full' : 'min-h-screen bg-slate-50 dark:bg-slate-950 py-4'}>
+      <VipVouchersBagPanel />
       <Inventory
         key={(user?.id || 'signed-out') + ':' + (session?.access_token || '')}
         adapter={adapter}
