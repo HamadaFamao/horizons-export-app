@@ -1294,7 +1294,9 @@ export async function upsertBusinessPageDigitalProduct(pageId, payload) {
   if (data && data.success === false) {
     throw new Error(data.error || 'upsert_digital_product_failed');
   }
-  return data?.product || data;
+  return data?.product
+    ? { ...data.product, _published_post_id: data?.published_post_id || null }
+    : data;
 }
 
 export async function deleteBusinessPageDigitalProduct(productId) {

@@ -99,15 +99,27 @@ export default function SpaceTransferInboxBanner({ pageId = null, isAr = false, 
       await fetchWalletData?.();
       onResolved?.();
     } catch (err) {
-      const isShort = err?.code === 'insufficient_coins' || err?.message === 'insufficient_coins';
+      const errCode = err?.code || err?.message;
+      const isShort = errCode === 'insufficient_coins';
+      const isLockedCreator = errCode === 'approved_creator_page_non_transferable';
+      if (isLockedCreator) {
+        setSelected(null);
+        await load();
+      }
       toast({
         title: isShort
           ? isAr ? 'رصيد عملات فامو غير كافٍ' : 'Insufficient Famo Coins'
+          : isLockedCreator
+          ? isAr ? 'لا يمكن نقل ملكية صفحة إبداعية معتمدة' : 'Approved Creator Space Is Non-Transferable'
           : isAr ? 'تعذر إتمام نقل الملكية' : 'Transfer failed',
         description: isShort
           ? isAr
             ? `المطلوب: ${Number(err.requiredCoins || selected.price_coins).toLocaleString()} عملة — المتاح: ${Number(err.currentCoins || 0).toLocaleString()} عملة.`
             : `Required: ${Number(err.requiredCoins || selected.price_coins).toLocaleString()} Coins — Available: ${Number(err.currentCoins || 0).toLocaleString()}.`
+          : isLockedCreator
+          ? isAr
+            ? 'تم اعتماد هذه الصفحة كصفحة محتوى إبداعي، لذلك تم إلغاء طلب نقل الملكية.'
+            : 'This page was approved as a Creative Space and can no longer be transferred.'
           : err?.message,
         variant: 'destructive',
       });

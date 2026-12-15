@@ -24,6 +24,7 @@ import {
   Package,
   Plus,
   Search,
+  Share2,
   ShoppingBag,
   Sparkles,
   Trash2,
@@ -50,6 +51,7 @@ import {
   getCreatorSalesTier,
   getSignedDigitalFileUrl,
   listBusinessPageDigitalProducts,
+  listBusinessPages,
   purchaseBusinessPageDigitalProduct,
   searchBusinessSpaceUsers,
   uploadBusinessAsset,
@@ -57,6 +59,7 @@ import {
   uploadSpaceDigitalFile,
   upsertBusinessPageDigitalProduct,
 } from '@/lib/phase6Service';
+import BusinessPageEmbedCard from '@/components/business/BusinessPageEmbedCard';
 import { CreatorTierBadge, CreatorTierEmblem } from '@/components/business/BusinessBadges';
 import { resolveSpaceModuleLabel } from '@/lib/businessSpaceHelpers';
 
@@ -97,6 +100,9 @@ const EMPTY_FORM = {
   file_size_bytes: null,
   delivery_link: '',
   is_active: true,
+  showcase_business_page_id: '',
+  publish_to_page_posts: true,
+  linked_post_id: null,
 };
 
 export default function SpaceDigitalStoreSection({
@@ -134,6 +140,9 @@ export default function SpaceDigitalStoreSection({
   const [purchaseTarget, setPurchaseTarget] = useState(null);
   const [purchasing, setPurchasing] = useState(false);
   const [downloadingId, setDownloadingId] = useState(null);
+  const [ownedSpaces, setOwnedSpaces] = useState([]);
+  const [loadingOwnedSpaces, setLoadingOwnedSpaces] = useState(false);
+  const [publishingPostId, setPublishingPostId] = useState(null);
 
   const tier = useMemo(() => getCreatorSalesTier(salesCoinsTotal), [salesCoinsTotal]);
 
@@ -176,6 +185,30 @@ export default function SpaceDigitalStoreSection({
       void fetchWalletData?.();
     }
   }, [user?.id, showcaseItem?.id, purchaseTarget?.id, fetchWalletData]);
+
+  useEffect(() => {
+    if (!formOpen || !canManage || !user?.id) return undefined;
+    let cancelled = false;
+    setLoadingOwnedSpaces(true);
+    listBusinessPages({ ownerId: user.id, limit: 60 })
+      .then((rows) => {
+        if (cancelled) return;
+        setOwnedSpaces(
+          (Array.isArray(rows) ? rows : []).filter(
+            (row) => row?.id && String(row.id) !== String(page?.id || '')
+          )
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setOwnedSpaces([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingOwnedSpaces(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [formOpen, canManage, user?.id, page?.id]);
 
   // Recipient search when creating custom_client product
   useEffect(() => {
@@ -272,6 +305,9 @@ export default function SpaceDigitalStoreSection({
       file_size_bytes: item.file_size_bytes || null,
       delivery_link: item.delivery_link || '',
       is_active: item.is_active !== false,
+      showcase_business_page_id: item.showcase_business_page_id || '',
+      publish_to_page_posts: false,
+      linked_post_id: item.linked_post_id || null,
     });
     setBuyerSearch('');
     setBuyerResults([]);
@@ -383,7 +419,7 @@ export default function SpaceDigitalStoreSection({
         .map((line) => line.trim())
         .filter(Boolean)
         .slice(0, 8);
-      await upsertBusinessPageDigitalProduct(page.id, {
+      const saved = await upsertBusinessPageDigitalProduct(page.id, {
         id: form.id || null,
         title: form.title.trim(),
         description: form.description.trim() || null,
@@ -400,9 +436,20 @@ export default function SpaceDigitalStoreSection({
         file_size_bytes: form.file_size_bytes || null,
         delivery_link: form.delivery_link.trim() || null,
         is_active: form.is_active,
+        showcase_business_page_id: form.showcase_business_page_id || null,
+        publish_to_page_posts: Boolean(
+          form.showcase_business_page_id &&
+            form.visibility === 'public' &&
+            !form.linked_post_id &&
+            form.publish_to_page_posts
+        ),
       });
       toast({
-        title: form.id
+        title: saved?._published_post_id
+          ? isAr
+            ? 'تم حفظ المنتج ونشر كارت المساحة في منشورات صفحتك'
+            : 'Saved item & published Space card to your posts'
+          : form.id
           ? isAr ? 'تم تحديث المنتج الرقمي' : 'Digital item updated'
           : form.visibility === 'custom_client'
           ? isAr ? 'تم إرسال الطلب المخصص للعميل وإشعاره' : 'Custom client item published & notified'
@@ -410,6 +457,9 @@ export default function SpaceDigitalStoreSection({
       });
       setFormOpen(false);
       await load();
+      if (saved?._published_post_id) {
+        onSalesUpdated?.();
+      }
     } catch (err) {
       toast({
         title: isAr ? 'تعذر حفظ المنتج' : 'Save failed',
@@ -453,6 +503,42 @@ export default function SpaceDigitalStoreSection({
       });
     } finally {
       setDownloadingId(null);
+    }
+  };
+
+  const handlePublishShowcasePost = async (item) => {
+    if (!canManage || !item?.id || !item?.showcase_business_page_id || publishingPostId) return;
+    setPublishingPostId(item.id);
+    try {
+      await upsertBusinessPageDigitalProduct(page.id, {
+        id: item.id,
+        title: item.title,
+        description: item.description || null,
+        product_type: item.product_type || 'space_template',
+        visibility: item.visibility || 'public',
+        target_buyer_user_id: item.target_buyer_user_id || null,
+        price_coins: Number(item.price_coins || 0),
+        preview_url: item.preview_url || null,
+        delivery_link: item.delivery_link || null,
+        is_active: item.is_active !== false,
+        showcase_business_page_id: item.showcase_business_page_id,
+        publish_to_page_posts: true,
+      });
+      toast({
+        title: isAr
+          ? 'تم نشر كارت المساحة المعروضة في منشورات صفحتك!'
+          : 'Space card published to your Space posts!',
+      });
+      await load();
+      onSalesUpdated?.();
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر النشر في المنشورات' : 'Publish to posts failed',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setPublishingPostId(null);
     }
   };
 
@@ -663,6 +749,11 @@ export default function SpaceDigitalStoreSection({
             const priceUsd = (priceCoins / GEMS_PER_USD_WITHDRAWAL).toFixed(2);
             const unlocked = canManage || item.is_purchased || priceCoins === 0;
             const isCustom = item.visibility === 'custom_client';
+            const cardCover =
+              item.preview_url ||
+              item.showcase_page?.cover_url ||
+              item.showcase_page?.logo_url ||
+              '';
 
             return (
               <article
@@ -683,8 +774,8 @@ export default function SpaceDigitalStoreSection({
                     }}
                     className="relative h-40 w-full block bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 overflow-hidden text-start group"
                   >
-                    {item.preview_url ? (
-                      <img src={item.preview_url} alt={item.title} className="h-full w-full object-cover transition group-hover:scale-105" />
+                    {cardCover ? (
+                      <img src={cardCover} alt={item.title} className="h-full w-full object-cover transition group-hover:scale-105" />
                     ) : (
                       <div className="h-full w-full flex items-center justify-center">
                         <Icon className="w-11 h-11 text-amber-400/75" />
@@ -751,6 +842,41 @@ export default function SpaceDigitalStoreSection({
                         <span>
                           {isAr ? 'العميل:' : 'For:'} {item.target_buyer.name}
                         </span>
+                      </div>
+                    )}
+
+                    {item.showcase_page && (
+                      <div data-testid="digital-card-showcase-space" className="pt-1 space-y-1.5">
+                        <BusinessPageEmbedCard
+                          pageData={item.showcase_page}
+                          accessToken={item.showcase_page.access_token}
+                          compact
+                        />
+                        {canManage && item.visibility === 'public' && (
+                          item.linked_post_id ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                              <Check className="w-2.5 h-2.5" />
+                              {isAr ? 'منشور في منشورات صفحتك' : 'Shared in Space Posts'}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              data-testid="digital-publish-card-post-btn"
+                              disabled={publishingPostId === item.id}
+                              onClick={() => handlePublishShowcasePost(item)}
+                              className="inline-flex items-center gap-1 rounded-full border border-indigo-300 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-800 hover:bg-indigo-100 transition dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-200"
+                            >
+                              {publishingPostId === item.id ? (
+                                <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                              ) : (
+                                <Share2 className="w-2.5 h-2.5" />
+                              )}
+                              <span>
+                                {isAr ? 'نشر الكارت في منشورات صفحتك' : 'Share Card to Posts'}
+                              </span>
+                            </button>
+                          )
+                        )}
                       </div>
                     )}
 
@@ -1142,6 +1268,97 @@ export default function SpaceDigitalStoreSection({
               </div>
             </div>
 
+            {/* Linked Designed Space Showcase Picker */}
+            <div
+              data-testid="digital-showcase-space-picker"
+              className="rounded-2xl border border-indigo-200/80 bg-indigo-50/50 p-3 space-y-2.5 dark:border-indigo-500/30 dark:bg-indigo-950/15"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <label className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-indigo-500" />
+                  <span>
+                    {isAr
+                      ? 'عرض مساحة أخرى من تصميمك (كارت جاهز — اختياري)'
+                      : 'Showcase Another Space You Designed (Optional)'}
+                  </span>
+                </label>
+                {loadingOwnedSpaces && <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-500" />}
+              </div>
+
+              <select
+                value={form.showcase_business_page_id}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    showcase_business_page_id: e.target.value,
+                  }))
+                }
+                className="w-full h-9 rounded-md border border-indigo-200 bg-white px-2.5 text-xs text-slate-900 dark:border-indigo-500/30 dark:bg-[#181b28] dark:text-white"
+              >
+                <option value="">
+                  {isAr ? '— بدون ربط بمساحة أخرى —' : '— No linked Space —'}
+                </option>
+                {ownedSpaces.map((sp) => (
+                  <option key={sp.id} value={sp.id}>
+                    {sp.name}
+                    {sp.is_unlisted ? (isAr ? ' (خاص بالرابط)' : ' (Private Link)') : ''}
+                  </option>
+                ))}
+              </select>
+
+              {(() => {
+                const selectedSpace = ownedSpaces.find(
+                  (sp) => String(sp.id) === String(form.showcase_business_page_id || '')
+                );
+                if (!selectedSpace) {
+                  return (
+                    <p className="text-[11px] text-slate-500 dark:text-white/60">
+                      {isAr
+                        ? 'عند اختيار أي مساحة من تصميمك سيظهر كارتها وتغطيتها تلقائياً في المتجر دون الحاجة لرفع صور إضافية.'
+                        : 'Select any Space you own/designed to automatically render its live card without manually uploading extra images or links.'}
+                    </p>
+                  );
+                }
+                return (
+                  <div className="space-y-2">
+                    <BusinessPageEmbedCard
+                      pageData={selectedSpace}
+                      accessToken={selectedSpace.private_access_token}
+                      compact
+                    />
+                    {selectedSpace.is_unlisted && (
+                      <p className="text-[10px] text-indigo-800 dark:text-indigo-200">
+                        {isAr
+                          ? 'هذه المساحة خاصة بالرابط: سيفتح الزوار معاينتها عبر رابط الوصول الخاص المضمّن في الكارت بأمان.'
+                          : 'This Space is Private: visitors can safely preview it through the embedded private access token.'}
+                      </p>
+                    )}
+                    {form.visibility === 'public' && !form.linked_post_id && (
+                      <label className="inline-flex items-center gap-2 cursor-pointer text-[11px] font-bold text-indigo-950 dark:text-indigo-100">
+                        <input
+                          type="checkbox"
+                          data-testid="digital-publish-space-post-checkbox"
+                          checked={Boolean(form.publish_to_page_posts)}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              publish_to_page_posts: e.target.checked,
+                            }))
+                          }
+                          className="accent-indigo-600"
+                        />
+                        <span>
+                          {isAr
+                            ? 'نشر كارت هذه المساحة تلقائياً داخل منشورات صفحتك (واجهة الصانع)'
+                            : 'Publish this Space showcase card automatically in your own Space posts'}
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+
             {/* Preview Cover + Protected File / Link */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div className="rounded-2xl border border-slate-200 p-2.5 space-y-1.5 dark:border-white/10">
@@ -1288,6 +1505,8 @@ export default function SpaceDigitalStoreSection({
                 : []),
               ...(showcaseItem.preview_url
                 ? [{ kind: 'image', url: showcaseItem.preview_url }]
+                : showcaseItem.showcase_page?.cover_url
+                ? [{ kind: 'image', url: showcaseItem.showcase_page.cover_url }]
                 : []),
               ...(Array.isArray(showcaseItem.preview_gallery)
                 ? showcaseItem.preview_gallery.filter(Boolean).map((u) => ({ kind: 'image', url: u }))
@@ -1379,6 +1598,23 @@ export default function SpaceDigitalStoreSection({
                     </div>
                   )}
                 </div>
+
+                {showcaseItem.showcase_page && (
+                  <div className="space-y-1.5">
+                    <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <Building2 className="w-3.5 h-3.5 text-amber-500" />
+                      <span>
+                        {isAr ? 'معاينة حية للمساحة المعروضة' : 'Live Designed Space Preview'}
+                      </span>
+                    </div>
+                    <div className="-mx-4">
+                      <BusinessPageEmbedCard
+                        pageData={showcaseItem.showcase_page}
+                        accessToken={showcaseItem.showcase_page.access_token}
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {showcaseItem.description && (
                   <div className="space-y-1">

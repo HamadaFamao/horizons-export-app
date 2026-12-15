@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Building2,
   Coins,
   Eye,
   Image as ImageIcon,
@@ -113,6 +114,8 @@ export default function SpaceFrontShowcaseStrip({
               const cover =
                 item.preview_url ||
                 (Array.isArray(item.preview_gallery) ? item.preview_gallery[0] : '') ||
+                item.showcase_page?.cover_url ||
+                item.showcase_page?.logo_url ||
                 '';
               const priceCoins = Math.max(0, Number(item.price_coins || 0));
               return (
@@ -143,6 +146,12 @@ export default function SpaceFrontShowcaseStrip({
                     <div className="font-bold text-xs text-slate-900 dark:text-white truncate">
                       {item.title}
                     </div>
+                    {item.showcase_page?.name && (
+                      <div className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 truncate max-w-full">
+                        <Building2 className="w-2.5 h-2.5 shrink-0" />
+                        <span className="truncate">{item.showcase_page.name}</span>
+                      </div>
+                    )}
                     {item.description && (
                       <p className="text-[11px] text-slate-500 dark:text-white/60 line-clamp-1">
                         {item.description}
@@ -233,6 +242,12 @@ export default function SpaceFrontShowcaseStrip({
                     <div className="font-bold text-xs text-slate-900 dark:text-white truncate">
                       {item.title}
                     </div>
+                    {item.showcase_page?.name && (
+                      <div className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 truncate max-w-full">
+                        <Building2 className="w-2.5 h-2.5 shrink-0" />
+                        <span className="truncate">{item.showcase_page.name}</span>
+                      </div>
+                    )}
                     {item.category_label && (
                       <div className="text-[10px] text-slate-500 dark:text-white/55 truncate">
                         {item.category_label}

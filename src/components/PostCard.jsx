@@ -1777,12 +1777,13 @@ export default function PostCard({
       {/* Caption + Embedded Business Page Preview */}
       {post.caption && (() => {
         const bizMatch = String(post.caption).match(
-          /(?:https?:\/\/(?:www\.)?getfamo\.com)?\/business\/([a-zA-Z0-9_-]{2,120})/i
+          /(?:https?:\/\/(?:www\.)?getfamo\.com)?\/business\/([a-zA-Z0-9_-]{2,120})(?:\?access=([a-zA-Z0-9_-]{6,64}))?/i
         );
         const bizSlug = bizMatch ? bizMatch[1] : null;
+        const bizAccessToken = bizMatch?.[2] || null;
         const displayCaption = bizSlug
           ? String(post.caption)
-              .replace(/(?:https?:\/\/(?:www\.)?getfamo\.com)?\/business\/[a-zA-Z0-9_-]{2,120}/gi, '')
+              .replace(/(?:https?:\/\/(?:www\.)?getfamo\.com)?\/business\/[a-zA-Z0-9_-]{2,120}(?:\?access=[a-zA-Z0-9_-]{6,64})?/gi, '')
               .trim()
           : post.caption;
         return (
@@ -1796,7 +1797,7 @@ export default function PostCard({
             )}
             {bizSlug && (
               <div className={displayCaption ? '' : 'pt-3'}>
-                <BusinessPageEmbedCard slugOrId={bizSlug} isDark={isDark} />
+                <BusinessPageEmbedCard slugOrId={bizSlug} accessToken={bizAccessToken} isDark={isDark} />
               </div>
             )}
           </>

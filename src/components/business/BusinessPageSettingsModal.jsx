@@ -521,9 +521,22 @@ export default function BusinessPageSettingsModal({
       setTransferNote('');
       await loadTransfers();
     } catch (err) {
+      const errCode = String(err?.message || '');
       toast({
-        title: isAr ? 'تعذر إرسال دعوة النقل' : 'Could not send invite',
-        description: err?.message,
+        title:
+          errCode === 'approved_creator_page_non_transferable'
+            ? isAr
+              ? 'لا يمكن بيع أو نقل ملكية صفحة المحتوى الإبداعي المعتمدة'
+              : 'Approved Creative Spaces cannot be sold or transferred'
+            : isAr
+            ? 'تعذر إرسال دعوة النقل'
+            : 'Could not send invite',
+        description:
+          errCode === 'approved_creator_page_non_transferable'
+            ? isAr
+              ? 'صفحة الصانع المعتمدة مرتبطة بهويتك؛ يمكنك إنشاء مساحات جديدة للعملاء ونقل ملكيتها أو عرضها في متجرك الرقمي.'
+              : 'Your approved creator Space is locked to your account. Design separate client Spaces to transfer or showcase them in your Digital Store.'
+            : err?.message,
         variant: 'destructive',
       });
     } finally {
@@ -1265,11 +1278,33 @@ export default function BusinessPageSettingsModal({
                     {isAr ? '1 كوين = 1 جوهرة · 0% عمولة' : '1 Coin = 1 Gem · 0% Fee'}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-white/65">
-                  {isAr
-                    ? 'يدفع العميل المقابل بعملات فامو (كوينز)، وتستلم نفس القيمة كجواهر صافية قابلة للسحب المباشر (كل 1,500 جوهرة = $1 سحب).'
-                    : 'Client pays in Famo Coins, and you receive 100% as withdrawable Gems (1,500 Gems = $1 USD withdrawal).'}
-                </p>
+
+                {isApprovedDigitalSeller(page) && !pendingOutgoing ? (
+                  <div
+                    data-testid="creator-transfer-locked-notice"
+                    className="rounded-xl border border-indigo-300/80 bg-indigo-50/80 p-3 flex items-start gap-2.5 text-[11px] text-indigo-950 dark:border-indigo-500/35 dark:bg-indigo-950/30 dark:text-indigo-100"
+                  >
+                    <Lock className="w-4 h-4 text-indigo-600 dark:text-indigo-300 shrink-0 mt-0.5" />
+                    <div className="space-y-1 leading-relaxed">
+                      <div className="font-bold">
+                        {isAr
+                          ? 'نقل الملكية والبيع غير متاح لصفحة المحتوى الإبداعي المعتمدة'
+                          : 'Ownership Transfer Locked for Approved Creative Space'}
+                      </div>
+                      <p className="text-indigo-900/80 dark:text-indigo-200/80">
+                        {isAr
+                          ? 'بعد اعتماد هذه الصفحة من الإدارة أو وكالة الإعلان لا يمكن بيعها أو نقل ملكيتها لمستخدم آخر. يمكنك إنشاء مساحات جديدة خاصة بالعملاء ونقل ملكيتها أو عرضها مباشرة داخل المتجر الرقمي في صفحتك.'
+                          : 'Once a Creative Space is approved by Admin or an Ad Agency, it is permanently bound to your creator identity. To deliver a Space to a client, create a dedicated Space for them and transfer it or showcase it in your Digital Store.'}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-[11px] text-slate-600 dark:text-white/65">
+                      {isAr
+                        ? 'يدفع العميل المقابل بعملات فامو (كوينز)، وتستلم نفس القيمة كجواهر صافية قابلة للسحب المباشر (كل 1,500 جوهرة = $1 سحب).'
+                        : 'Client pays in Famo Coins, and you receive 100% as withdrawable Gems (1,500 Gems = $1 USD withdrawal).'}
+                    </p>
 
                 {pendingOutgoing ? (
                   <div className="rounded-xl border border-amber-300 bg-white p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 dark:border-amber-400/30 dark:bg-[#141724]">
@@ -1445,6 +1480,8 @@ export default function BusinessPageSettingsModal({
                       {isAr ? 'إرسال دعوة نقل الملكية' : 'Send Ownership Transfer Invite'}
                     </Button>
                   </form>
+                )}
+                  </>
                 )}
               </div>
             )}

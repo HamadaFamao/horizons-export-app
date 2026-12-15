@@ -1,40 +1,60 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Building2, ExternalLink, Users } from 'lucide-react';
+import { Building2, ExternalLink, Lock, Users } from 'lucide-react';
 import { getBusinessPageDetail } from '@/lib/phase6Service';
 import { BusinessCategoryChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 
 const pageDetailCache = new Map();
 
-export default function BusinessPageEmbedCard({ slugOrId, isDark, compact = false }) {
+export default function BusinessPageEmbedCard({
+  slugOrId,
+  accessToken = null,
+  pageData = null,
+  isDark,
+  compact = false,
+}) {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
-  const [page, setPage] = useState(() => pageDetailCache.get(slugOrId) || null);
+  const isAr = String(locale).startsWith('ar');
+  const resolvedSlugOrId = slugOrId || pageData?.slug || pageData?.id || '';
+  const cacheKey = resolvedSlugOrId ? `${resolvedSlugOrId}::${accessToken || ''}` : '';
+  const [page, setPage] = useState(() => pageData || (cacheKey ? pageDetailCache.get(cacheKey) || null : null));
 
   useEffect(() => {
-    if (!slugOrId) return undefined;
-    if (pageDetailCache.has(slugOrId)) {
-      setPage(pageDetailCache.get(slugOrId));
+    if (pageData) {
+      setPage(pageData);
+      return undefined;
+    }
+    if (!resolvedSlugOrId) return undefined;
+    if (cacheKey && pageDetailCache.has(cacheKey)) {
+      setPage(pageDetailCache.get(cacheKey));
       return undefined;
     }
     let active = true;
-    getBusinessPageDetail(slugOrId)
+    getBusinessPageDetail(resolvedSlugOrId, accessToken || null)
       .then((res) => {
-        if (!active || !res) return;
-        pageDetailCache.set(slugOrId, res);
+        if (!active || !res || res._privateBlocked) return;
+        if (cacheKey) pageDetailCache.set(cacheKey, res);
         setPage(res);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [slugOrId]);
+  }, [pageData, resolvedSlugOrId, accessToken, cacheKey]);
 
-  if (!slugOrId || !page) return null;
+  const activePage = pageData || page;
+  if (!activePage || (!resolvedSlugOrId && !pageData)) return null;
 
   const badgeTone = isDark === true && !compact ? 'dark' : isDark === false ? 'light' : undefined;
+  const effectiveToken =
+    accessToken ||
+    (activePage.is_unlisted ? activePage.access_token || activePage.private_access_token || null : null);
+  const targetPath = `/business/${activePage.slug || activePage.id}${
+    effectiveToken ? `?access=${encodeURIComponent(effectiveToken)}` : ''
+  }`;
 
   return (
     <div
@@ -42,13 +62,13 @@ export default function BusinessPageEmbedCard({ slugOrId, isDark, compact = fals
       tabIndex={0}
       onClick={(e) => {
         e.stopPropagation();
-        navigate(`/business/${page.slug || page.id}`);
+        navigate(targetPath);
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           e.stopPropagation();
-          navigate(`/business/${page.slug || page.id}`);
+          navigate(targetPath);
         }
       }}
       className={
@@ -63,7 +83,20 @@ export default function BusinessPageEmbedCard({ slugOrId, isDark, compact = fals
             }`
       }
     >
-      <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500" />
+      {!compact && activePage.cover_url ? (
+        <div className="relative h-24 w-full overflow-hidden bg-slate-900">
+          <img src={activePage.cover_url} alt={activePage.name} className="w-full h-full object-cover" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+          {activePage.is_unlisted && (
+            <span className="absolute top-2 end-2 inline-flex items-center gap-1 rounded-full bg-indigo-950/85 border border-indigo-400/40 px-2 py-0.5 text-[10px] font-bold text-indigo-100">
+              <Lock className="w-2.5 h-2.5" />
+              {isAr ? 'خاص بالرابط' : 'Private Link'}
+            </span>
+          )}
+        </div>
+      ) : (
+        <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500" />
+      )}
       <div className={compact ? 'p-2.5 flex items-center justify-between gap-2' : 'p-3.5 flex items-center justify-between gap-3'}>
         <div className="flex items-center gap-2.5 min-w-0">
           <div
@@ -73,8 +106,8 @@ export default function BusinessPageEmbedCard({ slugOrId, isDark, compact = fals
                 : 'border-slate-200 bg-white dark:border-white/15 dark:bg-slate-900'
             }`}
           >
-            {page.logo_url ? (
-              <img src={page.logo_url} alt={page.name} className="w-full h-full rounded-lg object-contain" />
+            {activePage.logo_url ? (
+              <img src={activePage.logo_url} alt={activePage.name} className="w-full h-full rounded-lg object-contain" />
             ) : (
               <Building2 className={compact ? 'w-4 h-4 text-amber-500' : 'w-6 h-6 text-amber-500'} />
             )}
@@ -90,12 +123,15 @@ export default function BusinessPageEmbedCard({ slugOrId, isDark, compact = fals
                       : 'text-slate-900 dark:text-white'
                 }`}
               >
-                {page.name}
+                {activePage.name}
               </span>
-              <VerifiedCheckBadge verified={page.is_verified} size="sm" tone={badgeTone} />
-              {!compact && <BusinessCategoryChip category={page.category} compact />}
+              <VerifiedCheckBadge verified={activePage.is_verified} size="sm" tone={badgeTone} />
+              {!compact && <BusinessCategoryChip category={activePage.category} compact />}
+              {compact && activePage.is_unlisted && (
+                <Lock className="w-3 h-3 text-indigo-500 shrink-0" />
+              )}
             </div>
-            {(page.tagline || page.bio) && (
+            {(activePage.tagline || activePage.bio) && (
               <p
                 className={`${compact ? 'text-[11px] line-clamp-1' : 'text-xs truncate'} ${
                   isDark === true && !compact
@@ -105,7 +141,7 @@ export default function BusinessPageEmbedCard({ slugOrId, isDark, compact = fals
                       : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
-                {page.tagline || page.bio}
+                {activePage.tagline || activePage.bio}
               </p>
             )}
             {!compact && (
@@ -120,7 +156,7 @@ export default function BusinessPageEmbedCard({ slugOrId, isDark, compact = fals
               >
                 <Users className="w-3 h-3 text-amber-500" />
                 <span>
-                  {Number(page.followers_count || 0).toLocaleString(locale)} {t('phase7.business_share.followers_label')}
+                  {Number(activePage.followers_count || 0).toLocaleString(locale)} {t('phase7.business_share.followers_label')}
                 </span>
               </div>
             )}

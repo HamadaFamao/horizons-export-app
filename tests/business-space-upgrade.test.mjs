@@ -191,3 +191,32 @@ test('SQL migration 20261215020000 & UI fixes resolve Save Modules TDZ, wallet c
   assert.ok(transfer.includes('useCoins'));
   assert.ok(transfer.includes('walletCoins'));
 });
+
+test('SQL migration 20261215030000 & UI lock approved creator transfers and support Digital Store Space showcase + feed autopost', () => {
+  const sql = readText('supabase/migrations/20261215030000_business_space_transfer_lock_and_showcase.sql');
+  assert.ok(sql.includes('approved_creator_page_non_transferable'));
+  assert.ok(sql.includes('trg_cancel_transfers_on_creator_approval'));
+  assert.ok(sql.includes('ADD COLUMN IF NOT EXISTS showcase_business_page_id uuid'));
+  assert.ok(sql.includes('ADD COLUMN IF NOT EXISTS linked_post_id bigint'));
+  assert.ok(sql.includes('publish_to_page_posts'));
+
+  const settings = readText('src/components/business/BusinessPageSettingsModal.jsx');
+  assert.ok(settings.includes('data-testid="creator-transfer-locked-notice"'));
+  assert.ok(settings.includes('isApprovedDigitalSeller(page)'));
+
+  const transfer = readText('src/components/business/SpaceTransferInboxBanner.jsx');
+  assert.ok(transfer.includes('approved_creator_page_non_transferable'));
+
+  const embedCard = readText('src/components/business/BusinessPageEmbedCard.jsx');
+  assert.ok(embedCard.includes('accessToken'));
+  assert.ok(embedCard.includes('pageData'));
+
+  const postCard = readText('src/components/PostCard.jsx');
+  assert.ok(postCard.includes('accessToken={bizAccessToken}'));
+
+  const store = readText('src/components/business/SpaceDigitalStoreSection.jsx');
+  assert.ok(store.includes('data-testid="digital-showcase-space-picker"'));
+  assert.ok(store.includes('data-testid="digital-publish-space-post-checkbox"'));
+  assert.ok(store.includes('showcase_business_page_id'));
+  assert.ok(store.includes('BusinessPageEmbedCard'));
+});
