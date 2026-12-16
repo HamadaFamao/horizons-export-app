@@ -213,7 +213,7 @@ export default function BroadcastStage({
             </small>
           </div>
         ) : camera && mediaTrack?.track ? (
-          <BroadcastVideo track={mediaTrack.track} local={!!mediaTrack.local} />
+          <BroadcastVideo track={mediaTrack.track} local={!!mediaTrack.local} mirrored={Boolean(mediaTrack.local && media?.mirrorCssFallback)} />
         ) : (
           <div className="live-camera-placeholder">
             <img src={artwork} alt="" />
@@ -623,7 +623,7 @@ export default function BroadcastStage({
               onTouchEnd={handlePipTouchEnd}
             >
               <div className="live-screen-pip-circle-inner">
-                <BroadcastVideo track={hostCameraTrack.track} local={Boolean(hostCameraTrack.local)} />
+                <BroadcastVideo track={hostCameraTrack.track} local={Boolean(hostCameraTrack.local)} mirrored={Boolean(hostCameraTrack.local && media?.mirrorCssFallback)} />
               </div>
               {isHost && (
                 <div className="live-screen-pip-controls" role="group" aria-label={isAr ? 'تحكم نافذة الكاميرا' : 'Camera bubble controls'}>

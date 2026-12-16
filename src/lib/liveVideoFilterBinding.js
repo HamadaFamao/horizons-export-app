@@ -12,8 +12,8 @@ export function createVideoFilterBinding({createProcessor=createLiveVideoFilter,
     finally {await entry.processor.destroy();if(active===entry)active=null;}
   };
   const apply=(track,value)=>{
-    const ticket=epoch,selection=normalizeVideoFilter(value),needsAr=hasExtraLiveAr(selection);
-    if(active&&active.track===track&&active.needsAr===needsAr&&!(selection.id==='original'&&!needsAr)&&current()){
+    const ticket=epoch,selection=normalizeVideoFilter(value),needsAr=hasExtraLiveAr(selection),needsProcessing=selection.id!=='original'||needsAr||Boolean(selection.mirror);
+    if(active&&active.track===track&&active.needsAr===needsAr&&needsProcessing&&current()){
       active.processor.update(selection);
       onChange({videoFilter:selection,videoFilterError:''});
       return Promise.resolve(true);
@@ -22,7 +22,7 @@ export function createVideoFilterBinding({createProcessor=createLiveVideoFilter,
       if(ticket!==epoch||!current())return false;
       try {
         if(active&&(active.track!==track||active.needsAr!==needsAr))await reset(active);
-        if(selection.id==='original'&&!needsAr){await reset(active);onChange({videoFilter:selection,videoFilterError:''});return true;}
+        if(!needsProcessing){await reset(active);onChange({videoFilter:selection,videoFilterError:''});return true;}
         const eligibility=await getEligibility();
         if(ticket!==epoch||!current())return false;
         if(!eligibility.eligible){await reset(active);onChange({videoFilter:originalVideoFilter(),videoFilterError:FILTER_UNAVAILABLE_MESSAGE});return false;}

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Camera,
   CameraOff,
+  FlipHorizontal2,
   Mic,
   MicOff,
   RefreshCw,
@@ -22,6 +23,8 @@ export default function LiveMediaControls({
   micBlocked,
   onDevice,
   onSwitchCamera,
+  mirrored = false,
+  onToggleMirror,
   onFilters,
   filterActive = false,
   onStage,
@@ -45,6 +48,19 @@ export default function LiveMediaControls({
           onClick={onSwitchCamera}
         >
           {busy === 'switch' ? <Loader2 className="live-device-spinner" size={19} /> : <RefreshCw size={19} />}
+        </button>
+      )}
+      {onToggleMirror && (
+        <button
+          type="button"
+          data-testid="live-mirror-camera-btn"
+          title={isAr ? (mirrored ? 'إيقاف وضع المرآة' : 'وضع المرآة (عكس اليمين واليسار)') : mirrored ? 'Mirror Off' : 'Mirror Camera'}
+          aria-label={isAr ? 'وضع المرآة (عكس اليمين واليسار)' : 'Mirror Camera'}
+          aria-pressed={!!mirrored}
+          disabled={!!busy || !connected || !camera}
+          onClick={onToggleMirror}
+        >
+          <FlipHorizontal2 size={19} />
         </button>
       )}
       {onFilters && (

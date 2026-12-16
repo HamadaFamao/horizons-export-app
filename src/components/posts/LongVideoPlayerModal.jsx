@@ -4,8 +4,10 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Bookmark,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Download,
   Eye,
   Film,
@@ -129,6 +131,7 @@ export default function LongVideoPlayerModal({
 
   // Inline live comments state
   const [comments, setComments] = useState([]);
+  const [commentsExpanded, setCommentsExpanded] = useState(false);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [commentSubmitting, setCommentSubmitting] = useState(false);
@@ -160,6 +163,7 @@ export default function LongVideoPlayerModal({
     setCommentCount(Number(activePost.commentsCount ?? activePost.comment_count ?? 0));
     setReplyTo(null);
     setCommentText('');
+    setCommentsExpanded(false);
   }, [activePost]);
 
   // Fetch strict long-video candidates once per open to populate Next/Prev + Suggested Episodes
@@ -1033,8 +1037,21 @@ export default function LongVideoPlayerModal({
                 <button
                   type="button"
                   data-testid="long-video-comments-toggle"
-                  onClick={() => commentInputRef.current?.focus()}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold bg-white/10 text-white/85 hover:bg-white/20 transition"
+                  aria-expanded={commentsExpanded}
+                  onClick={() => {
+                    setCommentsExpanded((prev) => {
+                      const next = !prev;
+                      if (next) {
+                        setTimeout(() => commentInputRef.current?.focus(), 120);
+                      }
+                      return next;
+                    });
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    commentsExpanded
+                      ? 'bg-sky-500/25 text-sky-200 border border-sky-400/40'
+                      : 'bg-white/10 text-white/85 hover:bg-white/20'
+                  }`}
                 >
                   <MessageCircle className="w-4 h-4 text-sky-300" />
                   <span className="tabular-nums">{commentCount.toLocaleString()}</span>
@@ -1109,128 +1126,179 @@ export default function LongVideoPlayerModal({
             )}
           </div>
 
-          {/* Inline Comments Panel while watching */}
+          {/* Collapsible Comments Drawer so Suggested Landscape Videos stay immediately reachable */}
           <div
             data-testid="long-video-comments-section"
-            className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 space-y-3"
+            className="rounded-2xl border border-white/10 bg-white/[0.04] overflow-hidden"
           >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
-                <MessageCircle className="w-4 h-4 text-sky-400" />
-                <span>
-                  {isAr ? 'التعليقات أثناء المشاهدة' : 'Comments'} ({commentCount.toLocaleString()})
+            <button
+              type="button"
+              data-testid="long-video-comments-accordion-btn"
+              aria-expanded={commentsExpanded}
+              onClick={() => setCommentsExpanded((prev) => !prev)}
+              className="w-full p-3.5 text-start hover:bg-white/[0.03] transition space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+                  <MessageCircle className="w-4 h-4 text-sky-400 shrink-0" />
+                  <span>
+                    {isAr ? 'التعليقات' : 'Comments'} ({commentCount.toLocaleString()})
+                  </span>
+                </h3>
+                <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-white/90">
+                  <span>{commentsExpanded ? (isAr ? 'إخفاء' : 'Hide') : (isAr ? 'عرض' : 'Show')}</span>
+                  {commentsExpanded ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
                 </span>
-              </h3>
-            </div>
+              </div>
 
-            {replyTo && (
-              <div className="flex items-center justify-between gap-2 rounded-lg bg-sky-500/15 border border-sky-400/30 px-2.5 py-1 text-[11px] text-sky-200">
-                <span>
-                  {isAr ? 'الرد على:' : 'Replying to:'} {replyTo.author?.name || replyTo.profiles?.name || ''}
-                </span>
-                <button type="button" onClick={() => setReplyTo(null)} className="hover:text-white">
-                  <X className="w-3.5 h-3.5" />
-                </button>
+              {!commentsExpanded && (
+                <div className="flex items-center gap-2 text-[11.5px] text-white/70 ps-5.5">
+                  {comments[0] ? (
+                    <>
+                      <span className="font-bold text-white/85 shrink-0">
+                        {comments[0].author?.name || comments[0].profiles?.name || (isAr ? 'عضو فامو' : 'Member')}:
+                      </span>
+                      <span dir="auto" className="truncate flex-1 min-w-0">
+                        {comments[0].content}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-white/55">
+                      {isAr ? 'اضغط لفتح التعليقات أو كتابة تعليق...' : 'Tap to open comments or write a comment...'}
+                    </span>
+                  )}
+                </div>
+              )}
+            </button>
+
+            {commentsExpanded && (
+              <div className="px-3.5 pb-3.5 pt-1 space-y-3 border-t border-white/10">
+                {replyTo && (
+                  <div className="flex items-center justify-between gap-2 rounded-lg bg-sky-500/15 border border-sky-400/30 px-2.5 py-1 text-[11px] text-sky-200">
+                    <span>
+                      {isAr ? 'الرد على:' : 'Replying to:'} {replyTo.author?.name || replyTo.profiles?.name || ''}
+                    </span>
+                    <button type="button" onClick={() => setReplyTo(null)} className="hover:text-white">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                <form
+                  data-testid="long-video-comment-form"
+                  onSubmit={handleSubmitComment}
+                  className="sticky bottom-0 z-20 bg-slate-950/95 backdrop-blur-sm py-2 flex items-center gap-2 border-b border-white/10"
+                >
+                  <input
+                    ref={commentInputRef}
+                    data-testid="long-video-comment-input"
+                    type="text"
+                    value={commentText}
+                    onFocus={() => {
+                      setTimeout(() => {
+                        commentInputRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                      }, 180);
+                    }}
+                    onChange={(e) => setCommentText(e.target.value)}
+                    placeholder={isAr ? 'اكتب تعليقك أثناء تشغيل الفيديو...' : 'Write a comment while watching...'}
+                    className="flex-1 h-10 rounded-xl border border-white/15 bg-black/50 px-3 text-xs text-white placeholder:text-white/45 focus:outline-none focus:border-amber-400"
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={commentSubmitting || !commentText.trim()}
+                    className="h-10 px-3.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shrink-0"
+                  >
+                    {commentSubmitting ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Send className="w-3.5 h-3.5" />
+                    )}
+                  </Button>
+                </form>
+
+                <div className="max-h-64 overflow-y-auto space-y-2 pe-1">
+                  {commentsLoading && comments.length === 0 ? (
+                    <div className="text-xs text-white/50 py-3 text-center">
+                      {isAr ? 'جاري تحميل التعليقات...' : 'Loading comments...'}
+                    </div>
+                  ) : comments.length === 0 ? (
+                    <div className="text-xs text-white/45 py-3 text-center">
+                      {isAr ? 'كن أول من يعلّق على هذا الفيديو.' : 'Be the first to comment.'}
+                    </div>
+                  ) : (
+                    comments.map((c) => {
+                      const cName = c.author?.name || c.profiles?.name || (isAr ? 'عضو فامو' : 'Member');
+                      const cAvatar = safeMediaUrl(c.author?.avatarUrl || c.profiles?.avatar_url);
+                      const canDelete = user?.id && String(user.id) === String(c.user_id || c.userId);
+                      return (
+                        <div
+                          key={c.id}
+                          className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 flex items-start gap-2.5 text-xs"
+                        >
+                          {cAvatar ? (
+                            <img src={cAvatar} alt="" className="h-7 w-7 rounded-full object-cover shrink-0 mt-0.5" />
+                          ) : (
+                            <div className="h-7 w-7 rounded-full bg-white/10 shrink-0 mt-0.5 flex items-center justify-center font-bold">
+                              {cName.slice(0, 1)}
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0 space-y-0.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-white/95 truncate">{cName}</span>
+                              <span className="text-[10px] text-white/45 shrink-0">
+                                {formatTimeAgo(c.created_at || c.createdAt, i18n.language)}
+                              </span>
+                            </div>
+                            <p dir="auto" className="text-white/85 whitespace-pre-line break-words">
+                              {c.content}
+                            </p>
+                            <div className="flex items-center gap-3 pt-0.5 text-[11px] text-white/55">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReplyTo(c);
+                                  commentInputRef.current?.focus();
+                                }}
+                                className="hover:text-amber-300"
+                              >
+                                {isAr ? 'رد' : 'Reply'}
+                              </button>
+                              {canDelete && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteComment(c.id)}
+                                  className="hover:text-rose-400 inline-flex items-center gap-0.5"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>{isAr ? 'حذف' : 'Delete'}</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="button"
+                    data-testid="long-video-comments-close-btn"
+                    onClick={() => setCommentsExpanded(false)}
+                    className="inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 px-3 py-1 text-[11px] font-bold text-white/85 transition"
+                  >
+                    <ChevronUp className="w-3.5 h-3.5" />
+                    <span>{isAr ? 'إغلاق التعليقات' : 'Collapse comments'}</span>
+                  </button>
+                </div>
               </div>
             )}
-
-            <form
-              data-testid="long-video-comment-form"
-              onSubmit={handleSubmitComment}
-              className="sticky bottom-0 z-20 bg-slate-950/95 backdrop-blur-sm py-2 flex items-center gap-2 border-t border-white/10"
-            >
-              <input
-                ref={commentInputRef}
-                data-testid="long-video-comment-input"
-                type="text"
-                value={commentText}
-                onFocus={() => {
-                  setTimeout(() => {
-                    commentInputRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                  }, 180);
-                }}
-                onChange={(e) => setCommentText(e.target.value)}
-                placeholder={isAr ? 'اكتب تعليقك أثناء تشغيل الفيديو...' : 'Write a comment while watching...'}
-                className="flex-1 h-10 rounded-xl border border-white/15 bg-black/50 px-3 text-xs text-white placeholder:text-white/45 focus:outline-none focus:border-amber-400"
-              />
-              <Button
-                type="submit"
-                size="sm"
-                disabled={commentSubmitting || !commentText.trim()}
-                className="h-10 px-3.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shrink-0"
-              >
-                {commentSubmitting ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Send className="w-3.5 h-3.5" />
-                )}
-              </Button>
-            </form>
-
-            <div className="max-h-64 overflow-y-auto space-y-2 pe-1">
-              {commentsLoading && comments.length === 0 ? (
-                <div className="text-xs text-white/50 py-3 text-center">
-                  {isAr ? 'جاري تحميل التعليقات...' : 'Loading comments...'}
-                </div>
-              ) : comments.length === 0 ? (
-                <div className="text-xs text-white/45 py-3 text-center">
-                  {isAr ? 'كن أول من يعلّق على هذا الفيديو.' : 'Be the first to comment.'}
-                </div>
-              ) : (
-                comments.map((c) => {
-                  const cName = c.author?.name || c.profiles?.name || (isAr ? 'عضو فامو' : 'Member');
-                  const cAvatar = safeMediaUrl(c.author?.avatarUrl || c.profiles?.avatar_url);
-                  const canDelete = user?.id && String(user.id) === String(c.user_id || c.userId);
-                  return (
-                    <div
-                      key={c.id}
-                      className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 flex items-start gap-2.5 text-xs"
-                    >
-                      {cAvatar ? (
-                        <img src={cAvatar} alt="" className="h-7 w-7 rounded-full object-cover shrink-0 mt-0.5" />
-                      ) : (
-                        <div className="h-7 w-7 rounded-full bg-white/10 shrink-0 mt-0.5 flex items-center justify-center font-bold">
-                          {cName.slice(0, 1)}
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0 space-y-0.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-white/95 truncate">{cName}</span>
-                          <span className="text-[10px] text-white/45 shrink-0">
-                            {formatTimeAgo(c.created_at || c.createdAt, i18n.language)}
-                          </span>
-                        </div>
-                        <p dir="auto" className="text-white/85 whitespace-pre-line break-words">
-                          {c.content}
-                        </p>
-                        <div className="flex items-center gap-3 pt-0.5 text-[11px] text-white/55">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReplyTo(c);
-                              commentInputRef.current?.focus();
-                            }}
-                            className="hover:text-amber-300"
-                          >
-                            {isAr ? 'رد' : 'Reply'}
-                          </button>
-                          {canDelete && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteComment(c.id)}
-                              className="hover:text-rose-400 inline-flex items-center gap-0.5"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                              <span>{isAr ? 'حذف' : 'Delete'}</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
           </div>
         </div>
 

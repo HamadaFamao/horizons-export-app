@@ -209,7 +209,7 @@ export default function PodcastStudio({
               }}
             >
               {camOn ? (
-                <BroadcastVideo track={trk.track} local={Boolean(trk.local)} />
+                <BroadcastVideo track={trk.track} local={Boolean(trk.local)} mirrored={Boolean(trk.local && media?.mirrorCssFallback)} />
               ) : (
                 <div className="podcast-tile-avatar">
                   <div className="podcast-avatar-ring" data-speaking={isSpeaking || undefined}>

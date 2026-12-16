@@ -9,7 +9,7 @@ import {prepareLiveBackground} from './liveBackground.js';
 import {VOICE_FILTERS} from './voiceFilters.js';
 import {createStageAudioProcessor} from './stageAudioProcessor.js';
 import {RoomMusicPlayer} from './roomMusic.js';
-import {normalizeVideoFilter,originalVideoFilter} from './liveVideoFilter.js';
+import {needsVideoFilterProcessor,normalizeVideoFilter,originalVideoFilter} from './liveVideoFilter.js';
 import {createVideoFilterBinding} from './liveVideoFilterBinding.js';
 import {playSynthesizedSfx} from './liveSoundboard.js';
 export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onSuspend,onNavigation,preferences={},musicPlayer=new RoomMusicPlayer(),prepareBackground=prepareLiveBackground,captureCamera=async options=>(await import('livekit-client')).createLocalVideoTrack(options)}){
@@ -20,12 +20,15 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
  let credentialIdentity=null,transportConnected=false,returning=false;
  let classic=false,backgroundValue='none';const pendingCameras=new Set();
  let videoFilter=originalVideoFilter();
- const filters=createVideoFilterBinding({current:()=>!disposed&&classic&&host&&!!room&&presentationActive&&!document.hidden,onChange:patch=>{videoFilter=patch.videoFilter;emit(patch);snapshot();},onSample:sample=>emit({videoFilterSample:sample})});
+ const filters=createVideoFilterBinding({current:()=>!disposed&&(classic||backgroundValue==='none')&&host&&!!room&&presentationActive&&!document.hidden,onChange:patch=>{videoFilter=patch.videoFilter;emit({...patch,mirrorCssFallback:false});snapshot();},onSample:sample=>emit({videoFilterSample:sample})});
  const setVideoFilter=async value=>{
-  if(!classic||!host||!room||disposed||document.hidden||!presentationActive)return false;
-  videoFilter=normalizeVideoFilter(value);emit({videoFilter});
+  if((!classic&&backgroundValue!=='none')||!host||!room||disposed||document.hidden||!presentationActive)return false;
+  const normalized=normalizeVideoFilter(value);
+  videoFilter=normalized;emit({videoFilter,mirrorCssFallback:false});
   const track=room.localParticipant.isCameraEnabled?room.localParticipant.getTrackPublication(Track.Source.Camera)?.track:null;
-  return filters.apply(track,videoFilter);
+  const applied=await filters.apply(track,videoFilter);
+  if(!applied&&normalized.mirror){videoFilter={...videoFilter,mirror:true};emit({videoFilter,mirrorCssFallback:true});}
+  return applied;
  };
  let audioEffect='none',audioProcessor=null,musicEpoch=0,musicAllowed=false,autoDucking=true,duckTimer=null;
  const clearVoiceDuck=()=>{if(duckTimer){clearTimeout(duckTimer);duckTimer=null;}musicPlayer.setVoiceDucked?.(false);emit({musicDucked:false});};
@@ -104,10 +107,10 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
  const pagehide=()=>{trace('pagehide');if(returning&&navigation===returning)cancelNavigation(false);beginNavigation(false);if(navigation&&Date.now()<navigation.until)sleep();else void suspend('pagehide');trace('pagehide_result');};
  document.addEventListener?.('visibilitychange',visibility);
  document.defaultView?.addEventListener('pagehide',pagehide);
- const disconnect=async(preserveSleeping=false)=>{if(!preserveSleeping){navigationAllowed=false;cancelNavigation();}transportConnected=false;const epoch=++generation;const previous=room;stopTracks(previous);room=null;previous?.removeAllListeners();for(const [track,el]of audio){track.detach(el);el.remove();}audio.clear();remoteMuted=false;await previous?.disconnect(true);if(epoch===generation)emit({status:'idle',tracks:[],activeSpeakers:[],mic:false,camera:false,remoteMuted:false});};
+ const disconnect=async(preserveSleeping=false)=>{if(!preserveSleeping){navigationAllowed=false;cancelNavigation();}transportConnected=false;const epoch=++generation;const previous=room;stopTracks(previous);room=null;previous?.removeAllListeners();for(const [track,el]of audio){track.detach(el);el.remove();}audio.clear();remoteMuted=false;await previous?.disconnect(true);if(epoch===generation)emit({status:'idle',tracks:[],activeSpeakers:[],mic:false,camera:false,remoteMuted:false,mirrorCssFallback:false});};
  const connect=async credential=>{
   const preserved=navigation&&credentialIdentity===credential.self?.identity?navigation:null;
-  const epoch=generation+1;await disconnect(!!preserved);if(disposed||generation!==epoch)return false;classic=credential.broadcast?.stage_presentation?.mode==='classic';backgroundValue=classic?'none':credential.background||credential.setup?.background||'none';emit({background:backgroundValue});credentialIdentity=credential.self?.identity;owner=credential.self?.role==='host';navigationAllowed=owner&&!credential.broadcast?.host_away&&!credential.self?.media_suspended;host=['host','guest'].includes(credential.self?.role);micBlocked=!!credential.self?.mic_blocked;if(!facingInitialized){facing=credential.setup?.camera_facing||facing;facingInitialized=true;}
+  const epoch=generation+1;await disconnect(!!preserved);if(disposed||generation!==epoch)return false;classic=credential.broadcast?.stage_presentation?.mode==='classic';backgroundValue=classic?'none':credential.background||credential.setup?.background||'none';emit({background:backgroundValue,mirrorCssFallback:false});credentialIdentity=credential.self?.identity;owner=credential.self?.role==='host';navigationAllowed=owner&&!credential.broadcast?.host_away&&!credential.self?.media_suspended;host=['host','guest'].includes(credential.self?.role);micBlocked=!!credential.self?.mic_blocked;if(!facingInitialized){facing=credential.setup?.camera_facing||facing;facingInitialized=true;}
   musicAllowed=credential.self?.music_allowed===true;
   const mobile=isMobileDevice(document);
   const captureResolution=mobile?{width:854,height:480,frameRate:20}:{width:960,height:540,frameRate:24};
@@ -148,15 +151,17 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
      if(room!==r||ticket!==privacyEpoch||document.hidden){track.stop();await track.stopProcessor?.();return false;}
      await r.localParticipant.publishTrack(track,{source:Track.Source.Camera});
     }catch(error){track.stop();await track.stopProcessor?.();throw error;}finally{pendingCameras.delete(track);}
-   }else if(enabled&&classic&&videoFilter.id!=='original'){
+   }else if(enabled&&(classic||backgroundValue==='none')&&needsVideoFilterProcessor(videoFilter)){
+    const desired=videoFilter;
     const old=r.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
-    if(old){await r.localParticipant.setCameraEnabled(true,{facingMode:facing});await filters.apply(old,videoFilter);}
+    if(old){await r.localParticipant.setCameraEnabled(true,{facingMode:facing});const ok=await filters.apply(old,desired);if(!ok&&desired.mirror){videoFilter={...videoFilter,mirror:true};emit({videoFilter,mirrorCssFallback:true});}}
     else {
      const filterRes=isMobileDevice(document)?{width:854,height:480,frameRate:20}:{width:960,height:540,frameRate:24};
      const track=await captureCamera({facingMode:facing,resolution:filterRes});pendingCameras.add(track);
      try{
       if(room!==r||ticket!==privacyEpoch||disposed||document.hidden||!presentationActive){track.stop();return false;}
-      await filters.apply(track,videoFilter);
+      const ok=await filters.apply(track,desired);
+      if(!ok&&desired.mirror){videoFilter={...videoFilter,mirror:true};emit({videoFilter,mirrorCssFallback:true});}
       if(room!==r||ticket!==privacyEpoch||disposed||document.hidden||!presentationActive){track.stop();await filters.stop();return false;}
       await r.localParticipant.publishTrack(track,{source:Track.Source.Camera});
      }catch(error){track.stop();await filters.stop();throw error;}finally{pendingCameras.delete(track);}

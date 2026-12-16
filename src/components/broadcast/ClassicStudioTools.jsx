@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Camera,
+  FlipHorizontal2,
   Mic,
   Music,
   RefreshCw,
@@ -81,6 +82,7 @@ export default function ClassicStudioTools({
   onCamera,
   onMic,
   onSwitch,
+  onToggleMirror,
   onAway,
   onEnd,
   onAppearance,
@@ -201,6 +203,21 @@ export default function ClassicStudioTools({
             <RefreshCw />
             <span>{t('s3.studioTools.flipCamera')}</span>
           </button>
+          {onToggleMirror && (
+            <button
+              type="button"
+              data-testid="classic-tools-mirror-btn"
+              disabled={!connected || !!deviceBusy || !media.camera}
+              aria-pressed={Boolean(media.videoFilter?.mirror)}
+              onClick={onToggleMirror}
+            >
+              <FlipHorizontal2 />
+              <span>
+                {isAr ? 'وضع المرآة' : 'Mirror Camera'}{' '}
+                <small>{media.videoFilter?.mirror ? (isAr ? 'مفعّل' : 'ON') : isAr ? 'متوقف' : 'OFF'}</small>
+              </span>
+            </button>
+          )}
           {(isHost || canPlayMusic) && (
             <button disabled={!connected || !!b.host_away} onClick={() => setPanel('music')}>
               <Music />

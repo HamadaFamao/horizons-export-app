@@ -16,7 +16,7 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
   getResources(){return {...(ownedResources||Object.fromEntries(Object.keys(resources).map(k=>[k,0])))};},
   async init({track}){
    await processor.destroy();const wantsAr=hasActiveArEffects(selection),wantsBg=hasLiveBg(selection),wants2d=wantsAr||wantsBg;
-   if(selection.id==='original'&&!wants2d)return;
+   if(selection.id==='original'&&!wants2d&&!selection.mirror)return;
    if(!(await getVideoFilterEligibility(runtime)).eligible)throw Error('filter_runtime_unsupported');
    if(!runtime.MediaStreamTrackProcessor)throw Error('filter_unsupported');
    const canvas=document.createElement('canvas');

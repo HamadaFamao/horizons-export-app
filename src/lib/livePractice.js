@@ -1,12 +1,12 @@
-import {hasExtraLiveAr,normalizeVideoFilter,originalVideoFilter} from './liveVideoFilter.js';
+import {hasExtraLiveAr,needsVideoFilterProcessor,normalizeVideoFilter,originalVideoFilter} from './liveVideoFilter.js';
 import {createVideoFilterBinding} from './liveVideoFilterBinding.js';
 // Local capture only: no transport, backend, tokens, presence, or public session.
 export function createLivePractice({mediaDevices,onChange,document,createProcessor,getEligibility,makeStream=tracks=>new MediaStream(tracks)}) {
  let stream=null,epoch=0,disposed=false,facing='user';
  let videoFilter=originalVideoFilter(),localTrack=null;
  const emit=value=>{if(!disposed)onChange(value);};
- const filters=createVideoFilterBinding({createProcessor,getEligibility,current:()=>!disposed&&!document?.hidden,onChange:patch=>{videoFilter=patch.videoFilter;emit(patch);},onSample:sample=>emit({videoFilterSample:sample})});
- const setVideoFilter=async value=>{videoFilter=normalizeVideoFilter(value);emit({videoFilter});return filters.apply(localTrack,videoFilter);};
+ const filters=createVideoFilterBinding({createProcessor,getEligibility,current:()=>!disposed&&!document?.hidden,onChange:patch=>{videoFilter=patch.videoFilter;emit({...patch,mirrorCssFallback:false});},onSample:sample=>emit({videoFilterSample:sample})});
+ const setVideoFilter=async value=>{const normalized=normalizeVideoFilter(value);videoFilter=normalized;emit({videoFilter,mirrorCssFallback:false});const ok=await filters.apply(localTrack,videoFilter);if(localTrack&&!ok&&normalized.mirror){videoFilter={...videoFilter,mirror:true};emit({videoFilter,mirrorCssFallback:true});}return ok;};
  const stop=()=>{epoch++;void filters.stop();stream?.getTracks().forEach(t=>t.stop());stream=null;localTrack=null;emit({stream:null,camera:false,mic:false,pending:false});};
  const open=async({camera=true,mic=false,cameraFacing=facing}={})=>{
   stop();if(disposed||document?.hidden)return false;
@@ -23,7 +23,7 @@ export function createLivePractice({mediaDevices,onChange,document,createProcess
     stop(){raw.stop();if(ticket===epoch)emit({camera:false});},
    };
    emit({stream,camera:!!raw,mic:captured.getAudioTracks().length>0,pending:false,facing,error:''});
-   if(raw&&(videoFilter.id!=='original'||hasExtraLiveAr(videoFilter)))await filters.apply(localTrack,videoFilter);
+   if(raw&&needsVideoFilterProcessor(videoFilter)){const desired=videoFilter;const ok=await filters.apply(localTrack,desired);if(!ok&&desired.mirror&&ticket===epoch){videoFilter={...videoFilter,mirror:true};emit({videoFilter,mirrorCssFallback:true});}}
    return ticket===epoch;
   } catch {if(ticket===epoch)emit({pending:false,error:'Camera or microphone unavailable. Check permission and try again.'});return false;}
  };

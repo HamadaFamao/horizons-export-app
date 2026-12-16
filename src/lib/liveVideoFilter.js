@@ -24,23 +24,32 @@ const LEGACY_FILTER_ALIAS = {
   anime: 'original',
 };
 
+export const hasVideoMirror = (value) => Boolean(value?.mirror);
+
 export function normalizeVideoFilter(value) {
   const mappedId = LEGACY_FILTER_ALIAS[value?.id] || value?.id;
   const validId = VIDEO_FILTERS.some(f=>f.id===mappedId) && mappedId!=='original';
   const rawInt = Number.isFinite(value?.intensity)?Math.max(0,Math.min(100,value.intensity)):40;
   const base = (!validId || rawInt===0) ? originalVideoFilter() : {id:mappedId,intensity:rawInt};
   const safeBgPreset = value?.bgPreset === 'blur' ? 'blur' : 'none';
-  if (!hasExtraLiveAr({...value, bgPreset: safeBgPreset})) return base;
+  const safeMirror = Boolean(value?.mirror);
+  if (!hasExtraLiveAr({...value, bgPreset: safeBgPreset}) && !safeMirror) return base;
   return {
     ...base,
-    accessory: value.accessory || 'none',
-    makeupPreset: value.makeupPreset || 'none',
-    makeupIntensity: Number.isFinite(value.makeupIntensity) ? Math.max(15, Math.min(100, value.makeupIntensity)) : 72,
-    styleEffect: value.styleEffect || 'none',
+    ...(safeMirror ? { mirror: true } : {}),
+    accessory: value?.accessory || 'none',
+    makeupPreset: value?.makeupPreset || 'none',
+    makeupIntensity: Number.isFinite(value?.makeupIntensity) ? Math.max(15, Math.min(100, value.makeupIntensity)) : 72,
+    styleEffect: value?.styleEffect || 'none',
     bgPreset: safeBgPreset,
     customBgUrl: '',
-    interactiveExpressions: Boolean(value.interactiveExpressions),
+    interactiveExpressions: Boolean(value?.interactiveExpressions),
   };
+}
+
+export function needsVideoFilterProcessor(value) {
+  const normalized = normalizeVideoFilter(value);
+  return normalized.id !== 'original' || hasExtraLiveAr(normalized) || Boolean(normalized.mirror);
 }
 export function readVideoFilter(userId,storage) {
   try { return normalizeVideoFilter(JSON.parse((storage||globalThis.localStorage)?.getItem('famo:video-filter:v1:'+userId))); }

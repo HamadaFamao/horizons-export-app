@@ -301,3 +301,12 @@ test('camera opens uncropped 4:3 FOV without over-zooming and provides hardware/
   assert.match(recorder, /data-testid="camera-zoom-in-btn"/);
   assert.match(recorder, /data-testid="camera-zoom-out-btn"/);
 });
+
+test('wide long-video player collapses comments into an expandable accordion card by default', () => {
+  const longModal = readText('src/components/posts/LongVideoPlayerModal.jsx');
+  assert.match(longModal, /const \[commentsExpanded,\s*setCommentsExpanded\]\s*=\s*useState\(false\)/);
+  assert.match(longModal, /data-testid="long-video-comments-accordion-btn"/);
+  assert.match(longModal, /data-testid="long-video-comments-close-btn"/);
+  assert.match(longModal, /aria-expanded=\{commentsExpanded\}/);
+  assert.match(longModal, /\{commentsExpanded && \(/);
+});

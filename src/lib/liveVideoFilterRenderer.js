@@ -13,7 +13,7 @@ export const VIDEO_FILTERS = Object.freeze([
 ]);
 
 const vertex =
-  'attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.0)*0.5,(1.0-p.y)*0.5);gl_Position=vec4(p,0.,1.);}';
+  'attribute vec2 p;uniform float mirror;varying vec2 uv;void main(){float u=(p.x+1.0)*0.5;uv=vec2(mirror>0.5?1.0-u:u,(1.0-p.y)*0.5);gl_Position=vec4(p,0.,1.);}';
 
 const fragment = `precision mediump float;
 varying vec2 uv;
@@ -138,7 +138,7 @@ export function createVideoFilterRenderer(canvas){
   program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('filter_link');gl.useProgram(program);
   buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const p=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
   texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);for(const [k,v]of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
-  const amount=gl.getUniformLocation(program,'amount'),look=gl.getUniformLocation(program,'look'),texel=gl.getUniformLocation(program,'texel');let first=true;
-  return {draw(source,selection,width,height){if(released||gl.isContextLost())throw Error('filter_context_lost');if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}gl.viewport(0,0,width,height);gl.uniform1f(amount,selection.intensity/100);gl.uniform1i(look,VIDEO_FILTERS.findIndex(f=>f.id===selection.id));if(texel)gl.uniform2f(texel,1/Math.max(1,width),1/Math.max(1,height));gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);if(first){first=false;if(gl.getError()!==gl.NO_ERROR)throw Error('filter_draw');}},destroy};
+  const amount=gl.getUniformLocation(program,'amount'),look=gl.getUniformLocation(program,'look'),texel=gl.getUniformLocation(program,'texel'),mirrorLoc=gl.getUniformLocation(program,'mirror');let first=true;
+  return {draw(source,selection,width,height){if(released||gl.isContextLost())throw Error('filter_context_lost');if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}gl.viewport(0,0,width,height);gl.uniform1f(amount,selection.intensity/100);gl.uniform1i(look,VIDEO_FILTERS.findIndex(f=>f.id===selection.id));if(texel)gl.uniform2f(texel,1/Math.max(1,width),1/Math.max(1,height));if(mirrorLoc)gl.uniform1f(mirrorLoc,selection?.mirror?1.0:0.0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);if(first){first=false;if(gl.getError()!==gl.NO_ERROR)throw Error('filter_draw');}},destroy};
  }catch(e){destroy();throw e;}
 }
