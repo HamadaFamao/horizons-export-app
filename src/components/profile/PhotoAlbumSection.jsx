@@ -183,7 +183,9 @@ export default function PhotoAlbumSection({
   };
 
   const handleFileChange = (event) => {
-    const picked = Array.from(event.target.files || []).filter((f) => f.type?.startsWith('image/'));
+    const picked = Array.from(event.target.files || []).filter(
+      (f) => f.type?.startsWith('image/') || /\.(jpe?g|png|webp|gif|heic|heif|avif)$/i.test(f.name || '')
+    );
     event.target.value = '';
     if (!picked.length) return;
     const previews = picked.map((f) => URL.createObjectURL(f));
@@ -204,14 +206,18 @@ export default function PhotoAlbumSection({
     try {
       const targetAlbumId = uploadDraft.albumId || null;
       const uploadedRows = [];
+      let lastUploadErr = null;
       for (let i = 0; i < uploadDraft.files.length; i += 1) {
         const file = uploadDraft.files[i];
         const ext = file.name.split('.').pop()?.replace(/[^a-zA-Z0-9]/g, '') || 'jpg';
         const filePath = `photos/${userId}/${userId}-${Date.now()}-${i}-${crypto.randomUUID().slice(0, 6)}.${ext}`;
         const { error: uploadErr } = await supabase.storage
           .from('profile-photos')
-          .upload(filePath, file, { contentType: file.type, upsert: false });
-        if (uploadErr) continue;
+          .upload(filePath, file, { contentType: file.type || 'image/jpeg', upsert: false });
+        if (uploadErr) {
+          lastUploadErr = uploadErr;
+          continue;
+        }
 
         const { data: pubData } = supabase.storage.from('profile-photos').getPublicUrl(filePath);
         if (pubData?.publicUrl) {
@@ -228,7 +234,10 @@ export default function PhotoAlbumSection({
       }
 
       if (!uploadedRows.length) {
-        throw new Error(isAr ? 'تعذر رفع الصور، حاول مرة أخرى.' : 'Could not upload photos. Please try again.');
+        throw new Error(
+          lastUploadErr?.message ||
+            (isAr ? 'تعذر رفع الصور، حاول مرة أخرى.' : 'Could not upload photos. Please try again.')
+        );
       }
 
       const { data: inserted, error: insertErr } = await supabase
@@ -303,9 +312,15 @@ export default function PhotoAlbumSection({
       });
     } catch (err) {
       setUploading(false);
+      const rawMsg = String(err?.message || '');
+      const friendlyMsg = rawMsg.includes('profile_quality_required')
+        ? isAr
+          ? 'يرجى إكمال الاسم وصورة البروفايل الرئيسية أولاً قبل إضافة صور إلى الألبوم.'
+          : 'Please complete your display name and profile photo before adding album photos.'
+        : rawMsg || (isAr ? 'حدث خطأ أثناء رفع الصور.' : 'An error occurred while uploading.');
       toast({
         title: isAr ? 'فشل رفع الصور' : 'Upload failed',
-        description: err?.message || (isAr ? 'حدث خطأ أثناء رفع الصور.' : 'An error occurred while uploading.'),
+        description: friendlyMsg,
         variant: 'destructive',
       });
     }
