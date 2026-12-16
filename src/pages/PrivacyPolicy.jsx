@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 const SECTION_NUMBERS = [1, 2, 3, 4, 5, 6];
 
@@ -61,6 +61,22 @@ const PrivacyPolicy = () => {
                   <p>{t(`s4.legal.privacy.s${num}Body`)}</p>
                 </section>
               ))}
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-pink-100 flex flex-wrap items-center justify-between gap-3 text-sm">
+              <span className="text-gray-600">
+                {String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar')
+                  ? 'هل ترغب في حذف حسابك أو بيانات تسجيل الدخول بفيسبوك؟'
+                  : 'Need to delete your Famo account or Facebook Login data?'}
+              </span>
+              <Link
+                to="/data-deletion"
+                className="font-bold text-rose-600 hover:underline"
+              >
+                {String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar')
+                  ? 'تعليمات حذف البيانات ←'
+                  : 'User Data Deletion Instructions ->'}
+              </Link>
             </div>
           </motion.div>
         </div>

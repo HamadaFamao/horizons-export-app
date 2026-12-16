@@ -102,6 +102,7 @@ const NewPostPage = lazy(() => import('@/pages/NewPostPage'));
 const TermsOfService = lazy(() => import('@/pages/TermsOfService'));
 const ContactUs = lazy(() => import('@/pages/ContactUs'));
 const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
+const DataDeletionPage = lazy(() => import('@/pages/DataDeletionPage'));
 const AlphaPilotLabPage = lazy(() => import('@/pages/AlphaPilotLabPage'));
 
 export function isLocalPilotRouteAllowed(hostnameOverride) {
@@ -605,6 +606,7 @@ function AppContent() {
               <Route path="/terms" element={<TermsOfService />} />
               <Route path="/contact" element={<ContactUs />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/data-deletion" element={<DataDeletionPage />} />
               <Route
                 path="/dev/alpha-pilot"
                 element={
