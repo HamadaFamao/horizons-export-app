@@ -73,7 +73,7 @@ import {
 import {
   buildLongVideoPlaylist,
   formatEpisodeDuration,
-  getAdjacentLongVideos,
+  resolveLongVideoNavigation,
 } from '@/lib/videoFormatHelpers';
 import {
   addComment,
@@ -145,6 +145,19 @@ export default function LongVideoPlayerModal({
   const voiceActive = useVoiceRoomActive();
 
   const [activePost, setActivePost] = useState(() => (post ? normalizePost(post) || post : null));
+  const [historyStack, setHistoryStack] = useState(() => {
+    const initial = post ? normalizePost(post) || post : null;
+    return initial ? [initial] : [];
+  });
+  const [historyCursor, setHistoryCursor] = useState(() => (post ? 0 : -1));
+  const historyStackRef = useRef(historyStack);
+  historyStackRef.current = historyStack;
+  const historyCursorRef = useRef(historyCursor);
+  historyCursorRef.current = historyCursor;
+  const wasOpenRef = useRef(false);
+  const fetchedOffsetRef = useRef(0);
+  const hasMoreVideosRef = useRef(true);
+  const loadingMoreRef = useRef(false);
   const [fetchedVideos, setFetchedVideos] = useState([]);
   const [seriesPosts, setSeriesPosts] = useState([]);
   const [loadingSuggested, setLoadingSuggested] = useState(false);
@@ -221,13 +234,39 @@ export default function LongVideoPlayerModal({
     return () => observer.disconnect();
   }, []);
 
-  // Keep activePost synced whenever the parent passes a newly opened post
+  // Initialize watch history on open & append external post selections without wiping history
   useEffect(() => {
-    if (!open) return;
-    if (post) {
-      setActivePost(normalizePost(post) || post);
-    } else {
+    if (!open) {
+      wasOpenRef.current = false;
+      setHistoryStack([]);
+      setHistoryCursor(-1);
+      fetchedOffsetRef.current = 0;
+      hasMoreVideosRef.current = true;
+      loadingMoreRef.current = false;
+      return;
+    }
+    if (!post) {
       setActivePost(null);
+      return;
+    }
+    const normalized = normalizePost(post) || post;
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      setActivePost(normalized);
+      setHistoryStack([normalized]);
+      setHistoryCursor(0);
+      return;
+    }
+    const currentEntry = historyStackRef.current[historyCursorRef.current];
+    if (String(currentEntry?.id || '') !== String(normalized.id || '')) {
+      const base =
+        historyCursorRef.current >= 0
+          ? historyStackRef.current.slice(0, historyCursorRef.current + 1)
+          : [];
+      const nextStack = [...base, normalized];
+      setHistoryStack(nextStack);
+      setHistoryCursor(nextStack.length - 1);
+      setActivePost(normalized);
     }
   }, [open, post]);
 
@@ -423,11 +462,16 @@ export default function LongVideoPlayerModal({
     if (!open) return undefined;
     let cancelled = false;
     setLoadingSuggested(true);
-    getFeed({ kind: 'video', contentKind: 'long_video', limit: 30 })
+    fetchedOffsetRef.current = 0;
+    hasMoreVideosRef.current = true;
+    loadingMoreRef.current = false;
+    getFeed({ kind: 'video', contentKind: 'long_video', limit: 30, offset: 0 })
       .then((res) => {
         if (cancelled) return;
         if (res?.success && Array.isArray(res.posts)) {
           setFetchedVideos(res.posts);
+          fetchedOffsetRef.current = Number(res.rawCount ?? res.posts.length ?? 0);
+          hasMoreVideosRef.current = Boolean(res.hasMore ?? res.posts.length >= 30);
         }
       })
       .catch(() => {})
@@ -562,7 +606,7 @@ export default function LongVideoPlayerModal({
     [activePost, playlist, fetchedVideos, seriesPosts]
   );
 
-  const queue = useMemo(() => {
+  const visiblePool = useMemo(() => {
     if (!activePost) return filterHiddenLongVideos(rawQueue, contentPrefs);
     const filteredRest = filterHiddenLongVideos(
       rawQueue.filter((item) => String(item?.id) !== String(activePost.id)),
@@ -576,12 +620,69 @@ export default function LongVideoPlayerModal({
     [activePost?.caption]
   );
 
-  const { currentIndex, prevPost, nextPost, suggestedPosts } = useMemo(
-    () => getAdjacentLongVideos(queue, activePost?.id),
-    [queue, activePost?.id]
+  const { prevPost, nextPost, suggestedPosts, unwatchedCount } = useMemo(
+    () =>
+      resolveLongVideoNavigation({
+        pool: visiblePool,
+        historyStack,
+        historyCursor,
+      }),
+    [visiblePool, historyStack, historyCursor]
   );
 
-  const selectVideo = useCallback(
+  // Auto-paginate more long videos when nearing the end of unwatched candidates
+  useEffect(() => {
+    if (
+      !open ||
+      loadingSuggested ||
+      loadingMoreRef.current ||
+      !hasMoreVideosRef.current ||
+      unwatchedCount > 2 ||
+      fetchedVideos.length === 0
+    ) {
+      return undefined;
+    }
+    let cancelled = false;
+    loadingMoreRef.current = true;
+    getFeed({
+      kind: 'video',
+      contentKind: 'long_video',
+      limit: 30,
+      offset: fetchedOffsetRef.current,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        if (res?.success && Array.isArray(res.posts)) {
+          const step = Number(res.rawCount ?? res.posts.length ?? 0);
+          fetchedOffsetRef.current += step;
+          hasMoreVideosRef.current = Boolean(res.hasMore && step > 0);
+          if (res.posts.length > 0) {
+            setFetchedVideos((prev) => {
+              const seen = new Set(prev.map((item) => String(item?.id)));
+              const merged = [...prev];
+              for (const item of res.posts) {
+                if (item?.id != null && !seen.has(String(item.id))) {
+                  seen.add(String(item.id));
+                  merged.push(item);
+                }
+              }
+              return merged;
+            });
+          }
+        } else {
+          hasMoreVideosRef.current = false;
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        loadingMoreRef.current = false;
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, loadingSuggested, unwatchedCount, fetchedVideos.length]);
+
+  const commitVideoTransition = useCallback(
     (targetPost) => {
       if (!targetPost?.id) return;
       playTokenRef.current += 1;
@@ -599,6 +700,53 @@ export default function LongVideoPlayerModal({
       recordViewProgress(normalized.id, { watchMs: 0, durationMs: 0, completed: false }).catch(() => {});
     },
     [onSelectPost]
+  );
+
+  const goPrev = useCallback(() => {
+    const stack = historyStackRef.current;
+    const cursor = historyCursorRef.current;
+    if (cursor <= 0 || !stack[cursor - 1]) return;
+    const prevIdx = cursor - 1;
+    const target = stack[prevIdx];
+    setHistoryCursor(prevIdx);
+    commitVideoTransition(target);
+  }, [commitVideoTransition]);
+
+  const goNext = useCallback(() => {
+    const stack = historyStackRef.current;
+    const cursor = historyCursorRef.current;
+    if (cursor >= 0 && cursor < stack.length - 1 && stack[cursor + 1]) {
+      const nextIdx = cursor + 1;
+      setHistoryCursor(nextIdx);
+      commitVideoTransition(stack[nextIdx]);
+      return;
+    }
+    if (!nextPost) return;
+    const normalized = normalizePost(nextPost) || nextPost;
+    const base = cursor >= 0 ? stack.slice(0, cursor + 1) : [];
+    const nextStack = [...base, normalized];
+    setHistoryStack(nextStack);
+    setHistoryCursor(nextStack.length - 1);
+    commitVideoTransition(normalized);
+  }, [commitVideoTransition, nextPost]);
+
+  const selectVideo = useCallback(
+    (targetPost) => {
+      if (!targetPost?.id) return;
+      const normalized = normalizePost(targetPost) || targetPost;
+      const stack = historyStackRef.current;
+      const cursor = historyCursorRef.current;
+      const base = cursor >= 0 ? stack.slice(0, cursor + 1) : [];
+      const alreadyAtTail =
+        base.length > 0 && String(base[base.length - 1]?.id) === String(normalized.id);
+      if (!alreadyAtTail) {
+        const nextStack = [...base, normalized];
+        setHistoryStack(nextStack);
+        setHistoryCursor(nextStack.length - 1);
+      }
+      commitVideoTransition(normalized);
+    },
+    [commitVideoTransition]
   );
 
   const handleMinimizeOrClose = useCallback(() => {
@@ -774,9 +922,28 @@ export default function LongVideoPlayerModal({
           ? 'تم إخفاء هذا الفيديو'
           : 'Hidden this video',
     });
-    const nextVisible = suggestedPosts.find((p) => !isPostHiddenByPreferences(p, updated));
+    const cleanedStack = historyStackRef.current.filter(
+      (item) =>
+        String(item?.id) !== String(activePost.id) &&
+        !isPostHiddenByPreferences(item, updated)
+    );
+    const nextVisible = suggestedPosts.find(
+      (p) =>
+        String(p?.id) !== String(activePost.id) &&
+        !isPostHiddenByPreferences(p, updated)
+    );
     if (nextVisible) {
-      selectVideo(nextVisible);
+      const normalized = normalizePost(nextVisible) || nextVisible;
+      const alreadyInCleaned = cleanedStack.some(
+        (item) => String(item?.id) === String(normalized.id)
+      );
+      const nextStack = alreadyInCleaned ? cleanedStack : [...cleanedStack, normalized];
+      const nextIdx = nextStack.findIndex(
+        (item) => String(item?.id) === String(normalized.id)
+      );
+      setHistoryStack(nextStack);
+      setHistoryCursor(nextIdx >= 0 ? nextIdx : nextStack.length - 1);
+      commitVideoTransition(normalized);
     } else {
       handleMinimizeOrClose();
     }
@@ -999,9 +1166,9 @@ export default function LongVideoPlayerModal({
             <Eye className="w-3.5 h-3.5" />
             {Number(activePost.view_count ?? activePost.viewsCount ?? 0).toLocaleString()}
           </span>
-          {queue.length > 1 && currentIndex >= 0 && (
+          {Math.max(visiblePool.length, historyStack.length) > 1 && historyCursor >= 0 && (
             <span className="hidden sm:inline-flex items-center rounded-full bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-white/80 px-2 py-0.5 text-[11px] tabular-nums">
-              {currentIndex + 1} / {queue.length}
+              {historyCursor + 1} / {Math.max(visiblePool.length, historyStack.length)}
             </span>
           )}
         </div>
@@ -1133,37 +1300,47 @@ export default function LongVideoPlayerModal({
               </button>
             )}
 
-            {/* Overlay Prev / Next Navigation Arrows */}
-            {prevPost && (
-              <button
-                type="button"
-                data-testid="long-video-prev-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  selectVideo(prevPost);
-                }}
-                aria-label={isAr ? 'الفيديو السابق' : 'Previous Video'}
-                title={isAr ? 'الفيديو السابق' : 'Previous Video'}
-                className="absolute start-2.5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-black/60 hover:bg-amber-500 hover:text-slate-950 border border-white/20 flex items-center justify-center text-white shadow-lg backdrop-blur-sm transition sm:opacity-85 sm:group-hover:opacity-100"
-              >
-                {isAr ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-              </button>
-            )}
+            {/* Symmetric Opposite Navigation Arrows: Previous (history back) & Next (fresh video) */}
+            {(visiblePool.length > 1 || historyCursor > 0) && (
+              <>
+                <button
+                  type="button"
+                  data-testid="long-video-prev-btn"
+                  disabled={!prevPost}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (prevPost) goPrev();
+                  }}
+                  aria-label={isAr ? 'الفيديو السابق' : 'Previous Video'}
+                  title={isAr ? 'الفيديو السابق' : 'Previous Video'}
+                  className={`absolute start-2.5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 sm:h-11 sm:w-11 rounded-full border flex items-center justify-center shadow-lg backdrop-blur-sm transition ${
+                    prevPost
+                      ? 'bg-black/60 hover:bg-amber-500 hover:text-slate-950 border-white/25 text-white cursor-pointer sm:opacity-85 sm:group-hover:opacity-100'
+                      : 'bg-black/30 border-white/10 text-white/35 opacity-45 cursor-not-allowed'
+                  }`}
+                >
+                  {isAr ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
+                </button>
 
-            {nextPost && (
-              <button
-                type="button"
-                data-testid="long-video-next-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  selectVideo(nextPost);
-                }}
-                aria-label={isAr ? 'الفيديو التالي' : 'Next Video'}
-                title={isAr ? 'الفيديو التالي' : 'Next Video'}
-                className="absolute end-2.5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-black/60 hover:bg-amber-500 hover:text-slate-950 border border-white/20 flex items-center justify-center text-white shadow-lg backdrop-blur-sm transition sm:opacity-85 sm:group-hover:opacity-100"
-              >
-                {isAr ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-              </button>
+                <button
+                  type="button"
+                  data-testid="long-video-next-btn"
+                  disabled={!nextPost}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (nextPost) goNext();
+                  }}
+                  aria-label={isAr ? 'الفيديو التالي' : 'Next Video'}
+                  title={isAr ? 'الفيديو التالي' : 'Next Video'}
+                  className={`absolute end-2.5 top-1/2 -translate-y-1/2 z-20 h-10 w-10 sm:h-11 sm:w-11 rounded-full border flex items-center justify-center shadow-lg backdrop-blur-sm transition ${
+                    nextPost
+                      ? 'bg-black/60 hover:bg-amber-500 hover:text-slate-950 border-white/25 text-white cursor-pointer sm:opacity-85 sm:group-hover:opacity-100'
+                      : 'bg-black/30 border-white/10 text-white/35 opacity-45 cursor-not-allowed'
+                  }`}
+                >
+                  {isAr ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
+                </button>
+              </>
             )}
 
             {!playing && !endedPrompt && (
@@ -1191,7 +1368,7 @@ export default function LongVideoPlayerModal({
                   <Button
                     type="button"
                     size="sm"
-                    onClick={() => selectVideo(nextPost)}
+                    onClick={goNext}
                     className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold"
                   >
                     <SkipForward className="w-4 h-4 me-1" />
@@ -1259,15 +1436,16 @@ export default function LongVideoPlayerModal({
                     </span>
                   </button>
 
-                  {prevPost && (
+                  {(visiblePool.length > 1 || historyCursor > 0) && (
                     <button
                       type="button"
+                      disabled={!prevPost}
                       onClick={() => {
                         revealControls();
-                        selectVideo(prevPost);
+                        if (prevPost) goPrev();
                       }}
                       aria-label={isAr ? 'السابق' : 'Previous'}
-                      className="h-7 w-7 rounded-full bg-white/15 hover:bg-white/25 text-white backdrop-blur-sm flex items-center justify-center transition"
+                      className="h-7 w-7 rounded-full bg-white/15 hover:bg-white/25 text-white backdrop-blur-sm flex items-center justify-center transition disabled:opacity-35 disabled:cursor-not-allowed"
                     >
                       <SkipBack className="w-3.5 h-3.5" />
                     </button>
@@ -1299,15 +1477,16 @@ export default function LongVideoPlayerModal({
                     <RotateCw className="w-3 h-3" />
                   </button>
 
-                  {nextPost && (
+                  {(visiblePool.length > 1 || historyCursor > 0) && (
                     <button
                       type="button"
+                      disabled={!nextPost}
                       onClick={() => {
                         revealControls();
-                        selectVideo(nextPost);
+                        if (nextPost) goNext();
                       }}
                       aria-label={isAr ? 'التالي' : 'Next'}
-                      className="h-7 w-7 rounded-full bg-white/15 hover:bg-white/25 text-white backdrop-blur-sm flex items-center justify-center transition"
+                      className="h-7 w-7 rounded-full bg-white/15 hover:bg-white/25 text-white backdrop-blur-sm flex items-center justify-center transition disabled:opacity-35 disabled:cursor-not-allowed"
                     >
                       <SkipForward className="w-3.5 h-3.5" />
                     </button>

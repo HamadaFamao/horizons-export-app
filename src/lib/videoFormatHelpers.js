@@ -135,3 +135,84 @@ export function getAdjacentLongVideos(queue = [], activePostId) {
 
   return { currentIndex, prevPost, nextPost, suggestedPosts };
 }
+
+/**
+ * Resolves history-aware navigation for Full Episodes / Long Videos:
+ * - `prevPost` steps back sequentially through watch history (`cursor - 1`).
+ * - `nextPost` steps forward through future history if the user previously stepped back,
+ *   otherwise picks the next unvisited video from `pool` on every click (only cycling once exhausted).
+ * - `suggestedPosts` prioritizes `nextPost` and unwatched candidates ahead of already-visited videos.
+ */
+export function resolveLongVideoNavigation({
+  pool = [],
+  historyStack = [],
+  historyCursor = -1,
+} = {}) {
+  const safePool = [];
+  const poolById = new Map();
+  for (const item of Array.isArray(pool) ? pool : []) {
+    if (!item || item.id == null) continue;
+    const key = String(item.id);
+    if (poolById.has(key)) continue;
+    poolById.set(key, item);
+    safePool.push(item);
+  }
+
+  const safeStack = (Array.isArray(historyStack) ? historyStack : []).filter(
+    (item) => item && item.id != null
+  );
+  const cursor =
+    safeStack.length > 0
+      ? Math.min(
+          Math.max(Number.isInteger(historyCursor) ? historyCursor : safeStack.length - 1, 0),
+          safeStack.length - 1
+        )
+      : -1;
+
+  const activePost = cursor >= 0 ? safeStack[cursor] : safePool[0] || null;
+  const activeId = activePost ? String(activePost.id) : null;
+  const prevPost = cursor > 0 ? safeStack[cursor - 1] : null;
+
+  const visitedIds = new Set(safeStack.map((item) => String(item.id)));
+  const unwatchedPool = safePool.filter((item) => {
+    const key = String(item.id);
+    return key !== activeId && !visitedIds.has(key);
+  });
+
+  let nextPost = null;
+  if (cursor >= 0 && cursor < safeStack.length - 1) {
+    nextPost = safeStack[cursor + 1];
+  } else if (unwatchedPool.length > 0) {
+    nextPost = unwatchedPool[0];
+  } else {
+    const earliestRevisit = safeStack.find((item) => {
+      const key = String(item.id);
+      return key !== activeId && poolById.has(key);
+    });
+    nextPost =
+      earliestRevisit || safePool.find((item) => String(item.id) !== activeId) || null;
+  }
+
+  const suggestedPosts = [];
+  const suggestedSeen = new Set();
+  const pushSuggested = (item) => {
+    if (!item || item.id == null) return;
+    const key = String(item.id);
+    if (key === activeId || suggestedSeen.has(key)) return;
+    suggestedSeen.add(key);
+    suggestedPosts.push(item);
+  };
+
+  if (nextPost) pushSuggested(nextPost);
+  for (const item of unwatchedPool) pushSuggested(item);
+  for (const item of safePool) pushSuggested(item);
+
+  return {
+    activePost,
+    prevPost,
+    nextPost,
+    suggestedPosts,
+    unwatchedCount: unwatchedPool.length,
+    historyPosition: cursor >= 0 ? cursor + 1 : 0,
+  };
+}

@@ -11,6 +11,7 @@ import {
   formatEpisodeDuration,
   buildLongVideoPlaylist,
   getAdjacentLongVideos,
+  resolveLongVideoNavigation,
 } from '../src/lib/videoFormatHelpers.js';
 import {
   MAX_PUBLIC_CLIP_SECONDS,
@@ -437,4 +438,64 @@ test('long video player fixes self-pause on resume, integrates translucent HUD, 
 
   // HomePage Episodes feed respects hidden content preferences
   assert.match(homePage, /filterHiddenLongVideos\(posts,\s*contentPrefs\)/);
+});
+
+test('resolveLongVideoNavigation picks fresh videos forward and walks back sequentially through watch history', () => {
+  const A = { id: 'a', type: 'video' };
+  const B = { id: 'b', type: 'video' };
+  const C = { id: 'c', type: 'video' };
+  const D = { id: 'd', type: 'video' };
+  const pool = [A, B, C, D];
+
+  // 1. Start at A -> no previous, Next is B
+  const step1 = resolveLongVideoNavigation({ pool, historyStack: [A], historyCursor: 0 });
+  assert.equal(step1.prevPost, null);
+  assert.equal(step1.nextPost?.id, 'b');
+  assert.equal(step1.unwatchedCount, 3);
+
+  // 2. Step Next to B -> Prev is A, Next MUST be C (never ping-pong back to A)
+  const step2 = resolveLongVideoNavigation({ pool, historyStack: [A, B], historyCursor: 1 });
+  assert.equal(step2.prevPost?.id, 'a');
+  assert.equal(step2.nextPost?.id, 'c');
+  assert.equal(step2.unwatchedCount, 2);
+
+  // 3. Step Next to C -> Prev is B, Next is D
+  const step3 = resolveLongVideoNavigation({ pool, historyStack: [A, B, C], historyCursor: 2 });
+  assert.equal(step3.prevPost?.id, 'b');
+  assert.equal(step3.nextPost?.id, 'd');
+
+  // 4. Step Next to D -> Prev is C, cycles to earliest visited (A) only after all unique videos visited
+  const step4 = resolveLongVideoNavigation({ pool, historyStack: [A, B, C, D], historyCursor: 3 });
+  assert.equal(step4.prevPost?.id, 'c');
+  assert.equal(step4.nextPost?.id, 'a');
+  assert.equal(step4.unwatchedCount, 0);
+
+  // 5. Step Back cleanly from D -> C -> B -> A, while Next follows forward history
+  const backToC = resolveLongVideoNavigation({ pool, historyStack: [A, B, C, D], historyCursor: 2 });
+  assert.equal(backToC.activePost?.id, 'c');
+  assert.equal(backToC.prevPost?.id, 'b');
+  assert.equal(backToC.nextPost?.id, 'd');
+
+  const backToB = resolveLongVideoNavigation({ pool, historyStack: [A, B, C, D], historyCursor: 1 });
+  assert.equal(backToB.activePost?.id, 'b');
+  assert.equal(backToB.prevPost?.id, 'a');
+  assert.equal(backToB.nextPost?.id, 'c');
+
+  const backToA = resolveLongVideoNavigation({ pool, historyStack: [A, B, C, D], historyCursor: 0 });
+  assert.equal(backToA.activePost?.id, 'a');
+  assert.equal(backToA.prevPost, null);
+  assert.equal(backToA.nextPost?.id, 'b');
+});
+
+test('LongVideoPlayerModal wires historyStack, goPrev, goNext, and both opposite navigation arrows', () => {
+  const longModal = readText('src/components/posts/LongVideoPlayerModal.jsx');
+  assert.match(longModal, /resolveLongVideoNavigation/);
+  assert.match(longModal, /historyStack/);
+  assert.match(longModal, /historyCursor/);
+  assert.match(longModal, /const goPrev = useCallback/);
+  assert.match(longModal, /const goNext = useCallback/);
+  assert.match(longModal, /data-testid="long-video-prev-btn"/);
+  assert.match(longModal, /data-testid="long-video-next-btn"/);
+  assert.match(longModal, /onClick=\{\(e\) => \{\s*e\.stopPropagation\(\);\s*if \(prevPost\) goPrev\(\);/);
+  assert.match(longModal, /onClick=\{\(e\) => \{\s*e\.stopPropagation\(\);\s*if \(nextPost\) goNext\(\);/);
 });
