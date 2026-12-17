@@ -49,6 +49,11 @@ const MediaViewer = lazy(() => import('@/components/MediaViewer'));
 const ReelsFeed = lazy(() => import('@/components/posts/ReelsFeed'));
 const LongVideoPlayerModal = lazy(() => import('@/components/posts/LongVideoPlayerModal'));
 import { formatEpisodeDuration, isLongFormVideo } from '@/lib/videoFormatHelpers';
+import {
+  CONTENT_PREFERENCES_EVENT,
+  filterHiddenLongVideos,
+  readContentPreferences,
+} from '@/lib/contentPreferences';
 import { stopAllPostPlayback } from '@/components/posts/postPlayback';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -159,6 +164,19 @@ function HomeExperience() {
   const [mediaIndex, setMediaIndex] = useState(null);
   const [actionHost, setActionHost] = useState(null);
   const [continueItem, setContinueItem] = useState(null);
+  const [contentPrefs, setContentPrefs] = useState(() => readContentPreferences());
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const syncPrefs = (e) => setContentPrefs(e?.detail || readContentPreferences());
+    window.addEventListener(CONTENT_PREFERENCES_EVENT, syncPrefs);
+    return () => window.removeEventListener(CONTENT_PREFERENCES_EVENT, syncPrefs);
+  }, []);
+
+  const visibleEpisodePosts = useMemo(
+    () => (feedKind === 'episodes' ? filterHiddenLongVideos(posts, contentPrefs) : posts),
+    [feedKind, posts, contentPrefs]
+  );
 
   const bridge = useRef(null);
   const sessionSeedRef = useRef(sessionSeed);
@@ -1077,12 +1095,12 @@ function HomeExperience() {
             aria-busy={loading}
           >
             {feedKind === 'episodes' ? (
-              posts.length > 0 ? (
+              visibleEpisodePosts.length > 0 ? (
                 <div
                   data-testid="home-episodes-feed"
                   className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 px-2 sm:px-0 py-1"
                 >
-                  {posts.map((post) => {
+                  {visibleEpisodePosts.map((post) => {
                     const thumb = safeMediaUrl(post.thumbnail_url || post.thumbnailUrl);
                     const vid = safeMediaUrl(post.media_url || post.mediaUrl);
                     const dur = Number(post.duration_seconds ?? post.durationSeconds ?? 0);

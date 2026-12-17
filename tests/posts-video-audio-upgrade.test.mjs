@@ -16,6 +16,12 @@ import {
   MAX_PUBLIC_CLIP_SECONDS,
   encodeAudioBufferToWav,
 } from '../src/lib/audioClipTools.js';
+import {
+  extractCaptionHashtags,
+  splitCaptionSummary,
+  isPostHiddenByPreferences,
+  filterHiddenLongVideos,
+} from '../src/lib/contentPreferences.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const readText = (relPath) =>
@@ -342,4 +348,93 @@ test('long video player prevents stuck/overlapping audio and supports light-defa
   assert.match(userWall, /stopAllPostPlayback\(\)/);
   assert.match(postCard, /stopAllPostPlayback\(\)/);
   assert.match(epAlbums, /stopAllPostPlayback\(\)/);
+});
+
+test('contentPreferences extracts hashtags, splits expandable captions, and filters hidden posts/topics/creators', () => {
+  assert.deepEqual(
+    extractCaptionHashtags('حلقة جديدة #فامو #بودكاست #فامو #FamoLive'),
+    ['#فامو', '#بودكاست', '#famolive']
+  );
+
+  const summary = splitCaptionSummary('عنوان الحلقة الأولى\nتفاصيل مهمة عن الفيديو\n#بودكاست #فامو');
+  assert.equal(summary.firstLine, 'عنوان الحلقة الأولى');
+  assert.equal(summary.restText, 'تفاصيل مهمة عن الفيديو\n#بودكاست #فامو');
+  assert.deepEqual(summary.hashtags, ['#بودكاست', '#فامو']);
+  assert.equal(summary.hasExpandable, true);
+
+  const singleShort = splitCaptionSummary('عنوان قصير');
+  assert.equal(singleShort.firstLine, 'عنوان قصير');
+  assert.equal(singleShort.hasExpandable, false);
+
+  const prefs = {
+    hiddenPostIds: ['p1'],
+    mutedTopics: ['#سبام'],
+    mutedCreatorIds: ['c9'],
+  };
+  assert.equal(isPostHiddenByPreferences({ id: 'p1', user_id: 'c1', caption: 'عادي' }, prefs), true);
+  assert.equal(isPostHiddenByPreferences({ id: 'p2', user_id: 'c2', caption: 'محتوى #سبام هنا' }, prefs), true);
+  assert.equal(isPostHiddenByPreferences({ id: 'p3', user_id: 'c9', caption: 'عادي' }, prefs), true);
+  assert.equal(isPostHiddenByPreferences({ id: 'p4', user_id: 'c4', caption: 'حلقة مفيدة #فامو' }, prefs), false);
+
+  const filtered = filterHiddenLongVideos(
+    [
+      { id: 'p1', user_id: 'c1', caption: 'a' },
+      { id: 'p4', user_id: 'c4', caption: 'b' },
+    ],
+    prefs
+  );
+  assert.deepEqual(filtered.map((x) => x.id), ['p4']);
+});
+
+test('long video player fixes self-pause on resume, integrates translucent HUD, collapses description, and wires options/report/not-interested dialog', () => {
+  const longModal = readText('src/components/posts/LongVideoPlayerModal.jsx');
+  const homePage = readText('src/pages/HomePage.jsx');
+
+  // Critical fix: releasePlayback & stopAllPostPlayback MUST execute BEFORE capturing token & setting userPausedRef = false
+  const effectIdx = longModal.indexOf('// Controlled single-element playback');
+  const toggleIdx = longModal.indexOf('const togglePlay = () =>');
+  assert.ok(effectIdx > 0 && toggleIdx > effectIdx);
+  const effectBlock = longModal.slice(effectIdx, effectIdx + 900);
+  const toggleBlock = longModal.slice(toggleIdx, toggleIdx + 900);
+
+  assert.ok(
+    effectBlock.indexOf('releasePlayback(LONG_VIDEO_PLAYBACK_OWNER)') <
+      effectBlock.indexOf('stopAllPostPlayback()')
+  );
+  assert.ok(
+    effectBlock.indexOf('stopAllPostPlayback()') <
+      effectBlock.indexOf('const token = ++playTokenRef.current')
+  );
+  assert.ok(
+    toggleBlock.indexOf('releasePlayback(LONG_VIDEO_PLAYBACK_OWNER)') <
+      toggleBlock.indexOf('stopAllPostPlayback()')
+  );
+  assert.ok(
+    toggleBlock.indexOf('stopAllPostPlayback()') <
+      toggleBlock.indexOf('const token = ++playTokenRef.current')
+  );
+
+  // Integrated transparent HUD inside video stage (old standalone Cinema Controls Bar removed)
+  assert.doesNotMatch(longModal, /\{\/\* Cinema Controls Bar \*\/\}/);
+  assert.match(longModal, /data-testid="long-video-overlay-controls"/);
+  assert.match(longModal, /data-testid="long-video-play-btn"/);
+
+  // Collapsible description + hashtags & closed Options Dialog + Not Interested 2 choices + ReportPostDialog
+  assert.match(longModal, /data-testid="long-video-description-toggle"/);
+  assert.match(longModal, /data-testid="long-video-description-panel"/);
+  assert.match(longModal, /data-testid="long-video-description-close-btn"/);
+  assert.match(longModal, /data-testid="long-video-share-btn"/);
+  assert.match(longModal, /data-testid="long-video-more-menu-btn"/);
+  assert.match(longModal, /data-testid="long-video-options-dialog"/);
+  assert.match(longModal, /data-testid="long-video-quote-audio-btn"/);
+  assert.match(longModal, /data-testid="long-video-download-btn"/);
+  assert.match(longModal, /data-testid="long-video-not-interested-btn"/);
+  assert.match(longModal, /data-testid="long-video-report-btn"/);
+  assert.match(longModal, /data-testid="long-video-not-interested-prompt"/);
+  assert.match(longModal, /data-testid="not-interested-hide-type-btn"/);
+  assert.match(longModal, /data-testid="not-interested-hide-only-btn"/);
+  assert.match(longModal, /<ReportPostDialog/);
+
+  // HomePage Episodes feed respects hidden content preferences
+  assert.match(homePage, /filterHiddenLongVideos\(posts,\s*contentPrefs\)/);
 });
