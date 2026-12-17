@@ -53,6 +53,12 @@ import { repostCaption } from '@/lib/postText';
 import { downloadVideoWithFamoWatermark } from '@/lib/videoWatermarkDownload';
 import { readPlayback, savePlayback } from '@/lib/mediaResume';
 import {
+  claimPlayback,
+  releasePlayback,
+  stopAllPostPlayback,
+  useVoiceRoomActive,
+} from '@/components/posts/postPlayback';
+import {
   buildLongVideoPlaylist,
   formatEpisodeDuration,
   getAdjacentLongVideos,
@@ -74,6 +80,37 @@ import {
 } from '@/lib/postsService';
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
+const LONG_VIDEO_PLAYBACK_OWNER = 'long-video-cinema-player';
+
+function teardownVideoElement(el) {
+  if (!el) return;
+  try {
+    el.muted = true;
+    el.pause();
+    el.removeAttribute('src');
+    if ('srcObject' in el) el.srcObject = null;
+    el.load();
+  } catch {
+    /* ignore teardown errors on detached elements */
+  }
+}
+
+function pauseOtherPageVideos(exceptEl) {
+  if (typeof document === 'undefined') return;
+  try {
+    document.querySelectorAll('video').forEach((v) => {
+      if (v === exceptEl) return;
+      if (v.closest('[data-live-broadcast]') || v.closest('.live-experience')) return;
+      try {
+        v.pause();
+      } catch {
+        /* ignore */
+      }
+    });
+  } catch {
+    /* ignore */
+  }
+}
 
 export default function LongVideoPlayerModal({
   open,
@@ -93,6 +130,7 @@ export default function LongVideoPlayerModal({
   const videoRef = useRef(null);
   const stageRef = useRef(null);
   const commentInputRef = useRef(null);
+  const voiceActive = useVoiceRoomActive();
 
   const [activePost, setActivePost] = useState(() => (post ? normalizePost(post) || post : null));
   const [fetchedVideos, setFetchedVideos] = useState([]);
@@ -101,6 +139,17 @@ export default function LongVideoPlayerModal({
 
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [isDarkTheme, setIsDarkTheme] = useState(
+    () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  );
+  const openRef = useRef(open);
+  openRef.current = open;
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
+  const voiceActiveRef = useRef(voiceActive);
+  voiceActiveRef.current = voiceActive;
+  const playTokenRef = useRef(0);
+  const userPausedRef = useRef(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(() => Number(post?.duration_seconds || 0));
   const [speedIdx, setSpeedIdx] = useState(1);
@@ -137,6 +186,22 @@ export default function LongVideoPlayerModal({
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [replyTo, setReplyTo] = useState(null);
 
+  const mediaUrl = activePost ? safeMediaUrl(activePost.media_url || activePost.mediaUrl) : '';
+  const posterUrl = activePost ? safeMediaUrl(activePost.thumbnail_url || activePost.thumbnailUrl) : '';
+  const identity = activePost ? resolvePostDisplayIdentity(activePost) : null;
+  const creatorHandle = identity?.username || identity?.profileId || '';
+
+  // Follow app light/dark theme dynamically while modal is open
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+    const root = document.documentElement;
+    const syncTheme = () => setIsDarkTheme(root.classList.contains('dark'));
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
   // Keep activePost synced whenever the parent passes a newly opened post
   useEffect(() => {
     if (!open) return;
@@ -146,6 +211,138 @@ export default function LongVideoPlayerModal({
       setActivePost(null);
     }
   }, [open, post]);
+
+  // Controlled single-element playback + isolation against overlapping/zombie audio
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!open || !activePost?.id || !mediaUrl) {
+      playTokenRef.current += 1;
+      teardownVideoElement(v);
+      releasePlayback(LONG_VIDEO_PLAYBACK_OWNER);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const token = ++playTokenRef.current;
+    userPausedRef.current = false;
+
+    stopAllPostPlayback();
+    pauseOtherPageVideos(v);
+
+    claimPlayback(LONG_VIDEO_PLAYBACK_OWNER, () => {
+      playTokenRef.current += 1;
+      userPausedRef.current = true;
+      try {
+        videoRef.current?.pause();
+      } catch {
+        /* ignore */
+      }
+      setPlaying(false);
+    });
+
+    if (v) {
+      try {
+        v.pause();
+        v.muted = mutedRef.current;
+        v.currentTime = 0;
+        v.load();
+      } catch {
+        /* ignore */
+      }
+      if (!voiceActiveRef.current) {
+        const attempt = v.play();
+        if (attempt && typeof attempt.then === 'function') {
+          attempt
+            .then(() => {
+              if (
+                cancelled ||
+                !openRef.current ||
+                playTokenRef.current !== token ||
+                userPausedRef.current
+              ) {
+                try {
+                  v.pause();
+                } catch {
+                  /* ignore */
+                }
+              }
+            })
+            .catch(() => {
+              if (!cancelled) setPlaying(false);
+            });
+        }
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      playTokenRef.current += 1;
+      try {
+        v?.pause();
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [open, activePost?.id, mediaUrl]);
+
+  // Guarantee full teardown when closing, hiding tab, or unmounting
+  useEffect(() => {
+    if (!open) {
+      playTokenRef.current += 1;
+      teardownVideoElement(videoRef.current);
+      releasePlayback(LONG_VIDEO_PLAYBACK_OWNER);
+      return undefined;
+    }
+
+    const pauseOnHide = () => {
+      if (document.hidden) {
+        playTokenRef.current += 1;
+        userPausedRef.current = true;
+        try {
+          videoRef.current?.pause();
+        } catch {
+          /* ignore */
+        }
+        setPlaying(false);
+      }
+    };
+    const stopOnPageHide = () => {
+      playTokenRef.current += 1;
+      userPausedRef.current = true;
+      teardownVideoElement(videoRef.current);
+      releasePlayback(LONG_VIDEO_PLAYBACK_OWNER);
+    };
+
+    document.addEventListener('visibilitychange', pauseOnHide);
+    window.addEventListener('pagehide', stopOnPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', pauseOnHide);
+      window.removeEventListener('pagehide', stopOnPageHide);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (open && voiceActive) {
+      playTokenRef.current += 1;
+      userPausedRef.current = true;
+      try {
+        videoRef.current?.pause();
+      } catch {
+        /* ignore */
+      }
+      setPlaying(false);
+    }
+  }, [open, voiceActive]);
+
+  useEffect(
+    () => () => {
+      playTokenRef.current += 1;
+      teardownVideoElement(videoRef.current);
+      releasePlayback(LONG_VIDEO_PLAYBACK_OWNER);
+      stopAllPostPlayback();
+    },
+    []
+  );
 
   // Sync player timers & engagement counters when activePost changes
   useEffect(() => {
@@ -318,6 +515,13 @@ export default function LongVideoPlayerModal({
   const selectVideo = useCallback(
     (targetPost) => {
       if (!targetPost?.id) return;
+      playTokenRef.current += 1;
+      userPausedRef.current = false;
+      try {
+        videoRef.current?.pause();
+      } catch {
+        /* ignore */
+      }
       const normalized = normalizePost(targetPost) || targetPost;
       setActivePost(normalized);
       setCurrentTime(0);
@@ -329,6 +533,12 @@ export default function LongVideoPlayerModal({
   );
 
   const handleMinimizeOrClose = useCallback(() => {
+    playTokenRef.current += 1;
+    userPausedRef.current = true;
+    teardownVideoElement(videoRef.current);
+    releasePlayback(LONG_VIDEO_PLAYBACK_OWNER);
+    stopAllPostPlayback();
+    setPlaying(false);
     if (document.fullscreenElement || document.webkitFullscreenElement) {
       try {
         void (document.exitFullscreen?.() || document.webkitExitFullscreen?.());
@@ -388,19 +598,47 @@ export default function LongVideoPlayerModal({
 
   if (!open || !activePost) return null;
 
-  const mediaUrl = safeMediaUrl(activePost.media_url || activePost.mediaUrl);
-  const posterUrl = safeMediaUrl(activePost.thumbnail_url || activePost.thumbnailUrl);
-  const identity = resolvePostDisplayIdentity(activePost);
-  const creatorHandle = identity?.username || identity?.profileId || '';
-
   const togglePlay = () => {
     const v = videoRef.current;
     if (!v) return;
     setEndedPrompt(false);
-    if (v.paused) {
-      void v.play().catch(() => {});
-    } else {
+    if (!v.paused) {
+      playTokenRef.current += 1;
+      userPausedRef.current = true;
       v.pause();
+      setPlaying(false);
+      return;
+    }
+
+    userPausedRef.current = false;
+    const token = ++playTokenRef.current;
+    stopAllPostPlayback();
+    pauseOtherPageVideos(v);
+    claimPlayback(LONG_VIDEO_PLAYBACK_OWNER, () => {
+      playTokenRef.current += 1;
+      userPausedRef.current = true;
+      try {
+        videoRef.current?.pause();
+      } catch {
+        /* ignore */
+      }
+      setPlaying(false);
+    });
+    const attempt = v.play();
+    if (attempt && typeof attempt.then === 'function') {
+      attempt
+        .then(() => {
+          if (!openRef.current || playTokenRef.current !== token || userPausedRef.current) {
+            try {
+              v.pause();
+            } catch {
+              /* ignore */
+            }
+          }
+        })
+        .catch(() => {
+          setPlaying(false);
+        });
     }
   };
 
@@ -595,31 +833,34 @@ export default function LongVideoPlayerModal({
   return createPortal(
     <div
       data-testid="long-video-cinema-player"
+      role="dialog"
+      aria-modal="true"
+      aria-label={isAr ? 'مشغل الفيديو الطويل' : 'Full Video Player'}
       dir={isAr ? 'rtl' : 'ltr'}
       style={{
         top: `${viewportLayout.top}px`,
         height: `${viewportLayout.height}px`,
       }}
-      className="fixed left-0 right-0 z-[70] bg-slate-950/95 backdrop-blur-md flex flex-col overflow-y-auto text-white overscroll-contain"
+      className="fixed left-0 right-0 z-[70] bg-[#faf9f6]/98 dark:bg-slate-950/95 backdrop-blur-md flex flex-col overflow-y-auto text-slate-900 dark:text-white overscroll-contain"
     >
       {/* Top Cinema Bar */}
-      <div className="sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-2.5 border-b border-white/10 bg-slate-950/90 backdrop-blur-md">
+      <div className="sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-200/90 dark:border-white/10 bg-white/95 dark:bg-slate-950/90 backdrop-blur-md">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/40 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-300 shrink-0">
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 text-amber-800 dark:bg-amber-500/20 dark:border-amber-400/40 dark:text-amber-300 px-2.5 py-0.5 text-[11px] font-extrabold shrink-0">
             <Film className="w-3.5 h-3.5" />
             <span>{isAr ? 'فيديو طويل / حلقة' : 'Full Video / Episode'}</span>
           </span>
           {duration > 0 && (
-            <span className="text-xs font-semibold text-white/80 tabular-nums shrink-0">
+            <span className="text-xs font-semibold text-slate-700 dark:text-white/80 tabular-nums shrink-0">
               {formatEpisodeDuration(duration)}
             </span>
           )}
-          <span className="inline-flex items-center gap-1 text-xs text-white/65 tabular-nums">
+          <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-white/65 tabular-nums">
             <Eye className="w-3.5 h-3.5" />
             {Number(activePost.view_count ?? activePost.viewsCount ?? 0).toLocaleString()}
           </span>
           {queue.length > 1 && currentIndex >= 0 && (
-            <span className="hidden sm:inline-flex items-center rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-white/80 tabular-nums">
+            <span className="hidden sm:inline-flex items-center rounded-full bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-white/80 px-2 py-0.5 text-[11px] tabular-nums">
               {currentIndex + 1} / {queue.length}
             </span>
           )}
@@ -631,9 +872,9 @@ export default function LongVideoPlayerModal({
             data-testid="long-video-minimize-btn"
             onClick={handleMinimizeOrClose}
             aria-label={isAr ? 'تصغير الشاشة' : 'Minimize player'}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-white/10 dark:hover:bg-white/20 dark:text-white text-xs font-bold transition"
           >
-            <Minimize2 className="w-4 h-4 text-amber-300" />
+            <Minimize2 className="w-4 h-4 text-amber-600 dark:text-amber-300" />
             <span>{isAr ? 'تصغير الشاشة' : 'Minimize'}</span>
           </button>
           <button
@@ -641,7 +882,7 @@ export default function LongVideoPlayerModal({
             data-testid="long-video-close-btn"
             onClick={handleMinimizeOrClose}
             aria-label={isAr ? 'إغلاق المشغل' : 'Close Player'}
-            className="h-8 w-8 rounded-full bg-white/10 hover:bg-rose-500/80 flex items-center justify-center transition"
+            className="h-8 w-8 rounded-full bg-slate-100 hover:bg-rose-500 hover:text-white text-slate-700 dark:bg-white/10 dark:hover:bg-rose-500/80 dark:text-white flex items-center justify-center transition"
           >
             <X className="w-4 h-4" />
           </button>
@@ -655,18 +896,16 @@ export default function LongVideoPlayerModal({
           {/* Video Stage */}
           <div
             ref={stageRef}
-            className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-white/15 shadow-2xl flex items-center justify-center group ${
+            className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-slate-300/90 dark:border-white/15 shadow-lg dark:shadow-2xl flex items-center justify-center group ${
               viewportLayout.keyboardOpen ? 'max-h-[26vh] sm:max-h-none' : ''
             }`}
           >
             {mediaUrl && (
               <video
-                key={activePost.id}
                 ref={videoRef}
                 src={mediaUrl}
                 poster={posterUrl || undefined}
                 playsInline
-                autoPlay
                 muted={muted}
                 onClick={togglePlay}
                 onLoadedMetadata={(e) => {
@@ -830,9 +1069,9 @@ export default function LongVideoPlayerModal({
           </div>
 
           {/* Cinema Controls Bar */}
-          <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 space-y-2">
+          <div className="rounded-2xl border border-slate-200/90 bg-white shadow-xs dark:shadow-none dark:border-white/10 dark:bg-white/[0.06] px-3.5 py-2.5 space-y-2">
             <div className="flex items-center gap-2.5">
-              <span className="text-[11px] font-mono tabular-nums text-white/80 shrink-0">
+              <span className="text-[11px] font-mono tabular-nums text-slate-700 dark:text-white/80 shrink-0">
                 {formatEpisodeDuration(currentTime)}
               </span>
               <input
@@ -847,7 +1086,7 @@ export default function LongVideoPlayerModal({
                 }}
                 className="w-full accent-amber-500 cursor-pointer"
               />
-              <span className="text-[11px] font-mono tabular-nums text-white/60 shrink-0">
+              <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-white/60 shrink-0">
                 {formatEpisodeDuration(duration)}
               </span>
             </div>
@@ -870,7 +1109,7 @@ export default function LongVideoPlayerModal({
                   variant="ghost"
                   disabled={!prevPost}
                   onClick={() => prevPost && selectVideo(prevPost)}
-                  className="h-8 text-xs text-white hover:bg-white/10 disabled:opacity-35"
+                  className="h-8 text-xs text-slate-700 hover:bg-slate-100 dark:text-white dark:hover:bg-white/10 disabled:opacity-35"
                 >
                   <SkipBack className="w-3.5 h-3.5 me-1" />
                   <span className="hidden sm:inline">{isAr ? 'السابق' : 'Prev'}</span>
@@ -882,7 +1121,7 @@ export default function LongVideoPlayerModal({
                   variant="ghost"
                   disabled={!nextPost}
                   onClick={() => nextPost && selectVideo(nextPost)}
-                  className="h-8 text-xs text-white hover:bg-white/10 disabled:opacity-35"
+                  className="h-8 text-xs text-slate-700 hover:bg-slate-100 dark:text-white dark:hover:bg-white/10 disabled:opacity-35"
                 >
                   <span className="hidden sm:inline">{isAr ? 'التالي' : 'Next'}</span>
                   <SkipForward className="w-3.5 h-3.5 ms-1" />
@@ -893,7 +1132,7 @@ export default function LongVideoPlayerModal({
                   size="sm"
                   variant="ghost"
                   onClick={() => skipBy(-10)}
-                  className="h-8 text-xs text-white hover:bg-white/10"
+                  className="h-8 text-xs text-slate-700 hover:bg-slate-100 dark:text-white dark:hover:bg-white/10"
                 >
                   <RotateCcw className="w-3.5 h-3.5 me-1" />
                   10s
@@ -903,7 +1142,7 @@ export default function LongVideoPlayerModal({
                   size="sm"
                   variant="ghost"
                   onClick={() => skipBy(10)}
-                  className="h-8 text-xs text-white hover:bg-white/10"
+                  className="h-8 text-xs text-slate-700 hover:bg-slate-100 dark:text-white dark:hover:bg-white/10"
                 >
                   10s
                   <RotateCw className="w-3.5 h-3.5 ms-1" />
@@ -911,7 +1150,7 @@ export default function LongVideoPlayerModal({
                 <button
                   type="button"
                   onClick={cycleSpeed}
-                  className="h-8 px-2.5 rounded-md border border-white/20 bg-white/10 text-[11px] font-extrabold hover:bg-white/20"
+                  className="h-8 px-2.5 rounded-md border border-slate-200 bg-slate-100 text-slate-800 hover:bg-slate-200 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 text-[11px] font-extrabold"
                 >
                   {SPEED_OPTIONS[speedIdx]}x
                 </button>
@@ -919,7 +1158,7 @@ export default function LongVideoPlayerModal({
                   type="button"
                   onClick={() => setMuted((m) => !m)}
                   aria-label={muted ? 'Unmute' : 'Mute'}
-                  className="h-8 w-8 rounded-md bg-white/10 hover:bg-white/20 flex items-center justify-center"
+                  className="h-8 w-8 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 flex items-center justify-center"
                 >
                   {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                 </button>
@@ -936,10 +1175,10 @@ export default function LongVideoPlayerModal({
                       ? isAr ? 'تصغير الشاشة' : 'Exit fullscreen'
                       : isAr ? 'ملء الشاشة' : 'Fullscreen'
                   }
-                  className="h-8 w-8 rounded-md bg-white/10 hover:bg-white/20 flex items-center justify-center"
+                  className="h-8 w-8 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 flex items-center justify-center"
                 >
                   {isNativeFullscreen ? (
-                    <Minimize2 className="w-4 h-4 text-amber-300" />
+                    <Minimize2 className="w-4 h-4 text-amber-600 dark:text-amber-300" />
                   ) : (
                     <Maximize2 className="w-4 h-4" />
                   )}
@@ -954,10 +1193,12 @@ export default function LongVideoPlayerModal({
                   variant="outline"
                   data-testid="long-video-quote-audio-btn"
                   onClick={() => {
+                    playTokenRef.current += 1;
+                    userPausedRef.current = true;
                     videoRef.current?.pause();
                     setQuoteOpen(true);
                   }}
-                  className="h-8 border-fuchsia-400/50 bg-fuchsia-500/15 text-fuchsia-100 hover:bg-fuchsia-500/25 text-xs font-bold"
+                  className="h-8 border-fuchsia-300 bg-fuchsia-50 text-fuchsia-700 hover:bg-fuchsia-100 dark:border-fuchsia-400/50 dark:bg-fuchsia-500/15 dark:text-fuchsia-100 dark:hover:bg-fuchsia-500/25 text-xs font-bold"
                 >
                   <Scissors className="w-3.5 h-3.5 me-1" />
                   <span>{isAr ? 'اقتباس الصوت' : 'Quote Sound'}</span>
@@ -969,7 +1210,7 @@ export default function LongVideoPlayerModal({
                   data-testid="long-video-download-btn"
                   disabled={downloading}
                   onClick={handleDownload}
-                  className="h-8 border-white/25 bg-white/10 text-white hover:bg-white/20 text-xs font-bold"
+                  className="h-8 border-slate-200 bg-slate-100 text-slate-800 hover:bg-slate-200 dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 text-xs font-bold"
                 >
                   {downloading ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin me-1" />
@@ -989,7 +1230,7 @@ export default function LongVideoPlayerModal({
                   size="sm"
                   variant="outline"
                   onClick={handleShareOpen}
-                  className="h-8 border-white/25 bg-white/10 text-white hover:bg-white/20 text-xs font-bold"
+                  className="h-8 border-slate-200 bg-slate-100 text-slate-800 hover:bg-slate-200 dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 text-xs font-bold"
                 >
                   <Share2 className="w-3.5 h-3.5 me-1" />
                   <span>{isAr ? 'مشاركة' : 'Share'}</span>
@@ -999,13 +1240,13 @@ export default function LongVideoPlayerModal({
           </div>
 
           {/* Interactive Engagement Actions + Creator Meta */}
-          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 space-y-3 text-xs">
+          <div className="rounded-2xl border border-slate-200/90 bg-white shadow-xs dark:shadow-none dark:border-white/10 dark:bg-white/[0.04] p-3.5 space-y-3 text-xs">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               {identity?.name && (
                 <Link
                   to={identity.profilePath || '/profile'}
                   onClick={handleMinimizeOrClose}
-                  className="inline-flex items-center gap-2 font-bold text-white hover:text-amber-300"
+                  className="inline-flex items-center gap-2 font-bold text-slate-900 hover:text-amber-600 dark:text-white dark:hover:text-amber-300"
                 >
                   {identity.avatarUrl && (
                     <img src={identity.avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
@@ -1026,8 +1267,8 @@ export default function LongVideoPlayerModal({
                   aria-pressed={liked}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     liked
-                      ? 'bg-rose-500/25 text-rose-300 border border-rose-400/40'
-                      : 'bg-white/10 text-white/85 hover:bg-white/20'
+                      ? 'bg-rose-50 text-rose-600 border border-rose-200 dark:bg-rose-500/25 dark:text-rose-300 dark:border-rose-400/40'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-white/85 dark:hover:bg-white/20'
                   }`}
                 >
                   {liked ? <FamoHeartMark /> : <Heart className="w-4 h-4" />}
@@ -1049,11 +1290,11 @@ export default function LongVideoPlayerModal({
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     commentsExpanded
-                      ? 'bg-sky-500/25 text-sky-200 border border-sky-400/40'
-                      : 'bg-white/10 text-white/85 hover:bg-white/20'
+                      ? 'bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-500/25 dark:text-sky-200 dark:border-sky-400/40'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-white/85 dark:hover:bg-white/20'
                   }`}
                 >
-                  <MessageCircle className="w-4 h-4 text-sky-300" />
+                  <MessageCircle className="w-4 h-4 text-sky-600 dark:text-sky-300" />
                   <span className="tabular-nums">{commentCount.toLocaleString()}</span>
                 </button>
 
@@ -1067,9 +1308,9 @@ export default function LongVideoPlayerModal({
                     }
                     setRepostOpen(true);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold bg-white/10 text-white/85 hover:bg-white/20 transition"
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-white/85 dark:hover:bg-white/20 transition"
                 >
-                  <Repeat2 className="w-4 h-4 text-emerald-300" />
+                  <Repeat2 className="w-4 h-4 text-emerald-600 dark:text-emerald-300" />
                   <span className="tabular-nums">{repostCount.toLocaleString()}</span>
                 </button>
 
@@ -1080,8 +1321,8 @@ export default function LongVideoPlayerModal({
                   aria-pressed={saved}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
                     saved
-                      ? 'bg-amber-500/25 text-amber-300 border border-amber-400/40'
-                      : 'bg-white/10 text-white/85 hover:bg-white/20'
+                      ? 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/25 dark:text-amber-300 dark:border-amber-400/40'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-white/85 dark:hover:bg-white/20'
                   }`}
                 >
                   <Bookmark className="w-4 h-4" />
@@ -1091,9 +1332,9 @@ export default function LongVideoPlayerModal({
                 <button
                   type="button"
                   onClick={handleShareOpen}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold bg-white/10 text-white/85 hover:bg-white/20 transition"
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-white/85 dark:hover:bg-white/20 transition"
                 >
-                  <Share2 className="w-4 h-4 text-cyan-300" />
+                  <Share2 className="w-4 h-4 text-cyan-600 dark:text-cyan-300" />
                   {shareCount > 0 && <span className="tabular-nums">{shareCount.toLocaleString()}</span>}
                 </button>
               </div>
@@ -1109,7 +1350,7 @@ export default function LongVideoPlayerModal({
             )}
 
             {activePost.caption && (
-              <p dir="auto" className="text-white/90 whitespace-pre-line leading-relaxed text-xs sm:text-sm">
+              <p dir="auto" className="text-slate-800 dark:text-white/90 whitespace-pre-line leading-relaxed text-xs sm:text-sm">
                 {activePost.caption}
               </p>
             )}
@@ -1117,8 +1358,10 @@ export default function LongVideoPlayerModal({
             {activePost.audio && (
               <PostAudioBadge
                 audio={activePost.audio}
-                tone="dark"
+                tone={isDarkTheme ? 'dark' : 'light'}
                 onUseSound={() => {
+                  playTokenRef.current += 1;
+                  userPausedRef.current = true;
                   videoRef.current?.pause();
                   setQuoteOpen(true);
                 }}
@@ -1129,23 +1372,23 @@ export default function LongVideoPlayerModal({
           {/* Collapsible Comments Drawer so Suggested Landscape Videos stay immediately reachable */}
           <div
             data-testid="long-video-comments-section"
-            className="rounded-2xl border border-white/10 bg-white/[0.04] overflow-hidden"
+            className="rounded-2xl border border-slate-200/90 bg-white shadow-xs dark:shadow-none dark:border-white/10 dark:bg-white/[0.04] overflow-hidden"
           >
             <button
               type="button"
               data-testid="long-video-comments-accordion-btn"
               aria-expanded={commentsExpanded}
               onClick={() => setCommentsExpanded((prev) => !prev)}
-              className="w-full p-3.5 text-start hover:bg-white/[0.03] transition space-y-1.5"
+              className="w-full p-3.5 text-start hover:bg-slate-50 dark:hover:bg-white/[0.03] transition space-y-1.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
-                  <MessageCircle className="w-4 h-4 text-sky-400 shrink-0" />
+                <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <MessageCircle className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
                   <span>
                     {isAr ? 'التعليقات' : 'Comments'} ({commentCount.toLocaleString()})
                   </span>
                 </h3>
-                <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-white/90">
+                <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 text-slate-700 dark:border-white/15 dark:bg-white/10 dark:text-white/90 px-2.5 py-0.5 text-[11px] font-bold">
                   <span>{commentsExpanded ? (isAr ? 'إخفاء' : 'Hide') : (isAr ? 'عرض' : 'Show')}</span>
                   {commentsExpanded ? (
                     <ChevronUp className="w-3.5 h-3.5" />
@@ -1156,10 +1399,10 @@ export default function LongVideoPlayerModal({
               </div>
 
               {!commentsExpanded && (
-                <div className="flex items-center gap-2 text-[11.5px] text-white/70 ps-5.5">
+                <div className="flex items-center gap-2 text-[11.5px] text-slate-600 dark:text-white/70 ps-5.5">
                   {comments[0] ? (
                     <>
-                      <span className="font-bold text-white/85 shrink-0">
+                      <span className="font-bold text-slate-900 dark:text-white/85 shrink-0">
                         {comments[0].author?.name || comments[0].profiles?.name || (isAr ? 'عضو فامو' : 'Member')}:
                       </span>
                       <span dir="auto" className="truncate flex-1 min-w-0">
@@ -1167,7 +1410,7 @@ export default function LongVideoPlayerModal({
                       </span>
                     </>
                   ) : (
-                    <span className="text-white/55">
+                    <span className="text-slate-500 dark:text-white/55">
                       {isAr ? 'اضغط لفتح التعليقات أو كتابة تعليق...' : 'Tap to open comments or write a comment...'}
                     </span>
                   )}
@@ -1176,13 +1419,13 @@ export default function LongVideoPlayerModal({
             </button>
 
             {commentsExpanded && (
-              <div className="px-3.5 pb-3.5 pt-1 space-y-3 border-t border-white/10">
+              <div className="px-3.5 pb-3.5 pt-1 space-y-3 border-t border-slate-200/80 dark:border-white/10">
                 {replyTo && (
-                  <div className="flex items-center justify-between gap-2 rounded-lg bg-sky-500/15 border border-sky-400/30 px-2.5 py-1 text-[11px] text-sky-200">
+                  <div className="flex items-center justify-between gap-2 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 dark:bg-sky-500/15 dark:border-sky-400/30 px-2.5 py-1 text-[11px] dark:text-sky-200">
                     <span>
                       {isAr ? 'الرد على:' : 'Replying to:'} {replyTo.author?.name || replyTo.profiles?.name || ''}
                     </span>
-                    <button type="button" onClick={() => setReplyTo(null)} className="hover:text-white">
+                    <button type="button" onClick={() => setReplyTo(null)} className="hover:text-slate-950 dark:hover:text-white">
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -1191,7 +1434,7 @@ export default function LongVideoPlayerModal({
                 <form
                   data-testid="long-video-comment-form"
                   onSubmit={handleSubmitComment}
-                  className="sticky bottom-0 z-20 bg-slate-950/95 backdrop-blur-sm py-2 flex items-center gap-2 border-b border-white/10"
+                  className="sticky bottom-0 z-20 bg-white/95 dark:bg-slate-950/95 backdrop-blur-sm py-2 flex items-center gap-2 border-b border-slate-200/80 dark:border-white/10"
                 >
                   <input
                     ref={commentInputRef}
@@ -1205,7 +1448,7 @@ export default function LongVideoPlayerModal({
                     }}
                     onChange={(e) => setCommentText(e.target.value)}
                     placeholder={isAr ? 'اكتب تعليقك أثناء تشغيل الفيديو...' : 'Write a comment while watching...'}
-                    className="flex-1 h-10 rounded-xl border border-white/15 bg-black/50 px-3 text-xs text-white placeholder:text-white/45 focus:outline-none focus:border-amber-400"
+                    className="flex-1 h-10 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs text-slate-900 placeholder:text-slate-400 dark:border-white/15 dark:bg-black/50 dark:text-white dark:placeholder:text-white/45 focus:outline-none focus:border-amber-500 dark:focus:border-amber-400"
                   />
                   <Button
                     type="submit"
@@ -1223,11 +1466,11 @@ export default function LongVideoPlayerModal({
 
                 <div className="max-h-64 overflow-y-auto space-y-2 pe-1">
                   {commentsLoading && comments.length === 0 ? (
-                    <div className="text-xs text-white/50 py-3 text-center">
+                    <div className="text-xs text-slate-500 dark:text-white/50 py-3 text-center">
                       {isAr ? 'جاري تحميل التعليقات...' : 'Loading comments...'}
                     </div>
                   ) : comments.length === 0 ? (
-                    <div className="text-xs text-white/45 py-3 text-center">
+                    <div className="text-xs text-slate-500 dark:text-white/45 py-3 text-center">
                       {isAr ? 'كن أول من يعلّق على هذا الفيديو.' : 'Be the first to comment.'}
                     </div>
                   ) : (
@@ -1238,33 +1481,33 @@ export default function LongVideoPlayerModal({
                       return (
                         <div
                           key={c.id}
-                          className="rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 flex items-start gap-2.5 text-xs"
+                          className="rounded-xl bg-slate-50 border border-slate-200/80 dark:bg-white/[0.04] dark:border-white/10 px-3 py-2 flex items-start gap-2.5 text-xs"
                         >
                           {cAvatar ? (
                             <img src={cAvatar} alt="" className="h-7 w-7 rounded-full object-cover shrink-0 mt-0.5" />
                           ) : (
-                            <div className="h-7 w-7 rounded-full bg-white/10 shrink-0 mt-0.5 flex items-center justify-center font-bold">
+                            <div className="h-7 w-7 rounded-full bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-white shrink-0 mt-0.5 flex items-center justify-center font-bold">
                               {cName.slice(0, 1)}
                             </div>
                           )}
                           <div className="flex-1 min-w-0 space-y-0.5">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-bold text-white/95 truncate">{cName}</span>
-                              <span className="text-[10px] text-white/45 shrink-0">
+                              <span className="font-bold text-slate-900 dark:text-white/95 truncate">{cName}</span>
+                              <span className="text-[10px] text-slate-400 dark:text-white/45 shrink-0">
                                 {formatTimeAgo(c.created_at || c.createdAt, i18n.language)}
                               </span>
                             </div>
-                            <p dir="auto" className="text-white/85 whitespace-pre-line break-words">
+                            <p dir="auto" className="text-slate-700 dark:text-white/85 whitespace-pre-line break-words">
                               {c.content}
                             </p>
-                            <div className="flex items-center gap-3 pt-0.5 text-[11px] text-white/55">
+                            <div className="flex items-center gap-3 pt-0.5 text-[11px] text-slate-500 dark:text-white/55">
                               <button
                                 type="button"
                                 onClick={() => {
                                   setReplyTo(c);
                                   commentInputRef.current?.focus();
                                 }}
-                                className="hover:text-amber-300"
+                                className="hover:text-amber-600 dark:hover:text-amber-300"
                               >
                                 {isAr ? 'رد' : 'Reply'}
                               </button>
@@ -1272,7 +1515,7 @@ export default function LongVideoPlayerModal({
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteComment(c.id)}
-                                  className="hover:text-rose-400 inline-flex items-center gap-0.5"
+                                  className="hover:text-rose-500 dark:hover:text-rose-400 inline-flex items-center gap-0.5"
                                 >
                                   <Trash2 className="w-3 h-3" />
                                   <span>{isAr ? 'حذف' : 'Delete'}</span>
@@ -1291,7 +1534,7 @@ export default function LongVideoPlayerModal({
                     type="button"
                     data-testid="long-video-comments-close-btn"
                     onClick={() => setCommentsExpanded(false)}
-                    className="inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 px-3 py-1 text-[11px] font-bold text-white/85 transition"
+                    className="inline-flex items-center gap-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-white/10 dark:hover:bg-white/20 px-3 py-1 text-[11px] font-bold dark:text-white/85 transition"
                   >
                     <ChevronUp className="w-3.5 h-3.5" />
                     <span>{isAr ? 'إغلاق التعليقات' : 'Collapse comments'}</span>
@@ -1305,15 +1548,15 @@ export default function LongVideoPlayerModal({
         {/* Right Side Column: Same-page Suggested Long Videos */}
         <aside
           data-testid="long-video-suggested-list"
-          className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 space-y-3 lg:sticky lg:top-16"
+          className="rounded-2xl border border-slate-200/90 bg-white shadow-xs dark:shadow-none dark:border-white/10 dark:bg-white/[0.04] p-3.5 space-y-3 lg:sticky lg:top-16"
         >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs sm:text-sm font-extrabold text-white flex items-center gap-1.5">
-              <Film className="w-4 h-4 text-amber-400" />
+            <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <Film className="w-4 h-4 text-amber-500 dark:text-amber-400" />
               <span>{isAr ? 'فيديوهات مقترحة للمشاهدة' : 'Suggested Videos'}</span>
             </h3>
             {suggestedPosts.length > 0 && (
-              <span className="text-[11px] text-white/55 tabular-nums">{suggestedPosts.length}</span>
+              <span className="text-[11px] text-slate-500 dark:text-white/55 tabular-nums">{suggestedPosts.length}</span>
             )}
           </div>
 
@@ -1321,16 +1564,16 @@ export default function LongVideoPlayerModal({
             <div className="space-y-2.5">
               {[0, 1, 2].map((idx) => (
                 <div key={idx} className="flex gap-2.5 animate-pulse">
-                  <div className="w-32 h-20 rounded-xl bg-white/10 shrink-0" />
+                  <div className="w-32 h-20 rounded-xl bg-slate-200 dark:bg-white/10 shrink-0" />
                   <div className="flex-1 space-y-2 py-1">
-                    <div className="h-3 rounded bg-white/10 w-4/5" />
-                    <div className="h-2.5 rounded bg-white/10 w-1/2" />
+                    <div className="h-3 rounded bg-slate-200 dark:bg-white/10 w-4/5" />
+                    <div className="h-2.5 rounded bg-slate-200 dark:bg-white/10 w-1/2" />
                   </div>
                 </div>
               ))}
             </div>
           ) : suggestedPosts.length === 0 ? (
-            <p className="text-xs text-white/50 py-4 text-center">
+            <p className="text-xs text-slate-500 dark:text-white/50 py-4 text-center">
               {isAr
                 ? 'لا توجد فيديوهات مقترحة أخرى متاحة الآن.'
                 : 'No other suggested videos right now.'}
@@ -1357,11 +1600,11 @@ export default function LongVideoPlayerModal({
                     onClick={() => selectVideo(item)}
                     className={`w-full text-start flex gap-2.5 rounded-xl p-1.5 border transition ${
                       isUpNext
-                        ? 'border-amber-400/40 bg-amber-500/10 hover:bg-amber-500/20'
-                        : 'border-white/5 bg-white/[0.02] hover:bg-white/10'
+                        ? 'border-amber-300 bg-amber-50 hover:bg-amber-100/70 dark:border-amber-400/40 dark:bg-amber-500/10 dark:hover:bg-amber-500/20'
+                        : 'border-slate-200/80 bg-slate-50/70 hover:bg-slate-100 dark:border-white/5 dark:bg-white/[0.02] dark:hover:bg-white/10'
                     }`}
                   >
-                    <div className="relative w-32 h-20 rounded-lg overflow-hidden bg-black shrink-0 border border-white/10">
+                    <div className="relative w-32 h-20 rounded-lg overflow-hidden bg-black shrink-0 border border-slate-200 dark:border-white/10">
                       {thumb ? (
                         <img src={thumb} alt="" className="w-full h-full object-cover" loading="lazy" />
                       ) : videoSrc ? (
@@ -1386,19 +1629,19 @@ export default function LongVideoPlayerModal({
                     <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
                       <div className="space-y-0.5">
                         {isSameAlbum && (
-                          <span className="inline-block rounded bg-indigo-500/25 border border-indigo-400/40 px-1.5 py-0.5 text-[9px] font-bold text-indigo-200">
+                          <span className="inline-block rounded bg-indigo-50 border border-indigo-200 text-indigo-700 dark:bg-indigo-500/25 dark:border-indigo-400/40 px-1.5 py-0.5 text-[9px] font-bold dark:text-indigo-200">
                             {isAr ? 'من نفس الألبوم' : 'Same Album'}
                           </span>
                         )}
-                        <p dir="auto" className="text-xs font-bold text-white line-clamp-2 leading-snug">
+                        <p dir="auto" className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug">
                           {item.caption || itemIdentity?.name || (isAr ? 'فيديو فامو' : 'Famo Video')}
                         </p>
                       </div>
                       <div className="space-y-0.5">
                         {itemIdentity?.name && (
-                          <div className="text-[11px] text-white/65 truncate">{itemIdentity.name}</div>
+                          <div className="text-[11px] text-slate-600 dark:text-white/65 truncate">{itemIdentity.name}</div>
                         )}
-                        <div className="text-[10px] text-white/45 flex items-center gap-1 tabular-nums">
+                        <div className="text-[10px] text-slate-400 dark:text-white/45 flex items-center gap-1 tabular-nums">
                           <Eye className="w-3 h-3" />
                           <span>{Number(item.view_count ?? item.viewsCount ?? 0).toLocaleString()}</span>
                         </div>

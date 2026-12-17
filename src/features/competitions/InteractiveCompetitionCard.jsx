@@ -751,12 +751,14 @@ export function CompetitionLeaderCard({ cycle, mode = 'sender', leader = null })
       {hasLeader ? (
         avatarSrc ? (
           <div className="champ-leader-avatar-ring">
-            <img
-              src={avatarSrc}
-              alt={displayName}
-              loading="lazy"
-              onError={() => setAvatarFailed(true)}
-            />
+            <span className="champ-leader-avatar-frame">
+              <img
+                src={avatarSrc}
+                alt={displayName}
+                loading="lazy"
+                onError={() => setAvatarFailed(true)}
+              />
+            </span>
             {isLiveNow && (
               <span className="champ-leader-live-badge">
                 <span className="champ-live-dot" aria-hidden="true" />

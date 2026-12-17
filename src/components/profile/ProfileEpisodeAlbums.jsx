@@ -22,6 +22,7 @@ import {
 import { toast } from '@/components/ui/use-toast';
 import LongVideoPlayerModal from '@/components/posts/LongVideoPlayerModal';
 import FamoVideoWatermark from '@/components/posts/FamoVideoWatermark';
+import { stopAllPostPlayback } from '@/components/posts/postPlayback';
 import {
   getUserEpisodeAlbums,
   managePostSeries,
@@ -106,6 +107,7 @@ export default function ProfileEpisodeAlbums({ userId, isOwner = false }) {
   };
 
   const openEpisodePlayer = (episode, list) => {
+    stopAllPostPlayback();
     setPlayerState({
       open: true,
       post: episode,
@@ -381,7 +383,10 @@ export default function ProfileEpisodeAlbums({ userId, isOwner = false }) {
         open={playerState.open}
         post={playerState.post}
         playlist={playerState.playlist}
-        onClose={() => setPlayerState({ open: false, post: null, playlist: [] })}
+        onClose={() => {
+          stopAllPostPlayback();
+          setPlayerState({ open: false, post: null, playlist: [] });
+        }}
         onSelectPost={(nextPost) => setPlayerState((prev) => ({ ...prev, post: nextPost }))}
         isOwner={isOwner}
       />

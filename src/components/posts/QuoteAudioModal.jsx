@@ -60,7 +60,19 @@ export default function QuoteAudioModal({
   const [extracting, setExtracting] = useState(false);
 
   useEffect(() => {
-    if (!open || !post) return;
+    const v = videoPreviewRef.current;
+    if (!open && v) {
+      try {
+        v.muted = true;
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+      } catch {
+        /* ignore */
+      }
+      return undefined;
+    }
+    if (!open || !post) return undefined;
     const baseDur = Math.max(
       1,
       Math.round(Number(post.duration_seconds || post.durationSeconds || 30))
@@ -71,7 +83,34 @@ export default function QuoteAudioModal({
     setSoundTitle(
       isArabic ? `الصوت الأصلي — ${creatorName}` : `Original Sound — ${creatorName}`
     );
+    return () => {
+      try {
+        if (v) {
+          v.muted = true;
+          v.pause();
+        }
+      } catch {
+        /* ignore */
+      }
+    };
   }, [open, post, creatorName, isArabic]);
+
+  useEffect(
+    () => () => {
+      try {
+        const v = videoPreviewRef.current;
+        if (v) {
+          v.muted = true;
+          v.pause();
+          v.removeAttribute('src');
+          v.load();
+        }
+      } catch {
+        /* ignore */
+      }
+    },
+    []
+  );
 
   const clipLen = Math.max(1, Math.min(MAX_PUBLIC_CLIP_SECONDS, endSec - startSec));
 

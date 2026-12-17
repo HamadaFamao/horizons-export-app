@@ -666,14 +666,33 @@
 .champ-leader-avatar-ring {
   position: relative;
   z-index: 1;
+  flex: 0 0 68px;
+  flex-shrink: 0;
   width: 68px;
   height: 68px;
+  aspect-ratio: 1 / 1;
   border-radius: 999px;
   padding: 3px;
+  box-sizing: border-box;
   background: linear-gradient(135deg, #fffbeb 0%, #fbbf24 38%, #f59e0b 70%, #fef08a 100%);
   box-shadow: 0 0 24px rgba(251, 191, 36, 0.48), 0 10px 18px rgba(0, 0, 0, 0.45);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
+}
+
+.champ-leader-avatar-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #1e1b2e;
+  border: 2px solid #161426;
+  box-sizing: border-box;
 }
 
 .champ-leader-card--receiver .champ-leader-avatar-ring {
@@ -682,12 +701,18 @@
 }
 
 .champ-leader-avatar-ring img {
+  display: block;
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
   border-radius: 999px;
   object-fit: cover;
+  object-position: center 20%;
   background: #1e1b2e;
-  border: 2px solid #161426;
+  border: 0;
 }
 
 .champ-leader-throne {
@@ -1809,10 +1834,13 @@
   color: #f5f3ff;
 }
 .champ-icard-leader-user img {
+  display: block;
   width: 22px;
   height: 22px;
+  aspect-ratio: 1 / 1;
   border-radius: 999px;
   object-fit: cover;
+  object-position: center 20%;
   flex-shrink: 0;
   border: 1px solid rgba(168, 85, 247, 0.45);
 }

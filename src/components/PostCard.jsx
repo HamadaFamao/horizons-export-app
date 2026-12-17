@@ -93,6 +93,7 @@ import {
   claimPlayback,
   postAudioPlayer,
   releasePlayback,
+  stopAllPostPlayback,
   useElementSize,
   useInView,
   useVoiceRoomActive,
@@ -568,6 +569,7 @@ export default function PostCard({
     inline?.pause();
     postAudioPlayer.pause();
     if (postType === 'video') {
+      stopAllPostPlayback();
       void recordVideoView();
     }
     if (onOpenMedia) {
@@ -2921,6 +2923,7 @@ export default function PostCard({
                 open={showVideoReel}
                 post={activeLongVideoPost || normalizePost(post) || post}
                 onClose={() => {
+                  stopAllPostPlayback();
                   setActiveLongVideoPost(null);
                   setShowVideoReel(false);
                   onUpdate?.();

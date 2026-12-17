@@ -435,7 +435,10 @@ export default function UserWall({
         open={Boolean(longVideoPost)}
         post={longVideoPost}
         playlist={videoPosts.filter(isLongFormVideo)}
-        onClose={() => setLongVideoPost(null)}
+        onClose={() => {
+          stopAllPostPlayback();
+          setLongVideoPost(null);
+        }}
         onSelectPost={(nextPost) => setLongVideoPost(nextPost)}
         isOwner={isOwner}
       />
@@ -580,6 +583,12 @@ export default function UserWall({
             <PostCard
               key={post.id}
               post={post}
+              previewBlocked={
+                mediaIndex !== null ||
+                momentsViewer.open ||
+                videoReelViewer.open ||
+                Boolean(longVideoPost)
+              }
               mediaActionHost={
                 photoPosts[mediaIndex]?.id === post.id ? mediaActionHost : null
               }

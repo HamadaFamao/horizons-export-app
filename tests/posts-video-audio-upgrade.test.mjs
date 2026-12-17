@@ -310,3 +310,36 @@ test('wide long-video player collapses comments into an expandable accordion car
   assert.match(longModal, /aria-expanded=\{commentsExpanded\}/);
   assert.match(longModal, /\{commentsExpanded && \(/);
 });
+
+test('competition leader avatars clip inside champ-leader-avatar-frame without badge clipping', () => {
+  const card = readText('src/features/competitions/InteractiveCompetitionCard.jsx');
+  const css = readText('src/features/competitions/championship-carousel.css');
+
+  assert.match(card, /<div className="champ-leader-avatar-ring">\s*<span className="champ-leader-avatar-frame">/);
+  assert.match(css, /\.champ-leader-avatar-ring\s*\{[\s\S]*?aspect-ratio:\s*1 \/ 1;[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+  assert.match(css, /\.champ-leader-avatar-frame\s*\{[\s\S]*?overflow:\s*hidden;/);
+});
+
+test('long video player prevents stuck/overlapping audio and supports light-default plus dark theme', () => {
+  const longModal = readText('src/components/posts/LongVideoPlayerModal.jsx');
+  const quoteModal = readText('src/components/posts/QuoteAudioModal.jsx');
+  const userWall = readText('src/components/UserWall.jsx');
+  const postCard = readText('src/components/PostCard.jsx');
+  const epAlbums = readText('src/components/profile/ProfileEpisodeAlbums.jsx');
+
+  assert.match(longModal, /role="dialog"/);
+  assert.match(longModal, /aria-modal="true"/);
+  assert.match(longModal, /teardownVideoElement/);
+  assert.match(longModal, /playTokenRef/);
+  assert.match(longModal, /stopAllPostPlayback/);
+  assert.match(longModal, /claimPlayback/);
+  assert.match(longModal, /visibilitychange/);
+  assert.match(longModal, /bg-\[#faf9f6\]\/98\s+dark:bg-slate-950\/95/);
+  assert.doesNotMatch(longModal, /<video[\s\S]*?\bautoPlay\b/);
+
+  assert.match(quoteModal, /videoPreviewRef\.current[\s\S]*?removeAttribute\('src'\)/);
+  assert.match(userWall, /previewBlocked=\{/);
+  assert.match(userWall, /stopAllPostPlayback\(\)/);
+  assert.match(postCard, /stopAllPostPlayback\(\)/);
+  assert.match(epAlbums, /stopAllPostPlayback\(\)/);
+});
