@@ -241,8 +241,9 @@ export default function AdminUserFinancialAuditModal({
                     ${Number(summary.total_electronic_usd || 0).toFixed(2)}
                   </div>
                   <div className="text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-1" dir="ltr">
-                    <span>Stripe: ${Number(summary.stripe_usd || 0).toFixed(2)}</span>
+                    <span>Vipps: ${Number(summary.vipps_usd || 0).toFixed(2)}</span>
                     <span>PayPal: ${Number(summary.paypal_usd || 0).toFixed(2)}</span>
+                    <span>Stripe: ${Number(summary.stripe_usd || 0).toFixed(2)}</span>
                   </div>
                 </div>
 

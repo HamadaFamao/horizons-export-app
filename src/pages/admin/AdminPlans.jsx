@@ -32,6 +32,7 @@ import {
   adminManageVipSubscription,
   adminSaveEconomyGatewaySettings,
   adminSaveStripeGatewaySettings,
+  adminSaveVippsGatewaySettings,
   adminUpdateVipPlan,
   adminUpsertCoinPackage,
   fetchCoinPackages,
@@ -39,6 +40,7 @@ import {
   lookupRecipientByProfileId,
   testPayPalConnection,
   testStripeConnection,
+  testVippsConnection,
 } from '@/lib/economyService';
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import AdminUserFinancialAuditModal from '@/components/admin/AdminUserFinancialAuditModal';
@@ -66,6 +68,9 @@ export default function AdminPlans() {
   const [savingStripe, setSavingStripe] = useState(false);
   const [testingStripe, setTestingStripe] = useState(false);
   const [stripeTestResult, setStripeTestResult] = useState(null);
+  const [savingVipps, setSavingVipps] = useState(false);
+  const [testingVipps, setTestingVipps] = useState(false);
+  const [vippsTestResult, setVippsTestResult] = useState(null);
 
   // Gateway & Economy Settings
   const [gateway, setGateway] = useState({
@@ -97,6 +102,26 @@ export default function AdminPlans() {
     stripe_test_webhook_secret: '',
     has_stripe_test_secret: false,
     has_stripe_test_webhook_secret: false,
+    vipps_enabled: false,
+    vipps_mode: 'test',
+    vipps_currency: 'NOK',
+    vipps_nok_per_usd: 10.8,
+    vipps_msn: '',
+    vipps_client_id: '',
+    vipps_client_secret: '',
+    vipps_subscription_key: '',
+    vipps_webhook_secret: '',
+    has_vipps_client_secret: false,
+    has_vipps_subscription_key: false,
+    has_vipps_webhook_secret: false,
+    vipps_test_msn: '',
+    vipps_test_client_id: '',
+    vipps_test_client_secret: '',
+    vipps_test_subscription_key: '',
+    vipps_test_webhook_secret: '',
+    has_vipps_test_client_secret: false,
+    has_vipps_test_subscription_key: false,
+    has_vipps_test_webhook_secret: false,
   });
 
   // VIP plans & subscribers directory
@@ -175,6 +200,26 @@ export default function AdminPlans() {
           stripe_test_webhook_secret: '',
           has_stripe_test_secret: Boolean(gw.has_stripe_test_secret),
           has_stripe_test_webhook_secret: Boolean(gw.has_stripe_test_webhook_secret),
+          vipps_enabled: Boolean(gw.vipps_enabled),
+          vipps_mode: gw.vipps_mode || 'test',
+          vipps_currency: gw.vipps_currency || 'NOK',
+          vipps_nok_per_usd: Number(gw.vipps_nok_per_usd || 10.8),
+          vipps_msn: gw.vipps_msn || '',
+          vipps_client_id: gw.vipps_client_id || '',
+          vipps_client_secret: '',
+          vipps_subscription_key: '',
+          vipps_webhook_secret: '',
+          has_vipps_client_secret: Boolean(gw.has_vipps_client_secret),
+          has_vipps_subscription_key: Boolean(gw.has_vipps_subscription_key),
+          has_vipps_webhook_secret: Boolean(gw.has_vipps_webhook_secret),
+          vipps_test_msn: gw.vipps_test_msn || '',
+          vipps_test_client_id: gw.vipps_test_client_id || '',
+          vipps_test_client_secret: '',
+          vipps_test_subscription_key: '',
+          vipps_test_webhook_secret: '',
+          has_vipps_test_client_secret: Boolean(gw.has_vipps_test_client_secret),
+          has_vipps_test_subscription_key: Boolean(gw.has_vipps_test_subscription_key),
+          has_vipps_test_webhook_secret: Boolean(gw.has_vipps_test_webhook_secret),
         }));
       }
       setVipPlans(Array.isArray(plans) ? plans : []);
@@ -296,6 +341,63 @@ export default function AdminPlans() {
       });
     } finally {
       setTestingStripe(false);
+    }
+  };
+
+  const handleSaveVipps = async () => {
+    setSavingVipps(true);
+    setVippsTestResult(null);
+    try {
+      const saved = await adminSaveVippsGatewaySettings(gateway);
+      setGateway((prev) => ({
+        ...prev,
+        ...saved,
+        vipps_client_secret: '',
+        vipps_subscription_key: '',
+        vipps_webhook_secret: '',
+        vipps_test_client_secret: '',
+        vipps_test_subscription_key: '',
+        vipps_test_webhook_secret: '',
+        has_vipps_client_secret: Boolean(saved?.has_vipps_client_secret),
+        has_vipps_subscription_key: Boolean(saved?.has_vipps_subscription_key),
+        has_vipps_webhook_secret: Boolean(saved?.has_vipps_webhook_secret),
+        has_vipps_test_client_secret: Boolean(saved?.has_vipps_test_client_secret),
+        has_vipps_test_subscription_key: Boolean(saved?.has_vipps_test_subscription_key),
+        has_vipps_test_webhook_secret: Boolean(saved?.has_vipps_test_webhook_secret),
+      }));
+      toast({
+        title: isAr ? 'تم حفظ إعدادات Vipps Direct بنجاح' : 'Vipps Direct gateway settings saved',
+      });
+    } catch (err) {
+      toast({
+        title: t('phase7.admin_plans.save_error'),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setSavingVipps(false);
+    }
+  };
+
+  const handleTestVipps = async () => {
+    setTestingVipps(true);
+    setVippsTestResult(null);
+    try {
+      const res = await testVippsConnection();
+      setVippsTestResult({ ok: true, mode: res.mode, msn: res.msn, currency: res.currency });
+      toast({
+        title: isAr ? 'تم التحقق من اتصال Vipps بنجاح' : 'Vipps Direct connection verified',
+        description: `${String(res.mode).toUpperCase()} · MSN ${res.msn || 'OK'}`,
+      });
+    } catch (err) {
+      setVippsTestResult({ ok: false, message: err?.message });
+      toast({
+        title: t('phase7.admin_plans.test_failed_title'),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setTestingVipps(false);
     }
   };
 
@@ -434,7 +536,10 @@ export default function AdminPlans() {
           const amt = Number(ord.amount_usd || 0);
           acc.completedUsd += amt;
           acc.completedCount += 1;
-          if (String(ord.provider || '').toLowerCase() === 'stripe') {
+          const prov = String(ord.provider || '').toLowerCase();
+          if (prov === 'vipps') {
+            acc.vippsUsd += amt;
+          } else if (prov === 'stripe') {
             acc.stripeUsd += amt;
           } else {
             acc.paypalUsd += amt;
@@ -442,7 +547,7 @@ export default function AdminPlans() {
         }
         return acc;
       },
-      { completedUsd: 0, stripeUsd: 0, paypalUsd: 0, completedCount: 0 }
+      { completedUsd: 0, vippsUsd: 0, stripeUsd: 0, paypalUsd: 0, completedCount: 0 }
     );
   }, [orders]);
 
@@ -459,13 +564,13 @@ export default function AdminPlans() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
             {isAr
-              ? 'الخطط والاقتصاد وبوابات الدفع (Stripe & PayPal)'
-              : 'Plans, Economy & Payment Gateways (Stripe & PayPal)'}
+              ? 'الخطط والاقتصاد وبوابات الدفع (Stripe & PayPal · Vipps)'
+              : 'Plans, Economy & Payment Gateways (Stripe & PayPal · Vipps)'}
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             {isAr
-              ? 'إدارة باقات VIP وحزم العملات، إعدادات Stripe و PayPal المباشرة، ومراجعة محافظ ومصروفات المستخدمين.'
-              : 'Manage VIP tiers, coin packages, Stripe & PayPal live gateways, and audit user wallets and spending.'}
+              ? 'إدارة باقات VIP وحزم العملات، إعدادات Vipps Direct و PayPal و Stripe، ومراجعة محافظ ومصروفات المستخدمين.'
+              : 'Manage VIP tiers, coin packages, Vipps Direct, PayPal & Stripe gateways, and audit user wallets and spending.'}
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={loadAll} disabled={loading}>
@@ -936,6 +1041,328 @@ export default function AdminPlans() {
                       <ShieldCheck className="w-4 h-4 me-2 text-indigo-600" />
                     )}
                     {isAr ? 'اختبار الاتصال بـ Stripe' : 'Test Stripe Connection'}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Vipps MobilePay Direct (ePayment API v1) Gateway Settings */}
+              <div
+                data-testid="admin-vipps-gateway-card"
+                className="rounded-2xl border border-orange-200 bg-white p-6 shadow-sm space-y-5"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                      <CreditCard className="w-5 h-5 text-[#ff5b24]" />
+                      {isAr ? 'بوابة Vipps النرويج المباشرة (ePayment API v1)' : 'Vipps MobilePay Direct (ePayment API v1)'}
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {isAr
+                        ? 'ربط مباشر مع Vipps Bedrift بالكرونة النرويجية (NOK) دون الحاجة لوسيط بعد فتح الحساب البنكي التجاري.'
+                        : 'Direct integration with Vipps Bedrift in NOK using Merchant Serial Number & OAuth keys.'}
+                    </p>
+                  </div>
+                  <Switch
+                    checked={Boolean(gateway.vipps_enabled)}
+                    onCheckedChange={(val) =>
+                      setGateway((prev) => ({ ...prev, vipps_enabled: val }))
+                    }
+                  />
+                </div>
+
+                <div className="rounded-xl bg-orange-50 border border-orange-200 p-3 text-[11px] text-orange-950 space-y-1.5">
+                  <p className="font-bold">
+                    {isAr ? 'روابط Vipps Webhook و Return المطلوبة في بوابة Vipps:' : 'Vipps Portal Webhook & Return URLs:'}
+                  </p>
+                  <div>
+                    <span className="font-semibold">Webhook URL:</span>
+                    <code className="mt-0.5 block break-all rounded bg-white/90 px-2 py-1 text-[11px] text-orange-950 border border-orange-200" dir="ltr">
+                      https://wymywyrdahtahkfxxkkt.supabase.co/functions/v1/vipps-checkout
+                    </code>
+                  </div>
+                  <div>
+                    <span className="font-semibold">Return URL:</span>
+                    <code className="mt-0.5 block break-all rounded bg-white/90 px-2 py-1 text-[11px] text-orange-950 border border-orange-200" dir="ltr">
+                      https://getfamo.com/payment/vipps/return
+                    </code>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <Label>{isAr ? 'الوضع (Mode)' : 'Vipps Mode'}</Label>
+                    <select
+                      value={gateway.vipps_mode}
+                      onChange={(e) =>
+                        setGateway((prev) => ({ ...prev, vipps_mode: e.target.value }))
+                      }
+                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                    >
+                      <option value="test">{isAr ? 'تجريبي (apitest.vipps.no)' : 'Test (apitest.vipps.no)'}</option>
+                      <option value="live">{isAr ? 'مباشر (api.vipps.no)' : 'Live (api.vipps.no)'}</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label>{isAr ? 'العملة (Currency)' : 'Currency'}</Label>
+                    <select
+                      value={gateway.vipps_currency}
+                      onChange={(e) =>
+                        setGateway((prev) => ({ ...prev, vipps_currency: e.target.value }))
+                      }
+                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                    >
+                      <option value="NOK">NOK (kr)</option>
+                      <option value="DKK">DKK</option>
+                      <option value="EUR">EUR (€)</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-xs">{isAr ? 'سعر الصرف (NOK / 1$)' : 'NOK per 1 USD'}</Label>
+                    <Input
+                      type="number"
+                      step="0.05"
+                      min="1"
+                      max="100"
+                      dir="ltr"
+                      value={gateway.vipps_nok_per_usd}
+                      onChange={(e) =>
+                        setGateway((prev) => ({ ...prev, vipps_nok_per_usd: Number(e.target.value || 10.8) }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                {gateway.vipps_mode === 'test' ? (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label>Test Merchant Serial Number (MSN)</Label>
+                        <Input
+                          dir="ltr"
+                          value={gateway.vipps_test_msn}
+                          onChange={(e) =>
+                            setGateway((prev) => ({ ...prev, vipps_test_msn: e.target.value }))
+                          }
+                          placeholder="123456"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>Test Client ID</Label>
+                        <Input
+                          dir="ltr"
+                          value={gateway.vipps_test_client_id}
+                          onChange={(e) =>
+                            setGateway((prev) => ({ ...prev, vipps_test_client_id: e.target.value }))
+                          }
+                          placeholder="client_id..."
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label>Test Client Secret</Label>
+                        {gateway.has_vipps_test_client_secret && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                            <ShieldCheck className="w-3 h-3" />
+                            {t('phase7.admin_plans.secret_saved')}
+                          </span>
+                        )}
+                      </div>
+                      <Input
+                        dir="ltr"
+                        type="password"
+                        value={gateway.vipps_test_client_secret}
+                        onChange={(e) =>
+                          setGateway((prev) => ({ ...prev, vipps_test_client_secret: e.target.value }))
+                        }
+                        placeholder={gateway.has_vipps_test_client_secret ? '••••••••••••••••' : 'client_secret...'}
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label>Test Subscription Key (Ocp-Apim-Subscription-Key)</Label>
+                        {gateway.has_vipps_test_subscription_key && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                            <ShieldCheck className="w-3 h-3" />
+                            {t('phase7.admin_plans.secret_saved')}
+                          </span>
+                        )}
+                      </div>
+                      <Input
+                        dir="ltr"
+                        type="password"
+                        value={gateway.vipps_test_subscription_key}
+                        onChange={(e) =>
+                          setGateway((prev) => ({ ...prev, vipps_test_subscription_key: e.target.value }))
+                        }
+                        placeholder={gateway.has_vipps_test_subscription_key ? '••••••••••••••••' : 'subscription_key...'}
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label>Test Webhook Secret ({isAr ? 'اختياري' : 'optional'})</Label>
+                        {gateway.has_vipps_test_webhook_secret && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                            <ShieldCheck className="w-3 h-3" />
+                            {t('phase7.admin_plans.secret_saved')}
+                          </span>
+                        )}
+                      </div>
+                      <Input
+                        dir="ltr"
+                        type="password"
+                        value={gateway.vipps_test_webhook_secret}
+                        onChange={(e) =>
+                          setGateway((prev) => ({ ...prev, vipps_test_webhook_secret: e.target.value }))
+                        }
+                        placeholder={gateway.has_vipps_test_webhook_secret ? '••••••••••••••••' : 'webhook_secret...'}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label>Live Merchant Serial Number (MSN)</Label>
+                        <Input
+                          dir="ltr"
+                          value={gateway.vipps_msn}
+                          onChange={(e) =>
+                            setGateway((prev) => ({ ...prev, vipps_msn: e.target.value }))
+                          }
+                          placeholder="123456"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label>Live Client ID</Label>
+                        <Input
+                          dir="ltr"
+                          value={gateway.vipps_client_id}
+                          onChange={(e) =>
+                            setGateway((prev) => ({ ...prev, vipps_client_id: e.target.value }))
+                          }
+                          placeholder="client_id..."
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label>Live Client Secret</Label>
+                        {gateway.has_vipps_client_secret && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                            <ShieldCheck className="w-3 h-3" />
+                            {t('phase7.admin_plans.secret_saved')}
+                          </span>
+                        )}
+                      </div>
+                      <Input
+                        dir="ltr"
+                        type="password"
+                        value={gateway.vipps_client_secret}
+                        onChange={(e) =>
+                          setGateway((prev) => ({ ...prev, vipps_client_secret: e.target.value }))
+                        }
+                        placeholder={gateway.has_vipps_client_secret ? '••••••••••••••••' : 'client_secret...'}
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label>Live Subscription Key (Ocp-Apim-Subscription-Key)</Label>
+                        {gateway.has_vipps_subscription_key && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                            <ShieldCheck className="w-3 h-3" />
+                            {t('phase7.admin_plans.secret_saved')}
+                          </span>
+                        )}
+                      </div>
+                      <Input
+                        dir="ltr"
+                        type="password"
+                        value={gateway.vipps_subscription_key}
+                        onChange={(e) =>
+                          setGateway((prev) => ({ ...prev, vipps_subscription_key: e.target.value }))
+                        }
+                        placeholder={gateway.has_vipps_subscription_key ? '••••••••••••••••' : 'subscription_key...'}
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <Label>Live Webhook Secret ({isAr ? 'اختياري' : 'optional'})</Label>
+                        {gateway.has_vipps_webhook_secret && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                            <ShieldCheck className="w-3 h-3" />
+                            {t('phase7.admin_plans.secret_saved')}
+                          </span>
+                        )}
+                      </div>
+                      <Input
+                        dir="ltr"
+                        type="password"
+                        value={gateway.vipps_webhook_secret}
+                        onChange={(e) =>
+                          setGateway((prev) => ({ ...prev, vipps_webhook_secret: e.target.value }))
+                        }
+                        placeholder={gateway.has_vipps_webhook_secret ? '••••••••••••••••' : 'webhook_secret...'}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {vippsTestResult && (
+                  <div
+                    className={`rounded-xl border p-3 text-xs flex items-start gap-2 ${
+                      vippsTestResult.ok
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-rose-50 border-rose-200 text-rose-800'
+                    }`}
+                  >
+                    {vippsTestResult.ok ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    )}
+                    <div>
+                      {vippsTestResult.ok
+                        ? `Vipps ${String(vippsTestResult.mode).toUpperCase()} verified (MSN: ${vippsTestResult.msn || 'OK'} · ${vippsTestResult.currency})`
+                        : vippsTestResult.message}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <Button
+                    type="button"
+                    onClick={handleSaveVipps}
+                    disabled={savingVipps}
+                    className="bg-[#ff5b24] hover:bg-[#e54d19] text-white font-bold"
+                  >
+                    {savingVipps ? (
+                      <Loader2 className="w-4 h-4 animate-spin me-2" />
+                    ) : (
+                      <Save className="w-4 h-4 me-2" />
+                    )}
+                    {isAr ? 'حفظ إعدادات Vipps' : 'Save Vipps Settings'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleTestVipps}
+                    disabled={testingVipps}
+                  >
+                    {testingVipps ? (
+                      <Loader2 className="w-4 h-4 animate-spin me-2" />
+                    ) : (
+                      <ShieldCheck className="w-4 h-4 me-2 text-[#ff5b24]" />
+                    )}
+                    {isAr ? 'اختبار الاتصال بـ Vipps' : 'Test Vipps Connection'}
                   </Button>
                 </div>
               </div>
@@ -1575,9 +2002,10 @@ export default function AdminPlans() {
                       }}
                       className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800"
                     >
-                      <option value="all">{isAr ? 'الكل (Stripe & PayPal)' : 'All Gateways'}</option>
-                      <option value="stripe">Stripe</option>
+                      <option value="all">{isAr ? 'الكل (Vipps & PayPal & Stripe)' : 'All Gateways'}</option>
+                      <option value="vipps">Vipps</option>
                       <option value="paypal">PayPal</option>
+                      <option value="stripe">Stripe</option>
                     </select>
                   </div>
 
@@ -1604,6 +2032,9 @@ export default function AdminPlans() {
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="rounded-xl bg-slate-100 border border-slate-200 px-3 py-1.5 font-bold text-slate-800" dir="ltr">
                       {isAr ? 'إجمالي المكتمل:' : 'Completed:'} ${ordersSummary.completedUsd.toFixed(2)} ({ordersSummary.completedCount})
+                    </span>
+                    <span className="rounded-xl bg-orange-50 border border-orange-200 px-3 py-1.5 font-bold text-orange-800" dir="ltr">
+                      Vipps: ${ordersSummary.vippsUsd.toFixed(2)}
                     </span>
                     <span className="rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-1.5 font-bold text-indigo-800" dir="ltr">
                       Stripe: ${ordersSummary.stripeUsd.toFixed(2)}
@@ -1695,9 +2126,11 @@ export default function AdminPlans() {
                               <td className="py-2.5 px-2">
                                 <span
                                   className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-black uppercase ${
-                                    String(ord.provider || '').toLowerCase() === 'stripe'
-                                      ? 'bg-indigo-100 text-indigo-800'
-                                      : 'bg-blue-100 text-blue-800'
+                                    String(ord.provider || '').toLowerCase() === 'vipps'
+                                      ? 'bg-orange-100 text-orange-800'
+                                      : String(ord.provider || '').toLowerCase() === 'stripe'
+                                        ? 'bg-indigo-100 text-indigo-800'
+                                        : 'bg-blue-100 text-blue-800'
                                   }`}
                                 >
                                   {ord.provider || 'paypal'}

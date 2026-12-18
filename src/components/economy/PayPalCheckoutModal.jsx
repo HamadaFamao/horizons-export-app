@@ -26,9 +26,11 @@ import {
   capturePayPalOrder,
   createPayPalOrder,
   createStripeCheckoutSession,
+  createVippsCheckoutPayment,
   equipStoreAwardNow,
   getFastPayPalPublicConfig,
   getStripePublicConfig,
+  getVippsPublicConfig,
   loadPayPalSdkScript,
 } from '@/lib/economyService';
 
@@ -81,7 +83,15 @@ export default function PayPalCheckoutModal({
     vippsNokEnabled: false,
     nokPerUsd: 10.8,
   });
+  const [vippsState, setVippsState] = useState({
+    loading: !isCoinsMode,
+    enabled: false,
+    mode: 'test',
+    currency: 'NOK',
+    nokPerUsd: 10.8,
+  });
   const [stripeRedirecting, setStripeRedirecting] = useState('');
+  const [vippsRedirecting, setVippsRedirecting] = useState(false);
   const [sdkReady, setSdkReady] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [confirmCoinSpend, setConfirmCoinSpend] = useState(false);
@@ -119,6 +129,7 @@ export default function PayPalCheckoutModal({
       setProcessingCoinPay(false);
       setRedirecting(false);
       setStripeRedirecting('');
+      setVippsRedirecting(false);
       setEquippingNow(false);
       setEquippedAfterPay(false);
       return;
@@ -130,23 +141,27 @@ export default function PayPalCheckoutModal({
     setEquippingNow(false);
     setEquippedAfterPay(false);
     setStripeRedirecting('');
+    setVippsRedirecting(false);
     setLocalEquipNow(Boolean(equipNow));
 
     if (isCoinsMode) {
       setConfigState((prev) => ({ ...prev, loading: false, error: null }));
       setStripeState((prev) => ({ ...prev, loading: false }));
+      setVippsState((prev) => ({ ...prev, loading: false }));
       return;
     }
 
     let cancelled = false;
     setConfigState((prev) => ({ ...prev, loading: true, error: null }));
     setStripeState((prev) => ({ ...prev, loading: true }));
+    setVippsState((prev) => ({ ...prev, loading: true }));
     setSdkReady(false);
 
     (async () => {
-      const [ppResult, stResult] = await Promise.allSettled([
+      const [ppResult, stResult, vpResult] = await Promise.allSettled([
         getFastPayPalPublicConfig(),
         getStripePublicConfig(),
+        getVippsPublicConfig(),
       ]);
       if (cancelled) return;
 
@@ -188,6 +203,25 @@ export default function PayPalCheckoutModal({
           mode: 'live',
           currency: 'USD',
           vippsNokEnabled: false,
+          nokPerUsd: 10.8,
+        });
+      }
+
+      if (vpResult.status === 'fulfilled' && vpResult.value?.enabled) {
+        const vc = vpResult.value;
+        setVippsState({
+          loading: false,
+          enabled: true,
+          mode: vc.mode || 'test',
+          currency: vc.currency || 'NOK',
+          nokPerUsd: Math.max(1, Number(vc.nokPerUsd || 10.8)),
+        });
+      } else {
+        setVippsState({
+          loading: false,
+          enabled: false,
+          mode: 'test',
+          currency: 'NOK',
           nokPerUsd: 10.8,
         });
       }
@@ -320,6 +354,36 @@ export default function PayPalCheckoutModal({
     t,
     toast,
   ]);
+
+  const handleOpenVippsCheckout = async () => {
+    setVippsRedirecting(true);
+    try {
+      const origin = window.location.origin;
+      const fromPath = `${window.location.pathname}${window.location.search}`;
+      const returnUrl = `${origin}/payment/vipps/return?from=${encodeURIComponent(fromPath)}`;
+      const res = await createVippsCheckoutPayment({
+        orderKind,
+        itemKey,
+        recipientProfileId: recipient?.profile_id || null,
+        giftMessage,
+        returnUrl,
+        customCoins,
+        customUsd,
+        storeDurationDays: orderKind === 'store_item' ? storeDurationDays : undefined,
+      });
+      if (!res?.redirectUrl) {
+        throw new Error(isAr ? 'رابط الدفع عبر Vipps غير متاح حالياً.' : 'Vipps redirect URL unavailable');
+      }
+      window.location.assign(res.redirectUrl);
+    } catch (err) {
+      setVippsRedirecting(false);
+      toast({
+        title: t('phase7.paypal.error_title'),
+        description: err?.message || (isAr ? 'تعذر بدء الدفع عبر Vipps.' : 'Unable to start Vipps checkout'),
+        variant: 'destructive',
+      });
+    }
+  };
 
   const handleOpenStripeCheckout = async (checkoutChannel = 'standard') => {
     setStripeRedirecting(checkoutChannel);
@@ -803,21 +867,25 @@ export default function PayPalCheckoutModal({
                       {t('phase7.paypal.electronic_checkout')}
                     </span>
                     <div className="flex flex-wrap items-center gap-1 text-[10px] font-black uppercase tracking-wider">
-                      <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-800">
-                        Cards / Apple Pay
-                      </span>
-                      {stripeState.vippsNokEnabled && (
+                      {(vippsState.enabled || stripeState.vippsNokEnabled) && (
                         <span className="px-1.5 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/60 dark:text-orange-200 dark:border-orange-800">
-                          Vipps
+                          Vipps NOK
                         </span>
                       )}
-                      <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-800">
-                        PayPal
-                      </span>
+                      {stripeState.enabled && (
+                        <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-800">
+                          Cards / Apple Pay
+                        </span>
+                      )}
+                      {configState.enabled && !configState.error && (
+                        <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-800">
+                          PayPal
+                        </span>
+                      )}
                     </div>
                   </div>
 
-                  {configState.loading || stripeState.loading || capturing ? (
+                  {configState.loading || stripeState.loading || vippsState.loading || capturing ? (
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-7 flex flex-col items-center justify-center gap-2.5 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200">
                       <Loader2 className="w-7 h-7 animate-spin text-indigo-600 dark:text-indigo-400" />
                       <span className="font-semibold">
@@ -826,7 +894,7 @@ export default function PayPalCheckoutModal({
                           : t('phase7.paypal.loading_gateway')}
                       </span>
                     </div>
-                  ) : stripeState.enabled || (configState.enabled && !configState.error) ? (
+                  ) : vippsState.enabled || stripeState.enabled || (configState.enabled && !configState.error) ? (
                     <div className="space-y-3 relative">
                       {vipProtectionBlocked && (
                         <div className="rounded-2xl border border-amber-300/70 bg-amber-50/90 dark:bg-amber-950/60 dark:border-amber-700/50 px-3.5 py-2.5 text-[11px] font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2">
@@ -836,6 +904,43 @@ export default function PayPalCheckoutModal({
                               ? 'يرجى تحديد مربع الموافقة أعلاه لتفعيل أزرار الدفع الإلكتروني بأمان.'
                               : 'Please check the safety confirmation box above to unlock payment buttons.'}
                           </span>
+                        </div>
+                      )}
+
+                      {vippsState.enabled && (
+                        <div className="space-y-2.5 rounded-2xl border border-orange-200/90 bg-gradient-to-br from-orange-50 via-amber-50/40 to-white p-3.5 shadow-sm dark:border-orange-800/60 dark:from-orange-950/35 dark:via-slate-900 dark:to-slate-900">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                            <span className="flex items-center gap-1.5">
+                              <Sparkles className="w-3.5 h-3.5 text-[#ff5b24]" />
+                              {isAr ? 'الدفع الفوري عبر Vipps النرويج' : 'Vipps Norway Direct'}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-[#ff5b24]/15 text-[#c83f12] dark:text-orange-300 text-[10px] font-black" dir="ltr">
+                              {Math.round(Number(amountUsd || 0) * vippsState.nokPerUsd)} {vippsState.currency}
+                            </span>
+                          </div>
+
+                          <Button
+                            type="button"
+                            data-testid="vipps-direct-checkout-btn"
+                            disabled={
+                              vippsRedirecting ||
+                              Boolean(stripeRedirecting) ||
+                              capturing ||
+                              redirecting ||
+                              vipProtectionBlocked
+                            }
+                            onClick={handleOpenVippsCheckout}
+                            className="w-full h-12 rounded-xl bg-[#ff5b24] hover:bg-[#e54d19] text-white font-black text-sm shadow-lg transition-all disabled:opacity-45"
+                          >
+                            {vippsRedirecting ? (
+                              <Loader2 className="w-4 h-4 animate-spin me-2" />
+                            ) : (
+                              <ShieldCheck className="w-4 h-4 me-2" />
+                            )}
+                            {isAr
+                              ? `ادفع الآن عبر Vipps (≈ ${Math.round(Number(amountUsd || 0) * vippsState.nokPerUsd)} NOK)`
+                              : `Pay with Vipps (≈ ${Math.round(Number(amountUsd || 0) * vippsState.nokPerUsd)} NOK)`}
+                          </Button>
                         </div>
                       )}
 
@@ -867,6 +972,7 @@ export default function PayPalCheckoutModal({
                             data-testid="stripe-standard-checkout-btn"
                             disabled={
                               Boolean(stripeRedirecting) ||
+                              vippsRedirecting ||
                               capturing ||
                               redirecting ||
                               vipProtectionBlocked
@@ -891,6 +997,7 @@ export default function PayPalCheckoutModal({
                               variant="outline"
                               disabled={
                                 Boolean(stripeRedirecting) ||
+                                vippsRedirecting ||
                                 capturing ||
                                 redirecting ||
                                 vipProtectionBlocked
@@ -940,6 +1047,7 @@ export default function PayPalCheckoutModal({
                                 redirecting ||
                                 capturing ||
                                 Boolean(stripeRedirecting) ||
+                                vippsRedirecting ||
                                 vipProtectionBlocked
                               }
                               onClick={handleOpenFullPagePayPal}

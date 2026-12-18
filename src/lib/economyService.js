@@ -28,6 +28,10 @@ export async function fetchEconomyConfig() {
     stripe_currency: 'USD',
     stripe_vipps_nok_enabled: true,
     stripe_nok_per_usd: 10.8,
+    vipps_enabled: false,
+    vipps_mode: 'test',
+    vipps_currency: 'NOK',
+    vipps_nok_per_usd: 10.8,
   };
 }
 
@@ -427,6 +431,17 @@ export async function getStripePublicConfig() {
     const publishableKey = String(
       mode === 'test' ? cfg?.stripe_test_publishable_key || '' : cfg?.stripe_publishable_key || ''
     ).trim();
+    if (cfg && cfg.stripe_enabled === false) {
+      return {
+        ok: true,
+        enabled: false,
+        mode,
+        publishableKey: '',
+        currency: String(cfg?.stripe_currency || 'USD').toUpperCase(),
+        vippsNokEnabled: false,
+        nokPerUsd: Math.max(1, Number(cfg?.stripe_nok_per_usd || 10.8)),
+      };
+    }
     if (cfg?.stripe_enabled && publishableKey) {
       return {
         ok: true,
@@ -503,6 +518,108 @@ export async function adminSaveStripeGatewaySettings(payload) {
       payload.stripe_test_publishable_key !== undefined ? payload.stripe_test_publishable_key : null,
     p_stripe_test_secret_key: payload.stripe_test_secret_key || null,
     p_stripe_test_webhook_secret: payload.stripe_test_webhook_secret || null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+// ============================================================================
+// Vipps MobilePay Direct (ePayment API v1) Edge Function Wrappers
+// ============================================================================
+async function invokeVippsFunction(payload) {
+  const { data, error } = await supabase.functions.invoke('vipps-checkout', {
+    body: payload,
+  });
+  if (error) {
+    const contextMsg = error?.context?.message || error?.message || 'Vipps service error';
+    throw new Error(contextMsg);
+  }
+  if (data && data.ok === false) {
+    throw new Error(data.detail || data.error || 'Vipps request failed');
+  }
+  return data;
+}
+
+export async function getVippsPublicConfig() {
+  try {
+    const cfg = await fetchEconomyConfig();
+    const mode = String(cfg?.vipps_mode || 'test').toLowerCase() === 'live' ? 'live' : 'test';
+    const currency = String(cfg?.vipps_currency || 'NOK').toUpperCase();
+    const nokPerUsd = Math.max(1, Number(cfg?.vipps_nok_per_usd || 10.8));
+    if (cfg && cfg.vipps_enabled === false) {
+      return {
+        ok: true,
+        enabled: false,
+        mode,
+        currency,
+        nokPerUsd,
+      };
+    }
+  } catch {
+    /* fallback to Edge Function */
+  }
+  return invokeVippsFunction({ action: 'get-config' });
+}
+
+export async function createVippsCheckoutPayment({
+  orderKind,
+  itemKey,
+  recipientProfileId = null,
+  giftMessage = '',
+  returnUrl = '',
+  customCoins = null,
+  customUsd = null,
+  storeDurationDays = undefined,
+}) {
+  const payload = {
+    action: 'create-payment',
+    orderKind,
+    itemKey: String(itemKey),
+    recipientProfileId: recipientProfileId ? Number(recipientProfileId) : null,
+    giftMessage: giftMessage || '',
+    returnUrl: returnUrl || '',
+  };
+  if (customCoins != null) payload.customCoins = Number(customCoins);
+  if (customUsd != null) payload.customUsd = Number(customUsd);
+  if (storeDurationDays !== undefined) {
+    payload.storeDurationDays =
+      storeDurationDays != null && Number(storeDurationDays) > 0 ? Number(storeDurationDays) : null;
+  }
+  return invokeVippsFunction(payload);
+}
+
+export async function verifyVippsCheckoutPayment(reference) {
+  const res = await invokeVippsFunction({
+    action: 'verify-payment',
+    reference,
+  });
+  if (res?.status === 'completed' || res?.fulfillment?.ok) {
+    emitWalletUpdated();
+  }
+  return res;
+}
+
+export async function testVippsConnection() {
+  return invokeVippsFunction({ action: 'test-connection' });
+}
+
+export async function adminSaveVippsGatewaySettings(payload) {
+  const { data, error } = await supabase.rpc('admin_save_vipps_gateway_settings', {
+    p_vipps_enabled: Boolean(payload.vipps_enabled),
+    p_vipps_mode: payload.vipps_mode || 'test',
+    p_vipps_currency: payload.vipps_currency || 'NOK',
+    p_vipps_nok_per_usd: Number(payload.vipps_nok_per_usd || 10.8),
+    p_vipps_msn: payload.vipps_msn !== undefined ? payload.vipps_msn : null,
+    p_vipps_client_id: payload.vipps_client_id !== undefined ? payload.vipps_client_id : null,
+    p_vipps_client_secret: payload.vipps_client_secret || null,
+    p_vipps_subscription_key: payload.vipps_subscription_key || null,
+    p_vipps_webhook_secret: payload.vipps_webhook_secret || null,
+    p_vipps_test_msn: payload.vipps_test_msn !== undefined ? payload.vipps_test_msn : null,
+    p_vipps_test_client_id:
+      payload.vipps_test_client_id !== undefined ? payload.vipps_test_client_id : null,
+    p_vipps_test_client_secret: payload.vipps_test_client_secret || null,
+    p_vipps_test_subscription_key: payload.vipps_test_subscription_key || null,
+    p_vipps_test_webhook_secret: payload.vipps_test_webhook_secret || null,
   });
   if (error) throw error;
   return data;
