@@ -7,6 +7,7 @@ import {
   Coins,
   CreditCard,
   Crown,
+  Globe2,
   KeyRound,
   Loader2,
   Plus,
@@ -31,6 +32,7 @@ import {
   adminListVipSubscribers,
   adminManageVipSubscription,
   adminSaveEconomyGatewaySettings,
+  adminSaveGatewayCountryRules,
   adminSaveStripeGatewaySettings,
   adminSaveVippsGatewaySettings,
   adminUpdateVipPlan,
@@ -71,6 +73,7 @@ export default function AdminPlans() {
   const [savingVipps, setSavingVipps] = useState(false);
   const [testingVipps, setTestingVipps] = useState(false);
   const [vippsTestResult, setVippsTestResult] = useState(null);
+  const [savingCountryRules, setSavingCountryRules] = useState(false);
 
   // Gateway & Economy Settings
   const [gateway, setGateway] = useState({
@@ -122,6 +125,10 @@ export default function AdminPlans() {
     has_vipps_test_client_secret: false,
     has_vipps_test_subscription_key: false,
     has_vipps_test_webhook_secret: false,
+    vipps_allowed_countries_input: 'NO',
+    paypal_allowed_countries_input: 'ALL',
+    stripe_allowed_countries_input: 'ALL',
+    gateway_country_match_mode: 'ip_or_profile',
   });
 
   // VIP plans & subscribers directory
@@ -220,6 +227,16 @@ export default function AdminPlans() {
           has_vipps_test_client_secret: Boolean(gw.has_vipps_test_client_secret),
           has_vipps_test_subscription_key: Boolean(gw.has_vipps_test_subscription_key),
           has_vipps_test_webhook_secret: Boolean(gw.has_vipps_test_webhook_secret),
+          vipps_allowed_countries_input: Array.isArray(gw.vipps_allowed_countries)
+            ? gw.vipps_allowed_countries.join(', ')
+            : 'NO',
+          paypal_allowed_countries_input: Array.isArray(gw.paypal_allowed_countries)
+            ? gw.paypal_allowed_countries.join(', ')
+            : 'ALL',
+          stripe_allowed_countries_input: Array.isArray(gw.stripe_allowed_countries)
+            ? gw.stripe_allowed_countries.join(', ')
+            : 'ALL',
+          gateway_country_match_mode: gw.gateway_country_match_mode || 'ip_or_profile',
         }));
       }
       setVipPlans(Array.isArray(plans) ? plans : []);
@@ -398,6 +415,43 @@ export default function AdminPlans() {
       });
     } finally {
       setTestingVipps(false);
+    }
+  };
+
+  const handleSaveCountryRules = async () => {
+    setSavingCountryRules(true);
+    try {
+      const saved = await adminSaveGatewayCountryRules({
+        vipps_allowed_countries: gateway.vipps_allowed_countries_input,
+        paypal_allowed_countries: gateway.paypal_allowed_countries_input,
+        stripe_allowed_countries: gateway.stripe_allowed_countries_input,
+        gateway_country_match_mode: gateway.gateway_country_match_mode,
+      });
+      setGateway((prev) => ({
+        ...prev,
+        vipps_allowed_countries_input: Array.isArray(saved?.vipps_allowed_countries)
+          ? saved.vipps_allowed_countries.join(', ')
+          : prev.vipps_allowed_countries_input,
+        paypal_allowed_countries_input: Array.isArray(saved?.paypal_allowed_countries)
+          ? saved.paypal_allowed_countries.join(', ')
+          : prev.paypal_allowed_countries_input,
+        stripe_allowed_countries_input: Array.isArray(saved?.stripe_allowed_countries)
+          ? saved.stripe_allowed_countries.join(', ')
+          : prev.stripe_allowed_countries_input,
+        gateway_country_match_mode:
+          saved?.gateway_country_match_mode || prev.gateway_country_match_mode,
+      }));
+      toast({
+        title: isAr ? 'تم حفظ قواعد الدول لبوابات الدفع' : 'Gateway country rules saved',
+      });
+    } catch (err) {
+      toast({
+        title: t('phase7.admin_plans.save_error'),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setSavingCountryRules(false);
     }
   };
 
@@ -1363,6 +1417,131 @@ export default function AdminPlans() {
                       <ShieldCheck className="w-4 h-4 me-2 text-[#ff5b24]" />
                     )}
                     {isAr ? 'اختبار الاتصال بـ Vipps' : 'Test Vipps Connection'}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Per-Gateway Country Targeting Card */}
+              <div
+                data-testid="admin-gateway-country-rules-card"
+                className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm space-y-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                      <Globe2 className="w-5 h-5 text-emerald-600" />
+                      {isAr ? 'تحديد الدول المسموح لها بكل بوابة دفع' : 'Per-Gateway Country Targeting'}
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {isAr
+                        ? 'حدّد رموز الدول (مثل NO أو EG أو SA أو ALL للجميع) لإظهار كل وسيلة دفع في دولها فقط.'
+                        : 'Restrict payment gateways to specific ISO-2 countries (e.g. NO, EG, SA) or ALL.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label>{isAr ? 'طريقة مطابقة دولة المستخدم' : 'Country Matching Rule'}</Label>
+                  <select
+                    value={gateway.gateway_country_match_mode}
+                    onChange={(e) =>
+                      setGateway((prev) => ({
+                        ...prev,
+                        gateway_country_match_mode: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                  >
+                    <option value="ip_or_profile">
+                      {isAr
+                        ? 'تطابق الـ IP أو بلد الإقامة في البروفايل (موصى به — يدعم المسافرين)'
+                        : 'IP Country OR Profile Residence (Recommended)'}
+                    </option>
+                    <option value="ip_only">
+                      {isAr ? 'الـ IP الجغرافي فقط (صارم)' : 'Geo IP Country Only (Strict)'}
+                    </option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label>{isAr ? 'دول بوابة Vipps المباشرة' : 'Vipps Direct Allowed Countries'}</Label>
+                    <div className="flex items-center gap-1">
+                      {['NO', 'NO, DK, FI', 'ALL'].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() =>
+                            setGateway((prev) => ({
+                              ...prev,
+                              vipps_allowed_countries_input: preset,
+                            }))
+                          }
+                          className="rounded-md border border-orange-200 bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-800 hover:bg-orange-100"
+                          dir="ltr"
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <Input
+                    dir="ltr"
+                    value={gateway.vipps_allowed_countries_input}
+                    onChange={(e) =>
+                      setGateway((prev) => ({
+                        ...prev,
+                        vipps_allowed_countries_input: e.target.value,
+                      }))
+                    }
+                    placeholder="NO"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label>{isAr ? 'دول PayPal' : 'PayPal Allowed Countries'}</Label>
+                    <Input
+                      dir="ltr"
+                      value={gateway.paypal_allowed_countries_input}
+                      onChange={(e) =>
+                        setGateway((prev) => ({
+                          ...prev,
+                          paypal_allowed_countries_input: e.target.value,
+                        }))
+                      }
+                      placeholder="ALL"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label>{isAr ? 'دول Stripe' : 'Stripe Allowed Countries'}</Label>
+                    <Input
+                      dir="ltr"
+                      value={gateway.stripe_allowed_countries_input}
+                      onChange={(e) =>
+                        setGateway((prev) => ({
+                          ...prev,
+                          stripe_allowed_countries_input: e.target.value,
+                        }))
+                      }
+                      placeholder="ALL"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-1">
+                  <Button
+                    type="button"
+                    onClick={handleSaveCountryRules}
+                    disabled={savingCountryRules}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                  >
+                    {savingCountryRules ? (
+                      <Loader2 className="w-4 h-4 animate-spin me-2" />
+                    ) : (
+                      <Save className="w-4 h-4 me-2" />
+                    )}
+                    {isAr ? 'حفظ قواعد الدول' : 'Save Country Rules'}
                   </Button>
                 </div>
               </div>

@@ -33,6 +33,9 @@ import {
   getVippsPublicConfig,
   loadPayPalSdkScript,
 } from '@/lib/economyService';
+import CurrencyTogglePill from '@/components/economy/CurrencyTogglePill';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
+import { isGatewayAllowedForUser } from '@/lib/currencyDisplay';
 
 export default function PayPalCheckoutModal({
   open,
@@ -64,6 +67,14 @@ export default function PayPalCheckoutModal({
   const navigate = useNavigate();
   const { toast } = useToast();
   const buttonContainerRef = useRef(null);
+  const {
+    ipCountry,
+    profileCountry,
+    isShowingLocal,
+    formatPrice,
+    formatUsd,
+    gatewayCountryRules,
+  } = useDisplayCurrency();
 
   const isCoinsMode = paymentMode === 'coins';
 
@@ -514,6 +525,29 @@ export default function PayPalCheckoutModal({
 
   if (!open || typeof document === 'undefined') return null;
 
+  const effectiveVippsAllowed = isGatewayAllowedForUser({
+    allowedCountries: vippsState.allowedCountries || gatewayCountryRules.vipps,
+    matchMode: vippsState.countryMatchMode || gatewayCountryRules.matchMode,
+    ipCountry,
+    profileCountry,
+  });
+  const effectiveStripeAllowed = isGatewayAllowedForUser({
+    allowedCountries: gatewayCountryRules.stripe,
+    matchMode: gatewayCountryRules.matchMode,
+    ipCountry,
+    profileCountry,
+  });
+  const effectivePayPalAllowed = isGatewayAllowedForUser({
+    allowedCountries: gatewayCountryRules.paypal,
+    matchMode: gatewayCountryRules.matchMode,
+    ipCountry,
+    profileCountry,
+  });
+
+  const effectiveVippsEnabled = Boolean(vippsState.enabled && effectiveVippsAllowed);
+  const effectiveStripeEnabled = Boolean(stripeState.enabled && effectiveStripeAllowed);
+  const effectivePayPalEnabled = Boolean(configState.enabled && !configState.error && effectivePayPalAllowed);
+
   const showSuccessEquipAction = Boolean(
     completedInfo &&
       orderKind === 'store_item' &&
@@ -671,16 +705,26 @@ export default function PayPalCheckoutModal({
                       </div>
                     )}
                   </div>
-                  <div className="text-end shrink-0" dir="ltr">
+                  <div className="text-end shrink-0 space-y-1" dir="ltr">
                     {isCoinsMode ? (
                       <div className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 border border-amber-200 px-3 py-1.5 text-amber-900 font-black text-base dark:bg-amber-950/70 dark:border-amber-700/60 dark:text-amber-200">
                         <Coins className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                         {requiredCoins.toLocaleString(locale)}
                       </div>
                     ) : (
-                      <div className="inline-flex items-center rounded-xl bg-slate-900 px-3 py-1.5 text-white font-black text-base dark:bg-indigo-600">
-                        ${Number(amountUsd || 0).toFixed(2)} USD
-                      </div>
+                      <>
+                        <div className="inline-flex items-center rounded-xl bg-slate-900 px-3 py-1.5 text-white font-black text-base dark:bg-indigo-600">
+                          {formatPrice(amountUsd, { includeUsdSuffix: true })}
+                        </div>
+                        {isShowingLocal && (
+                          <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                            ≈ {formatUsd(amountUsd, true)}
+                          </div>
+                        )}
+                        <div className="pt-0.5 flex justify-end">
+                          <CurrencyTogglePill compact variant="light" />
+                        </div>
+                      </>
                     )}
                   </div>
                 </div>
@@ -867,17 +911,17 @@ export default function PayPalCheckoutModal({
                       {t('phase7.paypal.electronic_checkout')}
                     </span>
                     <div className="flex flex-wrap items-center gap-1 text-[10px] font-black uppercase tracking-wider">
-                      {(vippsState.enabled || stripeState.vippsNokEnabled) && (
+                      {(effectiveVippsEnabled || (effectiveStripeEnabled && stripeState.vippsNokEnabled)) && (
                         <span className="px-1.5 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/60 dark:text-orange-200 dark:border-orange-800">
                           Vipps NOK
                         </span>
                       )}
-                      {stripeState.enabled && (
+                      {effectiveStripeEnabled && (
                         <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-800">
                           Cards / Apple Pay
                         </span>
                       )}
-                      {configState.enabled && !configState.error && (
+                      {effectivePayPalEnabled && (
                         <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-800">
                           PayPal
                         </span>
@@ -894,7 +938,7 @@ export default function PayPalCheckoutModal({
                           : t('phase7.paypal.loading_gateway')}
                       </span>
                     </div>
-                  ) : vippsState.enabled || stripeState.enabled || (configState.enabled && !configState.error) ? (
+                  ) : effectiveVippsEnabled || effectiveStripeEnabled || effectivePayPalEnabled ? (
                     <div className="space-y-3 relative">
                       {vipProtectionBlocked && (
                         <div className="rounded-2xl border border-amber-300/70 bg-amber-50/90 dark:bg-amber-950/60 dark:border-amber-700/50 px-3.5 py-2.5 text-[11px] font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2">
@@ -907,7 +951,7 @@ export default function PayPalCheckoutModal({
                         </div>
                       )}
 
-                      {vippsState.enabled && (
+                      {effectiveVippsEnabled && (
                         <div className="space-y-2.5 rounded-2xl border border-orange-200/90 bg-gradient-to-br from-orange-50 via-amber-50/40 to-white p-3.5 shadow-sm dark:border-orange-800/60 dark:from-orange-950/35 dark:via-slate-900 dark:to-slate-900">
                           <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 dark:text-slate-200">
                             <span className="flex items-center gap-1.5">
@@ -944,7 +988,7 @@ export default function PayPalCheckoutModal({
                         </div>
                       )}
 
-                      {stripeState.enabled && (
+                      {effectiveStripeEnabled && (
                         <div className="space-y-2.5 rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-slate-50 via-indigo-50/50 to-white p-3.5 shadow-sm dark:border-indigo-800/60 dark:from-slate-900 dark:via-indigo-950/35 dark:to-slate-900">
                           <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-600 dark:text-slate-300">
                             <span className="flex items-center gap-1.5">
@@ -1018,7 +1062,7 @@ export default function PayPalCheckoutModal({
                         </div>
                       )}
 
-                      {stripeState.enabled && configState.enabled && !configState.error && (
+                      {effectiveStripeEnabled && effectivePayPalEnabled && (
                         <div className="flex items-center gap-3 text-[11px] font-bold text-slate-400">
                           <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
                           <span>{isAr ? 'أو الدفع عبر PayPal' : 'or pay with PayPal'}</span>
@@ -1026,7 +1070,7 @@ export default function PayPalCheckoutModal({
                         </div>
                       )}
 
-                      {configState.enabled && !configState.error && (
+                      {effectivePayPalEnabled && (
                         <div className={`space-y-3 ${vipProtectionBlocked ? 'pointer-events-none opacity-40 select-none' : ''}`}>
                           <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-inner dark:border-slate-700">
                             {!sdkReady && (

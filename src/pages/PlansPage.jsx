@@ -23,9 +23,11 @@ import RechargeEscrowAgentsPanel from '@/components/recharge/RechargeEscrowAgent
 import AppHeader from '@/components/AppHeader';
 import RecipientGiftPicker from '@/components/economy/RecipientGiftPicker';
 import PayPalCheckoutModal from '@/components/economy/PayPalCheckoutModal';
+import CurrencyTogglePill from '@/components/economy/CurrencyTogglePill';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCoins } from '@/contexts/CoinsContext';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { useToast } from '@/components/ui/use-toast';
 import {
   fetchEconomyConfig,
@@ -59,6 +61,7 @@ export default function PlansPage() {
   const { user, profile, refreshUserProfile } = useAuth();
   const { balance, gems, fetchWalletData } = useCoins();
   const { toast } = useToast();
+  const { isShowingLocal, formatPrice, formatUsd } = useDisplayCurrency();
 
   const [activeTab, setActiveTab] = useState(() => {
     const param = new URLSearchParams(location.search).get('tab');
@@ -347,8 +350,10 @@ export default function PlansPage() {
                 </p>
               </div>
 
-              {user && (
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <CurrencyTogglePill variant="dark" />
+                {user && (
+                  <>
                   <button
                     type="button"
                     onClick={() => navigate('/wallet')}
@@ -387,8 +392,9 @@ export default function PlansPage() {
                       </span>
                     </button>
                   )}
-                </div>
-              )}
+                  </>
+                )}
+              </div>
             </div>
 
             {/* 3 Crisp Navigation Tabs */}
@@ -629,9 +635,22 @@ export default function PlansPage() {
                           }`}
                         >
                           <div className="flex items-baseline justify-between gap-2" dir="ltr">
-                            <span className="text-3xl font-black">
-                              ${Number(tier.row.price_usd).toFixed(2)}
-                            </span>
+                            <div>
+                              <span className="text-2xl sm:text-3xl font-black block leading-tight">
+                                {formatPrice(tier.row.price_usd, { includeUsdSuffix: false })}
+                              </span>
+                              {isShowingLocal && (
+                                <span
+                                  className={`text-[11px] font-semibold block ${
+                                    isDarkSurface
+                                      ? 'text-slate-300'
+                                      : 'text-slate-500 dark:text-slate-400'
+                                  }`}
+                                >
+                                  ({formatUsd(tier.row.price_usd, true)})
+                                </span>
+                              )}
+                            </div>
                             <span
                               className={`text-xs font-semibold ${
                                 isDarkSurface

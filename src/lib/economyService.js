@@ -32,6 +32,10 @@ export async function fetchEconomyConfig() {
     vipps_mode: 'test',
     vipps_currency: 'NOK',
     vipps_nok_per_usd: 10.8,
+    vipps_allowed_countries: ['NO'],
+    paypal_allowed_countries: ['ALL'],
+    stripe_allowed_countries: ['ALL'],
+    gateway_country_match_mode: 'ip_or_profile',
   };
 }
 
@@ -546,6 +550,13 @@ export async function getVippsPublicConfig() {
     const mode = String(cfg?.vipps_mode || 'test').toLowerCase() === 'live' ? 'live' : 'test';
     const currency = String(cfg?.vipps_currency || 'NOK').toUpperCase();
     const nokPerUsd = Math.max(1, Number(cfg?.vipps_nok_per_usd || 10.8));
+    const allowedCountries = Array.isArray(cfg?.vipps_allowed_countries)
+      ? cfg.vipps_allowed_countries
+      : ['NO'];
+    const countryMatchMode =
+      String(cfg?.gateway_country_match_mode || 'ip_or_profile').toLowerCase() === 'ip_only'
+        ? 'ip_only'
+        : 'ip_or_profile';
     if (cfg && cfg.vipps_enabled === false) {
       return {
         ok: true,
@@ -553,6 +564,8 @@ export async function getVippsPublicConfig() {
         mode,
         currency,
         nokPerUsd,
+        allowedCountries,
+        countryMatchMode,
       };
     }
   } catch {
@@ -620,6 +633,26 @@ export async function adminSaveVippsGatewaySettings(payload) {
     p_vipps_test_client_secret: payload.vipps_test_client_secret || null,
     p_vipps_test_subscription_key: payload.vipps_test_subscription_key || null,
     p_vipps_test_webhook_secret: payload.vipps_test_webhook_secret || null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminSaveGatewayCountryRules(payload) {
+  const toPgTextArray = (val, fallback) => {
+    const arr = Array.isArray(val)
+      ? val
+      : String(val || '')
+          .split(/[\s,;]+/)
+          .map((s) => s.trim().toUpperCase())
+          .filter(Boolean);
+    return arr.length > 0 ? arr : fallback;
+  };
+  const { data, error } = await supabase.rpc('admin_save_gateway_country_rules', {
+    p_vipps_allowed_countries: toPgTextArray(payload?.vipps_allowed_countries, ['NO']),
+    p_paypal_allowed_countries: toPgTextArray(payload?.paypal_allowed_countries, ['ALL']),
+    p_stripe_allowed_countries: toPgTextArray(payload?.stripe_allowed_countries, ['ALL']),
+    p_country_match_mode: payload?.gateway_country_match_mode || 'ip_or_profile',
   });
   if (error) throw error;
   return data;

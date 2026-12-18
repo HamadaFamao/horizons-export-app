@@ -16,6 +16,9 @@
     },
     "api/competition-identity-cleanup.mjs": {
       "maxDuration": 60
+    },
+    "api/geo.mjs": {
+      "maxDuration": 10
     }
   },
   "routes": [

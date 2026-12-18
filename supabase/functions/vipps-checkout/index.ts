@@ -56,6 +56,8 @@ interface VippsCreds {
   webhookSecret: string;
   currency: string;
   nokPerUsd: number;
+  allowedCountries: string[];
+  countryMatchMode: string;
 }
 
 async function resolveVippsCredentials(serviceClient: ReturnType<typeof createClient>): Promise<VippsCreds> {
@@ -71,6 +73,11 @@ async function resolveVippsCredentials(serviceClient: ReturnType<typeof createCl
   const webhookSecret = cleanStr(dbCfg?.webhook_secret) || cleanStr(Deno.env.get('VIPPS_WEBHOOK_SECRET'));
   const currency = cleanStr(dbCfg?.currency).toUpperCase() || 'NOK';
   const nokPerUsd = Math.max(1, Number(dbCfg?.nok_per_usd || 10.8));
+  const allowedCountries = Array.isArray(dbCfg?.allowed_countries)
+    ? dbCfg.allowed_countries.map((c: unknown) => cleanStr(c).toUpperCase()).filter(Boolean)
+    : ['NO'];
+  const countryMatchMode =
+    cleanStr(dbCfg?.country_match_mode).toLowerCase() === 'ip_only' ? 'ip_only' : 'ip_or_profile';
 
   // Strict DB gate: never auto-enable when DB flag is false
   const enabled =
@@ -87,6 +94,8 @@ async function resolveVippsCredentials(serviceClient: ReturnType<typeof createCl
     webhookSecret,
     currency,
     nokPerUsd,
+    allowedCountries,
+    countryMatchMode,
   };
 }
 
@@ -419,6 +428,8 @@ Deno.serve(async (req: Request) => {
         mode: creds.mode,
         currency: creds.currency,
         nokPerUsd: creds.nokPerUsd,
+        allowedCountries: creds.allowedCountries,
+        countryMatchMode: creds.countryMatchMode,
       });
     }
 

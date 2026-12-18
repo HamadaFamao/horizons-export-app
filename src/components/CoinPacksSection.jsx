@@ -17,8 +17,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import RecipientGiftPicker from '@/components/economy/RecipientGiftPicker';
 import PayPalCheckoutModal from '@/components/economy/PayPalCheckoutModal';
+import CurrencyTogglePill from '@/components/economy/CurrencyTogglePill';
 import { fetchCoinPackages, fetchEconomyConfig } from '@/lib/economyService';
 import { useCoins } from '@/contexts/CoinsContext';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 const FALLBACK_PACKS = [
   { pack_key: 'pack_1', name_en: 'Starter Pack', price_usd: 1.0, base_coins: 1000, bonus_coins: 0, badge_text: null, is_popular: false },
@@ -44,6 +46,7 @@ export default function CoinPacksSection({
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const isAr = locale.toLowerCase().startsWith('ar');
   const { refreshBalance } = useCoins();
+  const { isShowingLocal, formatPrice, formatLocal, formatUsd } = useDisplayCurrency();
 
   const [packs, setPacks] = useState(FALLBACK_PACKS);
   const [coinsPerUsd, setCoinsPerUsd] = useState(1000);
@@ -180,6 +183,7 @@ export default function CoinPacksSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <CurrencyTogglePill variant="light" />
           <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 dark:bg-slate-800 border border-slate-700 text-slate-100 px-3 py-1.5 text-[11px] font-bold">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
             <span>Visa · Mastercard · Apple Pay · G Pay · PayPal</span>
@@ -187,7 +191,8 @@ export default function CoinPacksSection({
           <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 px-3.5 py-1.5 text-xs font-black">
             <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
             <span dir="ltr">{coinsPerUsd.toLocaleString(locale)}</span>{' '}
-            {t('phase7.common.coins', { defaultValue: 'Coins' })} = $1.00 USD
+            {t('phase7.common.coins', { defaultValue: 'Coins' })} ={' '}
+            <span dir="ltr">{formatPrice(1, { includeUsdSuffix: true })}</span>
           </div>
         </div>
       </div>
@@ -265,6 +270,11 @@ export default function CoinPacksSection({
                     placeholder="5.00"
                     className="h-10 text-sm font-black bg-white/10 border-white/20 text-white placeholder:text-slate-400 focus-visible:ring-amber-400"
                   />
+                  {isShowingLocal && isCustomValid && (
+                    <div className="text-[11px] font-bold text-amber-300" dir="ltr">
+                      ≈ {formatLocal(roundedCustomUsd)}
+                    </div>
+                  )}
                 </div>
 
                 <div className="sm:col-span-4">
@@ -397,8 +407,15 @@ export default function CoinPacksSection({
 
                   {/* Price & Buy/Gift CTA */}
                   <div className="pt-2 flex items-center justify-between gap-3">
-                    <div dir="ltr">
-                      <span className="text-2xl font-black">${Number(pack.price_usd).toFixed(2)}</span>
+                    <div dir="ltr" className="min-w-0">
+                      <span className="text-xl sm:text-2xl font-black block leading-tight">
+                        {formatPrice(pack.price_usd, { includeUsdSuffix: false })}
+                      </span>
+                      {isShowingLocal && (
+                        <span className="text-[11px] font-semibold opacity-70 block">
+                          ({formatUsd(pack.price_usd, true)})
+                        </span>
+                      )}
                     </div>
 
                     <Button
