@@ -1272,7 +1272,7 @@ export default function PostCard({
                 <p
                   className={cn(
                     'mt-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
-                    isDark ? 'bg-white/10 text-rose-200' : 'bg-rose-50 text-rose-700'
+                    isDark ? 'bg-sky-500/15 text-sky-200' : 'bg-sky-50 text-sky-700'
                   )}
                 >
                   <span aria-hidden="true">

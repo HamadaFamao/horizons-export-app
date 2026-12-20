@@ -699,7 +699,7 @@ export default function GlobalSearchPage() {
               <section className="space-y-3">
                 <div className="flex items-center justify-between px-1">
                   <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-slate-100">
-                    <Mic className="h-4 w-4 text-rose-500" aria-hidden="true" />
+                    <Mic className="h-4 w-4 text-sky-600 dark:text-cyan-400" aria-hidden="true" />
                     <span>
                       {t('phase21.search.active_rooms_heading', {
                         defaultValue: 'Active Voice Rooms',
@@ -725,7 +725,7 @@ export default function GlobalSearchPage() {
                     <Link
                       key={room.id}
                       to={`/rooms/${room.id}`}
-                      className="group flex items-center gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xs transition hover:border-rose-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-rose-700/70"
+                      className="group flex items-center gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-2xs transition hover:border-sky-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-cyan-600/70"
                     >
                       <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-rose-500 to-purple-600 text-white flex items-center justify-center">
                         {room.avatar_url ? (
@@ -745,7 +745,7 @@ export default function GlobalSearchPage() {
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-slate-900 group-hover:text-rose-600 dark:text-slate-100 dark:group-hover:text-rose-400">
+                        <p className="truncate text-sm font-bold text-slate-900 group-hover:text-sky-700 dark:text-slate-100 dark:group-hover:text-cyan-300">
                           {room.title || t('feed_moments.discovery.famo_room', { defaultValue: 'Famo Room' })}
                         </p>
                         {room.topic && (
@@ -763,7 +763,7 @@ export default function GlobalSearchPage() {
                         )}
                       </div>
                       <ArrowUpRight
-                        className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-rose-500"
+                        className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-sky-600 dark:group-hover:text-cyan-300"
                         aria-hidden="true"
                       />
                     </Link>

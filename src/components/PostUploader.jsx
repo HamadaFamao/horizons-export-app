@@ -1939,9 +1939,9 @@ export default function PostUploader({
         )}
 
         {replyToComment?.commentId && (
-          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 via-rose-50 to-purple-50 px-3 py-2 text-xs text-slate-900">
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-sky-200 bg-gradient-to-r from-amber-50 via-sky-50 to-indigo-50 px-3 py-2 text-xs text-slate-900 dark:border-sky-500/30 dark:from-slate-800 dark:via-slate-800 dark:to-indigo-950/60 dark:text-slate-100">
             <div className="min-w-0">
-              <p className="font-bold text-rose-800">
+              <p className="font-bold text-indigo-800 dark:text-indigo-200">
                 📹 {t('studio_ai.uploader.reply_comment_banner_title', {
                   author: replyToComment.authorName || 'مستخدم',
                   defaultValue: `الرد بفيديو على تعليق @${replyToComment.authorName || 'مستخدم'}`,
@@ -2626,14 +2626,14 @@ export default function PostUploader({
                         }}
                         className={cn(
                           'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
-                          enhanceOpen && enhanceTab === 'voiceover'
-                            ? 'border-rose-600 bg-rose-600 text-white'
-                            : voiceoverRecordedFlag
-                              ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-500/50 dark:bg-rose-950/60 dark:text-rose-200'
-                              : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                            enhanceOpen && enhanceTab === 'voiceover'
+                              ? 'border-indigo-600 bg-indigo-600 text-white'
+                              : voiceoverRecordedFlag
+                                ? 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-500/50 dark:bg-indigo-950/60 dark:text-indigo-200'
+                                : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                         )}
                       >
-                        <Mic className="h-3.5 w-3.5 shrink-0 text-rose-500" aria-hidden="true" />
+                        <Mic className="h-3.5 w-3.5 shrink-0 text-indigo-500 dark:text-indigo-300" aria-hidden="true" />
                         <span className="truncate">
                           {t('studio_ai.uploader.tab_voiceover', { defaultValue: 'تعليق صوتي 🎙' })}
                         </span>
@@ -3097,15 +3097,15 @@ export default function PostUploader({
 
             {/* Pro Visual Editor Toolbar — Standard Post Mode */}
             {(type === 'photo' || type === 'video') && preview && (
-              <div className="mb-3 rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50/60 via-white to-indigo-50/40 p-3 dark:border-slate-700 dark:from-slate-800/90 dark:via-slate-900 dark:to-indigo-950/60">
+              <div className="mb-3 rounded-2xl border border-slate-200 bg-gradient-to-br from-sky-50/60 via-white to-indigo-50/40 p-3 dark:border-slate-700 dark:from-slate-800/90 dark:via-slate-900 dark:to-indigo-950/60">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => setEnhanceOpen((v) => !v)}
                     aria-expanded={enhanceOpen}
-                    className="inline-flex items-center gap-2 text-start text-xs font-bold text-gray-800 hover:text-rose-600 focus-visible:outline-none dark:text-slate-100 dark:hover:text-rose-300"
+                    className="inline-flex items-center gap-2 text-start text-xs font-bold text-gray-800 hover:text-indigo-600 focus-visible:outline-none dark:text-slate-100 dark:hover:text-indigo-300"
                   >
-                    <Sparkles className="h-4 w-4 text-rose-500" aria-hidden="true" />
+                    <Sparkles className="h-4 w-4 text-indigo-500 dark:text-indigo-300" aria-hidden="true" />
                     <span>{t('studio_ai.uploader.pro_editor_title')}</span>
                     <ChevronDown
                       className={cn('h-4 w-4 text-gray-500 transition-transform dark:text-slate-400', enhanceOpen && 'rotate-180')}
@@ -3130,7 +3130,7 @@ export default function PostUploader({
                     <button
                       type="button"
                       onClick={() => void handleResetProject()}
-                      className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-white px-2.5 py-1 text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-500/40 dark:bg-rose-950/60 dark:text-rose-200 dark:hover:bg-rose-900/70"
+                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
@@ -3147,8 +3147,8 @@ export default function PostUploader({
                         className={cn(
                           'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition',
                           selectedTrack
-                            ? 'bg-rose-500 text-white shadow-sm hover:bg-rose-600'
-                            : 'border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 dark:border-rose-500/40 dark:bg-slate-800 dark:text-rose-200 dark:hover:bg-slate-700'
+                            ? 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700'
+                            : 'border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50 dark:border-indigo-500/40 dark:bg-slate-800 dark:text-indigo-200 dark:hover:bg-slate-700'
                         )}
                       >
                         <Music className="h-3.5 w-3.5" aria-hidden="true" />
@@ -3165,7 +3165,7 @@ export default function PostUploader({
                 </div>
 
                     {selectedTrack && !enhanceOpen && (
-                  <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-rose-100 bg-white/80 px-2.5 py-1.5 text-xs text-gray-700 dark:border-rose-500/35 dark:bg-slate-800/90 dark:text-slate-100">
+                  <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-indigo-100 bg-white/80 px-2.5 py-1.5 text-xs text-gray-700 dark:border-indigo-500/35 dark:bg-slate-800/90 dark:text-slate-100">
                     <span className="truncate font-medium">
                       🎵 {preferArMeta && selectedTrack.title_ar ? selectedTrack.title_ar : selectedTrack.title} ·{' '}
                       {licenseLabel(selectedTrack.license_type)}
@@ -3173,7 +3173,7 @@ export default function PostUploader({
                     <button
                       type="button"
                       onClick={() => setSelectedTrack(null)}
-                      className="text-gray-400 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-300"
+                      className="text-gray-400 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400"
                       aria-label={t('studio_ai.uploader.remove_music_aria')}
                     >
                       <X className="h-3.5 w-3.5" />
@@ -3182,7 +3182,7 @@ export default function PostUploader({
                 )}
 
                 {enhanceOpen && (
-                  <div className="mt-3 space-y-3 border-t border-rose-100 pt-3 dark:border-slate-700">
+                  <div className="mt-3 space-y-3 border-t border-slate-200 pt-3 dark:border-slate-700">
                     <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
@@ -3251,9 +3251,9 @@ export default function PostUploader({
                           className={cn(
                             'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                             enhanceTab === 'speed_voice'
-                              ? 'bg-rose-600 text-white'
+                              ? 'bg-indigo-600 text-white'
                               : hasActiveSpeed
-                                ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-950/60 dark:text-rose-200'
+                                ? 'border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-200'
                                 : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                           )}
                         >

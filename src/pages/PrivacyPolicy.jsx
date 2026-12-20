@@ -71,7 +71,7 @@ const PrivacyPolicy = () => {
               </span>
               <Link
                 to="/data-deletion"
-                className="font-bold text-rose-600 hover:underline"
+                className="font-bold text-sky-600 dark:text-cyan-400 hover:underline"
               >
                 {String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar')
                   ? 'تعليمات حذف البيانات ←'

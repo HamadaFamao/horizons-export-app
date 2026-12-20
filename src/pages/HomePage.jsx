@@ -938,7 +938,7 @@ function HomeExperience() {
         <div
           role="status"
           style={{ height: `${pullDistance}px` }}
-          className="flex items-center justify-center overflow-hidden bg-rose-50/80 text-xs font-semibold text-rose-700 transition-all dark:bg-slate-800/90 dark:text-cyan-300"
+          className="flex items-center justify-center overflow-hidden bg-sky-50/90 text-xs font-semibold text-sky-700 transition-all dark:bg-slate-800/90 dark:text-cyan-300"
         >
           <RefreshCw
             className={cn(
@@ -1037,11 +1037,11 @@ function HomeExperience() {
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex items-center gap-2.5 pb-1">
               <div
                 role="tablist"
                 aria-label={t('feed_moments.home.tabs_aria')}
-                className="flex items-center gap-1.5"
+                className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {feedTabs.map(({ id, label, Icon }) => {
                   const active = feedKind === id;
@@ -1053,7 +1053,7 @@ function HomeExperience() {
                       aria-selected={active}
                       onClick={() => selectFeedTab(id)}
                       className={cn(
-                        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400',
+                        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400',
                         active
                           ? 'border-slate-900 bg-slate-900 text-white shadow-sm dark:border-cyan-400 dark:bg-cyan-400 dark:text-slate-950'
                           : 'border-slate-200/90 bg-white/90 text-slate-600 hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800'
@@ -1070,17 +1070,17 @@ function HomeExperience() {
                 type="button"
                 onClick={handleRefreshFeed}
                 disabled={loading || refreshing}
-                className="ms-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/90 px-3.5 py-1.5 text-xs font-bold text-rose-700 shadow-sm transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:opacity-60 dark:border-cyan-500/40 dark:bg-slate-800 dark:text-cyan-300 dark:hover:bg-slate-700"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-sky-200 bg-sky-50/90 px-2.5 py-1 text-[11px] font-semibold text-sky-700 shadow-xs transition hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-60 dark:border-cyan-500/40 dark:bg-slate-800 dark:text-cyan-300 dark:hover:bg-slate-700"
               >
                 <RefreshCw
                   className={cn(
-                    'h-3.5 w-3.5',
+                    'h-3 w-3',
                     (refreshing || (loading && posts.length === 0)) &&
                       'animate-spin'
                   )}
                   aria-hidden="true"
                 />
-                <span>
+                <span className="whitespace-nowrap">
                   {refreshing
                     ? t('feed_moments.home.refreshing_feed')
                     : t('feed_moments.home.refresh_feed')}

@@ -99,8 +99,8 @@ const BlockedUsersPage = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-rose-50 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-rose-500" />
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-sky-600 dark:text-cyan-400" />
       </div>
     );
   }

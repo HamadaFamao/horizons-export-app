@@ -807,7 +807,7 @@ export default function ProfilePage() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-rose-500">
+                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-sky-600 dark:text-cyan-400">
                       {t('feed_moments.profile_owner.my_profile_kicker')}
                     </p>
                     <h1 className="break-words text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl flex flex-wrap items-center gap-2">

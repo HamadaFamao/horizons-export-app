@@ -118,7 +118,7 @@ export default function NewPostPage() {
           <Link
             to={storyShortcutUrl}
             state={{ sourceVideoPost, replyToComment }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200 dark:hover:bg-rose-900/60"
+            className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800 transition hover:bg-sky-100 dark:border-sky-500/40 dark:bg-sky-950/50 dark:text-sky-200 dark:hover:bg-sky-900/60"
           >
             <Sparkles size={14} aria-hidden="true" />
             {t('studio_ai.new_post.create_story_shortcut')}

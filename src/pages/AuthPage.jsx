@@ -902,8 +902,8 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
 
   if (authLoading || (user?.id && !isRecoveryMode)) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50">
-        <Loader2 className="w-8 h-8 animate-spin text-rose-500" />
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <Loader2 className="w-8 h-8 animate-spin text-sky-600" />
       </div>
     );
   }
@@ -947,7 +947,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                 </p>
                 <p
                   dir="ltr"
-                  className="text-sm font-bold text-rose-500 select-all break-all"
+                  className="text-sm font-bold text-sky-700 select-all break-all"
                 >
                   {displayUrl}
                 </p>
@@ -971,7 +971,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                       })
                     );
                 }}
-                className="w-full bg-rose-500 text-white py-3 rounded-xl font-semibold hover:opacity-95 transition"
+                className="w-full bg-sky-600 text-white py-3 rounded-xl font-semibold hover:bg-sky-700 transition"
               >
                 📋 {t('s2.auth.copyLinkBtn')}
               </button>
@@ -1021,7 +1021,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
         <div className="w-full max-w-md flex items-center justify-between mb-4">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-rose-600 transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-sky-600 transition-colors"
           >
             <ArrowLeft className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} />
             <span>{t('s2.auth.back')}</span>
@@ -1201,7 +1201,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                       }}
                       className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all ${
                         activeTab === 'email'
-                          ? 'bg-white text-rose-600 shadow-sm'
+                          ? 'bg-white text-sky-700 shadow-sm'
                           : 'text-gray-600 hover:text-gray-900'
                       }`}
                     >
@@ -1218,7 +1218,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                       }}
                       className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all ${
                         activeTab === 'phone'
-                          ? 'bg-white text-rose-600 shadow-sm'
+                          ? 'bg-white text-sky-700 shadow-sm'
                           : 'text-gray-600 hover:text-gray-900'
                       }`}
                     >
@@ -1344,7 +1344,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                                   setResetSent(false);
                                   setForgotOpen(true);
                                 }}
-                                className="text-xs font-medium text-rose-600 hover:text-rose-700 hover:underline"
+                                className="text-xs font-medium text-sky-600 hover:text-sky-700 hover:underline"
                               >
                                 {t('s2.auth.forgotPassword')}
                               </button>
@@ -1484,7 +1484,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                     ) : (
                       <form onSubmit={handleVerifyPhoneOtp} className="space-y-4">
                         <div className="text-center space-y-1">
-                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-semibold">
+                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-semibold">
                             <KeyRound className="w-3.5 h-3.5" />
                             <span dir="ltr">{verifiedPhoneE164}</span>
                           </div>
@@ -1507,7 +1507,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                               value={digit}
                               onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
                               onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                              className="w-11 h-12 text-center text-lg font-bold rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 focus:outline-none transition-all"
+                              className="w-11 h-12 text-center text-lg font-bold rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-200 focus:outline-none transition-all"
                             />
                           ))}
                         </div>
@@ -1542,7 +1542,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                             type="button"
                             disabled={resendCountdown > 0 || isBusy}
                             onClick={handleSendPhoneOtp}
-                            className="text-rose-600 hover:text-rose-700 font-semibold disabled:text-gray-400 disabled:cursor-not-allowed"
+                            className="text-sky-600 hover:text-sky-700 font-semibold disabled:text-gray-400 disabled:cursor-not-allowed"
                           >
                             {resendCountdown > 0
                               ? t('s2.auth.resendIn', { seconds: resendCountdown })
@@ -1564,14 +1564,14 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
             {t('s2.auth.legalPrefix')}{' '}
             <Link
               to="/terms"
-              className="font-semibold text-gray-700 hover:text-rose-600 underline underline-offset-2"
+              className="font-semibold text-gray-700 hover:text-sky-600 underline underline-offset-2"
             >
               {t('s2.auth.termsOfService')}
             </Link>{' '}
             {t('s2.auth.and')}{' '}
             <a
               href="/privacy"
-              className="font-semibold text-gray-700 hover:text-rose-600 underline underline-offset-2"
+              className="font-semibold text-gray-700 hover:text-sky-600 underline underline-offset-2"
             >
               {t('s2.auth.privacyPolicy')}
             </a>
@@ -1584,7 +1584,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
               <span>Famo • getfamo.com</span>
             </span>
             <span>•</span>
-            <Link to="/contact" className="hover:text-rose-600 transition-colors">
+            <Link to="/contact" className="hover:text-sky-600 transition-colors">
               {t('s2.auth.needHelp')}
             </Link>
           </div>

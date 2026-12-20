@@ -80,7 +80,7 @@ const WalletAndRewards = () => {
     if (loading) {
         return (
             <div className="flex justify-center items-center p-8">
-                <Loader2 className="w-8 h-8 animate-spin text-rose-500" />
+                <Loader2 className="w-8 h-8 animate-spin text-sky-600 dark:text-cyan-400" />
             </div>
         );
     }

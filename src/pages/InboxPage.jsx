@@ -85,8 +85,8 @@ const InboxPage = () => {
           <title>{t('s2.inbox.pageTitle')}</title>
         </Helmet>
         <AppHeader />
-        <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50">
-          <Loader2 className="w-12 h-12 animate-spin text-rose-500" />
+        <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+          <Loader2 className="w-12 h-12 animate-spin text-sky-600 dark:text-cyan-400" />
         </div>
       </>
     );
@@ -133,7 +133,7 @@ const InboxPage = () => {
           <FamilyChatEntry />
           {loading ? (
             <div className="flex justify-center items-center py-20">
-              <Loader2 className="w-12 h-12 animate-spin text-rose-500" />
+              <Loader2 className="w-12 h-12 animate-spin text-sky-600 dark:text-cyan-400" />
             </div>
           ) : threads.length > 0 ? (
             <div className="bg-white rounded-lg shadow-md overflow-hidden">

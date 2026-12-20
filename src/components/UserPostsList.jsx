@@ -144,7 +144,7 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className="text-sm font-semibold text-gray-900 truncate">{userName}</p>
                         {post.content_kind === 'moment' && (
-                          <span className="inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                          <span className="inline-flex items-center rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">
                             🎬 Moment 9:16
                           </span>
                         )}

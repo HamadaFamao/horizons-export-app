@@ -437,7 +437,7 @@ const AppHeader = ({ onOpenSearch } = {}) => {
                     {(roles.isAdmin || roles.isManager) && (
                       <DropdownMenuItem
                         onClick={() => navigate('/admin')}
-                        className="cursor-pointer bg-rose-50 text-rose-700 focus:bg-rose-100 focus:text-rose-800 dark:bg-cyan-950/40 dark:text-cyan-300"
+                        className="cursor-pointer bg-sky-50 text-sky-800 focus:bg-sky-100 focus:text-sky-900 dark:bg-cyan-950/40 dark:text-cyan-300"
                       >
                         <LayoutGrid className="me-2 h-4 w-4" />
                         <span>{t('s1.header.admin_panel')}</span>

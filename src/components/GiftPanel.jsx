@@ -201,7 +201,7 @@ export default function GiftPanel({
         dir={i18n.dir()}
         className="flex flex-col items-center justify-center p-12 h-64"
       >
-        <Loader2 className="w-8 h-8 animate-spin text-rose-500 mb-2" />
+        <Loader2 className="w-8 h-8 animate-spin text-sky-600 dark:text-cyan-400 mb-2" />
         <p className="text-gray-500">{t('s2.chatGifts.loading')}</p>
       </div>
     );

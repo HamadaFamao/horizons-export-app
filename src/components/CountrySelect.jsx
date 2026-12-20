@@ -306,7 +306,7 @@ export default function CountrySelect({
             ) : (
               <ChevronDown
                 className={`w-4 h-4 transition-transform ${
-                  open ? `rotate-180 ${dark ? 'text-amber-300' : 'text-rose-500'}` : ''
+                  open ? `rotate-180 ${dark ? 'text-amber-300' : 'text-sky-600'}` : ''
                 }`}
               />
             )}
@@ -434,7 +434,7 @@ export default function CountrySelect({
                               ? 'bg-white/10 text-white'
                               : 'text-white/80 hover:bg-white/5'
                           : isSelected
-                            ? 'bg-rose-50 text-rose-700 font-semibold'
+                            ? 'bg-sky-50 text-sky-700 font-semibold'
                             : isHighlighted
                               ? 'bg-gray-100 text-gray-900'
                               : 'text-gray-700 hover:bg-gray-50'
@@ -465,7 +465,7 @@ export default function CountrySelect({
                           )}
                       </span>
 
-                      {isSelected && <Check className={`w-4 h-4 shrink-0 ${dark ? 'text-amber-300' : 'text-rose-600'}`} />}
+                      {isSelected && <Check className={`w-4 h-4 shrink-0 ${dark ? 'text-amber-300' : 'text-sky-600'}`} />}
                     </button>
                   );
                 })

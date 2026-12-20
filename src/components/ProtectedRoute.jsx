@@ -138,10 +138,10 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
     else if (profileCheckLoading) loadingMessage = 'Verifying access...';
 
     return (
-      <div className="min-h-[100dvh] flex items-center justify-center bg-rose-50 overflow-visible">
+      <div className="min-h-[100dvh] flex items-center justify-center bg-slate-50 dark:bg-slate-950 overflow-visible">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-rose-500" />
-          <p className="text-sm text-rose-600 font-medium animate-pulse">{loadingMessage}</p>
+          <Loader2 className="w-8 h-8 animate-spin text-sky-600 dark:text-cyan-400" />
+          <p className="text-sm text-slate-700 dark:text-slate-200 font-medium animate-pulse">{loadingMessage}</p>
         </div>
       </div>
     );

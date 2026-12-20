@@ -252,7 +252,7 @@ export default function ChatGiftModal({
         <div className="flex-1 overflow-y-auto p-4 min-h-[300px]">
           {loadingGifts ? (
             <div className="flex flex-col items-center justify-center h-48">
-              <Loader2 className="w-8 h-8 animate-spin text-rose-500 mb-2" />
+              <Loader2 className="w-8 h-8 animate-spin text-sky-600 dark:text-cyan-400 mb-2" />
               <p className="text-gray-500">{t('s2.chatGifts.loadingGifts')}</p>
             </div>
           ) : filteredGifts.length === 0 ? (

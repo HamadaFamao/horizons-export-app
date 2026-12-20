@@ -87,7 +87,7 @@ export default function QualityWizard({ status, userId, onComplete, onLater }) {
           {t('s4.system.qualityWizard.subtitle')}
         </p>
         <form onSubmit={save} className="mt-7 space-y-5">
-          <label className="flex min-h-28 cursor-pointer items-center gap-4 rounded-2xl border border-dashed border-rose-200 bg-rose-50/50 p-4 focus-within:ring-2 focus-within:ring-rose-500">
+          <label className="flex min-h-28 cursor-pointer items-center gap-4 rounded-2xl border border-dashed border-sky-200 bg-sky-50/50 p-4 focus-within:ring-2 focus-within:ring-sky-500 dark:border-sky-500/40 dark:bg-sky-950/30">
             {preview ? (
               <img
                 src={preview}
@@ -95,9 +95,9 @@ export default function QualityWizard({ status, userId, onComplete, onLater }) {
                 className="h-20 w-20 rounded-2xl object-cover"
               />
             ) : (
-              <Camera className="h-12 w-12 text-rose-500" aria-hidden="true" />
+              <Camera className="h-12 w-12 text-sky-600 dark:text-cyan-400" aria-hidden="true" />
             )}
-            <span className="font-medium text-rose-700">
+            <span className="font-medium text-sky-700 dark:text-cyan-300">
               {preview
                 ? t('s4.system.qualityWizard.changePhoto')
                 : t('s4.system.qualityWizard.uploadPhoto')}

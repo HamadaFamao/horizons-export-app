@@ -338,15 +338,15 @@ const AuthCallback = () => {
   }
 
   return (
-    <div dir={dir} className="min-h-screen flex flex-col items-center justify-center bg-white">
+    <div dir={dir} className="min-h-screen flex flex-col items-center justify-center bg-white dark:bg-slate-950">
       <div className="relative">
-        <Loader2 className="w-16 h-16 animate-spin text-rose-500" />
-        <div className="absolute inset-0 bg-rose-200 blur-xl opacity-20 animate-pulse rounded-full" />
+        <Loader2 className="w-16 h-16 animate-spin text-sky-600 dark:text-cyan-400" />
+        <div className="absolute inset-0 bg-sky-200 dark:bg-cyan-500/30 blur-xl opacity-25 animate-pulse rounded-full" />
       </div>
-      <h2 className="text-xl font-semibold text-gray-900 mt-6 animate-pulse">
+      <h2 className="text-xl font-semibold text-gray-900 dark:text-white mt-6 animate-pulse">
         {t('s2.authCallback.verifyingCredentials')}
       </h2>
-      <p className="text-gray-500 text-sm mt-2">{t('s2.authCallback.pleaseWait')}</p>
+      <p className="text-gray-500 dark:text-slate-400 text-sm mt-2">{t('s2.authCallback.pleaseWait')}</p>
     </div>
   );
 };
