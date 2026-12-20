@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-label="Famo Golden Plane">
+  <defs>
+    <linearGradient id="planeBody" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="45%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="planeDark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+    <linearGradient id="trail" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#fef08a" stop-opacity="0.85"/>
+    </linearGradient>
+  </defs>
+  <!-- Golden trail -->
+  <path d="M12 104h120" stroke="url(#trail)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M26 126h100" stroke="url(#trail)" stroke-width="5" stroke-linecap="round"/>
+  <!-- Falling coins underneath -->
+  <circle cx="122" cy="176" r="12" fill="url(#planeBody)" stroke="#92400e" stroke-width="2"/>
+  <circle cx="170" cy="192" r="13" fill="url(#planeBody)" stroke="#92400e" stroke-width="2"/>
+  <circle cx="218" cy="172" r="11" fill="url(#planeBody)" stroke="#92400e" stroke-width="2"/>
+  <!-- Tail fin -->
+  <path d="M72 96L54 50h30l30 46Z" fill="url(#planeDark)" stroke="#fef08a" stroke-width="2"/>
+  <!-- Back wing -->
+  <path d="M150 96l34-36h32l-18 36Z" fill="#d97706" stroke="#fef08a" stroke-width="2"/>
+  <!-- Fuselage -->
+  <path d="M68 106c0-18 18-28 52-28h154c38 0 68 14 70 28 2 16-24 28-64 28H116c-30 0-48-12-48-28Z" fill="url(#planeBody)" stroke="#92400e" stroke-width="3"/>
+  <!-- Cockpit window -->
+  <path d="M276 88c24 0 42 7 46 18h-58l12-18Z" fill="#0f172a"/>
+  <path d="M278 92c16 0 28 4 34 10h-42l8-10Z" fill="#38bdf8" fill-opacity="0.75"/>
+  <!-- Windows -->
+  <circle cx="152" cy="100" r="5" fill="#0f172a"/>
+  <circle cx="176" cy="100" r="5" fill="#0f172a"/>
+  <circle cx="200" cy="100" r="5" fill="#0f172a"/>
+  <circle cx="224" cy="100" r="5" fill="#0f172a"/>
+  <!-- Foreground wing -->
+  <path d="M148 118l44 40h46l-28-40Z" fill="url(#planeDark)" stroke="#fef08a" stroke-width="2.5"/>
+  <!-- Banner emblem -->
+  <text x="116" y="122" font-family="system-ui,sans-serif" font-weight="900" font-size="18" fill="#78350f">FAMO</text>
+  <!-- Sparkles -->
+  <path d="M294 46l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#fef08a"/>
+  <path d="M108 54l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#fef08a"/>
+</svg>

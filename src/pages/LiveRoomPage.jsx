@@ -82,6 +82,9 @@ import { shouldTriggerScreenEngagementTap } from "@/lib/screenTapEngagement";
 import RoomSeats from "@/components/room/RoomSeats";
 import RoomChat from "@/components/room/RoomChat";
 import RoomGiftInteractionLayer from "@/components/room/RoomGiftInteractionLayer";
+import { useCoinDrops } from "@/hooks/useCoinDrops";
+import CoinDropOverlay from "@/components/gifts/CoinDropOverlay";
+import { CoinDropDetailsModal } from "@/components/gifts/CoinDropChatUI";
 const VehicleEntranceOverlay = lazy(() => import("@/components/cosmetics/VehicleEntranceOverlay"));
 import { GiftAudioProvider } from "@/contexts/GiftAudioContext";
 import useCosmeticAppearance from "@/features/inventory/useCosmeticAppearance";
@@ -1689,6 +1692,11 @@ useEffect(() => {
   const [giftPanelOpen, setGiftPanelOpen] = useState(false);
   const [giftPanelTarget, setGiftPanelTarget] = useState(null);
   const [userWalletCoins, setUserWalletCoins] = useState(0);
+  const coinDrops = useCoinDrops({
+    surface: 'room',
+    contextId: room?.id || null,
+    userId: user?.id || null,
+  });
   const [floatingRepeat, setFloatingRepeat] = useState(null);
   const floatingRepeatTimerRef = useRef(null);
   const [giftTarget, setGiftTarget] = useState(null);
@@ -12126,6 +12134,12 @@ useEffect(() => {
             pauseWelcomeAnim={spinStageExpanded}
             pauseBackdropBlur={spinStageExpanded || (isMobileViewport && Boolean(room?.background_url && isVideoBackground(room.background_url) && !roomBackgroundMediaFailed))}
             externalAppearanceMap={roomAppearanceMap}
+            activeCoinDrops={coinDrops.activeDrops}
+            settledCoinDrops={coinDrops.settledDrops}
+            coinDropNowMs={coinDrops.nowMs}
+            onClaimCoinDrop={coinDrops.claimDrop}
+            onOpenCoinDropDetails={coinDrops.setSelectedDropId}
+            claimingCoinDropId={coinDrops.claimingDropId}
           />
         </div>
 
@@ -12427,6 +12441,13 @@ useEffect(() => {
                 user={user}
                 room={room}
                 targetUserId={giftPanelTarget}
+                coinDropContext={room?.id ? { surface: 'room', contextId: room.id } : null}
+                onCoinDropCreated={(res) => {
+                  if (Number.isFinite(Number(res?.new_balance))) {
+                    setUserWalletCoins(Number(res.new_balance));
+                  }
+                  void coinDrops.refreshDrops();
+                }}
                 onClose={() => setGiftPanelOpen(false)}
                 onGiftSent={async ({
                   gift,
@@ -13059,6 +13080,22 @@ useEffect(() => {
 
 
     </div>
+      <CoinDropOverlay
+        drop={coinDrops.rainDrop}
+        userId={user?.id}
+        nowMs={coinDrops.nowMs}
+        claiming={coinDrops.claimingDropId === coinDrops.rainDrop?.id}
+        onClaim={coinDrops.claimDrop}
+        onOpenDetails={coinDrops.setSelectedDropId}
+        onDismiss={coinDrops.dismissRain}
+      />
+      <CoinDropDetailsModal
+        drop={coinDrops.selectedDrop}
+        open={Boolean(coinDrops.selectedDrop)}
+        onOpenChange={(open) => {
+          if (!open) coinDrops.setSelectedDropId(null);
+        }}
+      />
     </GiftAudioProvider>
   );
 }

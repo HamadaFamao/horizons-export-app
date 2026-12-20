@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom';
 import { roomGiftErrorMessage } from '@/lib/roomGiftErrors';
 import { resolveVideoAlphaLayout } from '@/lib/giftPresentation';
 import { detectSuggestedAlphaLayout } from '@/lib/adminGiftPayload';
+import CoinDropComposer from '@/components/gifts/CoinDropComposer';
 
 const LegacyGiftMedia = lazy(() => import('@/components/gifts/LegacyGiftMedia'));
 import {
@@ -164,6 +165,8 @@ export default function GiftPanel({
   initialRecipientId = null,
   initialRecipientMode = 'all',
   deliveryAdapter = null,
+  coinDropContext = null,
+  onCoinDropCreated = null,
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || undefined;
@@ -440,13 +443,22 @@ export default function GiftPanel({
     };
   }, [user?.id]);
 
-  const visibleCategories = useMemo(
-    () =>
-      deliveryAdapter
-        ? GIFT_CATEGORIES
-        : GIFT_CATEGORIES.filter((c) => c.id !== 'live_ar'),
-    [deliveryAdapter]
-  );
+  const visibleCategories = useMemo(() => {
+    const base = deliveryAdapter
+      ? GIFT_CATEGORIES
+      : GIFT_CATEGORIES.filter((c) => c.id !== 'live_ar');
+    if (coinDropContext?.contextId) {
+      return [
+        ...base,
+        {
+          id: 'coin_drop',
+          emoji: '🪙',
+          labelFallback: isAr ? 'مطر العملات' : 'Coin Drop',
+        },
+      ];
+    }
+    return base;
+  }, [deliveryAdapter, coinDropContext?.contextId, isAr]);
 
   const gifts = useMemo(
     () => ({
@@ -930,13 +942,26 @@ export default function GiftPanel({
             } ${cat.id === 'vip' && !isVIP ? 'opacity-60' : ''}`}
           >
             <span>{cat.emoji}</span>
-            <span>{t(`s2.roomCore.giftCat_${cat.id}`)}</span>
+            <span>{cat.labelFallback || t(`s2.roomCore.giftCat_${cat.id}`)}</span>
             {cat.id === 'vip' && !isVIP && <span>🔒</span>}
           </button>
         ))}
       </div>
 
-      {/* Recipient Selector */}
+      {/* Coin Drop Interactive Composer vs Normal Gift UI */}
+      {activeCategory === 'coin_drop' && coinDropContext?.contextId ? (
+        <CoinDropComposer
+          surface={coinDropContext.surface}
+          contextId={coinDropContext.contextId}
+          userCoins={userCoins}
+          onCreated={(res) => {
+            onCoinDropCreated?.(res);
+            onClose?.();
+          }}
+        />
+      ) : (
+        <>
+          {/* Recipient Selector */}
       <div className="flex items-center gap-2 px-3 pb-2 shrink-0">
         <span className="text-[10px] text-white/40 shrink-0">{t('s2.roomCore.sendToLabel')}</span>
         <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
@@ -1482,6 +1507,8 @@ export default function GiftPanel({
           </p>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

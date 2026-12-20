@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Famo Gold Coin">
+  <defs>
+    <radialGradient id="coinFace" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="45%" stop-color="#facc15"/>
+      <stop offset="85%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </radialGradient>
+    <linearGradient id="coinRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="114" fill="url(#coinRim)"/>
+  <circle cx="128" cy="128" r="96" fill="url(#coinFace)" stroke="#fef08a" stroke-width="6"/>
+  <circle cx="128" cy="128" r="78" fill="none" stroke="#92400e" stroke-opacity="0.4" stroke-width="4" stroke-dasharray="10 6"/>
+  <path d="M98 76h68v22h-44v22h36v22h-36v38H98V76Z" fill="#78350f" fill-opacity="0.45" transform="translate(3,4)"/>
+  <path d="M98 76h68v22h-44v22h36v22h-36v38H98V76Z" fill="#fef9c3"/>
+  <ellipse cx="92" cy="70" rx="22" ry="10" fill="#ffffff" fill-opacity="0.55" transform="rotate(-24 92 70)"/>
+</svg>

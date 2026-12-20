@@ -13,6 +13,7 @@ import SlotGameIcon from "@/components/games/SlotGameIcon";
 import { resolveSlotGiftName } from "@/lib/slotPolicy";
 import CrackGameIcon from "@/components/games/CrackGameIcon";
 import { resolveCrackGiftName } from "@/lib/crackPolicy";
+import { CoinDropStickyBar, CoinDropHistoryCard } from "@/components/gifts/CoinDropChatUI";
 
 let lottieLoaderPromise = null;
 let cachedLottie = null;
@@ -293,6 +294,12 @@ export default function RoomChat({
   pauseWelcomeAnim = false,
   pauseBackdropBlur = false,
   externalAppearanceMap = null,
+  activeCoinDrops = [],
+  settledCoinDrops = [],
+  coinDropNowMs = 0,
+  onClaimCoinDrop,
+  onOpenCoinDropDetails,
+  claimingCoinDropId = null,
 }) {
   const pauseGpuEffects = Boolean(pauseBackdropBlur || pauseWelcomeAnim);
   const { t, i18n } = useTranslation();
@@ -631,6 +638,15 @@ export default function RoomChat({
           </span>
         ))}
       </div>
+
+      <CoinDropStickyBar
+        drops={activeCoinDrops}
+        userId={user?.id}
+        nowMs={coinDropNowMs || Date.now()}
+        claimingDropId={claimingCoinDropId}
+        onClaim={onClaimCoinDrop}
+        onOpenDetails={onOpenCoinDropDetails}
+      />
 
       <div
         ref={chatScrollRef}
@@ -1137,6 +1153,17 @@ export default function RoomChat({
                 </div>
               );
             })}
+            {Array.isArray(settledCoinDrops) &&
+              settledCoinDrops.length > 0 &&
+              [...settledCoinDrops]
+                .sort((a, b) => Date.parse(a.completed_at || a.created_at) - Date.parse(b.completed_at || b.created_at))
+                .map((drop) => (
+                  <CoinDropHistoryCard
+                    key={`coin-drop:${drop.id}`}
+                    drop={drop}
+                    onOpenDetails={onOpenCoinDropDetails}
+                  />
+                ))}
             <div ref={chatBottomRef} className="h-1 shrink-0" />
           </div>
         )}

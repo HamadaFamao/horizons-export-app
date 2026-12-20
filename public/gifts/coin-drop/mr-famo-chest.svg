@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 260" role="img" aria-label="Mr. Famo Treasure Chest">
+  <defs>
+    <radialGradient id="burst" cx="50%" cy="60%" r="55%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wood" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#b45309"/>
+      <stop offset="100%" stop-color="#78350f"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <!-- Glow burst -->
+  <circle cx="160" cy="145" r="115" fill="url(#burst)"/>
+  <!-- Bursting coins -->
+  <circle cx="112" cy="96" r="15" fill="url(#gold)" stroke="#92400e" stroke-width="2.5"/>
+  <circle cx="212" cy="92" r="14" fill="url(#gold)" stroke="#92400e" stroke-width="2.5"/>
+  <circle cx="160" cy="70" r="17" fill="url(#gold)" stroke="#92400e" stroke-width="2.5"/>
+  <circle cx="88" cy="128" r="11" fill="url(#gold)" stroke="#92400e" stroke-width="2"/>
+  <circle cx="234" cy="124" r="11" fill="url(#gold)" stroke="#92400e" stroke-width="2"/>
+  <!-- Mr. Famo head peeking behind chest -->
+  <ellipse cx="160" cy="108" rx="34" ry="32" fill="#fbd3b4" stroke="#78350f" stroke-width="2"/>
+  <!-- Cool crown hat -->
+  <path d="M128 92l8-20 14 12 10-16 10 16 14-12 8 20Z" fill="url(#gold)" stroke="#92400e" stroke-width="2"/>
+  <!-- Glasses / eyes -->
+  <rect x="137" y="100" width="18" height="12" rx="5" fill="#0f172a"/>
+  <rect x="165" y="100" width="18" height="12" rx="5" fill="#0f172a"/>
+  <line x1="155" y1="106" x2="165" y2="106" stroke="#0f172a" stroke-width="3"/>
+  <path d="M148 122c6 6 18 6 24 0" fill="none" stroke="#9a3412" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Open chest lid -->
+  <path d="M74 148c0-26 38-36 86-36s86 10 86 36l-10 14H84Z" fill="#92400e" stroke="url(#gold)" stroke-width="6"/>
+  <!-- Chest base -->
+  <rect x="78" y="152" width="164" height="82" rx="14" fill="url(#wood)" stroke="url(#gold)" stroke-width="7"/>
+  <!-- Gold straps -->
+  <rect x="114" y="152" width="14" height="82" fill="url(#gold)"/>
+  <rect x="192" y="152" width="14" height="82" fill="url(#gold)"/>
+  <!-- Lock emblem -->
+  <rect x="142" y="170" width="36" height="32" rx="8" fill="url(#gold)" stroke="#78350f" stroke-width="3"/>
+  <circle cx="160" cy="184" r="5" fill="#78350f"/>
+  <rect x="157.5" y="187" width="5" height="9" rx="2" fill="#78350f"/>
+  <!-- Sparkles -->
+  <path d="M58 76l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#fef08a"/>
+  <path d="M262 66l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#fef08a"/>
+</svg>

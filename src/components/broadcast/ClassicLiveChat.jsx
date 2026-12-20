@@ -17,6 +17,7 @@ import { GiftAsset } from '@/components/room/GiftPanel';
 import { CosmeticAvatar, CosmeticBadge, bubbleStyle } from '@/features/inventory/CosmeticAppearance';
 import { createAppearanceReader, createAppearanceRequest } from '@/features/inventory/appearance';
 import { useAuth } from '@/contexts/AuthContext';
+import { CoinDropStickyBar, CoinDropHistoryCard } from '@/components/gifts/CoinDropChatUI';
 
 export default function ClassicLiveChat({
   toolOpen = false,
@@ -52,6 +53,12 @@ export default function ClassicLiveChat({
   slowModeSeconds = 0,
   qaEnabled = false,
   onOpenQa,
+  activeCoinDrops = [],
+  settledCoinDrops = [],
+  coinDropNowMs = 0,
+  onClaimCoinDrop,
+  onOpenCoinDropDetails,
+  claimingCoinDropId = null,
 }) {
   const { t, i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
@@ -569,6 +576,14 @@ export default function ClassicLiveChat({
             )}
           </div>
         )}
+        <CoinDropStickyBar
+          drops={activeCoinDrops}
+          userId={user?.id}
+          nowMs={coinDropNowMs || Date.now()}
+          claimingDropId={claimingCoinDropId}
+          onClaim={onClaimCoinDrop}
+          onOpenDetails={onOpenCoinDropDetails}
+        />
         <section
           ref={stream}
           className="classic-chat-messages"
@@ -587,6 +602,17 @@ export default function ClassicLiveChat({
             {[
               ...messages.map((m) => ({ at: m.created_at, key: 'message:' + m.id, node: message(m) })),
               ...socialGifts.map((g) => ({ at: g.created_at, key: 'gift:' + g.id, node: giftMessage(g) })),
+              ...(Array.isArray(settledCoinDrops)
+                ? settledCoinDrops.map((drop) => ({
+                    at: drop.completed_at || drop.created_at,
+                    key: 'coin_drop:' + drop.id,
+                    node: (
+                      <li key={'coin_drop:' + drop.id}>
+                        <CoinDropHistoryCard drop={drop} onOpenDetails={onOpenCoinDropDetails} />
+                      </li>
+                    ),
+                  }))
+                : []),
             ]
               .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.key.localeCompare(b.key))
               .map((e) => e.node)}

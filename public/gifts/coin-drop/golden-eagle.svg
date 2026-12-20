@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 260" role="img" aria-label="Royal Golden Eagle">
+  <defs>
+    <radialGradient id="eagleGlow" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.9"/>
+      <stop offset="60%" stop-color="#f59e0b" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wingGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="45%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="wingDeep" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#78350f"/>
+    </linearGradient>
+  </defs>
+  <!-- Royal aura -->
+  <circle cx="180" cy="126" r="118" fill="url(#eagleGlow)"/>
+  <!-- Left wing -->
+  <path d="M170 120C132 58 64 46 18 70c22 10 30 22 24 32 22 0 30 10 24 22 22-2 32 8 28 22 28-4 54-2 76-26Z" fill="url(#wingGold)" stroke="#92400e" stroke-width="3"/>
+  <!-- Right wing -->
+  <path d="M190 120C228 58 296 46 342 70c-22 10-30 22-24 32-22 0-30 10-24 22-22-2-32 8-28 22-28-4-54-2-76-26Z" fill="url(#wingGold)" stroke="#92400e" stroke-width="3"/>
+  <!-- Tail feathers -->
+  <path d="M150 156l30 56 30-56Z" fill="url(#wingDeep)" stroke="#fef08a" stroke-width="2.5"/>
+  <!-- Body -->
+  <ellipse cx="180" cy="134" rx="34" ry="44" fill="url(#wingGold)" stroke="#92400e" stroke-width="3"/>
+  <!-- Eagle head -->
+  <circle cx="180" cy="92" r="24" fill="#fef9c3" stroke="#d97706" stroke-width="3"/>
+  <!-- Royal Crown -->
+  <path d="M160 74l6-18 14 11 14-11 6 18Z" fill="#facc15" stroke="#92400e" stroke-width="2"/>
+  <!-- Fierce eyes -->
+  <circle cx="171" cy="90" r="3.5" fill="#0f172a"/>
+  <circle cx="189" cy="90" r="3.5" fill="#0f172a"/>
+  <!-- Golden beak -->
+  <path d="M170 96h20l-10 18Z" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
+  <!-- Coins dropping -->
+  <circle cx="122" cy="212" r="12" fill="url(#wingGold)" stroke="#92400e" stroke-width="2"/>
+  <circle cx="180" cy="232" r="14" fill="url(#wingGold)" stroke="#92400e" stroke-width="2"/>
+  <circle cx="238" cy="212" r="12" fill="url(#wingGold)" stroke="#92400e" stroke-width="2"/>
+  <!-- Sparkles -->
+  <path d="M84 172l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#fef08a"/>
+  <path d="M276 172l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#fef08a"/>
+</svg>
