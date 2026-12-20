@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Business Space Logo">
+  <defs>
+    <linearGradient id="bizBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef3c7"/>
+      <stop offset="50%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#fed7aa"/>
+    </linearGradient>
+    <linearGradient id="bizRoof" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#bizBg)"/>
+  <!-- Storefront building -->
+  <rect x="52" y="106" width="152" height="98" rx="16" fill="#ffffff" stroke="#f59e0b" stroke-width="6"/>
+  <!-- Awning -->
+  <path d="M40 108l16-42h144l16 42a18 18 0 0 1-35 0 18 18 0 0 1-35 0 18 18 0 0 1-36 0 18 18 0 0 1-35 0 18 18 0 0 1-35 0Z" fill="url(#bizRoof)"/>
+  <!-- Door -->
+  <rect x="108" y="144" width="40" height="60" rx="8" fill="#0f172a"/>
+  <circle cx="139" cy="176" r="3.5" fill="#fbbf24"/>
+  <!-- Display windows -->
+  <rect x="66" y="142" width="30" height="32" rx="6" fill="#e0f2fe" stroke="#93c5fd" stroke-width="3"/>
+  <rect x="160" y="142" width="30" height="32" rx="6" fill="#e0f2fe" stroke="#93c5fd" stroke-width="3"/>
+  <!-- Subtle sparkle -->
+  <circle cx="198" cy="54" r="6" fill="#ffffff" fill-opacity="0.85"/>
+  <circle cx="58" cy="56" r="4" fill="#ea580c" fill-opacity="0.35"/>
+</svg>

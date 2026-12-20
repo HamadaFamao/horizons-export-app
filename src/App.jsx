@@ -25,6 +25,7 @@ const InvitationPopup = lazy(() =>
 const AdminErrorBoundary = lazy(() => import('@/components/AdminErrorBoundary'));
 const MiniRoomBar = lazy(() => import('@/components/MiniRoomBar'));
 const PwaInstallButton = lazy(() => import('@/components/PwaInstallButton'));
+const MandatoryAvatarGate = lazy(() => import('@/components/auth/MandatoryAvatarGate'));
 
 import { supabase } from '@/lib/supabaseClient';
 
@@ -988,6 +989,9 @@ function AppContent() {
           <InvitationPopup />
         </Suspense>
       )}
+      <Suspense fallback={null}>
+        <MandatoryAvatarGate />
+      </Suspense>
       <Toaster />
     </div>
   );

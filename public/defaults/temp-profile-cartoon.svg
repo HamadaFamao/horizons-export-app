@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Temporary profile avatar">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="50%" stop-color="#ede9fe"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <linearGradient id="shirt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#bg)"/>
+  <!-- Soft floating accents -->
+  <circle cx="48" cy="54" r="14" fill="#ffffff" fill-opacity="0.55"/>
+  <circle cx="212" cy="70" r="10" fill="#fde68a" fill-opacity="0.75"/>
+  <circle cx="204" cy="188" r="8" fill="#c4b5fd" fill-opacity="0.65"/>
+  <!-- Shoulders / torso -->
+  <path d="M44 256c8-50 40-78 84-78s76 28 84 78Z" fill="url(#shirt)"/>
+  <path d="M102 178c8 12 18 18 26 18s18-6 26-18" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-opacity="0.8"/>
+  <!-- Neck -->
+  <rect x="110" y="148" width="36" height="36" rx="16" fill="#f6c7a1"/>
+  <!-- Hair back -->
+  <ellipse cx="128" cy="100" rx="58" ry="56" fill="#334155"/>
+  <!-- Ears -->
+  <circle cx="72" cy="112" r="13" fill="#f6c7a1"/>
+  <circle cx="184" cy="112" r="13" fill="#f6c7a1"/>
+  <!-- Face -->
+  <ellipse cx="128" cy="110" rx="52" ry="54" fill="#fbd3b4"/>
+  <!-- Hair fringe -->
+  <path d="M74 102c4-34 28-56 60-54 24 1 44 16 48 44-16-14-30-16-44-10-16 7-34 4-46-6-6 6-12 14-18 26Z" fill="#334155"/>
+  <!-- Rosy cheeks -->
+  <ellipse cx="96" cy="122" rx="10" ry="6" fill="#fb7185" fill-opacity="0.28"/>
+  <ellipse cx="160" cy="122" rx="10" ry="6" fill="#fb7185" fill-opacity="0.28"/>
+  <!-- Eyes -->
+  <circle cx="107" cy="109" r="7" fill="#1e293b"/>
+  <circle cx="109" cy="106.5" r="2.3" fill="#ffffff"/>
+  <circle cx="149" cy="109" r="7" fill="#1e293b"/>
+  <circle cx="151" cy="106.5" r="2.3" fill="#ffffff"/>
+  <!-- Friendly brows -->
+  <path d="M97 95c6-5 14-5 20-1" fill="none" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+  <path d="M139 94c6-4 14-4 20 1" fill="none" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+  <!-- Smile -->
+  <path d="M111 131c9 10 25 10 34 0" fill="none" stroke="#9a3412" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Small camera badge hinting photo required -->
+  <circle cx="204" cy="204" r="30" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>
+  <rect x="188" y="195" width="32" height="22" rx="5" fill="#0ea5e9"/>
+  <path d="M196 195l3-5h10l3 5Z" fill="#0ea5e9"/>
+  <circle cx="204" cy="206" r="6" fill="#ffffff"/>
+</svg>

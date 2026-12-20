@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { DEFAULT_BUSINESS_LOGO_URL } from '@/lib/avatarPolicy';
 import {
   Building2,
   Camera,
@@ -1073,7 +1074,7 @@ export default function SpaceDigitalStoreSection({
                           target_buyer_profile: {
                             id: page.affiliated_agency.owner_user_id,
                             name: `${page.affiliated_agency.name} (${page.affiliated_agency.owner_name || ''})`,
-                            avatar_url: page.affiliated_agency.logo_url || page.affiliated_agency.owner_avatar_url,
+                            avatar_url: page.affiliated_agency.logo_url || DEFAULT_BUSINESS_LOGO_URL,
                           },
                         }))
                       }

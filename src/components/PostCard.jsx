@@ -3,6 +3,7 @@ import { insertCommentEmoji, insertCommentMention, sendPostComment } from '@/lib
 import PostCaption from './PostCaption';
 import { applyVideoSound } from '@/lib/videoSoundPreference';
 import { attachCommentIdentity } from '@/lib/publicIdentity';
+import { resolveBusinessLogoUrl } from '@/lib/avatarPolicy';
 import VideoSoundButton from '@/components/VideoSoundButton';
 import useSilentPreview from '@/hooks/useSilentPreview';
 import { useQualityGate } from '@/contexts/QualityGateContext';
@@ -1243,7 +1244,7 @@ export default function PostCard({
               className="flex items-center gap-2.5 min-w-0 text-start group"
             >
               <img
-                src={post.business_page.logo_url || author?.avatar_url || '/default-avatar.svg'}
+                src={resolveBusinessLogoUrl(post.business_page.logo_url)}
                 alt={post.business_page.name}
                 className="h-10 w-10 rounded-xl object-cover border border-amber-300/40 shrink-0"
               />

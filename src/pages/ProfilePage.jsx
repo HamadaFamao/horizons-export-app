@@ -483,21 +483,62 @@ export default function ProfilePage() {
 
   const handleDeletePhoto = async (photoId, photoUrl) => {
     try {
+      const isDeletingActiveAvatar = profile?.avatar_url === photoUrl;
+      const replacementPhoto = isDeletingActiveAvatar
+        ? galleryPhotos.find((p) => p.id !== photoId && p.url)
+        : null;
+
+      if (isDeletingActiveAvatar && !replacementPhoto) {
+        toast({
+          title: isAr
+            ? 'لا يمكن حذف صورة البروفايل الوحيدة'
+            : 'Cannot delete your only profile photo',
+          description: isAr
+            ? 'يرجى رفع أو اختيار صورة أخرى لحسابك أولاً قبل حذف هذه الصورة.'
+            : 'Please upload or select another profile photo first before deleting this one.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
       if (!window.confirm(t('feed_moments.profile_owner.delete_photo_confirm'))) {
         return;
       }
-      await supabase.from('photos').delete().eq('id', photoId);
+
+      const { data: rpcData, error: rpcError } = await supabase.rpc('delete_album_photo', {
+        p_photo_id: photoId,
+      });
+      if (rpcError || rpcData?.success === false) {
+        const errCode = rpcData?.error || rpcError?.message || '';
+        if (errCode === 'cannot_delete_sole_profile_photo') {
+          toast({
+            title: isAr
+              ? 'لا يمكن حذف صورة البروفايل الوحيدة'
+              : 'Cannot delete your only profile photo',
+            description: isAr
+              ? 'يرجى رفع أو اختيار صورة أخرى لحسابك أولاً قبل حذف هذه الصورة.'
+              : 'Please upload or select another profile photo first before deleting this one.',
+            variant: 'destructive',
+          });
+          return;
+        }
+        throw new Error(errCode || 'delete_failed');
+      }
+
       setGalleryPhotos((prev) => prev.filter((p) => p.id !== photoId));
 
-      if (profile?.avatar_url === photoUrl) {
-        setProfile((prev) => ({ ...prev, avatar_url: null }));
-        await supabase
-          .from('profiles')
-          .update({ avatar_url: null })
-          .eq('id', authUser.id);
+      if (rpcData?.new_avatar_url) {
+        setProfile((prev) => (prev ? { ...prev, avatar_url: rpcData.new_avatar_url } : prev));
+        refreshUserProfile(authUser.id);
+      } else if (isDeletingActiveAvatar && replacementPhoto?.url) {
+        setProfile((prev) => (prev ? { ...prev, avatar_url: replacementPhoto.url } : prev));
+        refreshUserProfile(authUser.id);
       }
     } catch {
-      /* ignore */
+      toast({
+        title: isAr ? 'تعذر حذف الصورة' : 'Could not delete photo',
+        variant: 'destructive',
+      });
     }
   };
 

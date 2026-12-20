@@ -389,12 +389,25 @@ export default function PhotoAlbumSection({
         p_delete_photos: deleteAlbumWithPhotos,
       });
       if (error || data?.success === false) {
-        throw new Error(error?.message || data?.error || 'delete_album_failed');
+        const errCode = data?.error || error?.message || 'delete_album_failed';
+        if (errCode === 'cannot_delete_sole_profile_photo') {
+          toast({
+            title: isAr
+              ? 'لا يمكن حذف صورة البروفايل الوحيدة'
+              : 'Cannot delete your only profile photo',
+            description: isAr
+              ? 'يحتوي هذا الألبوم على صورة البروفايل الوحيدة. قم برفع صورة أخرى أو احذف الألبوم مع الإبقاء على الصور.'
+              : 'This album contains your only profile photo. Upload another photo first or delete the album while keeping its photos.',
+            variant: 'destructive',
+          });
+          return;
+        }
+        throw new Error(errCode);
       }
       onAlbumsChange?.((prev) => prev.filter((a) => a.id !== deleteAlbumTarget.id));
       if (deleteAlbumWithPhotos) {
         onPhotosChange?.((prev) => prev.filter((p) => p.album_id !== deleteAlbumTarget.id));
-        if (data?.cleared_avatar) onAvatarUpdated?.(null);
+        if (data?.new_avatar_url) onAvatarUpdated?.(data.new_avatar_url);
         window.dispatchEvent(new CustomEvent('famo-wall-refresh'));
       } else {
         onPhotosChange?.((prev) =>
@@ -673,12 +686,25 @@ export default function PhotoAlbumSection({
         p_photo_id: target.id,
       });
       if (error || data?.success === false) {
-        throw new Error(error?.message || data?.error || 'delete_failed');
+        const errCode = data?.error || error?.message || 'delete_failed';
+        if (errCode === 'cannot_delete_sole_profile_photo') {
+          toast({
+            title: isAr
+              ? 'لا يمكن حذف صورة البروفايل الوحيدة'
+              : 'Cannot delete your only profile photo',
+            description: isAr
+              ? 'يرجى رفع أو اختيار صورة أخرى لحسابك أولاً قبل حذف هذه الصورة.'
+              : 'Please upload or select another profile photo first before deleting this one.',
+            variant: 'destructive',
+          });
+          return;
+        }
+        throw new Error(errCode);
       }
 
       onPhotosChange?.((prev) => prev.filter((p) => p.id !== target.id));
-      if (data?.cleared_avatar || avatarUrl === target.url) {
-        onAvatarUpdated?.(null);
+      if (data?.new_avatar_url) {
+        onAvatarUpdated?.(data.new_avatar_url);
       }
       if (target.linked_post_id) {
         window.dispatchEvent(new CustomEvent('famo-wall-refresh'));

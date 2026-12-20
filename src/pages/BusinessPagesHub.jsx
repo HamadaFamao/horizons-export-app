@@ -32,6 +32,7 @@ import {
   Phone,
   PlayCircle,
   Plus,
+  QrCode,
   Search,
   Settings,
   Share2,
@@ -69,6 +70,7 @@ import BusinessPageChatModal from '@/components/business/BusinessPageChatModal';
 import BusinessPageInboxPanel from '@/components/business/BusinessPageInboxPanel';
 import BusinessPageAnalyticsPanel from '@/components/business/BusinessPageAnalyticsPanel';
 import BusinessPageSettingsModal from '@/components/business/BusinessPageSettingsModal';
+import SpaceQrCardModal from '@/components/business/SpaceQrCardModal';
 import BusinessPageFollowersModal from '@/components/business/BusinessPageFollowersModal';
 import SpaceEventsSection from '@/components/business/SpaceEventsSection';
 import SpaceTransferInboxBanner from '@/components/business/SpaceTransferInboxBanner';
@@ -92,6 +94,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/use-toast';
 import { normalizePost, hydrateMissingPostAudio } from '@/lib/postsService';
+import { DEFAULT_BUSINESS_LOGO_URL } from '@/lib/avatarPolicy';
 
 function computeOpenNow(weeklyHours) {
   if (!weeklyHours || typeof weeklyHours !== 'object') return { known: false, isOpen: false };
@@ -180,6 +183,7 @@ export default function BusinessPagesHub() {
   const [shareTarget, setShareTarget] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const [followersModalOpen, setFollowersModalOpen] = useState(false);
   const [unreadInboxCount, setUnreadInboxCount] = useState(0);
   const [visitorUnreadCount, setVisitorUnreadCount] = useState(0);
@@ -404,6 +408,26 @@ export default function BusinessPagesHub() {
       toast({ title: isAr ? 'يرجى إدخال اسم الصفحة التجارية' : 'Business name required', variant: 'destructive' });
       return;
     }
+    if (!form.id && !String(form.logo_url || '').trim()) {
+      toast({
+        title: isAr ? 'شعار النشاط مطلوب' : 'Brand logo required',
+        description: isAr
+          ? 'يرجى رفع شعار لصفحة الأعمال قبل الإنشاء حتى لا تظهر المنشورات بدون هوية.'
+          : 'Please upload a brand logo before creating your business page.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (!form.id && !String(form.cover_url || '').trim()) {
+      toast({
+        title: isAr ? 'صورة الغلاف مطلوبة' : 'Cover banner required',
+        description: isAr
+          ? 'يرجى رفع صورة غلاف لصفحة الأعمال لإكمال الإنشاء.'
+          : 'Please upload a cover banner to finish creating your business page.',
+        variant: 'destructive',
+      });
+      return;
+    }
     setSavingForm(true);
     try {
       const res = await saveBusinessPage(form);
@@ -424,7 +448,14 @@ export default function BusinessPagesHub() {
         await fetchPages();
       }
     } catch (err) {
-      toast({ title: isAr ? 'تعذر حفظ الصفحة' : 'Save failed', description: err?.message, variant: 'destructive' });
+      const code = String(err?.message || '');
+      const friendlyDesc =
+        code === 'business_logo_required'
+          ? isAr ? 'يرجى رفع شعار النشاط أولاً.' : 'Please upload a brand logo first.'
+          : code === 'business_cover_required'
+            ? isAr ? 'يرجى رفع صورة الغلاف أولاً.' : 'Please upload a cover banner first.'
+            : err?.message;
+      toast({ title: isAr ? 'تعذر حفظ الصفحة' : 'Save failed', description: friendlyDesc, variant: 'destructive' });
     } finally {
       setSavingForm(false);
     }
@@ -829,11 +860,15 @@ export default function BusinessPagesHub() {
                     <div className="flex items-end gap-3.5">
                       <div className="relative shrink-0">
                         <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-2 border-white bg-slate-100 overflow-hidden shadow-xl flex items-center justify-center dark:border-[#08090f] dark:bg-[#151825]">
-                          {detail.logo_url ? (
-                            <img src={detail.logo_url} alt={detail.name} className="w-full h-full object-cover" />
-                          ) : (
-                            <Building2 className="w-9 h-9 text-amber-500" />
-                          )}
+                          <img
+                            src={detail.logo_url || DEFAULT_BUSINESS_LOGO_URL}
+                            alt={detail.name}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = DEFAULT_BUSINESS_LOGO_URL;
+                            }}
+                            className="w-full h-full object-cover"
+                          />
                         </div>
                         {canEditPage && (
                           <button
@@ -919,6 +954,17 @@ export default function BusinessPagesHub() {
                             type="button"
                             size="sm"
                             variant="outline"
+                            onClick={() => setQrOpen(true)}
+                            data-testid="business-qr-btn-owner"
+                            className="border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 font-semibold dark:border-amber-400/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
+                          >
+                            <QrCode className="w-3.5 h-3.5 me-1.5" />
+                            {isAr ? 'كارت QR' : 'QR Card'}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
                             onClick={() => setShareTarget(detail)}
                             className="border-slate-300 bg-white text-slate-800 hover:bg-slate-100 font-semibold dark:border-white/30 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
                           >
@@ -977,6 +1023,17 @@ export default function BusinessPagesHub() {
                               {detail.cta_label || (isAr ? 'زيارة' : 'Open')}
                             </Button>
                           )}
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setQrOpen(true)}
+                            data-testid="business-qr-btn-visitor"
+                            className="border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 font-semibold dark:border-amber-400/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
+                          >
+                            <QrCode className="w-3.5 h-3.5 me-1.5" />
+                            {isAr ? 'كارت QR' : 'QR Card'}
+                          </Button>
                           <Button
                             type="button"
                             size="sm"
@@ -1835,16 +1892,16 @@ export default function BusinessPagesHub() {
 
                     <div className="flex flex-col items-center">
                       <div className="mb-2.5 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-slate-200 bg-slate-50 p-1.5 shadow-xs overflow-hidden shrink-0 flex items-center justify-center transition group-hover:scale-[1.03] dark:border-white/15 dark:bg-[#161926]">
-                        {page.logo_url ? (
-                          <img
-                            src={page.logo_url}
-                            alt={page.name}
-                            loading="lazy"
-                            className="w-full h-full rounded-xl object-contain"
-                          />
-                        ) : (
-                          <Building2 className="w-7 h-7 sm:w-8 sm:h-8 text-amber-500" />
-                        )}
+                        <img
+                          src={page.logo_url || DEFAULT_BUSINESS_LOGO_URL}
+                          alt={page.name}
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = DEFAULT_BUSINESS_LOGO_URL;
+                          }}
+                          className="w-full h-full rounded-xl object-cover"
+                        />
                       </div>
 
                       <div className="flex items-center justify-center gap-1 max-w-full min-w-0">
@@ -1935,7 +1992,13 @@ export default function BusinessPagesHub() {
           <form onSubmit={handleSave} className="space-y-3 text-xs">
             {/* Cover & Logo Uploads */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="cursor-pointer rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 flex items-center gap-3 hover:bg-slate-100 dark:border-white/20 dark:bg-white/[0.03] dark:hover:bg-white/[0.06]">
+              <label
+                className={`cursor-pointer rounded-xl border border-dashed p-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-white/[0.06] ${
+                  !form.id && !form.logo_url
+                    ? 'border-amber-400 bg-amber-50/50 dark:border-amber-400/50 dark:bg-amber-500/5'
+                    : 'border-slate-300 bg-slate-50 dark:border-white/20 dark:bg-white/[0.03]'
+                }`}
+              >
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => handleAssetUpload('logo_url', e)} />
                 {form.logo_url ? (
                   <img src={form.logo_url} alt="Logo" className="w-11 h-11 rounded-xl object-cover shrink-0" />
@@ -1945,12 +2008,27 @@ export default function BusinessPagesHub() {
                   </div>
                 )}
                 <div className="min-w-0">
-                  <div className="font-semibold text-slate-900 dark:text-white">{isAr ? 'شعار النشاط' : 'Brand Logo'}</div>
-                  <div className="text-[11px] text-slate-500 dark:text-white/55 truncate">{isAr ? 'اضغط لرفع صورة' : 'Upload logo'}</div>
+                  <div className="font-semibold text-slate-900 dark:text-white">
+                    {isAr ? 'شعار النشاط' : 'Brand Logo'}
+                    {!form.id ? <span className="text-red-500 ms-1">*</span> : null}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-white/55 truncate">
+                    {form.logo_url
+                      ? isAr ? 'تم الرفع — اضغط للتغيير' : 'Uploaded — tap to change'
+                      : !form.id
+                        ? isAr ? 'مطلوب لإتمام الإنشاء' : 'Required to create'
+                        : isAr ? 'اضغط لرفع صورة' : 'Upload logo'}
+                  </div>
                 </div>
               </label>
 
-              <label className="cursor-pointer rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 flex items-center gap-3 hover:bg-slate-100 dark:border-white/20 dark:bg-white/[0.03] dark:hover:bg-white/[0.06]">
+              <label
+                className={`cursor-pointer rounded-xl border border-dashed p-3 flex items-center gap-3 hover:bg-slate-100 dark:hover:bg-white/[0.06] ${
+                  !form.id && !form.cover_url
+                    ? 'border-sky-400 bg-sky-50/50 dark:border-sky-400/50 dark:bg-sky-500/5'
+                    : 'border-slate-300 bg-slate-50 dark:border-white/20 dark:bg-white/[0.03]'
+                }`}
+              >
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => handleAssetUpload('cover_url', e)} />
                 {form.cover_url ? (
                   <img src={form.cover_url} alt="Cover" className="w-14 h-11 rounded-xl object-cover shrink-0" />
@@ -1960,8 +2038,17 @@ export default function BusinessPagesHub() {
                   </div>
                 )}
                 <div className="min-w-0">
-                  <div className="font-semibold text-slate-900 dark:text-white">{isAr ? 'صورة الغلاف' : 'Cover Banner'}</div>
-                  <div className="text-[11px] text-slate-500 dark:text-white/55 truncate">{isAr ? 'اضغط لرفع غلاف' : 'Upload cover'}</div>
+                  <div className="font-semibold text-slate-900 dark:text-white">
+                    {isAr ? 'صورة الغلاف' : 'Cover Banner'}
+                    {!form.id ? <span className="text-red-500 ms-1">*</span> : null}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-white/55 truncate">
+                    {form.cover_url
+                      ? isAr ? 'تم الرفع — اضغط للتغيير' : 'Uploaded — tap to change'
+                      : !form.id
+                        ? isAr ? 'مطلوب لإتمام الإنشاء' : 'Required to create'
+                        : isAr ? 'اضغط لرفع غلاف' : 'Upload cover'}
+                  </div>
                 </div>
               </label>
             </div>
@@ -2320,6 +2407,16 @@ export default function BusinessPagesHub() {
           targetType="business_page"
           businessPage={detail}
           onSubmitted={fetchDetail}
+        />
+      )}
+
+      {/* Printable & Shareable Space QR Card Modal (Owners & Visitors) */}
+      {detail && (
+        <SpaceQrCardModal
+          open={qrOpen}
+          onOpenChange={setQrOpen}
+          page={detail}
+          isAr={isAr}
         />
       )}
 

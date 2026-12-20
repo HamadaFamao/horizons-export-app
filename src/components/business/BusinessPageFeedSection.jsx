@@ -12,6 +12,7 @@ import PostUploader from '@/components/PostUploader';
 import MediaViewer from '@/components/MediaViewer';
 import ReelsFeed from '@/components/posts/ReelsFeed';
 import { formatCount, safeMediaUrl } from '@/lib/postsService';
+import { DEFAULT_BUSINESS_LOGO_URL } from '@/lib/avatarPolicy';
 
 export default function BusinessPageFeedSection({
   detail,
@@ -62,7 +63,7 @@ export default function BusinessPageFeedSection({
       creator: {
         id: p.user_id,
         name: detail?.name || p.business_page?.name || p.user_name,
-        avatar_url: detail?.logo_url || p.business_page?.logo_url || p.user_avatar,
+        avatar_url: detail?.logo_url || p.business_page?.logo_url || DEFAULT_BUSINESS_LOGO_URL,
         profile_id: p.user_profile_id,
         business_page: p.business_page || detail || null,
       },
