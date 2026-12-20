@@ -321,6 +321,17 @@ export function mergeRoomChatTimeline(messages = [], settledCoinDrops = []) {
   );
 }
 
+export function filterSessionSettledCoinDrops(drops = [], nowMs = Date.now(), sessionFloorMs = null) {
+  if (!Array.isArray(drops) || !Number.isFinite(sessionFloorMs) || sessionFloorMs <= 0) {
+    return [];
+  }
+  return drops.filter((d) => {
+    if (!d || isCoinDropActive(d, nowMs)) return false;
+    const settledAt = parseSafeTimestampMs(d.completed_at || d.expires_at || d.created_at);
+    return settledAt !== null && settledAt >= sessionFloorMs;
+  });
+}
+
 export function formatDropCountdown(seconds) {
   const safe = Math.max(0, Math.floor(Number(seconds) || 0));
   const m = Math.floor(safe / 60);

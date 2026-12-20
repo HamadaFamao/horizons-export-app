@@ -6,6 +6,7 @@ import { fetchUserWallet } from '@/lib/walletUtils';
 import {
   claimCoinDrop,
   computeServerClockOffsetMs,
+  filterSessionSettledCoinDrops,
   isCoinDropActive,
   listContextCoinDrops,
   parseSafeTimestampMs,
@@ -18,9 +19,11 @@ export function useCoinDrops({ surface, contextId, userId }) {
   const [drops, setDrops] = useState([]);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [hiddenRainDropIds, setHiddenRainDropIds] = useState(() => new Set());
+  const [sessionJoinedAtMs, setSessionJoinedAtMs] = useState(null);
   const [claimingDropId, setClaimingDropId] = useState(null);
   const [selectedDropId, setSelectedDropId] = useState(null);
 
+  const sessionJoinedAtMsRef = useRef(null);
   const clockOffsetMsRef = useRef(0);
   const refreshTimerRef = useRef(null);
   const lastExpirySettleRef = useRef(0);
@@ -51,8 +54,13 @@ export function useCoinDrops({ surface, contextId, userId }) {
       if (serverNow) {
         clockOffsetMsRef.current = computeServerClockOffsetMs(serverNow, Date.now());
       }
+      const syncedNow = getSyncedNow();
+      if (sessionJoinedAtMsRef.current === null) {
+        sessionJoinedAtMsRef.current = syncedNow;
+        setSessionJoinedAtMs(syncedNow);
+      }
       setDrops(Array.isArray(list) ? list : []);
-      setNowMs(getSyncedNow());
+      setNowMs(syncedNow);
     } catch (err) {
       console.warn('[useCoinDrops] refresh failed:', err?.message || err);
     }
@@ -71,6 +79,8 @@ export function useCoinDrops({ surface, contextId, userId }) {
   // Reset tracking when switching room/broadcast
   useEffect(() => {
     clockOffsetMsRef.current = 0;
+    sessionJoinedAtMsRef.current = null;
+    setSessionJoinedAtMs(null);
     setHiddenRainDropIds(new Set());
     setSelectedDropId(null);
     if (!contextId || !userId) {
@@ -153,9 +163,15 @@ export function useCoinDrops({ surface, contextId, userId }) {
   }, [drops, nowMs]);
 
   const settledDrops = useMemo(
-    () => drops.filter((d) => !isCoinDropActive(d, nowMs)),
-    [drops, nowMs]
+    () => filterSessionSettledCoinDrops(drops, nowMs, sessionJoinedAtMs),
+    [drops, nowMs, sessionJoinedAtMs]
   );
+
+  const clearSettledHistory = useCallback(() => {
+    const t = getSyncedNow();
+    sessionJoinedAtMsRef.current = t;
+    setSessionJoinedAtMs(t);
+  }, [getSyncedNow]);
 
   const selectedDrop = useMemo(
     () => (selectedDropId ? drops.find((d) => d.id === selectedDropId) || null : null),
@@ -252,6 +268,7 @@ export function useCoinDrops({ surface, contextId, userId }) {
     nowMs,
     hiddenRainDropIds,
     dismissRain,
+    clearSettledHistory,
     claimDrop,
     claimingDropId,
     refreshDrops,

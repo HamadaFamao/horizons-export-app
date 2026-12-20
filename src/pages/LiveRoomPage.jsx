@@ -1699,6 +1699,8 @@ useEffect(() => {
     contextId: room?.id || null,
     userId: user?.id || null,
   });
+  const clearCoinDropHistoryRef = useRef(coinDrops.clearSettledHistory);
+  clearCoinDropHistoryRef.current = coinDrops.clearSettledHistory;
   const [floatingRepeat, setFloatingRepeat] = useState(null);
   const floatingRepeatTimerRef = useRef(null);
   const [giftTarget, setGiftTarget] = useState(null);
@@ -8052,6 +8054,7 @@ useEffect(() => {
       lastChatClearedAtRef.current = Date.now();
       setMessages([]);
       setRoomGiftMessages([]);
+      clearCoinDropHistoryRef.current?.();
 
       if (channelRef.current) {
         await channelRef.current.send({
@@ -10479,6 +10482,7 @@ useEffect(() => {
         lastChatClearedAtRef.current = Number.isFinite(clearedMs) ? clearedMs : Date.now();
         setMessages([]);
         setRoomGiftMessages([]);
+        clearCoinDropHistoryRef.current?.();
         void chatInvalidatorRef.current?.hint(payload);
       });
 

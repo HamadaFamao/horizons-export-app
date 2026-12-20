@@ -7,6 +7,7 @@ import {
   MIN_COIN_DROP_AMOUNT,
   buildCoinDropGiftPresentation,
   computeServerClockOffsetMs,
+  filterSessionSettledCoinDrops,
   formatDropCountdown,
   getCoinDropRemainingSeconds,
   getCoinDropTierMeta,
@@ -141,6 +142,81 @@ test('mergeRoomChatTimeline sorts completed Coin Drop cards chronologically so n
   const dropsOnly = mergeRoomChatTimeline([], drops);
   assert.equal(dropsOnly.length, 1);
   assert.equal(dropsOnly[0].kind, 'coin_drop');
+});
+
+test('filterSessionSettledCoinDrops hides historical drops from new joiners and keeps session/cleared-after drops', () => {
+  const joinAt = Date.parse('2026-12-20T20:05:00Z');
+  const now = Date.parse('2026-12-20T20:07:00Z');
+
+  const oldCompleted = {
+    id: 'old-1',
+    status: 'completed',
+    remaining_coins: 0,
+    claimed_count: 5,
+    max_claims: 5,
+    created_at: '2026-12-20T19:50:00Z',
+    expires_at: '2026-12-20T19:51:00Z',
+    completed_at: '2026-12-20T19:50:40Z',
+  };
+  const oldExpired = {
+    id: 'old-2',
+    status: 'expired',
+    remaining_coins: 0,
+    claimed_count: 1,
+    max_claims: 5,
+    created_at: '2026-12-20T20:03:00Z',
+    expires_at: '2026-12-20T20:04:00Z',
+    completed_at: '2026-12-20T20:04:00Z',
+  };
+  const activeAtJoinFinishedLater = {
+    id: 'mid-1',
+    status: 'completed',
+    remaining_coins: 0,
+    claimed_count: 5,
+    max_claims: 5,
+    created_at: '2026-12-20T20:04:30Z',
+    expires_at: '2026-12-20T20:05:30Z',
+    completed_at: '2026-12-20T20:05:20Z',
+  };
+  const createdAndFinishedDuringSession = {
+    id: 'new-1',
+    status: 'completed',
+    remaining_coins: 0,
+    claimed_count: 3,
+    max_claims: 3,
+    created_at: '2026-12-20T20:06:00Z',
+    expires_at: '2026-12-20T20:07:00Z',
+    completed_at: '2026-12-20T20:06:40Z',
+  };
+  const stillActive = {
+    id: 'act-1',
+    status: 'active',
+    remaining_coins: 500,
+    claimed_count: 1,
+    max_claims: 5,
+    created_at: '2026-12-20T20:06:50Z',
+    expires_at: '2026-12-20T20:07:50Z',
+    completed_at: null,
+  };
+
+  const all = [oldCompleted, oldExpired, activeAtJoinFinishedLater, createdAndFinishedDuringSession, stillActive];
+
+  // Before sessionFloorMs is initialized, return [] to prevent flashing historical cards
+  assert.deepEqual(filterSessionSettledCoinDrops(all, now, null), []);
+  assert.deepEqual(filterSessionSettledCoinDrops(all, now, 0), []);
+
+  // New joiner sees only drops that settled >= joinAt (never historical, never still-active)
+  assert.deepEqual(
+    filterSessionSettledCoinDrops(all, now, joinAt).map((d) => d.id),
+    ['mid-1', 'new-1']
+  );
+
+  // After clearing chat at 20:06:00Z, only drops settled >= clearAt remain
+  const clearAt = Date.parse('2026-12-20T20:06:00Z');
+  assert.deepEqual(
+    filterSessionSettledCoinDrops(all, now, clearAt).map((d) => d.id),
+    ['new-1']
+  );
 });
 
 test('getCoinDropTierMeta and buildCoinDropGiftPresentation apply custom admin configs with fallback', () => {

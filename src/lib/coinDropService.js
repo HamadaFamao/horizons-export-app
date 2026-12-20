@@ -20,6 +20,7 @@ export {
   isCoinDropClaimableByUser,
   resolveActiveRainDrop,
   mergeRoomChatTimeline,
+  filterSessionSettledCoinDrops,
   formatDropCountdown,
 } from './coinDropUtils.js';
 
