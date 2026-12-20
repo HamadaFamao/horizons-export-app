@@ -86,6 +86,10 @@ import { useCoinDrops } from "@/hooks/useCoinDrops";
 import { useCoinDropTierConfigs } from "@/hooks/useCoinDropTierConfigs";
 import CoinDropOverlay from "@/components/gifts/CoinDropOverlay";
 import { CoinDropDetailsModal } from "@/components/gifts/CoinDropChatUI";
+import {
+  COIN_DROP_GLOBAL_BANNER_MIN_COINS,
+  publishCoinDropGlobalBanner,
+} from "@/lib/coinDropService";
 const VehicleEntranceOverlay = lazy(() => import("@/components/cosmetics/VehicleEntranceOverlay"));
 import { GiftAudioProvider } from "@/contexts/GiftAudioContext";
 import useCosmeticAppearance from "@/features/inventory/useCosmeticAppearance";
@@ -11815,6 +11819,11 @@ useEffect(() => {
         largeGiftBanner={largeGiftBanner}
         onLargeGiftBannerClick={(banner) => {
           const targetRoomId = banner?.roomId || banner?.room_id;
+          const targetBroadcastId = banner?.broadcastId || banner?.broadcast_id;
+          if (!targetRoomId && targetBroadcastId) {
+            navigate(`/live/${targetBroadcastId}`);
+            return;
+          }
           if (!targetRoomId || String(targetRoomId) === String(roomId)) return;
           const subjectName = isGameWinBanner(banner)
             ? resolveGameBannerParts(t, banner, i18n.language).subjectName
@@ -12450,6 +12459,18 @@ useEffect(() => {
                     setUserWalletCoins(Number(res.new_balance));
                   }
                   void coinDrops.refreshDrops();
+                  if (res?.drop && Number(res.drop.total_coins || 0) >= COIN_DROP_GLOBAL_BANNER_MIN_COINS) {
+                    const isArLang = String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar');
+                    void publishCoinDropGlobalBanner(res.drop, {
+                      tierConfigs: coinDropTierConfigs,
+                      isAr: isArLang,
+                      channel: globalGiftChannelRef.current,
+                    })
+                      .then((payload) => {
+                        if (payload) receiveGlobalGiftRef.current?.({ payload });
+                      })
+                      .catch(() => {});
+                  }
                 }}
                 onClose={() => setGiftPanelOpen(false)}
                 onGiftSent={async ({

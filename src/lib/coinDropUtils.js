@@ -1,5 +1,6 @@
 export const MIN_COIN_DROP_AMOUNT = 1000;
 export const MAX_COIN_DROP_AMOUNT = 1000000;
+export const COIN_DROP_GLOBAL_BANNER_MIN_COINS = 5000;
 export const COIN_DROP_DURATION_SECONDS = 60;
 export const COIN_DROP_AMOUNT_PRESETS = [1000, 2500, 5000, 10000, 25000, 50000];
 export const COIN_DROP_SLOTS_PRESETS = [5, 10, 20, 30, 50];
@@ -330,6 +331,44 @@ export function filterSessionSettledCoinDrops(drops = [], nowMs = Date.now(), se
     const settledAt = parseSafeTimestampMs(d.completed_at || d.expires_at || d.created_at);
     return settledAt !== null && settledAt >= sessionFloorMs;
   });
+}
+
+export function buildCoinDropGlobalBannerPayload({
+  drop,
+  tierConfigs = null,
+  isAr = true,
+  ts = Date.now(),
+} = {}) {
+  const totalCoins = Number(drop?.total_coins || 0);
+  if (!drop || !drop.id || !Number.isFinite(totalCoins) || totalCoins < COIN_DROP_GLOBAL_BANNER_MIN_COINS) {
+    return null;
+  }
+  const meta = getCoinDropTierMeta(drop.tier, isAr, tierConfigs);
+  const surface = drop.surface === 'broadcast' ? 'broadcast' : 'room';
+  return {
+    event_id: `coin_drop:${drop.id}`,
+    id: drop.id,
+    banner_kind: 'coin_drop',
+    room_id: surface === 'room' ? drop.context_id || null : null,
+    broadcast_id: surface === 'broadcast' ? drop.context_id || undefined : undefined,
+    sender_id: drop.sender_id || undefined,
+    sender_name: drop.sender_name || 'Famo Member',
+    sender_avatar: drop.sender_avatar_url || null,
+    receiver_name: isAr ? 'الجميع' : 'Everyone',
+    receiver_avatar: null,
+    gift_code: `COIN_DROP_${String(drop.tier || 'plane').toUpperCase()}`,
+    gift_name: `${meta.label} (${totalCoins.toLocaleString()} 🪙)`,
+    gift_icon: meta.assetUrl,
+    animation_url: meta.animationAssetUrl || meta.assetUrl,
+    animation_duration_ms: meta.animationDurationMs,
+    coins_spent: totalCoins,
+    total_coins: totalCoins,
+    coin_drop_tier: drop.tier || 'plane',
+    is_to_all: true,
+    is_global: true,
+    show_in_global_ticker: true,
+    ts,
+  };
 }
 
 export function formatDropCountdown(seconds) {

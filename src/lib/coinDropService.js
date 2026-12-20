@@ -1,9 +1,13 @@
 import { supabase } from '@/lib/supabaseClient';
-import { DEFAULT_COIN_DROP_TIERS } from './coinDropUtils.js';
+import {
+  DEFAULT_COIN_DROP_TIERS,
+  buildCoinDropGlobalBannerPayload,
+} from './coinDropUtils.js';
 
 export {
   MIN_COIN_DROP_AMOUNT,
   MAX_COIN_DROP_AMOUNT,
+  COIN_DROP_GLOBAL_BANNER_MIN_COINS,
   COIN_DROP_DURATION_SECONDS,
   COIN_DROP_AMOUNT_PRESETS,
   COIN_DROP_SLOTS_PRESETS,
@@ -13,6 +17,7 @@ export {
   resolveCoinDropTier,
   getCoinDropTierMeta,
   buildCoinDropGiftPresentation,
+  buildCoinDropGlobalBannerPayload,
   parseSafeTimestampMs,
   computeServerClockOffsetMs,
   getCoinDropRemainingSeconds,
@@ -137,4 +142,19 @@ export async function settleExpiredCoinDrops({ surface = null, contextId = null 
   });
   if (error) throw error;
   return Number(data || 0);
+}
+
+export async function publishCoinDropGlobalBanner(
+  drop,
+  { tierConfigs = null, isAr = true, channel = null } = {}
+) {
+  const payload = buildCoinDropGlobalBannerPayload({ drop, tierConfigs, isAr });
+  if (!payload) return null;
+  const targetChannel = channel || supabase.channel('global_large_gifts');
+  await targetChannel.send({
+    type: 'broadcast',
+    event: 'large_gift_banner',
+    payload,
+  });
+  return payload;
 }

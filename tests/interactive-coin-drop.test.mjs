@@ -4,8 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   COIN_DROP_ASSETS,
+  COIN_DROP_GLOBAL_BANNER_MIN_COINS,
   MIN_COIN_DROP_AMOUNT,
   buildCoinDropGiftPresentation,
+  buildCoinDropGlobalBannerPayload,
   computeServerClockOffsetMs,
   filterSessionSettledCoinDrops,
   formatDropCountdown,
@@ -304,4 +306,61 @@ test('Coin Drop uses unified top rotating ticker (no chat sticky bar), chronolog
   assert.match(read('src/components/gifts/CoinDropOverlay.jsx'), /coin-drop-ticker-pager/);
   assert.match(read('src/pages/AdminGiftsPage.jsx'), /AdminCoinDropTiersPanel/);
   assert.match(read('src/pages/AdminGiftsPage.jsx'), /key: 'coin_drop'/);
+});
+
+test('buildCoinDropGlobalBannerPayload triggers global ticker strictly for 5,000+ coin drops', () => {
+  assert.equal(COIN_DROP_GLOBAL_BANNER_MIN_COINS, 5000);
+  const baseDrop = {
+    id: 'cd-1',
+    surface: 'room',
+    context_id: 'room-123',
+    sender_id: 'user-1',
+    sender_name: 'Hamada',
+    sender_avatar_url: 'https://cdn.example.com/a.jpg',
+    tier: 'chest',
+    total_coins: 4999,
+  };
+
+  assert.equal(buildCoinDropGlobalBannerPayload({ drop: { ...baseDrop, total_coins: 1000 } }), null);
+  assert.equal(buildCoinDropGlobalBannerPayload({ drop: baseDrop }), null);
+
+  const customConfigs = {
+    plane: {
+      tier: 'plane',
+      name_en: 'Royal Jet',
+      name_ar: 'الطائرة الملكية',
+      icon_url: 'https://cdn.example.com/jet.png',
+    },
+  };
+  const roomBanner = buildCoinDropGlobalBannerPayload({
+    drop: { ...baseDrop, tier: 'plane', total_coins: 5000 },
+    tierConfigs: customConfigs,
+    isAr: true,
+    ts: 123456,
+  });
+  assert.equal(roomBanner.event_id, 'coin_drop:cd-1');
+  assert.equal(roomBanner.banner_kind, 'coin_drop');
+  assert.equal(roomBanner.room_id, 'room-123');
+  assert.equal(roomBanner.broadcast_id, undefined);
+  assert.equal(roomBanner.coins_spent, 5000);
+  assert.equal(roomBanner.is_global, true);
+  assert.equal(roomBanner.is_to_all, true);
+  assert.equal(roomBanner.show_in_global_ticker, true);
+  assert.equal(roomBanner.gift_icon, 'https://cdn.example.com/jet.png');
+  assert.match(roomBanner.gift_name, /الطائرة الملكية/);
+  assert.equal(roomBanner.ts, 123456);
+
+  const liveBanner = buildCoinDropGlobalBannerPayload({
+    drop: { ...baseDrop, id: 'cd-2', surface: 'broadcast', context_id: 'bc-999', tier: 'eagle', total_coins: 25000 },
+    isAr: false,
+  });
+  assert.equal(liveBanner.room_id, null);
+  assert.equal(liveBanner.broadcast_id, 'bc-999');
+  assert.equal(liveBanner.coins_spent, 25000);
+  assert.equal(liveBanner.gift_icon, COIN_DROP_ASSETS.eagle);
+  assert.equal(liveBanner.receiver_name, 'Everyone');
+
+  assert.match(read('src/pages/LiveRoomPage.jsx'), /publishCoinDropGlobalBanner/);
+  assert.match(read('src/components/broadcast/LiveGiftBox.jsx'), /publishCoinDropGlobalBanner/);
+  assert.match(read('src/components/broadcast/LiveActivityBar.jsx'), /famo:coin-drop-global-banner/);
 });

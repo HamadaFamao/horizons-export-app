@@ -3,6 +3,7 @@ import ProfileIdentityBadges from '@/components/ProfileIdentityBadges';
 import VehicleEntranceOverlay from '@/components/cosmetics/VehicleEntranceOverlay';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { GiftAsset } from '@/components/room/GiftPanel';
 import { RoomEmojiAsset } from '@/components/room/RoomChat';
@@ -24,6 +25,7 @@ import { supabase } from '@/lib/supabaseClient';
 
 export default function LiveActivityBar({ state, following, pkActive = false, teamPk = null }) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const ended = state.broadcast.state === 'ended';
   const announcement = useCommunityAnnouncement(state.broadcast.state !== 'ended');
@@ -66,8 +68,8 @@ export default function LiveActivityBar({ state, following, pkActive = false, te
 
   const [queue, setQueue] = useState([]);
   const publishGlobal = useRoomGiftActivity(!ended, (p) => {
-    if (p.broadcast_id === state.broadcast.id) return;
-    if (teamHostBroadcastIdsRef.current.has(p.broadcast_id)) return;
+    if (p.broadcast_id === state.broadcast.id && p.banner_kind !== 'coin_drop') return;
+    if (teamHostBroadcastIdsRef.current.has(p.broadcast_id) && p.banner_kind !== 'coin_drop') return;
     const rawCoins = p.coins_spent ?? p.total_coins ?? p.coins;
     if (!isGameWinBanner(p) && rawCoins != null && Number.isFinite(Number(rawCoins)) && Number(rawCoins) < LIVE_GIFT_BANNER_MIN_COINS) {
       return;
@@ -80,6 +82,21 @@ export default function LiveActivityBar({ state, following, pkActive = false, te
     while (seen.current.size > 500) seen.current.delete(seen.current.values().next().value);
     setQueue((v) => [...v, { key: dedupeKey, global: p }].slice(-20));
   });
+
+  useEffect(() => {
+    if (ended || typeof window === 'undefined') return undefined;
+    const onLocalCoinDropBanner = (event) => {
+      const p = event?.detail;
+      if (!p || (p.broadcast_id && p.broadcast_id !== state.broadcast.id)) return;
+      const dedupeKey = p.event_id || `coin_drop:${p.id || p.ts}`;
+      if (seen.current.has(dedupeKey)) return;
+      seen.current.add(dedupeKey);
+      while (seen.current.size > 500) seen.current.delete(seen.current.values().next().value);
+      setQueue((v) => [...v, { key: dedupeKey, global: p }].slice(-20));
+    };
+    window.addEventListener('famo:coin-drop-global-banner', onLocalCoinDropBanner);
+    return () => window.removeEventListener('famo:coin-drop-global-banner', onLocalCoinDropBanner);
+  }, [ended, state.broadcast.id]);
 
   const triggerVehicleEntrance = useCallback(
     async (person) => {
@@ -325,7 +342,18 @@ export default function LiveActivityBar({ state, following, pkActive = false, te
                 </div>
               )
             ) : (
-              <GiftActivityBanner largeGiftBanner={banner} />
+              <GiftActivityBanner
+                largeGiftBanner={banner}
+                onLargeGiftBannerClick={(clicked) => {
+                  const targetRoomId = clicked?.roomId || clicked?.room_id;
+                  const targetBroadcastId = clicked?.broadcastId || clicked?.broadcast_id;
+                  if (targetRoomId && String(targetRoomId) !== 'null') {
+                    navigate(`/rooms/${targetRoomId}`);
+                  } else if (targetBroadcastId && String(targetBroadcastId) !== String(state.broadcast.id)) {
+                    navigate(`/live/${targetBroadcastId}`);
+                  }
+                }}
+              />
             )
           ) : (
             <div className="live-joined-activity">
