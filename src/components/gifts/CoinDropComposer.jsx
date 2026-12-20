@@ -10,6 +10,7 @@ import {
   getCoinDropTierMeta,
   resolveCoinDropTier,
 } from '@/lib/coinDropService';
+import { useCoinDropTierConfigs } from '@/hooks/useCoinDropTierConfigs';
 
 export default function CoinDropComposer({
   surface,
@@ -19,6 +20,7 @@ export default function CoinDropComposer({
 }) {
   const { i18n } = useTranslation();
   const isAr = String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar');
+  const { tierConfigs } = useCoinDropTierConfigs();
 
   const [amountInput, setAmountInput] = useState(String(MIN_COIN_DROP_AMOUNT));
   const [maxClaims, setMaxClaims] = useState(10);
@@ -26,7 +28,7 @@ export default function CoinDropComposer({
 
   const amount = Math.max(0, Math.floor(Number(amountInput) || 0));
   const tier = resolveCoinDropTier(amount);
-  const meta = getCoinDropTierMeta(tier, isAr);
+  const meta = getCoinDropTierMeta(tier, isAr, tierConfigs);
   const canAfford = amount >= MIN_COIN_DROP_AMOUNT && userCoins >= amount;
 
   const handleLaunch = async () => {

@@ -17,7 +17,8 @@ import { GiftAsset } from '@/components/room/GiftPanel';
 import { CosmeticAvatar, CosmeticBadge, bubbleStyle } from '@/features/inventory/CosmeticAppearance';
 import { createAppearanceReader, createAppearanceRequest } from '@/features/inventory/appearance';
 import { useAuth } from '@/contexts/AuthContext';
-import { CoinDropStickyBar, CoinDropHistoryCard } from '@/components/gifts/CoinDropChatUI';
+import { CoinDropHistoryCard } from '@/components/gifts/CoinDropChatUI';
+import { parseSafeTimestampMs } from '@/lib/coinDropService';
 
 export default function ClassicLiveChat({
   toolOpen = false,
@@ -53,12 +54,9 @@ export default function ClassicLiveChat({
   slowModeSeconds = 0,
   qaEnabled = false,
   onOpenQa,
-  activeCoinDrops = [],
   settledCoinDrops = [],
-  coinDropNowMs = 0,
-  onClaimCoinDrop,
+  coinDropTierConfigs = null,
   onOpenCoinDropDetails,
-  claimingCoinDropId = null,
 }) {
   const { t, i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
@@ -152,9 +150,12 @@ export default function ClassicLiveChat({
   draftText.current = text;
   const newestMessageId = messages.at(-1)?.id;
   const newestGiftId = socialGifts.at(-1)?.id;
+  const newestSettledCoinDropId = Array.isArray(settledCoinDrops)
+    ? settledCoinDrops[0]?.id || settledCoinDrops.at(-1)?.id
+    : null;
   useEffect(() => {
     if (stream.current && anchored.current) stream.current.scrollTop = stream.current.scrollHeight;
-  }, [newestMessageId, newestGiftId]);
+  }, [newestMessageId, newestGiftId, newestSettledCoinDropId]);
 
   const viewport = useShareViewport(!expanded, input);
   useEffect(() => {
@@ -576,14 +577,6 @@ export default function ClassicLiveChat({
             )}
           </div>
         )}
-        <CoinDropStickyBar
-          drops={activeCoinDrops}
-          userId={user?.id}
-          nowMs={coinDropNowMs || Date.now()}
-          claimingDropId={claimingCoinDropId}
-          onClaim={onClaimCoinDrop}
-          onOpenDetails={onOpenCoinDropDetails}
-        />
         <section
           ref={stream}
           className="classic-chat-messages"
@@ -600,21 +593,33 @@ export default function ClassicLiveChat({
           </p>
           <ol aria-live="polite">
             {[
-              ...messages.map((m) => ({ at: m.created_at, key: 'message:' + m.id, node: message(m) })),
-              ...socialGifts.map((g) => ({ at: g.created_at, key: 'gift:' + g.id, node: giftMessage(g) })),
+              ...messages.map((m) => ({
+                at: parseSafeTimestampMs(m.created_at) ?? 0,
+                key: 'message:' + m.id,
+                node: message(m),
+              })),
+              ...socialGifts.map((g) => ({
+                at: parseSafeTimestampMs(g.created_at) ?? 0,
+                key: 'gift:' + g.id,
+                node: giftMessage(g),
+              })),
               ...(Array.isArray(settledCoinDrops)
                 ? settledCoinDrops.map((drop) => ({
-                    at: drop.completed_at || drop.created_at,
+                    at: parseSafeTimestampMs(drop.completed_at || drop.expires_at || drop.created_at) ?? 0,
                     key: 'coin_drop:' + drop.id,
                     node: (
                       <li key={'coin_drop:' + drop.id}>
-                        <CoinDropHistoryCard drop={drop} onOpenDetails={onOpenCoinDropDetails} />
+                        <CoinDropHistoryCard
+                          drop={drop}
+                          tierConfigs={coinDropTierConfigs}
+                          onOpenDetails={onOpenCoinDropDetails}
+                        />
                       </li>
                     ),
                   }))
                 : []),
             ]
-              .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.key.localeCompare(b.key))
+              .sort((a, b) => a.at - b.at || a.key.localeCompare(b.key))
               .map((e) => e.node)}
           </ol>
         </section>

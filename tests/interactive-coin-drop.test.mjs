@@ -5,10 +5,15 @@ import path from 'node:path';
 import {
   COIN_DROP_ASSETS,
   MIN_COIN_DROP_AMOUNT,
+  buildCoinDropGiftPresentation,
+  computeServerClockOffsetMs,
   formatDropCountdown,
   getCoinDropRemainingSeconds,
   getCoinDropTierMeta,
   isCoinDropActive,
+  isCoinDropClaimableByUser,
+  mergeRoomChatTimeline,
+  resolveActiveRainDrop,
   resolveCoinDropTier,
 } from '../src/lib/coinDropUtils.js';
 
@@ -48,6 +53,136 @@ test('isCoinDropActive and countdown helpers handle active/expired/completed dro
   assert.equal(isCoinDropActive({ ...activeDrop, status: 'expired' }, now), false);
 });
 
+test('computeServerClockOffsetMs eliminates client clock skew for late joiners', () => {
+  const serverNow = '2026-12-20T20:00:10Z';
+  const serverNowMs = Date.parse(serverNow);
+  const drop = {
+    status: 'active',
+    remaining_coins: 1000,
+    claimed_count: 0,
+    max_claims: 5,
+    expires_at: '2026-12-20T20:00:55Z',
+  };
+
+  // Device clock 2 minutes AHEAD would falsely mark drop expired without offset
+  const fastClientNow = serverNowMs + 120_000;
+  assert.equal(isCoinDropActive(drop, fastClientNow), false);
+  const fastOffset = computeServerClockOffsetMs(serverNow, fastClientNow);
+  assert.equal(fastOffset, -120_000);
+  assert.equal(isCoinDropActive(drop, fastClientNow + fastOffset), true);
+  assert.equal(getCoinDropRemainingSeconds(drop, fastClientNow + fastOffset), 45);
+
+  // Device clock 2 minutes BEHIND is also corrected
+  const slowClientNow = serverNowMs - 120_000;
+  const slowOffset = computeServerClockOffsetMs(serverNow, slowClientNow);
+  assert.equal(slowOffset, 120_000);
+  assert.equal(getCoinDropRemainingSeconds(drop, slowClientNow + slowOffset), 45);
+});
+
+test('resolveActiveRainDrop keeps coins raining across multiple concurrent active drops', () => {
+  const now = Date.parse('2026-12-20T20:00:00Z');
+  const drop1 = {
+    id: 'd1',
+    sender_id: 'sender-a',
+    status: 'active',
+    remaining_coins: 800,
+    claimed_count: 1,
+    max_claims: 5,
+    expires_at: '2026-12-20T20:00:35Z',
+  };
+  const drop2 = {
+    id: 'd2',
+    sender_id: 'sender-b',
+    status: 'active',
+    remaining_coins: 5000,
+    claimed_count: 0,
+    max_claims: 10,
+    expires_at: '2026-12-20T20:00:58Z',
+  };
+
+  assert.equal(isCoinDropClaimableByUser(drop1, 'sender-a', now), false);
+  assert.equal(isCoinDropClaimableByUser(drop1, 'viewer-1', now), true);
+
+  // Prefers focused drop when claimable
+  assert.equal(resolveActiveRainDrop([drop1, drop2], 'd2', 'viewer-1', now)?.id, 'd2');
+
+  // If drop1 is already claimed or hidden, keeps raining drop2!
+  const drop1Claimed = { ...drop1, my_claim_coins: 200, my_claim_is_refund: false };
+  assert.equal(resolveActiveRainDrop([drop1Claimed, drop2], 'd1', 'viewer-1', now)?.id, 'd2');
+  assert.equal(
+    resolveActiveRainDrop([drop1, drop2], 'd1', 'viewer-1', now, new Set(['d1']))?.id,
+    'd2'
+  );
+
+  // Sender of drop1 still receives rain from drop2
+  assert.equal(resolveActiveRainDrop([drop1, drop2], 'd1', 'sender-a', now)?.id, 'd2');
+});
+
+test('mergeRoomChatTimeline sorts completed Coin Drop cards chronologically so new messages scroll them up', () => {
+  const msgs = [
+    { id: 'm1', created_at: '2026-12-20T20:00:00Z', content: 'hi' },
+    { id: 'm2', created_at: '2026-12-20T20:01:30Z', content: 'after drop' },
+    { id: 'm3', created_at: '2026-12-20T20:02:00Z', content: 'newer message' },
+  ];
+  const drops = [
+    {
+      id: 'drop-1',
+      created_at: '2026-12-20T20:00:10Z',
+      completed_at: '2026-12-20T20:01:00Z',
+    },
+  ];
+  const timeline = mergeRoomChatTimeline(msgs, drops);
+  assert.deepEqual(
+    timeline.map((e) => e.key),
+    ['msg:m1', 'coin-drop:drop-1', 'msg:m2', 'msg:m3']
+  );
+
+  // Works when messages array is empty
+  const dropsOnly = mergeRoomChatTimeline([], drops);
+  assert.equal(dropsOnly.length, 1);
+  assert.equal(dropsOnly[0].kind, 'coin_drop');
+});
+
+test('getCoinDropTierMeta and buildCoinDropGiftPresentation apply custom admin configs with fallback', () => {
+  const customConfigs = {
+    plane: {
+      tier: 'plane',
+      name_en: 'Royal Jet',
+      name_ar: 'الطائرة الملكية',
+      icon_url: 'https://cdn.example.com/jet.png',
+      coin_icon_url: 'https://cdn.example.com/custom-coin.png',
+      animation_asset_url: 'https://cdn.example.com/jet-rgb-alpha.mp4',
+      animation_asset_type: 'video/mp4',
+      animation_duration_ms: 7000,
+      blend_mode: 'normal',
+      alpha_layout: 'sbs_rgb_alpha',
+      sound_key: 'https://cdn.example.com/jet.mp3',
+      coin_count: 28,
+    },
+  };
+
+  const meta = getCoinDropTierMeta('plane', true, customConfigs);
+  assert.equal(meta.label, 'الطائرة الملكية');
+  assert.equal(meta.assetUrl, 'https://cdn.example.com/jet.png');
+  assert.equal(meta.coinIconUrl, 'https://cdn.example.com/custom-coin.png');
+  assert.equal(meta.hasCustomAnimation, true);
+  assert.equal(meta.coinCount, 28);
+  assert.equal(meta.alphaLayout, 'sbs_rgb_alpha');
+
+  const giftSpec = buildCoinDropGiftPresentation(meta, { id: 'drop-x' });
+  assert.equal(giftSpec.animation_asset_url, 'https://cdn.example.com/jet-rgb-alpha.mp4');
+  assert.equal(giftSpec.animation_asset_type, 'video/mp4');
+  assert.equal(giftSpec.metadata.presentation.alpha_layout, 'sbs_rgb_alpha');
+  assert.equal(giftSpec.metadata.presentation.blend_mode, 'normal');
+  assert.equal(giftSpec.metadata.sound_url, 'https://cdn.example.com/jet.mp3');
+
+  // Fallback for untouched tier
+  const chestMeta = getCoinDropTierMeta('chest', true, customConfigs);
+  assert.equal(chestMeta.assetUrl, COIN_DROP_ASSETS.chest);
+  assert.equal(chestMeta.coinIconUrl, COIN_DROP_ASSETS.coin);
+  assert.equal(chestMeta.hasCustomAnimation, false);
+});
+
 test('All 4 Coin Drop SVG assets exist on disk', () => {
   for (const rel of [
     'public/gifts/coin-drop/mr-famo-chest.svg',
@@ -59,28 +194,38 @@ test('All 4 Coin Drop SVG assets exist on disk', () => {
   }
 });
 
-test('Coin Drop DB migration enforces coins (not gems), 1 claim per user, sender blocked, and 60s refund row', () => {
-  const sql = read('supabase/migrations/20261220233000_interactive_coin_drop_system.sql');
-  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.coin_drops/);
-  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.coin_drop_claims/);
-  assert.match(sql, /UNIQUE \(drop_id, user_id\)/);
-  assert.match(sql, /sender_cannot_claim/);
-  assert.match(sql, /now\(\) \+ interval '60 seconds'/);
-  assert.match(sql, /is_refund/);
-  assert.match(sql, /SET coins = coins \+ v_amount/);
-  assert.match(sql, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.coin_drops/);
-  assert.match(sql, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.coin_drop_claims/);
+test('Coin Drop DB migrations enforce coins, 1 claim/user, sender block, 60s refund, tier configs, and server_now', () => {
+  const sql1 = read('supabase/migrations/20261220233000_interactive_coin_drop_system.sql');
+  assert.match(sql1, /CREATE TABLE IF NOT EXISTS public\.coin_drops/);
+  assert.match(sql1, /CREATE TABLE IF NOT EXISTS public\.coin_drop_claims/);
+  assert.match(sql1, /UNIQUE \(drop_id, user_id\)/);
+  assert.match(sql1, /sender_cannot_claim/);
+  assert.match(sql1, /now\(\) \+ interval '60 seconds'/);
+  assert.match(sql1, /is_refund/);
+  assert.match(sql1, /SET coins = coins \+ v_amount/);
+  assert.match(sql1, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.coin_drops/);
+  assert.match(sql1, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.coin_drop_claims/);
+
+  const sql2 = read('supabase/migrations/20261221003000_coin_drop_tier_configs_and_server_now.sql');
+  assert.match(sql2, /CREATE TABLE IF NOT EXISTS public\.coin_drop_tier_configs/);
+  assert.match(sql2, /admin_upsert_coin_drop_tier_config/);
+  assert.match(sql2, /'server_now', now\(\)/);
 });
 
-test('Coin Drop is wired into GiftPanel, LiveGiftBox, Voice Rooms, and Live Broadcasts', () => {
+test('Coin Drop uses unified top rotating ticker (no chat sticky bar), chronological chat cards, and Admin tab', () => {
   assert.match(read('src/components/room/GiftPanel.jsx'), /CoinDropComposer/);
   assert.match(read('src/components/broadcast/LiveGiftBox.jsx'), /coinDropContext=/);
   assert.match(read('src/pages/LiveRoomPage.jsx'), /useCoinDrops/);
   assert.match(read('src/pages/LiveRoomPage.jsx'), /<CoinDropOverlay/);
-  assert.match(read('src/components/room/RoomChat.jsx'), /<CoinDropStickyBar/);
+  assert.doesNotMatch(read('src/components/room/RoomChat.jsx'), /<CoinDropStickyBar/);
+  assert.match(read('src/components/room/RoomChat.jsx'), /mergeRoomChatTimeline/);
   assert.match(read('src/components/room/RoomChat.jsx'), /<CoinDropHistoryCard/);
   assert.match(read('src/pages/BroadcastPage.jsx'), /useCoinDrops/);
   assert.match(read('src/pages/BroadcastPage.jsx'), /<CoinDropOverlay/);
-  assert.match(read('src/components/broadcast/ClassicLiveChat.jsx'), /<CoinDropStickyBar/);
+  assert.doesNotMatch(read('src/components/broadcast/ClassicLiveChat.jsx'), /<CoinDropStickyBar/);
   assert.match(read('src/components/broadcast/ClassicLiveChat.jsx'), /<CoinDropHistoryCard/);
+  assert.match(read('src/components/gifts/CoinDropOverlay.jsx'), /coin-drop-top-ticker/);
+  assert.match(read('src/components/gifts/CoinDropOverlay.jsx'), /coin-drop-ticker-pager/);
+  assert.match(read('src/pages/AdminGiftsPage.jsx'), /AdminCoinDropTiersPanel/);
+  assert.match(read('src/pages/AdminGiftsPage.jsx'), /key: 'coin_drop'/);
 });

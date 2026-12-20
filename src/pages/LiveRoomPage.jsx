@@ -83,6 +83,7 @@ import RoomSeats from "@/components/room/RoomSeats";
 import RoomChat from "@/components/room/RoomChat";
 import RoomGiftInteractionLayer from "@/components/room/RoomGiftInteractionLayer";
 import { useCoinDrops } from "@/hooks/useCoinDrops";
+import { useCoinDropTierConfigs } from "@/hooks/useCoinDropTierConfigs";
 import CoinDropOverlay from "@/components/gifts/CoinDropOverlay";
 import { CoinDropDetailsModal } from "@/components/gifts/CoinDropChatUI";
 const VehicleEntranceOverlay = lazy(() => import("@/components/cosmetics/VehicleEntranceOverlay"));
@@ -1692,6 +1693,7 @@ useEffect(() => {
   const [giftPanelOpen, setGiftPanelOpen] = useState(false);
   const [giftPanelTarget, setGiftPanelTarget] = useState(null);
   const [userWalletCoins, setUserWalletCoins] = useState(0);
+  const { tierConfigs: coinDropTierConfigs } = useCoinDropTierConfigs();
   const coinDrops = useCoinDrops({
     surface: 'room',
     contextId: room?.id || null,
@@ -12134,12 +12136,9 @@ useEffect(() => {
             pauseWelcomeAnim={spinStageExpanded}
             pauseBackdropBlur={spinStageExpanded || (isMobileViewport && Boolean(room?.background_url && isVideoBackground(room.background_url) && !roomBackgroundMediaFailed))}
             externalAppearanceMap={roomAppearanceMap}
-            activeCoinDrops={coinDrops.activeDrops}
             settledCoinDrops={coinDrops.settledDrops}
-            coinDropNowMs={coinDrops.nowMs}
-            onClaimCoinDrop={coinDrops.claimDrop}
+            coinDropTierConfigs={coinDropTierConfigs}
             onOpenCoinDropDetails={coinDrops.setSelectedDropId}
-            claimingCoinDropId={coinDrops.claimingDropId}
           />
         </div>
 
@@ -13081,16 +13080,20 @@ useEffect(() => {
 
     </div>
       <CoinDropOverlay
-        drop={coinDrops.rainDrop}
+        drops={coinDrops.activeDrops}
+        surface="room"
         userId={user?.id}
         nowMs={coinDrops.nowMs}
-        claiming={coinDrops.claimingDropId === coinDrops.rainDrop?.id}
+        claimingDropId={coinDrops.claimingDropId}
+        hiddenRainDropIds={coinDrops.hiddenRainDropIds}
+        tierConfigs={coinDropTierConfigs}
         onClaim={coinDrops.claimDrop}
         onOpenDetails={coinDrops.setSelectedDropId}
-        onDismiss={coinDrops.dismissRain}
+        onDismissRain={coinDrops.dismissRain}
       />
       <CoinDropDetailsModal
         drop={coinDrops.selectedDrop}
+        tierConfigs={coinDropTierConfigs}
         open={Boolean(coinDrops.selectedDrop)}
         onOpenChange={(open) => {
           if (!open) coinDrops.setSelectedDropId(null);

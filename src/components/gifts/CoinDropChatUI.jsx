@@ -113,12 +113,12 @@ export function CoinDropStickyBar({
   );
 }
 
-export function CoinDropHistoryCard({ drop, onOpenDetails }) {
+export function CoinDropHistoryCard({ drop, onOpenDetails, tierConfigs = null }) {
   const { i18n } = useTranslation();
   const isAr = String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar');
   if (!drop) return null;
 
-  const meta = getCoinDropTierMeta(drop.tier, isAr);
+  const meta = getCoinDropTierMeta(drop.tier, isAr, tierConfigs);
   const total = Number(drop.total_coins || 0);
   const refunded = Number(drop.refunded_coins || 0);
   const distributed = Math.max(0, total - refunded);
@@ -161,12 +161,12 @@ export function CoinDropHistoryCard({ drop, onOpenDetails }) {
   );
 }
 
-export function CoinDropDetailsModal({ drop, open, onOpenChange }) {
+export function CoinDropDetailsModal({ drop, open, onOpenChange, tierConfigs = null }) {
   const { i18n } = useTranslation();
   const isAr = String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar');
 
   if (!drop) return null;
-  const meta = getCoinDropTierMeta(drop.tier, isAr);
+  const meta = getCoinDropTierMeta(drop.tier, isAr, tierConfigs);
   const claims = Array.isArray(drop.claims) ? drop.claims : [];
   const winnerClaims = claims.filter((c) => !c.is_refund);
   const maxWinnerAmount = winnerClaims.reduce(

@@ -5,8 +5,10 @@ import { toast } from '@/components/ui/use-toast';
 import { fetchUserWallet } from '@/lib/walletUtils';
 import {
   claimCoinDrop,
+  computeServerClockOffsetMs,
   isCoinDropActive,
   listContextCoinDrops,
+  parseSafeTimestampMs,
 } from '@/lib/coinDropService';
 
 export function useCoinDrops({ surface, contextId, userId }) {
@@ -15,15 +17,16 @@ export function useCoinDrops({ surface, contextId, userId }) {
 
   const [drops, setDrops] = useState([]);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [rainDropId, setRainDropId] = useState(null);
+  const [hiddenRainDropIds, setHiddenRainDropIds] = useState(() => new Set());
   const [claimingDropId, setClaimingDropId] = useState(null);
   const [selectedDropId, setSelectedDropId] = useState(null);
 
-  const seenDropIdsRef = useRef(new Set());
-  const initialLoadedRef = useRef(false);
+  const clockOffsetMsRef = useRef(0);
   const refreshTimerRef = useRef(null);
   const lastExpirySettleRef = useRef(0);
   const mountedRef = useRef(true);
+
+  const getSyncedNow = useCallback(() => Date.now() + clockOffsetMsRef.current, []);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -39,35 +42,21 @@ export function useCoinDrops({ surface, contextId, userId }) {
       return;
     }
     try {
-      const list = await listContextCoinDrops({ surface, contextId, limit: 15 });
+      const { drops: list, serverNow } = await listContextCoinDrops({
+        surface,
+        contextId,
+        limit: 15,
+      });
       if (!mountedRef.current) return;
-      setDrops(list);
-      const now = Date.now();
-      setNowMs(now);
-
-      // Launch rain overlay automatically when a brand-new active drop arrives
-      if (!initialLoadedRef.current) {
-        initialLoadedRef.current = true;
-        list.forEach((d) => seenDropIdsRef.current.add(d.id));
-        const activeFirst = list.find((d) => isCoinDropActive(d, now));
-        if (activeFirst) {
-          setRainDropId(activeFirst.id);
-        }
-      } else {
-        for (const d of list) {
-          if (!seenDropIdsRef.current.has(d.id)) {
-            seenDropIdsRef.current.add(d.id);
-            if (isCoinDropActive(d, now)) {
-              setRainDropId(d.id);
-              break;
-            }
-          }
-        }
+      if (serverNow) {
+        clockOffsetMsRef.current = computeServerClockOffsetMs(serverNow, Date.now());
       }
+      setDrops(Array.isArray(list) ? list : []);
+      setNowMs(getSyncedNow());
     } catch (err) {
       console.warn('[useCoinDrops] refresh failed:', err?.message || err);
     }
-  }, [surface, contextId, userId]);
+  }, [surface, contextId, userId, getSyncedNow]);
 
   const scheduleRefresh = useCallback(
     (delayMs = 250) => {
@@ -81,9 +70,8 @@ export function useCoinDrops({ surface, contextId, userId }) {
 
   // Reset tracking when switching room/broadcast
   useEffect(() => {
-    seenDropIdsRef.current = new Set();
-    initialLoadedRef.current = false;
-    setRainDropId(null);
+    clockOffsetMsRef.current = 0;
+    setHiddenRainDropIds(new Set());
     setSelectedDropId(null);
     if (!contextId || !userId) {
       setDrops([]);
@@ -123,48 +111,65 @@ export function useCoinDrops({ surface, contextId, userId }) {
     };
   }, [surface, contextId, userId, refreshDrops, scheduleRefresh]);
 
-  // 1-second clock tick while any drop is active + auto-settle on 60s expiry
+  // 1-second synced clock tick while any drop is active + auto-settle on 60s expiry
   useEffect(() => {
     const hasPendingActive = drops.some((d) => d.status === 'active');
     if (!hasPendingActive) return undefined;
 
     const timer = setInterval(() => {
-      const t = Date.now();
+      const t = getSyncedNow();
       setNowMs(t);
-      const hasExpiredNow = drops.some(
-        (d) => d.status === 'active' && d.expires_at && Date.parse(d.expires_at) <= t
-      );
+      const hasExpiredNow = drops.some((d) => {
+        if (d.status !== 'active' || !d.expires_at) return false;
+        const expMs = parseSafeTimestampMs(d.expires_at);
+        return expMs !== null && expMs <= t;
+      });
       if (hasExpiredNow && t - lastExpirySettleRef.current > 2500) {
         lastExpirySettleRef.current = t;
         void refreshDrops();
       }
     }, 1000);
 
-    return () => clearInterval(timer);
-  }, [drops, refreshDrops]);
+    // Lightweight safety refresh while active in case a Realtime packet was missed on room join
+    const syncTimer = setInterval(() => {
+      void refreshDrops();
+    }, 8000);
 
-  const activeDrops = useMemo(
-    () => drops.filter((d) => isCoinDropActive(d, nowMs)),
-    [drops, nowMs]
-  );
+    return () => {
+      clearInterval(timer);
+      clearInterval(syncTimer);
+    };
+  }, [drops, refreshDrops, getSyncedNow]);
+
+  // Sort active drops oldest-first so Drop #1 stays first in queue and Drop #2 follows without pushing #1 away
+  const activeDrops = useMemo(() => {
+    return drops
+      .filter((d) => isCoinDropActive(d, nowMs))
+      .sort((a, b) => {
+        const ta = parseSafeTimestampMs(a.created_at) ?? 0;
+        const tb = parseSafeTimestampMs(b.created_at) ?? 0;
+        return ta - tb || String(a.id).localeCompare(String(b.id));
+      });
+  }, [drops, nowMs]);
 
   const settledDrops = useMemo(
     () => drops.filter((d) => !isCoinDropActive(d, nowMs)),
     [drops, nowMs]
   );
 
-  const rainDrop = useMemo(() => {
-    if (!rainDropId) return null;
-    const found = drops.find((d) => d.id === rainDropId) || null;
-    return found && isCoinDropActive(found, nowMs) ? found : null;
-  }, [drops, rainDropId, nowMs]);
-
   const selectedDrop = useMemo(
     () => (selectedDropId ? drops.find((d) => d.id === selectedDropId) || null : null),
     [drops, selectedDropId]
   );
 
-  const dismissRain = useCallback(() => setRainDropId(null), []);
+  const dismissRain = useCallback((dropId) => {
+    if (!dropId) return;
+    setHiddenRainDropIds((prev) => {
+      const next = new Set(prev);
+      next.add(dropId);
+      return next;
+    });
+  }, []);
 
   const claimDrop = useCallback(
     async (dropId) => {
@@ -245,7 +250,7 @@ export function useCoinDrops({ surface, contextId, userId }) {
     activeDrops,
     settledDrops,
     nowMs,
-    rainDrop,
+    hiddenRainDropIds,
     dismissRain,
     claimDrop,
     claimingDropId,

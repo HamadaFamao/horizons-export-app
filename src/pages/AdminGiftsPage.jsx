@@ -17,6 +17,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
+import AdminCoinDropTiersPanel from '@/components/admin/AdminCoinDropTiersPanel';
 import GiftPresentation from '@/components/gifts/GiftPresentation';
 import { resolveVideoAlphaLayout } from '@/lib/giftPresentation';
 import {
@@ -303,6 +304,14 @@ export default function AdminGiftsPage() {
     { key: 'lucky', label: t('phase8.admin_gifts.tab_lucky'), desc: t('phase8.admin_gifts.desc_lucky'), filter: (g) => g.is_lucky === true },
     { key: 'bag', label: t('phase8.admin_gifts.tab_bag'), desc: t('phase8.admin_gifts.desc_bag'), filter: (g) => g.category === 'slot' || g.bag_only === true },
     { key: 'exclusive', label: t('phase8.admin_gifts.tab_exclusive'), desc: t('phase8.admin_gifts.desc_exclusive'), filter: (g) => g.is_exclusive === true },
+    {
+      key: 'coin_drop',
+      label: isAr ? 'مطر العملات 🪙' : 'Coin Drop 🪙',
+      desc: isAr
+        ? 'تخصيص أيقونات وأنيميشن (فيديو / Lottie / صور) المستويات الثلاثة لمطر العملات التفاعلي'
+        : 'Customize icons, falling coin art, and launch animations (Video / Lottie / Image) for the 3 Coin Drop tiers',
+      filter: () => false,
+    },
   ];
 
   const activeTabConfig = TABS.find((tb) => tb.key === activeTab) || TABS[0];
@@ -1464,7 +1473,7 @@ export default function AdminGiftsPage() {
                 >
                   {tab.label}
                   <span className="ms-1.5 text-xs bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full" dir="ltr">
-                    {gifts.filter(tab.filter).length}
+                    {tab.key === 'coin_drop' ? 3 : gifts.filter(tab.filter).length}
                   </span>
                 </button>
               ))}
@@ -1474,6 +1483,13 @@ export default function AdminGiftsPage() {
             </div>
           </div>
 
+          {activeTab === 'coin_drop' ? (
+            <AdminCoinDropTiersPanel
+              isAr={isAr}
+              handleUploadFile={handleUploadFile}
+              onPreview={openGiftPreview}
+            />
+          ) : (
           <div className="rounded-md border overflow-x-auto">
             <Table>
               <TableHeader>
@@ -1667,6 +1683,7 @@ export default function AdminGiftsPage() {
               </TableBody>
             </Table>
           </div>
+          )}
         </CardContent>
       </Card>
 
