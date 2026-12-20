@@ -23,6 +23,7 @@ import {
   Trophy,
   BarChart,
   Gift,
+  Heart,
   Bell,
   Home,
   Megaphone,
@@ -272,6 +273,14 @@ const AdminLayout = () => {
       icon: Bell,
       iconEmoji: '🔔',
       permission: 'can_send_notifications',
+    },
+    {
+      id: 'datingCrush',
+      label: t('s4.admin.layout.nav.datingCrush', { defaultValue: 'التعارف والمواعدة' }),
+      href: 'dating',
+      icon: Heart,
+      iconEmoji: '💘',
+      permission: 'can_manage_seed',
     },
     {
       id: 'seed',

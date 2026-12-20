@@ -33,6 +33,7 @@ import {
   suggestHomeCountries,
 } from '@/lib/homeApi';
 import { supabase } from '@/lib/supabaseClient';
+import { resolveBusinessLogoUrl } from '@/lib/avatarPolicy';
 
 const VALID_TYPES = new Set(['all', 'people', 'rooms', 'content', 'agencies', 'country']);
 const POPULAR_COUNTRY_CODES = ['SA', 'EG', 'AE', 'KW', 'QA', 'MA', 'NO', 'US', 'GB', 'DE', 'FR', 'TR'];
@@ -796,7 +797,11 @@ export default function GlobalSearchPage() {
                     >
                       <div className="flex items-start gap-3 min-w-0">
                         <img
-                          src={post.business_page?.logo_url || post.profiles?.avatar_url || '/default-avatar.svg'}
+                          src={
+                            post.business_page
+                              ? resolveBusinessLogoUrl(post.business_page.logo_url)
+                              : post.profiles?.avatar_url || '/default-avatar.svg'
+                          }
                           alt=""
                           className={`h-10 w-10 shrink-0 object-cover border border-slate-200 dark:border-slate-700 ${post.business_page ? 'rounded-xl' : 'rounded-full'}`}
                           loading="lazy"

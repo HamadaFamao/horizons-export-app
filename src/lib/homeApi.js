@@ -13,6 +13,7 @@ import {
   resolvePostDisplayIdentity,
 } from './postsService';
 import { listBusinessPages } from './phase6Service';
+import { hasRealAvatar } from './avatarPolicy';
 import { supabase } from '@/lib/supabaseClient';
 import {
   HOME_PAGE_SIZE,
@@ -629,7 +630,7 @@ export async function findHomePeople(query = null, country = null) {
     );
     if (match) countryValue = match.code;
   }
-  return checked(
+  const rows = checked(
     await supabase.rpc('search_profiles_rpc', {
       p_limit: 18,
       p_offset: 0,
@@ -641,6 +642,7 @@ export async function findHomePeople(query = null, country = null) {
       p_interests: null,
     })
   );
+  return (Array.isArray(rows) ? rows : []).filter((person) => hasRealAvatar(person));
 }
 
 // Public post search uses the same visibility filters and public identity boundary as Home.
@@ -701,7 +703,7 @@ export async function loadRecommendedFamoPeople(limit = 18) {
       p_limit: limit,
     });
     if (!error && Array.isArray(data) && data.length > 0) {
-      return data;
+      return data.filter((person) => hasRealAvatar(person));
     }
   } catch {
     /* Fall back to public people search */

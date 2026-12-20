@@ -15,15 +15,25 @@ import {
 import { messagePreview } from '@/lib/messagePreview';
 import {
   ArrowLeft,
+  BellOff,
   Check,
+  Globe,
   Inbox,
   Loader2,
   MessageCircle,
+  Settings,
   ShieldCheck,
   Users,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import AppHeader from '@/components/AppHeader';
 import FamoInboxEntry from '@/components/FamoInboxEntry';
 import { DEFAULT_AVATAR } from '@/lib/constants';
@@ -50,6 +60,7 @@ export default function MessagesPage() {
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [activeTab, setActiveTab] = useState('inbox'); // 'inbox' | 'requests'
   const [busyRequestId, setBusyRequestId] = useState(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const loadThreads = useCallback(async () => {
     try {
@@ -255,25 +266,29 @@ export default function MessagesPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={toggleDND}
-                  disabled={togglingDND}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                  data-testid="messages-settings-btn"
+                  onClick={() => setSettingsOpen(true)}
+                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                     doNotDisturb
-                      ? 'bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700/60'
-                      : 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'
+                      ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
-                  {togglingDND ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : doNotDisturb ? (
-                    t('s2.messagesPage.dndOnBadge')
-                  ) : (
-                    t('s2.messagesPage.dndOffBadge')
-                  )}
+                  <Settings className="h-3.5 w-3.5 shrink-0" />
+                  <span>{isAr ? 'إعدادات الشات' : 'Chat Settings'}</span>
+                  {doNotDisturb ? (
+                    <span className="rounded-full bg-amber-200/90 px-1.5 py-0.5 text-[10px] font-bold text-amber-950 dark:bg-amber-900 dark:text-amber-100">
+                      {isAr ? 'عدم إزعاج' : 'DND'}
+                    </span>
+                  ) : dmPrivacy === 'friends' ? (
+                    <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
+                      {isAr ? 'الأصدقاء' : 'Friends'}
+                    </span>
+                  ) : null}
                 </button>
               </div>
 
-              {/* DM Privacy quick switch + Inbox / Requests Tabs */}
+              {/* Inbox / Requests Tabs */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
                   <button
@@ -307,34 +322,6 @@ export default function MessagesPage() {
                         {incomingRequests.length}
                       </span>
                     )}
-                  </button>
-                </div>
-
-                <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-1 text-[11px] font-bold">
-                  <button
-                    type="button"
-                    disabled={savingPrivacy}
-                    onClick={() => handleChangeDmPrivacy('everyone')}
-                    className={`rounded-lg px-2.5 py-1 transition ${
-                      dmPrivacy === 'everyone'
-                        ? 'bg-slate-900 text-white dark:bg-indigo-600'
-                        : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    {isAr ? 'الكل (عام)' : 'Everyone'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={savingPrivacy}
-                    onClick={() => handleChangeDmPrivacy('friends')}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition ${
-                      dmPrivacy === 'friends'
-                        ? 'bg-slate-900 text-white dark:bg-indigo-600'
-                        : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    <Users className="w-3 h-3" />
-                    <span>{isAr ? 'الأصدقاء فقط' : 'Friends'}</span>
                   </button>
                 </div>
               </div>
@@ -486,6 +473,160 @@ export default function MessagesPage() {
           </div>
         </div>
       </div>
+
+      {/* Unified Chat Settings Dialog (Do Not Disturb + Who Can Message You) */}
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent
+          dir={isAr ? 'rtl' : 'ltr'}
+          data-testid="messages-settings-dialog"
+          className="w-[92vw] max-w-md rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        >
+          <DialogHeader className="rtl:ps-8 ltr:pe-8 space-y-1">
+            <DialogTitle className="flex items-center gap-2 text-base font-extrabold">
+              <Settings className="h-5 w-5 text-sky-600 dark:text-cyan-400" />
+              <span>{isAr ? 'إعدادات الشات والخصوصية' : 'Chat & Privacy Settings'}</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
+              {isAr
+                ? 'تحكم في من يمكنه مراسلتك وتفعيل وضع عدم الإزعاج من قائمة واحدة.'
+                : 'Manage who can message you and Do Not Disturb from one place.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 pt-2">
+            {/* 1. Do Not Disturb */}
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-700 dark:bg-slate-800/70">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div
+                    className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                      doNotDisturb
+                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+                        : 'bg-white text-slate-600 border border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700'
+                    }`}
+                  >
+                    <BellOff className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">
+                      {isAr ? 'وضع عدم الإزعاج' : 'Do Not Disturb'}
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                      {isAr
+                        ? 'عند تفعيله لن يتمكن أي مستخدم من إرسال رسائل جديدة لك مؤقتاً.'
+                        : 'When enabled, nobody can send you new direct messages.'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={doNotDisturb}
+                  disabled={togglingDND}
+                  data-testid="messages-settings-dnd-toggle"
+                  onClick={toggleDND}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:opacity-60 ${
+                    doNotDisturb ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-600'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                      doNotDisturb
+                        ? isAr
+                          ? '-translate-x-5'
+                          : 'translate-x-5'
+                        : isAr
+                          ? '-translate-x-0.5'
+                          : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+              <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    doNotDisturb ? 'bg-amber-500' : 'bg-emerald-500'
+                  }`}
+                />
+                <span className="text-slate-600 dark:text-slate-300">
+                  {togglingDND
+                    ? isAr
+                      ? 'جارٍ الحفظ...'
+                      : 'Saving...'
+                    : doNotDisturb
+                      ? t('s2.messagesPage.dndOnBadge')
+                      : t('s2.messagesPage.dndOffBadge')}
+                </span>
+              </div>
+            </div>
+
+            {/* 2. Who Can Message You (Option A: everyone vs friends + requests) */}
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-slate-700 dark:text-slate-200 px-0.5">
+                {isAr ? 'من يمكنه مراسلتك مباشرة؟' : 'Who can message you directly?'}
+              </p>
+
+              <button
+                type="button"
+                disabled={savingPrivacy}
+                data-testid="messages-settings-privacy-everyone"
+                onClick={() => handleChangeDmPrivacy('everyone')}
+                className={`w-full rounded-2xl border p-3 text-start transition flex items-start justify-between gap-3 ${
+                  dmPrivacy === 'everyone'
+                    ? 'border-sky-500 bg-sky-50/80 dark:border-cyan-500 dark:bg-cyan-950/30'
+                    : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800/70'
+                }`}
+              >
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <Globe className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-cyan-400" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">
+                      {isAr ? 'الجميع (عام)' : 'Everyone'}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {isAr
+                        ? 'تصل الرسائل الجديدة مباشرة إلى صندوق المحادثات ما دام عدم الإزعاج مغلقاً.'
+                        : 'New messages go directly to your Inbox while Do Not Disturb is off.'}
+                    </p>
+                  </div>
+                </div>
+                {dmPrivacy === 'everyone' && (
+                  <Check className="h-4 w-4 shrink-0 text-sky-600 dark:text-cyan-400 mt-0.5" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={savingPrivacy}
+                data-testid="messages-settings-privacy-friends"
+                onClick={() => handleChangeDmPrivacy('friends')}
+                className={`w-full rounded-2xl border p-3 text-start transition flex items-start justify-between gap-3 ${
+                  dmPrivacy === 'friends'
+                    ? 'border-indigo-500 bg-indigo-50/80 dark:border-indigo-400 dark:bg-indigo-950/30'
+                    : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800/70'
+                }`}
+              >
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <Users className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">
+                      {isAr ? 'الأصدقاء فقط (+ طلبات المراسلة)' : 'Friends Only (+ Requests)'}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {isAr
+                        ? 'رسائل الأصدقاء تصل مباشرة إلى المحادثات، وغير الأصدقاء يصلون إلى طلبات المراسلة للموافقة أو الرفض.'
+                        : 'Friends reach your Inbox directly; non-friends land in Message Requests for Accept/Decline.'}
+                    </p>
+                  </div>
+                </div>
+                {dmPrivacy === 'friends' && (
+                  <Check className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400 mt-0.5" />
+                )}
+              </button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

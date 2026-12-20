@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { isUserOnline } from '@/lib/lastSeenUtils';
 import { useOnlinePresenceIds } from '@/hooks/useUpdateLastSeen';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import { hasRealAvatar } from '@/lib/avatarPolicy';
 import { cn } from '@/lib/utils';
 
 const CIRCLE_REFRESH_INTERVAL_MS = 45_000;
@@ -19,7 +20,7 @@ export function mergeCircleWithPresence(people = [], onlinePresenceIds = new Set
       : new Set(Array.isArray(onlinePresenceIds) ? onlinePresenceIds : []);
 
   const enriched = (Array.isArray(people) ? people : [])
-    .filter((person) => person && (person.user_id || person.profile_id))
+    .filter((person) => person && (person.user_id || person.profile_id) && hasRealAvatar(person))
     .map((person) => {
       const uid = String(person.user_id || '');
       const isOnline = Boolean(
@@ -336,7 +337,7 @@ export function ActiveCircleStrip({ className = '' }) {
                   </span>
                 </Link>
               ) : person.is_suggested ? (
-                <span className="inline-flex items-center rounded-full bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                <span className="inline-flex items-center rounded-full border border-sky-200/80 bg-sky-50 px-1.5 py-0.5 text-[9px] font-bold text-sky-700 dark:border-sky-800/70 dark:bg-sky-950/60 dark:text-cyan-300">
                   {t('phase21.active_circle.suggested_badge', {
                     defaultValue: 'Suggested',
                   })}

@@ -9,6 +9,7 @@ import { formatSuggestionReason } from '@/lib/suggestedAccounts';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { toggleFollow } from '@/lib/postsService';
+import { hasRealAvatar } from '@/lib/avatarPolicy';
 import { cn } from '@/lib/utils';
 
 export { formatSuggestionReason };
@@ -36,7 +37,9 @@ export default function SuggestedAccountsStrip({ className = '', onFollowChanged
         p_limit: 16,
       });
       if (error) throw error;
-      const rows = Array.isArray(data?.suggestions) ? data.suggestions : [];
+      const rows = (Array.isArray(data?.suggestions) ? data.suggestions : []).filter((item) =>
+        hasRealAvatar(item)
+      );
       setSuggestions(rows);
     } catch {
       setSuggestions([]);
@@ -82,13 +85,13 @@ export default function SuggestedAccountsStrip({ className = '', onFollowChanged
     <section
       aria-label={t('phase21.suggestions.title', { defaultValue: 'Suggested Accounts to Follow' })}
       className={cn(
-        'w-full rounded-2xl border border-rose-100/90 bg-white/95 px-3.5 py-3 shadow-xs dark:border-slate-800 dark:bg-slate-900/95',
+        'w-full rounded-2xl border border-sky-100/90 bg-white/95 px-3.5 py-3 shadow-xs dark:border-slate-800 dark:bg-slate-900/95',
         className
       )}
     >
       <div className="flex items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-purple-600 text-white shadow-xs">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-xs">
             <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
@@ -145,7 +148,7 @@ export default function SuggestedAccountsStrip({ className = '', onFollowChanged
           className="flex gap-2.5 overflow-x-auto pb-1 snap-x snap-mandatory scrollbar-none"
         >
           {suggestions
-            .filter((item) => item?.user_id && item.user_id !== profile?.id)
+            .filter((item) => item?.user_id && item.user_id !== profile?.id && hasRealAvatar(item))
             .map((item) => {
               const targetId = item.user_id;
               const displayName =
@@ -174,7 +177,7 @@ export default function SuggestedAccountsStrip({ className = '', onFollowChanged
               return (
                 <div
                   key={targetId}
-                  className="snap-start flex w-[148px] sm:w-[162px] shrink-0 flex-col items-center justify-between rounded-2xl border border-slate-200/90 bg-slate-50/70 p-2.5 text-center transition hover:border-rose-200 dark:border-slate-800 dark:bg-slate-950/75 dark:hover:border-rose-700/60"
+                  className="snap-start flex w-[148px] sm:w-[162px] shrink-0 flex-col items-center justify-between rounded-2xl border border-slate-200/90 bg-slate-50/70 p-2.5 text-center transition hover:border-sky-200 dark:border-slate-800 dark:bg-slate-950/75 dark:hover:border-cyan-700/60"
                 >
                   <Link
                     to={`/user/${targetId}`}
@@ -183,7 +186,7 @@ export default function SuggestedAccountsStrip({ className = '', onFollowChanged
                     <div className="relative">
                       <Avatar className="h-12 w-12 border-2 border-white shadow-xs dark:border-slate-800">
                         <AvatarImage src={item.avatar_url || ''} alt={displayName} />
-                        <AvatarFallback className="bg-gradient-to-br from-rose-500 to-purple-600 text-xs font-bold text-white">
+                        <AvatarFallback className="bg-gradient-to-br from-sky-500 to-indigo-600 text-xs font-bold text-white">
                           {displayName.slice(0, 2).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
@@ -196,7 +199,7 @@ export default function SuggestedAccountsStrip({ className = '', onFollowChanged
                     </div>
 
                     <div className="mt-1.5 flex items-center justify-center gap-1 max-w-full">
-                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate group-hover:text-rose-600 dark:group-hover:text-rose-400">
+                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate group-hover:text-sky-700 dark:group-hover:text-cyan-300">
                         {displayName}
                       </span>
                       {isVerified && <VerifiedCheckBadge size="xs" />}
@@ -208,7 +211,7 @@ export default function SuggestedAccountsStrip({ className = '', onFollowChanged
                       </span>
                     )}
 
-                    <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-rose-700 border border-rose-100 max-w-full truncate dark:bg-slate-900 dark:text-rose-300 dark:border-slate-700">
+                    <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-sky-50/70 px-2 py-0.5 text-[10px] font-semibold text-sky-700 border border-sky-200/80 max-w-full truncate dark:bg-sky-950/50 dark:text-cyan-300 dark:border-sky-800/60">
                       <ReasonIcon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">{reasonText}</span>
                     </span>
@@ -223,7 +226,7 @@ export default function SuggestedAccountsStrip({ className = '', onFollowChanged
                     className={`mt-2 h-7 w-full rounded-full text-[11px] font-bold ${
                       isFollowing
                         ? 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-300'
-                        : 'bg-gradient-to-r from-rose-500 to-pink-600 text-white hover:from-rose-600 hover:to-pink-700'
+                        : 'bg-gradient-to-r from-sky-600 to-indigo-600 text-white hover:from-sky-700 hover:to-indigo-700'
                     }`}
                   >
                     {isFollowing ? (

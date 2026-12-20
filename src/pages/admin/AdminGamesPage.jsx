@@ -19,7 +19,6 @@ import {
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
 import SpinWheelIcon from '@/components/games/SpinWheelIcon';
-import AdminCrushEconomyPanel from '@/features/crush/AdminCrushEconomyPanel';
 import {
   adminDistributeArcadeWeeklyRewards,
   adminSaveArcadeRewardSettings,
@@ -544,7 +543,27 @@ export default function AdminGamesPage() {
             </section>
           </div>
 
-          <AdminCrushEconomyPanel />
+          <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-black text-slate-900">
+                {isAr
+                  ? 'إعدادات التعارف والمواعدة والكلمات المحظورة'
+                  : 'Dating Settings, Pricing & Banned Words'}
+              </h3>
+              <p className="text-xs text-slate-600 mt-0.5">
+                {isAr
+                  ? 'تم جمع كل إعدادات قسم التعارف والمواعدة (نبض فامو) داخل صفحة مستقلة في لوحة الإدارة.'
+                  : 'All Famo Crush / Dating settings and banned words now live on the dedicated Dating Admin page.'}
+              </p>
+            </div>
+            <Link
+              to="/admin/dating"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 px-3.5 py-2 text-xs font-bold text-white transition shrink-0"
+            >
+              <span>{isAr ? 'فتح صفحة التعارف والمواعدة' : 'Open Dating Admin'}</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </>
       )}
     </div>

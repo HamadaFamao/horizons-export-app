@@ -11,6 +11,9 @@ const PLACEHOLDER_AVATAR_PATHS = new Set([
   '/default-avatar.png',
 ]);
 
+const PLACEHOLDER_AVATAR_REGEX =
+  /(^\/defaults\/|temp-profile-cartoon|default[-_]?avatar|placeholder|ui-avatars|dicebear)/i;
+
 export function isPlaceholderAvatarUrl(url) {
   const raw = String(url || '').trim();
   if (!raw) return true;
@@ -19,7 +22,18 @@ export function isPlaceholderAvatarUrl(url) {
     .split('?')[0]
     .split('#')[0]
     .trim();
-  return PLACEHOLDER_AVATAR_PATHS.has(raw) || PLACEHOLDER_AVATAR_PATHS.has(withoutOrigin);
+  return (
+    PLACEHOLDER_AVATAR_PATHS.has(raw) ||
+    PLACEHOLDER_AVATAR_PATHS.has(withoutOrigin) ||
+    PLACEHOLDER_AVATAR_REGEX.test(withoutOrigin) ||
+    PLACEHOLDER_AVATAR_REGEX.test(raw)
+  );
+}
+
+export function hasRealAvatar(person) {
+  if (!person || typeof person !== 'object') return false;
+  if (person.avatar_is_placeholder === true) return false;
+  return !isPlaceholderAvatarUrl(person.avatar_url);
 }
 
 export function profileNeedsRealAvatar(profile) {
