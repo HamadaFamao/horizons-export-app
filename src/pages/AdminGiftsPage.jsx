@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
@@ -308,6 +308,18 @@ export default function AdminGiftsPage() {
   const activeTabConfig = TABS.find((tb) => tb.key === activeTab) || TABS[0];
   const filteredGifts = gifts.filter(activeTabConfig.filter);
 
+  const bagEligibleGifts = useMemo(
+    () => gifts.filter((g) => isBagGiftRecord(g) && g.is_active !== false),
+    [gifts]
+  );
+
+  const getBagGiftReceivedValue = (g) => Number(g?.gems_awarded ?? g?.cost ?? 0);
+
+  const selectedBagGift = useMemo(
+    () => bagEligibleGifts.find((g) => String(g.id) === String(bagGiftId)) || null,
+    [bagEligibleGifts, bagGiftId]
+  );
+
   const fetchGifts = useCallback(async () => {
     setLoading(true);
     try {
@@ -316,9 +328,13 @@ export default function AdminGiftsPage() {
         .select('*')
         .order('sort_order', { ascending: true });
       if (error) throw error;
-      setGifts(data || []);
-      if (!bagGiftId && data?.length) {
-        setBagGiftId(String(data[0].id));
+      const list = data || [];
+      setGifts(list);
+      const validBag = list.filter((g) => isBagGiftRecord(g) && g.is_active !== false);
+      if (validBag.length && (!bagGiftId || !validBag.some((g) => String(g.id) === String(bagGiftId)))) {
+        setBagGiftId(String(validBag[0].id));
+      } else if (!validBag.length) {
+        setBagGiftId('');
       }
     } catch (err) {
       toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
@@ -563,6 +579,14 @@ export default function AdminGiftsPage() {
   const handleGrantBagGift = async () => {
     if (!bagTargetUser?.id || !bagGiftId) {
       toast({ title: t('common.error'), description: t('phase8.admin_store.select_user_item'), variant: 'destructive' });
+      return;
+    }
+    if (!bagEligibleGifts.some((g) => String(g.id) === String(bagGiftId))) {
+      toast({
+        title: t('common.error'),
+        description: isAr ? 'يجب اختيار هدية مخصصة للحقيبة فقط' : 'Please select a bag-eligible gift only',
+        variant: 'destructive',
+      });
       return;
     }
     if (bagDurationPreset === 'custom') {
@@ -1691,18 +1715,72 @@ export default function AdminGiftsPage() {
             />
             <div>
               <Label>{t('phase8.admin_gifts.select_gift')}</Label>
-              <select
-                className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 mt-1"
-                value={bagGiftId}
-                onChange={(e) => setBagGiftId(e.target.value)}
-                disabled={bagGrantBusy}
-              >
-                {gifts.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {isAr ? g.name_ar || g.name_en : g.name_en} ({g.cost} {t('phase7.common.coins')})
-                  </option>
-                ))}
-              </select>
+              {bagEligibleGifts.length === 0 ? (
+                <div className="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+                  {isAr
+                    ? 'لا توجد هدايا مخصصة للحقيبة مفعّلة حالياً.'
+                    : 'No active bag-only gifts are available right now.'}
+                </div>
+              ) : (
+                <select
+                  data-testid="admin-bag-grant-gift-select"
+                  className="w-full border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 mt-1"
+                  value={bagGiftId}
+                  onChange={(e) => setBagGiftId(e.target.value)}
+                  disabled={bagGrantBusy}
+                >
+                  {bagEligibleGifts.map((g) => {
+                    const receivedVal = getBagGiftReceivedValue(g);
+                    return (
+                      <option key={g.id} value={g.id}>
+                        {isAr ? g.name_ar || g.name_en : g.name_en} —{' '}
+                        {isAr
+                          ? `القيمة المستلمة: ${receivedVal.toLocaleString()} 💎`
+                          : `Received value: ${receivedVal.toLocaleString()} 💎`}
+                      </option>
+                    );
+                  })}
+                </select>
+              )}
+
+              {selectedBagGift && (
+                <div
+                  data-testid="admin-bag-grant-gift-preview"
+                  className="mt-2.5 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/30"
+                >
+                  <div className="h-11 w-11 shrink-0 rounded-lg bg-white border border-emerald-200 p-1 flex items-center justify-center dark:bg-slate-900 dark:border-emerald-800/50">
+                    {selectedBagGift.icon_url ? (
+                      <img
+                        src={selectedBagGift.icon_url}
+                        alt={selectedBagGift.name_ar || selectedBagGift.name_en}
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <Gift className="h-5 w-5 text-emerald-600" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 text-xs space-y-0.5">
+                    <p className="font-bold text-slate-900 dark:text-white truncate">
+                      {isAr ? selectedBagGift.name_ar || selectedBagGift.name_en : selectedBagGift.name_en}
+                    </p>
+                    <p className="text-emerald-800 dark:text-emerald-300 font-semibold flex items-center gap-1">
+                      <Gem className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {isAr
+                          ? `القيمة المستلمة للواحدة: ${getBagGiftReceivedValue(selectedBagGift).toLocaleString()} جوهرة`
+                          : `Received per gift: ${getBagGiftReceivedValue(selectedBagGift).toLocaleString()} gems`}
+                      </span>
+                    </p>
+                    {Number(bagQty || 1) > 1 && (
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                        {isAr
+                          ? `إجمالي القيمة (${bagQty}): ${(getBagGiftReceivedValue(selectedBagGift) * Number(bagQty || 1)).toLocaleString()} جوهرة`
+                          : `Total received (${bagQty}): ${(getBagGiftReceivedValue(selectedBagGift) * Number(bagQty || 1)).toLocaleString()} gems`}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
             <div>
               <Label>{t('phase8.admin_gifts.quantity')}</Label>

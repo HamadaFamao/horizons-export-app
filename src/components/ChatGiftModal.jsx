@@ -1,11 +1,11 @@
 import { profileInteractionAvailable } from '@/lib/profileInteraction';
 import { giftRequest } from '@/lib/giftRequest';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Coins, Plus, Sparkles } from 'lucide-react';
+import { Loader2, Coins, Plus, Sparkles, Gift, X } from 'lucide-react';
 import CoinsBadge from '@/components/CoinsBadge';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchUserWallet } from '@/lib/walletUtils';
@@ -20,6 +20,8 @@ import {
   sortSeasonalFirst,
 } from '@/lib/seasonalCatalog';
 
+export const MAX_CHAT_GIFT_COST = 100;
+
 export default function ChatGiftModal({
   isOpen,
   onClose,
@@ -29,7 +31,7 @@ export default function ChatGiftModal({
 }) {
   const [gifts, setGifts] = useState([]);
   const [selectedGift, setSelectedGift] = useState(null);
-  const [customMessage, setCustomMessage] = useState('');
+  const [categoryTab, setCategoryTab] = useState('all'); // 'all' | 'quick' | 'special'
   const [loadingGifts, setLoadingGifts] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const { toast } = useToast();
@@ -44,6 +46,7 @@ export default function ChatGiftModal({
   const getGiftDisplayName = (gift) =>
     (isRtl && gift?.name_ar ? gift.name_ar : gift?.name_en) ||
     gift?.name_en ||
+    gift?.name_ar ||
     t('s2.chatGifts.giftFallback');
 
   useEffect(() => {
@@ -61,7 +64,7 @@ export default function ChatGiftModal({
       }
     };
 
-    loadWallet();
+    void loadWallet();
   }, [isOpen, user]);
 
   useEffect(() => {
@@ -73,9 +76,12 @@ export default function ChatGiftModal({
         const { data, error } = await supabase
           .from('gift_catalog')
           .select(
-            'id, name_en, name_ar, icon_url, cost, category, is_vip_only, is_lucky, sort_order, is_seasonal, season_label_en, season_label_ar, season_starts_at, season_ends_at, season_manual_active, pin_priority'
+            'id, name_en, name_ar, icon_url, cost, category, is_vip_only, is_lucky, bag_only, sort_order, is_seasonal, season_label_en, season_label_ar, season_starts_at, season_ends_at, season_manual_active, pin_priority'
           )
           .eq('is_active', true)
+          .gt('cost', 0)
+          .lte('cost', MAX_CHAT_GIFT_COST)
+          .order('cost', { ascending: true })
           .order('sort_order', { ascending: true });
 
         if (error) {
@@ -101,16 +107,43 @@ export default function ChatGiftModal({
       }
     };
 
-    loadGifts();
+    void loadGifts();
   }, [isOpen, toast, t]);
 
   const { featuredGiftId } = useFeaturedCompetitionGift();
-  const filteredGifts = sortSeasonalFirst(
-    gifts
+
+  const smallChatGifts = useMemo(() => {
+    const eligible = gifts
       .filter((g) => isSeasonalItemVisible(g))
-      .filter((g) => g.category === 'general' && !g.is_vip_only && !g.is_lucky),
-    { featuredGiftId }
+      .filter(
+        (g) =>
+          g.category === 'general' &&
+          !g.is_vip_only &&
+          !g.is_lucky &&
+          !g.bag_only &&
+          Number(g.cost) > 0 &&
+          Number(g.cost) <= MAX_CHAT_GIFT_COST
+      )
+      .sort((a, b) => Number(a.cost) - Number(b.cost) || Number(a.sort_order || 0) - Number(b.sort_order || 0));
+
+    return sortSeasonalFirst(eligible, { featuredGiftId });
+  }, [gifts, featuredGiftId]);
+
+  const quickGifts = useMemo(
+    () => smallChatGifts.filter((g) => Number(g.cost) <= 35),
+    [smallChatGifts]
   );
+  const specialGifts = useMemo(
+    () => smallChatGifts.filter((g) => Number(g.cost) > 35 && Number(g.cost) <= MAX_CHAT_GIFT_COST),
+    [smallChatGifts]
+  );
+
+  const filteredGifts =
+    categoryTab === 'quick'
+      ? quickGifts
+      : categoryTab === 'special'
+        ? specialGifts
+        : smallChatGifts;
 
   const handleSendGift = async () => {
     if (!selectedGift || !user) {
@@ -178,14 +211,13 @@ export default function ChatGiftModal({
         setWalletCoins(walletData.coins);
       }
 
+      const sentGift = selectedGift;
+      setSelectedGift(null);
       onClose();
 
       if (typeof onGiftSelected === 'function') {
-        onGiftSelected({ sent: true, gift: selectedGift, message: customMessage });
+        onGiftSelected({ sent: true, gift: sentGift });
       }
-
-      setSelectedGift(null);
-      setCustomMessage('');
     } catch (err) {
       if (settled) {
         setIsSending(false);
@@ -219,19 +251,26 @@ export default function ChatGiftModal({
         onClick={onClose}
       />
 
-      <div className="relative w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[85vh] overflow-hidden flex flex-col animate-in slide-in-from-bottom duration-300">
+      <div className="relative w-full sm:max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[85vh] overflow-hidden flex flex-col animate-in slide-in-from-bottom duration-300">
         {/* Header */}
-        <div className="flex-shrink-0 bg-white border-b border-gray-100 p-4 flex items-center justify-between">
-          <div className="flex flex-col">
-            <h2 className="text-lg font-bold text-gray-900">
-              {t('s2.chatGifts.sendGiftToName', { name: recipientName })}
-            </h2>
-            <p className="text-xs text-gray-500">
-              {t('s2.chatGifts.unlockChatAndRewards')}
-            </p>
+        <div className="flex-shrink-0 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 p-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 border border-amber-200 text-amber-600 dark:bg-amber-950/50 dark:border-amber-800/60 dark:text-amber-300">
+              <Gift className="h-4.5 w-4.5" />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-white truncate">
+                {t('s2.chatGifts.sendGiftToName', { name: recipientName })}
+              </h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                {isAr
+                  ? `هدايا الشات السريعة حتى ${MAX_CHAT_GIFT_COST} عملة`
+                  : `Quick chat gifts up to ${MAX_CHAT_GIFT_COST} coins`}
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             <CoinsBadge
               coins={walletCoins}
               onClick={handleNavigateToCoins}
@@ -241,136 +280,163 @@ export default function ChatGiftModal({
               type="button"
               onClick={onClose}
               aria-label={t('s2.chatGifts.closeModalAria')}
-              className="p-1 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-gray-600"
+              className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
             >
-              ✕
+              <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
+        {/* Clean Category Tabs */}
+        <div
+          data-testid="chat-gift-category-tabs"
+          className="flex-shrink-0 px-4 pt-3 pb-1 flex items-center gap-1.5 overflow-x-auto bg-white dark:bg-slate-900"
+        >
+          {[
+            {
+              key: 'all',
+              label: isAr ? `الكل (${smallChatGifts.length})` : `All (${smallChatGifts.length})`,
+            },
+            {
+              key: 'quick',
+              label: isAr ? `رمزية 1–35 (${quickGifts.length})` : `Quick 1–35 (${quickGifts.length})`,
+            },
+            {
+              key: 'special',
+              label: isAr
+                ? `مميزة 36–${MAX_CHAT_GIFT_COST} (${specialGifts.length})`
+                : `Special 36–${MAX_CHAT_GIFT_COST} (${specialGifts.length})`,
+            },
+          ].map((tab) => {
+            const active = categoryTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                data-testid={`chat-gift-tab-${tab.key}`}
+                onClick={() => setCategoryTab(tab.key)}
+                className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-bold transition ${
+                  active
+                    ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-xs'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-4 min-h-[300px]">
+        <div className="flex-1 overflow-y-auto p-4 min-h-[260px]">
           {loadingGifts ? (
             <div className="flex flex-col items-center justify-center h-48">
               <Loader2 className="w-8 h-8 animate-spin text-sky-600 dark:text-cyan-400 mb-2" />
-              <p className="text-gray-500">{t('s2.chatGifts.loadingGifts')}</p>
+              <p className="text-slate-500 dark:text-slate-400 text-sm">
+                {t('s2.chatGifts.loadingGifts')}
+              </p>
             </div>
           ) : filteredGifts.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-48 text-gray-500">
+            <div className="flex flex-col items-center justify-center h-48 text-slate-500 dark:text-slate-400 text-sm">
               <p>{t('s2.chatGifts.noGiftsCurrently')}</p>
             </div>
           ) : (
-            <>
-              <div className="grid grid-cols-3 gap-3 mb-6 pt-3">
-                {filteredGifts.map((gift) => {
-                  const giftName = getGiftDisplayName(gift);
-                  const isFeatured = isFeaturedCompetitionGift(gift, featuredGiftId);
-                  const isSeasonal = isSeasonalItemActiveNow(gift);
-                  const seasonLabel = isSeasonal ? getSeasonalBadgeLabel(gift, isAr) : null;
-                  const isSelected = selectedGift?.id === gift.id;
-                  return (
-                    <button
-                      key={gift.id}
-                      type="button"
-                      data-championship-gift={isFeatured ? 'true' : undefined}
-                      data-seasonal-gift={isSeasonal ? 'true' : undefined}
-                      onClick={() => setSelectedGift(gift)}
-                      disabled={isSending}
-                      className={`relative p-3 rounded-xl border-2 transition-all flex flex-col items-center gap-2 group ${
-                        isFeatured
-                          ? isSelected
-                            ? 'border-amber-500 bg-gradient-to-b from-amber-100 via-yellow-50 to-amber-100 shadow-[0_0_20px_rgba(245,158,11,0.45)] ring-2 ring-amber-400 transform scale-105'
-                            : 'border-amber-400 bg-gradient-to-b from-amber-50 via-yellow-50/85 to-amber-100/70 shadow-[0_0_16px_rgba(245,158,11,0.34)] ring-1 ring-amber-300/80 hover:border-amber-500'
-                          : isSelected
-                            ? 'border-rose-500 bg-rose-50 shadow-md transform scale-105'
-                            : isSeasonal
-                              ? 'border-emerald-300 bg-gradient-to-b from-emerald-50/90 via-teal-50/60 to-white hover:border-emerald-400 hover:shadow-sm'
-                              : 'border-gray-100 bg-white hover:border-rose-200 hover:shadow-sm'
-                      } ${isSending ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    >
-                      {isFeatured && (
-                        <span className="absolute -top-2.5 inset-x-1 flex items-center justify-center pointer-events-none z-10">
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-amber-950 text-[9px] font-black shadow-sm whitespace-nowrap">
-                            🏆 {t('s3.competitions.giftPanel.championshipBadge')}
+            <div className="grid grid-cols-3 gap-2.5 pt-2 pb-1">
+              {filteredGifts.map((gift) => {
+                const giftName = getGiftDisplayName(gift);
+                const isFeatured = isFeaturedCompetitionGift(gift, featuredGiftId);
+                const isSeasonal = isSeasonalItemActiveNow(gift);
+                const seasonLabel = isSeasonal ? getSeasonalBadgeLabel(gift, isAr) : null;
+                const isSelected = selectedGift?.id === gift.id;
+                return (
+                  <button
+                    key={gift.id}
+                    type="button"
+                    data-championship-gift={isFeatured ? 'true' : undefined}
+                    data-seasonal-gift={isSeasonal ? 'true' : undefined}
+                    onClick={() => setSelectedGift(gift)}
+                    disabled={isSending}
+                    className={`relative p-2.5 rounded-2xl border-2 transition-all flex flex-col items-center gap-1.5 group ${
+                      isFeatured
+                        ? isSelected
+                          ? 'border-amber-500 bg-gradient-to-b from-amber-100 via-yellow-50 to-amber-100 shadow-md ring-2 ring-amber-400 scale-[1.03] dark:from-amber-900/50 dark:to-amber-950/60'
+                          : 'border-amber-400 bg-gradient-to-b from-amber-50 via-yellow-50/85 to-amber-100/70 hover:border-amber-500 dark:from-amber-950/40 dark:to-slate-900'
+                        : isSelected
+                          ? 'border-sky-500 bg-sky-50 shadow-md ring-1 ring-sky-400 scale-[1.03] dark:border-cyan-400 dark:bg-cyan-950/40'
+                          : isSeasonal
+                            ? 'border-emerald-300 bg-gradient-to-b from-emerald-50/90 via-teal-50/60 to-white hover:border-emerald-400 dark:from-emerald-950/40 dark:to-slate-900'
+                            : 'border-slate-200/80 bg-white hover:border-sky-300 hover:shadow-xs dark:border-slate-800 dark:bg-slate-800/60 dark:hover:border-cyan-600/60'
+                    } ${isSending ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  >
+                    {isFeatured && (
+                      <span className="absolute -top-2.5 inset-x-1 flex items-center justify-center pointer-events-none z-10">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-amber-950 text-[9px] font-black shadow-sm whitespace-nowrap">
+                          🏆 {t('s3.competitions.giftPanel.championshipBadge')}
+                        </span>
+                      </span>
+                    )}
+                    {isSeasonal && !isFeatured && (
+                      <span className="absolute -top-2.5 inset-x-1 flex items-center justify-center pointer-events-none z-10">
+                        <span className="inline-flex items-center gap-0.5 max-w-full px-1.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[9px] font-bold shadow-sm">
+                          <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                          <span className="truncate">
+                            {seasonLabel || t('phase19.seasonal.badge_default')}
                           </span>
                         </span>
-                      )}
-                      {isSeasonal && !isFeatured && (
-                        <span className="absolute -top-2.5 inset-x-1 flex items-center justify-center pointer-events-none z-10">
-                          <span className="inline-flex items-center gap-0.5 max-w-full px-1.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[9px] font-bold shadow-sm">
-                            <Sparkles className="w-2.5 h-2.5 shrink-0" />
-                            <span className="truncate">
-                              {seasonLabel || t('phase19.seasonal.badge_default')}
-                            </span>
-                          </span>
-                        </span>
-                      )}
-                      <div className="w-12 h-12 relative">
-                        <img
-                          src={gift.icon_url}
-                          alt={giftName}
-                          className="w-full h-full object-contain drop-shadow-sm group-hover:scale-110 transition-transform"
-                          onError={(e) => {
-                            e.target.src = 'https://placehold.co/64x64?text=Gift';
-                          }}
-                        />
-                      </div>
+                      </span>
+                    )}
+                    <div className="w-12 h-12 relative">
+                      <img
+                        src={gift.icon_url}
+                        alt={giftName}
+                        className="w-full h-full object-contain drop-shadow-sm group-hover:scale-110 transition-transform"
+                        onError={(e) => {
+                          e.target.src = 'https://placehold.co/64x64?text=Gift';
+                        }}
+                      />
+                    </div>
 
-                      <div className="text-center w-full">
-                        <p className="text-xs font-semibold text-gray-900 truncate w-full">
-                          {giftName}
-                        </p>
-                        {isSeasonal && isFeatured && (
-                          <span className="mt-0.5 inline-flex items-center gap-0.5 max-w-full px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold">
-                            <Sparkles className="w-2.5 h-2.5 shrink-0" />
-                            <span className="truncate">
-                              {seasonLabel || t('phase19.seasonal.badge_default')}
-                            </span>
-                          </span>
-                        )}
-                        <p className="text-[10px] text-amber-600 font-bold mt-0.5 flex items-center justify-center gap-0.5">
-                          <Coins className="w-3 h-3" />
-                          {gift.cost}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  {t('s2.chatGifts.giftNoteUnavailableLabel')}
-                </label>
-                <textarea
-                  value={customMessage}
-                  onChange={(e) => setCustomMessage(e.target.value)}
-                  disabled
-                  placeholder={t('s2.chatGifts.giftNoteUnavailablePlaceholder')}
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white text-sm disabled:opacity-50"
-                  rows="2"
-                />
-              </div>
-            </>
+                    <div className="text-center w-full">
+                      <p className="text-[11px] font-bold text-slate-900 dark:text-slate-100 truncate w-full">
+                        {giftName}
+                      </p>
+                      <p className="text-[10px] text-amber-600 dark:text-amber-400 font-bold mt-0.5 flex items-center justify-center gap-0.5">
+                        <Coins className="w-3 h-3" />
+                        {gift.cost}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-gray-100 bg-white flex gap-3">
+        <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex gap-2.5">
           <button
             type="button"
             onClick={handleSendGift}
             disabled={!selectedGift || isSending || loadingGifts}
-            className={`flex-1 py-3.5 rounded-xl font-bold text-white transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
               !selectedGift || isSending || loadingGifts
-                ? 'bg-gray-200 cursor-not-allowed text-gray-400'
-                : 'bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 shadow-md hover:shadow-lg'
+                ? 'bg-slate-200 dark:bg-slate-800 cursor-not-allowed text-slate-400'
+                : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 shadow-md'
             }`}
           >
             {isSending ? (
               <>
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
                 {t('s2.chatGifts.sending')}
+              </>
+            ) : selectedGift ? (
+              <>
+                <Gift className="w-4 h-4" />
+                <span>
+                  {isAr
+                    ? `إرسال (${selectedGift.cost} عملة)`
+                    : `Send (${selectedGift.cost} coins)`}
+                </span>
               </>
             ) : (
               t('s2.chatGifts.sendGiftBtn')
@@ -381,10 +447,10 @@ export default function ChatGiftModal({
             type="button"
             onClick={handleNavigateToCoins}
             disabled={isSending}
-            className="px-4 py-3.5 rounded-xl font-bold text-amber-600 bg-amber-50 hover:bg-amber-100 transition-colors flex items-center justify-center gap-1 border border-amber-200 disabled:opacity-50"
+            className="px-4 py-3 rounded-xl font-bold text-xs text-amber-700 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-900/50 transition-colors flex items-center justify-center gap-1 border border-amber-200 dark:border-amber-800/60 disabled:opacity-50"
             title={t('s2.chatGifts.topUpCoinsTitle')}
           >
-            <Plus className="w-4 h-4" strokeWidth={3} />
+            <Plus className="w-3.5 h-3.5" strokeWidth={3} />
             {t('s2.chatGifts.topUpBtn')}
           </button>
         </div>

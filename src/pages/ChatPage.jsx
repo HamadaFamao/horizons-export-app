@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import SharedMessageText from '@/components/SharedMessageText';
 import CompactGiftIcon from '@/components/CompactGiftIcon';
-import { messagePreview, giftMessageIcon } from '@/lib/messagePreview';
+import { messagePreview, parseGiftMessagePayload } from '@/lib/messagePreview';
 import SharedContentCard from '@/components/SharedContentCard';
 import BusinessPageEmbedCard from '@/components/business/BusinessPageEmbedCard';
 import { sharedContent, messageAttachment, mergeMessage } from '@/lib/sharedContent';
@@ -64,6 +64,7 @@ import {
   Download,
   X,
   Check,
+  Coins,
   ShieldCheck,
 } from 'lucide-react';
 import { getVipInfo } from '@/utils/vip';
@@ -117,8 +118,15 @@ const MessageItem = ({
   const voiceUrl = isVoiceMessage ? message.body.replace('VOICE_MESSAGE:', '') : null;
   const isGiftMessage =
     typeof message.body === 'string' && message.body.startsWith('SENT_GIFT_JSON:');
+  const giftPayload = isGiftMessage ? parseGiftMessagePayload(message.body) : null;
   const giftLabel = isGiftMessage ? messagePreview(message.body) : null;
-  const giftIcon = isGiftMessage ? giftMessageIcon(message.body) : null;
+  const giftIcon = giftPayload?.iconUrl || null;
+  const isArMsg = String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar');
+  const displayGiftName = giftPayload
+    ? (isArMsg
+        ? giftPayload.giftNameAr || giftPayload.giftNameEn || giftPayload.giftName
+        : giftPayload.giftNameEn || giftPayload.giftNameAr || giftPayload.giftName)
+    : giftLabel?.slice(3) || '';
   const emoji = isGiftMessage ? null : getEmojiFromMessage(message.body);
   const isEmojiMessage = emoji !== null;
   const messageRef = useRef(null);
@@ -318,13 +326,65 @@ const MessageItem = ({
             )}
           </>
         ) : isGiftMessage ? (
-          <p
-            className="text-sm leading-relaxed flex items-center gap-2 min-w-0"
+          <div
+            data-testid="chat-gift-message-card"
+            className={`flex items-center gap-3 min-w-[190px] rounded-xl p-2 border ${
+              isOwn
+                ? 'bg-white/15 border-white/25 text-white'
+                : 'bg-amber-50/90 border-amber-200/90 text-slate-900 dark:bg-amber-950/35 dark:border-amber-700/50 dark:text-amber-50'
+            }`}
             title={giftLabel}
           >
-            <CompactGiftIcon key={giftIcon || 'fallback'} src={giftIcon} />
-            <span className="truncate">{giftLabel.slice(3)}</span>
-          </p>
+            <div
+              className={`h-12 w-12 shrink-0 rounded-xl flex items-center justify-center p-1 shadow-xs border ${
+                isOwn
+                  ? 'bg-white/95 border-white/40'
+                  : 'bg-white border-amber-200/80 dark:bg-slate-900 dark:border-amber-800/50'
+              }`}
+            >
+              {giftIcon ? (
+                <img
+                  src={giftIcon}
+                  alt={displayGiftName}
+                  className="h-full w-full object-contain"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <CompactGiftIcon src={null} />
+              )}
+            </div>
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p
+                className={`text-[10px] font-semibold uppercase tracking-wide ${
+                  isOwn ? 'text-amber-100' : 'text-amber-700 dark:text-amber-300'
+                }`}
+              >
+                {isOwn
+                  ? isArMsg
+                    ? 'أرسلت هدية'
+                    : 'You sent a gift'
+                  : isArMsg
+                    ? 'أرسل لك هدية'
+                    : 'Sent you a gift'}
+              </p>
+              <p className="text-sm font-extrabold truncate leading-tight">
+                {displayGiftName}
+              </p>
+              {giftPayload?.cost > 0 && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    isOwn
+                      ? 'bg-amber-300/25 text-amber-100'
+                      : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+                  }`}
+                >
+                  <Coins className="h-3 w-3" />
+                  <span>{giftPayload.cost.toLocaleString()}</span>
+                </span>
+              )}
+            </div>
+          </div>
         ) : (() => {
           const bizMatch = String(message.body || '').match(
             /(?:https?:\/\/(?:www\.)?getfamo\.com)?\/business\/([a-zA-Z0-9_-]{2,120})/i
@@ -1269,6 +1329,9 @@ export default function ChatPage() {
         const fresh = await loadThreadMessages(thread.id, currentUser.id);
         if (currentRoute.current === route && fresh.status === 'ok') {
           setMessages(fresh.messages);
+          setTimeout(() => {
+            messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+          }, 80);
         }
         if (currentRoute.current === route) {
           await fetchThreadData(thread.id, currentUser.id);
