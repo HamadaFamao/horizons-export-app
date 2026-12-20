@@ -53,6 +53,7 @@ import {
 } from '@/lib/crushApi';
 import { QUICK_EMOJIS, SAFE_FALLBACK_PHOTO } from './crushConstants';
 import { formatCrushPresence } from '@/lib/crushPresence';
+import { containsPhoneOrLink } from '@/lib/crushMessageModeration';
 
 // Two-stage human-paced AI turn coordinator per match_id:
 // 1) "Reading" delay before showing typing indicator (burst messages coalesce)
@@ -438,6 +439,17 @@ export default function CrushMatchesAndChat({
     const targetMatchId = selectedMatchId;
     if (!text || !targetMatchId || sendingRef.current || sending) return;
 
+    if (!canReadAndSend && containsPhoneOrLink(text)) {
+      toast({
+        title: isAr ? 'غير مسموح في الرسائل المجانية' : 'Not allowed in free messages',
+        description: isAr
+          ? 'في الرسائل المجانية لنبض فامو يُمنع إرسال أرقام الهاتف أو الروابط. يمكنك الترقية لفتح التواصل الكامل.'
+          : 'Phone numbers and links are blocked in free Crush messages. Upgrade for full messaging.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     sendingRef.current = true;
     setSending(true);
     try {
@@ -446,6 +458,26 @@ export default function CrushMatchesAndChat({
         if (res.error === 'subscription_required' || res.error === 'message_quota_reached') {
           if (res.entitlements) callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
           onOpenSubscriptionModal?.();
+          return;
+        }
+        if (res.error === 'free_message_contact_blocked') {
+          toast({
+            title: isAr ? 'غير مسموح في الرسائل المجانية' : 'Not allowed in free messages',
+            description: isAr
+              ? 'يُمنع إرسال أرقام الهاتف أو الروابط أو حسابات التواصل الخارجي في الرسائل المجانية.'
+              : 'Phone numbers, links, and external contact handles are blocked in free messages.',
+            variant: 'destructive',
+          });
+          return;
+        }
+        if (res.error === 'message_contains_banned_word') {
+          toast({
+            title: isAr ? 'رسالة تحتوي على كلمات محظورة' : 'Message contains restricted words',
+            description: isAr
+              ? 'يرجى تعديل نص الرسالة وإزالة أي ألفاظ غير لائقة أو مخالفة لسياسة فامو.'
+              : 'Please revise your message to remove restricted or abusive words.',
+            variant: 'destructive',
+          });
           return;
         }
         throw new Error(res.error || 'send_failed');
@@ -1514,6 +1546,16 @@ export default function CrushMatchesAndChat({
                       )}
                     </Button>
                   </form>
+                  {!canReadAndSend && (
+                    <p
+                      data-testid="crush-free-contact-hint"
+                      className="mt-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300 text-center"
+                    >
+                      {isAr
+                        ? 'في الرسائل المجانية يُمنع إرسال أرقام الهاتف أو الروابط.'
+                        : 'Free messages do not allow phone numbers or external links.'}
+                    </p>
+                  )}
                 </div>
                 );
               })()}

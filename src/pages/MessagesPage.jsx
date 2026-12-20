@@ -1,13 +1,28 @@
 import ProfileIdentityBadges from '@/components/ProfileIdentityBadges';
 import useSharedIdentities from '@/hooks/useSharedIdentities';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
-import { fetchUserThreads, formatMessageTime } from '@/lib/messagingUtils';
+import {
+  fetchUserThreads,
+  formatMessageTime,
+  getMyDmPrivacy,
+  respondToDmRequest,
+  setMyDmPrivacy,
+} from '@/lib/messagingUtils';
 import { messagePreview } from '@/lib/messagePreview';
-import { ArrowLeft, MessageCircle, Loader2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  Inbox,
+  Loader2,
+  MessageCircle,
+  ShieldCheck,
+  Users,
+  X,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AppHeader from '@/components/AppHeader';
 import FamoInboxEntry from '@/components/FamoInboxEntry';
@@ -22,6 +37,7 @@ export default function MessagesPage() {
   const { getThreadUnread } = useUnread();
   const { toast } = useToast();
   const isRtl = i18n.dir() === 'rtl';
+  const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
 
   const [threads, setThreads] = useState([]);
   const identityFor = useSharedIdentities(threads.map((thread) => thread.otherUserProfile));
@@ -30,41 +46,72 @@ export default function MessagesPage() {
   const [hasError, setHasError] = useState(false);
   const [doNotDisturb, setDoNotDisturb] = useState(false);
   const [togglingDND, setTogglingDND] = useState(false);
+  const [dmPrivacy, setDmPrivacy] = useState('everyone');
+  const [savingPrivacy, setSavingPrivacy] = useState(false);
+  const [activeTab, setActiveTab] = useState('inbox'); // 'inbox' | 'requests'
+  const [busyRequestId, setBusyRequestId] = useState(null);
 
-  useEffect(() => {
-    const loadThreads = async () => {
-      try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
+  const loadThreads = useCallback(async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-        if (!user) {
-          navigate('/auth');
-          return;
-        }
+      if (!user) {
+        navigate('/auth');
+        return;
+      }
 
-        setCurrentUser(user);
+      setCurrentUser(user);
 
+      const [privRes, userThreads] = await Promise.all([
+        getMyDmPrivacy().catch(() => null),
+        fetchUserThreads(user.id),
+      ]);
+
+      if (privRes) {
+        setDoNotDisturb(Boolean(privRes.do_not_disturb));
+        setDmPrivacy(privRes.dm_privacy === 'friends' ? 'friends' : 'everyone');
+      } else {
         const { data } = await supabase
           .from('v_user_profile_with_wallet')
           .select('do_not_disturb')
           .eq('id', user.id)
           .maybeSingle();
         setDoNotDisturb(!!data?.do_not_disturb);
-
-        const userThreads = await fetchUserThreads(user.id);
-        setThreads(userThreads);
-        setHasError(false);
-      } catch (err) {
-        console.error('Error loading threads:', err);
-        setHasError(true);
-      } finally {
-        setLoading(false);
       }
-    };
 
-    loadThreads();
+      setThreads(userThreads);
+      setHasError(false);
+    } catch (err) {
+      console.error('Error loading threads:', err);
+      setHasError(true);
+    } finally {
+      setLoading(false);
+    }
   }, [navigate]);
+
+  useEffect(() => {
+    void loadThreads();
+  }, [loadThreads]);
+
+  const { inboxThreads, incomingRequests } = useMemo(() => {
+    const inbox = [];
+    const requests = [];
+    for (const th of threads) {
+      const isIncomingReq =
+        th.requestStatus === 'pending' &&
+        th.requestedBy &&
+        currentUser?.id &&
+        th.requestedBy !== currentUser.id;
+      if (isIncomingReq) {
+        requests.push(th);
+      } else {
+        inbox.push(th);
+      }
+    }
+    return { inboxThreads: inbox, incomingRequests: requests };
+  }, [threads, currentUser?.id]);
 
   const handleThreadClick = (threadId) => {
     navigate(`/messages/${threadId}`);
@@ -101,12 +148,76 @@ export default function MessagesPage() {
     }
   };
 
+  const handleChangeDmPrivacy = async (nextPrivacy) => {
+    if (!currentUser?.id || savingPrivacy || nextPrivacy === dmPrivacy) return;
+    setSavingPrivacy(true);
+    try {
+      await setMyDmPrivacy(nextPrivacy);
+      setDmPrivacy(nextPrivacy);
+      toast({
+        title: isAr ? 'تم تحديث خصوصية الرسائل' : 'Message privacy updated',
+        description:
+          nextPrivacy === 'friends'
+            ? isAr
+              ? 'رسائل غير الأصدقاء ستصل إلى تبويب طلبات المراسلة للموافقة أو الرفض.'
+              : 'Non-friend messages will arrive under Message Requests.'
+            : isAr
+              ? 'يمكن للجميع مراسلتك مباشرة ما دام وضع عدم الإزعاج مغلقاً.'
+              : 'Anyone can message you directly while Do Not Disturb is off.',
+      });
+    } catch (err) {
+      toast({
+        title: t('s2.messagesPage.errorTitle'),
+        description: err?.message || t('s2.messagesPage.unexpectedError'),
+        variant: 'destructive',
+      });
+    } finally {
+      setSavingPrivacy(false);
+    }
+  };
+
+  const handleRespondRequest = async (e, threadId, action) => {
+    e.stopPropagation();
+    if (!threadId || busyRequestId) return;
+    setBusyRequestId(threadId);
+    try {
+      await respondToDmRequest(threadId, action);
+      setThreads((prev) =>
+        action === 'accept'
+          ? prev.map((th) =>
+              th.id === threadId ? { ...th, requestStatus: 'accepted' } : th
+            )
+          : prev.filter((th) => th.id !== threadId)
+      );
+      toast({
+        title:
+          action === 'accept'
+            ? isAr
+              ? 'تم قبول طلب المراسلة ونقل المحادثة إلى البريد'
+              : 'Request accepted and moved to inbox'
+            : isAr
+              ? 'تم رفض طلب المراسلة'
+              : 'Request declined',
+      });
+    } catch (err) {
+      toast({
+        title: t('s2.messagesPage.errorTitle'),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
+
+  const displayedThreads = activeTab === 'requests' ? incomingRequests : inboxThreads;
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex flex-col">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">
         <AppHeader />
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-12 h-12 animate-spin text-rose-500" />
+          <Loader2 className="w-12 h-12 animate-spin text-indigo-500" />
         </div>
       </div>
     );
@@ -119,80 +230,167 @@ export default function MessagesPage() {
       </Helmet>
       <div
         dir={i18n.dir()}
-        className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex flex-col"
+        className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col"
       >
         <AppHeader />
 
-        <div className="container mx-auto px-4 py-8 flex-1 flex flex-col max-w-3xl">
-          <div className="bg-white/80 dark:bg-slate-900/95 backdrop-blur-sm rounded-2xl shadow-xl border border-pink-100 dark:border-slate-800 flex-1 flex flex-col overflow-hidden">
+        <div className="container mx-auto px-4 py-6 flex-1 flex flex-col max-w-3xl">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 flex-1 flex flex-col overflow-hidden">
             {/* Header */}
-            <div className="p-4 border-b border-pink-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900">
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => navigate('/')}
-                  aria-label={t('s2.messagesPage.backHomeAria')}
-                  className="md:hidden"
+            <div className="p-4 border-b border-slate-100 dark:border-slate-800 space-y-3 bg-white dark:bg-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => navigate('/')}
+                    aria-label={t('s2.messagesPage.backHomeAria')}
+                    className="md:hidden"
+                  >
+                    <ArrowLeft className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} />
+                  </Button>
+                  <h1 className="text-2xl font-bold gradient-text">
+                    {t('s2.messagesPage.heading')}
+                  </h1>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleDND}
+                  disabled={togglingDND}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                    doNotDisturb
+                      ? 'bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700/60'
+                      : 'bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'
+                  }`}
                 >
-                  <ArrowLeft className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} />
-                </Button>
-                <h1 className="text-2xl font-bold gradient-text">
-                  {t('s2.messagesPage.heading')}
-                </h1>
+                  {togglingDND ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : doNotDisturb ? (
+                    t('s2.messagesPage.dndOnBadge')
+                  ) : (
+                    t('s2.messagesPage.dndOffBadge')
+                  )}
+                </button>
               </div>
-              <button
-                onClick={toggleDND}
-                disabled={togglingDND}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold transition ${
-                  doNotDisturb
-                    ? 'bg-red-100 text-red-600 border border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800/60'
-                    : 'bg-gray-100 text-gray-600 border border-gray-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'
-                }`}
-              >
-                {togglingDND ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : doNotDisturb ? (
-                  t('s2.messagesPage.dndOnBadge')
-                ) : (
-                  t('s2.messagesPage.dndOffBadge')
-                )}
-              </button>
+
+              {/* DM Privacy quick switch + Inbox / Requests Tabs */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+                  <button
+                    type="button"
+                    data-testid="messages-tab-inbox"
+                    onClick={() => setActiveTab('inbox')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                      activeTab === 'inbox'
+                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <Inbox className="w-3.5 h-3.5" />
+                    <span>{isAr ? 'المحادثات' : 'Inbox'}</span>
+                    <span className="text-[10px] opacity-70">({inboxThreads.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="messages-tab-requests"
+                    onClick={() => setActiveTab('requests')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                      activeTab === 'requests'
+                        ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-900 dark:text-indigo-300'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>{isAr ? 'طلبات المراسلة' : 'Requests'}</span>
+                    {incomingRequests.length > 0 && (
+                      <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-black text-white">
+                        {incomingRequests.length}
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-1 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    disabled={savingPrivacy}
+                    onClick={() => handleChangeDmPrivacy('everyone')}
+                    className={`rounded-lg px-2.5 py-1 transition ${
+                      dmPrivacy === 'everyone'
+                        ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {isAr ? 'الكل (عام)' : 'Everyone'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingPrivacy}
+                    onClick={() => handleChangeDmPrivacy('friends')}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition ${
+                      dmPrivacy === 'friends'
+                        ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <Users className="w-3 h-3" />
+                    <span>{isAr ? 'الأصدقاء فقط' : 'Friends'}</span>
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* Threads List */}
             <div className="flex-1 overflow-y-auto">
-              <FamoInboxEntry />
-              <FamilyChatEntry />
+              {activeTab === 'inbox' && (
+                <>
+                  <FamoInboxEntry />
+                  <FamilyChatEntry />
+                </>
+              )}
               {hasError ? (
-                <div className="flex items-center justify-center h-full text-red-500">
+                <div className="flex items-center justify-center h-full text-red-500 p-8">
                   {t('s2.messagesPage.loadError')}
                 </div>
               ) : (
                 <>
-                  {threads.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-gray-500 dark:text-slate-400 p-8 text-center">
-                      <div className="w-16 h-16 bg-rose-100 dark:bg-rose-950/60 rounded-full flex items-center justify-center mb-4">
-                        <MessageCircle className="w-8 h-8 text-rose-500 dark:text-rose-400" />
+                  {displayedThreads.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-full text-slate-500 dark:text-slate-400 p-8 text-center">
+                      <div className="w-16 h-16 bg-indigo-50 dark:bg-indigo-950/60 rounded-full flex items-center justify-center mb-4">
+                        <MessageCircle className="w-8 h-8 text-indigo-500 dark:text-indigo-400" />
                       </div>
-                      <p className="text-lg font-semibold text-gray-700 dark:text-slate-200">
-                        {t('s2.messagesPage.noMessagesYet')}
+                      <p className="text-lg font-semibold text-slate-800 dark:text-slate-200">
+                        {activeTab === 'requests'
+                          ? isAr
+                            ? 'لا توجد طلبات مراسلة معلّقة'
+                            : 'No pending message requests'
+                          : t('s2.messagesPage.noMessagesYet')}
                       </p>
-                      <p className="text-sm text-gray-500 dark:text-slate-400 max-w-xs mt-1">
-                        {t('s2.messagesPage.emptySubtitle')}
+                      <p className="text-sm text-slate-500 dark:text-slate-400 max-w-xs mt-1">
+                        {activeTab === 'requests'
+                          ? isAr
+                            ? 'عند تفعيل «الأصدقاء فقط»، ستظهر هنا رسائل المستخدمين الجدد للموافقة أو الرفض.'
+                            : 'When set to Friends only, messages from non-friends appear here.'
+                          : t('s2.messagesPage.emptySubtitle')}
                       </p>
-                      <Button
-                        onClick={() => navigate('/')}
-                        className="mt-4 btn-gradient text-white"
-                      >
-                        {t('s2.messagesPage.findMatchesBtn')}
-                      </Button>
+                      {activeTab === 'inbox' && (
+                        <Button
+                          onClick={() => navigate('/')}
+                          className="mt-4 btn-gradient text-white"
+                        >
+                          {t('s2.messagesPage.findMatchesBtn')}
+                        </Button>
+                      )}
                     </div>
                   ) : (
-                    <div className="divide-y divide-gray-100 dark:divide-slate-800">
-                      {threads.map((thread) => {
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {displayedThreads.map((thread) => {
                         const unreadCount = getThreadUnread(thread.id);
                         const previewText = messagePreview(thread.lastMessage);
+                        const isIncomingReq = activeTab === 'requests';
+                        const isOutgoingReq =
+                          thread.requestStatus === 'pending' &&
+                          thread.requestedBy === currentUser?.id;
 
                         return (
                           <div
@@ -200,12 +398,12 @@ export default function MessagesPage() {
                             onClick={() => handleThreadClick(thread.id)}
                             className={`p-4 cursor-pointer transition-colors duration-200 ${
                               unreadCount > 0
-                                ? 'bg-rose-50/60 dark:bg-rose-950/40 hover:bg-rose-50 dark:hover:bg-rose-950/55'
-                                : 'hover:bg-rose-50 dark:hover:bg-slate-800/70'
+                                ? 'bg-indigo-50/60 dark:bg-indigo-950/35 hover:bg-indigo-50 dark:hover:bg-indigo-950/50'
+                                : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'
                             }`}
                           >
-                            <div className="flex gap-4 items-center">
-                              <div className="relative">
+                            <div className="flex gap-3.5 items-center">
+                              <div className="relative shrink-0">
                                 <img
                                   src={thread.otherUserProfile?.avatar_url || DEFAULT_AVATAR}
                                   alt={
@@ -218,49 +416,63 @@ export default function MessagesPage() {
                                   }}
                                 />
                                 {unreadCount > 0 && (
-                                  <div className="absolute -top-1 -right-1 bg-rose-500 text-white text-xs font-bold h-5 w-5 flex items-center justify-center rounded-full border border-white dark:border-slate-800">
+                                  <div className="absolute -top-1 -end-1 bg-indigo-600 text-white text-xs font-bold h-5 w-5 flex items-center justify-center rounded-full border border-white dark:border-slate-800">
                                     {unreadCount > 99 ? '99+' : unreadCount}
                                   </div>
                                 )}
                               </div>
 
                               <div className="flex-1 min-w-0">
-                                <div className="flex justify-between items-start mb-1">
-                                  <h3
-                                    className={`text-lg truncate pr-2 ${
-                                      unreadCount > 0
-                                        ? 'font-bold text-gray-900 dark:text-slate-100'
-                                        : 'font-semibold text-gray-900 dark:text-slate-100'
-                                    }`}
-                                  >
+                                <div className="flex justify-between items-start gap-2 mb-1">
+                                  <h3 className="text-base truncate font-bold text-slate-900 dark:text-slate-100">
                                     {thread.otherUserProfile?.name ||
                                       t('s2.messagesPage.unknownUser')}
                                     {thread.otherUserProfile?.age && (
-                                      <span className="text-sm font-normal text-gray-500 dark:text-slate-400 ml-2">
+                                      <span className="text-xs font-normal text-slate-500 dark:text-slate-400 ms-2">
                                         {thread.otherUserProfile.age}
                                       </span>
                                     )}
                                   </h3>
-                                  <span className="text-xs text-gray-400 dark:text-slate-400 whitespace-nowrap mt-1">
+                                  <span className="text-[11px] text-slate-400 whitespace-nowrap mt-0.5">
                                     {formatMessageTime(thread.lastMessageTime, isRtl)}
                                   </span>
                                 </div>
                                 <ProfileIdentityBadges
                                   profile={identityFor(thread.otherUserProfile)}
                                 />
-                                <p
-                                  className={`text-sm truncate ${
-                                    unreadCount > 0 ||
-                                    thread.lastMessageSenderId === currentUser?.id
-                                      ? 'text-gray-700 dark:text-slate-200 font-medium'
-                                      : 'text-gray-500 dark:text-slate-400'
-                                  }`}
-                                >
+                                <p className="text-sm truncate text-slate-600 dark:text-slate-300">
                                   {thread.lastMessageSenderId === currentUser?.id
                                     ? t('s2.messagesPage.youPrefix')
                                     : ''}
                                   {previewText}
                                 </p>
+                                {isOutgoingReq && (
+                                  <span className="mt-1 inline-flex rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
+                                    {isAr ? 'بانتظار موافقة الطرف الآخر' : 'Request pending'}
+                                  </span>
+                                )}
+                                {isIncomingReq && (
+                                  <div className="mt-2 flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      disabled={busyRequestId === thread.id}
+                                      onClick={(e) => handleRespondRequest(e, thread.id, 'accept')}
+                                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 text-xs font-bold disabled:opacity-50"
+                                    >
+                                      <Check className="w-3.5 h-3.5" />
+                                      {isAr ? 'موافقة' : 'Accept'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={busyRequestId === thread.id}
+                                      onClick={(e) => handleRespondRequest(e, thread.id, 'reject')}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 px-3 py-1 text-xs font-bold disabled:opacity-50"
+                                    >
+                                      <X className="w-3.5 h-3.5" />
+                                      {isAr ? 'رفض' : 'Decline'}
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </div>

@@ -142,6 +142,8 @@ export const normalizeThreadRow = (raw, currentUserId = null) => {
     blockedByMe,
     blockedByOther,
     openUntil: raw.open_until ?? raw.openUntil ?? null,
+    requestStatus: raw.request_status ?? raw.requestStatus ?? 'accepted',
+    requestedBy: raw.requested_by ?? raw.requestedBy ?? null,
   };
 };
 
@@ -200,6 +202,8 @@ const fetchUserThreadsFallback = async (userId, limit = 50, offset = 0) => {
       user_b,
       created_at,
       open_until,
+      request_status,
+      requested_by,
       messages (
         id,
         body,
@@ -273,6 +277,8 @@ const fetchUserThreadsFallback = async (userId, limit = 50, offset = 0) => {
           id: thread.id,
           created_at: thread.created_at,
           open_until: thread.open_until,
+          request_status: thread.request_status || 'accepted',
+          requested_by: thread.requested_by || null,
           other_user_id: otherUserId,
           other_user: identityMap.get(otherUserId) || { id: otherUserId },
           last_message: latestMsg
@@ -574,4 +580,44 @@ export const subscribeToNewMessages = (userId, callback) => {
   return () => {
     supabase.removeChannel(channel);
   };
+};
+
+// ============================================================================
+// DM Privacy & Message Requests (FAMO-000037 — independent from DND)
+// ============================================================================
+export const getMyDmPrivacy = async () => {
+  const { data, error } = await supabase.rpc('get_my_dm_privacy');
+  if (error) throw error;
+  return {
+    dm_privacy: data?.dm_privacy === 'friends' ? 'friends' : 'everyone',
+    do_not_disturb: Boolean(data?.do_not_disturb),
+  };
+};
+
+export const setMyDmPrivacy = async (dmPrivacy) => {
+  const clean = dmPrivacy === 'friends' ? 'friends' : 'everyone';
+  const { data, error } = await supabase.rpc('set_my_dm_privacy', {
+    p_dm_privacy: clean,
+  });
+  if (error) throw error;
+  return data;
+};
+
+export const getThreadDmState = async (threadId) => {
+  if (!threadId) return null;
+  const { data, error } = await supabase.rpc('get_thread_dm_state', {
+    p_thread_id: threadId,
+  });
+  if (error) throw error;
+  return data || null;
+};
+
+export const respondToDmRequest = async (threadId, action) => {
+  const cleanAction = action === 'accept' ? 'accept' : 'reject';
+  const { data, error } = await supabase.rpc('respond_to_dm_request', {
+    p_thread_id: threadId,
+    p_action: cleanAction,
+  });
+  if (error) throw error;
+  return data;
 };

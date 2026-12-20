@@ -1,7 +1,20 @@
 // Display-only summary. Legacy gift bodies do not prove a settled transaction.
+import { CHAT_ATTACHMENT_PREFIX, parseChatAttachmentBody } from './chatAttachments.js';
+
 const GIFT_PREFIX = 'SENT_GIFT_JSON:';
+const VOICE_PREFIX = 'VOICE_MESSAGE:';
+
 export function messagePreview(body) {
   if (typeof body !== 'string') return '';
+  if (body.startsWith(VOICE_PREFIX)) return '🎙️ Voice message';
+  if (body.startsWith(CHAT_ATTACHMENT_PREFIX)) {
+    const parsed = parseChatAttachmentBody(body);
+    if (!parsed) return '📎 Attachment';
+    if (parsed.kind === 'image') {
+      return parsed.caption ? `📷 ${parsed.caption}` : `📷 ${parsed.name || 'Photo'}`;
+    }
+    return `📎 ${parsed.name || 'File'}`;
+  }
   if (!body.startsWith(GIFT_PREFIX)) return body;
   const fallback = '🎁 Gift message';
   if (body.length > 16384) return fallback;

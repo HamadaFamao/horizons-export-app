@@ -31,16 +31,11 @@ export function isChatUnlockedByTime(openUntil) {
 }
 
 /**
- * Determine if chat should be unlocked
- * @param {string|Date} openUntil - Thread open_until timestamp
- * @param {string|Date} vipExpiresAt - User VIP expiration timestamp
- * @returns {boolean} - True if chat is unlocked (either by time or VIP)
+ * General DM chat is now open for everyone without VIP subscription or gift unlock.
+ * Dating/Crush messaging keeps its own independent subscription policy.
  */
-export function shouldChatBeUnlocked(openUntil, vipExpiresAt) {
-  const unlockedByTime = isChatUnlockedByTime(openUntil);
-  const userIsVIP = isUserVIP(vipExpiresAt);
-
-  return unlockedByTime || userIsVIP;
+export function shouldChatBeUnlocked() {
+  return true;
 }
 
 /**

@@ -28,6 +28,15 @@ import {
   getUserRole,
   getOrCreateThread,
 } from '@/lib/messageUtils';
+import { getThreadDmState, respondToDmRequest } from '@/lib/messagingUtils';
+import {
+  CHAT_ATTACHMENTS_BUCKET,
+  encodeChatAttachmentBody,
+  formatFileSize,
+  parseChatAttachmentBody,
+  sanitizeAttachmentFilename,
+  validateChatAttachmentFile,
+} from '@/lib/chatAttachments';
 import { sendGiftSecure } from '@/lib/sendGiftSecure';
 import { handleGiftSendSuccess, handleGiftSendError } from '@/lib/giftUIHelpers';
 import { getEmojiFromMessage, shouldTriggerBurst } from '@/lib/emojiUtils';
@@ -38,15 +47,25 @@ import {
   formatOpenUntilTime,
 } from '@/lib/chatLockUtils';
 import ChatGiftModal from '@/components/ChatGiftModal';
-import ChatLockedBanner from '@/components/ChatLockedBanner';
-import ChatUnlockCountdownBanner from '@/components/ChatUnlockCountdownBanner';
 import ImprovedEmojiPicker from '@/components/ImprovedEmojiPicker';
 import EmojiBurst from '@/components/EmojiBurst';
 import UserAvatar from '@/components/UserAvatar';
 import TypingIndicator from '@/components/TypingIndicator';
 import OnlineStatus from '@/components/OnlineStatus';
 import ReportModal from '@/components/ReportModal';
-import { Loader2, ArrowLeft, Send, MoreVertical, Trash2 } from 'lucide-react';
+import {
+  Loader2,
+  ArrowLeft,
+  Send,
+  MoreVertical,
+  Trash2,
+  Paperclip,
+  FileText,
+  Download,
+  X,
+  Check,
+  ShieldCheck,
+} from 'lucide-react';
 import { getVipInfo } from '@/utils/vip';
 import { getStaffPresentation } from '@/lib/staffPresentation';
 import StaffIdentityBadge from '@/components/StaffIdentityBadge';
@@ -88,9 +107,11 @@ const MessageItem = ({
   contextMenu,
   setEmojiBurst,
   cosmeticAppearance,
+  onPreviewImage,
 }) => {
   const { t, i18n } = useTranslation();
   const attachment = messageAttachment(message);
+  const chatFile = parseChatAttachmentBody(message.body);
   const isOwn = message.sender_id === currentUser?.id;
   const isVoiceMessage = message.body?.startsWith('VOICE_MESSAGE:');
   const voiceUrl = isVoiceMessage ? message.body.replace('VOICE_MESSAGE:', '') : null;
@@ -117,6 +138,71 @@ const MessageItem = ({
   const deleteFlag =
     userRole === 'user_a' ? 'deleted_for_user_a' : 'deleted_for_user_b';
   if (message[deleteFlag]) return null;
+
+  // Uploaded image / file attachment
+  if (chatFile) {
+    return (
+      <div className={`flex ${isOwn ? 'justify-end' : 'justify-start'} mb-3 group`}>
+        <div
+          className={`max-w-[80%] sm:max-w-[65%] p-2 rounded-2xl shadow-sm ${
+            isOwn
+              ? 'bg-blue-600 text-white rounded-br-none'
+              : 'bg-white text-gray-900 border border-gray-200 rounded-bl-none dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700'
+          }`}
+        >
+          {chatFile.kind === 'image' ? (
+            <button
+              type="button"
+              onClick={() => onPreviewImage?.(chatFile)}
+              className="block overflow-hidden rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-300"
+            >
+              <img
+                src={chatFile.url}
+                alt={chatFile.name}
+                loading="lazy"
+                className="max-h-64 w-auto rounded-xl object-cover"
+              />
+            </button>
+          ) : (
+            <a
+              href={chatFile.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              download={chatFile.name}
+              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition ${
+                isOwn
+                  ? 'bg-white/15 hover:bg-white/25 text-white'
+                  : 'bg-slate-50 hover:bg-slate-100 text-slate-900 dark:bg-slate-900 dark:hover:bg-slate-700 dark:text-slate-100'
+              }`}
+            >
+              <FileText className="w-5 h-5 shrink-0" />
+              <div className="min-w-0 flex-1 text-start">
+                <div className="truncate text-xs font-bold">{chatFile.name}</div>
+                {chatFile.size > 0 && (
+                  <div className={`text-[10px] ${isOwn ? 'text-blue-100' : 'text-slate-500'}`}>
+                    {formatFileSize(chatFile.size)}
+                  </div>
+                )}
+              </div>
+              <Download className="w-4 h-4 shrink-0 opacity-80" />
+            </a>
+          )}
+          {chatFile.caption && (
+            <p className="mt-1.5 px-1 text-sm break-words whitespace-pre-wrap leading-relaxed">
+              {chatFile.caption}
+            </p>
+          )}
+          <div
+            className={`mt-1 px-1 flex items-center justify-end text-[10px] ${
+              isOwn ? 'text-blue-100' : 'text-gray-400'
+            }`}
+          >
+            {formatMessageTimestamp(message.created_at, t, i18n.language)}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Voice message
   if (isVoiceMessage) {
@@ -403,13 +489,24 @@ export default function ChatPage() {
   const [emojiBurst, setEmojiBurst] = useState(null);
   const [otherUserTyping, setOtherUserTyping] = useState(false);
 
-  // Chat locking
-  const [isChatUnlocked, setIsChatUnlocked] = useState(true);
-  const [userIsVIP, setUserIsVIP] = useState(false);
-  const [timeUntilLock, setTimeUntilLock] = useState(null);
+  // Chat locking (general DM chat is now open for everyone; kept for backwards compatibility)
+  const [, setIsChatUnlocked] = useState(true);
+  const [, setUserIsVIP] = useState(false);
+  const [, setTimeUntilLock] = useState(null);
   const [openUntil, setOpenUntil] = useState(null);
-  const [timeRemaining, setTimeRemaining] = useState(null);
-  const [openUntilLabel, setOpenUntilLabel] = useState(null);
+  const [, setTimeRemaining] = useState(null);
+  const [, setOpenUntilLabel] = useState(null);
+  const isChatUnlocked = true;
+
+  // DM privacy & message request state (Option A)
+  const [dmState, setDmState] = useState(null);
+  const [respondingRequest, setRespondingRequest] = useState(false);
+
+  // Image / File attachment state
+  const [pendingUpload, setPendingUpload] = useState(null); // { file, kind, previewUrl }
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState(null);
+  const fileInputRef = useRef(null);
 
   // Menu & clear
   const [showMenu, setShowMenu] = useState(false);
@@ -672,6 +769,14 @@ export default function ChatPage() {
             .update({ unread_count: 0 })
             .eq('user_id', currentUser.id)
             .eq('thread_id', threadData.id);
+
+          // Load DM privacy / message request state
+          try {
+            const state = await getThreadDmState(threadData.id);
+            setDmState(state);
+          } catch {
+            setDmState(null);
+          }
         }
 
         // Other user profile
@@ -896,14 +1001,98 @@ export default function ChatPage() {
       (routeParamId === thread?.id || routeParamId === recipientId),
   });
 
+  const handleAttachmentPick = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const check = validateChatAttachmentFile(file);
+    if (!check.ok) {
+      const errMsg =
+        check.error === 'file_too_large'
+          ? isRtl
+            ? 'الحد الأقصى لحجم الملف أو الصورة هو 15 ميجابايت.'
+            : 'Maximum file size is 15 MB.'
+          : isRtl
+            ? 'نوع الملف غير مدعوم. يمكنك رفع صور أو PDF / Word / Excel / TXT / ZIP.'
+            : 'Unsupported file type. Upload images or PDF / Word / Excel / TXT / ZIP.';
+      toast({
+        title: isRtl ? 'تعذر إرفاق الملف' : 'Attachment rejected',
+        description: errMsg,
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (pendingUpload?.previewUrl) {
+      URL.revokeObjectURL(pendingUpload.previewUrl);
+    }
+    setPendingUpload({
+      file,
+      kind: check.kind,
+      previewUrl: check.kind === 'image' ? URL.createObjectURL(file) : null,
+    });
+  };
+
+  const clearPendingUpload = () => {
+    if (pendingUpload?.previewUrl) {
+      URL.revokeObjectURL(pendingUpload.previewUrl);
+    }
+    setPendingUpload(null);
+  };
+
+  const handleRespondDmRequest = async (action) => {
+    if (!thread?.id || respondingRequest) return;
+    setRespondingRequest(true);
+    try {
+      await respondToDmRequest(thread.id, action);
+      if (action === 'accept') {
+        const nextState = await getThreadDmState(thread.id).catch(() => null);
+        setDmState(
+          nextState || {
+            request_status: 'accepted',
+            is_incoming_request: false,
+            is_outgoing_request: false,
+            is_rejected_for_me: false,
+          }
+        );
+        toast({
+          title: isRtl ? 'تم قبول طلب المراسلة' : 'Message request accepted',
+        });
+      } else {
+        toast({
+          title: isRtl ? 'تم رفض طلب المراسلة' : 'Message request declined',
+        });
+        navigate('/messages', { replace: true });
+      }
+    } catch (err) {
+      toast({
+        title: t('s2.chatPage.errorTitle'),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setRespondingRequest(false);
+    }
+  };
+
   const handleSendMessage = async () => {
     const trimmedInput = inputValue.trim();
     if (
       sendInFlight.current ||
-      (!trimmedInput && !pendingContentShare) ||
+      (!trimmedInput && !pendingContentShare && !pendingUpload) ||
       !thread?.id ||
       !currentUser?.id
     ) {
+      return;
+    }
+
+    if (dmState?.is_rejected_for_me) {
+      toast({
+        title: isRtl ? 'لا يمكن الإرسال' : 'Cannot send message',
+        description: isRtl
+          ? 'تم رفض طلب المراسلة من هذا المستخدم.'
+          : 'This user declined your message request.',
+        variant: 'destructive',
+      });
       return;
     }
 
@@ -933,22 +1122,49 @@ export default function ChatPage() {
       });
       return;
     }
-    if (!isChatUnlocked) {
-      toast({
-        title: t('s2.chatPage.chatLockedTitle'),
-        description: t('s2.chatPage.chatLockedSendGiftDesc'),
-        variant: 'destructive',
-      });
-      return;
-    }
 
     sendInFlight.current = true;
     setIsSending(true);
     const route = routeParamId;
     const sharedItemToRecord = pendingContentShare;
+    const uploadToSend = pendingUpload;
     let savedMessage;
     try {
-      if (sharedItemToRecord) {
+      if (uploadToSend?.file) {
+        setUploadingFile(true);
+        const safeName = sanitizeAttachmentFilename(uploadToSend.file.name);
+        const storagePath = `${currentUser.id}/${thread.id}/${Date.now()}_${safeName}`;
+        const { error: uploadErr } = await supabase.storage
+          .from(CHAT_ATTACHMENTS_BUCKET)
+          .upload(storagePath, uploadToSend.file, {
+            contentType: uploadToSend.file.type || undefined,
+            upsert: false,
+          });
+        if (uploadErr) throw uploadErr;
+        const { data: pubData } = supabase.storage
+          .from(CHAT_ATTACHMENTS_BUCKET)
+          .getPublicUrl(storagePath);
+        const body = encodeChatAttachmentBody({
+          kind: uploadToSend.kind,
+          url: pubData.publicUrl,
+          name: uploadToSend.file.name,
+          size: uploadToSend.file.size,
+          mime: uploadToSend.file.type || '',
+          caption: trimmedInput,
+        });
+        const { data, error } = await supabase
+          .from('messages')
+          .insert({
+            thread_id: thread.id,
+            sender_id: currentUser.id,
+            body,
+            created_at: new Date().toISOString(),
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        savedMessage = data;
+      } else if (sharedItemToRecord) {
         const attempt = createShareAttempt(
           currentUser.id,
           thread.id,
@@ -976,23 +1192,35 @@ export default function ChatPage() {
         if (error) throw error;
         savedMessage = data;
       }
+      if (thread?.id && (!dmState || dmState.request_status !== 'accepted')) {
+        void getThreadDmState(thread.id).then((st) => st && setDmState(st)).catch(() => {});
+      }
     } catch (err) {
       if (sharedItemToRecord && !err.deliveryUncertain) {
         clearShareAttempt(currentUser.id, thread.id);
       }
       setDeliveryUncertain(Boolean(sharedItemToRecord && err.deliveryUncertain));
+      const errRaw = String(err?.message || '');
+      const desc = errRaw.includes('recipient_do_not_disturb')
+        ? t('s2.chatPage.userNotAcceptingMessages', { name: otherUser?.name })
+        : errRaw.includes('dm_request_rejected')
+          ? isRtl
+            ? 'تم رفض طلب المراسلة من هذا المستخدم.'
+            : 'This user declined your message request.'
+          : sharedItemToRecord
+            ? err.message || t('s2.chatPage.deliveryUnconfirmedDesc')
+            : errRaw || t('s2.chatPage.deliveryUnconfirmedDesc');
       toast({
         title: sharedItemToRecord
           ? t('s2.chatPage.shareStatusTitle')
           : t('s2.chatPage.messageStatusTitle'),
-        description: sharedItemToRecord
-          ? err.message || t('s2.chatPage.deliveryUnconfirmedDesc')
-          : t('s2.chatPage.deliveryUnconfirmedDesc'),
+        description: desc,
         variant: 'destructive',
       });
     } finally {
       sendInFlight.current = false;
       setIsSending(false);
+      setUploadingFile(false);
     }
 
     if (savedMessage && sharedItemToRecord) {
@@ -1020,6 +1248,7 @@ export default function ChatPage() {
     if (savedMessage && currentRoute.current === route) {
       setMessages((prev) => mergeMessage(prev, savedMessage));
       setPendingContentShare(null);
+      if (uploadToSend) clearPendingUpload();
       setDeliveryUncertain(false);
       setInputValue('');
       setShowEmojiPicker(false);
@@ -1341,7 +1570,7 @@ export default function ChatPage() {
   };
 
   const isInputDisabled =
-    !isChatUnlocked || isBlocked || blockedByOther || otherUserDND;
+    isBlocked || blockedByOther || otherUserDND || Boolean(dmState?.is_rejected_for_me);
 
   // ── Render ─────────────────────────────────────────────────────────────
   if (loading) {
@@ -1377,12 +1606,18 @@ export default function ChatPage() {
   const inputPlaceholder = blockedByOther
     ? t('s2.chatPage.placeholderBlockedByOther')
     : otherUserDND
-    ? t('s2.chatPage.placeholderOtherDnd', { name: otherUser?.name })
-    : isBlocked
-    ? t('s2.chatPage.placeholderYouBlocked')
-    : isChatUnlocked
-    ? t('s2.chatPage.placeholderTypeMessage')
-    : t('s2.chatPage.placeholderChatLocked');
+      ? t('s2.chatPage.placeholderOtherDnd', { name: otherUser?.name })
+      : isBlocked
+        ? t('s2.chatPage.placeholderYouBlocked')
+        : dmState?.is_rejected_for_me
+          ? isRtl
+            ? 'تم رفض طلب المراسلة'
+            : 'Message request was declined'
+          : pendingUpload
+            ? isRtl
+              ? 'أضف تعليقاً اختيارياً...'
+              : 'Add an optional caption...'
+            : t('s2.chatPage.placeholderTypeMessage');
 
   return (
     <div
@@ -1671,6 +1906,7 @@ export default function ChatPage() {
                   setContextMenu={setContextMenu}
                   contextMenu={contextMenu}
                   setEmojiBurst={setEmojiBurst}
+                  onPreviewImage={setLightboxImage}
                 />
               </React.Fragment>
             );
@@ -1817,17 +2053,95 @@ export default function ChatPage() {
           </div>
         )}
 
-        {isChatUnlocked && !userIsVIP && openUntil && timeRemaining && (
-          <ChatUnlockCountdownBanner
-            timeRemaining={timeRemaining}
-            openUntilLabel={openUntilLabel}
-          />
+        {dmState?.is_incoming_request && (
+          <div
+            data-testid="dm-incoming-request-banner"
+            className="mb-2 rounded-2xl border border-indigo-200 bg-indigo-50 p-3 space-y-2.5 dark:border-indigo-800/60 dark:bg-indigo-950/50"
+          >
+            <div className="flex items-start gap-2 text-xs text-indigo-950 dark:text-indigo-100">
+              <ShieldCheck className="w-4 h-4 shrink-0 text-indigo-600 dark:text-indigo-400 mt-0.5" />
+              <div>
+                <p className="font-bold">
+                  {isRtl
+                    ? `طلب مراسلة جديد من ${otherUser?.name || ''}`
+                    : `Message request from ${otherUser?.name || ''}`}
+                </p>
+                <p className="text-[11px] opacity-80">
+                  {isRtl
+                    ? 'هذا المستخدم ليس في قائمة أصدقائك. يمكنك قبول الطلب لنقل المحادثة إلى بريدك أو رفضه.'
+                    : 'Not on your friends list. Accept to move to inbox or decline.'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={respondingRequest}
+                onClick={() => handleRespondDmRequest('accept')}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white py-2 text-xs font-bold disabled:opacity-50"
+              >
+                <Check className="w-3.5 h-3.5" />
+                {isRtl ? 'موافقة' : 'Accept'}
+              </button>
+              <button
+                type="button"
+                disabled={respondingRequest}
+                onClick={() => handleRespondDmRequest('reject')}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 py-2 text-xs font-bold disabled:opacity-50"
+              >
+                <X className="w-3.5 h-3.5" />
+                {isRtl ? 'رفض' : 'Decline'}
+              </button>
+            </div>
+          </div>
         )}
-        {!isChatUnlocked && (
-          <ChatLockedBanner
-            timeRemaining={timeUntilLock}
-            userIsVIP={userIsVIP}
-          />
+        {dmState?.is_outgoing_request && (
+          <div className="px-4 py-2 bg-sky-50 border border-sky-200 rounded-xl mb-2 text-xs text-sky-900 font-medium">
+            {isRtl
+              ? `تم إرسال طلب مراسلة إلى ${otherUser?.name || ''}. ستصله رسائلك ضمن طلبات المراسلة لحين الموافقة.`
+              : `Message request sent to ${otherUser?.name || ''}. They will see it under Requests until accepted.`}
+          </div>
+        )}
+        {dmState?.is_rejected_for_me && (
+          <div className="px-4 py-2 bg-slate-100 border border-slate-200 rounded-xl mb-2 text-xs text-slate-600 font-medium">
+            {isRtl
+              ? 'تعذر إرسال رسائل جديدة لأن هذا المستخدم رفض طلب المراسلة.'
+              : 'You cannot send new messages because this user declined your request.'}
+          </div>
+        )}
+
+        {pendingUpload && (
+          <div
+            data-testid="chat-pending-attachment"
+            className="mb-2 flex items-center gap-3 rounded-xl border border-sky-200 bg-sky-50 p-2"
+          >
+            {pendingUpload.kind === 'image' && pendingUpload.previewUrl ? (
+              <img
+                src={pendingUpload.previewUrl}
+                alt={pendingUpload.file.name}
+                className="h-12 w-12 rounded-lg object-cover border border-sky-200"
+              />
+            ) : (
+              <div className="h-12 w-12 rounded-lg bg-white border border-sky-200 flex items-center justify-center text-sky-700">
+                <FileText className="w-5 h-5" />
+              </div>
+            )}
+            <div className="min-w-0 flex-1 text-xs text-slate-800">
+              <div className="font-bold truncate">{pendingUpload.file.name}</div>
+              <div className="text-[11px] text-slate-500">
+                {formatFileSize(pendingUpload.file.size)}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={clearPendingUpload}
+              disabled={uploadingFile || isSending}
+              className="p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-slate-800"
+              aria-label={isRtl ? 'إزالة المرفق' : 'Remove attachment'}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         )}
 
         <ImprovedEmojiPicker
@@ -1837,6 +2151,25 @@ export default function ChatPage() {
         />
 
         <div className="flex gap-2 items-end max-w-4xl mx-auto">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.txt,.doc,.docx,.xls,.xlsx,.zip"
+            className="hidden"
+            onChange={handleAttachmentPick}
+          />
+          <button
+            type="button"
+            data-testid="chat-attach-file-btn"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isInputDisabled || uploadingFile || isSending}
+            className={`flex-shrink-0 p-2.5 rounded-xl transition-colors text-gray-500 ${
+              isInputDisabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-100 hover:text-blue-600'
+            }`}
+            title={isRtl ? 'إرفاق صورة أو ملف' : 'Attach image or file'}
+          >
+            <Paperclip className="w-5 h-5" />
+          </button>
           {/* Emoji button */}
           <button
             type="button"
@@ -1920,8 +2253,9 @@ export default function ChatPage() {
             aria-label={t('s2.chatPage.sendBtn')}
             onClick={handleSendMessage}
             disabled={
-              (!inputValue.trim() && !pendingContentShare) ||
+              (!inputValue.trim() && !pendingContentShare && !pendingUpload) ||
               isSending ||
+              uploadingFile ||
               isInputDisabled
             }
             className={`flex-shrink-0 w-12 h-12 flex items-center justify-center text-white rounded-xl font-bold transition-all shadow-sm ${
@@ -1957,6 +2291,46 @@ export default function ChatPage() {
         targetId={recipientId}
         targetName={otherUser?.name}
       />
+
+      {lightboxImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLightboxImage(null)}
+          className="fixed inset-0 z-[150] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-3xl max-h-[90vh] flex flex-col items-center gap-3"
+          >
+            <img
+              src={lightboxImage.url}
+              alt={lightboxImage.name}
+              className="max-h-[78vh] w-auto rounded-2xl shadow-2xl object-contain"
+            />
+            <div className="flex items-center gap-3">
+              <a
+                href={lightboxImage.url}
+                download={lightboxImage.name}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white text-slate-900 px-4 py-2 text-xs font-bold hover:bg-slate-100"
+              >
+                <Download className="w-4 h-4" />
+                {isRtl ? 'تحميل الصورة' : 'Download'}
+              </a>
+              <button
+                type="button"
+                onClick={() => setLightboxImage(null)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 text-white px-4 py-2 text-xs font-bold hover:bg-white/25"
+              >
+                <X className="w-4 h-4" />
+                {isRtl ? 'إغلاق' : 'Close'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <style>{`
         @keyframes emoji-pop {

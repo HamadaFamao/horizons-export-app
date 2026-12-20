@@ -362,3 +362,32 @@ export async function getSharedCrushCard(playerId) {
   if (error) throw new Error(extractErrorCode(error));
   return data;
 }
+
+export async function adminListDatingBannedWords() {
+  const { data, error } = await supabase.rpc('admin_list_dating_banned_words');
+  if (error) throw new Error(extractErrorCode(error));
+  return Array.isArray(data) ? data : [];
+}
+
+export async function adminAddDatingBannedWords(words = [], category = 'general') {
+  const list = Array.isArray(words)
+    ? words
+    : String(words || '')
+        .split(/[\n,;،]+/)
+        .map((w) => w.trim())
+        .filter(Boolean);
+  const { data, error } = await supabase.rpc('admin_add_dating_banned_words', {
+    p_words: list,
+    p_category: category || 'general',
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function adminDeleteDatingBannedWord(id) {
+  const { data, error } = await supabase.rpc('admin_delete_dating_banned_word', {
+    p_id: Number(id),
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
