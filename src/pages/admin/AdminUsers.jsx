@@ -1262,11 +1262,13 @@ export default function AdminUsers() {
                                           userId={editingUser.user_uuid}
                                           contentKind={adminStudioKind === 'standard' ? null : adminStudioKind}
                                           momentLayout={adminStudioKind === 'moment'}
-                                          onPostCreated={() => {
+                                          onPostCreated={(info) => {
                                             setPostsRefreshKey(k => k + 1);
+                                            const isScheduled = Boolean(info?.scheduledAt);
                                             toast({
-                                              title:
-                                                adminStudioKind === 'moment'
+                                              title: isScheduled
+                                                ? '📅 Post scheduled successfully for user'
+                                                : adminStudioKind === 'moment'
                                                   ? '✅ Moment (9:16) published for user'
                                                   : adminStudioKind === 'story'
                                                     ? '✅ 24h Story published for user'

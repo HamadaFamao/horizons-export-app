@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  CalendarClock,
   Clock,
   ExternalLink,
   Eye,
@@ -37,6 +38,8 @@ import {
   updateDemoVisitorConfig,
   upsertDemoTargetedVisit,
 } from '@/lib/demoVisitorsService';
+import { fetchAdminScheduledPosts } from '@/lib/scheduledPostsService';
+import AdminDemoScheduledPostsPanel from '@/components/admin/AdminDemoScheduledPostsPanel';
 
 const LANG_OPTIONS = [
   { id: 'auto', labelAr: 'تلقائي حسب لغة المنشور', labelEn: 'Auto-detect post language' },
@@ -85,8 +88,9 @@ export default function DemoAccountsControlCenter({
   const isAr = String(locale).startsWith('ar');
   const isRtl = i18n.dir() === 'rtl';
 
-  const [activeTab, setActiveTab] = useState('online'); // 'online' | 'random' | 'targeted' | 'posts'
+  const [activeTab, setActiveTab] = useState('online'); // 'online' | 'random' | 'targeted' | 'posts' | 'schedule'
   const [busyKey, setBusyKey] = useState('');
+  const [upcomingScheduledCount, setUpcomingScheduledCount] = useState(0);
 
   // Targeted Visits State
   const [targetsLoading, setTargetsLoading] = useState(false);
@@ -160,6 +164,12 @@ export default function DemoAccountsControlCenter({
   useEffect(() => {
     void loadTargets();
   }, [loadTargets]);
+
+  useEffect(() => {
+    fetchAdminScheduledPosts({ status: 'upcoming', limit: 1 })
+      .then((res) => setUpcomingScheduledCount(Number(res?.counts?.upcoming || 0)))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -451,6 +461,13 @@ export default function DemoAccountsControlCenter({
       label: t('s4.admin.demoControl.tabPosts', { defaultValue: isAr ? 'تفاعل المنشورات' : 'Post Engagement' }),
       badge: recentLogs.length,
       activeDot: false,
+    },
+    {
+      id: 'schedule',
+      Icon: CalendarClock,
+      label: t('s4.admin.demoControl.tabSchedule', { defaultValue: isAr ? 'جدولة المنشورات' : 'Scheduled Posts' }),
+      badge: upcomingScheduledCount,
+      activeDot: upcomingScheduledCount > 0,
     },
   ];
 
@@ -1536,6 +1553,10 @@ export default function DemoAccountsControlCenter({
                   )}
                 </form>
               </div>
+            )}
+
+            {activeTab === 'schedule' && (
+              <AdminDemoScheduledPostsPanel onCountChange={setUpcomingScheduledCount} />
             )}
           </>
         )}

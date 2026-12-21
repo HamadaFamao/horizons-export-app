@@ -1,6 +1,11 @@
 import { receiptAttempt, recoverableAttempt } from '@/lib/audioStudio/publicationReceipt.mjs';
 import { RECORDING_STOP_BYTES, VIDEO_MAX_BYTES, videoSizeAllowed } from '@/lib/audioStudio/videoLimits.mjs';
 import { addHashtags } from '@/lib/postText';
+import {
+  buildQuickSchedulePresets,
+  parseScheduleDateTimeInput,
+  toLocalDateTimeInputValue,
+} from '@/lib/scheduledPostsUtils';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -62,6 +67,7 @@ import {
 import {
   ArrowDown,
   ArrowUp,
+  CalendarClock,
   Camera,
   Check,
   ChevronDown,
@@ -131,6 +137,8 @@ export default function PostUploader({
   defaultBusinessPageId = null,
   initialAudioTrackId = null,
   lockBusinessPage = false,
+  defaultScheduleEnabled = false,
+  allowSchedule = true,
 }) {
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
@@ -173,6 +181,13 @@ export default function PostUploader({
   const [tagDraft, setTagDraft] = useState(draftMode ? localDraft?.tagDraft || '' : '');
   const [tagError, setTagError] = useState('');
   const [visibility, setVisibility] = useState(draftMode ? localDraft?.visibility || 'public' : 'public');
+  const [scheduleEnabled, setScheduleEnabled] = useState(Boolean(defaultScheduleEnabled));
+  const [scheduledLocalInput, setScheduledLocalInput] = useState(() =>
+    toLocalDateTimeInputValue(Date.now() + 60 * 60 * 1000)
+  );
+  const scheduleValidation = scheduleEnabled
+    ? parseScheduleDateTimeInput(scheduledLocalInput)
+    : { valid: true, iso: null, ms: null, error: null };
   const [editorState, setEditorState] = useState(draftMode ? localDraft?.editorState || null : null);
   const [draftTransition, setDraftTransition] = useState(false);
 
@@ -1516,6 +1531,24 @@ export default function PostUploader({
       setTagError(t('studio_ai.uploader.err_add_or_clear_hashtags'));
       return;
     }
+    const scheduledIso = allowSchedule && scheduleEnabled ? scheduleValidation.iso : null;
+    if (allowSchedule && scheduleEnabled && !scheduleValidation.valid) {
+      const msg =
+        scheduleValidation.error === 'past'
+          ? preferArMeta
+            ? 'اختر موعد نشر في المستقبل (بعد دقيقة واحدة على الأقل).'
+            : 'Choose a future publish time (at least 1 minute from now).'
+          : scheduleValidation.error === 'too_far'
+            ? preferArMeta
+              ? 'الحد الأقصى للجدولة هو سنة واحدة (365 يوماً).'
+              : 'Maximum schedule range is 365 days ahead.'
+            : preferArMeta
+              ? 'يرجى تحديد تاريخ ووقت صالحين للجدولة.'
+              : 'Please pick a valid schedule date and time.';
+      setSubmitError(msg);
+      toast({ title: msg, variant: 'destructive' });
+      return;
+    }
     if (!requireQuality()) return;
     if (!targetUserId) {
       setSubmitError(t('studio_ai.uploader.err_session_loading'));
@@ -1696,7 +1729,7 @@ export default function PostUploader({
         if (!draftActive.current) throw Error(t('studio_ai.uploader.err_draft_closed'));
       }
 
-      if (receiptMode) {
+      if (receiptMode && !scheduledIso) {
         await acceptReceipt(await publicationAdapter.publish(attempt.current));
         return;
       }
@@ -1722,6 +1755,7 @@ export default function PostUploader({
           p_trim_start_sec: rpcTrimStart,
           p_trim_end_sec: rpcTrimEnd,
           p_hashtags: extractHashtags(caption),
+          p_scheduled_at: scheduledIso,
         });
         if (error) throw error;
         if (!result?.success) throw new Error(t('studio_ai.uploader.err_admin_create_failed'));
@@ -1729,7 +1763,11 @@ export default function PostUploader({
         await attachSelectedSeries(createdPostId);
 
         toast({
-          title: t('studio_ai.uploader.toast_admin_created'),
+          title: scheduledIso
+            ? preferArMeta
+              ? `📅 تمت جدولة المنشور للنشر في ${new Date(scheduledIso).toLocaleString(i18n.language)}`
+              : `📅 Post scheduled for ${new Date(scheduledIso).toLocaleString(i18n.language)}`
+            : t('studio_ai.uploader.toast_admin_created'),
           className: 'bg-green-50 border-green-200 text-green-800',
         });
       } else {
@@ -1754,6 +1792,7 @@ export default function PostUploader({
           trimEndSec: rpcTrimEnd,
           requestId: requestIdRef.current,
           businessPageId: selectedBusinessPageId || null,
+          scheduledAt: scheduledIso,
         });
 
         if (!createRes.success) {
@@ -1771,7 +1810,11 @@ export default function PostUploader({
               : 'studio_ai.uploader.toast_post_shared';
 
         toast({
-          title: t(toastKey),
+          title: scheduledIso
+            ? preferArMeta
+              ? `📅 تمت جدولة المنشور للنشر في ${new Date(scheduledIso).toLocaleString(i18n.language)}`
+              : `📅 Post scheduled for ${new Date(scheduledIso).toLocaleString(i18n.language)}`
+            : t(toastKey),
           className: 'bg-green-50 border-green-200 text-green-800',
         });
       }
@@ -1801,12 +1844,19 @@ export default function PostUploader({
       setTagError('');
       setSelectedSeriesId('');
       setSelectedSeriesPosition('');
+      setScheduleEnabled(Boolean(defaultScheduleEnabled));
+      setScheduledLocalInput(toLocalDateTimeInputValue(Date.now() + 60 * 60 * 1000));
       resetEnhancements();
       published.current = false;
       if (fileInputRef.current) fileInputRef.current.value = '';
 
       if (onPostCreated) {
-        onPostCreated({ postId: createdPostId, contentKind: effectiveContentKind, type });
+        onPostCreated({
+          postId: createdPostId,
+          contentKind: effectiveContentKind,
+          type,
+          scheduledAt: scheduledIso,
+        });
       }
     } catch (err) {
       console.error('[POST_ERROR]', err);
@@ -4031,6 +4081,105 @@ export default function PostUploader({
             </button>
           ))}
         </div>
+
+        {/* Publish Timing / Schedule Post */}
+        {allowSchedule && (
+          <div
+            data-testid="post-schedule-section"
+            className="mt-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-3 space-y-2.5 dark:border-slate-700 dark:bg-slate-800/50"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
+                <CalendarClock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                <span>{preferArMeta ? 'وقت النشر' : 'Publish Time'}</span>
+              </span>
+              <div className="inline-flex rounded-xl bg-white p-0.5 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setScheduleEnabled(false)}
+                  className={cn(
+                    'rounded-lg px-2.5 py-1 transition cursor-pointer',
+                    !scheduleEnabled
+                      ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                  )}
+                >
+                  {preferArMeta ? 'نشر الآن' : 'Publish Now'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="post-schedule-toggle-btn"
+                  onClick={() => {
+                    if (!scheduleEnabled && !scheduledLocalInput) {
+                      setScheduledLocalInput(toLocalDateTimeInputValue(Date.now() + 60 * 60 * 1000));
+                    }
+                    setScheduleEnabled(true);
+                  }}
+                  className={cn(
+                    'rounded-lg px-2.5 py-1 transition cursor-pointer',
+                    scheduleEnabled
+                      ? 'bg-amber-500 text-slate-950 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                  )}
+                >
+                  {preferArMeta ? 'جدولة بتاريخ ووقت' : 'Schedule'}
+                </button>
+              </div>
+            </div>
+
+            {scheduleEnabled && (
+              <div className="space-y-2">
+                <input
+                  type="datetime-local"
+                  data-testid="post-schedule-datetime-input"
+                  value={scheduledLocalInput}
+                  min={toLocalDateTimeInputValue(Date.now() + 60 * 1000)}
+                  onChange={(e) => setScheduledLocalInput(e.target.value)}
+                  className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-amber-500 focus:outline-none dark:border-amber-500/40 dark:bg-slate-950 dark:text-slate-100"
+                  dir="ltr"
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {buildQuickSchedulePresets(Date.now(), preferArMeta).map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setScheduledLocalInput(preset.localValue)}
+                      className={cn(
+                        'rounded-full border px-2.5 py-1 text-[10px] font-bold transition cursor-pointer',
+                        scheduledLocalInput === preset.localValue
+                          ? 'border-amber-500 bg-amber-100 text-amber-900 dark:bg-amber-500/25 dark:text-amber-200'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-amber-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                      )}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                {!scheduleValidation.valid ? (
+                  <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                    {scheduleValidation.error === 'past'
+                      ? preferArMeta
+                        ? 'اختر وقتاً في المستقبل (بعد دقيقة واحدة على الأقل).'
+                        : 'Pick a time at least 1 minute in the future.'
+                      : scheduleValidation.error === 'too_far'
+                        ? preferArMeta
+                          ? 'الحد الأقصى للجدولة سنة واحدة (365 يوماً).'
+                          : 'Maximum schedule horizon is 365 days.'
+                        : preferArMeta
+                          ? 'يرجى تحديد تاريخ ووقت صالحين.'
+                          : 'Please pick a valid date and time.'}
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-amber-800 dark:text-amber-200">
+                    {preferArMeta
+                      ? `سيبقى المنشور مخفياً عن المستخدمين ويظهر تلقائياً في: ${new Date(scheduleValidation.iso).toLocaleString(i18n.language)}`
+                      : `Hidden from users and auto-visible at: ${new Date(scheduleValidation.iso).toLocaleString(i18n.language)}`}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </fieldset>
 
       {/* Merge Lock & Interactive Photo+Audio Video Merge Banner (FAMO-000028) */}
@@ -4208,18 +4357,26 @@ export default function PostUploader({
           bakingBg ||
           mergingPhotoAudio ||
           (draftMode && (!localDraftSaved || draftTransition)) ||
+          (allowSchedule && scheduleEnabled && !scheduleValidation.valid) ||
           (type !== 'text' && !file) ||
           uploading ||
           (type === 'text' && !caption.trim())
         }
         className={cn(
-          'mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50',
+          scheduleEnabled && allowSchedule
+            ? 'mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-3 text-sm font-bold text-slate-950 transition hover:opacity-95 disabled:opacity-50'
+            : 'mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50',
           momentLayout && 'moment-publish'
         )}
       >
         {uploading ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" /> {t('studio_ai.uploader.uploading_btn')}
+          </>
+        ) : allowSchedule && scheduleEnabled ? (
+          <>
+            <CalendarClock className="h-4 w-4" />
+            {preferArMeta ? 'جدولة المنشور' : 'Schedule Post'}
           </>
         ) : effectiveContentKind === 'story' ? (
           <>

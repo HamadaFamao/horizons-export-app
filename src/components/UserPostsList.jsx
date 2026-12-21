@@ -3,10 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Trash2, Eye, MessageCircle, Heart, Share2, Bookmark, Music2, Sparkles } from 'lucide-react';
+import { Loader2, Trash2, Eye, MessageCircle, Heart, Share2, Bookmark, Music2, Sparkles, Clock, Rocket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import { ensureStudioSvgFilters, getFilterCss } from '@/lib/postFilters';
+import {
+  adminManageScheduledPost,
+  formatScheduledCountdown,
+  isPostScheduledFuture,
+  parseScheduleDateTimeInput,
+  toLocalDateTimeInputValue,
+} from '@/lib/scheduledPostsService';
 
 const VISIBILITY_KEYS = {
   public: 's1.user_posts.vis_public',
@@ -18,9 +25,13 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const lang = i18n.resolvedLanguage || i18n.language || undefined;
+  const isAr = String(lang || '').toLowerCase().startsWith('ar');
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState('all');
+  const [busyScheduleId, setBusyScheduleId] = useState(null);
+  const [rescheduleId, setRescheduleId] = useState(null);
+  const [rescheduleVal, setRescheduleVal] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
@@ -45,6 +56,7 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
       setPosts(
         rows.filter((post) => {
           if (filter === 'all') return true;
+          if (filter === 'scheduled') return isPostScheduledFuture(post);
           if (filter === 'moments') return post.content_kind === 'moment';
           if (filter === 'stories') return post.content_kind === 'story';
           if (filter === 'standard') return !post.content_kind;
@@ -91,11 +103,35 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
     navigate(`/post/${postId}`);
   };
 
+  const handleScheduleAction = async (postId, action, scheduledAt = null) => {
+    setBusyScheduleId(postId);
+    try {
+      await adminManageScheduledPost({ postId, action, scheduledAt });
+      toast({
+        title:
+          action === 'publish_now'
+            ? isAr
+              ? '🚀 تم نشر المنشور فوراً'
+              : '🚀 Published now'
+            : isAr
+              ? '🕒 تم تعديل موعد النشر'
+              : '🕒 Rescheduled',
+      });
+      setRescheduleId(null);
+      await fetchUserPosts();
+    } catch (err) {
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
+    } finally {
+      setBusyScheduleId(null);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-1.5">
         {[
           { id: 'all', label: t('s1.user_posts.filter_all') },
+          { id: 'scheduled', label: isAr ? '📅 مجدول' : '📅 Scheduled' },
           { id: 'standard', label: t('s1.user_posts.filter_posts', '📝 Posts') },
           { id: 'moments', label: t('s1.user_posts.filter_moments', '🎬 Moments') },
           { id: 'stories', label: t('s1.user_posts.filter_stories', '✨ Stories') },
@@ -143,6 +179,14 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className="text-sm font-semibold text-gray-900 truncate">{userName}</p>
+                        {isPostScheduledFuture(post) && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                            <Clock className="h-2.5 w-2.5" />
+                            {isAr
+                              ? `مجدول · ${formatScheduledCountdown(post.scheduled_at, true)}`
+                              : `Scheduled · ${formatScheduledCountdown(post.scheduled_at, false)}`}
+                          </span>
+                        )}
                         {post.content_kind === 'moment' && (
                           <span className="inline-flex items-center rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">
                             🎬 Moment 9:16
@@ -167,11 +211,84 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
                         )}
                       </div>
                       <p className="text-xs text-gray-500">
-                        {t('s1.user_posts.date_at_time', {
-                          date: new Date(post.created_at).toLocaleDateString(lang),
-                          time: new Date(post.created_at).toLocaleTimeString(lang),
-                        })}
+                        {isPostScheduledFuture(post)
+                          ? `${isAr ? 'موعد النشر:' : 'Scheduled for:'} ${new Date(post.scheduled_at).toLocaleString(lang)}`
+                          : t('s1.user_posts.date_at_time', {
+                              date: new Date(post.created_at).toLocaleDateString(lang),
+                              time: new Date(post.created_at).toLocaleTimeString(lang),
+                            })}
                       </p>
+                      {isPostScheduledFuture(post) && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {rescheduleId === post.id ? (
+                            <>
+                              <input
+                                type="datetime-local"
+                                value={rescheduleVal}
+                                min={toLocalDateTimeInputValue(Date.now() + 60 * 1000)}
+                                onChange={(e) => setRescheduleVal(e.target.value)}
+                                className="rounded border border-amber-300 bg-white px-2 py-0.5 text-[11px]"
+                                dir="ltr"
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={busyScheduleId === post.id}
+                                onClick={() => {
+                                  const chk = parseScheduleDateTimeInput(rescheduleVal);
+                                  if (!chk.valid) {
+                                    toast({
+                                      title: isAr ? 'اختر موعداً صالحاً في المستقبل' : 'Pick a valid future time',
+                                      variant: 'destructive',
+                                    });
+                                    return;
+                                  }
+                                  void handleScheduleAction(post.id, 'reschedule', chk.iso);
+                                }}
+                                className="h-6 px-2 text-[10px] bg-amber-600 hover:bg-amber-700 text-white"
+                              >
+                                {isAr ? 'حفظ' : 'Save'}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setRescheduleId(null)}
+                                className="h-6 px-2 text-[10px]"
+                              >
+                                {isAr ? 'إلغاء' : 'Cancel'}
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={busyScheduleId === post.id}
+                                onClick={() => void handleScheduleAction(post.id, 'publish_now')}
+                                className="h-6 px-2 text-[10px] bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                              >
+                                <Rocket className="h-2.5 w-2.5" />
+                                {isAr ? 'نشر الآن' : 'Publish Now'}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={busyScheduleId === post.id}
+                                onClick={() => {
+                                  setRescheduleId(post.id);
+                                  setRescheduleVal(toLocalDateTimeInputValue(post.scheduled_at));
+                                }}
+                                className="h-6 px-2 text-[10px] gap-1"
+                              >
+                                <Clock className="h-2.5 w-2.5" />
+                                {isAr ? 'تعديل الموعد' : 'Reschedule'}
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="flex gap-2 shrink-0">

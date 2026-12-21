@@ -471,10 +471,11 @@ export async function createPost(input) {
     ...(safeContentKind ? { p_content_kind: safeContentKind } : {}),
     ...(input.expiresAt ? { p_expires_at: input.expiresAt } : {}),
     ...(safeBusinessPageId ? { p_business_page_id: safeBusinessPageId } : {}),
+    ...(input.scheduledAt ? { p_scheduled_at: input.scheduledAt } : {}),
   };
 
   let { data, error } = await supabase.rpc('create_post', extendedArgs);
-  if (error && (safeContentKind || input.expiresAt || safeBusinessPageId) && /p_content_kind|p_expires_at|p_business_page_id|function public\.create_post/i.test(error.message || '')) {
+  if (error && (safeContentKind || input.expiresAt || safeBusinessPageId || input.scheduledAt) && /p_content_kind|p_expires_at|p_business_page_id|p_scheduled_at|function public\.create_post/i.test(error.message || '')) {
     const retry = await supabase.rpc('create_post', baseArgs);
     data = retry.data;
     error = retry.error;
@@ -484,7 +485,12 @@ export async function createPost(input) {
   if (!payload || payload.success === false) {
     return { success: false, postId: null, error: payload?.error || 'create_failed' };
   }
-  return { success: true, postId: payload.post_id ?? payload.id ?? null, error: null };
+  return {
+    success: true,
+    postId: payload.post_id ?? payload.id ?? null,
+    scheduledAt: payload.scheduled_at ?? null,
+    error: null,
+  };
 }
 
 /**
