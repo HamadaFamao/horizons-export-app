@@ -1,7 +1,32 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no" class="notranslate">
 <head>
   <meta charset="UTF-8" />
+  <meta name="google" content="notranslate" />
+
+  <script>
+    (function () {
+      try {
+        var root = document.documentElement;
+        if (!root) return;
+        root.translate = false;
+        root.setAttribute('translate', 'no');
+        root.classList.add('notranslate');
+        var explicit = window.localStorage && window.localStorage.getItem('famo_lang_explicit_v1') === '1';
+        var stored = explicit ? (window.localStorage.getItem('i18nextLng') || 'en') : 'en';
+        var cleaned = String(stored || 'en').trim().toLowerCase().replace(/_/g, '-');
+        var aliases = { no: 'nb', 'nb-no': 'nb', 'no-no': 'nb', nn: 'nb', 'nn-no': 'nb' };
+        var supported = ['ar', 'en', 'nb', 'tr', 'fr', 'es', 'de', 'pt', 'it', 'nl', 'pl', 'ru', 'ur', 'fa', 'hi', 'id', 'ms', 'vi', 'zh', 'ja', 'ko'];
+        var base = cleaned.split('-')[0];
+        var lang = aliases[cleaned] || aliases[base] || (supported.indexOf(base) !== -1 ? base : 'en');
+        var dir = (lang === 'ar' || lang === 'ur' || lang === 'fa' || lang === 'he') ? 'rtl' : 'ltr';
+        root.lang = lang;
+        root.dir = dir;
+        root.classList.toggle('rtl', dir === 'rtl');
+        root.classList.toggle('ltr', dir === 'ltr');
+      } catch (_) {}
+    })();
+  </script>
 
   <script>
     (function () {

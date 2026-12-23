@@ -338,8 +338,16 @@ export const applyDocumentDirection = (lng) => {
   if (typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.lang = normalized;
     document.documentElement.dir = dir;
+    document.documentElement.translate = false;
+    document.documentElement.setAttribute('translate', 'no');
+    document.documentElement.classList.add('notranslate');
     document.documentElement.classList.toggle('rtl', dir === 'rtl');
     document.documentElement.classList.toggle('ltr', dir === 'ltr');
+    if (document.body) {
+      document.body.translate = false;
+      document.body.setAttribute('translate', 'no');
+      document.body.classList.add('notranslate');
+    }
   }
 
   return { language: normalized, dir };

@@ -19,6 +19,7 @@ import {
   Loader2,
   Lock,
   MessageCircle,
+  MoreHorizontal,
   Plus,
   RefreshCw,
   Scissors,
@@ -71,6 +72,7 @@ import QuoteAudioModal from '@/components/posts/QuoteAudioModal';
 import { downloadVideoWithFamoWatermark } from '@/lib/videoWatermarkDownload';
 import CommentEmojiPopover, { QUICK_BAR_EMOJIS } from '@/components/posts/CommentEmojiPopover';
 import ReportPostDialog from '@/components/posts/ReportPostDialog';
+import PostOwnerManageDialog from '@/components/posts/PostOwnerManageDialog';
 import PostLikersDialog from '@/components/posts/PostLikersDialog';
 import PostSeriesBar from '@/components/posts/PostSeriesBar';
 import VideoGiftLockedModal from '@/components/posts/VideoGiftLockedModal';
@@ -222,6 +224,7 @@ function MomentSlideBase({
   onOpenReport,
   onOpenCopyright,
   onOpenQuoteAudio,
+  onOpenOwnerSettings,
   onDownloadVideo,
   downloadingVideo = false,
   onNavigateProfile,
@@ -597,7 +600,7 @@ function MomentSlideBase({
           </span>
         </button>
 
-        {!isSelf && (
+        {!isSelf ? (
           <button
             type="button"
             onClick={() => onOpenReport(post)}
@@ -606,6 +609,22 @@ function MomentSlideBase({
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
               <Flag className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            data-testid="reels-owner-settings-btn"
+            onClick={() => onOpenOwnerSettings?.(post)}
+            aria-label={language?.startsWith('ar') ? 'إعدادات الفيديو' : 'Video settings'}
+            title={language?.startsWith('ar') ? 'إعدادات الناشر' : 'Owner settings'}
+            className="flex flex-col items-center gap-1 text-white focus-visible:outline-none"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm ring-1 ring-white/25 transition hover:bg-black/75">
+              <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="text-[10px] font-semibold drop-shadow">
+              {language?.startsWith('ar') ? 'إعدادات' : 'Manage'}
             </span>
           </button>
         )}
@@ -691,6 +710,7 @@ export default function ReelsFeed({
   const [likersPost, setLikersPost] = useState(null);
   const [reportTarget, setReportTarget] = useState(null); // { post, audioMode }
   const [quoteAudioPost, setQuoteAudioPost] = useState(null);
+  const [ownerManagePost, setOwnerManagePost] = useState(null);
   const [downloadingPostId, setDownloadingPostId] = useState(null);
   const [bpFollowingMap, setBpFollowingMap] = useState({});
   const fetchedBpFollowRef = useRef(new Set());
@@ -1534,7 +1554,8 @@ export default function ReelsFeed({
       likersPost ||
       videoReplyChoice ||
       reportTarget ||
-      quoteAudioPost
+      quoteAudioPost ||
+      ownerManagePost
   );
   const commentPostAuthorId = commentPost?.author?.id || commentPost?.user_id || null;
   const isCommentPostOwner = Boolean(
@@ -1723,6 +1744,7 @@ export default function ReelsFeed({
                   onOpenReport={handleOpenReport}
                   onOpenCopyright={handleOpenCopyright}
                   onOpenQuoteAudio={(p) => setQuoteAudioPost(p)}
+                  onOpenOwnerSettings={(p) => setOwnerManagePost(p)}
                   onDownloadVideo={handleDownloadReelVideo}
                   downloadingVideo={String(downloadingPostId) === String(post.id)}
                   onNavigateProfile={handleNavigateProfile}
@@ -2330,6 +2352,29 @@ export default function ReelsFeed({
         audioMode={Boolean(reportTarget?.audioMode)}
         open={Boolean(reportTarget)}
         onClose={() => setReportTarget(null)}
+      />
+
+      {/* Owner Settings Dialog (Privacy, Move to Album, Delete) */}
+      <PostOwnerManageDialog
+        open={Boolean(ownerManagePost)}
+        onOpenChange={(next) => {
+          if (!next) setOwnerManagePost(null);
+        }}
+        post={ownerManagePost}
+        onUpdated={(patched) => {
+          if (!patched?.id) return;
+          patchPost(patched.id, (prev) => ({ ...prev, ...patched }));
+          setOwnerManagePost(patched);
+        }}
+        onDeleted={(deletedId) => {
+          const remainingCount = posts.filter((p) => String(p.id) !== String(deletedId)).length;
+          setPosts((prev) => prev.filter((p) => String(p.id) !== String(deletedId)));
+          setOwnerManagePost(null);
+          if (remainingCount === 0) {
+            stopAllPostPlayback();
+            onClose?.();
+          }
+        }}
       />
     </div>
   );

@@ -25,6 +25,7 @@ const PostLikersDialog = lazy(() => import('@/components/posts/PostLikersDialog'
 const ReelsFeed = lazy(() => import('@/components/posts/ReelsFeed'));
 const LongVideoPlayerModal = lazy(() => import('@/components/posts/LongVideoPlayerModal'));
 const ReportPostDialog = lazy(() => import('@/components/posts/ReportPostDialog'));
+const PostOwnerManageDialog = lazy(() => import('@/components/posts/PostOwnerManageDialog'));
 import { useToast } from '@/components/ui/use-toast';
 import {
   Heart,
@@ -50,6 +51,7 @@ import {
   CornerDownLeft,
   Download,
   Film,
+  Layers,
   Lock,
   Pencil,
 } from 'lucide-react';
@@ -271,6 +273,7 @@ export default function PostCard({
   const [reportAudioMode, setReportAudioMode] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [showPostPermissions, setShowPostPermissions] = useState(false);
+  const [showOwnerAlbumDialog, setShowOwnerAlbumDialog] = useState(false);
   const [showRepostConfirm, setShowRepostConfirm] = useState(false);
   const [activeLongVideoPost, setActiveLongVideoPost] = useState(null);
   const [downloadingVideo, setDownloadingVideo] = useState(false);
@@ -1381,6 +1384,15 @@ export default function PostCard({
               </DropdownMenuItem>
 
               <DropdownMenuItem
+                data-testid="post-card-move-album-btn"
+                onSelect={() => setShowOwnerAlbumDialog(true)}
+                className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:bg-slate-100 dark:text-slate-200 dark:focus:bg-slate-800"
+              >
+                <Layers className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                <span>{isArabic ? 'نقل إلى ألبوم / سلسلة' : 'Move to Album / Series'}</span>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
                 onSelect={() => setShowPostPermissions(true)}
                 className="cursor-pointer rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:bg-slate-100 dark:text-slate-200 dark:focus:bg-slate-800"
               >
@@ -1506,6 +1518,24 @@ export default function PostCard({
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+
+      {showOwnerAlbumDialog && (
+        <Suspense fallback={null}>
+          <PostOwnerManageDialog
+            open={showOwnerAlbumDialog}
+            onOpenChange={setShowOwnerAlbumDialog}
+            post={post}
+            initialTab="album"
+            onUpdated={() => {
+              if (onUpdate) onUpdate();
+            }}
+            onDeleted={() => {
+              setShowOwnerAlbumDialog(false);
+              if (onUpdate) onUpdate();
+            }}
+          />
+        </Suspense>
+      )}
 
       {showPrivacyModal && (
         <div

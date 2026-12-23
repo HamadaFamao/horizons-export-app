@@ -7,18 +7,17 @@ import {
   Heart,
   Image as ImageIcon,
   Loader2,
+  MoreVertical,
   Music2,
   Play,
   Plus,
   Sparkles,
-  Trash2,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { attachPublicIdentity } from '@/lib/publicIdentity';
 import { loadPostEngagement, mergePostEngagement } from '@/lib/postEngagement';
 import {
-  deleteMyPost,
   extractRows,
   formatCount,
   formatTimeAgo,
@@ -32,6 +31,7 @@ import { nextViewCount } from '@/lib/postMedia';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import MediaViewer from '@/components/MediaViewer';
 import ReelsFeed from '@/components/posts/ReelsFeed';
+import PostOwnerManageDialog from '@/components/posts/PostOwnerManageDialog';
 import { useToast } from '@/components/ui/use-toast';
 
 const PAGE_SIZE = 24;
@@ -55,7 +55,7 @@ function GridMediaCard({
   isOwner,
   activeLocale,
   onSelect,
-  onDelete,
+  onManage,
 }) {
   const { t } = useTranslation();
   const videoRef = useRef(null);
@@ -174,6 +174,18 @@ function GridMediaCard({
           </span>
 
           <div className="flex items-center gap-1">
+            {isOwner && item.visibility && item.visibility !== 'public' && (
+              <span
+                title={item.visibility}
+                className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-black/60 px-1.5 text-[10px] font-bold text-white backdrop-blur-sm"
+              >
+                {item.visibility === 'private'
+                  ? '🔒'
+                  : item.visibility === 'friends'
+                    ? '👫'
+                    : '👥'}
+              </span>
+            )}
             {live24h && (
               <span className="rounded-full bg-emerald-500/90 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
                 {t('feed_moments.profile_media.live_24h')}
@@ -230,14 +242,15 @@ function GridMediaCard({
       {isOwner && (
         <button
           type="button"
+          data-testid="profile-moment-owner-settings-btn"
           onClick={(e) => {
             e.stopPropagation();
-            onDelete(item);
+            onManage?.(item);
           }}
-          aria-label={t('feed_moments.profile_media.delete_aria')}
-          className="absolute bottom-2.5 end-2.5 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white/85 opacity-90 backdrop-blur-sm transition hover:bg-red-600 hover:text-white sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+          aria-label={activeLocale?.startsWith('ar') ? 'إعدادات الفيديو' : 'Video settings'}
+          className="absolute bottom-2.5 end-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white ring-1 ring-white/25 backdrop-blur-sm transition hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
-          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <MoreVertical className="h-4 w-4" aria-hidden="true" />
         </button>
       )}
     </div>
@@ -264,6 +277,7 @@ export default function ProfileStoryVideos({
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(null);
+  const [manageItem, setManageItem] = useState(null);
 
   const offsetRef = useRef(0);
   const resolvedUuidRef = useRef(null);
@@ -434,29 +448,32 @@ export default function ProfileStoryVideos({
     void fetchContentPage(true);
   }, [profileId, userId, contentKind, fetchContentPage]);
 
+  useEffect(() => {
+    const onPostDeleted = (event) => {
+      const deletedId = event?.detail?.postId;
+      if (deletedId == null) return;
+      setItems((prev) => prev.filter((p) => String(p.id) !== String(deletedId)));
+    };
+    const onPostUpdated = (event) => {
+      const detail = event?.detail;
+      if (!detail || detail.postId == null) return;
+      const { postId, ...patch } = detail;
+      setItems((prev) =>
+        prev.map((p) => (String(p.id) === String(postId) ? { ...p, ...patch } : p))
+      );
+    };
+    window.addEventListener('famo-post-deleted', onPostDeleted);
+    window.addEventListener('famo-post-updated', onPostUpdated);
+    return () => {
+      window.removeEventListener('famo-post-deleted', onPostDeleted);
+      window.removeEventListener('famo-post-updated', onPostUpdated);
+    };
+  }, []);
+
   const handleCreate = () => {
     navigate(
       contentKind === 'story' ? '/create-moment?mode=story' : '/create-moment'
     );
-  };
-
-  const handleDelete = async (item) => {
-    const confirmMsg =
-      contentKind === 'story'
-        ? t('feed_moments.profile_media.delete_confirm_story')
-        : t('feed_moments.profile_media.delete_confirm_moment');
-    if (!window.confirm(confirmMsg)) return;
-
-    const res = await deleteMyPost(item.id);
-    if (!res.success) {
-      toast({
-        variant: 'destructive',
-        title: t('feed_moments.profile_media.delete_failed'),
-        description: res.message || '',
-      });
-      return;
-    }
-    setItems((prev) => prev.filter((p) => String(p.id) !== String(item.id)));
   };
 
   const recordStoryView = async (postId) => {
@@ -592,7 +609,7 @@ export default function ProfileStoryVideos({
                 isOwner={isOwner}
                 activeLocale={activeLocale}
                 onSelect={(selectedIdx) => setViewerIndex(selectedIdx)}
-                onDelete={handleDelete}
+                onManage={(target) => setManageItem(target)}
               />
             ))}
           </div>
@@ -650,6 +667,25 @@ export default function ProfileStoryVideos({
           onClose={() => setViewerIndex(null)}
         />
       )}
+
+      <PostOwnerManageDialog
+        open={Boolean(manageItem)}
+        onOpenChange={(next) => {
+          if (!next) setManageItem(null);
+        }}
+        post={manageItem}
+        onUpdated={(patched) => {
+          if (!patched?.id) return;
+          setItems((prev) =>
+            prev.map((p) => (String(p.id) === String(patched.id) ? { ...p, ...patched } : p))
+          );
+          setManageItem(patched);
+        }}
+        onDeleted={(deletedId) => {
+          setItems((prev) => prev.filter((p) => String(p.id) !== String(deletedId)));
+          setManageItem(null);
+        }}
+      />
     </div>
   );
 }

@@ -43,6 +43,7 @@ export default function PostSeriesBar({
   alwaysLoad = false,
   onSelectPost = null,
   onSeriesUpdated = null,
+  onPlayAllSeries = null,
   className = '',
 }) {
   const { t, i18n } = useTranslation();
@@ -120,6 +121,17 @@ export default function PostSeriesBar({
     setSheetOpen(true);
     if (!seriesCtx && !loading) {
       void fetchContext();
+    }
+  };
+
+  const handlePlayAllClick = (event) => {
+    event?.stopPropagation();
+    setSheetOpen(false);
+    const firstId = items[0]?.post_id || postId;
+    if (onPlayAllSeries) {
+      onPlayAllSeries(firstId, items);
+    } else if (firstId) {
+      navigate(`/post/${firstId}?autoplaySeries=1`);
     }
   };
 
@@ -340,12 +352,25 @@ export default function PostSeriesBar({
             className="z-[125] flex max-h-[80dvh] max-w-md flex-col gap-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             <DialogHeader className="pe-6 text-start">
-              <DialogTitle className="flex items-center gap-2 text-base font-bold">
-                <Layers className="h-4 w-4 text-indigo-500" aria-hidden="true" />
-                <span className="truncate" dir="auto">
-                  {activeSeries.title}
-                </span>
-              </DialogTitle>
+              <div className="flex items-center justify-between gap-2">
+                <DialogTitle className="flex items-center gap-2 text-base font-bold min-w-0">
+                  <Layers className="h-4 w-4 shrink-0 text-indigo-500" aria-hidden="true" />
+                  <span className="truncate" dir="auto">
+                    {activeSeries.title}
+                  </span>
+                </DialogTitle>
+                {totalItems > 1 && (
+                  <button
+                    type="button"
+                    data-testid="series-play-all-btn"
+                    onClick={handlePlayAllClick}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-indigo-700"
+                  >
+                    <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                    <span>{activeLocale.startsWith('ar') ? 'تشغيل القائمة كاملة' : 'Play All'}</span>
+                  </button>
+                )}
+              </div>
               <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
                 {t('feed_moments.series.part_of', {
                   position,
@@ -409,6 +434,17 @@ export default function PostSeriesBar({
         </button>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          {totalItems > 1 && (
+            <button
+              type="button"
+              data-testid="series-play-all-btn"
+              onClick={handlePlayAllClick}
+              className="inline-flex h-7 items-center gap-1 rounded-full bg-indigo-600 px-2.5 text-[11px] font-bold text-white shadow-xs transition hover:bg-indigo-700"
+            >
+              <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+              <span>{activeLocale.startsWith('ar') ? 'تشغيل القائمة' : 'Play All'}</span>
+            </button>
+          )}
           <button
             type="button"
             disabled={!prevPostId}

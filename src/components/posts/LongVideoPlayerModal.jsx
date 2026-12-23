@@ -26,6 +26,7 @@ import {
   RotateCw,
   Scissors,
   Send,
+  Settings2,
   Share2,
   SkipBack,
   SkipForward,
@@ -40,6 +41,7 @@ import PostSeriesBar from '@/components/posts/PostSeriesBar';
 import PostAudioBadge from '@/components/posts/PostAudioBadge';
 import QuoteAudioModal from '@/components/posts/QuoteAudioModal';
 import ReportPostDialog from '@/components/posts/ReportPostDialog';
+import PostOwnerManageDialog from '@/components/posts/PostOwnerManageDialog';
 import ContentShareDialog from '@/components/ContentShareDialog';
 import {
   CONTENT_PREFERENCES_EVENT,
@@ -81,6 +83,7 @@ import {
   formatTimeAgo,
   getComments,
   getFeed,
+  getPostById,
   getSeriesDetail,
   normalizePost,
   recordShare,
@@ -93,6 +96,27 @@ import {
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 2];
 const LONG_VIDEO_PLAYBACK_OWNER = 'long-video-cinema-player';
+const AUTOPLAY_PREF_KEY = 'famo_long_video_autoplay_v1';
+
+function readAutoplayPref() {
+  if (typeof window === 'undefined') return true;
+  try {
+    const raw = window.localStorage.getItem(AUTOPLAY_PREF_KEY);
+    if (raw === '0' || raw === 'false') return false;
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+function writeAutoplayPref(value) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(AUTOPLAY_PREF_KEY, value ? '1' : '0');
+  } catch {
+    /* ignore storage errors */
+  }
+}
 
 function teardownVideoElement(el) {
   if (!el) return;
@@ -131,6 +155,7 @@ export default function LongVideoPlayerModal({
   onClose,
   onSelectPost,
   isOwner = false,
+  autoPlaySeriesOnOpen = false,
 }) {
   const { i18n } = useTranslation();
   const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
@@ -160,10 +185,17 @@ export default function LongVideoPlayerModal({
   const loadingMoreRef = useRef(false);
   const [fetchedVideos, setFetchedVideos] = useState([]);
   const [seriesPosts, setSeriesPosts] = useState([]);
+  const [seriesRefreshTick, setSeriesRefreshTick] = useState(0);
   const [loadingSuggested, setLoadingSuggested] = useState(false);
 
   const [playing, setPlaying] = useState(false);
+  const playingRef = useRef(false);
+  playingRef.current = playing;
+  const lastPointerTypeRef = useRef('mouse');
   const [muted, setMuted] = useState(false);
+  const [autoplayNext, setAutoplayNext] = useState(() => readAutoplayPref());
+  const [autoplayCountdown, setAutoplayCountdown] = useState(null);
+  const [ownerManageOpen, setOwnerManageOpen] = useState(false);
   const [isDarkTheme, setIsDarkTheme] = useState(
     () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
   );
@@ -403,14 +435,17 @@ export default function LongVideoPlayerModal({
     []
   );
 
-  // Sync player timers & engagement counters when activePost changes
+  // Sync player timers & engagement counters when activePost id changes
   useEffect(() => {
     if (!activePost) return;
     setCurrentTime(0);
     setDuration(Number(activePost.duration_seconds ?? activePost.durationSeconds ?? 0));
     setSpeedIdx(1);
-    setPlaying(false);
+    if (!videoRef.current || videoRef.current.paused || videoRef.current.currentTime === 0) {
+      setPlaying(false);
+    }
     setEndedPrompt(false);
+    setAutoplayCountdown(null);
     setLiked(Boolean(activePost.viewerLiked ?? activePost.viewer_liked));
     setLikeCount(Number(activePost.likesCount ?? activePost.like_count ?? 0));
     setSaved(Boolean(activePost.viewerSaved ?? activePost.viewer_saved));
@@ -424,7 +459,15 @@ export default function LongVideoPlayerModal({
     setOptionsOpen(false);
     setOptionsView('menu');
     setControlsVisible(true);
-  }, [activePost]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePost?.id]);
+
+  // Honor explicit Play-All-Series launch flag
+  useEffect(() => {
+    if (open && autoPlaySeriesOnOpen) {
+      setAutoplayNext(true);
+    }
+  }, [open, autoPlaySeriesOnOpen]);
 
   // Sync content preferences when changed anywhere in the app
   useEffect(() => {
@@ -448,7 +491,7 @@ export default function LongVideoPlayerModal({
     }
     controlsHideTimerRef.current = setTimeout(() => {
       setControlsVisible(false);
-    }, 4000);
+    }, 2500);
     return () => {
       if (controlsHideTimerRef.current) {
         clearTimeout(controlsHideTimerRef.current);
@@ -504,7 +547,7 @@ export default function LongVideoPlayerModal({
     return () => {
       cancelled = true;
     };
-  }, [open, activePost?.series?.id]);
+  }, [open, activePost?.series?.id, seriesRefreshTick]);
 
   // Keep player container fitted above mobile virtual keyboard using visualViewport
   useEffect(() => {
@@ -696,6 +739,7 @@ export default function LongVideoPlayerModal({
       setActivePost(normalized);
       setCurrentTime(0);
       setEndedPrompt(false);
+      setAutoplayCountdown(null);
       onSelectPost?.(normalized);
       recordViewProgress(normalized.id, { watchMs: 0, durationMs: 0, completed: false }).catch(() => {});
     },
@@ -748,6 +792,69 @@ export default function LongVideoPlayerModal({
     },
     [commitVideoTransition]
   );
+
+  const handleSelectSeriesPostId = useCallback(
+    async (target) => {
+      if (target && typeof target === 'object' && target.id != null) {
+        selectVideo(target);
+        return;
+      }
+      const targetId = String(target || '').trim();
+      if (!targetId) return;
+      const found =
+        seriesPosts.find((p) => String(p.id) === targetId) ||
+        visiblePool.find((p) => String(p.id) === targetId);
+      if (found) {
+        selectVideo(found);
+        return;
+      }
+      const res = await getPostById(targetId);
+      if (res?.success && res.post) {
+        selectVideo(res.post);
+      }
+    },
+    [seriesPosts, visiblePool, selectVideo]
+  );
+
+  const handlePlayFullSeries = useCallback(async () => {
+    setAutoplayNext(true);
+    writeAutoplayPref(true);
+    setAutoplayCountdown(null);
+    let ordered = seriesPosts;
+    if (ordered.length === 0 && activePost?.series?.id) {
+      const detail = await getSeriesDetail(activePost.series.id);
+      const rawItems = Array.isArray(detail?.series?.items) ? detail.series.items : [];
+      ordered = rawItems.map(normalizePost).filter(Boolean);
+      setSeriesPosts(ordered);
+    }
+    if (ordered.length > 0) {
+      const first = normalizePost(ordered[0]) || ordered[0];
+      setHistoryStack([first]);
+      setHistoryCursor(0);
+      commitVideoTransition(first);
+      toast({
+        title: isAr ? 'جاري تشغيل القائمة كاملة بالتسلسل' : 'Playing full series in order',
+      });
+    }
+  }, [seriesPosts, activePost?.series?.id, commitVideoTransition, isAr]);
+
+  // Countdown tick for automatic next video playback
+  useEffect(() => {
+    if (!open || !endedPrompt || !autoplayNext || autoplayCountdown === null) {
+      return undefined;
+    }
+    if (autoplayCountdown <= 0) {
+      setAutoplayCountdown(null);
+      if (nextPost) {
+        goNext();
+      }
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setAutoplayCountdown((c) => (c === null ? null : c - 1));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [open, endedPrompt, autoplayNext, autoplayCountdown, nextPost, goNext]);
 
   const handleMinimizeOrClose = useCallback(() => {
     playTokenRef.current += 1;
@@ -831,6 +938,14 @@ export default function LongVideoPlayerModal({
 
   if (!open || !activePost) return null;
 
+  const hideControlsNow = () => {
+    if (controlsHideTimerRef.current) {
+      clearTimeout(controlsHideTimerRef.current);
+      controlsHideTimerRef.current = null;
+    }
+    setControlsVisible(false);
+  };
+
   const revealControls = () => {
     setControlsVisible(true);
     if (controlsHideTimerRef.current) {
@@ -840,8 +955,17 @@ export default function LongVideoPlayerModal({
     if (videoRef.current && !videoRef.current.paused) {
       controlsHideTimerRef.current = setTimeout(() => {
         setControlsVisible(false);
-      }, 4000);
+      }, 2500);
     }
+  };
+
+  const toggleAutoplayNext = () => {
+    setAutoplayNext((prev) => {
+      const next = !prev;
+      writeAutoplayPref(next);
+      if (!next) setAutoplayCountdown(null);
+      return next;
+    });
   };
 
   const togglePlay = () => {
@@ -899,8 +1023,12 @@ export default function LongVideoPlayerModal({
       togglePlay();
       return;
     }
-    if (!controlsVisible) {
-      revealControls();
+    if (lastPointerTypeRef.current === 'touch') {
+      if (controlsVisible) {
+        hideControlsNow();
+      } else {
+        revealControls();
+      }
       return;
     }
     togglePlay();
@@ -1203,8 +1331,14 @@ export default function LongVideoPlayerModal({
           {/* Video Stage */}
           <div
             ref={stageRef}
-            onMouseMove={revealControls}
-            onTouchStart={revealControls}
+            onPointerDown={(e) => {
+              lastPointerTypeRef.current = e.pointerType || 'mouse';
+            }}
+            onMouseMove={(e) => {
+              if (lastPointerTypeRef.current !== 'touch') {
+                revealControls();
+              }
+            }}
             className={`relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-slate-300/90 dark:border-white/15 shadow-lg dark:shadow-2xl flex items-center justify-center group ${
               viewportLayout.keyboardOpen ? 'max-h-[26vh] sm:max-h-none' : ''
             }`}
@@ -1236,20 +1370,30 @@ export default function LongVideoPlayerModal({
                   }
                 }}
                 onTimeUpdate={(e) => {
-                  const t = e.currentTarget.currentTime;
+                  const vid = e.currentTarget;
+                  if (!vid.paused && !playingRef.current) {
+                    setPlaying(true);
+                  }
+                  const t = vid.currentTime;
                   setCurrentTime(t);
                   if (Math.abs(t - lastSavedSecRef.current) >= 3) {
                     lastSavedSecRef.current = t;
                     savePlayback(mediaUrl, {
                       time: t,
-                      duration: e.currentTarget.duration || duration || 0,
+                      duration: vid.duration || duration || 0,
                       completed: false,
                     });
                   }
                 }}
+                onPlaying={() => {
+                  setPlaying(true);
+                  setEndedPrompt(false);
+                  setAutoplayCountdown(null);
+                }}
                 onPlay={() => {
                   setPlaying(true);
                   setEndedPrompt(false);
+                  setAutoplayCountdown(null);
                 }}
                 onPause={(e) => {
                   setPlaying(false);
@@ -1262,7 +1406,10 @@ export default function LongVideoPlayerModal({
                 onEnded={() => {
                   setPlaying(false);
                   savePlayback(mediaUrl, { time: 0, duration: duration || 0, completed: true });
-                  if (nextPost) setEndedPrompt(true);
+                  if (nextPost) {
+                    setEndedPrompt(true);
+                    setAutoplayCountdown(autoplayNext ? 3 : null);
+                  }
                 }}
                 className="h-full w-full object-contain cursor-pointer"
               />
@@ -1343,7 +1490,7 @@ export default function LongVideoPlayerModal({
               </>
             )}
 
-            {!playing && !endedPrompt && (
+            {!playing && !endedPrompt && autoplayCountdown === null && (
               <button
                 type="button"
                 onClick={togglePlay}
@@ -1357,28 +1504,52 @@ export default function LongVideoPlayerModal({
             )}
 
             {endedPrompt && nextPost && (
-              <div className="absolute inset-0 z-30 bg-black/75 backdrop-blur-xs flex flex-col items-center justify-center gap-3 p-4 text-center">
-                <span className="text-xs font-semibold text-white/75">
-                  {isAr ? 'انتهى الفيديو • التالي:' : 'Ended • Up Next:'}
+              <div className="absolute inset-0 z-30 bg-black/80 backdrop-blur-xs flex flex-col items-center justify-center gap-3 p-4 text-center">
+                <span className="text-xs font-semibold text-amber-300">
+                  {autoplayCountdown !== null && autoplayNext
+                    ? isAr
+                      ? `سيتم تشغيل الفيديو التالي تلقائياً خلال ${autoplayCountdown} ثوانٍ...`
+                      : `Up next in ${autoplayCountdown}s...`
+                    : isAr
+                      ? 'انتهى الفيديو • التالي:'
+                      : 'Ended • Up Next:'}
                 </span>
                 <p className="text-sm font-bold text-white line-clamp-2 max-w-md">
                   {nextPost.caption || nextPost.author?.name || (isAr ? 'الفيديو التالي' : 'Next Video')}
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-center gap-2">
                   <Button
                     type="button"
                     size="sm"
-                    onClick={goNext}
+                    onClick={() => {
+                      setAutoplayCountdown(null);
+                      goNext();
+                    }}
                     className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold"
                   >
                     <SkipForward className="w-4 h-4 me-1" />
-                    <span>{isAr ? 'تشغيل التالي' : 'Play Next'}</span>
+                    <span>{isAr ? 'تشغيل الآن' : 'Play Now'}</span>
                   </Button>
+                  {autoplayCountdown !== null && autoplayNext && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      data-testid="long-video-cancel-autoplay-btn"
+                      onClick={() => setAutoplayCountdown(null)}
+                      className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+                    >
+                      <span>{isAr ? 'إلغاء التشغيل التلقائي' : 'Cancel'}</span>
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={togglePlay}
+                    onClick={() => {
+                      setAutoplayCountdown(null);
+                      togglePlay();
+                    }}
                     className="border-white/30 bg-white/10 text-white hover:bg-white/20"
                   >
                     <RotateCcw className="w-4 h-4 me-1" />
@@ -1756,7 +1927,9 @@ export default function LongVideoPlayerModal({
                 postId={activePost.id}
                 seriesPreview={activePost.series}
                 isOwner={isPostOwner}
-                onSelectPost={(targetPost) => selectVideo(targetPost)}
+                onSelectPost={handleSelectSeriesPostId}
+                onSeriesUpdated={() => setSeriesRefreshTick((n) => n + 1)}
+                onPlayAllSeries={handlePlayFullSeries}
               />
             )}
 
@@ -1960,9 +2133,29 @@ export default function LongVideoPlayerModal({
               <Film className="w-4 h-4 text-amber-500 dark:text-amber-400" />
               <span>{isAr ? 'فيديوهات مقترحة للمشاهدة' : 'Suggested Videos'}</span>
             </h3>
-            {suggestedPosts.length > 0 && (
-              <span className="text-[11px] text-slate-500 dark:text-white/55 tabular-nums">{suggestedPosts.length}</span>
-            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                data-testid="long-video-autoplay-toggle"
+                aria-pressed={autoplayNext}
+                onClick={toggleAutoplayNext}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold transition ${
+                  autoplayNext
+                    ? 'border-amber-400 bg-amber-100 text-amber-900 dark:border-amber-400/60 dark:bg-amber-500/20 dark:text-amber-200'
+                    : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-white/15 dark:bg-white/10 dark:text-white/60'
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    autoplayNext ? 'bg-amber-500' : 'bg-slate-400 dark:bg-white/35'
+                  }`}
+                />
+                <span>{isAr ? 'التشغيل التلقائي' : 'Autoplay'}</span>
+              </button>
+              {suggestedPosts.length > 0 && (
+                <span className="text-[11px] text-slate-500 dark:text-white/55 tabular-nums">{suggestedPosts.length}</span>
+              )}
+            </div>
           </div>
 
           {loadingSuggested && suggestedPosts.length === 0 ? (
@@ -2099,6 +2292,21 @@ export default function LongVideoPlayerModal({
 
           {optionsView === 'menu' ? (
             <div className="space-y-2 pt-1">
+              {isPostOwner && (
+                <button
+                  type="button"
+                  data-testid="long-video-owner-manage-btn"
+                  onClick={() => {
+                    setOptionsOpen(false);
+                    setOwnerManageOpen(true);
+                  }}
+                  className="w-full flex items-center gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-800 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-100 dark:hover:bg-indigo-500/25 px-3.5 py-2.5 text-sm font-bold text-start transition"
+                >
+                  <Settings2 className="w-4 h-4 shrink-0" />
+                  <span>{isAr ? 'إعدادات الناشر (الخصوصية / الألبوم / الحذف)' : 'Owner Settings (Privacy / Album / Delete)'}</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 data-testid="long-video-quote-audio-btn"
@@ -2228,6 +2436,22 @@ export default function LongVideoPlayerModal({
         post={activePost}
         open={reportOpen}
         onClose={() => setReportOpen(false)}
+      />
+
+      {/* Owner Settings Dialog (Privacy, Album, Delete) */}
+      <PostOwnerManageDialog
+        open={ownerManageOpen}
+        onOpenChange={setOwnerManageOpen}
+        post={activePost}
+        onUpdated={(patched) => {
+          if (!patched?.id) return;
+          setActivePost((prev) => (prev && String(prev.id) === String(patched.id) ? { ...prev, ...patched } : prev));
+          setSeriesRefreshTick((n) => n + 1);
+        }}
+        onDeleted={() => {
+          setOwnerManageOpen(false);
+          handleMinimizeOrClose();
+        }}
       />
 
       {/* Share Sheet */}

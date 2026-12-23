@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ArrowDown,
+  ArrowUp,
   ChevronDown,
   ChevronUp,
   Eye,
@@ -9,6 +11,7 @@ import {
   Loader2,
   Play,
   Plus,
+  Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,8 +47,10 @@ export default function ProfileEpisodeAlbums({ userId, isOwner = false }) {
     open: false,
     post: null,
     playlist: [],
+    autoPlaySeriesOnOpen: false,
   });
 
+  const [reorderingAlbumId, setReorderingAlbumId] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newDesc, setNewDesc] = useState('');
@@ -106,13 +111,61 @@ export default function ProfileEpisodeAlbums({ userId, isOwner = false }) {
     }
   };
 
-  const openEpisodePlayer = (episode, list) => {
+  const openEpisodePlayer = (episode, list, autoPlaySeriesOnOpen = false) => {
     stopAllPostPlayback();
     setPlayerState({
       open: true,
       post: episode,
       playlist: Array.isArray(list) ? list : [episode],
+      autoPlaySeriesOnOpen,
     });
+  };
+
+  const handleReorderAlbumEpisode = async (album, index, delta) => {
+    const epList = Array.isArray(album?.items) ? album.items : [];
+    const targetIdx = index + delta;
+    if (reorderingAlbumId || targetIdx < 0 || targetIdx >= epList.length) return;
+    const nextList = [...epList];
+    const [moved] = nextList.splice(index, 1);
+    nextList.splice(targetIdx, 0, moved);
+    setAlbums((prev) =>
+      prev.map((a) => (a.id === album.id ? { ...a, items: nextList } : a))
+    );
+    setReorderingAlbumId(album.id);
+    try {
+      const res = await managePostSeries('reorder', {
+        series_id: album.id,
+        post_ids: nextList.map((e) => Number(e.id)),
+      });
+      if (!res?.success) {
+        toast({
+          title: isAr ? 'تعذر إعادة ترتيب الحلقات' : 'Could not reorder episodes',
+          variant: 'destructive',
+        });
+      }
+      await load();
+    } finally {
+      setReorderingAlbumId(null);
+    }
+  };
+
+  const handleRemoveAlbumEpisode = async (album, epId) => {
+    if (reorderingAlbumId || !epId) return;
+    setReorderingAlbumId(album.id);
+    try {
+      const res = await managePostSeries('remove_post', { post_id: Number(epId) });
+      if (!res?.success) {
+        toast({
+          title: isAr ? 'تعذرت إزالة الحلقة من الألبوم' : 'Could not remove episode',
+          variant: 'destructive',
+        });
+      } else {
+        toast({ title: isAr ? 'تمت إزالة الحلقة من الألبوم' : 'Episode removed from album' });
+      }
+      await load();
+    } finally {
+      setReorderingAlbumId(null);
+    }
   };
 
   if (loading && albums.length === 0 && standaloneEpisodes.length === 0) {
@@ -193,7 +246,7 @@ export default function ProfileEpisodeAlbums({ userId, isOwner = false }) {
                       <Button
                         type="button"
                         size="sm"
-                        onClick={() => openEpisodePlayer(epList[0], epList)}
+                        onClick={() => openEpisodePlayer(epList[0], epList, true)}
                         className="h-8 rounded-xl bg-slate-900 hover:bg-slate-800 text-white dark:bg-amber-500 dark:text-slate-950 text-xs font-bold gap-1"
                       >
                         <Play className="h-3.5 w-3.5 fill-current" />
@@ -240,54 +293,99 @@ export default function ProfileEpisodeAlbums({ userId, isOwner = false }) {
                           const epVid = safeMediaUrl(ep.mediaUrl || ep.media_url);
                           const epDur = Number(ep.durationSeconds ?? ep.duration_seconds ?? 0);
                           const iden = resolvePostDisplayIdentity(ep);
+                          const isReordering = reorderingAlbumId === album.id;
                           return (
-                            <button
+                            <div
                               key={ep.id}
-                              type="button"
-                              onClick={() => openEpisodePlayer(ep, epList)}
-                              className="group text-start rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-amber-400 transition shadow-xs"
+                              className="group flex flex-col rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-amber-400 transition shadow-xs"
                             >
-                              <div className="relative aspect-video bg-black overflow-hidden">
-                                {epThumb ? (
-                                  <img
-                                    src={epThumb}
-                                    alt=""
-                                    className="w-full h-full object-cover group-hover:scale-105 transition"
-                                    loading="lazy"
+                              <button
+                                type="button"
+                                onClick={() => openEpisodePlayer(ep, epList)}
+                                className="flex-1 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                              >
+                                <div className="relative aspect-video bg-black overflow-hidden">
+                                  {epThumb ? (
+                                    <img
+                                      src={epThumb}
+                                      alt=""
+                                      className="w-full h-full object-cover group-hover:scale-105 transition"
+                                      loading="lazy"
+                                    />
+                                  ) : epVid ? (
+                                    <video
+                                      src={epVid}
+                                      muted
+                                      playsInline
+                                      preload="metadata"
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : null}
+                                  <FamoVideoWatermark
+                                    handle={iden?.username || iden?.profileId || ''}
+                                    compact
+                                    className="absolute top-2 end-2"
                                   />
-                                ) : epVid ? (
-                                  <video
-                                    src={epVid}
-                                    muted
-                                    playsInline
-                                    preload="metadata"
-                                    className="w-full h-full object-cover"
-                                  />
-                                ) : null}
-                                <FamoVideoWatermark
-                                  handle={iden?.username || iden?.profileId || ''}
-                                  compact
-                                  className="absolute top-2 end-2"
-                                />
-                                <span className="absolute top-2 start-2 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950">
-                                  #{idx + 1}
-                                </span>
-                                {epDur > 0 && (
-                                  <span className="absolute bottom-2 end-2 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
-                                    {formatEpisodeDuration(epDur)}
+                                  <span className="absolute top-2 start-2 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950">
+                                    #{idx + 1}
                                   </span>
-                                )}
-                              </div>
-                              <div className="p-2.5 space-y-1">
-                                <p dir="auto" className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
-                                  {ep.caption || `${isAr ? 'حلقة' : 'Episode'} ${idx + 1}`}
-                                </p>
-                                <div className="text-[11px] text-slate-500 flex items-center gap-1 tabular-nums">
-                                  <Eye className="h-3 w-3" />
-                                  <span>{Number(ep.viewsCount ?? ep.view_count ?? 0).toLocaleString()}</span>
+                                  {epDur > 0 && (
+                                    <span className="absolute bottom-2 end-2 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                                      {formatEpisodeDuration(epDur)}
+                                    </span>
+                                  )}
                                 </div>
-                              </div>
-                            </button>
+                                <div className="p-2.5 space-y-1">
+                                  <p dir="auto" className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
+                                    {ep.caption || `${isAr ? 'حلقة' : 'Episode'} ${idx + 1}`}
+                                  </p>
+                                  <div className="text-[11px] text-slate-500 flex items-center gap-1 tabular-nums">
+                                    <Eye className="h-3 w-3" />
+                                    <span>{Number(ep.viewsCount ?? ep.view_count ?? 0).toLocaleString()}</span>
+                                  </div>
+                                </div>
+                              </button>
+
+                              {isOwner && (
+                                <div className="flex items-center justify-between gap-1 border-t border-slate-100 dark:border-slate-800 px-2 py-1.5 bg-slate-50/70 dark:bg-slate-900/80">
+                                  <div className="flex items-center gap-1">
+                                    {epList.length > 1 && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          data-testid="album-episode-move-up"
+                                          disabled={isReordering || idx === 0}
+                                          onClick={() => void handleReorderAlbumEpisode(album, idx, -1)}
+                                          aria-label={isAr ? 'تقديم الحلقة' : 'Move episode up'}
+                                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                                        >
+                                          <ArrowUp className="h-3.5 w-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          data-testid="album-episode-move-down"
+                                          disabled={isReordering || idx === epList.length - 1}
+                                          onClick={() => void handleReorderAlbumEpisode(album, idx, 1)}
+                                          aria-label={isAr ? 'تأخير الحلقة' : 'Move episode down'}
+                                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-35 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                                        >
+                                          <ArrowDown className="h-3.5 w-3.5" />
+                                        </button>
+                                      </>
+                                    )}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    disabled={isReordering}
+                                    onClick={() => void handleRemoveAlbumEpisode(album, ep.id)}
+                                    aria-label={isAr ? 'إزالة الحلقة من الألبوم' : 'Remove episode from album'}
+                                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 disabled:opacity-35 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           );
                         })}
                       </div>
@@ -383,9 +481,10 @@ export default function ProfileEpisodeAlbums({ userId, isOwner = false }) {
         open={playerState.open}
         post={playerState.post}
         playlist={playerState.playlist}
+        autoPlaySeriesOnOpen={playerState.autoPlaySeriesOnOpen}
         onClose={() => {
           stopAllPostPlayback();
-          setPlayerState({ open: false, post: null, playlist: [] });
+          setPlayerState({ open: false, post: null, playlist: [], autoPlaySeriesOnOpen: false });
         }}
         onSelectPost={(nextPost) => setPlayerState((prev) => ({ ...prev, post: nextPost }))}
         isOwner={isOwner}
