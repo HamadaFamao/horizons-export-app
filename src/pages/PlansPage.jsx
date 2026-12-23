@@ -691,28 +691,13 @@ export default function PlansPage() {
                             </span>
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            {allowCoinVip && (
-                              <div
-                                className={`text-xs font-bold flex items-center gap-1.5 ${
-                                  isDarkSurface
-                                    ? 'text-amber-300'
-                                    : 'text-amber-700 dark:text-amber-400'
-                                }`}
-                                dir="ltr"
-                              >
-                                <Coins className="w-3.5 h-3.5" />
-                                {Number(tier.row.price_coins).toLocaleString(locale)}{' '}
-                                {t('phase7.common.coins')}
-                              </div>
-                            )}
-
-                            {savingsPct > 0 && (
+                          {savingsPct > 0 && (
+                            <div className="flex items-center justify-end">
                               <span className="bg-emerald-500/20 border border-emerald-400/35 text-emerald-500 dark:text-emerald-300 px-2 py-0.5 rounded-full text-[10px] font-black">
                                 {t('s4.economy.plans.savePercent', { percent: savingsPct })}
                               </span>
-                            )}
-                          </div>
+                            </div>
+                          )}
                         </div>
 
                         {isSelfWithActiveVip && (
@@ -836,23 +821,40 @@ export default function PlansPage() {
                           <Button
                             type="button"
                             variant="outline"
+                            data-testid="vip-coin-activate-btn"
                             disabled={disabledGift}
                             onClick={() => openPlanCheckout(tier.planKey, tier.name, 'coins')}
-                            className={`w-full h-10 rounded-xl font-bold text-xs ${
+                            className={`w-full min-h-10 h-auto py-2 px-3 rounded-xl font-bold text-xs flex flex-wrap items-center justify-center gap-2 ${
                               isDarkSurface
                                 ? 'border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white'
                                 : 'border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50'
                             }`}
                           >
-                            <Wallet className="w-3.5 h-3.5 me-1.5 shrink-0" />
-                            <span className="truncate">
-                              {isGiftMode
-                                ? t('phase7.plans.gift_with_coins')
-                                : isSelfWithActiveVip
-                                  ? isAr
-                                    ? 'شراء بالعملات وحفظ في الحقيبة'
-                                    : 'Buy with Coins & Save to Bag'
-                                  : t('phase7.plans.activate_with_coins')}
+                            <span className="inline-flex items-center gap-1.5 truncate">
+                              <Wallet className="w-3.5 h-3.5 shrink-0" />
+                              <span>
+                                {isGiftMode
+                                  ? t('phase7.plans.gift_with_coins')
+                                  : isSelfWithActiveVip
+                                    ? isAr
+                                      ? 'شراء بالعملات وحفظ في الحقيبة'
+                                      : 'Buy with Coins & Save to Bag'
+                                    : t('phase7.plans.activate_with_coins')}
+                              </span>
+                            </span>
+                            <span
+                              dir="ltr"
+                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-black tabular-nums shrink-0 ${
+                                isDarkSurface
+                                  ? 'bg-amber-400/20 border border-amber-300/35 text-amber-200'
+                                  : 'bg-amber-200/70 border border-amber-300 text-amber-950 dark:bg-amber-500/20 dark:border-amber-400/35 dark:text-amber-200'
+                              }`}
+                            >
+                              <Coins className="w-3 h-3 shrink-0" />
+                              <span>
+                                {Number(tier.row.price_coins).toLocaleString(locale)}{' '}
+                                {t('phase7.common.coins')}
+                              </span>
                             </span>
                           </Button>
                         )}

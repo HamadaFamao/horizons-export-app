@@ -52,6 +52,17 @@ test('PlansPage and AdminPlans display real VIP XP bonuses cleanly', () => {
   assert.match(plansPage, /getVipXpBonusPct/);
   assert.match(plansPage, /data-testid="vip-xp-bonus-pill"/);
   assert.match(plansPage, /xp_bonus_pct: 50/);
+  assert.match(plansPage, /data-testid="vip-coin-activate-btn"/);
+  const priceBoxStart = plansPage.indexOf('{/* Price Box */}');
+  const priceBoxEnd = plansPage.indexOf('isSelfWithActiveVip && (', priceBoxStart);
+  assert.ok(priceBoxStart > 0 && priceBoxEnd > priceBoxStart);
+  const priceBoxSlice = plansPage.slice(priceBoxStart, priceBoxEnd);
+  assert.doesNotMatch(priceBoxSlice, /price_coins/);
+  const coinBtnStart = plansPage.indexOf('data-testid="vip-coin-activate-btn"');
+  const coinBtnEnd = plansPage.indexOf('</Button>', coinBtnStart);
+  assert.ok(coinBtnStart > 0 && coinBtnEnd > coinBtnStart);
+  const coinBtnSlice = plansPage.slice(coinBtnStart, coinBtnEnd);
+  assert.match(coinBtnSlice, /tier\.row\.price_coins/);
   assert.match(adminPlans, /XP Bonus/);
   assert.match(adminPlans, /getVipXpBonusPct/);
 });
