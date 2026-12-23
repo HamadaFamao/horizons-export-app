@@ -1,4 +1,4 @@
-import { isSeatSlapGift } from './giftPresentation';
+import { isSeatSlapGift } from './giftPresentation.js';
 
 export const calculateRewardLevel = (cost) => {
   if (cost < 10) return 1;
@@ -24,6 +24,11 @@ function normalizeAlphaLayout(value) {
   return normalized === 'sbs_rgb_alpha' || normalized === 'rgb_alpha_sbs'
     ? 'sbs_rgb_alpha'
     : 'none';
+}
+
+function normalizeStageMode(value) {
+  const normalized = String(value || '').trim().toLowerCase();
+  return normalized === 'cinematic_stage' ? 'cinematic_stage' : 'standard';
 }
 
 function resolveDefaultRepeatSound(gift = {}) {
@@ -142,6 +147,13 @@ export function giftToFormState(gift = {}) {
     alpha_layout: normalizeAlphaLayout(
       gift.metadata?.presentation?.alpha_layout || gift.video_alpha_layout
     ),
+    stage_mode:
+      gift.metadata?.presentation?.stage_mode === 'cinematic_stage' ||
+      (gift.metadata?.presentation?.blend_mode === 'normal' &&
+        normalizeAlphaLayout(gift.metadata?.presentation?.alpha_layout || gift.video_alpha_layout) === 'none' &&
+        /mp4|webm|video/i.test(String(gift.animation_asset_type || gift.animation_asset_url || '')))
+        ? 'cinematic_stage'
+        : 'standard',
     is_room_gift_enabled: gift.is_room_gift_enabled !== false,
     is_profile_gift_enabled: gift.is_profile_gift_enabled !== false,
     is_active: gift.is_active !== false,
@@ -172,15 +184,23 @@ export function buildGiftCreatePayload(form = {}) {
   const isSeasonal = Boolean(form.is_seasonal);
 
   const baseMeta = cloneJsonObject(form.existingMetadata);
-  const nextAlphaLayout = normalizeAlphaLayout(form.alpha_layout);
+  const nextStageMode = normalizeStageMode(form.stage_mode);
+  const nextAlphaLayout =
+    nextStageMode === 'cinematic_stage' ? 'none' : normalizeAlphaLayout(form.alpha_layout);
   baseMeta.presentation = {
     ...(baseMeta.presentation || {}),
-    blend_mode: form.blend_mode === 'normal' ? 'normal' : 'screen',
+    blend_mode: nextStageMode === 'cinematic_stage' ? 'normal' : form.blend_mode === 'normal' ? 'normal' : 'screen',
   };
-  if (nextAlphaLayout === 'sbs_rgb_alpha') {
-    baseMeta.presentation.alpha_layout = 'sbs_rgb_alpha';
-  } else {
+  if (nextStageMode === 'cinematic_stage') {
+    baseMeta.presentation.stage_mode = 'cinematic_stage';
     delete baseMeta.presentation.alpha_layout;
+  } else {
+    delete baseMeta.presentation.stage_mode;
+    if (nextAlphaLayout === 'sbs_rgb_alpha') {
+      baseMeta.presentation.alpha_layout = 'sbs_rgb_alpha';
+    } else {
+      delete baseMeta.presentation.alpha_layout;
+    }
   }
   if (typeof form.repeat_sound === 'boolean') {
     baseMeta.presentation.repeat_sound = form.repeat_sound;
@@ -392,17 +412,30 @@ export function buildGiftUpdatePatch(originalGift = {}, form = {}) {
   const origMeta = cloneJsonObject(originalGift.metadata);
   const nextMeta = cloneJsonObject(originalGift.metadata);
 
+  const origStageMode = normalizeStageMode(origMeta.presentation?.stage_mode);
+  const nextStageMode =
+    form.stage_mode === undefined ? origStageMode : normalizeStageMode(form.stage_mode);
   const origBlend = origMeta.presentation?.blend_mode === 'normal' ? 'normal' : 'screen';
-  const nextBlend = form.blend_mode === 'normal' ? 'normal' : 'screen';
+  const nextBlend =
+    nextStageMode === 'cinematic_stage'
+      ? 'normal'
+      : form.blend_mode === 'normal'
+        ? 'normal'
+        : 'screen';
   const origAlpha = normalizeAlphaLayout(
     origMeta.presentation?.alpha_layout || originalGift.video_alpha_layout
   );
   const nextAlpha =
-    form.alpha_layout === undefined ? origAlpha : normalizeAlphaLayout(form.alpha_layout);
+    nextStageMode === 'cinematic_stage'
+      ? 'none'
+      : form.alpha_layout === undefined
+        ? origAlpha
+        : normalizeAlphaLayout(form.alpha_layout);
   const origRepeat = resolveDefaultRepeatSound(originalGift);
   const nextRepeat =
     typeof form.repeat_sound === 'boolean' ? form.repeat_sound : origRepeat;
   if (
+    nextStageMode !== origStageMode ||
     nextBlend !== origBlend ||
     nextAlpha !== origAlpha ||
     nextRepeat !== origRepeat ||
@@ -412,10 +445,16 @@ export function buildGiftUpdatePatch(originalGift = {}, form = {}) {
       ...(nextMeta.presentation || {}),
       blend_mode: nextBlend,
     };
-    if (nextAlpha === 'sbs_rgb_alpha') {
-      nextMeta.presentation.alpha_layout = 'sbs_rgb_alpha';
-    } else if (nextAlpha !== origAlpha) {
+    if (nextStageMode === 'cinematic_stage') {
+      nextMeta.presentation.stage_mode = 'cinematic_stage';
       delete nextMeta.presentation.alpha_layout;
+    } else {
+      delete nextMeta.presentation.stage_mode;
+      if (nextAlpha === 'sbs_rgb_alpha') {
+        nextMeta.presentation.alpha_layout = 'sbs_rgb_alpha';
+      } else if (nextAlpha !== origAlpha) {
+        delete nextMeta.presentation.alpha_layout;
+      }
     }
     if (nextRepeat !== origRepeat) {
       nextMeta.presentation.repeat_sound = nextRepeat;

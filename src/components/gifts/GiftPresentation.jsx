@@ -7,9 +7,11 @@ const LiveFaceGiftOverlay = lazy(() => import('@/components/broadcast/LiveFaceGi
 import { useGiftAudio } from '@/contexts/GiftAudioContext';
 import { isTrustedSoundUrl, playGiftSound } from '@/lib/giftSoundEngine';
 import {
+  cinematicStageFrame,
   giftPresentation,
   giftFrame,
   giftProfile,
+  resolveGiftStageMode,
   resolveRoomGiftTier,
   resolveVideoAlphaLayout,
   shouldPlayGiftRepeatSound,
@@ -85,6 +87,9 @@ function StandardGiftPresentation({
   const videoAlphaLayout =
     source.kind === 'video' ? resolveVideoAlphaLayout(gift) : 'none';
   const isAlphaMatteVideo = videoAlphaLayout === 'sbs_rgb_alpha';
+  const stageMode = source.kind === 'video' ? resolveGiftStageMode(gift) : 'standard';
+  const isCinematicStage =
+    source.kind === 'video' && stageMode === 'cinematic_stage' && !isAlphaMatteVideo;
   const [playbackUrl, setPlaybackUrl] = useState(null);
   const [ready, setReady] = useState(false);
   const [seatHolding, setSeatHolding] = useState(false);
@@ -127,6 +132,7 @@ function StandardGiftPresentation({
       animType === 'burst' ||
       animType === 'sparkle' ||
       effectLevel === 'medium');
+  const isRoyalAlphaStage = isAlphaMatteVideo && (isGrandTier || isMediumTier);
   const hasSeatTarget =
     surface === 'room' &&
     source.kind !== 'video' &&
@@ -221,11 +227,16 @@ function StandardGiftPresentation({
     }
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const keyframes =
-        source.kind === 'video'
+        isCinematicStage
           ? [
-              { opacity: 0, transform: 'translate(-50%, -50%) scale(0.96)' },
+              { opacity: 0, transform: 'translate(-50%, -46%) scale(0.92)' },
               { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' },
             ]
+          : source.kind === 'video'
+            ? [
+                { opacity: 0, transform: 'translate(-50%, -50%) scale(0.96)' },
+                { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' },
+              ]
           : isSeatTargetedGift
             ? [
                 { opacity: 0, transform: 'translate(-50%, -44%) scale(0.72)', offset: 0 },
@@ -255,17 +266,22 @@ function StandardGiftPresentation({
                   ];
       entrance.current = frameElement.current?.animate?.(keyframes, {
         duration:
-          source.kind === 'video'
-            ? 140
-            : isSeatTargetedGift
-              ? 220
-              : spec.durationMs,
+          isCinematicStage
+            ? 360
+            : source.kind === 'video'
+              ? 140
+              : isSeatTargetedGift
+                ? 220
+                : spec.durationMs,
         easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
       });
     }
     if (source.kind === 'video') {
-      if (isAlphaMatteVideo) {
-        timer.current = setTimeout(finish, 22000);
+      if (isAlphaMatteVideo || isCinematicStage) {
+        timer.current = setTimeout(
+          isCinematicStage ? triggerFadeAndFinish : finish,
+          Math.max(22000, spec.durationMs + 5000)
+        );
       } else {
         lastProgress.current = performance.now();
         lastTime.current = media.current?.currentTime ?? 0;
@@ -282,7 +298,7 @@ function StandardGiftPresentation({
             fail();
           }
         }, 500);
-        timer.current = setTimeout(finish, 15000);
+        timer.current = setTimeout(finish, Math.max(15000, spec.durationMs + 5000));
       }
     } else if (isSeatTargetedGift) {
       const waitMs =
@@ -350,6 +366,27 @@ function StandardGiftPresentation({
           }
         }
       }
+      let chatBounds = null;
+      if (surface === 'room' && typeof document !== 'undefined') {
+        const chatEl = document.querySelector('[data-room-chat-stage="true"]');
+        if (chatEl) {
+          const cb = chatEl.getBoundingClientRect();
+          if (cb.width > 0 && cb.height > 0) {
+            chatBounds = {
+              left: cb.left - (bounds?.left ?? 0),
+              top: cb.top - (bounds?.top ?? 0),
+              width: cb.width,
+              height: cb.height,
+            };
+          }
+        }
+      }
+      if (isCinematicStage) {
+        setFrame(
+          cinematicStageFrame(vw, vh, surface, aspect, roomTier || 'large', chatBounds)
+        );
+        return;
+      }
       setFrame(
         giftFrame(
           vw,
@@ -386,6 +423,7 @@ function StandardGiftPresentation({
     gift,
     roomTier,
     isSeatTargetedGift,
+    isCinematicStage,
     gift?.targetPosition?.x,
     gift?.targetPosition?.y,
   ]);
@@ -572,10 +610,11 @@ function StandardGiftPresentation({
     gift?.metadata?.presentation?.blend_mode || gift?.metadata?.blend_mode;
   const blendMode = rawBlendMode === 'normal' ? 'normal' : 'screen';
   const isVideoScreen =
-    source.kind === 'video' && blendMode === 'screen' && !isAlphaMatteVideo;
+    source.kind === 'video' && blendMode === 'screen' && !isAlphaMatteVideo && !isCinematicStage;
   const videoStyle = {
     ...style,
-    mixBlendMode: blendMode,
+    objectFit: isCinematicStage ? 'cover' : 'contain',
+    mixBlendMode: isCinematicStage ? 'normal' : blendMode,
     ...(isVideoScreen
       ? {
           WebkitMaskImage:
@@ -589,13 +628,41 @@ function StandardGiftPresentation({
     (i18n.dir() === 'rtl' && gift.name_ar
       ? gift.name_ar
       : gift.gift_name || gift.name_en) || t('s2.chatGifts.giftFallback');
+  const senderLabel =
+    gift?.sender_name || gift?.senderName || gift?.from_name || '';
+  const recipientLabel =
+    gift?.recipient_name || gift?.receiver_name || gift?.recipientName || '';
+  const tierAccent =
+    roomTier === 'royal' || effectLevel === 'global'
+      ? {
+          border: 'rgba(251, 191, 36, 0.72)',
+          glow: '0 0 52px rgba(245, 158, 11, 0.45), 0 24px 68px rgba(0, 0, 0, 0.78)',
+          aura:
+            'radial-gradient(ellipse 78% 72% at 50% 50%, rgba(245,158,11,0.30) 0%, rgba(99,102,241,0.22) 48%, rgba(2,6,23,0.92) 86%)',
+        }
+      : isGrandTier
+        ? {
+            border: 'rgba(192, 132, 252, 0.65)',
+            glow: '0 0 42px rgba(168, 85, 247, 0.42), 0 20px 56px rgba(0, 0, 0, 0.72)',
+            aura:
+              'radial-gradient(ellipse 76% 70% at 50% 50%, rgba(168,85,247,0.28) 0%, rgba(245,158,11,0.18) 50%, rgba(2,6,23,0.88) 88%)',
+          }
+        : {
+            border: 'rgba(56, 189, 248, 0.58)',
+            glow: '0 0 34px rgba(56, 189, 248, 0.35), 0 18px 46px rgba(0, 0, 0, 0.65)',
+            aura:
+              'radial-gradient(ellipse 74% 68% at 50% 50%, rgba(56,189,248,0.24) 0%, rgba(99,102,241,0.20) 52%, rgba(2,6,23,0.82) 90%)',
+          };
 
   const scrimBackground =
     ROOM_VIDEO_SCRIM_GRADIENTS[roomTier] || ROOM_VIDEO_SCRIM_GRADIENTS.medium;
 
+  const showCinemaRibbon =
+    (isCinematicStage || isRoyalAlphaStage) && (Boolean(senderLabel) || Boolean(alt));
+
   return createPortal(
     <>
-      {surface === 'room' && isVideoScreen && (
+      {surface === 'room' && (isVideoScreen || isCinematicStage) && (
         <div
           data-testid="gift-video-scrim"
           aria-hidden="true"
@@ -604,9 +671,11 @@ function StandardGiftPresentation({
             inset: 0,
             zIndex: 74,
             pointerEvents: 'none',
-            background: scrimBackground,
-            opacity: ready ? 1 : 0,
-            transition: 'opacity 220ms ease',
+            background: isCinematicStage
+              ? 'radial-gradient(ellipse 92% 86% at 50% 54%, rgba(2,6,23,0.78) 0%, rgba(2,6,23,0.58) 65%, rgba(2,6,23,0.34) 100%)'
+              : scrimBackground,
+            opacity: ready && !leaving ? 1 : 0,
+            transition: 'opacity 320ms ease',
           }}
         />
       )}
@@ -614,6 +683,7 @@ function StandardGiftPresentation({
         data-gift-presentation={surface}
         data-gift-profile={giftProfile(gift, aspect)}
         data-gift-tier={roomTier || undefined}
+        data-gift-stage-mode={isCinematicStage ? 'cinematic_stage' : isRoyalAlphaStage ? 'royal_alpha' : 'standard'}
         aria-label={alt}
         style={{
           position: container ? 'absolute' : 'fixed',
@@ -623,7 +693,7 @@ function StandardGiftPresentation({
           overflow: 'hidden',
           mixBlendMode: isVideoScreen ? 'screen' : undefined,
           background:
-            isGrandTier && !isVideoScreen && !isSeatTargetedGift && !isAlphaMatteVideo
+            isGrandTier && !isVideoScreen && !isSeatTargetedGift && !isAlphaMatteVideo && !isCinematicStage
               ? 'radial-gradient(circle at 50% 48%, rgba(245,158,11,0.22), rgba(15,23,42,0.34) 55%, transparent 85%)'
               : undefined,
         }}
@@ -631,6 +701,7 @@ function StandardGiftPresentation({
         <div
           ref={frameElement}
           data-gift-frame
+          data-testid={isCinematicStage ? 'gift-cinematic-stage' : undefined}
           data-seat-targeted={isSeatTargetedGift ? 'true' : undefined}
           style={{
             position: 'absolute',
@@ -643,7 +714,12 @@ function StandardGiftPresentation({
             alignItems: seatHolding && spec.fallback ? 'center' : undefined,
             justifyContent: seatHolding && spec.fallback ? 'center' : undefined,
             opacity: ready && !leaving ? 1 : 0,
-            transition: isSeatTargetedGift ? 'opacity 320ms ease' : undefined,
+            transition: isSeatTargetedGift || isCinematicStage || isRoyalAlphaStage ? 'opacity 320ms ease' : undefined,
+            borderRadius: isCinematicStage ? 26 : undefined,
+            overflow: isCinematicStage ? 'hidden' : undefined,
+            border: isCinematicStage ? `1.5px solid ${tierAccent.border}` : undefined,
+            boxShadow: isCinematicStage ? tierAccent.glow : undefined,
+            background: isCinematicStage ? '#050814' : undefined,
             filter:
               source.kind === 'video'
                 ? undefined
@@ -656,6 +732,23 @@ function StandardGiftPresentation({
                       : 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28))',
           }}
         >
+          {isRoyalAlphaStage && (
+            <div
+              data-testid="gift-royal-alpha-backdrop"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: '-6px',
+                borderRadius: 28,
+                background: tierAccent.aura,
+                border: `1.25px solid ${tierAccent.border}`,
+                boxShadow: tierAccent.glow,
+                backdropFilter: 'blur(6px)',
+                pointerEvents: 'none',
+                zIndex: 0,
+              }}
+            />
+          )}
           {(isGrandTier || isMediumTier) && source.kind === 'image' && !isSeatTargetedGift && (
             <div
               aria-hidden="true"
@@ -690,19 +783,21 @@ function StandardGiftPresentation({
               />
             )
           ) : source.kind === 'video' && isAlphaMatteVideo ? (
-            <AlphaMatteVideo
-              key={source.url}
-              src={source.url}
-              layout={videoAlphaLayout}
-              muted={isMuted}
-              paused={done}
-              style={{ width: '100%', height: '100%' }}
-              testId="gift-alpha-video"
-              onReady={start}
-              onEnded={finish}
-              onError={fail}
-              onStats={onAlphaStats || gift?.onAlphaStats}
-            />
+            <div style={{ position: 'relative', zIndex: 1, width: '100%', height: '100%' }}>
+              <AlphaMatteVideo
+                key={source.url}
+                src={source.url}
+                layout={videoAlphaLayout}
+                muted={isMuted}
+                paused={done}
+                style={{ width: '100%', height: '100%' }}
+                testId="gift-alpha-video"
+                onReady={start}
+                onEnded={isRoyalAlphaStage ? triggerFadeAndFinish : finish}
+                onError={fail}
+                onStats={onAlphaStats || gift?.onAlphaStats}
+              />
+            </div>
           ) : source.kind === 'video' ? (
             <video
               key={source.url}
@@ -715,7 +810,7 @@ function StandardGiftPresentation({
               playsInline
               preload="auto"
               onPlaying={start}
-              onEnded={finish}
+              onEnded={isCinematicStage ? triggerFadeAndFinish : finish}
               onError={fail}
               onLoadedData={playVideoSafely}
               onCanPlay={playVideoSafely}
@@ -731,6 +826,64 @@ function StandardGiftPresentation({
               onLoad={start}
               onError={fail}
             />
+          )}
+          {isCinematicStage && (
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                pointerEvents: 'none',
+                boxShadow: 'inset 0 0 36px rgba(2,6,23,0.65)',
+                background:
+                  'linear-gradient(180deg, rgba(2,6,23,0.22) 0%, transparent 20%, transparent 72%, rgba(2,6,23,0.72) 100%)',
+              }}
+            />
+          )}
+          {showCinemaRibbon && (
+            <div
+              data-testid="gift-cinematic-caption"
+              dir={i18n.dir()}
+              style={{
+                position: 'absolute',
+                left: '50%',
+                bottom: isCinematicStage ? 12 : 8,
+                transform: 'translateX(-50%)',
+                maxWidth: '92%',
+                zIndex: 3,
+                pointerEvents: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '5px 14px',
+                borderRadius: 999,
+                background: 'rgba(5, 8, 20, 0.72)',
+                border: `1px solid ${tierAccent.border}`,
+                backdropFilter: 'blur(8px)',
+                color: '#fef3c7',
+                fontSize: 12,
+                fontWeight: 800,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                boxShadow: '0 6px 22px rgba(0,0,0,0.45)',
+              }}
+            >
+              <span aria-hidden="true">{roomTier === 'royal' ? '👑' : '✨'}</span>
+              {senderLabel ? (
+                <span style={{ color: '#fde68a' }}>{senderLabel}</span>
+              ) : null}
+              {senderLabel ? (
+                <span style={{ opacity: 0.7, fontWeight: 600 }}>→</span>
+              ) : null}
+              <span style={{ color: '#ffffff' }}>{alt}</span>
+              {recipientLabel ? (
+                <>
+                  <span style={{ opacity: 0.7, fontWeight: 600 }}>•</span>
+                  <span style={{ color: '#bae6fd' }}>{recipientLabel}</span>
+                </>
+              ) : null}
+            </div>
           )}
         </div>
       </div>

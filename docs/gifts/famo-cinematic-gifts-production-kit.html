@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل إنتاج فيديوهات الهدايا السينمائية — FAMO</title>
+  <style>
+    :root {
+      --bg: #070a13;
+      --panel: #0f1526;
+      --panel-2: #141c33;
+      --border: rgba(251, 191, 36, 0.28);
+      --gold: #fbbf24;
+      --gold-soft: #fde68a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Tajawal', 'Cairo', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 40% at 50% 0%, rgba(245, 158, 11, 0.14), transparent 65%),
+        radial-gradient(ellipse 60% 40% at 10% 30%, rgba(56, 189, 248, 0.10), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 32px 20px 64px; }
+    .hero {
+      background: linear-gradient(135deg, rgba(20, 28, 51, 0.96), rgba(10, 14, 28, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 28px 30px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.45);
+      margin-bottom: 28px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 999px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid var(--border);
+      color: var(--gold-soft); font-size: 12px; font-weight: 800;
+    }
+    h1 { margin: 12px 0 8px; font-size: clamp(24px, 4vw, 36px); font-weight: 900; }
+    .sub { margin: 0; color: var(--muted); font-size: 15px; }
+    .specs {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin-top: 20px;
+    }
+    .spec {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px; padding: 12px 14px; font-size: 13px;
+    }
+    .spec strong { display: block; color: var(--gold); margin-bottom: 2px; }
+    h2 {
+      font-size: 21px; font-weight: 900; margin: 36px 0 16px;
+      display: flex; align-items: center; gap: 10px;
+      color: var(--gold-soft);
+    }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 22px; overflow: hidden;
+      display: flex; flex-direction: column;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.35);
+    }
+    .card.flagship { border-color: var(--border); }
+    .thumb {
+      width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block;
+      background: #050814;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .body { padding: 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .title { font-size: 17px; font-weight: 900; margin: 0; }
+    .en { font-size: 12px; color: var(--muted); direction: ltr; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; font-weight: 700; }
+    .pill {
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(255,255,255,0.07); color: #e2e8f0;
+    }
+    .pill.price { background: rgba(251,191,36,0.16); color: var(--gold-soft); border: 1px solid var(--border); }
+    .pill.file { background: rgba(56,189,248,0.14); color: #bae6fd; direction: ltr; font-family: ui-monospace, monospace; }
+    .scene { font-size: 13px; color: #cbd5e1; margin: 0; }
+    .prompt {
+      direction: ltr; text-align: left;
+      background: #070b15; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 11px 12px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11.5px; color: #e2e8f0; line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .copy-btn {
+      margin-top: auto;
+      width: 100%; cursor: pointer;
+      border: 0; border-radius: 12px;
+      padding: 10px 14px; font-family: inherit;
+      font-size: 13px; font-weight: 800;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b0f1a; transition: opacity .15s ease;
+    }
+    .copy-btn:hover { opacity: 0.92; }
+    .copy-btn.done { background: var(--emerald); }
+    .codebox {
+      direction: ltr; text-align: left;
+      background: #060913; border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 16px;
+      font-family: ui-monospace, monospace; font-size: 12px; color: #bae6fd;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <span class="badge">🎬 FAMO Cinematic Gift Studio · Production Kit</span>
+      <h1>دليل إنتاج فيديوهات الهدايا السينمائية (22 هدية كبرى وملكية)</h1>
+      <p class="sub">تم تفعيل وضع <strong>المسرح السينمائي الكامل (Cinematic Stage)</strong> داخل الغرف والبث ولوحة الإدارة. هذا الدليل يضم أول 5 صور Keyframe جاهزة بدقة 16:9 + برومبتات الحركة والصوت الجاهزة للنسخ لأدوات <strong>Veo 3 / Kling 2 / Runway Gen-4 / Seedance</strong>.</p>
+      <div class="specs">
+        <div class="spec"><strong>مواصفات التصدير الموصى بها</strong>MP4 (H.264) · 16:9 · 1280×720 أو 1920×1080 · 24–30fps · صوت AAC</div>
+        <div class="spec"><strong>الحجم المستهدف لكل فيديو</strong>2 MB – 4 MB (لسرعة التشغيل الفوري على الهاتف بدون تقطيع)</div>
+        <div class="spec"><strong>المدة المثالية</strong>الهدايا الملكية: 8–10 ثوانٍ · الهدايا الكبيرة: 6–8 ثوانٍ</div>
+        <div class="spec"><strong>طريقة النشر التلقائية</strong>سمِّ كل ملف بالصيغة <code dir="ltr">&lt;ID&gt;-&lt;slug&gt;.mp4</code> ثم ارفعه من لوحة الهدايا أو السكريبت بالأسفل</div>
+      </div>
+    </header>
+
+    <h2>👑 أولاً: الـ 5 هدايا الملكية الأولى (صور Keyframe جاهزة + برومبت حركة وصوت)</h2>
+    <div id="flagship-grid" class="grid"></div>
+
+    <h2>✨ ثانياً: باقي الهدايا الملكية والأسطورية (5,000 – 18,000 كوينز) — 10 هدايا</h2>
+    <div id="royal-grid" class="grid"></div>
+
+    <h2>🔥 ثالثاً: الهدايا الكبيرة (1,000 – 4,200 كوينز) — 7 هدايا</h2>
+    <div id="large-grid" class="grid"></div>
+
+    <h2>🚀 رابعاً: رفع ونشر جميع الفيديوهات دفعة واحدة</h2>
+    <div class="codebox">node scripts/publish-cinematic-gifts.mjs "C:/path/to/rendered-mp4-folder"</div>
+    <p class="sub" style="margin-top:10px;">يقوم السكريبت تلقائياً برفع كل ملف إلى Supabase Storage وربطه بالهدية الصحيحة وتفعيل وضع <code>cinematic_stage</code> وإزالة التفريغ القديم <code>sbs_rgb_alpha</code> دون أي تعديل يدوي.</p>
+  </div>
+
+  <script>
+    const FLAGSHIP = [
+      {
+        id: 142, ar: 'تمساح النيل', en: 'Nile Crocodile', cost: '300,000', dur: '10s',
+        img: 'keyframes/142-nile-crocodile.jpg', file: '142-nile-crocodile.mp4',
+        scene: 'تمساح النيل المدرّع بالذهب والزمرد ينفجر من مياه النيل المضيئة أمام أعمدة معبد فرعوني وسط البرق والضباب.',
+        prompt: 'Use this keyframe as the starting image. Ultra-cinematic 16:9 VFX shot, 10 seconds. The colossal emerald-and-gold armored Nile crocodile bursts powerfully out of glowing turquoise Nile river waters toward camera in dramatic slow motion, snapping its jaws as sheets of backlit golden water spray outward. Flaming Egyptian temple braziers flare brighter, distant violet lightning illuminates storm clouds, camera pushes in dynamically with subtle water-impact shake. Sound design: deep thunderous water eruption, resonant sub-bass roar, crackling temple torches, orchestral Egyptian brass swell. No text, no watermarks, no UI.'
+      },
+      {
+        id: 5, ar: 'الأسد الذهبي الملكي', en: 'Royal Golden Lion', cost: '100,000', dur: '8s',
+        img: 'keyframes/5-royal-golden-lion.jpg', file: '5-royal-golden-lion.mp4',
+        scene: 'الأسد الذهبي المتوّج يزأر فوق عرش الأوبسيديان وسط عاصفة ذهبية وبرق وأضواء كاشفة ملكية.',
+        prompt: 'Use this keyframe as the starting image. Ultra-cinematic 16:9 VFX shot, 8 seconds. The majestic golden-maned lion wearing the sapphire-and-gold crown rises on the obsidian cliff throne, unleashing a thunderous shockwave roar that sends molten gold embers and sparkles swirling toward camera. Lightning flashes pierce dark indigo clouds while amber spotlights sweep across the amphitheater. Slow heroic dolly-in camera movement. Sound design: powerful cinematic lion roar, shockwave boom, crackling gold embers, triumphant royal brass hit. No text, no watermarks, no UI.'
+      },
+      {
+        id: 125, ar: 'مجرة فامو السيادية', en: 'Famo Sovereign Galaxy', cost: '30,000', dur: '8s',
+        img: 'keyframes/125-famo-sovereign-galaxy.jpg', file: '125-famo-sovereign-galaxy.mp4',
+        scene: 'مجرة حلزونية فاخرة من الذهب والياقوت مع حلقات إسطرلاب بلورية تدور حول نجم متوهج.',
+        prompt: 'Use this keyframe as the starting image. IMAX space-opera 16:9 VFX shot, 8 seconds. Camera glides gracefully through luminous gold, sapphire, and violet stardust ribbons toward the radiant white-gold core as the giant crystalline golden astrolabe rings counter-rotate majestically and flare with energy, releasing a wave of shimmering diamond particles. Sound design: cosmic ethereal choir pad, deep resonant bass swell, crystalline chime shimmer, gentle nebula whoosh. No text, no watermarks, no UI.'
+      },
+      {
+        id: 95, ar: 'القصر السماوي VIP', en: 'VIP Celestial Palace', cost: '25,000', dur: '8s',
+        img: 'keyframes/95-vip-celestial-palace.jpg', file: '95-vip-celestial-palace.mp4',
+        scene: 'قصر رخامي عائم فوق السحاب بقباب زرقاء ومآذن ذهبية وشلالات سماوية مضيئة وفوانيس محلّقة.',
+        prompt: 'Use this keyframe as the starting image. Hollywood fantasy 16:9 aerial VFX shot, 8 seconds. Sweeping crane shot glides over sunlit twilight clouds toward the monumental floating marble-and-sapphire palace, golden spires catching divine rays, celestial waterfalls pouring into glowing mist, shooting stars streaking behind the domes, warm lanterns rising gently in the foreground. Sound design: grand soaring orchestral harp and strings, airy cloud wind, shimmering magical bells. No text, no watermarks, no UI.'
+      },
+      {
+        id: 124, ar: 'العرش الذهبي الملكي', en: 'Sovereign Throne', cost: '22,000', dur: '8s',
+        img: 'keyframes/124-sovereign-throne.jpg', file: '124-sovereign-throne.mp4',
+        scene: 'عرش ملكي من الذهب والأوبسيديان داخل قاعة كاتدرائية مهيبة مع مشاعل نارية ورايات قرمزية وغبار ذهبي.',
+        prompt: 'Use this keyframe as the starting image. Symmetrical 16:9 ultra-cinematic VFX shot, 8 seconds. Slow majestic push-in up the dark marble steps toward the intricately carved gold-and-obsidian sovereign throne. Golden shafts of light intensify from above, flaming torches erupt softly in synchronized waves, crimson velvet banners billow gently, swirling golden embers float past the lens. Sound design: deep cathedral horn fanfare, crackling royal torches, subtle metallic crown chime. No text, no watermarks, no UI.'
+      }
+    ];
+
+    const ROYAL = [
+      { id: 123, ar: 'قصر الكريستال الملكي', en: 'Royal Crystal Palace', cost: '18,000', dur: '8s', file: '123-royal-crystal-palace.mp4', scene: 'قصر كريستالي جليدي متوهج يعكس أضواء الشفق السماوية.', prompt: '16:9 ultra-cinematic fantasy VFX shot, 8s. Monumental translucent crystal palace under shimmering aurora borealis skies over a mirror-still midnight lake, camera sweeps across luminous ice bridges as golden-cyan light pulses through crystal spires, drifting snow sparkles. Sound: crystalline chimes, aurora hum, majestic orchestral swell. No text, no UI.' },
+      { id: 122, ar: 'نيزك المجرة', en: 'Celestial Meteor', cost: '15,000', dur: '8s', file: '122-celestial-meteor.mp4', scene: 'نيزك ذهبي متوهج يخترق الغلاف الجوي نحو مدينة ليلية مضيئة.', prompt: '16:9 Hollywood sci-fi VFX shot, 8s. A blazing gold-and-cyan celestial meteor streaks diagonally across a starry obsidian sky, trailing luminous plasma sparks and bursting into a breathtaking golden aurora shockwave high above cloud banks. Sound: fiery supersonic whoosh, cosmic thunder bloom, sparkling decay. No text, no UI.' },
+      { id: 121, ar: 'اليخت السماوي العملاق', en: 'Imperial Super Yacht', cost: '12,000', dur: '8s', file: '121-imperial-super-yacht.mp4', scene: 'يخت إمبراطوري أبيض وذهبي يشق أمواج بحر ليلي مضاء بالألعاب النارية.', prompt: '16:9 luxury cinema aerial shot, 8s. A sleek white-and-gold megayacht cruises smoothly across glossy dark sapphire waters at night with warm deck lights reflecting on waves, fireworks blooming high above a glittering skyline in the background. Sound: ocean spray whoosh, distant luxury fireworks pops, smooth bass groove. No text, no UI.' },
+      { id: 120, ar: 'الحصان المجنح الماسي', en: 'Diamond Pegasus', cost: '8,500', dur: '8s', file: '120-diamond-pegasus.mp4', scene: 'حصان مجنح من الكريستال الماسي يحلق بين السحب وسط شرارات سماوية.', prompt: '16:9 fantasy cinema VFX shot, 8s. A radiant diamond-armored Pegasus unfolds massive crystalline wings atop a glowing cloud cliff and leaps majestically across a moonlit sapphire sky trailing prismatic diamond dust. Sound: powerful wingbeat whoosh, sparkling crystal glissando, soaring strings. No text, no UI.' },
+      { id: 94, ar: 'يخت الزمرد VIP', en: 'VIP Emerald Yacht', cost: '8,000', dur: '8s', file: '94-vip-emerald-yacht.mp4', scene: 'يخت VIP فاخر بإضاءة زمردية يبحر بين جزر مضاءة ليلاً.', prompt: '16:9 luxury commercial drone shot, 8s. An ultra-sleek black-and-emerald superyacht with gold accents glides through calm tropical bay waters at twilight, glowing underwater emerald lights, shimmering city coastline ahead. Sound: gentle hull splash, atmospheric synth swell, celebratory chime. No text, no UI.' },
+      { id: 119, ar: 'طائرة الإمبراطور', en: 'Emperor Private Jet', cost: '6,000', dur: '7s', file: '119-emperor-private-jet.mp4', scene: 'طائرة خاصة ذهبية وسوداء تخترق الغيوم الذهبية فوق أفق متلألئ.', prompt: '16:9 ultra-luxury aviation cinema shot, 7s. A glossy obsidian-and-gold private jet banks dramatically through golden sunset storm clouds into a glittering twilight skyline, leaving soft luminous wingtip vortex trails. Sound: crisp jet flyby roar, golden bass hit. No text, no UI.' },
+      { id: 3, ar: 'خاتم', en: 'Royal Ring', cost: '5,999', dur: '7s', file: '3-royal-ring.mp4', scene: 'خاتم ألماس ملكي يرتفع من علبة مخملية سوداء داخل هالة ضوئية ذهبية.', prompt: '16:9 luxury jewelry macro commercial shot, 7s. A gleaming obsidian velvet ring box opens smoothly inside a spotlighted dark marble hall, revealing an extraordinary solitaire diamond-and-gold crown ring spinning slowly with prismatic light rays and floating gold bokeh. Sound: soft velvet snap, crystalline shimmer, romantic orchestral chord. No text, no UI.' },
+      { id: 4, ar: 'ماسة', en: 'Grand Diamond', cost: '5,000', dur: '8s', file: '4-grand-diamond.mp4', scene: 'ماسة عملاقة متعددة الأوجه تتكون من ضوء نجمي وتنفجر ببريق طيفي.', prompt: '16:9 luxury VFX macro cinema shot, 8s. A colossal flawless cut diamond rotates inside a deep obsidian vault bathed in sapphire and gold volumetric beams, refracting rainbows of sparkling light dust outward in slow motion. Sound: deep resonant glass bloom, cascading high sparkle chimes. No text, no UI.' },
+      { id: 20, ar: 'تورته', en: 'Royal Cake', cost: '5,000', dur: '7s', file: '20-royal-cake.mp4', scene: 'تورتة احتفال ملكية متعددة الطوابق مع شموع ذهبية وألعاب نارية داخلية.', prompt: '16:9 luxury banquet cinema shot, 7s. An ornate multi-tier white-and-gold royal celebration cake on a crystal pedestal glows inside a chandelier ballroom, golden fountain sparklers ignite softly as confetti ribbons drift in warm bokeh. Sound: sparkling fizz, cheerful chime fanfare, gentle applause ambience. No text, no UI.' },
+      { id: 21, ar: 'غزال', en: 'Golden Gazelle', cost: '5,000', dur: '7s', file: '21-golden-gazelle.mp4', scene: 'غزال ذهبي رشيق يقفز عبر واحة ليلية مضاءة بضوء القمر والنجوم.', prompt: '16:9 enchanting fantasy cinema shot, 7s. A graceful golden-antlered gazelle leaps across glowing turquoise oasis ripples under a luminous desert moon, palms silhouetted in misty twilight as golden fireflies swirl around its hooves. Sound: soft water splash, desert harp arpeggio, magical twinkle. No text, no UI.' }
+    ];
+
+    const LARGE = [
+      { id: 118, ar: 'التنين الإمبراطوري', en: 'Cyber Imperial Dragon', cost: '4,200', dur: '7s', file: '118-cyber-imperial-dragon.mp4', scene: 'تنين إمبراطوري يطير بين ناطحات سحاب نيون ذهبية وزرقاء وسط المطر.', prompt: '16:9 cyberpunk-fantasy VFX shot, 7s. An armored gold-and-cyan imperial dragon weaves swiftly between futuristic rain-soaked skyscrapers glowing with neon reflections, unleashing a burst of luminous electric sparks toward camera. Sound: dragon roar, thunder, sleek energy whoosh. No text, no UI.' },
+      { id: 117, ar: 'طائر العنقاء الذهبي', en: 'Phoenix Rebirth', cost: '2,800', dur: '7s', file: '117-phoenix-rebirth.mp4', scene: 'عنقاء نارية ذهبية تنهض من الرماد وسط عاصفة شرارات مذهلة.', prompt: '16:9 epic fantasy VFX shot, 7s. A magnificent phoenix sculpted of molten gold and crimson flames erupts upward from glowing embers in a dark volcanic cavern, spreading colossal fiery wings that illuminate billowing smoke clouds. Sound: soaring fire whoosh, noble eagle cry, orchestral hit. No text, no UI.' },
+      { id: 116, ar: 'بوغاتي الذهبية', en: 'Golden Bugatti', cost: '1,800', dur: '6s', file: '116-golden-bugatti.mp4', scene: 'سيارة سوبركار ذهبية تنطلق في نفق ليد فاخر بسرعة سينمائية.', prompt: '16:9 automotive commercial cinema shot, 6s. A mirror-finish gold-and-black hypercar drifts dramatically through a wet futuristic neon tunnel, headlights flaring in slow motion as sparks and water mist trail behind the tires. Sound: deep supercar exhaust roar, crisp tire screech, bass drop. No text, no UI.' },
+      { id: 2, ar: 'قلب كبير', en: 'Big Heart', cost: '1,500', dur: '6s', file: '2-big-heart.mp4', scene: 'قلب كريستالي قرمزي ينبض فوق بحر من الورود والأضواء الدافئة.', prompt: '16:9 romantic cinema VFX shot, 6s. A radiant faceted ruby-crystal heart pulses warmly above swirling velvet rose petals in a moonlit royal garden filled with golden bokeh lanterns, sending ripples of glowing pink-gold light. Sound: soft heartbeat bass pulse, romantic shimmer chime. No text, no UI.' },
+      { id: 80, ar: 'الوحش الأحمر', en: 'Red Beast', cost: '1,500', dur: '6s', file: '80-red-beast.mp4', scene: 'سيارة سباق حمراء متوحشة تنطلق على حلبة ليلية تحت الأضواء الكاشفة.', prompt: '16:9 dramatic automotive VFX shot, 6s. A sleek matte-crimson racing hypercar accelerates violently out of swirling smoke on a glossy night stadium circuit under intense red-and-white floodlights, glowing brake discs flashing. Sound: aggressive V12 rev, turbo blow-off, bass hit. No text, no UI.' },
+      { id: 93, ar: 'التاج الذهبي VIP', en: 'VIP Golden Crown', cost: '1,200', dur: '6s', file: '93-vip-golden-crown.mp4', scene: 'تاج ملكي مرصع بالألماس يهبط بهالة ذهبية على وسادة مخملية داكنة.', prompt: '16:9 royal luxury VFX shot, 6s. An intricate 24K gold crown studded with sapphires and diamonds descends smoothly onto a dark midnight-blue velvet pedestal surrounded by ascending gold particles and sweeping spotlight beams. Sound: royal brass chord, crystalline crown sparkle. No text, no UI.' },
+      { id: 22, ar: 'ساعة', en: 'Luxury Watch', cost: '1,000', dur: '6s', file: '22-luxury-watch.mp4', scene: 'ساعة ميكانيكية ذهبية فاخرة تُبرز تروسها الدقيقة تحت إضاءة استوديو درامية.', prompt: '16:9 ultra-luxury horology macro shot, 6s. Dramatic light sweeps across a rose-gold skeleton tourbillon wristwatch resting on dark wet slate marble, intricate sapphire gears spinning smoothly with fine golden dust drifting past. Sound: crisp luxury watch tick, subtle cinematic sub-hit. No text, no UI.' }
+    ];
+
+    function renderCard(item, flagship = false) {
+      const card = document.createElement('article');
+      card.className = 'card' + (flagship ? ' flagship' : '');
+      const imgHtml = item.img ? `<img class="thumb" src="${item.img}" alt="${item.ar}" loading="lazy" />` : '';
+      card.innerHTML = `
+        ${imgHtml}
+        <div class="body">
+          <div class="head">
+            <div>
+              <h3 class="title">#${item.id} · ${item.ar}</h3>
+              <div class="en">${item.en}</div>
+            </div>
+            <span class="pill price">🪙 ${item.cost}</span>
+          </div>
+          <div class="meta">
+            <span class="pill">⏱ ${item.dur}</span>
+            <span class="pill file">${item.file}</span>
+          </div>
+          <p class="scene">${item.scene}</p>
+          <div class="prompt">${item.prompt}</div>
+          <button type="button" class="copy-btn">📋 نسخ برومبت الفيديو + الصوت</button>
+        </div>
+      `;
+      const btn = card.querySelector('.copy-btn');
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(item.prompt);
+          btn.textContent = '✅ تم النسخ — جاهز للصق في Veo / Kling / Runway';
+          btn.classList.add('done');
+          setTimeout(() => {
+            btn.textContent = '📋 نسخ برومبت الفيديو + الصوت';
+            btn.classList.remove('done');
+          }, 2200);
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(card.querySelector('.prompt'));
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      });
+      return card;
+    }
+
+    FLAGSHIP.forEach((x) => document.getElementById('flagship-grid').appendChild(renderCard(x, true)));
+    ROYAL.forEach((x) => document.getElementById('royal-grid').appendChild(renderCard(x, false)));
+    LARGE.forEach((x) => document.getElementById('large-grid').appendChild(renderCard(x, false)));
+  </script>
+</body>
+</html>

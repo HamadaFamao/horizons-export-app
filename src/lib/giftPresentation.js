@@ -43,7 +43,7 @@ export function giftProfile(gift = {}, aspect = 1) {
     || (aspect > 0 && aspect < .75 ? 'PORTRAIT' : 'STANDARD');
 }
 export function videoStallLimit(reviewedMs) {
-  return Math.max(8000, Math.min(15000, Number(reviewedMs) + 5000 || 8000));
+  return Math.max(10000, Math.min(24000, Number(reviewedMs) + 6000 || 10000));
 }
 
 export function resolveVideoAlphaLayout(item = {}) {
@@ -63,12 +63,144 @@ export function resolveVideoAlphaLayout(item = {}) {
   return 'none';
 }
 
+export function resolveGiftStageMode(gift = {}) {
+  const explicit = String(
+    gift?.metadata?.presentation?.stage_mode ?? gift?.stage_mode ?? ''
+  )
+    .trim()
+    .toLowerCase();
+  if (explicit === 'cinematic_stage') return 'cinematic_stage';
+  if (explicit === 'standard') return 'standard';
+
+  const url =
+    gift?.animation_asset_url || gift?.animation_url || gift?.overlay_image_url || gift?.icon_url || '';
+  const kind = giftMediaKind(url, gift?.animation_asset_type);
+  const alphaLayout = resolveVideoAlphaLayout(gift);
+  const blendMode = String(
+    gift?.metadata?.presentation?.blend_mode ?? gift?.metadata?.blend_mode ?? ''
+  )
+    .trim()
+    .toLowerCase();
+  if (kind === 'video' && alphaLayout === 'none' && blendMode === 'normal') {
+    return 'cinematic_stage';
+  }
+  return 'standard';
+}
+
 export function giftPresentation(gift = {}) {
   const url = gift.animation_asset_url || gift.animation_url || gift.overlay_image_url || gift.icon_url || '';
   const duration = Number(gift.animation_duration_ms);
   return { url, fallback: gift.icon_url || '', kind: giftMediaKind(url, gift.animation_asset_type),
     animated: !!(gift.animation_asset_url || gift.animation_url) || /\.(gif|webp|mp4|webm|json|lottie)([?#]|$)/i.test(url),
-    durationMs: Number.isFinite(duration) && duration > 0 ? Math.min(10000, Math.max(1000, duration)) : 3000 };
+    durationMs: Number.isFinite(duration) && duration > 0 ? Math.min(22000, Math.max(1000, duration)) : 3000 };
+}
+
+/**
+ * Computes anchored cinema-theater dimensions for full-scene MP4/WebM gifts
+ * (keeps Room mics & controls unobstructed while giving Royal/Large gifts dramatic scale).
+ */
+export function cinematicStageFrame(
+  width,
+  height,
+  surface = 'room',
+  aspect = 16 / 9,
+  roomTier = 'large',
+  chatBounds = null
+) {
+  const w = Math.max(0, Number(width) || 0);
+  const h = Math.max(0, Number(height) || 0);
+  const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 9;
+
+  if (surface === 'broadcast') {
+    const safeTop = Math.max(112, h * 0.34);
+    const safeBottom = h - Math.min(168, h * 0.2);
+    const availH = Math.max(120, safeBottom - safeTop);
+    const availW = Math.max(180, w - 24);
+    const maxW = Math.min(roomTier === 'royal' ? 760 : 620, availW * 0.96);
+    const maxH = Math.min(roomTier === 'royal' ? 460 : 380, availH * 0.94);
+    let frameWidth = maxW;
+    let frameHeight = frameWidth / ratio;
+    if (frameHeight > maxH) {
+      frameHeight = maxH;
+      frameWidth = frameHeight * ratio;
+    }
+    return {
+      size: Math.min(frameWidth, frameHeight),
+      width: frameWidth,
+      height: frameHeight,
+      left: w / 2,
+      top: safeTop + availH * 0.5,
+      safeTop,
+      safeBottom,
+    };
+  }
+
+  const safeTop = Math.min(88, h * 0.14);
+  const safeBottom = h - Math.min(92, h * 0.14);
+  const hasChat =
+    chatBounds &&
+    Number(chatBounds.height) >= 140 &&
+    Number(chatBounds.width) >= 200;
+
+  if (hasChat) {
+    const cbW = Number(chatBounds.width);
+    const cbH = Number(chatBounds.height);
+    const cbLeft = Number(chatBounds.left) || 0;
+    const cbTop = Number(chatBounds.top) || 0;
+    const isRoyal = roomTier === 'royal';
+    const maxW = isRoyal
+      ? Math.min(780, Math.max(cbW * 0.96, w * 0.92), Math.max(200, w - 16))
+      : Math.min(640, cbW * 0.94, Math.max(200, w - 16));
+    const maxH = isRoyal
+      ? Math.min(520, Math.max(cbH * 1.15, h * 0.56), Math.max(160, safeBottom - safeTop))
+      : Math.min(420, cbH * 0.92, Math.max(140, safeBottom - safeTop));
+    let frameWidth = maxW;
+    let frameHeight = frameWidth / ratio;
+    if (frameHeight > maxH) {
+      frameHeight = maxH;
+      frameWidth = frameHeight * ratio;
+    }
+    const desiredCenterY = isRoyal
+      ? Math.min(safeBottom - frameHeight / 2, cbTop + cbH * 0.42)
+      : cbTop + cbH / 2;
+    const minTop = safeTop + frameHeight / 2;
+    const maxTop = Math.max(minTop, safeBottom - frameHeight / 2);
+    const clampedTop = Math.min(maxTop, Math.max(minTop, desiredCenterY));
+    const desiredLeft = cbLeft + cbW / 2;
+    const minLeft = frameWidth / 2 + 8;
+    const maxLeft = Math.max(minLeft, w - frameWidth / 2 - 8);
+    return {
+      size: Math.min(frameWidth, frameHeight),
+      width: frameWidth,
+      height: frameHeight,
+      left: Math.min(maxLeft, Math.max(minLeft, desiredLeft)),
+      top: clampedTop,
+      safeTop,
+      safeBottom,
+    };
+  }
+
+  const fallbackTop = h * 0.24;
+  const fallbackBottom = h - Math.min(104, h * 0.15);
+  const availH = Math.max(140, fallbackBottom - fallbackTop);
+  const availW = Math.max(200, w - 20);
+  const maxW = Math.min(roomTier === 'royal' ? 780 : 640, availW * 0.94);
+  const maxH = Math.min(roomTier === 'royal' ? 480 : 400, availH * 0.9);
+  let frameWidth = maxW;
+  let frameHeight = frameWidth / ratio;
+  if (frameHeight > maxH) {
+    frameHeight = maxH;
+    frameWidth = frameHeight * ratio;
+  }
+  return {
+    size: Math.min(frameWidth, frameHeight),
+    width: frameWidth,
+    height: frameHeight,
+    left: w / 2,
+    top: fallbackTop + availH * 0.5,
+    safeTop: fallbackTop,
+    safeBottom: fallbackBottom,
+  };
 }
 const ROOM_TIER_BOUNDS = {
   small: { maxWCap: 320, wRatio: 0.60, maxHCap: 320, hRatio: 0.46, yRatio: 0.54 },

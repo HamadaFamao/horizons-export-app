@@ -612,7 +612,7 @@ export default function RoomChat({
   };
 
   return (
-    <div dir={dir} className={`flex flex-col flex-1 min-h-0 w-full min-w-0 lg:h-full relative lg:w-2/3 ${pauseGpuEffects ? 'bg-black/40' : 'bg-black/30 backdrop-blur-sm'}`}>
+    <div data-room-chat-stage="true" dir={dir} className={`flex flex-col flex-1 min-h-0 w-full min-w-0 lg:h-full relative lg:w-2/3 ${pauseGpuEffects ? 'bg-black/40' : 'bg-black/30 backdrop-blur-sm'}`}>
       <div
         className="pointer-events-none absolute inset-y-4 start-2 w-[72px] z-20 overflow-hidden"
         aria-hidden="true"

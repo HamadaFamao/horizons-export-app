@@ -1129,6 +1129,11 @@ export default function AdminGiftsPage() {
                 if (file) {
                   const detected = detectAnimationAssetType(file.name, file.type);
                   const suggestedAlpha = detectSuggestedAlphaLayout(file.name);
+                  const isVideoUpload = detected === 'video/mp4' || detected === 'video/webm';
+                  const autoCinematic =
+                    isVideoUpload &&
+                    suggestedAlpha !== 'sbs_rgb_alpha' &&
+                    Number(form.cost || 0) >= 500;
                   handleUploadFile(
                     file,
                     'Gifts',
@@ -1139,8 +1144,10 @@ export default function AdminGiftsPage() {
                         animation_asset_url: url,
                         animation_asset_type: detected || detectAnimationAssetType(url) || f.animation_asset_type,
                         ...(suggestedAlpha === 'sbs_rgb_alpha'
-                          ? { alpha_layout: 'sbs_rgb_alpha', blend_mode: 'normal' }
-                          : {}),
+                          ? { stage_mode: 'standard', alpha_layout: 'sbs_rgb_alpha', blend_mode: 'normal' }
+                          : autoCinematic
+                            ? { stage_mode: 'cinematic_stage', alpha_layout: 'none', blend_mode: 'normal' }
+                            : {}),
                       })),
                     setUploadingAnimation
                   );
@@ -1168,6 +1175,69 @@ export default function AdminGiftsPage() {
             </span>
           ) : null}
         </div>
+      </div>
+
+      <div className="space-y-1.5 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/25 p-3">
+        <Label className="text-xs font-bold text-amber-950 dark:text-amber-200">
+          {isAr ? 'وضع عرض فيديو الهدية (موصى به للهدايا الكبرى)' : 'Video Presentation Mode'}
+        </Label>
+        <select
+          data-testid="admin-gift-stage-mode-select"
+          className="w-full border rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-900"
+          value={
+            form.stage_mode === 'cinematic_stage'
+              ? 'cinematic_stage'
+              : form.alpha_layout === 'sbs_rgb_alpha'
+                ? 'alpha_cutout'
+                : 'screen_glow'
+          }
+          onChange={(e) => {
+            const preset = e.target.value;
+            if (preset === 'cinematic_stage') {
+              setForm((prev) => ({
+                ...prev,
+                stage_mode: 'cinematic_stage',
+                alpha_layout: 'none',
+                blend_mode: 'normal',
+              }));
+            } else if (preset === 'alpha_cutout') {
+              setForm((prev) => ({
+                ...prev,
+                stage_mode: 'standard',
+                alpha_layout: 'sbs_rgb_alpha',
+                blend_mode: 'normal',
+              }));
+            } else {
+              setForm((prev) => ({
+                ...prev,
+                stage_mode: 'standard',
+                alpha_layout: 'none',
+                blend_mode: 'screen',
+              }));
+            }
+          }}
+        >
+          <option value="cinematic_stage">
+            {isAr
+              ? 'مسرح سينمائي كامل (خلفية المشهد + صوت كامل — للهدايا الكبرى والملكية)'
+              : 'Cinematic Stage (Full scene + background + audio — Royal/Large gifts)'}
+          </option>
+          <option value="alpha_cutout">
+            {isAr
+              ? 'تفريغ شفاف 16:9 (بدون خلفية — للهدايا الصغيرة والسريعة)'
+              : 'Alpha Cutout 16:9 (Transparent — Small/fast gifts)'}
+          </option>
+          <option value="screen_glow">
+            {isAr
+              ? 'دمج إضاءة Screen (إزالة الخلفية السوداء تلقائياً)'
+              : 'Screen Glow (Auto-remove pure black background)'}
+          </option>
+        </select>
+        <p className="text-[11px] text-amber-900/80 dark:text-amber-200/80">
+          {isAr
+            ? 'للهدايا الكبيرة (>= 1,000 كوينز) استخدم وضع «مسرح سينمائي كامل» لعرض مشهد مبهر بخلفية وإضاءة وصوت كامل داخل الغرفة.'
+            : 'For Grand/Royal gifts (>= 1,000 coins), use Cinematic Stage to show a full atmospheric scene with audio.'}
+        </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1238,13 +1308,13 @@ export default function AdminGiftsPage() {
             <Input
               type="number"
               min="1000"
-              max="10000"
+              max="20000"
               step="500"
               value={form.animation_duration_ms}
               onChange={(e) =>
                 setForm({
                   ...form,
-                  animation_duration_ms: Math.min(10000, Math.max(1000, parseInt(e.target.value, 10) || 3000)),
+                  animation_duration_ms: Math.min(20000, Math.max(1000, parseInt(e.target.value, 10) || 3000)),
                 })
               }
               className="mt-1"
