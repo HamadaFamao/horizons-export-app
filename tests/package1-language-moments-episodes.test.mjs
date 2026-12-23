@@ -78,6 +78,7 @@ test('FAMO-000041: LongVideoPlayerModal fixes stuck play overlay, adds autoplay 
   assert.match(longModal, /onPlaying=\{\(\) => \{/);
   assert.match(longModal, /\}, \[activePost\?\.id\]\);/);
   assert.doesNotMatch(longModal, /onTouchStart=\{revealControls\}/);
+  assert.match(longModal, /const handleStageVideoClick = \(\) => \{\s*togglePlay\(\);\s*\};/);
   assert.match(longModal, /!playing && !endedPrompt && autoplayCountdown === null/);
 
   // Autoplay toggle & countdown

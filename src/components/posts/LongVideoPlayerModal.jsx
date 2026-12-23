@@ -938,14 +938,6 @@ export default function LongVideoPlayerModal({
 
   if (!open || !activePost) return null;
 
-  const hideControlsNow = () => {
-    if (controlsHideTimerRef.current) {
-      clearTimeout(controlsHideTimerRef.current);
-      controlsHideTimerRef.current = null;
-    }
-    setControlsVisible(false);
-  };
-
   const revealControls = () => {
     setControlsVisible(true);
     if (controlsHideTimerRef.current) {
@@ -1019,18 +1011,6 @@ export default function LongVideoPlayerModal({
   };
 
   const handleStageVideoClick = () => {
-    if (!playing) {
-      togglePlay();
-      return;
-    }
-    if (lastPointerTypeRef.current === 'touch') {
-      if (controlsVisible) {
-        hideControlsNow();
-      } else {
-        revealControls();
-      }
-      return;
-    }
     togglePlay();
   };
 
