@@ -9873,61 +9873,61 @@
         "unavailableToastDesc": "安全支付确认功能就绪后将恢复 VIP 直接购买。您当前的订阅不受影响。",
         "tiers": {
           "free": {
-            "name": "免费版",
-            "description": "助您轻松起步的基础功能",
-            "f1": "浏览个人资料",
-            "f2": "每天发送 1 条免费消息",
-            "f3": "基础搜索筛选"
+            "name": "Free",
+            "description": "Everything you need to start on Famo for free",
+            "f1": "Free open chat with friends & followers",
+            "f2": "Browse posts, episodes, moments, rooms, and live broadcasts",
+            "f3": "Explore Famo Pulse and join competitions & leaderboards"
           },
           "sparkWeek": {
-            "name": "星火周卡",
-            "description": "限时一周体验权限",
-            "cardDescription": "限时一周权限，全面提升您在 Famo 的社交体验。",
-            "duration": "7 天",
-            "badge": "1 周特惠",
-            "f1": "7 天内与所有好友畅通聊天",
-            "f2": "轻度曝光度提升",
-            "f3": "礼物与奖励经验值 +20%",
-            "f4": "个人资料简约高光头像框"
+            "name": "Spark Week",
+            "description": "7-day VIP trial experience",
+            "cardDescription": "Try real VIP perks for 7 days to boost your presence and level up faster on Famo.",
+            "duration": "7 days",
+            "badge": "7-day trial",
+            "f1": "Spark Week badge & frame + highlighted messages in Room & Live chat",
+            "f2": "Unlocks sending VIP-exclusive gifts in Rooms, Live & Posts",
+            "f3": "Unlocks animated backgrounds & Voice Room customization",
+            "f4": "Giftable to friends and saved safely inside your VIP Bag"
           },
           "vipSilver": {
-            "name": "VIP 白银",
-            "description": "核心 VIP 权益",
-            "f1": "无限消息（聊天永久解锁）",
-            "f2": "个人资料曝光度轻度提升",
-            "f3": "所有操作经验值 +30%",
-            "f4": "额外每日奖励",
-            "f5": "个人资料白银头像框与 VIP 徽章"
+            "name": "VIP Silver",
+            "description": "Essential VIP perks & Silver exclusives",
+            "f1": "Silver frame & VIP badge across Profile, Leaderboards & Room chat",
+            "f2": "Unlocks sending VIP-exclusive gifts in Rooms, Live & Posts",
+            "f3": "Unlocks animated backgrounds & Voice Room customization",
+            "f4": "Giftable to friends and saved safely inside your VIP Bag",
+            "f5": "Obsidian Crown VIP badge & Midnight Starlight chat bubble while active"
           },
           "vipGold": {
-            "name": "VIP 黄金",
-            "description": "进阶 VIP 体验",
-            "f1": "包含所有 VIP 白银特权",
-            "f2": "发现页与搜索页更高曝光提升",
-            "f3": "消息已读回执",
-            "f4": "查看谁喜欢了您",
-            "f5": "更丰厚的每日奖励",
-            "f6": "黄金头像框与皇冠徽章"
+            "name": "VIP Gold",
+            "description": "Most popular — royal entrance vehicle & Gold exclusives",
+            "f1": "Everything in VIP Silver",
+            "f2": "Gold frame & crown badge across Profile, Rooms & Leaderboards",
+            "f3": "Unlocks animated backgrounds & Voice Room customization",
+            "f4": "Unlocks sending VIP-exclusive gifts in Rooms, Live & Posts",
+            "f5": "Emerald Carriage VIP entrance vehicle & Obsidian Noir frame",
+            "f6": "Royal Mark badge & Obsidian Luxe VIP chat bubble while active"
           },
           "vipPlatinum": {
-            "name": "VIP 铂金",
-            "description": "尊贵 VIP 等级",
-            "f1": "包含所有 VIP 黄金特权",
-            "f2": "发现页与搜索页强力资料曝光",
-            "f3": "所有操作经验值 +50%",
-            "f4": "礼物费用享 9 折优惠",
-            "f5": "高级搜索筛选",
-            "f6": "个人资料尊享铂金头像框"
+            "name": "VIP Platinum",
+            "description": "Luxury Platinum exclusives & faster leveling",
+            "f1": "Everything in VIP Gold (including Emerald Carriage vehicle)",
+            "f2": "Gradient Platinum frame & standout presence in Rooms, Live & Leaderboards",
+            "f3": "Unlocks VIP-exclusive gifts & animated Voice Room backgrounds",
+            "f4": "Regalia Champagne frame & Diamond Wings VIP badge",
+            "f5": "Celestial Aurora VIP chat bubble while active",
+            "f6": "25 AI Video Studio generations/month + +35% bonus XP"
           },
           "vipDiamond": {
-            "name": "VIP 钻石精英",
-            "description": "极致尊贵的 VIP 体验",
-            "f1": "包含所有 VIP 铂金特权",
-            "f2": "曝光度与人脉连接最大化提升",
-            "f3": "所有操作经验值 +100%",
-            "f4": "礼物费用享 8 折优惠",
-            "f5": "隐身模式（即将推出）",
-            "f6": "流光钻石头像框与专属徽章"
+            "name": "VIP Diamond Elite",
+            "description": "The ultimate Famo tier — all exclusives & max +50% XP boost",
+            "f1": "Everything in VIP Platinum, Gold & Silver",
+            "f2": "Glowing Diamond frame & Elite badge across all pages & Leaderboards",
+            "f3": "Unlocks every VIP frame, badge, chat bubble & exclusive gift",
+            "f4": "Both legendary entrance vehicles: Royal Airship + Celestial Pegasus",
+            "f5": "Full access to animated backgrounds & Voice Room customization",
+            "f6": "Unlimited AI Video Studio generations + max +50% bonus XP"
           }
         }
       },
@@ -11626,11 +11626,13 @@
         "ai_10": "10 free AI Video Studio generations / month",
         "ai_25": "25 free AI Video Studio generations / month",
         "ai_unlimited": "Unlimited AI Video Studio generations",
-        "silver_cosmetic": "Unlocks Midnight VIP Chat Bubble in Store & Inventory",
-        "gold_cosmetic": "Unlocks Royal Mark Badge + Midnight Chat Bubble",
-        "platinum_cosmetic": "Unlocks Regalia Frame + Royal Mark + Midnight Bubble",
-        "diamond_vehicle": "Unlocks Royal Airship Vehicle + All VIP Store Exclusives",
-        "vip_gifts_access": "Unlocks VIP Exclusive Gifts in Rooms, Live & Posts"
+        "silver_cosmetic": "Unlocks Obsidian Crown VIP badge + Midnight Starlight bubble while active",
+        "gold_cosmetic": "Unlocks Emerald Carriage vehicle + Obsidian frame + Royal Mark + Obsidian bubble",
+        "platinum_cosmetic": "Unlocks Regalia frame + Diamond Wings badge + Celestial Aurora bubble",
+        "diamond_vehicle": "Unlocks Royal Airship + Celestial Pegasus vehicles + all VIP Store exclusives",
+        "vip_gifts_access": "Unlocks VIP Exclusive Gifts in Rooms, Live & Posts",
+        "xp_bonus": "+{{percent}}% bonus XP across platform activities to level up faster",
+        "spark_cosmetic": "Spark Week badge & frame + highlighted Room & Live chat messages"
       },
       "activate_with_coins": "Activate with Wallet Coins",
       "gift_with_coins": "Gift with Wallet Coins",

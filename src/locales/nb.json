@@ -9874,60 +9874,60 @@
         "tiers": {
           "free": {
             "name": "Gratis",
-            "description": "Det grunnleggende for å komme i gang",
-            "f1": "Bla gjennom profiler",
-            "f2": "Send 1 gratis melding daglig",
-            "f3": "Grunnleggende søkefiltre"
+            "description": "Alt du trenger for å komme i gang gratis på Famo",
+            "f1": "Gratis åpen chat med venner og følgere",
+            "f2": "Bla gjennom innlegg, episoder, øyeblikk, rom og direktesendinger",
+            "f3": "Utforsk Famo Pulse og delta i konkurranser og topplister"
           },
           "sparkWeek": {
-            "name": "Gnist-uke",
-            "description": "Tidsbegrenset ukentlig tilgang",
-            "cardDescription": "Tidsbegrenset ukespass som løfter den sosiale opplevelsen din på Famo.",
+            "name": "Spark Week",
+            "description": "7-dagers VIP-prøveperiode",
+            "cardDescription": "Prøv ekte VIP-fordeler i 7 dager for å styrke tilstedeværelsen og gå raskere opp i nivå på Famo.",
             "duration": "7 dager",
-            "badge": "1-ukestilbud",
-            "f1": "Åpen samtale med alle kontakter i 7 dager",
-            "f2": "Lett økning i synlighet",
-            "f3": "+20 % erfaringspoeng fra gaver og belønninger",
-            "f4": "Stilren fremhevingsramme på profilen"
+            "badge": "7-dagers prøve",
+            "f1": "Spark Week-merke og ramme + fremhevede meldinger i rom- og live-chat",
+            "f2": "Låser opp eksklusive VIP-gaver i rom, live og innlegg",
+            "f3": "Låser opp animerte bakgrunner og tilpasning av talerom",
+            "f4": "Kan gis som gave og lagres trygt i VIP-vesken din"
           },
           "vipSilver": {
             "name": "VIP Sølv",
-            "description": "Grunnleggende VIP-fordeler",
-            "f1": "Ubegrensede meldinger (samtaler er alltid åpne)",
-            "f2": "Lett økning i profilsynlighet",
-            "f3": "+30 % erfaringspoeng fra alle aktiviteter",
-            "f4": "Ekstra daglige belønninger",
-            "f5": "Sølvramme og VIP-merke på profilen"
+            "description": "Viktige VIP-fordeler og sølv-eksklusiver",
+            "f1": "Sølvramme og VIP-merke på profil, topplister og rom-chat",
+            "f2": "Låser opp eksklusive VIP-gaver i rom, live og innlegg",
+            "f3": "Låser opp animerte bakgrunner og tilpasning av talerom",
+            "f4": "Kan gis som gave og lagres trygt i VIP-vesken din",
+            "f5": "Obsidian Crown VIP-merke og Midnight Starlight-chatboble"
           },
           "vipGold": {
             "name": "VIP Gull",
-            "description": "Utvidet VIP-opplevelse",
-            "f1": "Alle fordelene i VIP Sølv",
-            "f2": "Høyere synlighet i Utforsk og Søk",
-            "f3": "Lesebekreftelser på meldinger",
-            "f4": "Se hvem som likte profilen din",
-            "f5": "Større daglige belønninger",
-            "f6": "Gullramme og kronemerke"
+            "description": "Mest populær — kongelig entrékjøretøy og gull-eksklusiver",
+            "f1": "Alt i VIP Sølv",
+            "f2": "Gullramme og kronemerke på profil, rom og topplister",
+            "f3": "Låser opp animerte bakgrunner og tilpasning av talerom",
+            "f4": "Låser opp eksklusive VIP-gaver i rom, live og innlegg",
+            "f5": "Emerald Carriage VIP-kjøretøy og Obsidian Noir-ramme",
+            "f6": "Royal Mark-merke og Obsidian Luxe VIP-chatboble"
           },
           "vipPlatinum": {
             "name": "VIP Platina",
-            "description": "Førsteklasses VIP-nivå",
-            "f1": "Alle fordelene i VIP Gull",
-            "f2": "Kraftig profilfremheving i Utforsk og Søk",
-            "f3": "+50 % erfaringspoeng fra alle aktiviteter",
-            "f4": "10 % rabatt på gavekostnader",
-            "f5": "Avanserte søkefiltre",
-            "f6": "Eksklusiv platinaramme på profilen"
+            "description": "Luksuriøse platina-eksklusiver og raskere nivåøkning",
+            "f1": "Alt i VIP Gull (inkludert Emerald Carriage-kjøretøyet)",
+            "f2": "Gradient platinaramme og fremhevet synlighet i rom, live og topplister",
+            "f3": "Låser opp VIP-gaver og animerte bakgrunner i talerom",
+            "f4": "Regalia Champagne-ramme og Diamond Wings VIP-merke",
+            "f5": "Celestial Aurora VIP-chatboble mens aktiv",
+            "f6": "25 AI-videogenereringer/mnd + +35% bonus XP"
           },
           "vipDiamond": {
             "name": "VIP Diamant Elite",
-            "description": "Den ultimate VIP-opplevelsen",
-            "f1": "Alle fordelene i VIP Platina",
-            "f2": "Maksimal fremheving i synlighet og kontakter",
-            "f3": "+100 % erfaringspoeng fra alle aktiviteter",
-            "f4": "20 % rabatt på gavekostnader",
-            "f5": "Skjult modus (kommer snart)",
-            "f6": "Diamantramme med glød og eksklusivt merke"
+            "description": "Det høyeste nivået på Famo — alle eksklusiver og maks +50% XP",
+            "f1": "Alt i VIP Platina, Gull og Sølv",
+            "f2": "Glødende diamantramme og Elite-merke på hele plattformen",
+            "f3": "Låser opp alle VIP-rammer, merker, chatbobler og eksklusive gaver",
+            "f4": "Begge legendariske kjøretøy: Royal Airship + Celestial Pegasus",
+            "f5": "Full tilgang til animerte bakgrunner og talerom-tilpasning",
+            "f6": "Ubegrenset AI-videostudio + maks +50% bonus XP"
           }
         }
       },
@@ -11621,16 +11621,18 @@
     },
     "plans": {
       "perks": {
-        "ai_2": "2 free AI Video Studio generations / month",
-        "ai_4": "4 free AI Video Studio generations / month",
-        "ai_10": "10 free AI Video Studio generations / month",
-        "ai_25": "25 free AI Video Studio generations / month",
-        "ai_unlimited": "Unlimited AI Video Studio generations",
-        "silver_cosmetic": "Unlocks Midnight VIP Chat Bubble in Store & Inventory",
-        "gold_cosmetic": "Unlocks Royal Mark Badge + Midnight Chat Bubble",
-        "platinum_cosmetic": "Unlocks Regalia Frame + Royal Mark + Midnight Bubble",
-        "diamond_vehicle": "Unlocks Royal Airship Vehicle + All VIP Store Exclusives",
-        "vip_gifts_access": "Unlocks VIP Exclusive Gifts in Rooms, Live & Posts"
+        "ai_2": "2 gratis AI-videogenereringer / måned",
+        "ai_4": "4 gratis AI-videogenereringer / måned",
+        "ai_10": "10 gratis AI-videogenereringer / måned",
+        "ai_25": "25 gratis AI-videogenereringer / måned",
+        "ai_unlimited": "Ubegrenset AI-videogenerering i studioet",
+        "silver_cosmetic": "Låser opp Obsidian Crown-merke + Midnight Starlight-boble",
+        "gold_cosmetic": "Låser opp Emerald Carriage + Obsidian-ramme + Royal Mark + Obsidian-boble",
+        "platinum_cosmetic": "Låser opp Regalia-ramme + Diamond Wings-merke + Celestial Aurora-boble",
+        "diamond_vehicle": "Låser opp Royal Airship + Celestial Pegasus + alle VIP-eksklusiver i butikken",
+        "vip_gifts_access": "Låser opp eksklusive VIP-gaver i rom, live og innlegg",
+        "xp_bonus": "+{{percent}}% bonus XP på aktiviteter for å gå raskere opp i nivå",
+        "spark_cosmetic": "Spark Week-merke og ramme + fremhevede chatmeldinger"
       },
       "activate_with_coins": "Activate with Wallet Coins",
       "gift_with_coins": "Gift with Wallet Coins",

@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  TrendingUp,
   Wallet,
   Zap,
 } from 'lucide-react';
@@ -36,20 +37,20 @@ import {
   preloadPayPalSdk,
   purchaseOrGiftVipWithCoins,
 } from '@/lib/economyService';
-import { getVipInfo, getVipStyle } from '@/utils/vip';
+import { getVipInfo, getVipStyle, getVipXpBonusPct } from '@/utils/vip';
 
 const VALID_TABS = new Set(['subscriptions', 'coins', 'agents']);
 
 const DEFAULT_VIP_ROWS = [
-  { plan_key: 'spark-week', tier_number: 1, billing_cycle: 'weekly', price_usd: 2.99, price_coins: 3000, ai_monthly_quota: 2, duration_days: 7, is_popular: false },
-  { plan_key: 'vip-silver-monthly', tier_number: 2, billing_cycle: 'monthly', price_usd: 4.99, price_coins: 5000, ai_monthly_quota: 4, duration_days: 30, is_popular: false },
-  { plan_key: 'vip-silver-yearly', tier_number: 2, billing_cycle: 'yearly', price_usd: 44.99, price_coins: 45000, ai_monthly_quota: 4, duration_days: 365, is_popular: false },
-  { plan_key: 'vip-gold-monthly', tier_number: 3, billing_cycle: 'monthly', price_usd: 9.99, price_coins: 10000, ai_monthly_quota: 10, duration_days: 30, is_popular: true },
-  { plan_key: 'vip-gold-yearly', tier_number: 3, billing_cycle: 'yearly', price_usd: 89.99, price_coins: 90000, ai_monthly_quota: 10, duration_days: 365, is_popular: true },
-  { plan_key: 'vip-platinum-monthly', tier_number: 4, billing_cycle: 'monthly', price_usd: 19.99, price_coins: 20000, ai_monthly_quota: 25, duration_days: 30, is_popular: false },
-  { plan_key: 'vip-platinum-yearly', tier_number: 4, billing_cycle: 'yearly', price_usd: 179.99, price_coins: 180000, ai_monthly_quota: 25, duration_days: 365, is_popular: false },
-  { plan_key: 'vip-diamond-elite-monthly', tier_number: 5, billing_cycle: 'monthly', price_usd: 39.99, price_coins: 40000, ai_monthly_quota: -1, duration_days: 30, is_popular: false },
-  { plan_key: 'vip-diamond-elite-yearly', tier_number: 5, billing_cycle: 'yearly', price_usd: 359.99, price_coins: 360000, ai_monthly_quota: -1, duration_days: 365, is_popular: false },
+  { plan_key: 'spark-week', tier_number: 1, billing_cycle: 'weekly', price_usd: 2.99, price_coins: 3000, ai_monthly_quota: 2, xp_bonus_pct: 10, duration_days: 7, is_popular: false },
+  { plan_key: 'vip-silver-monthly', tier_number: 2, billing_cycle: 'monthly', price_usd: 4.99, price_coins: 5000, ai_monthly_quota: 4, xp_bonus_pct: 15, duration_days: 30, is_popular: false },
+  { plan_key: 'vip-silver-yearly', tier_number: 2, billing_cycle: 'yearly', price_usd: 44.99, price_coins: 45000, ai_monthly_quota: 4, xp_bonus_pct: 15, duration_days: 365, is_popular: false },
+  { plan_key: 'vip-gold-monthly', tier_number: 3, billing_cycle: 'monthly', price_usd: 9.99, price_coins: 10000, ai_monthly_quota: 10, xp_bonus_pct: 25, duration_days: 30, is_popular: true },
+  { plan_key: 'vip-gold-yearly', tier_number: 3, billing_cycle: 'yearly', price_usd: 89.99, price_coins: 90000, ai_monthly_quota: 10, xp_bonus_pct: 25, duration_days: 365, is_popular: true },
+  { plan_key: 'vip-platinum-monthly', tier_number: 4, billing_cycle: 'monthly', price_usd: 19.99, price_coins: 20000, ai_monthly_quota: 25, xp_bonus_pct: 35, duration_days: 30, is_popular: false },
+  { plan_key: 'vip-platinum-yearly', tier_number: 4, billing_cycle: 'yearly', price_usd: 179.99, price_coins: 180000, ai_monthly_quota: 25, xp_bonus_pct: 35, duration_days: 365, is_popular: false },
+  { plan_key: 'vip-diamond-elite-monthly', tier_number: 5, billing_cycle: 'monthly', price_usd: 39.99, price_coins: 40000, ai_monthly_quota: -1, xp_bonus_pct: 50, duration_days: 30, is_popular: false },
+  { plan_key: 'vip-diamond-elite-yearly', tier_number: 5, billing_cycle: 'yearly', price_usd: 359.99, price_coins: 360000, ai_monthly_quota: -1, xp_bonus_pct: 50, duration_days: 365, is_popular: false },
 ];
 
 export default function PlansPage() {
@@ -166,33 +167,66 @@ export default function PlansPage() {
     setCheckoutTarget({ row, title: planTitle, paymentMode });
   };
 
-  const tierColumns = useMemo(
-    () => [
+  const tierColumns = useMemo(() => {
+    const buildXpMeta = (row) => {
+      const xpBonusPct = Math.min(
+        50,
+        Math.max(0, Number(row?.xp_bonus_pct ?? getVipXpBonusPct(row?.tier_number)))
+      );
+      return {
+        xpBonusPct,
+        xpPerk: t('phase7.plans.perks.xp_bonus', {
+          percent: xpBonusPct,
+          defaultValue: `+${xpBonusPct}% bonus XP across platform activities to level up faster`,
+        }),
+      };
+    };
+
+    const sparkRow = catalogByKey['spark-week'] || DEFAULT_VIP_ROWS[0];
+    const silverRow =
+      catalogByKey[`vip-silver-${billingPeriod}`] ||
+      catalogByKey['vip-silver-monthly'] ||
+      DEFAULT_VIP_ROWS[1];
+    const goldRow =
+      catalogByKey[`vip-gold-${billingPeriod}`] ||
+      catalogByKey['vip-gold-monthly'] ||
+      DEFAULT_VIP_ROWS[3];
+    const platinumRow =
+      catalogByKey[`vip-platinum-${billingPeriod}`] ||
+      catalogByKey['vip-platinum-monthly'] ||
+      DEFAULT_VIP_ROWS[5];
+    const diamondRow =
+      catalogByKey[`vip-diamond-elite-${billingPeriod}`] ||
+      catalogByKey['vip-diamond-elite-monthly'] ||
+      DEFAULT_VIP_ROWS[7];
+
+    return [
       {
         id: 'spark-week',
         isSpark: true,
         planKey: 'spark-week',
-        row: catalogByKey['spark-week'] || DEFAULT_VIP_ROWS[0],
-        monthlyRow: catalogByKey['spark-week'] || DEFAULT_VIP_ROWS[0],
-        yearlyRow: catalogByKey['spark-week'] || DEFAULT_VIP_ROWS[0],
+        row: sparkRow,
+        monthlyRow: sparkRow,
+        yearlyRow: sparkRow,
         name: t('s4.economy.plans.tiers.sparkWeek.name'),
         description: t('s4.economy.plans.tiers.sparkWeek.cardDescription'),
         badge: t('s4.economy.plans.tryVip7Days'),
         cycleLabel: t('s4.economy.plans.tiers.sparkWeek.duration'),
+        ...buildXpMeta(sparkRow),
         aiQuota: t('phase7.plans.perks.ai_2'),
-        cosmeticPerk: t('s4.economy.plans.tiers.sparkWeek.f1'),
+        cosmeticPerk: t('phase7.plans.perks.spark_cosmetic', {
+          defaultValue: t('s4.economy.plans.tiers.sparkWeek.f1'),
+        }),
         features: [
           t('s4.economy.plans.tiers.sparkWeek.f2'),
           t('s4.economy.plans.tiers.sparkWeek.f3'),
+          t('s4.economy.plans.tiers.sparkWeek.f4'),
         ],
       },
       {
         id: 'vip-silver',
         planKey: `vip-silver-${billingPeriod}`,
-        row:
-          catalogByKey[`vip-silver-${billingPeriod}`] ||
-          catalogByKey['vip-silver-monthly'] ||
-          DEFAULT_VIP_ROWS[1],
+        row: silverRow,
         monthlyRow: catalogByKey['vip-silver-monthly'] || DEFAULT_VIP_ROWS[1],
         yearlyRow: catalogByKey['vip-silver-yearly'] || DEFAULT_VIP_ROWS[2],
         name: t('s4.economy.plans.tiers.vipSilver.name'),
@@ -201,22 +235,21 @@ export default function PlansPage() {
           billingPeriod === 'monthly'
             ? t('s4.economy.plans.perMonth')
             : t('s4.economy.plans.perYear'),
+        ...buildXpMeta(silverRow),
         aiQuota: t('phase7.plans.perks.ai_4'),
         cosmeticPerk: t('phase7.plans.perks.silver_cosmetic'),
         features: [
           t('s4.economy.plans.tiers.vipSilver.f1'),
           t('s4.economy.plans.tiers.vipSilver.f2'),
           t('s4.economy.plans.tiers.vipSilver.f3'),
+          t('s4.economy.plans.tiers.vipSilver.f4'),
         ],
       },
       {
         id: 'vip-gold',
         highlighted: true,
         planKey: `vip-gold-${billingPeriod}`,
-        row:
-          catalogByKey[`vip-gold-${billingPeriod}`] ||
-          catalogByKey['vip-gold-monthly'] ||
-          DEFAULT_VIP_ROWS[3],
+        row: goldRow,
         monthlyRow: catalogByKey['vip-gold-monthly'] || DEFAULT_VIP_ROWS[3],
         yearlyRow: catalogByKey['vip-gold-yearly'] || DEFAULT_VIP_ROWS[4],
         name: t('s4.economy.plans.tiers.vipGold.name'),
@@ -226,6 +259,7 @@ export default function PlansPage() {
           billingPeriod === 'monthly'
             ? t('s4.economy.plans.perMonth')
             : t('s4.economy.plans.perYear'),
+        ...buildXpMeta(goldRow),
         aiQuota: t('phase7.plans.perks.ai_10'),
         cosmeticPerk: t('phase7.plans.perks.gold_cosmetic'),
         features: [
@@ -238,10 +272,7 @@ export default function PlansPage() {
       {
         id: 'vip-platinum',
         planKey: `vip-platinum-${billingPeriod}`,
-        row:
-          catalogByKey[`vip-platinum-${billingPeriod}`] ||
-          catalogByKey['vip-platinum-monthly'] ||
-          DEFAULT_VIP_ROWS[5],
+        row: platinumRow,
         monthlyRow: catalogByKey['vip-platinum-monthly'] || DEFAULT_VIP_ROWS[5],
         yearlyRow: catalogByKey['vip-platinum-yearly'] || DEFAULT_VIP_ROWS[6],
         name: t('s4.economy.plans.tiers.vipPlatinum.name'),
@@ -250,6 +281,7 @@ export default function PlansPage() {
           billingPeriod === 'monthly'
             ? t('s4.economy.plans.perMonth')
             : t('s4.economy.plans.perYear'),
+        ...buildXpMeta(platinumRow),
         aiQuota: t('phase7.plans.perks.ai_25'),
         cosmeticPerk: t('phase7.plans.perks.platinum_cosmetic'),
         features: [
@@ -262,10 +294,7 @@ export default function PlansPage() {
         id: 'vip-diamond-elite',
         isDiamond: true,
         planKey: `vip-diamond-elite-${billingPeriod}`,
-        row:
-          catalogByKey[`vip-diamond-elite-${billingPeriod}`] ||
-          catalogByKey['vip-diamond-elite-monthly'] ||
-          DEFAULT_VIP_ROWS[7],
+        row: diamondRow,
         monthlyRow: catalogByKey['vip-diamond-elite-monthly'] || DEFAULT_VIP_ROWS[7],
         yearlyRow: catalogByKey['vip-diamond-elite-yearly'] || DEFAULT_VIP_ROWS[8],
         name: t('s4.economy.plans.tiers.vipDiamond.name'),
@@ -275,6 +304,7 @@ export default function PlansPage() {
           billingPeriod === 'monthly'
             ? t('s4.economy.plans.perMonth')
             : t('s4.economy.plans.perYear'),
+        ...buildXpMeta(diamondRow),
         aiQuota: t('phase7.plans.perks.ai_unlimited'),
         cosmeticPerk: t('phase7.plans.perks.diamond_vehicle'),
         features: [
@@ -283,9 +313,8 @@ export default function PlansPage() {
           t('s4.economy.plans.tiers.vipDiamond.f3'),
         ],
       },
-    ],
-    [catalogByKey, billingPeriod, t]
-  );
+    ];
+  }, [catalogByKey, billingPeriod, t]);
 
   const maxYearlySavingsPct = useMemo(() => {
     let best = 0;
@@ -725,6 +754,19 @@ export default function PlansPage() {
                             <Sparkles className="w-3.5 h-3.5 shrink-0" />
                             <span>{tier.aiQuota}</span>
                           </div>
+                          {tier.xpBonusPct > 0 && (
+                            <div
+                              data-testid="vip-xp-bonus-pill"
+                              className={`rounded-xl px-3 py-2 font-bold flex items-center gap-2 ${
+                                isDarkSurface
+                                  ? 'bg-emerald-400/15 text-emerald-200'
+                                  : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200'
+                              }`}
+                            >
+                              <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+                              <span>{tier.xpPerk}</span>
+                            </div>
+                          )}
                           <div
                             className={`rounded-xl px-3 py-2 font-semibold flex items-center gap-2 ${
                               isDarkSurface

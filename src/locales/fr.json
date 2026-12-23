@@ -9873,61 +9873,61 @@
         "unavailableToastDesc": "Les achats VIP directs reprendront dès que la confirmation sécurisée des paiements sera disponible. Votre abonnement actuel reste inchangé.",
         "tiers": {
           "free": {
-            "name": "Gratuit",
-            "description": "L'essentiel pour bien démarrer",
-            "f1": "Parcourir les profils",
-            "f2": "Envoyer 1 message gratuit par jour",
-            "f3": "Filtres de recherche de base"
+            "name": "Free",
+            "description": "Everything you need to start on Famo for free",
+            "f1": "Free open chat with friends & followers",
+            "f2": "Browse posts, episodes, moments, rooms, and live broadcasts",
+            "f3": "Explore Famo Pulse and join competitions & leaderboards"
           },
           "sparkWeek": {
-            "name": "Semaine Étincelle",
-            "description": "Accès hebdomadaire à durée limitée",
-            "cardDescription": "Un accès hebdomadaire à durée limitée pour dynamiser votre expérience sociale sur Famo.",
-            "duration": "7 jours",
-            "badge": "Offre 1 semaine",
-            "f1": "Discussion ouverte avec tous vos contacts pendant 7 jours",
-            "f2": "Léger boost de visibilité",
-            "f3": "+20 % d'XP sur les cadeaux et récompenses",
-            "f4": "Cadre lumineux discret sur le profil"
+            "name": "Spark Week",
+            "description": "7-day VIP trial experience",
+            "cardDescription": "Try real VIP perks for 7 days to boost your presence and level up faster on Famo.",
+            "duration": "7 days",
+            "badge": "7-day trial",
+            "f1": "Spark Week badge & frame + highlighted messages in Room & Live chat",
+            "f2": "Unlocks sending VIP-exclusive gifts in Rooms, Live & Posts",
+            "f3": "Unlocks animated backgrounds & Voice Room customization",
+            "f4": "Giftable to friends and saved safely inside your VIP Bag"
           },
           "vipSilver": {
-            "name": "VIP Argent",
-            "description": "Les avantages VIP essentiels",
-            "f1": "Messages illimités (discussion toujours débloquée)",
-            "f2": "Léger boost de visibilité du profil",
-            "f3": "+30 % d'XP sur toutes les actions",
-            "f4": "Récompenses quotidiennes supplémentaires",
-            "f5": "Cadre Argent et badge VIP sur le profil"
+            "name": "VIP Silver",
+            "description": "Essential VIP perks & Silver exclusives",
+            "f1": "Silver frame & VIP badge across Profile, Leaderboards & Room chat",
+            "f2": "Unlocks sending VIP-exclusive gifts in Rooms, Live & Posts",
+            "f3": "Unlocks animated backgrounds & Voice Room customization",
+            "f4": "Giftable to friends and saved safely inside your VIP Bag",
+            "f5": "Obsidian Crown VIP badge & Midnight Starlight chat bubble while active"
           },
           "vipGold": {
-            "name": "VIP Or",
-            "description": "L'expérience VIP enrichie",
-            "f1": "Tous les avantages VIP Argent",
-            "f2": "Boost supérieur dans Découvrir et Recherche",
-            "f3": "Accusés de lecture sur les messages",
-            "f4": "Voir qui vous a aimé",
-            "f5": "Récompenses quotidiennes plus généreuses",
-            "f6": "Cadre Or et badge couronne"
+            "name": "VIP Gold",
+            "description": "Most popular — royal entrance vehicle & Gold exclusives",
+            "f1": "Everything in VIP Silver",
+            "f2": "Gold frame & crown badge across Profile, Rooms & Leaderboards",
+            "f3": "Unlocks animated backgrounds & Voice Room customization",
+            "f4": "Unlocks sending VIP-exclusive gifts in Rooms, Live & Posts",
+            "f5": "Emerald Carriage VIP entrance vehicle & Obsidian Noir frame",
+            "f6": "Royal Mark badge & Obsidian Luxe VIP chat bubble while active"
           },
           "vipPlatinum": {
-            "name": "VIP Platine",
-            "description": "Le niveau VIP supérieur",
-            "f1": "Tous les avantages VIP Or",
-            "f2": "Fort boost de profil dans Découvrir et Recherche",
-            "f3": "+50 % d'XP sur toutes les actions",
-            "f4": "10 % de réduction sur le coût des cadeaux",
-            "f5": "Filtres de recherche avancés",
-            "f6": "Cadre Platine prestige sur le profil"
+            "name": "VIP Platinum",
+            "description": "Luxury Platinum exclusives & faster leveling",
+            "f1": "Everything in VIP Gold (including Emerald Carriage vehicle)",
+            "f2": "Gradient Platinum frame & standout presence in Rooms, Live & Leaderboards",
+            "f3": "Unlocks VIP-exclusive gifts & animated Voice Room backgrounds",
+            "f4": "Regalia Champagne frame & Diamond Wings VIP badge",
+            "f5": "Celestial Aurora VIP chat bubble while active",
+            "f6": "25 AI Video Studio generations/month + +35% bonus XP"
           },
           "vipDiamond": {
-            "name": "VIP Diamant Élite",
-            "description": "L'expérience VIP ultime",
-            "f1": "Tous les avantages VIP Platine",
-            "f2": "Boost maximal de visibilité et de connexions",
-            "f3": "+100 % d'XP sur toutes les actions",
-            "f4": "20 % de réduction sur le coût des cadeaux",
-            "f5": "Mode incognito (bientôt disponible)",
-            "f6": "Cadre Diamant lumineux et badge exclusif"
+            "name": "VIP Diamond Elite",
+            "description": "The ultimate Famo tier — all exclusives & max +50% XP boost",
+            "f1": "Everything in VIP Platinum, Gold & Silver",
+            "f2": "Glowing Diamond frame & Elite badge across all pages & Leaderboards",
+            "f3": "Unlocks every VIP frame, badge, chat bubble & exclusive gift",
+            "f4": "Both legendary entrance vehicles: Royal Airship + Celestial Pegasus",
+            "f5": "Full access to animated backgrounds & Voice Room customization",
+            "f6": "Unlimited AI Video Studio generations + max +50% bonus XP"
           }
         }
       },
@@ -11626,11 +11626,13 @@
         "ai_10": "10 free AI Video Studio generations / month",
         "ai_25": "25 free AI Video Studio generations / month",
         "ai_unlimited": "Unlimited AI Video Studio generations",
-        "silver_cosmetic": "Unlocks Midnight VIP Chat Bubble in Store & Inventory",
-        "gold_cosmetic": "Unlocks Royal Mark Badge + Midnight Chat Bubble",
-        "platinum_cosmetic": "Unlocks Regalia Frame + Royal Mark + Midnight Bubble",
-        "diamond_vehicle": "Unlocks Royal Airship Vehicle + All VIP Store Exclusives",
-        "vip_gifts_access": "Unlocks VIP Exclusive Gifts in Rooms, Live & Posts"
+        "silver_cosmetic": "Unlocks Obsidian Crown VIP badge + Midnight Starlight bubble while active",
+        "gold_cosmetic": "Unlocks Emerald Carriage vehicle + Obsidian frame + Royal Mark + Obsidian bubble",
+        "platinum_cosmetic": "Unlocks Regalia frame + Diamond Wings badge + Celestial Aurora bubble",
+        "diamond_vehicle": "Unlocks Royal Airship + Celestial Pegasus vehicles + all VIP Store exclusives",
+        "vip_gifts_access": "Unlocks VIP Exclusive Gifts in Rooms, Live & Posts",
+        "xp_bonus": "+{{percent}}% bonus XP across platform activities to level up faster",
+        "spark_cosmetic": "Spark Week badge & frame + highlighted Room & Live chat messages"
       },
       "activate_with_coins": "Activate with Wallet Coins",
       "gift_with_coins": "Gift with Wallet Coins",

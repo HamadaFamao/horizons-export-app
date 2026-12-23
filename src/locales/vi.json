@@ -9873,61 +9873,61 @@
         "unavailableToastDesc": "Tính năng mua VIP trực tiếp sẽ trở lại khi có xác nhận thanh toán an toàn. Gói đăng ký hiện tại của bạn không thay đổi.",
         "tiers": {
           "free": {
-            "name": "Miễn phí",
-            "description": "Những tính năng cơ bản để bắt đầu",
-            "f1": "Duyệt hồ sơ",
-            "f2": "Gửi 1 tin nhắn miễn phí mỗi ngày",
-            "f3": "Bộ lọc tìm kiếm cơ bản"
+            "name": "Free",
+            "description": "Everything you need to start on Famo for free",
+            "f1": "Free open chat with friends & followers",
+            "f2": "Browse posts, episodes, moments, rooms, and live broadcasts",
+            "f3": "Explore Famo Pulse and join competitions & leaderboards"
           },
           "sparkWeek": {
-            "name": "Tuần Tia Sáng",
-            "description": "Quyền truy cập hàng tuần có thời hạn",
-            "cardDescription": "Quyền truy cập hàng tuần có thời hạn giúp nâng tầm trải nghiệm xã hội của bạn trên Famo.",
-            "duration": "7 ngày",
-            "badge": "Ưu đãi 1 tuần",
-            "f1": "Mở trò chuyện với tất cả kết nối trong 7 ngày",
-            "f2": "Tăng nhẹ mức độ hiển thị",
-            "f3": "+20% XP từ quà tặng và phần thưởng",
-            "f4": "Khung nổi bật đơn giản trên hồ sơ"
+            "name": "Spark Week",
+            "description": "7-day VIP trial experience",
+            "cardDescription": "Try real VIP perks for 7 days to boost your presence and level up faster on Famo.",
+            "duration": "7 days",
+            "badge": "7-day trial",
+            "f1": "Spark Week badge & frame + highlighted messages in Room & Live chat",
+            "f2": "Unlocks sending VIP-exclusive gifts in Rooms, Live & Posts",
+            "f3": "Unlocks animated backgrounds & Voice Room customization",
+            "f4": "Giftable to friends and saved safely inside your VIP Bag"
           },
           "vipSilver": {
             "name": "VIP Silver",
-            "description": "Quyền lợi VIP thiết yếu",
-            "f1": "Nhắn tin không giới hạn (trò chuyện luôn mở khóa)",
-            "f2": "Tăng nhẹ mức độ hiển thị hồ sơ",
-            "f3": "+30% XP từ mọi hoạt động",
-            "f4": "Thêm phần thưởng hàng ngày",
-            "f5": "Khung bạc và huy hiệu VIP trên hồ sơ"
+            "description": "Essential VIP perks & Silver exclusives",
+            "f1": "Silver frame & VIP badge across Profile, Leaderboards & Room chat",
+            "f2": "Unlocks sending VIP-exclusive gifts in Rooms, Live & Posts",
+            "f3": "Unlocks animated backgrounds & Voice Room customization",
+            "f4": "Giftable to friends and saved safely inside your VIP Bag",
+            "f5": "Obsidian Crown VIP badge & Midnight Starlight chat bubble while active"
           },
           "vipGold": {
             "name": "VIP Gold",
-            "description": "Trải nghiệm VIP nâng cao",
-            "f1": "Tất cả tính năng của VIP Silver",
-            "f2": "Đẩy hiển thị cao hơn trong Khám phá & Tìm kiếm",
-            "f3": "Xác nhận đã đọc tin nhắn",
-            "f4": "Xem ai đã thích bạn",
-            "f5": "Phần thưởng hàng ngày lớn hơn",
-            "f6": "Khung vàng và huy hiệu vương miện"
+            "description": "Most popular — royal entrance vehicle & Gold exclusives",
+            "f1": "Everything in VIP Silver",
+            "f2": "Gold frame & crown badge across Profile, Rooms & Leaderboards",
+            "f3": "Unlocks animated backgrounds & Voice Room customization",
+            "f4": "Unlocks sending VIP-exclusive gifts in Rooms, Live & Posts",
+            "f5": "Emerald Carriage VIP entrance vehicle & Obsidian Noir frame",
+            "f6": "Royal Mark badge & Obsidian Luxe VIP chat bubble while active"
           },
           "vipPlatinum": {
             "name": "VIP Platinum",
-            "description": "Hạng VIP cao cấp",
-            "f1": "Tất cả tính năng của VIP Gold",
-            "f2": "Đẩy hồ sơ mạnh mẽ trong Khám phá & Tìm kiếm",
-            "f3": "+50% XP từ mọi hoạt động",
-            "f4": "Giảm 10% chi phí quà tặng",
-            "f5": "Bộ lọc tìm kiếm nâng cao",
-            "f6": "Khung Bạch Kim cao cấp trên hồ sơ"
+            "description": "Luxury Platinum exclusives & faster leveling",
+            "f1": "Everything in VIP Gold (including Emerald Carriage vehicle)",
+            "f2": "Gradient Platinum frame & standout presence in Rooms, Live & Leaderboards",
+            "f3": "Unlocks VIP-exclusive gifts & animated Voice Room backgrounds",
+            "f4": "Regalia Champagne frame & Diamond Wings VIP badge",
+            "f5": "Celestial Aurora VIP chat bubble while active",
+            "f6": "25 AI Video Studio generations/month + +35% bonus XP"
           },
           "vipDiamond": {
             "name": "VIP Diamond Elite",
-            "description": "Trải nghiệm VIP đỉnh cao",
-            "f1": "Tất cả tính năng của VIP Platinum",
-            "f2": "Tăng tối đa mức độ hiển thị và kết nối",
-            "f3": "+100% XP từ mọi hoạt động",
-            "f4": "Giảm 20% chi phí quà tặng",
-            "f5": "Chế độ ẩn danh (sắp ra mắt)",
-            "f6": "Khung kim cương phát sáng và huy hiệu độc quyền"
+            "description": "The ultimate Famo tier — all exclusives & max +50% XP boost",
+            "f1": "Everything in VIP Platinum, Gold & Silver",
+            "f2": "Glowing Diamond frame & Elite badge across all pages & Leaderboards",
+            "f3": "Unlocks every VIP frame, badge, chat bubble & exclusive gift",
+            "f4": "Both legendary entrance vehicles: Royal Airship + Celestial Pegasus",
+            "f5": "Full access to animated backgrounds & Voice Room customization",
+            "f6": "Unlimited AI Video Studio generations + max +50% bonus XP"
           }
         }
       },
@@ -11626,11 +11626,13 @@
         "ai_10": "10 free AI Video Studio generations / month",
         "ai_25": "25 free AI Video Studio generations / month",
         "ai_unlimited": "Unlimited AI Video Studio generations",
-        "silver_cosmetic": "Unlocks Midnight VIP Chat Bubble in Store & Inventory",
-        "gold_cosmetic": "Unlocks Royal Mark Badge + Midnight Chat Bubble",
-        "platinum_cosmetic": "Unlocks Regalia Frame + Royal Mark + Midnight Bubble",
-        "diamond_vehicle": "Unlocks Royal Airship Vehicle + All VIP Store Exclusives",
-        "vip_gifts_access": "Unlocks VIP Exclusive Gifts in Rooms, Live & Posts"
+        "silver_cosmetic": "Unlocks Obsidian Crown VIP badge + Midnight Starlight bubble while active",
+        "gold_cosmetic": "Unlocks Emerald Carriage vehicle + Obsidian frame + Royal Mark + Obsidian bubble",
+        "platinum_cosmetic": "Unlocks Regalia frame + Diamond Wings badge + Celestial Aurora bubble",
+        "diamond_vehicle": "Unlocks Royal Airship + Celestial Pegasus vehicles + all VIP Store exclusives",
+        "vip_gifts_access": "Unlocks VIP Exclusive Gifts in Rooms, Live & Posts",
+        "xp_bonus": "+{{percent}}% bonus XP across platform activities to level up faster",
+        "spark_cosmetic": "Spark Week badge & frame + highlighted Room & Live chat messages"
       },
       "activate_with_coins": "Activate with Wallet Coins",
       "gift_with_coins": "Gift with Wallet Coins",

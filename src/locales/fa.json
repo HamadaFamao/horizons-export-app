@@ -9873,61 +9873,61 @@
         "unavailableToastDesc": "خرید مستقیم VIP پس از آماده شدن تأیید پرداخت امن بازمی‌گردد. اشتراک فعلی شما بدون تغییر باقی مانده است.",
         "tiers": {
           "free": {
-            "name": "رایگان",
-            "description": "امکانات پایه برای شروع",
-            "f1": "مرور پروفایل‌ها",
-            "f2": "ارسال ۱ پیام رایگان در روز",
-            "f3": "فیلترهای جستجوی پایه"
+            "name": "Free",
+            "description": "Everything you need to start on Famo for free",
+            "f1": "Free open chat with friends & followers",
+            "f2": "Browse posts, episodes, moments, rooms, and live broadcasts",
+            "f3": "Explore Famo Pulse and join competitions & leaderboards"
           },
           "sparkWeek": {
-            "name": "هفته جرقه",
-            "description": "دسترسی هفتگی محدود",
-            "cardDescription": "دسترسی هفتگی محدود برای تقویت تجربه اجتماعی شما در Famo.",
-            "duration": "۷ روز",
-            "badge": "پیشنهاد ۱ هفته‌ای",
-            "f1": "گفتگوی باز با همه ارتباطات به مدت ۷ روز",
-            "f2": "افزایش ملایم دیده شدن",
-            "f3": "+۲۰٪ امتیاز تجربه از هدایا و پاداش‌ها",
-            "f4": "قاب برجسته ساده روی پروفایل"
+            "name": "Spark Week",
+            "description": "7-day VIP trial experience",
+            "cardDescription": "Try real VIP perks for 7 days to boost your presence and level up faster on Famo.",
+            "duration": "7 days",
+            "badge": "7-day trial",
+            "f1": "Spark Week badge & frame + highlighted messages in Room & Live chat",
+            "f2": "Unlocks sending VIP-exclusive gifts in Rooms, Live & Posts",
+            "f3": "Unlocks animated backgrounds & Voice Room customization",
+            "f4": "Giftable to friends and saved safely inside your VIP Bag"
           },
           "vipSilver": {
-            "name": "VIP نقره‌ای",
-            "description": "مزایای ضروری VIP",
-            "f1": "پیام‌رسانی نامحدود (گفتگو همیشه باز است)",
-            "f2": "افزایش ملایم دیده شدن پروفایل",
-            "f3": "+۳۰٪ امتیاز تجربه از همه فعالیت‌ها",
-            "f4": "پاداش‌های روزانه بیشتر",
-            "f5": "قاب نقره‌ای و نشان VIP روی پروفایل"
+            "name": "VIP Silver",
+            "description": "Essential VIP perks & Silver exclusives",
+            "f1": "Silver frame & VIP badge across Profile, Leaderboards & Room chat",
+            "f2": "Unlocks sending VIP-exclusive gifts in Rooms, Live & Posts",
+            "f3": "Unlocks animated backgrounds & Voice Room customization",
+            "f4": "Giftable to friends and saved safely inside your VIP Bag",
+            "f5": "Obsidian Crown VIP badge & Midnight Starlight chat bubble while active"
           },
           "vipGold": {
-            "name": "VIP طلایی",
-            "description": "تجربه ارتقایافته VIP",
-            "f1": "همه امکانات VIP نقره‌ای",
-            "f2": "افزایش بیشتر در بخش کاوش و جستجو",
-            "f3": "رسید خوانده شدن پیام‌ها",
-            "f4": "مشاهده افرادی که شما را پسندیده‌اند",
-            "f5": "پاداش‌های روزانه بزرگ‌تر",
-            "f6": "قاب طلایی و نشان تاج"
+            "name": "VIP Gold",
+            "description": "Most popular — royal entrance vehicle & Gold exclusives",
+            "f1": "Everything in VIP Silver",
+            "f2": "Gold frame & crown badge across Profile, Rooms & Leaderboards",
+            "f3": "Unlocks animated backgrounds & Voice Room customization",
+            "f4": "Unlocks sending VIP-exclusive gifts in Rooms, Live & Posts",
+            "f5": "Emerald Carriage VIP entrance vehicle & Obsidian Noir frame",
+            "f6": "Royal Mark badge & Obsidian Luxe VIP chat bubble while active"
           },
           "vipPlatinum": {
-            "name": "VIP پلاتینیوم",
-            "description": "سطح ویژه VIP",
-            "f1": "همه امکانات VIP طلایی",
-            "f2": "تقویت قوی پروفایل در کاوش و جستجو",
-            "f3": "+۵۰٪ امتیاز تجربه از همه فعالیت‌ها",
-            "f4": "۱۰٪ تخفیف در هزینه هدایا",
-            "f5": "فیلترهای جستجوی پیشرفته",
-            "f6": "قاب پلاتینیوم ویژه روی پروفایل"
+            "name": "VIP Platinum",
+            "description": "Luxury Platinum exclusives & faster leveling",
+            "f1": "Everything in VIP Gold (including Emerald Carriage vehicle)",
+            "f2": "Gradient Platinum frame & standout presence in Rooms, Live & Leaderboards",
+            "f3": "Unlocks VIP-exclusive gifts & animated Voice Room backgrounds",
+            "f4": "Regalia Champagne frame & Diamond Wings VIP badge",
+            "f5": "Celestial Aurora VIP chat bubble while active",
+            "f6": "25 AI Video Studio generations/month + +35% bonus XP"
           },
           "vipDiamond": {
-            "name": "VIP الماس نخبگان",
-            "description": "نهایت تجربه VIP",
-            "f1": "همه امکانات VIP پلاتینیوم",
-            "f2": "حداکثر افزایش در دیده شدن و ارتباطات",
-            "f3": "+۱۰۰٪ امتیاز تجربه از همه فعالیت‌ها",
-            "f4": "۲۰٪ تخفیف در هزینه هدایا",
-            "f5": "حالت ناشناس (به‌زودی)",
-            "f6": "قاب الماس درخشان و نشان انحصاری"
+            "name": "VIP Diamond Elite",
+            "description": "The ultimate Famo tier — all exclusives & max +50% XP boost",
+            "f1": "Everything in VIP Platinum, Gold & Silver",
+            "f2": "Glowing Diamond frame & Elite badge across all pages & Leaderboards",
+            "f3": "Unlocks every VIP frame, badge, chat bubble & exclusive gift",
+            "f4": "Both legendary entrance vehicles: Royal Airship + Celestial Pegasus",
+            "f5": "Full access to animated backgrounds & Voice Room customization",
+            "f6": "Unlimited AI Video Studio generations + max +50% bonus XP"
           }
         }
       },
@@ -11626,11 +11626,13 @@
         "ai_10": "10 free AI Video Studio generations / month",
         "ai_25": "25 free AI Video Studio generations / month",
         "ai_unlimited": "Unlimited AI Video Studio generations",
-        "silver_cosmetic": "Unlocks Midnight VIP Chat Bubble in Store & Inventory",
-        "gold_cosmetic": "Unlocks Royal Mark Badge + Midnight Chat Bubble",
-        "platinum_cosmetic": "Unlocks Regalia Frame + Royal Mark + Midnight Bubble",
-        "diamond_vehicle": "Unlocks Royal Airship Vehicle + All VIP Store Exclusives",
-        "vip_gifts_access": "Unlocks VIP Exclusive Gifts in Rooms, Live & Posts"
+        "silver_cosmetic": "Unlocks Obsidian Crown VIP badge + Midnight Starlight bubble while active",
+        "gold_cosmetic": "Unlocks Emerald Carriage vehicle + Obsidian frame + Royal Mark + Obsidian bubble",
+        "platinum_cosmetic": "Unlocks Regalia frame + Diamond Wings badge + Celestial Aurora bubble",
+        "diamond_vehicle": "Unlocks Royal Airship + Celestial Pegasus vehicles + all VIP Store exclusives",
+        "vip_gifts_access": "Unlocks VIP Exclusive Gifts in Rooms, Live & Posts",
+        "xp_bonus": "+{{percent}}% bonus XP across platform activities to level up faster",
+        "spark_cosmetic": "Spark Week badge & frame + highlighted Room & Live chat messages"
       },
       "activate_with_coins": "Activate with Wallet Coins",
       "gift_with_coins": "Gift with Wallet Coins",

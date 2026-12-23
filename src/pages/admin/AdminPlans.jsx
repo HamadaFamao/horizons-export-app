@@ -47,6 +47,7 @@ import {
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import AdminUserFinancialAuditModal from '@/components/admin/AdminUserFinancialAuditModal';
 import AdminCrushEconomyPanel from '@/features/crush/AdminCrushEconomyPanel';
+import { getVipXpBonusPct } from '@/utils/vip';
 
 const VIP_LABELS = {
   1: 'Spark Week',
@@ -1820,6 +1821,7 @@ export default function AdminPlans() {
                       <tr className="border-b text-xs text-slate-500">
                         <th className="py-2 px-2 text-start">Plan</th>
                         <th className="py-2 px-2 text-start">Cycle</th>
+                        <th className="py-2 px-2 text-center">XP Bonus</th>
                         <th className="py-2 px-2 text-start">Price USD</th>
                         <th className="py-2 px-2 text-start">Price Coins</th>
                         <th className="py-2 px-2 text-center">Active</th>
@@ -1831,6 +1833,11 @@ export default function AdminPlans() {
                         <tr key={plan.plan_key} className="border-b last:border-0">
                           <td className="py-2 px-2 font-semibold">{plan.name_en}</td>
                           <td className="py-2 px-2 text-xs text-slate-500">{plan.billing_cycle} ({plan.duration_days}d)</td>
+                          <td className="py-2 px-2 text-center">
+                            <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 tabular-nums">
+                              +{Math.min(50, Math.max(0, Number(plan.xp_bonus_pct ?? getVipXpBonusPct(plan.tier_number))))}% XP
+                            </span>
+                          </td>
                           <td className="py-2 px-2">
                             <Input
                               type="number"

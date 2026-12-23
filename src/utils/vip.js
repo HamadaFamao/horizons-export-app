@@ -8,6 +8,7 @@ export function getVipInfo(profile) {
       isVip: false,
       label: null,
       tier: null,
+      xpBonusPct: 0,
       expiresLabel: null,
       expiresAt: null,
       remainingDays: null,
@@ -23,6 +24,7 @@ export function getVipInfo(profile) {
       isVip: false,
       label: null,
       tier: null,
+      xpBonusPct: 0,
       expiresLabel: null,
       expiresAt: null,
       remainingDays: null,
@@ -73,6 +75,7 @@ export function getVipInfo(profile) {
     isVip: true,
     label,
     tier,
+    xpBonusPct: getVipXpBonusPct(tier),
     expiresLabel,
     expiresAt,
     remainingDays,
@@ -150,6 +153,22 @@ export function isVipDiamondElite(profile) {
 }
 
 export const AI_VIDEO_COIN_PRICE = 300;
+
+export const VIP_XP_BONUS_PCT = {
+  0: 0,
+  1: 10,
+  2: 15,
+  3: 25,
+  4: 35,
+  5: 50,
+};
+
+export function getVipXpBonusPct(vipTier) {
+  const n = Number(vipTier) || 0;
+  if (n <= 0) return 0;
+  if (n >= 5) return VIP_XP_BONUS_PCT[5];
+  return VIP_XP_BONUS_PCT[Math.floor(n)] ?? 0;
+}
 
 export const VIP_AI_MONTHLY_QUOTAS = {
   0: 0,
