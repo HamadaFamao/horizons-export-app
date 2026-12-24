@@ -98,18 +98,20 @@ export function giftPresentation(gift = {}) {
 /**
  * Computes full-bleed edge-to-edge cinema dimensions for full-scene MP4/WebM gifts
  * (spans 100% viewport width so object-fit: cover hides left/right video borders outside
- * the screen edges while blending seamlessly into the room).
+ * the screen edges while keeping its top edge cleanly aligned with the voice-room seats).
  */
 export function cinematicStageFrame(
   width,
   height,
   surface = 'room',
-  _aspect = 16 / 9,
+  aspect = 16 / 9,
   roomTier = 'large',
-  chatBounds = null
+  chatBounds = null,
+  seatsBounds = null
 ) {
   const w = Math.max(0, Number(width) || 0);
   const h = Math.max(0, Number(height) || 0);
+  const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 9;
   const isRoyal = roomTier === 'royal';
 
   if (surface === 'broadcast') {
@@ -119,7 +121,7 @@ export function cinematicStageFrame(
     const frameWidth = w;
     const frameHeight = Math.min(
       availH,
-      Math.max(isRoyal ? 320 : 250, h * (isRoyal ? 0.5 : 0.4))
+      Math.min(isRoyal ? 360 : 300, Math.max(220, h * (isRoyal ? 0.4 : 0.34)))
     );
     return {
       size: Math.min(frameWidth, frameHeight),
@@ -132,37 +134,46 @@ export function cinematicStageFrame(
     };
   }
 
-  const safeTop = Math.min(76, h * 0.11);
+  const safeTop = Math.min(72, h * 0.1);
   const safeBottom = h - Math.min(82, h * 0.11);
-  const availH = Math.max(200, safeBottom - safeTop);
+  const availH = Math.max(180, safeBottom - safeTop);
   const frameWidth = w;
+
+  const hasSeats =
+    seatsBounds &&
+    Number(seatsBounds.height) > 40 &&
+    Number(seatsBounds.width) > 100;
+  const seatsStackedAbove =
+    hasSeats &&
+    Number(seatsBounds.width) >= w * 0.65 &&
+    Number(seatsBounds.bottom) < h * 0.68;
+
   const hasChat =
     chatBounds &&
     Number(chatBounds.height) >= 140 &&
     Number(chatBounds.width) >= 200;
+  const chatStackedBelow = hasChat && Number(chatBounds.top) >= h * 0.2;
 
-  if (hasChat) {
-    const cbH = Number(chatBounds.height);
-    const cbTop = Number(chatBounds.top) || 0;
-    const targetH = isRoyal
-      ? Math.max(cbH * 1.18, h * 0.52)
-      : Math.max(cbH * 0.94, h * 0.42);
+  if (seatsStackedAbove || chatStackedBelow) {
+    const seatSeamY = seatsStackedAbove
+      ? Number(seatsBounds.bottom)
+      : Number(chatBounds.top);
+    const topEdge = Math.max(safeTop, seatSeamY - 6);
+    const availBelow = Math.max(180, safeBottom - topEdge);
+    const naturalCoverH = (w / ratio) * (isRoyal ? 1.32 : 1.18);
     const frameHeight = Math.min(
-      availH,
-      Math.min(isRoyal ? 620 : 480, Math.max(isRoyal ? 320 : 250, targetH))
+      availBelow,
+      Math.min(isRoyal ? 320 : 270, Math.max(isRoyal ? 260 : 220, naturalCoverH))
     );
-    const desiredCenterY = isRoyal
-      ? Math.min(safeBottom - frameHeight / 2, cbTop + cbH * 0.4)
-      : cbTop + cbH * 0.5;
     const minTop = safeTop + frameHeight / 2;
     const maxTop = Math.max(minTop, safeBottom - frameHeight / 2);
-    const clampedTop = Math.min(maxTop, Math.max(minTop, desiredCenterY));
+    const top = Math.min(maxTop, Math.max(minTop, topEdge + frameHeight / 2));
     return {
       size: Math.min(frameWidth, frameHeight),
       width: frameWidth,
       height: frameHeight,
       left: w / 2,
-      top: clampedTop,
+      top,
       safeTop,
       safeBottom,
     };
@@ -170,7 +181,7 @@ export function cinematicStageFrame(
 
   const frameHeight = Math.min(
     availH,
-    Math.min(isRoyal ? 620 : 480, Math.max(isRoyal ? 320 : 250, h * (isRoyal ? 0.54 : 0.44)))
+    Math.min(isRoyal ? 380 : 320, Math.max(240, h * (isRoyal ? 0.44 : 0.36)))
   );
   return {
     size: Math.min(frameWidth, frameHeight),

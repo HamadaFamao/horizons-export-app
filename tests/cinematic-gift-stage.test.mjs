@@ -60,36 +60,46 @@ test('giftPresentation supports cinematic_stage mode, 22s max duration, and anch
   );
   assert.ok(videoStallLimit(18000) >= 24000);
 
+  const seatsMobile = { left: 0, top: 64, bottom: 280, width: 390, height: 216 };
   const roomFrame = cinematicStageFrame(390, 844, 'room', 16 / 9, 'large', {
     left: 0,
-    top: 420,
+    top: 280,
     width: 390,
-    height: 330,
-  });
+    height: 460,
+  }, seatsMobile);
   assert.equal(roomFrame.width, 390);
   assert.equal(roomFrame.left, 195);
-  assert.ok(roomFrame.height >= 250);
+  assert.ok(roomFrame.height >= 220 && roomFrame.height <= 270);
   assert.ok(roomFrame.top >= roomFrame.safeTop && roomFrame.top <= roomFrame.safeBottom);
 
   const royalFrame = cinematicStageFrame(390, 844, 'room', 16 / 9, 'royal', {
     left: 0,
-    top: 420,
+    top: 280,
     width: 390,
-    height: 330,
-  });
+    height: 460,
+  }, seatsMobile);
   assert.equal(royalFrame.width, 390);
   assert.equal(royalFrame.left, 195);
+  assert.ok(royalFrame.height >= 260 && royalFrame.height <= 320);
   assert.ok(royalFrame.height >= roomFrame.height);
+  const royalTopEdge = royalFrame.top - royalFrame.height / 2;
+  assert.ok(royalTopEdge >= 270 && royalTopEdge <= 286);
 
-  const desktopFrame = cinematicStageFrame(1280, 720, 'room', 16 / 9, 'royal', null);
+  const desktopFrame = cinematicStageFrame(1280, 800, 'room', 16 / 9, 'royal', null, {
+    left: 0,
+    top: 64,
+    bottom: 764,
+    width: 312,
+    height: 700,
+  });
   assert.equal(desktopFrame.width, 1280);
   assert.equal(desktopFrame.left, 640);
-  assert.ok(desktopFrame.height >= 320);
+  assert.ok(desktopFrame.height >= 240 && desktopFrame.height <= 380);
 
   const bcastFrame = cinematicStageFrame(390, 844, 'broadcast', 16 / 9, 'royal', null);
   assert.equal(bcastFrame.width, 390);
   assert.equal(bcastFrame.left, 195);
-  assert.ok(bcastFrame.height >= 320);
+  assert.ok(bcastFrame.height >= 220 && bcastFrame.height <= 360);
 });
 
 test('adminGiftPayload round-trips cinematic_stage cleanly and removes sbs_rgb_alpha when cinematic', () => {
@@ -138,6 +148,7 @@ test('adminGiftPayload round-trips cinematic_stage cleanly and removes sbs_rgb_a
 test('GiftPresentation, RoomChat, AdminGiftsPage, migration, and production kit are all wired cleanly', () => {
   const gp = readText('src/components/gifts/GiftPresentation.jsx');
   const rc = readText('src/components/room/RoomChat.jsx');
+  const rs = readText('src/components/room/RoomSeats.jsx');
   const ag = readText('src/pages/AdminGiftsPage.jsx');
   const mig = readText('supabase/migrations/20261224010000_cinematic_gift_stage_and_catalog_fixes.sql');
   const pubScript = readText('scripts/publish-cinematic-gifts.mjs');
@@ -146,14 +157,16 @@ test('GiftPresentation, RoomChat, AdminGiftsPage, migration, and production kit 
   assert.match(gp, /data-testid="gift-royal-alpha-backdrop"/);
   assert.match(gp, /data-testid="gift-cinematic-caption"/);
   assert.match(gp, /objectFit:\s*isCinematicStage \? 'cover' : 'contain'/);
-  assert.match(gp, /linear-gradient\(180deg, transparent 0%, rgba\(0,0,0,0\.42\) 6%/);
+  assert.match(gp, /linear-gradient\(180deg, transparent 0%, rgba\(0,0,0,0\.48\) 5%/);
   assert.doesNotMatch(gp, /border:\s*isCinematicStage/);
   assert.doesNotMatch(gp, /borderRadius:\s*isCinematicStage \? 26/);
   assert.doesNotMatch(gp, /inset 0 0 36px rgba\(2,6,23,0\.65\)/);
   assert.match(gp, /cinematicStageFrame\(/);
   assert.match(gp, /data-room-chat-stage="true"/);
+  assert.match(gp, /data-room-seats-stage="true"/);
 
   assert.match(rc, /data-room-chat-stage="true"/);
+  assert.match(rs, /data-room-seats-stage="true"/);
 
   assert.match(ag, /data-testid="admin-gift-stage-mode-select"/);
   assert.match(ag, /max="20000"/);

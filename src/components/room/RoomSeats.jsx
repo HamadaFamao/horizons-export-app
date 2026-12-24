@@ -95,6 +95,7 @@ const RoomSeats = React.memo(function RoomSeats({
   return (
     <div
       dir={i18n.dir()}
+      data-room-seats-stage="true"
       className="shrink-0 bg-transparent border-b lg:border-b-0 lg:border-e border-white/20 flex flex-col lg:w-[312px] xl:w-[336px]"
     >
       <RoomSeatsStyles />

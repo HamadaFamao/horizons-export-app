@@ -367,6 +367,7 @@ function StandardGiftPresentation({
         }
       }
       let chatBounds = null;
+      let seatsBounds = null;
       if (surface === 'room' && typeof document !== 'undefined') {
         const chatEl = document.querySelector('[data-room-chat-stage="true"]');
         if (chatEl) {
@@ -380,10 +381,23 @@ function StandardGiftPresentation({
             };
           }
         }
+        const seatsEl = document.querySelector('[data-room-seats-stage="true"]');
+        if (seatsEl) {
+          const sb = seatsEl.getBoundingClientRect();
+          if (sb.width > 0 && sb.height > 0) {
+            seatsBounds = {
+              left: sb.left - (bounds?.left ?? 0),
+              top: sb.top - (bounds?.top ?? 0),
+              bottom: sb.bottom - (bounds?.top ?? 0),
+              width: sb.width,
+              height: sb.height,
+            };
+          }
+        }
       }
       if (isCinematicStage) {
         setFrame(
-          cinematicStageFrame(vw, vh, surface, aspect, roomTier || 'large', chatBounds)
+          cinematicStageFrame(vw, vh, surface, aspect, roomTier || 'large', chatBounds, seatsBounds)
         );
         return;
       }
@@ -406,6 +420,10 @@ function StandardGiftPresentation({
     if (surface === 'broadcast') {
       document
         .querySelectorAll('.classic-chat-composer, .classic-chat-stream, [data-gift-safe-bottom]')
+        .forEach((element) => observer?.observe(element));
+    } else if (surface === 'room') {
+      document
+        .querySelectorAll('[data-room-seats-stage="true"], [data-room-chat-stage="true"]')
         .forEach((element) => observer?.observe(element));
     }
     window.addEventListener('resize', measure);
@@ -619,9 +637,9 @@ function StandardGiftPresentation({
     ...(isCinematicStage
       ? {
           WebkitMaskImage:
-            'linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.42) 6%, #000 18%, #000 82%, rgba(0,0,0,0.42) 94%, transparent 100%)',
+            'linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.48) 5%, #000 14%, #000 84%, rgba(0,0,0,0.48) 95%, transparent 100%)',
           maskImage:
-            'linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.42) 6%, #000 18%, #000 82%, rgba(0,0,0,0.42) 94%, transparent 100%)',
+            'linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.48) 5%, #000 14%, #000 84%, rgba(0,0,0,0.48) 95%, transparent 100%)',
         }
       : isVideoScreen
         ? {
@@ -837,7 +855,7 @@ function StandardGiftPresentation({
               style={{
                 position: 'absolute',
                 left: '50%',
-                bottom: isCinematicStage ? 18 : 8,
+                bottom: isCinematicStage ? 12 : 8,
                 transform: 'translateX(-50%)',
                 maxWidth: '92%',
                 zIndex: 3,
