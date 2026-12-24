@@ -66,7 +66,9 @@ test('giftPresentation supports cinematic_stage mode, 22s max duration, and anch
     width: 390,
     height: 330,
   });
-  assert.ok(roomFrame.width > 300 && roomFrame.height > 160);
+  assert.equal(roomFrame.width, 390);
+  assert.equal(roomFrame.left, 195);
+  assert.ok(roomFrame.height >= 250);
   assert.ok(roomFrame.top >= roomFrame.safeTop && roomFrame.top <= roomFrame.safeBottom);
 
   const royalFrame = cinematicStageFrame(390, 844, 'room', 16 / 9, 'royal', {
@@ -75,10 +77,19 @@ test('giftPresentation supports cinematic_stage mode, 22s max duration, and anch
     width: 390,
     height: 330,
   });
-  assert.ok(royalFrame.width >= roomFrame.width);
+  assert.equal(royalFrame.width, 390);
+  assert.equal(royalFrame.left, 195);
+  assert.ok(royalFrame.height >= roomFrame.height);
+
+  const desktopFrame = cinematicStageFrame(1280, 720, 'room', 16 / 9, 'royal', null);
+  assert.equal(desktopFrame.width, 1280);
+  assert.equal(desktopFrame.left, 640);
+  assert.ok(desktopFrame.height >= 320);
 
   const bcastFrame = cinematicStageFrame(390, 844, 'broadcast', 16 / 9, 'royal', null);
-  assert.ok(bcastFrame.width > 300 && bcastFrame.height > 160);
+  assert.equal(bcastFrame.width, 390);
+  assert.equal(bcastFrame.left, 195);
+  assert.ok(bcastFrame.height >= 320);
 });
 
 test('adminGiftPayload round-trips cinematic_stage cleanly and removes sbs_rgb_alpha when cinematic', () => {
@@ -134,6 +145,11 @@ test('GiftPresentation, RoomChat, AdminGiftsPage, migration, and production kit 
   assert.match(gp, /data-testid=\{isCinematicStage \? 'gift-cinematic-stage' : undefined\}/);
   assert.match(gp, /data-testid="gift-royal-alpha-backdrop"/);
   assert.match(gp, /data-testid="gift-cinematic-caption"/);
+  assert.match(gp, /objectFit:\s*isCinematicStage \? 'cover' : 'contain'/);
+  assert.match(gp, /linear-gradient\(180deg, transparent 0%, rgba\(0,0,0,0\.42\) 6%/);
+  assert.doesNotMatch(gp, /border:\s*isCinematicStage/);
+  assert.doesNotMatch(gp, /borderRadius:\s*isCinematicStage \? 26/);
+  assert.doesNotMatch(gp, /inset 0 0 36px rgba\(2,6,23,0\.65\)/);
   assert.match(gp, /cinematicStageFrame\(/);
   assert.match(gp, /data-room-chat-stage="true"/);
 

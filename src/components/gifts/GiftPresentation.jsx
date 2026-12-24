@@ -229,7 +229,7 @@ function StandardGiftPresentation({
       const keyframes =
         isCinematicStage
           ? [
-              { opacity: 0, transform: 'translate(-50%, -46%) scale(0.92)' },
+              { opacity: 0, transform: 'translate(-50%, -50%) scale(1.04)' },
               { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' },
             ]
           : source.kind === 'video'
@@ -267,7 +267,7 @@ function StandardGiftPresentation({
       entrance.current = frameElement.current?.animate?.(keyframes, {
         duration:
           isCinematicStage
-            ? 360
+            ? 420
             : source.kind === 'video'
               ? 140
               : isSeatTargetedGift
@@ -614,15 +614,23 @@ function StandardGiftPresentation({
   const videoStyle = {
     ...style,
     objectFit: isCinematicStage ? 'cover' : 'contain',
+    objectPosition: isCinematicStage ? 'center center' : 'center',
     mixBlendMode: isCinematicStage ? 'normal' : blendMode,
-    ...(isVideoScreen
+    ...(isCinematicStage
       ? {
           WebkitMaskImage:
-            'radial-gradient(ellipse 94% 94% at 50% 50%, #000 74%, transparent 100%)',
+            'linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.42) 6%, #000 18%, #000 82%, rgba(0,0,0,0.42) 94%, transparent 100%)',
           maskImage:
-            'radial-gradient(ellipse 94% 94% at 50% 50%, #000 74%, transparent 100%)',
+            'linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.42) 6%, #000 18%, #000 82%, rgba(0,0,0,0.42) 94%, transparent 100%)',
         }
-      : {}),
+      : isVideoScreen
+        ? {
+            WebkitMaskImage:
+              'radial-gradient(ellipse 94% 94% at 50% 50%, #000 74%, transparent 100%)',
+            maskImage:
+              'radial-gradient(ellipse 94% 94% at 50% 50%, #000 74%, transparent 100%)',
+          }
+        : {}),
   };
   const alt =
     (i18n.dir() === 'rtl' && gift.name_ar
@@ -672,7 +680,7 @@ function StandardGiftPresentation({
             zIndex: 74,
             pointerEvents: 'none',
             background: isCinematicStage
-              ? 'radial-gradient(ellipse 92% 86% at 50% 54%, rgba(2,6,23,0.78) 0%, rgba(2,6,23,0.58) 65%, rgba(2,6,23,0.34) 100%)'
+              ? 'linear-gradient(180deg, rgba(2,6,23,0.18) 0%, rgba(2,6,23,0.46) 50%, rgba(2,6,23,0.22) 100%)'
               : scrimBackground,
             opacity: ready && !leaving ? 1 : 0,
             transition: 'opacity 320ms ease',
@@ -715,11 +723,9 @@ function StandardGiftPresentation({
             justifyContent: seatHolding && spec.fallback ? 'center' : undefined,
             opacity: ready && !leaving ? 1 : 0,
             transition: isSeatTargetedGift || isCinematicStage || isRoyalAlphaStage ? 'opacity 320ms ease' : undefined,
-            borderRadius: isCinematicStage ? 26 : undefined,
+            borderRadius: isCinematicStage ? 0 : undefined,
             overflow: isCinematicStage ? 'hidden' : undefined,
-            border: isCinematicStage ? `1.5px solid ${tierAccent.border}` : undefined,
-            boxShadow: isCinematicStage ? tierAccent.glow : undefined,
-            background: isCinematicStage ? '#050814' : undefined,
+            background: isCinematicStage ? 'transparent' : undefined,
             filter:
               source.kind === 'video'
                 ? undefined
@@ -738,11 +744,8 @@ function StandardGiftPresentation({
               aria-hidden="true"
               style={{
                 position: 'absolute',
-                inset: '-6px',
-                borderRadius: 28,
+                inset: 0,
                 background: tierAccent.aura,
-                border: `1.25px solid ${tierAccent.border}`,
-                boxShadow: tierAccent.glow,
                 backdropFilter: 'blur(6px)',
                 pointerEvents: 'none',
                 zIndex: 0,
@@ -827,19 +830,6 @@ function StandardGiftPresentation({
               onError={fail}
             />
           )}
-          {isCinematicStage && (
-            <div
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                pointerEvents: 'none',
-                boxShadow: 'inset 0 0 36px rgba(2,6,23,0.65)',
-                background:
-                  'linear-gradient(180deg, rgba(2,6,23,0.22) 0%, transparent 20%, transparent 72%, rgba(2,6,23,0.72) 100%)',
-              }}
-            />
-          )}
           {showCinemaRibbon && (
             <div
               data-testid="gift-cinematic-caption"
@@ -847,7 +837,7 @@ function StandardGiftPresentation({
               style={{
                 position: 'absolute',
                 left: '50%',
-                bottom: isCinematicStage ? 12 : 8,
+                bottom: isCinematicStage ? 18 : 8,
                 transform: 'translateX(-50%)',
                 maxWidth: '92%',
                 zIndex: 3,
@@ -857,8 +847,8 @@ function StandardGiftPresentation({
                 gap: 6,
                 padding: '5px 14px',
                 borderRadius: 999,
-                background: 'rgba(5, 8, 20, 0.72)',
-                border: `1px solid ${tierAccent.border}`,
+                background: 'rgba(5, 8, 20, 0.56)',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
                 backdropFilter: 'blur(8px)',
                 color: '#fef3c7',
                 fontSize: 12,
