@@ -33,15 +33,29 @@ import { RECORDING_STOP_BYTES, VIDEO_MAX_BYTES, videoSizeAllowed } from '../../l
 import { createCameraSession } from '../../lib/audioStudio/cameraSession.mjs';
 import AudioPickerSheet from '@/components/studio/AudioPickerSheet';
 import FilterPicker from '@/components/studio/FilterPicker';
-import FaceEffectsPicker from '@/components/studio/FaceEffectsPicker';
+import ProArStudioPanel from '@/components/studio/ProArStudioPanel';
 import CompositionLayoutPicker from '@/components/studio/CompositionLayoutPicker';
 import StudioOverlaysPanel from '@/components/studio/StudioOverlaysPanel';
-import VirtualBackgroundPicker, { drawCanvasWithBackground } from '@/components/studio/VirtualBackgroundPicker';
+import VirtualBackgroundPicker, {
+  drawCanvasWithBackground,
+  resolveDeepArBgImageUrl,
+} from '@/components/studio/VirtualBackgroundPicker';
 import { FILTER_PRESETS, getFilterCss } from '@/lib/postFilters';
 import { materializeLicensedTrackFile, licenseLabel } from '@/lib/studioService';
 import { detectAudioFileDuration } from '@/lib/audioLibraryClient';
-import { ensurePersonSegmenter } from '@/lib/virtualBackgroundSegmenter';
-import { isProArStudioEnabled } from '@/lib/proArEngine';
+import {
+  ensurePersonSegmenter,
+  getChromaKeyConfig,
+  subscribeChromaKeyConfig,
+} from '@/lib/virtualBackgroundSegmenter';
+import {
+  createDefaultProArState,
+  createProArEngine,
+  getProStyleCssFilter,
+  hasActiveProArState,
+  hasActiveProBeauty,
+  isProArStudioEnabled,
+} from '@/lib/proArEngine';
 import {
   DEFAULT_AR_EFFECTS,
   ensureFaceLandmarker,
@@ -340,10 +354,16 @@ export default function MusicRecorder({
     setTargetDurationSec(maxDurationSec);
   }, [maxDurationSec]);
 
+  const proArEnabled = isProArStudioEnabled();
   const [liveFilter, setLiveFilter] = useState('none');
   const [bgPreset, setBgPreset] = useState('none');
   const [customBgUrl, setCustomBgUrl] = useState('');
   const [arEffects, setArEffects] = useState(DEFAULT_AR_EFFECTS);
+  const [proArState, setProArState] = useState(() => createDefaultProArState());
+  const [proArStatus, setProArStatus] = useState('idle'); // 'idle' | 'loading' | 'ready' | 'error'
+  const [proArError, setProArError] = useState('');
+  const [proArRetryTick, setProArRetryTick] = useState(0);
+  const [chromaMode, setChromaMode] = useState(() => getChromaKeyConfig().mode || 'ai');
   const [localComposition, setLocalComposition] = useState(
     () => compositionConfig || DEFAULT_COMPOSITION_CONFIG
   );
@@ -447,6 +467,15 @@ export default function MusicRecorder({
   mirrorFrontRef.current = mirrorFront;
   const arEffectsRef = useRef(arEffects);
   arEffectsRef.current = arEffects;
+  const proArStateRef = useRef(proArState);
+  proArStateRef.current = proArState;
+  const chromaModeRef = useRef(chromaMode);
+  chromaModeRef.current = chromaMode;
+  const deeparDriverRef = useRef(null);
+  const deeparCanvasRef = useRef(null);
+  const deeparReadyRef = useRef(false);
+  const deeparInitPromiseRef = useRef(null);
+  const needsDeepArPipelineRef = useRef(false);
   const compositionRef = useRef(activeOverlayComp);
   compositionRef.current = activeOverlayComp;
   const replyPosRef = useRef(effectiveReplyPos);
@@ -605,19 +634,22 @@ export default function MusicRecorder({
     return () => URL.revokeObjectURL(url);
   }, [sound]);
 
-  useEffect(() => {
-    if (bgPreset && bgPreset !== 'none') {
-      void ensurePersonSegmenter();
-    }
-  }, [bgPreset]);
+  useEffect(() => subscribeChromaKeyConfig((next) => setChromaMode(next?.mode || 'ai')), []);
 
   useEffect(() => {
+    if (!proArEnabled && bgPreset && bgPreset !== 'none') {
+      void ensurePersonSegmenter();
+    }
+  }, [proArEnabled, bgPreset]);
+
+  useEffect(() => {
+    if (proArEnabled) return;
     if (hasActiveArEffects(arEffects)) {
       void ensureFaceLandmarker().catch(() => null);
     } else {
       resetFaceArState();
     }
-  }, [arEffects]);
+  }, [proArEnabled, arEffects]);
 
   // Preload source video thumbnail and reply comment avatar for canvas composition
   useEffect(() => {
@@ -757,9 +789,26 @@ export default function MusicRecorder({
     }
   }, []);
 
+  const destroyDeepArEngine = useCallback(() => {
+    deeparReadyRef.current = false;
+    needsDeepArPipelineRef.current = false;
+    deeparInitPromiseRef.current = null;
+    const driver = deeparDriverRef.current;
+    deeparDriverRef.current = null;
+    deeparCanvasRef.current = null;
+    if (driver) {
+      void driver.destroy?.();
+    }
+    if (alive.current) {
+      setProArStatus('idle');
+      setProArError('');
+    }
+  }, []);
+
   const release = useCallback(() => {
     operation.current += 1;
     stopCanvasPipeline();
+    destroyDeepArEngine();
     void liveMix.current?.close();
     liveMix.current = null;
     session.current?.close();
@@ -774,7 +823,7 @@ export default function MusicRecorder({
     stream.current?.getTracks().forEach((tr) => tr.stop());
     stream.current = null;
     if (camera.current) camera.current.srcObject = null;
-  }, [stopCanvasPipeline]);
+  }, [stopCanvasPipeline, destroyDeepArEngine]);
 
   const stop = useCallback(() => {
     clearTimeout(timer.current);
@@ -791,6 +840,121 @@ export default function MusicRecorder({
 
   const cameraVisible = ['ready', 'countdown', 'recording', 'paused', 'finishing'].includes(phase);
   const fullscreenPortalOpen = cameraVisible || ['take', 'saving'].includes(phase);
+
+  const proBeautyOrAccessoryActive = Boolean(
+    hasActiveProBeauty(proArState?.beauty) ||
+      (proArState?.accessoryId && proArState.accessoryId !== 'none')
+  );
+  const deepArBgRequested = Boolean(proArEnabled && bgPreset !== 'none' && chromaMode === 'ai');
+  const needsDeepArEngine = Boolean(
+    proArEnabled &&
+      cameraVisible &&
+      (proBeautyOrAccessoryActive || deepArBgRequested || activeTool === 'ar')
+  );
+  needsDeepArPipelineRef.current = Boolean(
+    proArEnabled && cameraVisible && (proBeautyOrAccessoryActive || deepArBgRequested)
+  );
+
+  // Lazy-initialize DeepAR Web SDK + GPU canvas only when Pro AR Studio / GPU Background is needed
+  useEffect(() => {
+    if (!needsDeepArEngine || deeparDriverRef.current || deeparInitPromiseRef.current) return undefined;
+    const videoEl = camera.current;
+    if (!videoEl) return undefined;
+
+    let cancelled = false;
+    setProArStatus('loading');
+    setProArError('');
+
+    const offscreen = document.createElement('canvas');
+    offscreen.width = aspectRatioRef.current === '16:9' ? 960 : aspectRatioRef.current === '1:1' ? 640 : 540;
+    offscreen.height = aspectRatioRef.current === '16:9' ? 540 : aspectRatioRef.current === '1:1' ? 640 : 960;
+
+    const p = createProArEngine({
+      canvas: offscreen,
+      additionalOptions: {
+        cameraConfig: { disableDefaultCamera: true },
+      },
+    })
+      .then((driver) => {
+        if (cancelled || !alive.current) {
+          void driver.destroy?.();
+          return;
+        }
+        deeparDriverRef.current = driver;
+        deeparCanvasRef.current = driver.getCanvas?.() || offscreen;
+        deeparReadyRef.current = true;
+        deeparInitPromiseRef.current = null;
+        driver.setVideoElement?.(videoEl, facingRef.current === 'user' ? mirrorFrontRef.current : false);
+        setProArStatus('ready');
+      })
+      .catch((err) => {
+        deeparInitPromiseRef.current = null;
+        if (!cancelled && alive.current) {
+          setProArStatus('error');
+          setProArError(String(err?.message || err || 'DeepAR initialization failed'));
+        }
+      });
+
+    deeparInitPromiseRef.current = p;
+    return () => {
+      cancelled = true;
+    };
+  }, [needsDeepArEngine, proArRetryTick]);
+
+  // Keep DeepAR input video element & mirroring synced with camera facing/mirror state
+  useEffect(() => {
+    const driver = deeparDriverRef.current;
+    const videoEl = camera.current;
+    if (!driver || !deeparReadyRef.current || !cameraVisible || !videoEl) return;
+    driver.setVideoElement?.(videoEl, facing === 'user' ? mirrorFront : false);
+  }, [cameraVisible, facing, mirrorFront, proArStatus]);
+
+  // Sync DeepAR @deepar/beauty parameters & 3D .deepar accessory slot
+  useEffect(() => {
+    const driver = deeparDriverRef.current;
+    if (!driver || !deeparReadyRef.current || proArStatus !== 'ready') return;
+    void driver.applyBeauty?.(proArState.beauty, {
+      compareOriginal: Boolean(proArState.compareOriginal),
+    });
+    void driver.applyAccessory?.(proArState.accessoryId || 'none');
+  }, [proArState, proArStatus]);
+
+  // Sync DeepAR core GPU Background Blur / Replacement (raw frame passed through for Chroma Key)
+  useEffect(() => {
+    const driver = deeparDriverRef.current;
+    if (!driver || !deeparReadyRef.current || proArStatus !== 'ready') return;
+    if (chromaMode === 'ai' && bgPreset === 'blur') {
+      void driver.setBackground?.({ mode: 'blur', blurStrength: 7 });
+    } else if (chromaMode === 'ai' && bgPreset !== 'none') {
+      const imageUrl = resolveDeepArBgImageUrl(bgPreset, customBgUrl);
+      if (imageUrl) {
+        void driver.setBackground?.({ mode: 'replace', imageUrl });
+      } else {
+        void driver.setBackground?.({ mode: 'none' });
+      }
+    } else {
+      void driver.setBackground?.({ mode: 'none' });
+    }
+  }, [bgPreset, customBgUrl, chromaMode, proArStatus]);
+
+  // Resize DeepAR offscreen canvas cleanly if aspect ratio changes
+  useEffect(() => {
+    const c = deeparCanvasRef.current;
+    if (!c) return;
+    const nextW = aspectRatio === '16:9' ? 960 : aspectRatio === '1:1' ? 640 : 540;
+    const nextH = aspectRatio === '16:9' ? 540 : aspectRatio === '1:1' ? 640 : 960;
+    if (c.width !== nextW || c.height !== nextH) {
+      c.width = nextW;
+      c.height = nextH;
+    }
+  }, [aspectRatio]);
+
+  // Clean up DeepAR driver when camera closes
+  useEffect(() => {
+    if (!cameraVisible && deeparDriverRef.current) {
+      destroyDeepArEngine();
+    }
+  }, [cameraVisible, destroyDeepArEngine]);
 
   // Lock body scroll while Fullscreen Studio Portal is open
   useEffect(() => {
@@ -824,28 +988,45 @@ export default function MusicRecorder({
       const elapsed = (performance.now() - startTs) / 1000;
       if (videoEl.readyState >= 2) {
         const baseCss = getFilterCss(liveFilterRef.current, { forCanvas: true });
-        const styleCss = getStyleEffectCssFilter(arEffectsRef.current?.styleEffect);
+        const styleCss = proArEnabled
+          ? getProStyleCssFilter(proArStateRef.current?.styleId)
+          : getStyleEffectCssFilter(arEffectsRef.current?.styleEffect);
         const combinedCss =
           [baseCss && baseCss !== 'none' ? baseCss : '', styleCss || ''].filter(Boolean).join(' ') ||
           'none';
 
+        const useDeepArFrame = Boolean(
+          proArEnabled &&
+            deeparReadyRef.current &&
+            deeparCanvasRef.current &&
+            needsDeepArPipelineRef.current
+        );
+        const sourceEl = useDeepArFrame ? deeparCanvasRef.current : videoEl;
+        const effectiveMirror = useDeepArFrame
+          ? false
+          : facingRef.current === 'user'
+            ? mirrorFrontRef.current
+            : false;
+        const effectiveBgPreset =
+          useDeepArFrame && chromaModeRef.current === 'ai' ? 'none' : bgPresetRef.current;
+
         drawCanvasWithBackground(
           ctx,
-          videoEl,
+          sourceEl,
           canvas.width,
           canvas.height,
-          bgPresetRef.current,
+          effectiveBgPreset,
           customBgImgRef.current,
           combinedCss,
           {
-            mirror: facingRef.current === 'user' ? mirrorFrontRef.current : false,
+            mirror: effectiveMirror,
             timeSec: elapsed,
             fit: 'cover',
             zoom: digitalZoomRef.current,
           }
         );
 
-        if (hasActiveArEffects(arEffectsRef.current)) {
+        if (!proArEnabled && hasActiveArEffects(arEffectsRef.current)) {
           renderArEffectsOnCanvas(ctx, canvas.width, canvas.height, arEffectsRef.current, {
             timeSec: elapsed,
           });
@@ -1690,7 +1871,9 @@ export default function MusicRecorder({
 
   const busy = ['opening', 'finishing', 'saving'].includes(phase);
   const maxMinutesLabel = Math.max(1, Math.round(maxDurationSec / 60));
-  const arActive = hasActiveArEffects(arEffects);
+  const arActive = proArEnabled
+    ? hasActiveProArState(proArState)
+    : hasActiveArEffects(arEffects);
   const layersCount =
     imageLayers.length + (customVideoOverlay?.url ? 1 : 0) + liveTextOverlays.length;
   const hasDirtyCameraProject = Boolean(
@@ -1730,6 +1913,7 @@ export default function MusicRecorder({
     setBgPreset('none');
     setCustomBgUrl('');
     setArEffects(DEFAULT_AR_EFFECTS);
+    setProArState(createDefaultProArState());
     setTeleprompterText('');
     setTeleprompterOpen(false);
     setActiveTool('none');
@@ -2415,11 +2599,13 @@ export default function MusicRecorder({
                   )}
 
                   {activeTool === 'ar' && isProArStudioEnabled() && (
-                    <FaceEffectsPicker
+                    <ProArStudioPanel
                       dark
-                      compact
-                      value={arEffects}
-                      onChange={setArEffects}
+                      value={proArState}
+                      onChange={setProArState}
+                      engineStatus={proArStatus}
+                      engineError={proArError}
+                      onRetryEngine={() => setProArRetryTick((n) => n + 1)}
                     />
                   )}
 
@@ -2439,6 +2625,7 @@ export default function MusicRecorder({
                     <div className="rounded-xl bg-white p-2 text-gray-900">
                       <VirtualBackgroundPicker
                         compact
+                        useDeepArBackground={proArEnabled}
                         value={bgPreset}
                         onChange={setBgPreset}
                         customBgUrl={customBgUrl}
@@ -2991,7 +3178,16 @@ export default function MusicRecorder({
           )}
 
           {activeTool === 'ar' && isProArStudioEnabled() && (
-            <FaceEffectsPicker compact value={arEffects} onChange={setArEffects} />
+            <div className="rounded-xl border border-fuchsia-500/30 bg-slate-950 p-2.5 text-white">
+              <ProArStudioPanel
+                dark
+                value={proArState}
+                onChange={setProArState}
+                engineStatus={proArStatus}
+                engineError={proArError}
+                onRetryEngine={() => setProArRetryTick((n) => n + 1)}
+              />
+            </div>
           )}
 
           {activeTool === 'filters' && (
@@ -3008,6 +3204,7 @@ export default function MusicRecorder({
             <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-2">
               <VirtualBackgroundPicker
                 compact
+                useDeepArBackground={proArEnabled}
                 value={bgPreset}
                 onChange={setBgPreset}
                 customBgUrl={customBgUrl}

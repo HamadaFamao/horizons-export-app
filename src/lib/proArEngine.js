@@ -1,13 +1,17 @@
 /**
  * FAMO Pro AR Studio Engine — Provider-Agnostic Architecture
- * Primary driver: DeepAR Web SDK (GPU 3D Face Mesh, Beauty/Makeup, Hair, 3D PBR Accessories, GPU Backgrounds)
+ * Primary driver: DeepAR Web SDK (v5.6.22) + @deepar/beauty (v1.1.0-beta)
+ *   - GPU 3D Face Mesh, Beauty/Makeup, Sculpting, 3D PBR Accessories, GPU Backgrounds
  * Secondary adapter: Snap Camera Kit Web (ready for head-to-head comparison once approved)
  *
  * Activation env vars:
- *   VITE_DEEPAR_LICENSE_KEY  — DeepAR Web SDK license key bound to getfamo.com / localhost
+ *   VITE_DEEPAR_LICENSE_KEY  — DeepAR Web SDK license key bound to getfamo.com
  *   VITE_PRO_AR_PROVIDER     — 'deepar' | 'snap' (defaults to 'deepar' when key is set)
  *   VITE_PRO_AR_ENABLED      — optional '1' override to expose Pro AR UI during local testing
  */
+
+export const DEEPAR_CDN_ROOT = 'https://cdn.jsdelivr.net/npm/deepar@5.6.22/';
+export const DEEPAR_BEAUTY_CDN_ROOT = 'https://cdn.jsdelivr.net/npm/@deepar/beauty@1.1.0-beta/dist/';
 
 export function getDeepArLicenseKey() {
   return String(import.meta.env?.VITE_DEEPAR_LICENSE_KEY || '').trim();
@@ -23,137 +27,725 @@ export function isProArStudioEnabled() {
   return Boolean(getDeepArLicenseKey() || import.meta.env?.VITE_PRO_AR_ENABLED === '1');
 }
 
-/**
- * Per-element Beauty & Makeup control schema (mapped directly to @deepar/beauty or equivalent).
- */
-export const PRO_BEAUTY_SCHEMA = {
-  skin: {
-    smoothing: { min: 0, max: 100, default: 0 },
-    blemishRemoval: { min: 0, max: 100, default: 0 },
-    glow: { min: 0, max: 100, default: 0 },
-  },
-  lips: {
-    color: { type: 'hex', default: '#c83e5b' },
-    opacity: { min: 0, max: 100, default: 0 },
-    gloss: { min: 0, max: 100, default: 30 },
-  },
-  eyes: {
-    eyeshadowColor: { type: 'hex', default: '#8b5e66' },
-    eyeshadowOpacity: { min: 0, max: 100, default: 0 },
-    eyelinerOpacity: { min: 0, max: 100, default: 0 },
-    eyelashesOpacity: { min: 0, max: 100, default: 0 },
-    eyeSize: { min: -30, max: 50, default: 0 },
-  },
-  brows: {
-    color: { type: 'hex', default: '#3b2b23' },
-    opacity: { min: 0, max: 100, default: 0 },
-  },
-  cheeks: {
-    blushColor: { type: 'hex', default: '#e07a8a' },
-    blushOpacity: { min: 0, max: 100, default: 0 },
-    contourOpacity: { min: 0, max: 100, default: 0 },
-  },
-  sculpt: {
-    faceSlim: { min: -40, max: 50, default: 0 },
-    noseWidth: { min: -40, max: 40, default: 0 },
-    jawline: { min: -40, max: 50, default: 0 },
-  },
-  hair: {
-    enabled: { type: 'boolean', default: false },
-    color: { type: 'hex', default: '#4a2c2a' },
-    opacity: { min: 0, max: 100, default: 0 },
-  },
-};
-
-export function createDefaultProBeautyState() {
+export function hexToRgba(hex, alpha = 255) {
+  const cleaned = String(hex || '').trim().replace(/^#/, '');
+  const full =
+    cleaned.length === 3
+      ? cleaned
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : cleaned;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) {
+    return { r: 200, g: 62, b: 91, a: Math.max(0, Math.min(255, Math.round(alpha))) };
+  }
   return {
-    skin: { smoothing: 0, blemishRemoval: 0, glow: 0 },
-    lips: { color: '#c83e5b', opacity: 0, gloss: 30 },
-    eyes: {
-      eyeshadowColor: '#8b5e66',
-      eyeshadowOpacity: 0,
-      eyelinerOpacity: 0,
-      eyelashesOpacity: 0,
-      eyeSize: 0,
-    },
-    brows: { color: '#3b2b23', opacity: 0 },
-    cheeks: { blushColor: '#e07a8a', blushOpacity: 0, contourOpacity: 0 },
-    sculpt: { faceSlim: 0, noseWidth: 0, jawline: 0 },
-    hair: { enabled: false, color: '#4a2c2a', opacity: 0 },
+    r: parseInt(full.slice(0, 2), 16),
+    g: parseInt(full.slice(2, 4), 16),
+    b: parseInt(full.slice(4, 6), 16),
+    a: Math.max(0, Math.min(255, Math.round(alpha))),
   };
 }
 
 /**
- * Slot-based 3D Accessories catalog — add hosted .deepar URLs or Snap Lens IDs here.
+ * Per-element Beauty & Makeup control schema (mapped directly to @deepar/beauty parameters).
+ */
+export const PRO_BEAUTY_SCHEMA = {
+  skin: {
+    smoothing: { min: 0, max: 100, default: 0 },
+    foundationAmount: { min: 0, max: 100, default: 0 },
+    foundationTone: { type: 'template', default: 'light3' },
+  },
+  sculpt: {
+    faceShape: { min: -60, max: 80, default: 0 },
+    jawlineShape: { min: -60, max: 80, default: 0 },
+    noseSize: { min: -60, max: 60, default: 0 },
+    eyeSize: { min: -40, max: 80, default: 0 },
+    lipFullness: { min: -40, max: 80, default: 0 },
+    eyebrowsThickness: { min: -60, max: 60, default: 0 },
+    eyebrowsHeight: { min: -60, max: 60, default: 0 },
+  },
+  lips: {
+    lipstickEnabled: { type: 'boolean', default: false },
+    shade: { type: 'template', default: 'matteNude' },
+    amount: { min: 0, max: 100, default: 65 },
+    glossEnabled: { type: 'boolean', default: false },
+    gloss: { type: 'template', default: 'basic' },
+    glossAmount: { min: 0, max: 100, default: 50 },
+  },
+  eyes: {
+    eyeshadowEnabled: { type: 'boolean', default: false },
+    eyeshadowLook: { type: 'template', default: 'basic' },
+    eyeshadowColor: { type: 'hex', default: '#6d4c41' },
+    eyelinerEnabled: { type: 'boolean', default: false },
+    eyelinerLook: { type: 'template', default: 'wingEyes' },
+    eyelashesEnabled: { type: 'boolean', default: false },
+    eyelashesLook: { type: 'template', default: 'normal2' },
+    eyeColorEnabled: { type: 'boolean', default: false },
+    eyeColor: { type: 'hex', default: '#4e7a5b' },
+  },
+  cheeks: {
+    blushIntensity: { min: 0, max: 100, default: 0 },
+    blushColor: { type: 'hex', default: '#e28482' },
+    blushArea: { type: 'template', default: 'oval' },
+    contourIntensity: { min: 0, max: 100, default: 0 },
+    contourShade: { type: 'template', default: 'shade2' },
+    highlighterIntensity: { min: 0, max: 100, default: 0 },
+    highlighterColor: { type: 'hex', default: '#f7e5db' },
+    cheekGlitter: { type: 'boolean', default: false },
+  },
+};
+
+export const PRO_FOUNDATION_TONES = [
+  { id: 'light1', hex: '#fff9e8', label: 'Fair 1', labelAr: 'فاتح 1' },
+  { id: 'light3', hex: '#e5b7aa', label: 'Light Rosy', labelAr: 'فاتح وردي' },
+  { id: 'light6', hex: '#f7d39e', label: 'Warm Light', labelAr: 'فاتح دافئ' },
+  { id: 'medium1', hex: '#dbb593', label: 'Medium 1', labelAr: 'متوسط 1' },
+  { id: 'medium4', hex: '#c68259', label: 'Warm Medium', labelAr: 'متوسط دافئ' },
+  { id: 'dark1', hex: '#a3755b', label: 'Deep 1', labelAr: 'داكن 1' },
+  { id: 'dark3', hex: '#664426', label: 'Deep Rich', labelAr: 'داكن غني' },
+];
+
+export const PRO_LIPSTICK_SHADES = [
+  { id: 'matteNude', hex: '#c38b7d', label: 'Matte Nude', labelAr: 'نيود مطفي' },
+  { id: 'softPink', hex: '#e598aa', label: 'Soft Pink', labelAr: 'وردي ناعم' },
+  { id: 'mattePink', hex: '#d46a88', label: 'Matte Pink', labelAr: 'وردي مطفي' },
+  { id: 'criminallyCoral', hex: '#e36e5d', label: 'Coral', labelAr: 'مرجاني' },
+  { id: 'matteRed', hex: '#c5283d', label: 'Matte Red', labelAr: 'أحمر مطفي' },
+  { id: 'rubyRedRouge', hex: '#9e1930', label: 'Ruby Red', labelAr: 'أحمر ياقوتي' },
+  { id: 'matteDarkRed', hex: '#731426', label: 'Dark Red', labelAr: 'أحمر داكن' },
+  { id: 'cherryCharm', hex: '#9c2246', label: 'Cherry', labelAr: 'كرزي' },
+  { id: 'caramel', hex: '#a96b53', label: 'Caramel', labelAr: 'كراميل' },
+  { id: 'midnightPlum', hex: '#5f264a', label: 'Plum', labelAr: 'برقوقي' },
+];
+
+export const PRO_LIPGLOSS_TEMPLATES = [
+  { id: 'basic', label: 'Clear Gloss', labelAr: 'لمعة صافية' },
+  { id: 'cristalFrost', label: 'Crystal Frost', labelAr: 'كريستال' },
+  { id: 'goldenHourglass', label: 'Golden Glow', labelAr: 'لمعة ذهبية' },
+  { id: 'pinkDiamondSparkle', label: 'Pink Diamond', labelAr: 'ألماس وردي' },
+];
+
+export const PRO_EYELINER_LOOKS = [
+  { id: 'basic', label: 'Basic', labelAr: 'كلاسيك' },
+  { id: 'smooth', label: 'Smooth', labelAr: 'ناعم' },
+  { id: 'wingEyes', label: 'Winged', labelAr: 'مجنح' },
+  { id: 'drama', label: 'Drama', labelAr: 'درامي' },
+  { id: 'vivid', label: 'Vivid', labelAr: 'واضح' },
+];
+
+export const PRO_EYESHADOW_LOOKS = [
+  { id: 'basic', label: 'Soft', labelAr: 'ناعم' },
+  { id: 'cateye', label: 'Cat Eye', labelAr: 'عين القطة' },
+  { id: 'smokey', label: 'Smokey', labelAr: 'سموكي' },
+  { id: 'winged', label: 'Winged', labelAr: 'مجنح' },
+];
+
+export const PRO_EYELASH_LOOKS = [
+  { id: 'subtle1', label: 'Subtle', labelAr: 'خفيف' },
+  { id: 'normal2', label: 'Natural', labelAr: 'طبيعي' },
+  { id: 'cateye2', label: 'Cat Eye', labelAr: 'مسحوب' },
+  { id: 'long', label: 'Long', labelAr: 'طويل' },
+  { id: 'dense3', label: 'Volume', labelAr: 'كثيف' },
+  { id: 'kardashian', label: 'Glam', labelAr: 'فخم' },
+];
+
+export const PRO_EYE_COLORS = [
+  { id: 'hazel', hex: '#7a5c3a', label: 'Hazel', labelAr: 'عسلي' },
+  { id: 'emerald', hex: '#3d7a5a', label: 'Emerald', labelAr: 'زمردي' },
+  { id: 'ocean', hex: '#356f99', label: 'Ocean Blue', labelAr: 'أزرق محيطي' },
+  { id: 'amber', hex: '#b88639', label: 'Honey Amber', labelAr: 'كهرماني' },
+  { id: 'gray', hex: '#6e7c85', label: 'Misty Gray', labelAr: 'رمادي ضبابي' },
+  { id: 'violet', hex: '#6c5699', label: 'Royal Violet', labelAr: 'بنفسجي ملكي' },
+];
+
+export const PRO_BLUSH_COLORS = [
+  { id: 'light', hex: '#e8a082', label: 'Peach', labelAr: 'خوخي' },
+  { id: 'lightRed', hex: '#e28482', label: 'Rosy', labelAr: 'وردي' },
+  { id: 'red', hex: '#c6727c', label: 'Berry', labelAr: 'توتي' },
+  { id: 'dark', hex: '#ba776d', label: 'Terracotta', labelAr: 'دافئ' },
+];
+
+export const PRO_BLUSH_SHAPES = [
+  { id: 'oval', label: 'Oval', labelAr: 'بيضاوي' },
+  { id: 'round', label: 'Round', labelAr: 'دائري' },
+  { id: 'heart', label: 'Heart', labelAr: 'قلب' },
+  { id: 'long', label: 'Sculpted', labelAr: 'مسحوب' },
+];
+
+export const PRO_CONTOUR_SHADES = [
+  { id: 'shade1', hex: '#cc9e6d', label: 'Light', labelAr: 'فاتح' },
+  { id: 'shade2', hex: '#937260', label: 'Soft', labelAr: 'ناعم' },
+  { id: 'shade3', hex: '#a37768', label: 'Warm', labelAr: 'دافئ' },
+  { id: 'shade4', hex: '#916044', label: 'Medium', labelAr: 'متوسط' },
+  { id: 'shade5', hex: '#6d4c38', label: 'Deep', labelAr: 'داكن' },
+];
+
+/**
+ * Verified DeepAR Web SDK 5.6.22 bundled .deepar 3D effects hosted on jsDelivr.
  */
 export const PRO_ACCESSORY_CATALOG = [
-  { id: 'none', category: 'all', slot: 'accessory', label: 'None', labelAr: 'بدون', deeparUrl: null, snapLensId: null },
-  { id: 'aviators_3d', category: 'realistic', slot: 'accessory', label: '3D Aviators', labelAr: 'نظارات 3D', deeparUrl: 'https://cdn.jsdelivr.net/npm/deepar/effects/aviators', snapLensId: null },
-  { id: 'royal_crown_3d', category: 'realistic', slot: 'accessory', label: 'Royal Crown 3D', labelAr: 'تاج ملكي 3D', deeparUrl: null, snapLensId: null },
-  { id: 'cat_mask_3d', category: 'cartoon', slot: 'accessory', label: '3D Cat Mask', labelAr: 'قناع قطة 3D', deeparUrl: null, snapLensId: null },
+  {
+    id: 'none',
+    category: 'all',
+    slot: 'famo_accessory',
+    icon: '🚫',
+    label: 'None',
+    labelAr: 'بدون',
+    swatch: 'linear-gradient(135deg, #334155, #64748b)',
+    deeparUrl: null,
+    snapLensId: null,
+  },
+  {
+    id: 'aviators_3d',
+    category: 'realistic',
+    slot: 'famo_accessory',
+    icon: '🕶️',
+    label: '3D Aviators',
+    labelAr: 'نظارات 3D',
+    swatch: 'linear-gradient(135deg, #0f172a, #ca8a04)',
+    deeparUrl: `${DEEPAR_CDN_ROOT}effects/aviators`,
+    snapLensId: null,
+  },
+  {
+    id: 'lion_3d',
+    category: 'realistic',
+    slot: 'famo_accessory',
+    icon: '🦁',
+    label: '3D Lion',
+    labelAr: 'أسد 3D',
+    swatch: 'linear-gradient(135deg, #78350f, #f59e0b)',
+    deeparUrl: `${DEEPAR_CDN_ROOT}effects/lion`,
+    snapLensId: null,
+  },
+  {
+    id: 'koala_3d',
+    category: 'cartoon',
+    slot: 'famo_accessory',
+    icon: '🐨',
+    label: '3D Koala',
+    labelAr: 'كوالا 3D',
+    swatch: 'linear-gradient(135deg, #475569, #94a3b8)',
+    deeparUrl: `${DEEPAR_CDN_ROOT}effects/koala`,
+    snapLensId: null,
+  },
+  {
+    id: 'dalmatian_3d',
+    category: 'cartoon',
+    slot: 'famo_accessory',
+    icon: '🐶',
+    label: '3D Dalmatian',
+    labelAr: 'جرو 3D',
+    swatch: 'linear-gradient(135deg, #1e293b, #e2e8f0)',
+    deeparUrl: `${DEEPAR_CDN_ROOT}effects/dalmatian`,
+    snapLensId: null,
+  },
+  {
+    id: 'galaxy_scene_3d',
+    category: 'scene',
+    slot: 'famo_env',
+    icon: '🌌',
+    label: '3D Galaxy Scene',
+    labelAr: 'مجرة 3D',
+    swatch: 'linear-gradient(135deg, #1e1b4b, #9333ea, #06b6d4)',
+    deeparUrl: `${DEEPAR_CDN_ROOT}effects/galaxy_background`,
+    snapLensId: null,
+  },
 ];
 
 /**
- * Slot-based Full-Face / 3D / Cartoon Style catalog.
+ * Curated Full-Frame Studio / Cartoon / Glam visual styles layered cleanly over DeepAR GPU output.
  */
 export const PRO_STYLE_CATALOG = [
-  { id: 'none', slot: 'style', label: 'Natural', labelAr: 'طبيعي', deeparUrl: null, snapLensId: null },
-  { id: 'cartoon_3d', slot: 'style', label: '3D Cartoon', labelAr: 'كرتون 3D', deeparUrl: null, snapLensId: null },
-  { id: 'anime_3d', slot: 'style', label: 'Anime Studio', labelAr: 'أنمي 3D', deeparUrl: null, snapLensId: null },
-  { id: 'golden_glam', slot: 'style', label: 'Golden Studio', labelAr: 'تألق ذهبي', deeparUrl: null, snapLensId: null },
+  {
+    id: 'none',
+    slot: 'style',
+    icon: '✨',
+    label: 'Natural',
+    labelAr: 'طبيعي',
+    swatch: 'linear-gradient(135deg, #475569, #94a3b8)',
+    cssFilter: '',
+    deeparUrl: null,
+    snapLensId: null,
+  },
+  {
+    id: 'studio_glow',
+    slot: 'style',
+    icon: '💡',
+    label: 'Studio Glow',
+    labelAr: 'إضاءة استوديو',
+    swatch: 'linear-gradient(135deg, #fbbf24, #f472b6)',
+    cssFilter: 'brightness(1.06) contrast(1.04) saturate(1.12)',
+    deeparUrl: null,
+    snapLensId: null,
+  },
+  {
+    id: 'cartoon_pop',
+    slot: 'style',
+    icon: '🎨',
+    label: '3D Cartoon',
+    labelAr: 'كرتون 3D',
+    swatch: 'linear-gradient(135deg, #ec4899, #8b5cf6, #06b6d4)',
+    cssFilter: 'contrast(1.18) saturate(1.48) brightness(1.05)',
+    deeparUrl: null,
+    snapLensId: null,
+  },
+  {
+    id: 'anime_studio',
+    slot: 'style',
+    icon: '🌸',
+    label: 'Anime Studio',
+    labelAr: 'أنمي 3D',
+    swatch: 'linear-gradient(135deg, #c084fc, #f9a8d4, #67e8f9)',
+    cssFilter: 'brightness(1.08) contrast(1.1) saturate(1.32) hue-rotate(-6deg)',
+    deeparUrl: null,
+    snapLensId: null,
+  },
+  {
+    id: 'golden_glam',
+    slot: 'style',
+    icon: '👑',
+    label: 'Golden Glam',
+    labelAr: 'تألق ذهبي',
+    swatch: 'linear-gradient(135deg, #92400e, #f59e0b, #fde68a)',
+    cssFilter: 'sepia(0.18) saturate(1.22) brightness(1.04) contrast(1.06)',
+    deeparUrl: null,
+    snapLensId: null,
+  },
+  {
+    id: 'cyber_neon',
+    slot: 'style',
+    icon: '⚡',
+    label: 'Cyber Neon',
+    labelAr: 'نيون سايبر',
+    swatch: 'linear-gradient(135deg, #06b6d4, #7c3aed, #ec4899)',
+    cssFilter: 'contrast(1.2) saturate(1.38) hue-rotate(14deg)',
+    deeparUrl: null,
+    snapLensId: null,
+  },
+  {
+    id: 'velvet_noir',
+    slot: 'style',
+    icon: '🖤',
+    label: 'Velvet Noir',
+    labelAr: 'أبيض وأسود فاخر',
+    swatch: 'linear-gradient(135deg, #09090b, #52525b, #e4e4e7)',
+    cssFilter: 'grayscale(1) contrast(1.2) brightness(1.03)',
+    deeparUrl: null,
+    snapLensId: null,
+  },
 ];
 
+export const PRO_BEAUTY_LOOKS = [
+  {
+    id: 'natural_glow',
+    icon: '🌿',
+    label: 'Natural Glow',
+    labelAr: 'إشراقة طبيعية',
+    swatch: 'linear-gradient(135deg, #f3d5c1, #e8a082)',
+    beauty: {
+      skin: { smoothing: 42, foundationAmount: 18, foundationTone: 'light3' },
+      sculpt: { faceShape: 12, jawlineShape: 10, noseSize: -8, eyeSize: 10, lipFullness: 10, eyebrowsThickness: 6, eyebrowsHeight: 4 },
+      lips: { lipstickEnabled: true, shade: 'matteNude', amount: 35, glossEnabled: true, gloss: 'basic', glossAmount: 35 },
+      eyes: { eyeshadowEnabled: false, eyelashesEnabled: true, eyelashesLook: 'subtle1', eyelinerEnabled: false, eyeColorEnabled: false },
+      cheeks: { blushIntensity: 26, blushColor: '#e8a082', blushArea: 'oval', contourIntensity: 18, contourShade: 'shade1', highlighterIntensity: 24, cheekGlitter: false },
+    },
+  },
+  {
+    id: 'soft_glam',
+    icon: '💗',
+    label: 'Soft Glam',
+    labelAr: 'جلام ناعم',
+    swatch: 'linear-gradient(135deg, #e598aa, #c38b7d)',
+    beauty: {
+      skin: { smoothing: 62, foundationAmount: 35, foundationTone: 'light3' },
+      sculpt: { faceShape: 18, jawlineShape: 16, noseSize: -14, eyeSize: 18, lipFullness: 16, eyebrowsThickness: 10, eyebrowsHeight: 6 },
+      lips: { lipstickEnabled: true, shade: 'softPink', amount: 65, glossEnabled: true, gloss: 'pinkDiamondSparkle', glossAmount: 45 },
+      eyes: { eyeshadowEnabled: true, eyeshadowLook: 'basic', eyeshadowColor: '#8d5b68', eyelinerEnabled: true, eyelinerLook: 'smooth', eyelashesEnabled: true, eyelashesLook: 'normal2', eyeColorEnabled: false },
+      cheeks: { blushIntensity: 42, blushColor: '#e28482', blushArea: 'oval', contourIntensity: 32, contourShade: 'shade2', highlighterIntensity: 40, cheekGlitter: false },
+    },
+  },
+  {
+    id: 'red_carpet',
+    icon: '💋',
+    label: 'Red Carpet',
+    labelAr: 'السجادة الحمراء',
+    swatch: 'linear-gradient(135deg, #9e1930, #f59e0b)',
+    beauty: {
+      skin: { smoothing: 72, foundationAmount: 48, foundationTone: 'light6' },
+      sculpt: { faceShape: 24, jawlineShape: 22, noseSize: -18, eyeSize: 22, lipFullness: 20, eyebrowsThickness: 14, eyebrowsHeight: 8 },
+      lips: { lipstickEnabled: true, shade: 'rubyRedRouge', amount: 82, glossEnabled: true, gloss: 'goldenHourglass', glossAmount: 32 },
+      eyes: { eyeshadowEnabled: true, eyeshadowLook: 'smokey', eyeshadowColor: '#4e342e', eyelinerEnabled: true, eyelinerLook: 'wingEyes', eyelashesEnabled: true, eyelashesLook: 'kardashian', eyeColorEnabled: false },
+      cheeks: { blushIntensity: 48, blushColor: '#c6727c', blushArea: 'long', contourIntensity: 46, contourShade: 'shade3', highlighterIntensity: 55, cheekGlitter: false },
+    },
+  },
+  {
+    id: 'porcelain_studio',
+    icon: '✨',
+    label: 'Porcelain Studio',
+    labelAr: 'بشرة بورسلان',
+    swatch: 'linear-gradient(135deg, #fce7f3, #dbeafe)',
+    beauty: {
+      skin: { smoothing: 82, foundationAmount: 55, foundationTone: 'light1' },
+      sculpt: { faceShape: 28, jawlineShape: 20, noseSize: -16, eyeSize: 26, lipFullness: 18, eyebrowsThickness: 4, eyebrowsHeight: 6 },
+      lips: { lipstickEnabled: true, shade: 'mattePink', amount: 58, glossEnabled: true, gloss: 'cristalFrost', glossAmount: 50 },
+      eyes: { eyeshadowEnabled: true, eyeshadowLook: 'cateye', eyeshadowColor: '#7c5d78', eyelinerEnabled: true, eyelinerLook: 'basic', eyelashesEnabled: true, eyelashesLook: 'long', eyeColorEnabled: true, eyeColor: '#6e7c85' },
+      cheeks: { blushIntensity: 44, blushColor: '#e28482', blushArea: 'round', contourIntensity: 24, contourShade: 'shade1', highlighterIntensity: 52, cheekGlitter: true },
+    },
+  },
+  {
+    id: 'golden_hour',
+    icon: '🌅',
+    label: 'Golden Hour',
+    labelAr: 'الساعة الذهبية',
+    swatch: 'linear-gradient(135deg, #c68259, #fbbf24)',
+    beauty: {
+      skin: { smoothing: 54, foundationAmount: 30, foundationTone: 'medium1' },
+      sculpt: { faceShape: 16, jawlineShape: 18, noseSize: -10, eyeSize: 14, lipFullness: 14, eyebrowsThickness: 12, eyebrowsHeight: 5 },
+      lips: { lipstickEnabled: true, shade: 'caramel', amount: 68, glossEnabled: true, gloss: 'goldenHourglass', glossAmount: 55 },
+      eyes: { eyeshadowEnabled: true, eyeshadowLook: 'winged', eyeshadowColor: '#8d5524', eyelinerEnabled: true, eyelinerLook: 'vivid', eyelashesEnabled: true, eyelashesLook: 'cateye2', eyeColorEnabled: true, eyeColor: '#b88639' },
+      cheeks: { blushIntensity: 46, blushColor: '#ba776d', blushArea: 'heart', contourIntensity: 42, contourShade: 'shade4', highlighterIntensity: 62, cheekGlitter: false },
+    },
+  },
+];
+
+export function createDefaultProBeautyState() {
+  return {
+    skin: { smoothing: 0, foundationAmount: 0, foundationTone: 'light3' },
+    sculpt: {
+      faceShape: 0,
+      jawlineShape: 0,
+      noseSize: 0,
+      eyeSize: 0,
+      lipFullness: 0,
+      eyebrowsThickness: 0,
+      eyebrowsHeight: 0,
+    },
+    lips: {
+      lipstickEnabled: false,
+      shade: 'matteNude',
+      amount: 65,
+      glossEnabled: false,
+      gloss: 'basic',
+      glossAmount: 50,
+    },
+    eyes: {
+      eyeshadowEnabled: false,
+      eyeshadowLook: 'basic',
+      eyeshadowColor: '#6d4c41',
+      eyelinerEnabled: false,
+      eyelinerLook: 'wingEyes',
+      eyelashesEnabled: false,
+      eyelashesLook: 'normal2',
+      eyeColorEnabled: false,
+      eyeColor: '#4e7a5b',
+    },
+    cheeks: {
+      blushIntensity: 0,
+      blushColor: '#e28482',
+      blushArea: 'oval',
+      contourIntensity: 0,
+      contourShade: 'shade2',
+      highlighterIntensity: 0,
+      highlighterColor: '#f7e5db',
+      cheekGlitter: false,
+    },
+  };
+}
+
+export function createDefaultProArState() {
+  return {
+    beauty: createDefaultProBeautyState(),
+    accessoryId: 'none',
+    styleId: 'none',
+    compareOriginal: false,
+  };
+}
+
+export function hasActiveProBeauty(beauty) {
+  if (!beauty || typeof beauty !== 'object') return false;
+  const s = beauty.skin || {};
+  if ((Number(s.smoothing) || 0) > 0 || (Number(s.foundationAmount) || 0) > 0) return true;
+  const sc = beauty.sculpt || {};
+  if (
+    Object.values(sc).some((v) => Math.abs(Number(v) || 0) > 0)
+  ) {
+    return true;
+  }
+  const l = beauty.lips || {};
+  if (Boolean(l.lipstickEnabled) || Boolean(l.glossEnabled)) return true;
+  const e = beauty.eyes || {};
+  if (
+    Boolean(e.eyeshadowEnabled) ||
+    Boolean(e.eyelinerEnabled) ||
+    Boolean(e.eyelashesEnabled) ||
+    Boolean(e.eyeColorEnabled)
+  ) {
+    return true;
+  }
+  const c = beauty.cheeks || {};
+  if (
+    (Number(c.blushIntensity) || 0) > 0 ||
+    (Number(c.contourIntensity) || 0) > 0 ||
+    (Number(c.highlighterIntensity) || 0) > 0 ||
+    Boolean(c.cheekGlitter)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function hasActiveProArState(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (hasActiveProBeauty(state.beauty)) return true;
+  if (state.accessoryId && state.accessoryId !== 'none') return true;
+  if (state.styleId && state.styleId !== 'none') return true;
+  return false;
+}
+
+export function getProStyleCssFilter(styleId) {
+  const item = PRO_STYLE_CATALOG.find((s) => s.id === styleId);
+  return item?.cssFilter || '';
+}
+
+async function safeApply(fn) {
+  try {
+    await fn();
+  } catch {
+    /* Ignore individual unsupported beta template/parameter failures */
+  }
+}
+
 /**
- * DeepAR Web SDK Driver (lazy-loads `deepar` so zero bytes are added until activated).
+ * Safely applies FAMO Pro Beauty state onto an initialized @deepar/beauty instance.
+ */
+export async function applyProBeautyState(
+  beautyInstance,
+  beautyState,
+  { compareOriginal = false } = {}
+) {
+  if (!beautyInstance) return;
+  const b = {
+    ...createDefaultProBeautyState(),
+    ...(beautyState || {}),
+  };
+  const skin = { ...createDefaultProBeautyState().skin, ...(b.skin || {}) };
+  const sculpt = { ...createDefaultProBeautyState().sculpt, ...(b.sculpt || {}) };
+  const lips = { ...createDefaultProBeautyState().lips, ...(b.lips || {}) };
+  const eyes = { ...createDefaultProBeautyState().eyes, ...(b.eyes || {}) };
+  const cheeks = { ...createDefaultProBeautyState().cheeks, ...(b.cheeks || {}) };
+
+  await safeApply(() => beautyInstance.disable?.(Boolean(compareOriginal)));
+  if (compareOriginal) return;
+
+  // Skin smoothing + Foundation
+  await safeApply(() => beautyInstance.skinSmoothing?.set(Number(skin.smoothing) || 0));
+  await safeApply(() => beautyInstance.faceMakeup?.foundation?.amount?.set(Number(skin.foundationAmount) || 0));
+  if ((Number(skin.foundationAmount) || 0) > 0 && skin.foundationTone) {
+    await safeApply(() => beautyInstance.faceMakeup?.foundation?.color?.setTemplate(skin.foundationTone));
+  }
+
+  // Sculpt / Face Morphing
+  await safeApply(() => beautyInstance.faceMorphing?.faceShape?.set(Number(sculpt.faceShape) || 0));
+  await safeApply(() => beautyInstance.faceMorphing?.jawlineShape?.set(Number(sculpt.jawlineShape) || 0));
+  await safeApply(() => beautyInstance.faceMorphing?.noseSize?.set(Number(sculpt.noseSize) || 0));
+  await safeApply(() => beautyInstance.faceMorphing?.eyeSize?.set(Number(sculpt.eyeSize) || 0));
+  await safeApply(() => beautyInstance.faceMorphing?.lipFullness?.set(Number(sculpt.lipFullness) || 0));
+  await safeApply(() => beautyInstance.faceMorphing?.eyebrowsThickness?.set(Number(sculpt.eyebrowsThickness) || 0));
+  await safeApply(() => beautyInstance.faceMorphing?.eyebrowsHeight?.set(Number(sculpt.eyebrowsHeight) || 0));
+
+  // Lips
+  await safeApply(() => beautyInstance.lipMakeup?.lipstick?.enable?.set(Boolean(lips.lipstickEnabled)));
+  if (lips.lipstickEnabled) {
+    await safeApply(() => beautyInstance.lipMakeup?.lipstick?.shade?.setTemplate(lips.shade || 'matteNude'));
+    await safeApply(() => beautyInstance.lipMakeup?.lipstick?.amount?.set(Number(lips.amount) || 0));
+  }
+  await safeApply(() => beautyInstance.lipMakeup?.lipGloss?.enable?.set(Boolean(lips.glossEnabled)));
+  if (lips.glossEnabled) {
+    await safeApply(() => beautyInstance.lipMakeup?.lipGloss?.gloss?.setTemplate(lips.gloss || 'basic'));
+    await safeApply(() => beautyInstance.lipMakeup?.lipGloss?.amount?.set(Number(lips.glossAmount) || 0));
+  }
+
+  // Eyes
+  await safeApply(() => beautyInstance.eyeMakeup?.eyeshadow?.basic?.enable?.set(Boolean(eyes.eyeshadowEnabled)));
+  if (eyes.eyeshadowEnabled) {
+    await safeApply(() => beautyInstance.eyeMakeup?.eyeshadow?.basic?.look?.setTemplate(eyes.eyeshadowLook || 'basic'));
+    await safeApply(() =>
+      beautyInstance.eyeMakeup?.eyeshadow?.basic?.color?.set(hexToRgba(eyes.eyeshadowColor || '#6d4c41', 180))
+    );
+  }
+  await safeApply(() => beautyInstance.eyeMakeup?.eyeliner?.enable?.set(Boolean(eyes.eyelinerEnabled)));
+  if (eyes.eyelinerEnabled) {
+    await safeApply(() => beautyInstance.eyeMakeup?.eyeliner?.look?.setTemplate(eyes.eyelinerLook || 'wingEyes'));
+  }
+  await safeApply(() => beautyInstance.eyeMakeup?.eyelashes?.enable?.set(Boolean(eyes.eyelashesEnabled)));
+  if (eyes.eyelashesEnabled) {
+    await safeApply(() => beautyInstance.eyeMakeup?.eyelashes?.look?.setTemplate(eyes.eyelashesLook || 'normal2'));
+  }
+  await safeApply(() => beautyInstance.eyeEnhancements?.eyeColor?.enable?.set(Boolean(eyes.eyeColorEnabled)));
+  if (eyes.eyeColorEnabled) {
+    await safeApply(() =>
+      beautyInstance.eyeEnhancements?.eyeColor?.color?.set(hexToRgba(eyes.eyeColor || '#4e7a5b', 255))
+    );
+  }
+
+  // Cheeks (Blush, Contour, Highlighter, Glitter)
+  await safeApply(() => beautyInstance.faceMakeup?.blush?.intensity?.set(Number(cheeks.blushIntensity) || 0));
+  if ((Number(cheeks.blushIntensity) || 0) > 0) {
+    await safeApply(() => beautyInstance.faceMakeup?.blush?.applicationArea?.setTemplate(cheeks.blushArea || 'oval'));
+    await safeApply(() =>
+      beautyInstance.faceMakeup?.blush?.color?.set(hexToRgba(cheeks.blushColor || '#e28482', 255))
+    );
+  }
+  await safeApply(() => beautyInstance.faceMakeup?.contouring?.intensity?.set(Number(cheeks.contourIntensity) || 0));
+  if ((Number(cheeks.contourIntensity) || 0) > 0) {
+    await safeApply(() =>
+      beautyInstance.faceMakeup?.contouring?.color?.setTemplate(cheeks.contourShade || 'shade2')
+    );
+  }
+  await safeApply(() =>
+    beautyInstance.faceMakeup?.highlighter?.intensity?.set(Number(cheeks.highlighterIntensity) || 0)
+  );
+  if ((Number(cheeks.highlighterIntensity) || 0) > 0) {
+    await safeApply(() =>
+      beautyInstance.faceMakeup?.highlighter?.color?.set(hexToRgba(cheeks.highlighterColor || '#f7e5db', 255))
+    );
+  }
+  await safeApply(() => beautyInstance.faceMakeup?.cheekGlitter?.enable?.set(Boolean(cheeks.cheekGlitter)));
+}
+
+/**
+ * DeepAR Web SDK Driver (lazy-loads `deepar` and `@deepar/beauty` on demand).
  */
 export async function createDeepArDriver({
   licenseKey = getDeepArLicenseKey(),
   previewElement,
   canvas,
   effect = null,
+  rootPath = DEEPAR_CDN_ROOT,
+  beautyRootPath = DEEPAR_BEAUTY_CDN_ROOT,
   additionalOptions = {},
 } = {}) {
   if (!licenseKey) {
     throw new Error('deepar_license_key_missing');
   }
   const deepar = await import('deepar');
+  const mergedCameraConfig = additionalOptions.cameraConfig
+    ? additionalOptions.cameraConfig
+    : canvas
+      ? { disableDefaultCamera: true }
+      : { facingMode: 'user' };
+
   const instance = await deepar.initialize({
     licenseKey,
+    rootPath,
     ...(previewElement ? { previewElement } : {}),
     ...(canvas ? { canvas } : {}),
     ...(effect ? { effect } : {}),
     additionalOptions: {
-      cameraConfig: { facingMode: 'user' },
+      hint: ['faceModelsPredownload', 'segmentationModelsPredownload'],
       ...additionalOptions,
+      cameraConfig: mergedCameraConfig,
     },
   });
+
+  let beautyInstance = null;
+  let beautyInitPromise = null;
+  let destroyed = false;
+  let lastBgSignature = '';
+  let lastAccessoryId = 'none';
+  let activeAccessorySlot = null;
+
+  const ensureBeauty = async () => {
+    if (destroyed) return null;
+    if (beautyInstance) return beautyInstance;
+    if (!beautyInitPromise) {
+      beautyInitPromise = (async () => {
+        const Beauty = await import('@deepar/beauty');
+        const created = await Beauty.initializeBeauty(instance, beautyRootPath);
+        if (destroyed) {
+          created?.shutdown?.();
+          return null;
+        }
+        beautyInstance = created;
+        return created;
+      })().catch((err) => {
+        beautyInitPromise = null;
+        throw err;
+      });
+    }
+    return beautyInitPromise;
+  };
 
   return {
     provider: 'deepar',
     raw: instance,
+    getCanvas() {
+      return instance.getCanvas?.() || canvas || null;
+    },
+    setVideoElement(videoEl, mirror = true) {
+      if (destroyed || !videoEl) return;
+      instance.setVideoElement?.(videoEl, Boolean(mirror));
+    },
+    ensureBeauty,
+    async applyBeauty(beautyState, opts = {}) {
+      if (destroyed) return;
+      const active = hasActiveProBeauty(beautyState);
+      if (!active && !beautyInstance) return;
+      const beauty = await ensureBeauty();
+      if (!beauty || destroyed) return;
+      await applyProBeautyState(beauty, beautyState, opts);
+    },
+    async applyAccessory(accessoryId = 'none') {
+      if (destroyed) return;
+      const normalized = String(accessoryId || 'none');
+      if (normalized === lastAccessoryId) return;
+      lastAccessoryId = normalized;
+
+      const def = PRO_ACCESSORY_CATALOG.find((a) => a.id === normalized);
+      if (activeAccessorySlot && (!def || !def.deeparUrl || def.slot !== activeAccessorySlot)) {
+        try {
+          instance.clearEffect?.(activeAccessorySlot);
+        } catch {
+          /* ignore */
+        }
+        activeAccessorySlot = null;
+      }
+
+      if (!def || !def.deeparUrl) return;
+      await instance.switchEffect(def.deeparUrl, { slot: def.slot, face: 0 });
+      activeAccessorySlot = def.slot;
+    },
     async switchEffect(effectUrl, { slot = 'DEFAULT_SLOT', face = 0 } = {}) {
+      if (destroyed) return;
       if (!effectUrl) {
-        await instance.clearEffect?.(slot);
+        instance.clearEffect?.(slot);
         return;
       }
       await instance.switchEffect(effectUrl, { slot, face });
     },
     async clearEffect(slot = undefined) {
-      await instance.clearEffect?.(slot);
+      if (destroyed) return;
+      instance.clearEffect?.(slot);
     },
     async setBackground({ mode = 'none', imageUrl = null, blurStrength = 7 } = {}) {
+      if (destroyed) return;
+      const sig = `${mode}|${imageUrl || ''}|${blurStrength}`;
+      if (sig === lastBgSignature) return;
+      lastBgSignature = sig;
+
       if (mode === 'blur' && typeof instance.backgroundBlur === 'function') {
-        await instance.backgroundReplacement?.(false);
+        await instance.backgroundReplacement?.(false, '');
         await instance.backgroundBlur(true, blurStrength);
         return;
       }
       if (mode === 'replace' && imageUrl && typeof instance.backgroundReplacement === 'function') {
-        await instance.backgroundBlur?.(false);
+        await instance.backgroundBlur?.(false, blurStrength);
         await instance.backgroundReplacement(true, imageUrl);
         return;
       }
-      await instance.backgroundBlur?.(false);
-      await instance.backgroundReplacement?.(false);
+      await instance.backgroundBlur?.(false, blurStrength);
+      await instance.backgroundReplacement?.(false, '');
     },
     async startRecording() {
       return instance.startVideoRecording?.();
@@ -165,7 +757,19 @@ export async function createDeepArDriver({
       return instance.takeScreenshot?.();
     },
     async destroy() {
-      await instance.shutdown?.();
+      if (destroyed) return;
+      destroyed = true;
+      try {
+        beautyInstance?.shutdown?.();
+      } catch {
+        /* ignore */
+      }
+      beautyInstance = null;
+      try {
+        instance.shutdown?.();
+      } catch {
+        /* ignore */
+      }
     },
   };
 }

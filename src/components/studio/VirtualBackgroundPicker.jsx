@@ -231,6 +231,40 @@ export function getBackgroundCssStyle(bgPreset, customBgUrl = '') {
   return { background: def.swatch };
 }
 
+const deepArGradientUrlCache = new Map();
+
+/**
+ * Resolves a static image URL (or cached offscreen PNG data URL for animated gradients)
+ * suitable for DeepAR's GPU backgroundReplacement(true, imageUrl).
+ */
+export function resolveDeepArBgImageUrl(bgPreset, customBgUrl = '') {
+  const def = getVirtualBackgroundDef(bgPreset);
+  if (!def || def.id === 'none' || def.id === 'blur') return null;
+  if (def.id === 'custom') {
+    return resolveCustomBgUrl(customBgUrl) || null;
+  }
+  if (def.sceneUrl) {
+    return def.sceneUrl;
+  }
+  if (deepArGradientUrlCache.has(def.id)) {
+    return deepArGradientUrlCache.get(def.id);
+  }
+  if (typeof document === 'undefined') return null;
+  try {
+    const c = document.createElement('canvas');
+    c.width = 540;
+    c.height = 960;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    drawAnimatedGradientBackdrop(ctx, c.width, c.height, def, 0.8);
+    const dataUrl = c.toDataURL('image/png');
+    deepArGradientUrlCache.set(def.id, dataUrl);
+    return dataUrl;
+  } catch {
+    return null;
+  }
+}
+
 function drawCoverRect(ctx, source, srcW, srcH, dstW, dstH, extraScale = 1) {
   if (!srcW || !srcH) return;
   const scale = Math.max(dstW / srcW, dstH / srcH) * extraScale;
@@ -428,6 +462,7 @@ export default function VirtualBackgroundPicker({
   baking = false,
   canBake = false,
   compact = false,
+  useDeepArBackground = false,
 }) {
   const { t, i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
@@ -438,11 +473,11 @@ export default function VirtualBackgroundPicker({
   const [chromaCfg, setChromaCfg] = useState(() => getChromaKeyConfig());
 
   useEffect(() => {
-    if (proArEnabled) {
+    if (proArEnabled && !useDeepArBackground) {
       void ensurePersonSegmenter();
     }
     return subscribeChromaKeyConfig((next) => setChromaCfg(next));
-  }, [proArEnabled]);
+  }, [proArEnabled, useDeepArBackground]);
 
   const isChroma =
     chromaCfg.mode === 'chroma_green' ||
@@ -507,8 +542,8 @@ export default function VirtualBackgroundPicker({
         />
       </div>
 
-      {/* Cutout Mode Pills — hides low-res CPU AI cutout when Pro AR SDK is not active */}
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/80">
+      {/* Cutout Mode Pills — shows all 4 modes when Pro AR GPU SDK is active, hides CPU AI cutout otherwise */}
+      <div className={cn('grid gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/80', proArEnabled ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3')}>
         {[
           ...(proArEnabled
             ? [
@@ -529,15 +564,11 @@ export default function VirtualBackgroundPicker({
             label: isAr ? '🟦 شاشة زرقاء' : '🟦 Blue',
             activeCls: 'bg-blue-600 text-white shadow-sm',
           },
-          ...(!proArEnabled
-            ? [
-                {
-                  id: 'chroma_custom',
-                  label: isAr ? '🎨 لون مخصص' : '🎨 Custom Color',
-                  activeCls: 'bg-indigo-600 text-white shadow-sm',
-                },
-              ]
-            : []),
+          {
+            id: 'chroma_custom',
+            label: isAr ? '🎨 لون مخصص' : '🎨 Custom Color',
+            activeCls: 'bg-indigo-600 text-white shadow-sm',
+          },
         ].map((modeItem) => {
           const active = chromaCfg.mode === modeItem.id;
           return (

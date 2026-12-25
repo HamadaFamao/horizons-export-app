@@ -66,6 +66,9 @@ import {
 } from '@/lib/audioLibraryClient';
 import { recordTemplateUsage } from '@/lib/studioTemplates';
 import { isProArStudioEnabled } from '@/lib/proArEngine';
+
+// Keep legacy 2D primitive AR hidden on uploaded files even when DeepAR Pro AR is enabled in the live camera studio.
+const SHOW_LEGACY_2D_AR_UPLOADER = false;
 import {
   ArrowDown,
   ArrowUp,
@@ -2563,7 +2566,7 @@ export default function PostUploader({
               {/* Right/End Column: Pro Tools + Caption */}
               <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5">
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                  {isProArStudioEnabled() && (
+                  {SHOW_LEGACY_2D_AR_UPLOADER && isProArStudioEnabled() && (
                     <button
                       type="button"
                       onClick={() => {
@@ -2880,7 +2883,7 @@ export default function PostUploader({
             {/* Docked Active Tool Panel Below Preview */}
             {enhanceOpen && (
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
-                {enhanceTab === 'ar' && (
+                {SHOW_LEGACY_2D_AR_UPLOADER && enhanceTab === 'ar' && (
                   <FaceEffectsPicker compact value={arEffects} onChange={setArEffects} />
                 )}
 
@@ -3254,7 +3257,7 @@ export default function PostUploader({
                 {enhanceOpen && (
                   <div className="mt-3 space-y-3 border-t border-slate-200 pt-3 dark:border-slate-700">
                     <div className="flex flex-wrap gap-1.5">
-                      {isProArStudioEnabled() && (
+                      {SHOW_LEGACY_2D_AR_UPLOADER && isProArStudioEnabled() && (
                         <button
                           type="button"
                           onClick={() => setEnhanceTab('ar')}
@@ -3402,7 +3405,7 @@ export default function PostUploader({
                       )}
                     </div>
 
-                    {enhanceTab === 'ar' && (
+                    {SHOW_LEGACY_2D_AR_UPLOADER && enhanceTab === 'ar' && (
                       <FaceEffectsPicker value={arEffects} onChange={setArEffects} />
                     )}
 
@@ -4585,7 +4588,7 @@ export default function PostUploader({
             {/* Floating Pro Studio Vertical Tool Rail */}
             <div className="pointer-events-auto absolute end-2.5 top-1/2 z-20 flex max-h-[74dvh] -translate-y-1/2 flex-col gap-1.5 overflow-y-auto py-1">
               {[
-                ...(isProArStudioEnabled()
+                ...(SHOW_LEGACY_2D_AR_UPLOADER && isProArStudioEnabled()
                   ? [
                       {
                         id: 'ar',
@@ -4744,7 +4747,7 @@ export default function PostUploader({
                   </button>
                 </div>
 
-                {fullscreenTool === 'ar' && (
+                {SHOW_LEGACY_2D_AR_UPLOADER && fullscreenTool === 'ar' && (
                   <FaceEffectsPicker dark compact value={arEffects} onChange={setArEffects} />
                 )}
 
