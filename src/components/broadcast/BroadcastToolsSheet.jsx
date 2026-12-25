@@ -66,6 +66,7 @@ export default function BroadcastToolsSheet({ panel, onClose, children, classic 
           }}
           className="live-tools-sheet broadcast-page"
           data-panel={panel}
+          data-compact-header={panel === 'filters' || undefined}
           data-transparent={isTransparent || undefined}
           data-classic-management={classic || undefined}
           data-keyboard={viewport.typing || undefined}

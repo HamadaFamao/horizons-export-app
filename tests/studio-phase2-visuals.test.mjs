@@ -389,4 +389,12 @@ test('Live Broadcast integrates Pro AR Studio (DeepAR + Snap AR ready + GPU back
 
   const prep = fs.readFileSync(path.join(repoRoot, 'src/components/broadcast/LivePreparation.jsx'), 'utf8');
   assert.match(prep, /isProArStudioEnabled/);
+  assert.match(prep, /data-filters-open=/);
+  assert.match(prep, /setupCollapsed/);
+
+  const studioCss = fs.readFileSync(path.join(repoRoot, 'src/components/broadcast/invisible-studio.css'), 'utf8');
+  assert.match(studioCss, /\.live-video-filters \*, \.live-sheet-handle/);
+  assert.match(studioCss, /\[data-panel="filters"\]/);
+  assert.match(studioCss, /backdrop-filter:blur\(14px\)/);
+  assert.match(studioCss, /preparation-studio\[data-filters-open\]/);
 });

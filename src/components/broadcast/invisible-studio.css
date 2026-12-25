@@ -117,7 +117,29 @@
 .invisible-live .live-label,.invisible-live .live-label small{color:#fff}
 .live-tools-sheet.broadcast-page{background:#111923;color:#f1f5f9;border:1px solid #ffffff24;box-shadow:0 -12px 50px #0008}
 .live-tools-sheet.broadcast-page h2,.live-tools-sheet.broadcast-page h3{color:#f1f5f9}.live-tools-sheet.broadcast-page p,.live-tools-sheet.broadcast-page small{color:#bcc9d9}
-.live-tools-sheet.broadcast-page button:not(:where(.famo-gift-panel *)){min-height:44px;background:#223044;color:#f1f5f9;border:1px solid #ffffff24;border-radius:12px}.live-tools-sheet.broadcast-page button[aria-pressed="true"]{background:#124d69;border-color:#65d4ff;color:#fff}.live-tools-sheet.broadcast-page button:disabled{opacity:.45}
+.live-tools-sheet.broadcast-page button:not(:where(.famo-gift-panel *, .live-video-filters *, .live-sheet-handle)){min-height:44px;background:#223044;color:#f1f5f9;border:1px solid #ffffff24;border-radius:12px}.live-tools-sheet.broadcast-page button[aria-pressed="true"]:not(:where(.famo-gift-panel *, .live-video-filters *, .live-sheet-handle)){background:#124d69;border-color:#65d4ff;color:#fff}.live-tools-sheet.broadcast-page button:disabled:not(:where(.famo-gift-panel *, .live-video-filters *, .live-sheet-handle)){opacity:.45}
+
+/* Compact translucent frosted-glass tray for Pro AR & Filters (Live + Live Preparation) */
+.live-sheet-overlay[data-transparent]{background:transparent!important;pointer-events:auto}
+.live-tools-sheet.broadcast-page[data-panel="filters"]{background:rgba(8,12,22,0.72)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.14)!important;border-bottom:0!important;box-shadow:0 -10px 34px rgba(0,0,0,0.45)!important;padding:4px 10px max(10px,env(safe-area-inset-bottom))!important;max-height:min(44dvh,var(--share-visible-height,44dvh))!important;border-radius:20px 20px 0 0!important}
+.live-tools-sheet.broadcast-page[data-panel="filters"] .live-sheet-handle{height:14px!important;min-height:14px!important;width:100%!important;background:transparent!important;border:0!important;padding:0!important;display:grid!important;place-items:center!important;margin:0 0 2px!important;box-shadow:none!important;flex-shrink:0}
+.live-tools-sheet.broadcast-page[data-panel="filters"] .live-sheet-handle>span{width:34px;height:3.5px;border-radius:999px;background:rgba(255,255,255,0.34)}
+.live-tools-sheet.broadcast-page[data-panel="filters"][data-compact-header] .live-sheet-heading{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.live-tools-sheet.broadcast-page[data-panel="filters"] .live-sheet-body{padding:0!important;overflow-y:auto;scrollbar-width:none}
+.live-tools-sheet.broadcast-page[data-panel="filters"] .live-sheet-body::-webkit-scrollbar{display:none}
+.live-tools-sheet.broadcast-page[data-panel="filters"] section.live-video-filters{margin:0!important;padding:0!important}
+
+/* Live Preparation: fold upper cards cleanly & clear face completely when filters open */
+.preparation-studio[data-filters-open] .studio-setup-card,
+.preparation-studio[data-filters-open] .studio-setup-collapsed-pill,
+.preparation-studio[data-filters-open] .studio-practice-hud,
+.preparation-studio[data-filters-open] .studio-media-controls,
+.preparation-studio[data-filters-open] .studio-prelive-bottom{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .15s ease}
+.preparation-studio .studio-camera-canvas:after{background:linear-gradient(#060a1388,transparent 20%,transparent 65%,#060a13d8)}
+.preparation-studio[data-filters-open] .studio-camera-canvas:after{background:linear-gradient(#060a1355,transparent 18%,transparent 75%,#060a1399)}
+.studio-setup-collapse-btn{min-width:34px!important;min-height:34px!important;width:34px;height:34px;padding:0!important;border-radius:10px!important;background:#ffffff14!important;border:1px solid #ffffff24!important;flex:none}
+.studio-setup-collapsed-pill{position:absolute;top:calc(74px + env(safe-area-inset-top,0px));inset-inline-start:12px;z-index:3;min-height:34px!important;height:34px;padding:0 12px!important;border-radius:999px!important;background:#0d1522cc!important;backdrop-filter:blur(12px);border:1px solid #ffffff29!important;font-size:11.5px;font-weight:650;max-width:calc(100vw - 24px);box-shadow:0 6px 20px #0005}
+.studio-setup-collapsed-pill>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65vw}
 .live-tools-sheet.broadcast-page input,.live-tools-sheet.broadcast-page select,.live-tools-sheet.broadcast-page textarea{background:#1c293b;color:#fff;border:1px solid #ffffff38}.live-tools-sheet.broadcast-page .broadcast-chat form{background:#111923}.live-tools-sheet.broadcast-page .live-prepare-form{background:transparent;border:0;padding:0}.live-tools-sheet.broadcast-page .live-composition-picker button{flex-direction:column}
 
 .invisible-live .live-podcast-stage{padding:0;border:0;border-radius:0;margin:0}.live-podcast-identities button{display:flex;flex-direction:column;gap:1px}.live-podcast-identities small{font-size:8px;color:#d5e4f3}

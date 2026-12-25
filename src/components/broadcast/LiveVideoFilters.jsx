@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {useTranslation} from 'react-i18next';
+import {X} from 'lucide-react';
 import {
   VIDEO_FILTERS,
   hasExtraLiveAr,
@@ -175,16 +176,19 @@ export default function LiveVideoFilters({value,onChange,onClose,error,initialTa
  const errorText=error===FILTER_UNAVAILABLE_MESSAGE?t('s3.videoFilters.unavailable_message'):error;
 
  return <BroadcastToolsSheet panel="filters" onClose={onClose} classic><section className="live-video-filters" aria-label={t('s3.videoFilters.aria_label')}>
-  {eligible===null?<p role="status">{t('s3.videoFilters.checking')}</p>:!eligible?<><p role="status">{t('s3.videoFilters.unavailable_message')}</p><button aria-pressed="true" onClick={()=>onChange({id:'original',intensity:0})}>{t('s3.videoFilters.filter_original')}</button></>:<>
+  {eligible===null?<p role="status">{t('s3.videoFilters.checking')}</p>:!eligible?<><p role="status">{t('s3.videoFilters.unavailable_message')}</p><button type="button" className="live-filter-tab-btn" aria-pressed="true" onClick={()=>onChange({id:'original',intensity:0})}>{t('s3.videoFilters.filter_original')}</button></>:<>
   <div className="live-video-filter-tabs">
-   <button type="button" data-filter-tab="ar" aria-pressed={groupTab==='ar'} onClick={()=>setGroupTab('ar')}>✨ {proArEnabled?(isAr?'استوديو AR':'Pro AR'):(isAr?'مكياج وإكسسوار':'Makeup & AR')}</button>
+   <button type="button" data-filter-tab="ar" aria-pressed={groupTab==='ar'} onClick={()=>setGroupTab('ar')}>✨ {proArEnabled?(isAr?'AR':'Pro AR'):(isAr?'مكياج':'AR')}</button>
    <button type="button" data-filter-tab="beauty" aria-pressed={groupTab==='beauty'} onClick={()=>setGroupTab('beauty')}>💡 {isAr?'إضاءة':'Light'}</button>
    <button type="button" data-filter-tab="classic" aria-pressed={groupTab==='classic'} onClick={()=>setGroupTab('classic')}>🎨 {isAr?'ألوان':'Colors'}</button>
-   <button type="button" data-filter-tab="bg" aria-pressed={groupTab==='bg'} onClick={()=>setGroupTab('bg')}>🖼️ {proArEnabled?(isAr?'خلفيات':'Backgrounds'):(isAr?'تمويه الخلفية':'Bg Blur')}</button>
-   {anyActive&&<button type="button" className="live-filter-reset-pill" onClick={handleResetAll}>{isAr?'إعادة ضبط':'Reset'}</button>}
+   <button type="button" data-filter-tab="bg" aria-pressed={groupTab==='bg'} onClick={()=>setGroupTab('bg')}>🖼️ {proArEnabled?(isAr?'خلفيات':'BG'):(isAr?'تمويه':'Blur')}</button>
+   {anyActive&&<button type="button" className="live-filter-reset-pill" onClick={handleResetAll}>{isAr?'ضبط':'Reset'}</button>}
+   <button type="button" className="live-filter-close-btn" onClick={onClose} aria-label={t('s3.toolsSheet.closePanel')}>
+    <X size={14} aria-hidden="true"/>
+   </button>
   </div>
   {groupTab==='bg'?(
-   <div className="live-pro-ar-scroll" data-testid="live-bg-picker-panel">
+   <div className="live-pro-ar-content" data-testid="live-bg-picker-panel">
     <VirtualBackgroundPicker
      compact
      dark
@@ -200,7 +204,7 @@ export default function LiveVideoFilters({value,onChange,onClose,error,initialTa
     />
    </div>
   ):groupTab==='ar'?(
-   <div className="live-pro-ar-scroll" data-testid="live-pro-ar-panel">
+   <div className="live-pro-ar-content" data-testid="live-pro-ar-panel">
     {proArEnabled?(
      <ProArStudioPanel
       dark
@@ -239,7 +243,6 @@ export default function LiveVideoFilters({value,onChange,onClose,error,initialTa
       accessoryCatalog={accessoryCatalog}
       canUndo={arUndoDepth>0}
       onUndo={handleUndoProAr}
-      onClose={onClose}
       engineStatus={runtimeState.status||'idle'}
       engineError={runtimeState.error||''}
       onRetryEngine={requestLiveProArRetry}
@@ -270,7 +273,7 @@ export default function LiveVideoFilters({value,onChange,onClose,error,initialTa
   ):(
   <>
   <div className="live-video-filter-choices">{visibleFilters.map(f=>{const defaultInt=f.group==='beauty'?68:48;const active=selected.id===f.id;return <button key={f.id} type="button" aria-pressed={active} onClick={()=>onChange({...selected,id:f.id,intensity:f.id==='original'?0:(selected.intensity||defaultInt)})}>{previews[f.id]?<img className="live-filter-swatch" src={previews[f.id]} alt=""/>:<span className={'live-filter-swatch live-filter-'+f.id} aria-hidden="true"/>}<span>{filterLabel(f)}</span></button>;})}</div>
-  {selected.id!=='original'&&<div className="live-filter-intensity"><label>{t('s3.videoFilters.intensity')} <output>{Math.round(selected.intensity)}%</output><input aria-label={t('s3.videoFilters.filter_intensity_aria')} type="range" min="0" max="100" value={selected.intensity} onChange={e=>onChange({...selected,intensity:Number(e.target.value)})}/></label><button type="button" onClick={()=>onChange({...selected,id:'original',intensity:0})}>{t('s3.videoFilters.reset')}</button></div>}
+  {selected.id!=='original'&&<div className="live-filter-intensity"><label>{t('s3.videoFilters.intensity')} <output>{Math.round(selected.intensity)}%</output><input aria-label={t('s3.videoFilters.filter_intensity_aria')} type="range" min="0" max="100" value={selected.intensity} onChange={e=>onChange({...selected,intensity:Number(e.target.value)})}/></label><button type="button" className="live-filter-reset-inline" onClick={()=>onChange({...selected,id:'original',intensity:0})}>{t('s3.videoFilters.reset')}</button></div>}
   </>
   )}
   {errorText&&<p role="status">{errorText}</p>}
