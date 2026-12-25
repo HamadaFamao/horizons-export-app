@@ -6,6 +6,11 @@ import {
   MEETING_WASM_BASE_URL,
   MEETING_SELFIE_SEGMENTER_URL,
 } from '@/lib/mediaStorageAssets';
+import {
+  CHROMA_KEY_PRESETS,
+  compositeWebGlChromaKey,
+} from '@/lib/webglChromaKey';
+import { isProArStudioEnabled } from '@/lib/proArEngine';
 
 let segmenterInstance = null;
 let segmenterInitPromise = null;
@@ -34,8 +39,10 @@ let temporalMaskLen = 0;
 
 const SEG_SIZE = 256;
 const CHROMA_STORAGE_KEY = 'famo_bg_key_config';
+const VALID_CUTOUT_MODES = ['ai', 'chroma_green', 'chroma_blue', 'chroma_custom'];
 export const DEFAULT_CHROMA_CONFIG = {
-  mode: 'ai',
+  mode: 'chroma_green',
+  keyHex: '#00b140',
   sensitivity: 0.42,
   smoothness: 0.14,
   spill: 0.72,
@@ -46,16 +53,24 @@ const chromaListeners = new Set();
 let chromaCanvas = null;
 let chromaCtx = null;
 
+function sanitizeHexColor(hex, fallback = '#00b140') {
+  const s = String(hex || '').trim();
+  return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(s) ? s.toLowerCase() : fallback;
+}
+
 export function getChromaKeyConfig() {
   if (chromaConfigCache) return chromaConfigCache;
-  let next = { ...DEFAULT_CHROMA_CONFIG };
+  const defaultMode = isProArStudioEnabled() ? 'ai' : 'chroma_green';
+  let next = { ...DEFAULT_CHROMA_CONFIG, mode: defaultMode };
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(CHROMA_STORAGE_KEY) : null;
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
+        const parsedMode = VALID_CUTOUT_MODES.includes(parsed.mode) ? parsed.mode : defaultMode;
         next = {
-          mode: ['ai', 'chroma_green', 'chroma_blue'].includes(parsed.mode) ? parsed.mode : 'ai',
+          mode: !isProArStudioEnabled() && parsedMode === 'ai' ? 'chroma_green' : parsedMode,
+          keyHex: sanitizeHexColor(parsed.keyHex, DEFAULT_CHROMA_CONFIG.keyHex),
           sensitivity: Math.min(0.8, Math.max(0.15, Number(parsed.sensitivity ?? 0.42))),
           smoothness: Math.min(0.35, Math.max(0.05, Number(parsed.smoothness ?? 0.14))),
           spill: Math.min(1, Math.max(0, Number(parsed.spill ?? 0.72))),
@@ -75,7 +90,8 @@ export function setChromaKeyConfig(patch) {
     ...prev,
     ...(patch || {}),
   };
-  next.mode = ['ai', 'chroma_green', 'chroma_blue'].includes(next.mode) ? next.mode : 'ai';
+  next.mode = VALID_CUTOUT_MODES.includes(next.mode) ? next.mode : 'chroma_green';
+  next.keyHex = sanitizeHexColor(next.keyHex, prev.keyHex || DEFAULT_CHROMA_CONFIG.keyHex);
   next.sensitivity = Math.min(0.8, Math.max(0.15, Number(next.sensitivity ?? 0.42)));
   next.smoothness = Math.min(0.35, Math.max(0.05, Number(next.smoothness ?? 0.14)));
   next.spill = Math.min(1, Math.max(0, Number(next.spill ?? 0.72)));
@@ -419,14 +435,40 @@ export function compositeSegmentedPerson(
   const { mirror = false, filterCss = 'none' } = options;
   const cfg = getChromaKeyConfig();
   const effectiveMode = options.keyMode || cfg.mode;
-  if (effectiveMode === 'chroma_green' || effectiveMode === 'chroma_blue') {
+  if (
+    effectiveMode === 'chroma_green' ||
+    effectiveMode === 'chroma_blue' ||
+    effectiveMode === 'chroma_custom'
+  ) {
+    const keyHex =
+      effectiveMode === 'chroma_blue'
+        ? CHROMA_KEY_PRESETS.chroma_blue
+        : effectiveMode === 'chroma_custom'
+          ? options.keyHex || cfg.keyHex || CHROMA_KEY_PRESETS.chroma_green
+          : CHROMA_KEY_PRESETS.chroma_green;
+    const sensitivity = options.sensitivity ?? cfg.sensitivity;
+    const smoothness = options.smoothness ?? cfg.smoothness;
+    const spill = options.spill ?? cfg.spill;
+
+    // 1. Hardware-accelerated 60fps WebGL GPU YCbCr shader first
+    const gpuOk = compositeWebGlChromaKey(targetCtx, mediaEl, srcW, srcH, dstW, dstH, {
+      mirror,
+      filterCss,
+      keyHex,
+      sensitivity,
+      smoothness,
+      spill,
+    });
+    if (gpuOk) return true;
+
+    // 2. Fallback to CPU chroma key only if WebGL is unavailable
     return compositeChromaKeyPerson(targetCtx, mediaEl, srcW, srcH, dstW, dstH, {
       mirror,
       filterCss,
       keyColor: effectiveMode === 'chroma_blue' ? 'blue' : 'green',
-      sensitivity: options.sensitivity ?? cfg.sensitivity,
-      smoothness: options.smoothness ?? cfg.smoothness,
-      spill: options.spill ?? cfg.spill,
+      sensitivity,
+      smoothness,
+      spill,
     });
   }
 

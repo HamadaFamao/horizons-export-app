@@ -19,6 +19,7 @@ import {
   setChromaKeyConfig,
   subscribeChromaKeyConfig,
 } from '@/lib/virtualBackgroundSegmenter';
+import { isProArStudioEnabled } from '@/lib/proArEngine';
 
 export const VIRTUAL_BACKGROUNDS = [
   {
@@ -433,20 +434,37 @@ export default function VirtualBackgroundPicker({
   const activeDef = getVirtualBackgroundDef(value);
   const activeValue = activeDef.id;
   const fileInputRef = useRef(null);
+  const proArEnabled = isProArStudioEnabled();
   const [chromaCfg, setChromaCfg] = useState(() => getChromaKeyConfig());
 
   useEffect(() => {
-    void ensurePersonSegmenter();
+    if (proArEnabled) {
+      void ensurePersonSegmenter();
+    }
     return subscribeChromaKeyConfig((next) => setChromaCfg(next));
-  }, []);
+  }, [proArEnabled]);
 
-  const isChroma = chromaCfg.mode === 'chroma_green' || chromaCfg.mode === 'chroma_blue';
+  const isChroma =
+    chromaCfg.mode === 'chroma_green' ||
+    chromaCfg.mode === 'chroma_blue' ||
+    chromaCfg.mode === 'chroma_custom';
+
+  const visibleBackgrounds = proArEnabled
+    ? VIRTUAL_BACKGROUNDS
+    : VIRTUAL_BACKGROUNDS.filter((bg) => bg.id !== 'blur');
 
   const handleModeChange = (mode) => {
     setChromaKeyConfig({ mode });
     if (mode !== 'ai' && activeValue === 'none') {
       onChange?.('studio_modern');
     }
+  };
+
+  const handleSelectBg = (bgId) => {
+    if (!proArEnabled && bgId !== 'none' && chromaCfg.mode === 'ai') {
+      setChromaKeyConfig({ mode: 'chroma_green' });
+    }
+    onChange?.(bgId);
   };
 
   const handleCustomUpload = (ev) => {
@@ -489,24 +507,37 @@ export default function VirtualBackgroundPicker({
         />
       </div>
 
-      {/* Cutout Mode Pills */}
+      {/* Cutout Mode Pills — hides low-res CPU AI cutout when Pro AR SDK is not active */}
       <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/80">
         {[
-          {
-            id: 'ai',
-            label: isAr ? '🤖 عزل ذكي' : '🤖 AI Auto',
-            activeCls: 'bg-white text-indigo-700 shadow-sm ring-1 ring-indigo-200',
-          },
+          ...(proArEnabled
+            ? [
+                {
+                  id: 'ai',
+                  label: isAr ? '🤖 عزل ذكي GPU' : '🤖 AI GPU',
+                  activeCls: 'bg-white text-indigo-700 shadow-sm ring-1 ring-indigo-200',
+                },
+              ]
+            : []),
           {
             id: 'chroma_green',
-            label: isAr ? '🟩 شاشة خضراء' : '🟩 Green Screen',
+            label: isAr ? '🟩 شاشة خضراء' : '🟩 Green',
             activeCls: 'bg-emerald-600 text-white shadow-sm',
           },
           {
             id: 'chroma_blue',
-            label: isAr ? '🟦 شاشة زرقاء' : '🟦 Blue Screen',
+            label: isAr ? '🟦 شاشة زرقاء' : '🟦 Blue',
             activeCls: 'bg-blue-600 text-white shadow-sm',
           },
+          ...(!proArEnabled
+            ? [
+                {
+                  id: 'chroma_custom',
+                  label: isAr ? '🎨 لون مخصص' : '🎨 Custom Color',
+                  activeCls: 'bg-indigo-600 text-white shadow-sm',
+                },
+              ]
+            : []),
         ].map((modeItem) => {
           const active = chromaCfg.mode === modeItem.id;
           return (
@@ -529,35 +560,51 @@ export default function VirtualBackgroundPicker({
         })}
       </div>
 
-      {/* Chroma Key Fine-Tuning Sliders */}
+      {/* WebGL GPU Chroma Key Fine-Tuning Sliders */}
       {isChroma && (
         <div
           className={cn(
             'space-y-2 rounded-xl border p-2.5 text-[11px]',
             chromaCfg.mode === 'chroma_green'
               ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
-              : 'border-blue-200 bg-blue-50/70 text-blue-950'
+              : chromaCfg.mode === 'chroma_blue'
+                ? 'border-blue-200 bg-blue-50/70 text-blue-950'
+                : 'border-indigo-200 bg-indigo-50/70 text-indigo-950'
           )}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 font-bold">
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-              {isAr ? 'ضبط الكروما (Chroma Key)' : 'Chroma Key Tuning'}
+              {isAr ? 'ضبط الكروما (WebGL GPU 60fps)' : 'Chroma Key Tuning (WebGL GPU)'}
             </span>
-            <button
-              type="button"
-              onClick={() =>
-                setChromaKeyConfig({
-                  sensitivity: DEFAULT_CHROMA_CONFIG.sensitivity,
-                  smoothness: DEFAULT_CHROMA_CONFIG.smoothness,
-                  spill: DEFAULT_CHROMA_CONFIG.spill,
-                })
-              }
-              className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold hover:bg-white cursor-pointer"
-            >
-              <RotateCcw className="h-2.5 w-2.5" aria-hidden="true" />
-              {isAr ? 'إعادة ضبط' : 'Reset'}
-            </button>
+            <div className="flex items-center gap-1.5">
+              {chromaCfg.mode === 'chroma_custom' && (
+                <label className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold shadow-xs cursor-pointer">
+                  <input
+                    type="color"
+                    value={chromaCfg.keyHex || '#00b140'}
+                    onChange={(e) => setChromaKeyConfig({ keyHex: e.target.value })}
+                    className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
+                    aria-label={isAr ? 'اختر لون الخلفية' : 'Pick background color'}
+                  />
+                  <span dir="ltr">{(chromaCfg.keyHex || '#00b140').toUpperCase()}</span>
+                </label>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  setChromaKeyConfig({
+                    sensitivity: DEFAULT_CHROMA_CONFIG.sensitivity,
+                    smoothness: DEFAULT_CHROMA_CONFIG.smoothness,
+                    spill: DEFAULT_CHROMA_CONFIG.spill,
+                  })
+                }
+                className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-bold hover:bg-white cursor-pointer"
+              >
+                <RotateCcw className="h-2.5 w-2.5" aria-hidden="true" />
+                {isAr ? 'إعادة ضبط' : 'Reset'}
+              </button>
+            </div>
           </div>
 
           <label className="block space-y-0.5">
@@ -616,7 +663,7 @@ export default function VirtualBackgroundPicker({
         aria-label={isAr ? 'اختيار الخلفية الافتراضية' : 'Virtual backgrounds'}
         className="flex gap-2 overflow-x-auto pb-1.5 scrollbar-none touch-pan-x"
       >
-        {VIRTUAL_BACKGROUNDS.map((bg) => {
+        {visibleBackgrounds.map((bg) => {
           const selected = activeValue === bg.id;
           const labelText = isAr
             ? bg.labelAr || bg.defaultLabel
@@ -651,7 +698,7 @@ export default function VirtualBackgroundPicker({
                 if (selected && bg.id !== 'none') {
                   onChange?.('none');
                 } else {
-                  onChange?.(bg.id);
+                  handleSelectBg(bg.id);
                 }
               }}
               className={cn(

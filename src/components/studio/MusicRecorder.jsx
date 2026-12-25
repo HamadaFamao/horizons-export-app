@@ -41,6 +41,7 @@ import { FILTER_PRESETS, getFilterCss } from '@/lib/postFilters';
 import { materializeLicensedTrackFile, licenseLabel } from '@/lib/studioService';
 import { detectAudioFileDuration } from '@/lib/audioLibraryClient';
 import { ensurePersonSegmenter } from '@/lib/virtualBackgroundSegmenter';
+import { isProArStudioEnabled } from '@/lib/proArEngine';
 import {
   DEFAULT_AR_EFFECTS,
   ensureFaceLandmarker,
@@ -2072,21 +2073,23 @@ export default function MusicRecorder({
                     <span>{t('studio_ai.teleprompter.rail_btn', { defaultValue: 'ملقن' })}</span>
                   </button>
 
-                  {/* Makeup, AR Accessories & Presenter Styles */}
-                  <button
-                    type="button"
-                    onClick={() => setActiveTool((v) => (v === 'ar' ? 'none' : 'ar'))}
-                    aria-pressed={activeTool === 'ar'}
-                    className={cn(
-                      'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-1.5 min-w-[56px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
-                      activeTool === 'ar' || arActive
-                        ? 'border-fuchsia-400 bg-gradient-to-br from-fuchsia-600 to-indigo-600 text-white'
-                        : 'border-white/15 bg-black/60 text-white hover:bg-black/80'
-                    )}
-                  >
-                    <Crown className="h-4 w-4" aria-hidden="true" />
-                    <span>{t('studio_ai.ar.rail_btn', { defaultValue: 'مؤثرات' })}</span>
-                  </button>
+                  {/* Makeup, AR Accessories & Presenter Styles (hidden until Pro AR SDK key is active) */}
+                  {isProArStudioEnabled() && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTool((v) => (v === 'ar' ? 'none' : 'ar'))}
+                      aria-pressed={activeTool === 'ar'}
+                      className={cn(
+                        'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-1.5 min-w-[56px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
+                        activeTool === 'ar' || arActive
+                          ? 'border-fuchsia-400 bg-gradient-to-br from-fuchsia-600 to-indigo-600 text-white'
+                          : 'border-white/15 bg-black/60 text-white hover:bg-black/80'
+                      )}
+                    >
+                      <Crown className="h-4 w-4" aria-hidden="true" />
+                      <span>{t('studio_ai.ar.rail_btn', { defaultValue: 'Effects' })}</span>
+                    </button>
+                  )}
 
                   {/* Color Filters */}
                   <button
@@ -2411,7 +2414,7 @@ export default function MusicRecorder({
                     </div>
                   )}
 
-                  {activeTool === 'ar' && (
+                  {activeTool === 'ar' && isProArStudioEnabled() && (
                     <FaceEffectsPicker
                       dark
                       compact
@@ -2879,20 +2882,22 @@ export default function MusicRecorder({
               <span>{t('studio_ai.teleprompter.rail_btn', { defaultValue: 'ملقن ذكي' })}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTool((v) => (v === 'ar' ? 'none' : 'ar'))}
-              aria-pressed={activeTool === 'ar'}
-              className={cn(
-                'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition cursor-pointer',
-                activeTool === 'ar' || arActive
-                  ? 'border-fuchsia-600 bg-fuchsia-600 text-white'
-                  : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
-              )}
-            >
-              <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('studio_ai.ar.rail_btn', { defaultValue: 'مكياج ومؤثرات AR' })}
-            </button>
+            {isProArStudioEnabled() && (
+              <button
+                type="button"
+                onClick={() => setActiveTool((v) => (v === 'ar' ? 'none' : 'ar'))}
+                aria-pressed={activeTool === 'ar'}
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition cursor-pointer',
+                  activeTool === 'ar' || arActive
+                    ? 'border-fuchsia-600 bg-fuchsia-600 text-white'
+                    : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                )}
+              >
+                <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('studio_ai.ar.rail_btn', { defaultValue: 'AR Effects' })}
+              </button>
+            )}
 
             <button
               type="button"
@@ -2985,7 +2990,7 @@ export default function MusicRecorder({
             </div>
           )}
 
-          {activeTool === 'ar' && (
+          {activeTool === 'ar' && isProArStudioEnabled() && (
             <FaceEffectsPicker compact value={arEffects} onChange={setArEffects} />
           )}
 

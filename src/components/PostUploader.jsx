@@ -65,6 +65,7 @@ import {
   uploadAndRegisterAudioTrack,
 } from '@/lib/audioLibraryClient';
 import { recordTemplateUsage } from '@/lib/studioTemplates';
+import { isProArStudioEnabled } from '@/lib/proArEngine';
 import {
   ArrowDown,
   ArrowUp,
@@ -2562,30 +2563,32 @@ export default function PostUploader({
               {/* Right/End Column: Pro Tools + Caption */}
               <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5">
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (enhanceOpen && enhanceTab === 'ar') {
-                        setEnhanceOpen(false);
-                      } else {
-                        setEnhanceTab('ar');
-                        setEnhanceOpen(true);
-                      }
-                    }}
-                    className={cn(
-                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
-                      enhanceOpen && enhanceTab === 'ar'
-                        ? 'border-fuchsia-600 bg-fuchsia-600 text-white'
-                        : activeAr
-                          ? 'border-fuchsia-300 bg-fuchsia-50 text-fuchsia-800 dark:border-fuchsia-500/50 dark:bg-fuchsia-950/60 dark:text-fuchsia-200'
-                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
-                    )}
-                  >
-                    <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">
-                      {t('studio_ai.uploader.tab_ar_effects', { defaultValue: 'مكياج ومؤثرات AR' })}
-                    </span>
-                  </button>
+                  {isProArStudioEnabled() && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (enhanceOpen && enhanceTab === 'ar') {
+                          setEnhanceOpen(false);
+                        } else {
+                          setEnhanceTab('ar');
+                          setEnhanceOpen(true);
+                        }
+                      }}
+                      className={cn(
+                        'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
+                        enhanceOpen && enhanceTab === 'ar'
+                          ? 'border-fuchsia-600 bg-fuchsia-600 text-white'
+                          : activeAr
+                            ? 'border-fuchsia-300 bg-fuchsia-50 text-fuchsia-800 dark:border-fuchsia-500/50 dark:bg-fuchsia-950/60 dark:text-fuchsia-200'
+                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                      )}
+                    >
+                      <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        {t('studio_ai.uploader.tab_ar_effects', { defaultValue: 'AR Effects' })}
+                      </span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -3251,20 +3254,22 @@ export default function PostUploader({
                 {enhanceOpen && (
                   <div className="mt-3 space-y-3 border-t border-slate-200 pt-3 dark:border-slate-700">
                     <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setEnhanceTab('ar')}
-                        className={cn(
-                          'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
-                          enhanceTab === 'ar'
-                            ? 'bg-fuchsia-600 text-white'
-                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
-                        )}
-                      >
-                        <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t('studio_ai.uploader.tab_ar_effects', { defaultValue: 'مكياج ومؤثرات AR' })}
-                        {activeAr ? ' •' : ''}
-                      </button>
+                      {isProArStudioEnabled() && (
+                        <button
+                          type="button"
+                          onClick={() => setEnhanceTab('ar')}
+                          className={cn(
+                            'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                            enhanceTab === 'ar'
+                              ? 'bg-fuchsia-600 text-white'
+                              : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                          )}
+                        >
+                          <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t('studio_ai.uploader.tab_ar_effects', { defaultValue: 'AR Effects' })}
+                          {activeAr ? ' •' : ''}
+                        </button>
+                      )}
 
                       <button
                         type="button"
@@ -4580,12 +4585,16 @@ export default function PostUploader({
             {/* Floating Pro Studio Vertical Tool Rail */}
             <div className="pointer-events-auto absolute end-2.5 top-1/2 z-20 flex max-h-[74dvh] -translate-y-1/2 flex-col gap-1.5 overflow-y-auto py-1">
               {[
-                {
-                  id: 'ar',
-                  icon: Crown,
-                  label: t('studio_ai.uploader.rail_ar', { defaultValue: 'مؤثرات AR' }),
-                  active: activeAr,
-                },
+                ...(isProArStudioEnabled()
+                  ? [
+                      {
+                        id: 'ar',
+                        icon: Crown,
+                        label: t('studio_ai.uploader.rail_ar', { defaultValue: 'AR Effects' }),
+                        active: activeAr,
+                      },
+                    ]
+                  : []),
                 {
                   id: 'filters',
                   icon: Palette,
