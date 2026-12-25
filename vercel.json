@@ -19,6 +19,9 @@
     },
     "api/geo.mjs": {
       "maxDuration": 10
+    },
+    "api/admin-ai-music.mjs": {
+      "maxDuration": 60
     }
   },
   "routes": [

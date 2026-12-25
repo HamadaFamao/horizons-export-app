@@ -253,7 +253,7 @@ const AdminLayout = () => {
     },
     {
       id: 'audioLibrary',
-      label: 'مكتبة الصوتيات / Audio',
+      label: t('s4.admin.layout.nav.audioLibrary', { defaultValue: 'Audio Library' }),
       href: 'audio-library',
       icon: Music2,
       iconEmoji: '🎵',

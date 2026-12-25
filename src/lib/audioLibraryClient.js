@@ -1139,6 +1139,152 @@ export async function adminResolveAudioCopyrightReport(reportId, action, note = 
   return data;
 }
 
+export async function adminListPublicAudioTracks({
+  search = '',
+  category = 'all',
+  includeInactive = true,
+  limit = 120,
+} = {}) {
+  const { data, error } = await supabase.rpc('admin_list_public_audio_tracks', {
+    p_search: search ? String(search).trim() : null,
+    p_category: category || 'all',
+    p_include_inactive: Boolean(includeInactive),
+    p_limit: limit,
+  });
+  if (error) throw error;
+  return {
+    success: Boolean(data?.success),
+    items: Array.isArray(data?.items) ? data.items : [],
+    error: data?.error || null,
+  };
+}
+
+export async function adminUploadAndAddPublicAudioTrack({
+  file = null,
+  audioUrl = null,
+  title = '',
+  artistName = 'FAMO Official',
+  category = 'upbeat',
+  trackKind = 'music',
+  licenseType = 'platform_original',
+  copyrightHolder = 'FAMO',
+  originalSource = '',
+  sourceUrl = '',
+  coverUrl = null,
+  durationSec = 0,
+  allowedInRooms = true,
+  allowedInPosts = true,
+  allowedForCommercial = true,
+  onProgress,
+  signal,
+} = {}) {
+  const cleanTitle = String(title || (file ? deriveTitleFromFileName(file.name) : '')).trim();
+  if (!cleanTitle) {
+    return { success: false, track: null, error: 'Title is required.' };
+  }
+
+  let finalUrl = String(audioUrl || '').trim();
+  let uploadedPath = null;
+  let finalDuration = Math.max(0, Math.round(Number(durationSec) || 0));
+
+  if (file) {
+    const fileCheck = validateAudioUploadFile(file);
+    if (!fileCheck.valid) {
+      return { success: false, track: null, error: fileCheck.error };
+    }
+    if (!finalDuration) {
+      finalDuration = await detectAudioFileDuration(file, 30);
+    }
+    const safeFileName = sanitizeAudioFileName(file.name, file.type);
+    uploadedPath = `admin-public-audio/${Date.now()}-${safeFileName}`;
+    const uploaded = await uploadFileToRoomSongsBucket({
+      file,
+      objectPath: uploadedPath,
+      onProgress,
+      signal,
+    });
+    finalUrl = uploaded.publicUrl;
+  }
+
+  if (!finalUrl || !/^https?:\/\//i.test(finalUrl)) {
+    return { success: false, track: null, error: 'A valid audio file or HTTPS URL is required.' };
+  }
+
+  try {
+    const { data, error } = await supabase.rpc('admin_add_public_audio_track', {
+      p_payload: {
+        title: cleanTitle,
+        artist_name: String(artistName || '').trim() || 'FAMO Official',
+        category: category || 'upbeat',
+        track_kind: trackKind || 'music',
+        audio_url: finalUrl,
+        cover_url: coverUrl || null,
+        duration_sec: finalDuration,
+        license_type: licenseType || 'platform_original',
+        copyright_holder: String(copyrightHolder || '').trim() || 'FAMO',
+        original_source: String(originalSource || '').trim() || null,
+        source_url: String(sourceUrl || '').trim() || null,
+        allowed_in_rooms: Boolean(allowedInRooms),
+        allowed_in_posts: Boolean(allowedInPosts),
+        allowed_for_commercial: Boolean(allowedForCommercial),
+      },
+    });
+    if (error) throw error;
+    if (!data?.success) {
+      throw new Error(data?.error || 'admin_add_public_audio_track_failed');
+    }
+
+    const row = data.track;
+    const registered = row ? registerLicensedTrack(row) : null;
+    return { success: true, track: registered || row, error: null };
+  } catch (err) {
+    if (uploadedPath) {
+      try {
+        await supabase.storage.from(AUDIO_STORAGE_BUCKET).remove([uploadedPath]);
+      } catch {
+        // Ignore storage cleanup errors
+      }
+    }
+    return { success: false, track: null, error: err?.message || 'Failed to save audio track.' };
+  }
+}
+
+export async function adminUpdatePublicAudioTrack(trackId, patch = {}) {
+  const { data, error } = await supabase.rpc('admin_update_public_audio_track', {
+    p_track_id: trackId,
+    p_is_active: typeof patch.is_active === 'boolean' ? patch.is_active : null,
+    p_allowed_in_rooms: typeof patch.allowed_in_rooms === 'boolean' ? patch.allowed_in_rooms : null,
+    p_allowed_in_posts: typeof patch.allowed_in_posts === 'boolean' ? patch.allowed_in_posts : null,
+    p_allowed_for_commercial:
+      typeof patch.allowed_for_commercial === 'boolean' ? patch.allowed_for_commercial : null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminDeletePublicAudioTrack(trackId) {
+  const { data, error } = await supabase.rpc('admin_delete_public_audio_track', {
+    p_track_id: trackId,
+  });
+  if (error) throw error;
+  if (data?.success && typeof data.audio_url === 'string') {
+    const marker = `/object/public/${AUDIO_STORAGE_BUCKET}/`;
+    const idx = data.audio_url.indexOf(marker);
+    if (idx !== -1) {
+      const storagePath = decodeURIComponent(data.audio_url.slice(idx + marker.length).split('?')[0]);
+      if (storagePath) {
+        try {
+          await supabase.storage.from(AUDIO_STORAGE_BUCKET).remove([storagePath]);
+        } catch {
+          // Best-effort cleanup
+        }
+      }
+    }
+    unregisterLicensedTrack(data.audio_url);
+  }
+  return data;
+}
+
 // Deduplicated attribution enrichment cache for `PostAudioBadge`
 const pendingAttributionRequests = new Map();
 const failedAttributionIds = new Set();
