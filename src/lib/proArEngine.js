@@ -230,39 +230,6 @@ export const PRO_ACCESSORY_CATALOG = [
     snapLensId: null,
   },
   {
-    id: 'viking_helmet_3d',
-    category: 'hats',
-    slot: 'famo_accessory',
-    icon: '⛑️',
-    label: 'Viking Helmet',
-    labelAr: 'خوذة فايكنج',
-    swatch: 'linear-gradient(135deg, #475569, #b45309)',
-    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}viking_helmet.deepar`,
-    snapLensId: null,
-  },
-  {
-    id: 'flower_crown_3d',
-    category: 'hats',
-    slot: 'famo_accessory',
-    icon: '🌸',
-    label: 'Flower Crown',
-    labelAr: 'تاج الزهور',
-    swatch: 'linear-gradient(135deg, #ec4899, #fde68a)',
-    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}flower_face.deepar`,
-    snapLensId: null,
-  },
-  {
-    id: 'neon_horns_3d',
-    category: 'hats',
-    slot: 'famo_accessory',
-    icon: '😈',
-    label: 'Neon Horns',
-    labelAr: 'قرون نيون',
-    swatch: 'linear-gradient(135deg, #7c3aed, #ec4899)',
-    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Neon_Devil_Horns.deepar`,
-    snapLensId: null,
-  },
-  {
     id: 'aviators_3d',
     category: 'glasses',
     slot: 'famo_accessory',
@@ -285,6 +252,17 @@ export const PRO_ACCESSORY_CATALOG = [
     snapLensId: null,
   },
   {
+    id: 'neon_horns_3d',
+    category: 'hats',
+    slot: 'famo_accessory',
+    icon: '😈',
+    label: 'Neon Horns',
+    labelAr: 'قرون نيون',
+    swatch: 'linear-gradient(135deg, #7c3aed, #ec4899)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Neon_Devil_Horns.deepar`,
+    snapLensId: null,
+  },
+  {
     id: 'vendetta_mask_3d',
     category: 'masks',
     slot: 'famo_accessory',
@@ -293,6 +271,28 @@ export const PRO_ACCESSORY_CATALOG = [
     labelAr: 'قناع فينديتا',
     swatch: 'linear-gradient(135deg, #18181b, #e4e4e7)',
     deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Vendetta_Mask.deepar`,
+    snapLensId: null,
+  },
+  {
+    id: 'fire_aura_3d',
+    category: 'scenes',
+    slot: 'famo_accessory',
+    icon: '🔥',
+    label: 'Fire Aura',
+    labelAr: 'هالة نارية',
+    swatch: 'linear-gradient(135deg, #b91c1c, #f97316, #fde047)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Fire_Effect.deepar`,
+    snapLensId: null,
+  },
+  {
+    id: 'pixel_hearts_3d',
+    category: 'scenes',
+    slot: 'famo_accessory',
+    icon: '💖',
+    label: 'Pixel Hearts',
+    labelAr: 'قلوب بيكسل',
+    swatch: 'linear-gradient(135deg, #db2777, #f472b6)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Pixel_Hearts.deepar`,
     snapLensId: null,
   },
   {
@@ -329,14 +329,14 @@ export const PRO_ACCESSORY_CATALOG = [
     snapLensId: null,
   },
   {
-    id: 'humanoid_3d',
-    category: 'cartoon',
+    id: 'flower_crown_3d',
+    category: 'hats',
     slot: 'famo_accessory',
-    icon: '🤖',
-    label: '3D Humanoid',
-    labelAr: 'أفاتار 3D',
-    swatch: 'linear-gradient(135deg, #0ea5e9, #6366f1)',
-    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Humanoid.deepar`,
+    icon: '🌸',
+    label: 'Flower Crown',
+    labelAr: 'تاج الزهور',
+    swatch: 'linear-gradient(135deg, #ec4899, #fde68a)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}flower_face.deepar`,
     snapLensId: null,
   },
   {
@@ -351,25 +351,14 @@ export const PRO_ACCESSORY_CATALOG = [
     snapLensId: null,
   },
   {
-    id: 'fire_aura_3d',
-    category: 'scenes',
+    id: 'humanoid_3d',
+    category: 'cartoon',
     slot: 'famo_accessory',
-    icon: '🔥',
-    label: 'Fire Aura',
-    labelAr: 'هالة نارية',
-    swatch: 'linear-gradient(135deg, #b91c1c, #f97316, #fde047)',
-    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Fire_Effect.deepar`,
-    snapLensId: null,
-  },
-  {
-    id: 'pixel_hearts_3d',
-    category: 'scenes',
-    slot: 'famo_accessory',
-    icon: '💖',
-    label: 'Pixel Hearts',
-    labelAr: 'قلوب بيكسل',
-    swatch: 'linear-gradient(135deg, #db2777, #f472b6)',
-    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Pixel_Hearts.deepar`,
+    icon: '🤖',
+    label: '3D Humanoid',
+    labelAr: 'أفاتار 3D',
+    swatch: 'linear-gradient(135deg, #0ea5e9, #6366f1)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Humanoid.deepar`,
     snapLensId: null,
   },
   {
@@ -381,6 +370,17 @@ export const PRO_ACCESSORY_CATALOG = [
     labelAr: 'مجرة 3D',
     swatch: 'linear-gradient(135deg, #1e1b4b, #9333ea, #06b6d4)',
     deeparUrl: `${DEEPAR_CDN_ROOT}effects/galaxy_background`,
+    snapLensId: null,
+  },
+  {
+    id: 'viking_helmet_3d',
+    category: 'hats',
+    slot: 'famo_accessory',
+    icon: '⛑️',
+    label: 'Viking Helmet',
+    labelAr: 'خوذة فايكنج',
+    swatch: 'linear-gradient(135deg, #475569, #b45309)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}viking_helmet.deepar`,
     snapLensId: null,
   },
 ];
@@ -726,23 +726,73 @@ export function syncActiveBeautyNodes(rawDeepAr, beautyState) {
   }
 }
 
+export const DEEPAR_EFFECT_CACHE_NAME = 'famo-deepar-effects-v1';
+
 const effectBufferCache = new Map();
 
 async function fetchDeepArEffectBuffer(url) {
   if (effectBufferCache.has(url)) {
     return effectBufferCache.get(url);
   }
-  const p = fetch(url)
-    .then((res) => {
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.arrayBuffer();
-    })
-    .catch((err) => {
-      effectBufferCache.delete(url);
-      throw err;
-    });
+  const p = (async () => {
+    // Try persistent browser Cache API first for instant reload switches
+    if (typeof caches !== 'undefined') {
+      try {
+        const cache = await caches.open(DEEPAR_EFFECT_CACHE_NAME);
+        const cached = await cache.match(url);
+        if (cached) {
+          return await cached.arrayBuffer();
+        }
+      } catch {
+        /* Ignore Cache API unavailability (private mode / insecure origin) */
+      }
+    }
+
+    const res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    if (typeof caches !== 'undefined') {
+      try {
+        const cache = await caches.open(DEEPAR_EFFECT_CACHE_NAME);
+        void cache.put(url, res.clone()).catch(() => {});
+      } catch {
+        /* Ignore cache quota/storage errors */
+      }
+    }
+    return await res.arrayBuffer();
+  })().catch((err) => {
+    effectBufferCache.delete(url);
+    throw err;
+  });
   effectBufferCache.set(url, p);
   return p;
+}
+
+export async function prewarmDeepArEffects(urls = [], { concurrency = 2, maxCount = 6 } = {}) {
+  const unique = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(urls) ? urls : []) {
+    const u = String(raw || '').trim();
+    if (!u || !/^https?:\/\//i.test(u) || seen.has(u) || effectBufferCache.has(u)) continue;
+    seen.add(u);
+    unique.push(u);
+    if (unique.length >= maxCount) break;
+  }
+  if (unique.length === 0) return;
+
+  let idx = 0;
+  const worker = async () => {
+    while (idx < unique.length) {
+      const target = unique[idx++];
+      try {
+        await fetchDeepArEffectBuffer(target);
+      } catch {
+        /* Best-effort background warm-up */
+      }
+    }
+  };
+  const workers = Array.from({ length: Math.min(concurrency, unique.length) }, () => worker());
+  await Promise.all(workers);
 }
 
 function normalizeProBeautyState(beautyState) {
@@ -1086,6 +1136,21 @@ export async function createDeepArDriver({
       pendingBeautyCall = { beautyState, opts };
       await flushBeautyQueue();
     },
+    prewarmAccessories(catalog = PRO_ACCESSORY_CATALOG) {
+      if (destroyed) return;
+      const list = Array.isArray(catalog) && catalog.length > 0 ? catalog : PRO_ACCESSORY_CATALOG;
+      const urls = list
+        .filter(
+          (item) =>
+            item &&
+            item.deeparUrl &&
+            item.id !== 'viking_helmet_3d' &&
+            !String(item.deeparUrl).includes('viking_helmet')
+        )
+        .slice(0, 6)
+        .map((item) => item.deeparUrl);
+      void prewarmDeepArEffects(urls, { concurrency: 2, maxCount: 6 });
+    },
     async applyAccessory(accessoryId = 'none', catalog = PRO_ACCESSORY_CATALOG) {
       if (destroyed) return;
       const normalized = String(accessoryId || 'none');
@@ -1097,7 +1162,8 @@ export async function createDeepArDriver({
       const def =
         list.find((a) => a.id === normalized) ||
         PRO_ACCESSORY_CATALOG.find((a) => a.id === normalized);
-      if (activeAccessorySlot && (!def || !def.deeparUrl || def.slot !== activeAccessorySlot)) {
+      // Clear previous mask immediately so UI responds instantaneously while the next .deepar downloads
+      if (activeAccessorySlot) {
         try {
           instance.clearEffect?.(activeAccessorySlot);
         } catch {

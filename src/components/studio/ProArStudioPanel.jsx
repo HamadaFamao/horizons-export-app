@@ -112,6 +112,7 @@ export default function ProArStudioPanel({
   onUndo,
   onClose,
   accessoryCatalog = PRO_ACCESSORY_CATALOG,
+  applyingAccessoryId = null,
 }) {
   const { i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
@@ -1100,6 +1101,7 @@ export default function ProArStudioPanel({
               <div className="flex gap-1.5 overflow-x-auto pb-0.5 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {filteredAccessories.map((item) => {
                   const active = (safeState.accessoryId || 'none') === item.id;
+                  const applying = applyingAccessoryId === item.id;
                   return (
                     <button
                       key={item.id}
@@ -1116,22 +1118,29 @@ export default function ProArStudioPanel({
                             : 'border-slate-200 bg-white hover:bg-slate-100'
                       )}
                     >
-                      {item.previewImageUrl ? (
-                        <img
-                          src={item.previewImageUrl}
-                          alt={isAr ? item.labelAr : item.label}
-                          className="h-8 w-full rounded-lg object-cover border border-white/15 bg-slate-800"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <span
-                          className="flex h-8 w-full items-center justify-center rounded-lg text-base"
-                          style={{ background: item.swatch }}
-                          aria-hidden="true"
-                        >
-                          {item.icon}
-                        </span>
-                      )}
+                      <span className="relative block h-8 w-full">
+                        {item.previewImageUrl ? (
+                          <img
+                            src={item.previewImageUrl}
+                            alt={isAr ? item.labelAr : item.label}
+                            className="h-8 w-full rounded-lg object-cover border border-white/15 bg-slate-800"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span
+                            className="flex h-8 w-full items-center justify-center rounded-lg text-base"
+                            style={{ background: item.swatch }}
+                            aria-hidden="true"
+                          >
+                            {item.icon}
+                          </span>
+                        )}
+                        {applying && (
+                          <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/55">
+                            <Loader2 className="h-4 w-4 animate-spin text-fuchsia-300" aria-hidden="true" />
+                          </span>
+                        )}
+                      </span>
                       <span className={cn('w-full truncate text-center text-[9px] font-bold', dark ? 'text-white/90' : 'text-slate-800')}>
                         {isAr ? item.labelAr : item.label}
                       </span>

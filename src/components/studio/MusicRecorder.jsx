@@ -370,6 +370,7 @@ export default function MusicRecorder({
   const [customBgUrl, setCustomBgUrl] = useState('');
   const [arEffects, setArEffects] = useState(DEFAULT_AR_EFFECTS);
   const [arAccessoryCatalog, setArAccessoryCatalog] = useState(PRO_ACCESSORY_CATALOG);
+  const [applyingAccessoryId, setApplyingAccessoryId] = useState(null);
   const [proArState, setProArState] = useState(() => createDefaultProArState());
   const [proArStatus, setProArStatus] = useState('idle'); // 'idle' | 'loading' | 'ready' | 'error'
   const [proArError, setProArError] = useState('');
@@ -1161,10 +1162,31 @@ export default function MusicRecorder({
     };
   }, [proArEnabled]);
 
+  // Pre-warm lightweight 3D DeepAR effects into Cache API once DeepAR is ready
   useEffect(() => {
     const driver = deeparDriverRef.current;
     if (!driver || !deeparReadyRef.current || proArStatus !== 'ready') return;
-    void driver.applyAccessory?.(proArState.accessoryId || 'none', arAccessoryCatalog);
+    void driver.prewarmAccessories?.(arAccessoryCatalog);
+  }, [proArStatus, arAccessoryCatalog]);
+
+  useEffect(() => {
+    const driver = deeparDriverRef.current;
+    if (!driver || !deeparReadyRef.current || proArStatus !== 'ready') return undefined;
+    const nextId = proArState.accessoryId || 'none';
+    let cancelled = false;
+    if (nextId !== 'none') {
+      setApplyingAccessoryId(nextId);
+    } else {
+      setApplyingAccessoryId(null);
+    }
+    Promise.resolve(driver.applyAccessory?.(nextId, arAccessoryCatalog)).finally(() => {
+      if (!cancelled && alive.current) {
+        setApplyingAccessoryId((prev) => (prev === nextId ? null : prev));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [proArState.accessoryId, arAccessoryCatalog, proArStatus]);
 
   // Sync DeepAR core GPU Background Blur / Replacement (raw frame passed through for Chroma Key)
@@ -2896,6 +2918,7 @@ export default function MusicRecorder({
                       onUndo={handleUndoProAr}
                       onClose={() => setActiveTool('none')}
                       accessoryCatalog={arAccessoryCatalog}
+                      applyingAccessoryId={applyingAccessoryId}
                       engineStatus={activeArEngine === 'snap' ? snapStatus : proArStatus}
                       engineError={activeArEngine === 'snap' ? snapError : proArError}
                       onRetryEngine={() =>
@@ -3494,6 +3517,7 @@ export default function MusicRecorder({
                 canUndo={arUndoDepth > 0}
                 onUndo={handleUndoProAr}
                 accessoryCatalog={arAccessoryCatalog}
+                applyingAccessoryId={applyingAccessoryId}
                 engineStatus={activeArEngine === 'snap' ? snapStatus : proArStatus}
                 engineError={activeArEngine === 'snap' ? snapError : proArError}
                 onRetryEngine={() =>

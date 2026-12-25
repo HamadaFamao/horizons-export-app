@@ -16,6 +16,8 @@ test('package.json includes deepar, @deepar/beauty, and @snap/camera-kit and pro
     'export const DEEPAR_CDN_ROOT',
     'export const DEEPAR_BEAUTY_CDN_ROOT',
     'export const DEEPAR_QUICKSTART_EFFECTS_ROOT',
+    'export const DEEPAR_EFFECT_CACHE_NAME',
+    'export async function prewarmDeepArEffects',
     'export const PRO_ACCESSORY_CATEGORIES',
     'export function mergeArEffectCatalog',
     'export function syncActiveBeautyNodes',
@@ -53,6 +55,8 @@ test('package.json includes deepar, @deepar/beauty, and @snap/camera-kit and pro
   assert.match(proAr, /changeParameterVector\(\s*'rightEye'/);
   assert.match(proAr, /hexToRgba\(eyes\.eyeColor \|\| '#4e7a5b', 90\)/);
   assert.match(proAr, /effectBufferCache/);
+  assert.match(proAr, /prewarmAccessories/);
+  assert.match(proAr, /famo-deepar-effects-v1/);
   assert.match(proAr, /cacheLensContent/);
   assert.match(proAr, /activeLookId:\s*null/);
   for (const eff of [
@@ -180,6 +184,7 @@ test('applyProBeautyState executes sequentially and preserves eyeColor when eyel
   assert.equal(merged[1].id, 'gold_earrings');
   assert.equal(merged[1].category, 'jewelry');
   assert.ok(PRO_ACCESSORY_CATALOG.length >= 15);
+  assert.equal(PRO_ACCESSORY_CATALOG[1].id, 'aviators_3d', 'lightweight effects should appear first');
 });
 
 test('ProArStudioPanel exposes bilingual tabs and dual-engine DeepAR / Snap AR switcher without forced Arabic defaults', () => {
@@ -196,6 +201,7 @@ test('ProArStudioPanel exposes bilingual tabs and dual-engine DeepAR / Snap AR s
   assert.match(panel, /selectedLipTool/);
   assert.match(panel, /PRO_ACCESSORY_CATEGORIES/);
   assert.match(panel, /accessoryCatalog/);
+  assert.match(panel, /applyingAccessoryId/);
   assert.match(panel, /preLookBeautyRef/);
   assert.match(panel, /activeLookId/);
   assert.match(panel, /applyingSnapLensId/);
@@ -278,6 +284,8 @@ test('MusicRecorder wires mutual-exclusion DeepAR and Snap Camera Kit pipelines 
   assert.match(recorder, /\[proArState\.accessoryId,\s*arAccessoryCatalog,\s*proArStatus\]/);
   assert.match(recorder, /listActiveStudioArEffects/);
   assert.match(recorder, /mergeArEffectCatalog/);
+  assert.match(recorder, /prewarmAccessories/);
+  assert.match(recorder, /applyingAccessoryId/);
   assert.match(recorder, /useDeepArBackground=\{proArEnabled\}/);
   assert.match(recorder, /useSnapFrame \|\| useDeepArFrame/);
   assert.match(recorder, /const effectiveBgPreset =\s*useDeepArFrame && chromaModeRef\.current === 'ai' \? 'none' : bgPresetRef\.current/);
