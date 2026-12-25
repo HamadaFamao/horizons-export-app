@@ -217,7 +217,8 @@ export default function ProArStudioPanel({
 
       {/* Status & Quick Actions Bar */}
       <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-col items-start gap-1">
+          <div className="flex items-center gap-1.5">
           {engineStatus === 'loading' && (
             <span
               className={cn(
@@ -280,6 +281,15 @@ export default function ProArStudioPanel({
                   ? 'استوديو DeepAR الاحترافي'
                   : 'DeepAR Pro Studio'}
             </span>
+          )}
+          </div>
+          {engineStatus === 'error' && engineError && (
+            <p
+              dir="ltr"
+              className="max-w-[260px] break-words rounded-lg bg-rose-950/60 px-2 py-1 text-[10px] leading-snug text-rose-200"
+            >
+              {engineError}
+            </p>
           )}
         </div>
 

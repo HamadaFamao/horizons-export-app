@@ -819,7 +819,7 @@ export async function createSnapCameraKitDriver({
   }
 
   const snap = await import('@snap/camera-kit');
-  const cameraKit = await snap.bootstrapCameraKit({ apiToken });
+  const cameraKit = await snap.bootstrapCameraKit({ apiToken, logger: 'console' });
   const session = await cameraKit.createSession(
     canvas ? { liveRenderTarget: canvas } : undefined
   );
@@ -868,13 +868,31 @@ export async function createSnapCameraKitDriver({
 
   const groupResult = await cameraKit.lensRepository.loadLensGroups(groupIds);
   const rawLenses = Array.isArray(groupResult?.lenses) ? groupResult.lenses : [];
-  const normalizedLenses = rawLenses.map((lens) => ({
-    id: String(lens.id),
-    name: String(lens.name || 'Snap Lens'),
-    iconUrl: lens.iconUrl || lens.preview?.imageUrl || null,
-    groupId: String(lens.groupId || groupIds[0]),
-    raw: lens,
-  }));
+  const loadErrors = Array.isArray(groupResult?.errors) ? groupResult.errors : [];
+  if (rawLenses.length === 0 && loadErrors.length > 0) {
+    const errText = loadErrors
+      .map((e) => String(e?.message || e || 'Unknown error'))
+      .join(' | ');
+    throw new Error(`Snap lens group load failed: ${errText}`);
+  }
+  if (loadErrors.length > 0 && typeof console !== 'undefined') {
+    console.warn('[SnapCameraKit] Partial lens group errors:', loadErrors);
+  }
+  const seenIds = new Set();
+  const normalizedLenses = rawLenses
+    .filter((lens) => {
+      const id = String(lens?.id || '');
+      if (!id || seenIds.has(id)) return false;
+      seenIds.add(id);
+      return true;
+    })
+    .map((lens) => ({
+      id: String(lens.id),
+      name: String(lens.name || 'Snap Lens'),
+      iconUrl: lens.iconUrl || lens.preview?.imageUrl || null,
+      groupId: String(lens.groupId || groupIds[0]),
+      raw: lens,
+    }));
   const lensMap = new Map(normalizedLenses.map((l) => [l.id, l]));
 
   return {
