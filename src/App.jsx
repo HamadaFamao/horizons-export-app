@@ -947,7 +947,7 @@ function AppContent() {
               <Route path="ads-verification" element={<AdminSectionGuard permission="can_manage_ads_verification"><AdminPhase6Hub /></AdminSectionGuard>} />
               <Route path="business-ads" element={<Navigate to="/admin/ads-verification" replace />} />
               <Route path="reports" element={<AdminSectionGuard permission="can_manage_reports"><AdminReports /></AdminSectionGuard>} />
-              <Route path="audio-library" element={<AdminSectionGuard permission="can_manage_reports"><AdminAudioLibrary /></AdminSectionGuard>} />
+              <Route path="audio-library" element={<AdminSectionGuard permission="can_manage_audio_library"><AdminAudioLibrary /></AdminSectionGuard>} />
               <Route path="templates" element={<AdminSectionGuard permission="can_manage_reports"><AdminTemplatesPage /></AdminSectionGuard>} />
               <Route path="dating" element={<AdminSectionGuard permission="can_manage_seed"><AdminDatingPage /></AdminSectionGuard>} />
               <Route path="crush" element={<Navigate to="/admin/dating" replace />} />

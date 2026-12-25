@@ -107,23 +107,15 @@ async function authorizeStaffCaller(req) {
     'Content-Type': 'application/json',
   };
 
-  const [isAdminRes, permRes] = await Promise.all([
-    fetch(`${url}/rest/v1/rpc/is_admin`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ p_user_id: user.id }),
-    }),
-    fetch(`${url}/rest/v1/rpc/has_staff_permission`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ p_user_id: user.id, p_perm: 'can_manage_reports' }),
-    }),
-  ]);
+  const permRes = await fetch(`${url}/rest/v1/rpc/has_staff_permission`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ p_user_id: user.id, p_perm: 'can_manage_audio_library' }),
+  });
 
-  const isAdmin = isAdminRes.ok ? Boolean(await isAdminRes.json()) : false;
   const hasPerm = permRes.ok ? Boolean(await permRes.json()) : false;
 
-  if (!isAdmin && !hasPerm) {
+  if (!hasPerm) {
     return { ok: false, status: 403, error: 'forbidden' };
   }
 

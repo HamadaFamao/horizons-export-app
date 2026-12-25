@@ -257,7 +257,7 @@ const AdminLayout = () => {
       href: 'audio-library',
       icon: Music2,
       iconEmoji: '🎵',
-      permission: 'can_manage_reports',
+      permission: 'can_manage_audio_library',
     },
     {
       id: 'templates',
