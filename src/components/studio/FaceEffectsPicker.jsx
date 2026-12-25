@@ -17,6 +17,41 @@ import {
 } from '@/lib/faceArEngine';
 import { cn } from '@/lib/utils';
 
+export const STUDIO_QUICK_LENSES = [
+  {
+    id: 'studio_glow',
+    icon: '✨',
+    label: 'Studio Glow',
+    labelAr: 'تألق استوديو',
+    swatch: 'linear-gradient(135deg,#f472b6,#fde047)',
+    preset: { styleEffect: 'golden_glam', makeupPreset: 'porcelain_glow', makeupIntensity: 72, accessory: 'none' },
+  },
+  {
+    id: 'royal_vip',
+    icon: '👑',
+    label: 'Royal VIP',
+    labelAr: 'ملكي فاخر',
+    swatch: 'linear-gradient(135deg,#a16207,#fde047)',
+    preset: { styleEffect: 'golden_glam', makeupPreset: 'ruby_queen', makeupIntensity: 68, accessory: 'royal_crown' },
+  },
+  {
+    id: 'cyber_star',
+    icon: '⚡',
+    label: 'Cyber Star',
+    labelAr: 'نجم سايبر',
+    swatch: 'linear-gradient(135deg,#06b6d4,#ec4899)',
+    preset: { styleEffect: 'neon_cyber', makeupPreset: 'none', makeupIntensity: 70, accessory: 'cyber_visor' },
+  },
+  {
+    id: 'anime_magic',
+    icon: '🌸',
+    label: 'Anime Magic',
+    labelAr: 'سحر الأنمي',
+    swatch: 'linear-gradient(135deg,#8b5cf6,#f472b6)',
+    preset: { styleEffect: 'anime_studio', makeupPreset: 'barbie_doll', makeupIntensity: 65, accessory: 'butterfly_halo' },
+  },
+];
+
 export default function FaceEffectsPicker({
   value = DEFAULT_AR_EFFECTS,
   onChange,
@@ -28,7 +63,8 @@ export default function FaceEffectsPicker({
   onBakeToVideo,
   baking = false,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
   const [section, setSection] = useState(
     hideStyleTab && initialSection === 'style' ? 'makeup' : initialSection
   ); // 'makeup' | 'accessories' | 'style'
@@ -154,10 +190,47 @@ export default function FaceEffectsPicker({
             )}
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            <span>{t('studio_ai.ar.reset_btn', { defaultValue: 'إلغاء الكل' })}</span>
+            <span>{t('studio_ai.ar.reset_btn', { defaultValue: 'Reset All' })}</span>
           </button>
         )}
       </div>
+
+      {/* One-Tap Quick Studio AR Lenses (Studio only — excluded from Live Broadcast clean mode) */}
+      {!liveOnlyCleanMakeup && (
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {STUDIO_QUICK_LENSES.map((lens) => {
+            const active =
+              safeVal.styleEffect === lens.preset.styleEffect &&
+              safeVal.makeupPreset === lens.preset.makeupPreset &&
+              safeVal.accessory === lens.preset.accessory;
+            return (
+              <button
+                key={lens.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  if (active) {
+                    resetAll();
+                  } else {
+                    update(lens.preset);
+                  }
+                }}
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer',
+                  active
+                    ? 'border-fuchsia-400 bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white shadow-sm'
+                    : dark
+                      ? 'border-white/20 bg-white/10 text-white/90 hover:bg-white/20'
+                      : 'border-fuchsia-200 bg-fuchsia-50/70 text-fuchsia-900 hover:bg-fuchsia-100'
+                )}
+              >
+                <span aria-hidden="true">{lens.icon}</span>
+                <span>{isAr ? lens.labelAr : lens.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {waitingForTracker && (
         <div
@@ -169,7 +242,7 @@ export default function FaceEffectsPicker({
           <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
           <span>
             {t('studio_ai.ar.initializing_tracker', {
-              defaultValue: 'جاري تفعيل تتبع الوجه الذكي...',
+              defaultValue: 'Initializing smart face tracker...',
             })}
           </span>
         </div>

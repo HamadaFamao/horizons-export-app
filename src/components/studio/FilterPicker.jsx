@@ -16,6 +16,9 @@ const FilterPicker = ({ value, onChange, compact = false }) => {
     if (tab === 'ai') {
       return FILTER_PRESETS.filter((p) => p.id === 'none' || p.group === 'ai');
     }
+    if (tab === 'cinema') {
+      return FILTER_PRESETS.filter((p) => p.id === 'none' || p.group === 'cinema');
+    }
     if (tab === 'classic') {
       return FILTER_PRESETS.filter((p) => p.id === 'none' || p.group === 'classic');
     }
@@ -49,6 +52,18 @@ const FilterPicker = ({ value, onChange, compact = false }) => {
         >
           <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span>{t('studio.filters.tab_ai_beauty', { defaultValue: 'AI & Beauty' })}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('cinema')}
+          className={cn(
+            'rounded-full px-2.5 py-1 text-[11px] font-semibold transition whitespace-nowrap cursor-pointer',
+            tab === 'cinema'
+              ? 'bg-amber-500 text-slate-950 shadow-sm'
+              : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
+          )}
+        >
+          🎬 {t('studio.filters.tab_cinema', { defaultValue: 'Cinema' })}
         </button>
         <button
           type="button"
