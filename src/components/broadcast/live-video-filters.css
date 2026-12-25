@@ -26,3 +26,5 @@
 .live-filter-intensity output{float:inline-end}
 .live-filter-intensity input{display:block;width:100%;min-height:28px;accent-color:#38bdf8}
 .live-video-filters p{font-size:12px;margin:6px 0 0}
+.live-pro-ar-scroll{max-height:34dvh;overflow-y:auto;padding:2px 0;scrollbar-width:none}
+.live-pro-ar-scroll::-webkit-scrollbar{display:none}

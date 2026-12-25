@@ -357,3 +357,36 @@ test('AdminArEffectsPage and can_manage_ar_effects permission are wired across a
   assert.match(app, /path="ar-effects"/);
   assert.match(app, /permission="can_manage_ar_effects"/);
 });
+
+test('Live Broadcast integrates Pro AR Studio (DeepAR + Snap AR ready + GPU backgrounds) into LiveKit pipeline', () => {
+  const filterCfg = fs.readFileSync(path.join(repoRoot, 'src/lib/liveVideoFilter.js'), 'utf8');
+  assert.match(filterCfg, /export function normalizeLiveProAr/);
+  assert.match(filterCfg, /export function hasActiveLiveProAr/);
+  assert.match(filterCfg, /export function needsLiveProArPipeline/);
+  assert.match(filterCfg, /snapLensId:\s*'none'/);
+
+  const processor = fs.readFileSync(path.join(repoRoot, 'src/lib/liveVideoFilterProcessor.js'), 'utf8');
+  assert.match(processor, /export function getLiveProArRuntimeState/);
+  assert.match(processor, /export function subscribeLiveProArRuntime/);
+  assert.match(processor, /export function requestLiveProArRetry/);
+  assert.match(processor, /createProArEngine/);
+  assert.match(processor, /provider:'deepar'/);
+  assert.match(processor, /provider:'snap'/);
+  assert.match(processor, /resolveDeepArBgImageUrl/);
+  assert.match(processor, /listActiveStudioArEffects/);
+  assert.match(processor, /destroyDeepAr\(\)/);
+  assert.match(processor, /destroySnap\(\)/);
+
+  const ui = fs.readFileSync(path.join(repoRoot, 'src/components/broadcast/LiveVideoFilters.jsx'), 'utf8');
+  assert.match(ui, /ProArStudioPanel/);
+  assert.match(ui, /accessoryCatalog=\{accessoryCatalog\}/);
+  assert.match(ui, /applyingAccessoryId=/);
+  assert.match(ui, /snapLenses=/);
+  assert.match(ui, /onUndo=\{handleUndoProAr\}/);
+  assert.match(ui, /useDeepArBackground=\{proArEnabled\}/);
+  assert.match(ui, /listActiveStudioArEffects/);
+  assert.match(ui, /data-testid="live-pro-ar-panel"/);
+
+  const prep = fs.readFileSync(path.join(repoRoot, 'src/components/broadcast/LivePreparation.jsx'), 'utf8');
+  assert.match(prep, /isProArStudioEnabled/);
+});
