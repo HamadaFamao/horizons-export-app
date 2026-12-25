@@ -51,10 +51,12 @@ import {
 import {
   createDefaultProArState,
   createProArEngine,
+  getDeepArLicenseKey,
   getProStyleCssFilter,
   hasActiveProArState,
   hasActiveProBeauty,
   isProArStudioEnabled,
+  isSnapCameraKitConfigured,
 } from '@/lib/proArEngine';
 import {
   DEFAULT_AR_EFFECTS,
@@ -355,6 +357,11 @@ export default function MusicRecorder({
   }, [maxDurationSec]);
 
   const proArEnabled = isProArStudioEnabled();
+  const deeparAvailable = Boolean(getDeepArLicenseKey());
+  const snapAvailable = isSnapCameraKitConfigured();
+  const [activeArEngine, setActiveArEngine] = useState(() =>
+    deeparAvailable ? 'deepar' : snapAvailable ? 'snap' : 'deepar'
+  );
   const [liveFilter, setLiveFilter] = useState('none');
   const [bgPreset, setBgPreset] = useState('none');
   const [customBgUrl, setCustomBgUrl] = useState('');
@@ -363,6 +370,11 @@ export default function MusicRecorder({
   const [proArStatus, setProArStatus] = useState('idle'); // 'idle' | 'loading' | 'ready' | 'error'
   const [proArError, setProArError] = useState('');
   const [proArRetryTick, setProArRetryTick] = useState(0);
+  const [snapLenses, setSnapLenses] = useState([]);
+  const [selectedSnapLensId, setSelectedSnapLensId] = useState('none');
+  const [snapStatus, setSnapStatus] = useState('idle'); // 'idle' | 'loading' | 'ready' | 'error'
+  const [snapError, setSnapError] = useState('');
+  const [snapRetryTick, setSnapRetryTick] = useState(0);
   const [chromaMode, setChromaMode] = useState(() => getChromaKeyConfig().mode || 'ai');
   const [localComposition, setLocalComposition] = useState(
     () => compositionConfig || DEFAULT_COMPOSITION_CONFIG
@@ -476,6 +488,13 @@ export default function MusicRecorder({
   const deeparReadyRef = useRef(false);
   const deeparInitPromiseRef = useRef(null);
   const needsDeepArPipelineRef = useRef(false);
+  const activeArEngineRef = useRef(activeArEngine);
+  activeArEngineRef.current = activeArEngine;
+  const snapDriverRef = useRef(null);
+  const snapCanvasRef = useRef(null);
+  const snapReadyRef = useRef(false);
+  const snapInitPromiseRef = useRef(null);
+  const needsSnapPipelineRef = useRef(false);
   const compositionRef = useRef(activeOverlayComp);
   compositionRef.current = activeOverlayComp;
   const replyPosRef = useRef(effectiveReplyPos);
@@ -805,10 +824,27 @@ export default function MusicRecorder({
     }
   }, []);
 
+  const destroySnapEngine = useCallback(() => {
+    snapReadyRef.current = false;
+    needsSnapPipelineRef.current = false;
+    snapInitPromiseRef.current = null;
+    const driver = snapDriverRef.current;
+    snapDriverRef.current = null;
+    snapCanvasRef.current = null;
+    if (driver) {
+      void driver.destroy?.();
+    }
+    if (alive.current) {
+      setSnapStatus('idle');
+      setSnapError('');
+    }
+  }, []);
+
   const release = useCallback(() => {
     operation.current += 1;
     stopCanvasPipeline();
     destroyDeepArEngine();
+    destroySnapEngine();
     void liveMix.current?.close();
     liveMix.current = null;
     session.current?.close();
@@ -823,7 +859,7 @@ export default function MusicRecorder({
     stream.current?.getTracks().forEach((tr) => tr.stop());
     stream.current = null;
     if (camera.current) camera.current.srcObject = null;
-  }, [stopCanvasPipeline, destroyDeepArEngine]);
+  }, [stopCanvasPipeline, destroyDeepArEngine, destroySnapEngine]);
 
   const stop = useCallback(() => {
     clearTimeout(timer.current);
@@ -845,17 +881,44 @@ export default function MusicRecorder({
     hasActiveProBeauty(proArState?.beauty) ||
       (proArState?.accessoryId && proArState.accessoryId !== 'none')
   );
-  const deepArBgRequested = Boolean(proArEnabled && bgPreset !== 'none' && chromaMode === 'ai');
+  const deepArBgRequested = Boolean(deeparAvailable && bgPreset !== 'none' && chromaMode === 'ai');
   const needsDeepArEngine = Boolean(
-    proArEnabled &&
+    deeparAvailable &&
       cameraVisible &&
+      activeArEngine === 'deepar' &&
       (proBeautyOrAccessoryActive || deepArBgRequested || activeTool === 'ar')
   );
   needsDeepArPipelineRef.current = Boolean(
-    proArEnabled && cameraVisible && (proBeautyOrAccessoryActive || deepArBgRequested)
+    deeparAvailable &&
+      cameraVisible &&
+      activeArEngine === 'deepar' &&
+      (proBeautyOrAccessoryActive || deepArBgRequested)
   );
 
-  // Lazy-initialize DeepAR Web SDK + GPU canvas only when Pro AR Studio / GPU Background is needed
+  const needsSnapEngine = Boolean(
+    snapAvailable &&
+      cameraVisible &&
+      activeArEngine === 'snap' &&
+      (activeTool === 'ar' || (selectedSnapLensId && selectedSnapLensId !== 'none'))
+  );
+  needsSnapPipelineRef.current = Boolean(
+    snapAvailable &&
+      cameraVisible &&
+      activeArEngine === 'snap' &&
+      selectedSnapLensId &&
+      selectedSnapLensId !== 'none'
+  );
+
+  // Strict mutual exclusion between DeepAR and Snap Camera Kit WebGL contexts
+  useEffect(() => {
+    if (activeArEngine === 'snap' && deeparDriverRef.current) {
+      destroyDeepArEngine();
+    } else if (activeArEngine === 'deepar' && snapDriverRef.current) {
+      destroySnapEngine();
+    }
+  }, [activeArEngine, destroyDeepArEngine, destroySnapEngine]);
+
+  // Lazy-initialize DeepAR Web SDK + GPU canvas only when DeepAR mode or GPU Background is needed
   useEffect(() => {
     if (!needsDeepArEngine || deeparDriverRef.current || deeparInitPromiseRef.current) return undefined;
     const videoEl = camera.current;
@@ -870,6 +933,7 @@ export default function MusicRecorder({
     offscreen.height = aspectRatioRef.current === '16:9' ? 540 : aspectRatioRef.current === '1:1' ? 640 : 960;
 
     const p = createProArEngine({
+      provider: 'deepar',
       canvas: offscreen,
       additionalOptions: {
         cameraConfig: { disableDefaultCamera: true },
@@ -900,6 +964,87 @@ export default function MusicRecorder({
       cancelled = true;
     };
   }, [needsDeepArEngine, proArRetryTick]);
+
+  // Lazy-initialize Snap Camera Kit Web SDK (Staging) on demand
+  useEffect(() => {
+    if (!needsSnapEngine || snapDriverRef.current || snapInitPromiseRef.current) return undefined;
+    const currentStream = stream.current;
+    if (!currentStream) return undefined;
+
+    let cancelled = false;
+    setSnapStatus('loading');
+    setSnapError('');
+
+    const offscreen = document.createElement('canvas');
+    const w = aspectRatioRef.current === '16:9' ? 960 : aspectRatioRef.current === '1:1' ? 640 : 540;
+    const h = aspectRatioRef.current === '16:9' ? 540 : aspectRatioRef.current === '1:1' ? 640 : 960;
+    offscreen.width = w;
+    offscreen.height = h;
+
+    const p = createProArEngine({
+      provider: 'snap',
+      canvas: offscreen,
+      mediaStream: currentStream,
+      mirror: facingRef.current === 'user' ? mirrorFrontRef.current : false,
+      facingMode: facingRef.current,
+      width: w,
+      height: h,
+    })
+      .then((driver) => {
+        if (cancelled || !alive.current) {
+          void driver.destroy?.();
+          return;
+        }
+        snapDriverRef.current = driver;
+        snapCanvasRef.current = driver.getCanvas?.() || offscreen;
+        snapReadyRef.current = true;
+        snapInitPromiseRef.current = null;
+        const lenses = driver.getLenses?.() || [];
+        setSnapLenses(lenses);
+        setSnapStatus('ready');
+      })
+      .catch((err) => {
+        snapInitPromiseRef.current = null;
+        if (!cancelled && alive.current) {
+          setSnapStatus('error');
+          setSnapError(String(err?.message || err || 'Snap Camera Kit initialization failed'));
+        }
+      });
+
+    snapInitPromiseRef.current = p;
+    return () => {
+      cancelled = true;
+    };
+  }, [needsSnapEngine, snapRetryTick, cameraVisible]);
+
+  // Keep Snap Camera Kit stream & mirroring synced on facing/mirror changes
+  useEffect(() => {
+    const driver = snapDriverRef.current;
+    const currentStream = stream.current;
+    if (!driver || !snapReadyRef.current || !cameraVisible || !currentStream || snapStatus !== 'ready') return;
+    const w = aspectRatio === '16:9' ? 960 : aspectRatio === '1:1' ? 640 : 540;
+    const h = aspectRatio === '16:9' ? 540 : aspectRatio === '1:1' ? 640 : 960;
+    void driver.setStream?.(currentStream, {
+      mirror: facing === 'user' ? mirrorFront : false,
+      facingMode: facing,
+      width: w,
+      height: h,
+    });
+  }, [cameraVisible, facing, mirrorFront, snapStatus, aspectRatio]);
+
+  // Sync selected Snap AR Lens
+  useEffect(() => {
+    const driver = snapDriverRef.current;
+    if (!driver || !snapReadyRef.current || snapStatus !== 'ready') return;
+    void driver.applyLens?.(selectedSnapLensId || 'none');
+  }, [selectedSnapLensId, snapStatus]);
+
+  // Clean up Snap driver when camera closes
+  useEffect(() => {
+    if (!cameraVisible && snapDriverRef.current) {
+      destroySnapEngine();
+    }
+  }, [cameraVisible, destroySnapEngine]);
 
   // Keep DeepAR input video element & mirroring synced with camera facing/mirror state
   useEffect(() => {
@@ -995,18 +1140,31 @@ export default function MusicRecorder({
           [baseCss && baseCss !== 'none' ? baseCss : '', styleCss || ''].filter(Boolean).join(' ') ||
           'none';
 
+        const useSnapFrame = Boolean(
+          snapAvailable &&
+            snapReadyRef.current &&
+            snapCanvasRef.current &&
+            activeArEngineRef.current === 'snap' &&
+            needsSnapPipelineRef.current
+        );
         const useDeepArFrame = Boolean(
-          proArEnabled &&
+          !useSnapFrame &&
+            deeparAvailable &&
             deeparReadyRef.current &&
             deeparCanvasRef.current &&
             needsDeepArPipelineRef.current
         );
-        const sourceEl = useDeepArFrame ? deeparCanvasRef.current : videoEl;
-        const effectiveMirror = useDeepArFrame
-          ? false
-          : facingRef.current === 'user'
-            ? mirrorFrontRef.current
-            : false;
+        const sourceEl = useSnapFrame
+          ? snapCanvasRef.current
+          : useDeepArFrame
+            ? deeparCanvasRef.current
+            : videoEl;
+        const effectiveMirror =
+          useSnapFrame || useDeepArFrame
+            ? false
+            : facingRef.current === 'user'
+              ? mirrorFrontRef.current
+              : false;
         const effectiveBgPreset =
           useDeepArFrame && chromaModeRef.current === 'ai' ? 'none' : bgPresetRef.current;
 
@@ -1872,7 +2030,7 @@ export default function MusicRecorder({
   const busy = ['opening', 'finishing', 'saving'].includes(phase);
   const maxMinutesLabel = Math.max(1, Math.round(maxDurationSec / 60));
   const arActive = proArEnabled
-    ? hasActiveProArState(proArState)
+    ? hasActiveProArState(proArState) || selectedSnapLensId !== 'none'
     : hasActiveArEffects(arEffects);
   const layersCount =
     imageLayers.length + (customVideoOverlay?.url ? 1 : 0) + liveTextOverlays.length;
@@ -1914,6 +2072,7 @@ export default function MusicRecorder({
     setCustomBgUrl('');
     setArEffects(DEFAULT_AR_EFFECTS);
     setProArState(createDefaultProArState());
+    setSelectedSnapLensId('none');
     setTeleprompterText('');
     setTeleprompterOpen(false);
     setActiveTool('none');
@@ -1985,6 +2144,14 @@ export default function MusicRecorder({
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 z-15 rounded-[inherit] border-[18px] border-amber-50/95 shadow-[inset_0_0_65px_24px_rgba(255,251,235,0.85)]"
                 />
+              )}
+
+              {/* Subtle Snap AR Attribution Badge (for Camera Kit Staging Demo & Review) */}
+              {cameraVisible && activeArEngine === 'snap' && selectedSnapLensId !== 'none' && (
+                <div className="pointer-events-none absolute start-3 bottom-24 z-20 inline-flex items-center gap-1 rounded-full border border-yellow-400/45 bg-black/60 px-2.5 py-1 text-[10px] font-bold text-yellow-200 backdrop-blur-md">
+                  <span aria-hidden="true">👻</span>
+                  <span>Powered by Snap AR</span>
+                </div>
               )}
 
               {/* Smart Floating Teleprompter Near Top Camera Lens (HUD only — invisible in recorded video!) */}
@@ -2603,9 +2770,23 @@ export default function MusicRecorder({
                       dark
                       value={proArState}
                       onChange={setProArState}
-                      engineStatus={proArStatus}
-                      engineError={proArError}
-                      onRetryEngine={() => setProArRetryTick((n) => n + 1)}
+                      activeEngine={activeArEngine}
+                      onEngineChange={(next) => {
+                        setActiveArEngine(next);
+                        if (next === 'deepar') setSelectedSnapLensId('none');
+                      }}
+                      deeparAvailable={deeparAvailable}
+                      snapAvailable={snapAvailable}
+                      snapLenses={snapLenses}
+                      selectedSnapLensId={selectedSnapLensId}
+                      onSelectSnapLens={setSelectedSnapLensId}
+                      engineStatus={activeArEngine === 'snap' ? snapStatus : proArStatus}
+                      engineError={activeArEngine === 'snap' ? snapError : proArError}
+                      onRetryEngine={() =>
+                        activeArEngine === 'snap'
+                          ? setSnapRetryTick((n) => n + 1)
+                          : setProArRetryTick((n) => n + 1)
+                      }
                     />
                   )}
 
@@ -3183,9 +3364,23 @@ export default function MusicRecorder({
                 dark
                 value={proArState}
                 onChange={setProArState}
-                engineStatus={proArStatus}
-                engineError={proArError}
-                onRetryEngine={() => setProArRetryTick((n) => n + 1)}
+                activeEngine={activeArEngine}
+                onEngineChange={(next) => {
+                  setActiveArEngine(next);
+                  if (next === 'deepar') setSelectedSnapLensId('none');
+                }}
+                deeparAvailable={deeparAvailable}
+                snapAvailable={snapAvailable}
+                snapLenses={snapLenses}
+                selectedSnapLensId={selectedSnapLensId}
+                onSelectSnapLens={setSelectedSnapLensId}
+                engineStatus={activeArEngine === 'snap' ? snapStatus : proArStatus}
+                engineError={activeArEngine === 'snap' ? snapError : proArError}
+                onRetryEngine={() =>
+                  activeArEngine === 'snap'
+                    ? setSnapRetryTick((n) => n + 1)
+                    : setProArRetryTick((n) => n + 1)
+                }
               />
             </div>
           )}

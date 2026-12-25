@@ -85,11 +85,28 @@ export default function ProArStudioPanel({
   engineError = '',
   onRetryEngine,
   dark = true,
+  activeEngine = 'deepar',
+  onEngineChange,
+  deeparAvailable = true,
+  snapAvailable = false,
+  snapLenses = [],
+  selectedSnapLensId = 'none',
+  onSelectSnapLens,
 }) {
   const { i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
   const [section, setSection] = useState('looks'); // 'looks' | 'skin' | 'makeup' | 'effects3d' | 'styles'
+  const [snapSection, setSnapSection] = useState('lenses'); // 'lenses' | 'styles'
   const [makeupTab, setMakeupTab] = useState('lips'); // 'lips' | 'eyes' | 'cheeks'
+
+  const effectiveEngine =
+    activeEngine === 'snap' && snapAvailable
+      ? 'snap'
+      : deeparAvailable
+        ? 'deepar'
+        : snapAvailable
+          ? 'snap'
+          : 'deepar';
 
   const safeState = value && typeof value === 'object' ? value : createDefaultProArState();
   const defaults = createDefaultProBeautyState();
@@ -154,6 +171,50 @@ export default function ProArStudioPanel({
 
   return (
     <div className="space-y-2.5" data-testid="pro-ar-studio-panel">
+      {/* Dual-Engine Switcher (DeepAR vs Snap AR) */}
+      {deeparAvailable && snapAvailable && (
+        <div
+          className={cn(
+            'grid grid-cols-2 gap-1 rounded-xl p-1',
+            dark ? 'bg-white/10' : 'bg-slate-100'
+          )}
+          data-testid="pro-ar-engine-switcher"
+        >
+          <button
+            type="button"
+            data-ar-engine="deepar"
+            aria-pressed={effectiveEngine === 'deepar'}
+            onClick={() => onEngineChange?.('deepar')}
+            className={cn(
+              'rounded-lg px-2 py-1.5 text-[11px] font-bold transition cursor-pointer',
+              effectiveEngine === 'deepar'
+                ? 'bg-gradient-to-r from-fuchsia-600 to-indigo-600 text-white shadow-sm'
+                : dark
+                  ? 'text-white/75 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+            )}
+          >
+            {isAr ? '✨ DeepAR (تجميل + 3D)' : '✨ DeepAR (Beauty & 3D)'}
+          </button>
+          <button
+            type="button"
+            data-ar-engine="snap"
+            aria-pressed={effectiveEngine === 'snap'}
+            onClick={() => onEngineChange?.('snap')}
+            className={cn(
+              'rounded-lg px-2 py-1.5 text-[11px] font-bold transition cursor-pointer',
+              effectiveEngine === 'snap'
+                ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 shadow-sm'
+                : dark
+                  ? 'text-white/75 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+            )}
+          >
+            {isAr ? '👻 Snap AR (عدسات سناب)' : '👻 Snap AR (Snap Lenses)'}
+          </button>
+        </div>
+      )}
+
       {/* Status & Quick Actions Bar */}
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div className="flex items-center gap-1.5">
@@ -165,7 +226,13 @@ export default function ProArStudioPanel({
               )}
             >
               <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-              {isAr ? 'جاري تشغيل محرك DeepAR...' : 'Loading DeepAR GPU...'}
+              {effectiveEngine === 'snap'
+                ? isAr
+                  ? 'جاري تشغيل Snap Camera Kit...'
+                  : 'Loading Snap Camera Kit...'
+                : isAr
+                  ? 'جاري تشغيل محرك DeepAR...'
+                  : 'Loading DeepAR GPU...'}
             </span>
           )}
           {engineStatus === 'ready' && (
@@ -176,7 +243,13 @@ export default function ProArStudioPanel({
               )}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-              {isAr ? 'DeepAR GPU جاهز' : 'DeepAR GPU Ready'}
+              {effectiveEngine === 'snap'
+                ? isAr
+                  ? `Snap AR جاهز (${snapLenses.length} عدسة)`
+                  : `Snap AR Ready (${snapLenses.length} Lenses)`
+                : isAr
+                  ? 'DeepAR GPU جاهز'
+                  : 'DeepAR GPU Ready'}
             </span>
           )}
           {engineStatus === 'error' && (
@@ -199,13 +272,31 @@ export default function ProArStudioPanel({
               )}
             >
               <Sparkles className="h-3 w-3 text-fuchsia-400" aria-hidden="true" />
-              {isAr ? 'استوديو DeepAR الاحترافي' : 'DeepAR Pro Studio'}
+              {effectiveEngine === 'snap'
+                ? isAr
+                  ? 'عدسات Snap Camera Kit'
+                  : 'Snap Camera Kit'
+                : isAr
+                  ? 'استوديو DeepAR الاحترافي'
+                  : 'DeepAR Pro Studio'}
             </span>
           )}
         </div>
 
         <div className="flex items-center gap-1">
-          {beautyActive && (
+          {effectiveEngine === 'snap' && (
+            <span
+              className={cn(
+                'rounded-full border px-2 py-0.5 text-[9px] font-bold tracking-wide',
+                dark
+                  ? 'border-yellow-400/40 bg-yellow-400/15 text-yellow-200'
+                  : 'border-amber-300 bg-amber-50 text-amber-800'
+              )}
+            >
+              Powered by Snap AR
+            </span>
+          )}
+          {effectiveEngine === 'deepar' && beautyActive && (
             <button
               type="button"
               aria-pressed={Boolean(safeState.compareOriginal)}
@@ -228,10 +319,17 @@ export default function ProArStudioPanel({
             </button>
           )}
 
-          {anyActive && (
+          {(anyActive || (effectiveEngine === 'snap' && selectedSnapLensId !== 'none')) && (
             <button
               type="button"
-              onClick={resetAll}
+              onClick={() => {
+                if (effectiveEngine === 'snap') {
+                  onSelectSnapLens?.('none');
+                  emitState({ styleId: 'none' });
+                } else {
+                  resetAll();
+                }
+              }}
               className={cn(
                 'inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold transition cursor-pointer',
                 dark
@@ -246,6 +344,150 @@ export default function ProArStudioPanel({
         </div>
       </div>
 
+      {/* SNAP CAMERA KIT MODE */}
+      {effectiveEngine === 'snap' ? (
+        <div className="space-y-2.5" data-testid="snap-ar-panel">
+          <div
+            className={cn(
+              'flex gap-1 rounded-xl p-1',
+              dark ? 'bg-white/10' : 'bg-slate-100'
+            )}
+          >
+            {[
+              { id: 'lenses', icon: Sparkles, label: isAr ? 'عدسات Snap' : 'Snap Lenses' },
+              { id: 'styles', icon: Palette, label: isAr ? 'أنماط' : 'Styles' },
+            ].map((tabItem) => {
+              const Icon = tabItem.icon;
+              const active = snapSection === tabItem.id;
+              return (
+                <button
+                  key={tabItem.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSnapSection(tabItem.id)}
+                  className={cn(
+                    'flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition cursor-pointer',
+                    active
+                      ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 shadow-sm'
+                      : dark
+                        ? 'text-white/75 hover:text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                  )}
+                >
+                  <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>{tabItem.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {snapSection === 'lenses' && (
+            <div className="flex gap-2 overflow-x-auto pb-1 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <button
+                type="button"
+                data-snap-lens="none"
+                aria-pressed={selectedSnapLensId === 'none'}
+                onClick={() => onSelectSnapLens?.('none')}
+                className={cn(
+                  'flex w-[76px] shrink-0 flex-col items-center gap-1 rounded-xl border p-1.5 transition active:scale-95 cursor-pointer',
+                  selectedSnapLensId === 'none'
+                    ? 'border-yellow-400 bg-yellow-400/20 ring-2 ring-yellow-400/40'
+                    : dark
+                      ? 'border-white/15 bg-white/5 hover:bg-white/10'
+                      : 'border-slate-200 bg-white hover:bg-slate-100'
+                )}
+              >
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-700/70 text-lg text-white">
+                  🚫
+                </span>
+                <span className={cn('w-full truncate text-center text-[10px] font-bold', dark ? 'text-white/90' : 'text-slate-800')}>
+                  {isAr ? 'بدون' : 'None'}
+                </span>
+              </button>
+
+              {snapLenses.map((lens) => {
+                const active = selectedSnapLensId === lens.id;
+                return (
+                  <button
+                    key={lens.id}
+                    type="button"
+                    data-snap-lens={lens.id}
+                    aria-pressed={active}
+                    onClick={() => onSelectSnapLens?.(active ? 'none' : lens.id)}
+                    className={cn(
+                      'flex w-[76px] shrink-0 flex-col items-center gap-1 rounded-xl border p-1.5 transition active:scale-95 cursor-pointer',
+                      active
+                        ? 'border-yellow-400 bg-yellow-400/25 ring-2 ring-yellow-400/50'
+                        : dark
+                          ? 'border-white/15 bg-white/5 hover:bg-white/10'
+                          : 'border-slate-200 bg-white hover:bg-slate-100'
+                    )}
+                  >
+                    {lens.iconUrl ? (
+                      <img
+                        src={lens.iconUrl}
+                        alt={lens.name}
+                        className="h-11 w-11 rounded-full border border-white/20 object-cover bg-slate-800"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 text-lg text-slate-950">
+                        <Sparkles className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                    )}
+                    <span className={cn('w-full truncate text-center text-[10px] font-bold', dark ? 'text-white/90' : 'text-slate-800')}>
+                      {lens.name}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {engineStatus === 'ready' && snapLenses.length === 0 && (
+                <div className={cn('flex items-center px-3 text-[11px]', dark ? 'text-white/65' : 'text-slate-500')}>
+                  {isAr ? 'لا توجد عدسات متاحة في هذه المجموعة بعد.' : 'No lenses found in this lens group yet.'}
+                </div>
+              )}
+            </div>
+          )}
+
+          {snapSection === 'styles' && (
+            <div className="flex gap-2 overflow-x-auto pb-1 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {PRO_STYLE_CATALOG.map((st) => {
+                const active = (safeState.styleId || 'none') === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    data-pro-ar-style={st.id}
+                    aria-pressed={active}
+                    onClick={() => emitState({ styleId: active && st.id !== 'none' ? 'none' : st.id })}
+                    className={cn(
+                      'flex w-[78px] shrink-0 flex-col items-center gap-1 rounded-xl border p-1.5 transition active:scale-95 cursor-pointer',
+                      active
+                        ? 'border-indigo-400 bg-indigo-600/30 ring-2 ring-indigo-400/50'
+                        : dark
+                          ? 'border-white/15 bg-white/5 hover:bg-white/10'
+                          : 'border-slate-200 bg-white hover:bg-slate-100'
+                    )}
+                  >
+                    <span
+                      className="flex h-10 w-full items-center justify-center rounded-lg text-lg"
+                      style={{ background: st.swatch }}
+                      aria-hidden="true"
+                    >
+                      {st.icon}
+                    </span>
+                    <span className={cn('w-full truncate text-center text-[10px] font-bold', dark ? 'text-white/90' : 'text-slate-800')}>
+                      {isAr ? st.labelAr : st.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
       {/* Category Tabs */}
       <div
         className={cn(
@@ -787,6 +1029,8 @@ export default function ProArStudioPanel({
             );
           })}
         </div>
+      )}
+        </>
       )}
     </div>
   );

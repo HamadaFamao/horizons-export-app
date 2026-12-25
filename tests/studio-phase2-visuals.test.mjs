@@ -5,15 +5,19 @@ import test from 'node:test';
 
 const repoRoot = process.cwd();
 
-test('package.json includes deepar and @deepar/beauty and proArEngine exposes full DeepAR APIs', () => {
+test('package.json includes deepar, @deepar/beauty, and @snap/camera-kit and proArEngine exposes full dual-engine APIs', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
   assert.ok(pkg.dependencies?.deepar, 'deepar must be listed in package.json dependencies');
   assert.ok(pkg.dependencies?.['@deepar/beauty'], '@deepar/beauty must be listed in package.json dependencies');
+  assert.ok(pkg.dependencies?.['@snap/camera-kit'], '@snap/camera-kit must be listed in package.json dependencies');
 
   const proAr = fs.readFileSync(path.join(repoRoot, 'src/lib/proArEngine.js'), 'utf8');
   for (const sym of [
     'export const DEEPAR_CDN_ROOT',
     'export const DEEPAR_BEAUTY_CDN_ROOT',
+    'export function getSnapCameraKitApiToken',
+    'export function getSnapLensGroupIds',
+    'export function isSnapCameraKitConfigured',
     'export function isProArStudioEnabled',
     'export function hexToRgba',
     'export const PRO_BEAUTY_SCHEMA',
@@ -35,6 +39,9 @@ test('package.json includes deepar and @deepar/beauty and proArEngine exposes fu
     assert.ok(proAr.includes(sym), `Missing symbol in proArEngine.js: ${sym}`);
   }
   assert.match(proAr, /import\('@deepar\/beauty'\)/);
+  assert.match(proAr, /import\('@snap\/camera-kit'\)/);
+  assert.match(proAr, /bootstrapCameraKit/);
+  assert.match(proAr, /loadLensGroups/);
   assert.match(proAr, /effects\/aviators/);
   assert.match(proAr, /effects\/lion/);
   assert.match(proAr, /effects\/koala/);
@@ -42,12 +49,15 @@ test('package.json includes deepar and @deepar/beauty and proArEngine exposes fu
   assert.match(proAr, /effects\/galaxy_background/);
 });
 
-test('ProArStudioPanel exposes bilingual tabs without forced Arabic defaults', () => {
+test('ProArStudioPanel exposes bilingual tabs and dual-engine DeepAR / Snap AR switcher without forced Arabic defaults', () => {
   const panel = fs.readFileSync(
     path.join(repoRoot, 'src/components/studio/ProArStudioPanel.jsx'),
     'utf8'
   );
   assert.match(panel, /data-testid="pro-ar-studio-panel"/);
+  assert.match(panel, /data-testid="pro-ar-engine-switcher"/);
+  assert.match(panel, /data-testid="snap-ar-panel"/);
+  assert.match(panel, /Powered by Snap AR/);
   for (const tab of ['looks', 'skin', 'makeup', 'effects3d', 'styles']) {
     assert.ok(panel.includes(`id: '${tab}'`), `Missing ProArStudioPanel tab: ${tab}`);
   }
@@ -111,15 +121,19 @@ test('VirtualBackgroundPicker exposes 15 backgrounds, DeepAR URL resolver, and a
   assert.match(code, /accept="image\/\*"/);
 });
 
-test('MusicRecorder wires DeepAR lazy pipeline without double-mirroring and PostUploader keeps legacy 2D AR hidden', () => {
+test('MusicRecorder wires mutual-exclusion DeepAR and Snap Camera Kit pipelines without double-mirroring and PostUploader keeps legacy 2D AR hidden', () => {
   const recorder = fs.readFileSync(path.join(repoRoot, 'src/components/studio/MusicRecorder.jsx'), 'utf8');
   assert.match(recorder, /ProArStudioPanel/);
   assert.match(recorder, /createProArEngine/);
-  assert.match(recorder, /useDeepArBackground=\{proArEnabled\}/);
-  assert.match(recorder, /const effectiveMirror = useDeepArFrame\s*\?\s*false/);
-  assert.match(recorder, /const effectiveBgPreset =\s*useDeepArFrame && chromaModeRef\.current === 'ai' \? 'none' : bgPresetRef\.current/);
-  assert.equal((recorder.match(/activeTool === 'ar' && isProArStudioEnabled\(\)/g) || []).length, 2);
+  assert.match(recorder, /provider:\s*'deepar'/);
+  assert.match(recorder, /provider:\s*'snap'/);
   assert.match(recorder, /destroyDeepArEngine/);
+  assert.match(recorder, /destroySnapEngine/);
+  assert.match(recorder, /useDeepArBackground=\{proArEnabled\}/);
+  assert.match(recorder, /useSnapFrame \|\| useDeepArFrame/);
+  assert.match(recorder, /const effectiveBgPreset =\s*useDeepArFrame && chromaModeRef\.current === 'ai' \? 'none' : bgPresetRef\.current/);
+  assert.match(recorder, /Powered by Snap AR/);
+  assert.equal((recorder.match(/activeTool === 'ar' && isProArStudioEnabled\(\)/g) || []).length, 2);
 
   const uploader = fs.readFileSync(path.join(repoRoot, 'src/components/PostUploader.jsx'), 'utf8');
   assert.match(uploader, /const SHOW_LEGACY_2D_AR_UPLOADER = false;/);

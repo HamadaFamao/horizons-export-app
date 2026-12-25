@@ -17,14 +17,35 @@ export function getDeepArLicenseKey() {
   return String(import.meta.env?.VITE_DEEPAR_LICENSE_KEY || '').trim();
 }
 
+export function getSnapCameraKitApiToken() {
+  return String(import.meta.env?.VITE_SNAP_CAMERA_KIT_API_TOKEN || '').trim();
+}
+
+export function getSnapLensGroupIds() {
+  return String(import.meta.env?.VITE_SNAP_LENS_GROUP_IDS || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+}
+
+export function isSnapCameraKitConfigured() {
+  return Boolean(getSnapCameraKitApiToken() && getSnapLensGroupIds().length > 0);
+}
+
 export function getActiveArProvider() {
   const configured = String(import.meta.env?.VITE_PRO_AR_PROVIDER || '').trim().toLowerCase();
   if (configured === 'snap' || configured === 'deepar') return configured;
-  return getDeepArLicenseKey() ? 'deepar' : 'none';
+  if (getDeepArLicenseKey()) return 'deepar';
+  if (isSnapCameraKitConfigured()) return 'snap';
+  return 'none';
 }
 
 export function isProArStudioEnabled() {
-  return Boolean(getDeepArLicenseKey() || import.meta.env?.VITE_PRO_AR_ENABLED === '1');
+  return Boolean(
+    getDeepArLicenseKey() ||
+      isSnapCameraKitConfigured() ||
+      import.meta.env?.VITE_PRO_AR_ENABLED === '1'
+  );
 }
 
 export function hexToRgba(hex, alpha = 255) {
@@ -775,10 +796,143 @@ export async function createDeepArDriver({
 }
 
 /**
- * Snap Camera Kit Web Driver placeholder (implemented once Snap approves getfamo.com).
+ * Snap Camera Kit Web SDK Driver (lazy-loads `@snap/camera-kit` on demand).
  */
-export async function createSnapCameraKitDriver() {
-  throw new Error('snap_camera_kit_not_configured');
+export async function createSnapCameraKitDriver({
+  apiToken = getSnapCameraKitApiToken(),
+  lensGroupIds = getSnapLensGroupIds(),
+  canvas,
+  mediaStream = null,
+  mirror = true,
+  facingMode = 'user',
+  width = 540,
+  height = 960,
+} = {}) {
+  if (!apiToken) {
+    throw new Error('snap_camera_kit_api_token_missing');
+  }
+  const groupIds = Array.isArray(lensGroupIds)
+    ? lensGroupIds.map((g) => String(g || '').trim()).filter(Boolean)
+    : [];
+  if (groupIds.length === 0) {
+    throw new Error('snap_lens_group_ids_missing');
+  }
+
+  const snap = await import('@snap/camera-kit');
+  const cameraKit = await snap.bootstrapCameraKit({ apiToken });
+  const session = await cameraKit.createSession(
+    canvas ? { liveRenderTarget: canvas } : undefined
+  );
+
+  let destroyed = false;
+  let currentSource = null;
+  let activeLensId = 'none';
+  let renderW = width;
+  let renderH = height;
+
+  const setStream = async (
+    stream,
+    { mirror: nextMirror = mirror, facingMode: nextFacing = facingMode, width: w = renderW, height: h = renderH } = {}
+  ) => {
+    if (destroyed || !stream) return;
+    renderW = w;
+    renderH = h;
+    const videoTracks = stream.getVideoTracks ? stream.getVideoTracks() : [];
+    const videoOnlyStream =
+      videoTracks.length > 0 && typeof MediaStream !== 'undefined'
+        ? new MediaStream(videoTracks)
+        : stream;
+
+    const source = snap.createMediaStreamSource(videoOnlyStream, {
+      transform: nextMirror ? snap.Transform2D.MirrorX : snap.Transform2D.Identity,
+      cameraType: nextFacing === 'environment' ? 'environment' : 'user',
+      disableSourceAudio: true,
+    });
+    currentSource = source;
+    await session.setSource(source);
+    await session.play('live');
+    if (renderW > 0 && renderH > 0) {
+      try {
+        await source.setRenderSize(renderW, renderH);
+      } catch {
+        /* Some browsers/tracks fall back to native media stream dimensions */
+      }
+    }
+  };
+
+  if (mediaStream) {
+    await setStream(mediaStream, { mirror, facingMode, width, height });
+  } else {
+    await session.play('live');
+  }
+
+  const groupResult = await cameraKit.lensRepository.loadLensGroups(groupIds);
+  const rawLenses = Array.isArray(groupResult?.lenses) ? groupResult.lenses : [];
+  const normalizedLenses = rawLenses.map((lens) => ({
+    id: String(lens.id),
+    name: String(lens.name || 'Snap Lens'),
+    iconUrl: lens.iconUrl || lens.preview?.imageUrl || null,
+    groupId: String(lens.groupId || groupIds[0]),
+    raw: lens,
+  }));
+  const lensMap = new Map(normalizedLenses.map((l) => [l.id, l]));
+
+  return {
+    provider: 'snap',
+    raw: { cameraKit, session },
+    getCanvas() {
+      return session.output?.live || canvas || null;
+    },
+    getLenses() {
+      return normalizedLenses;
+    },
+    setStream,
+    async setRenderSize(w, h) {
+      if (destroyed || !w || !h) return;
+      renderW = w;
+      renderH = h;
+      if (currentSource && typeof currentSource.setRenderSize === 'function') {
+        try {
+          await currentSource.setRenderSize(w, h);
+        } catch {
+          /* ignore */
+        }
+      }
+    },
+    async applyLens(lensId = 'none') {
+      if (destroyed) return;
+      const normalized = String(lensId || 'none');
+      if (normalized === activeLensId) return;
+      activeLensId = normalized;
+      if (normalized === 'none') {
+        await session.removeLens();
+        return;
+      }
+      const match = lensMap.get(normalized);
+      if (!match) return;
+      await session.applyLens(match.raw);
+    },
+    async destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      currentSource = null;
+      try {
+        await session.pause?.('live');
+      } catch {
+        /* ignore */
+      }
+      try {
+        await session.destroy?.();
+      } catch {
+        /* ignore */
+      }
+      try {
+        await cameraKit.destroy?.();
+      } catch {
+        /* ignore */
+      }
+    },
+  };
 }
 
 /**
