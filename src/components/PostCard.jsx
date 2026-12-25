@@ -86,6 +86,7 @@ import {
   updateMyPost,
 } from '@/lib/postsService';
 import PostAudioBadge from '@/components/posts/PostAudioBadge';
+import { getPostTemplateBadge } from '@/lib/studioTemplates';
 import FamoVideoWatermark from '@/components/posts/FamoVideoWatermark';
 import { downloadVideoWithFamoWatermark } from '@/lib/videoWatermarkDownload';
 import { formatEpisodeDuration, isLongFormVideo } from '@/lib/videoFormatHelpers';
@@ -326,6 +327,7 @@ export default function PostCard({
   const [videoFrameReady, setVideoFrameReady] = useState(false);
   const previewMuted = useRef(true);
   const [cardMuted, setCardMuted] = useState(true);
+  const [templateBadge, setTemplateBadge] = useState(null);
 
   const mediaUrl = post.media_url || post.mediaUrl || null;
   const thumbnailUrl = post.thumbnail_url || post.thumbnailUrl || null;
@@ -348,6 +350,18 @@ export default function PostCard({
     setVideoSize(null);
     setVideoFrameReady(false);
   }, [mediaUrl, post.id]);
+
+  useEffect(() => {
+    let alive = true;
+    setTemplateBadge(null);
+    if (!post?.id || postType !== 'video') return undefined;
+    void getPostTemplateBadge(post.id).then((badge) => {
+      if (alive && badge) setTemplateBadge(badge);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [post?.id, postType]);
 
   const commentsButton = useRef(null);
   const commentInput = useRef(null);
@@ -1871,6 +1885,31 @@ export default function PostCard({
                 : undefined
             }
           />
+        </div>
+      )}
+
+      {templateBadge?.template_id && (
+        <div className="px-4 pt-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/create-moment?template=${encodeURIComponent(templateBadge.template_id)}`);
+            }}
+            className={cn(
+              'inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition',
+              isDark
+                ? 'border-fuchsia-400/35 bg-fuchsia-500/15 text-fuchsia-200 hover:bg-fuchsia-500/25'
+                : 'border-fuchsia-200 bg-fuchsia-50 text-fuchsia-800 hover:bg-fuchsia-100'
+            )}
+          >
+            <span aria-hidden="true">🎬</span>
+            <span className="truncate">
+              {isArabic
+                ? `استخدم قالب: ${templateBadge.title_ar || templateBadge.title}`
+                : `Use template: ${templateBadge.title || templateBadge.title_ar}`}
+            </span>
+          </button>
         </div>
       )}
 

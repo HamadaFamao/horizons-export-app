@@ -32,6 +32,7 @@ import {
   Sparkles,
   KeyRound,
   Music2,
+  Film,
   Clock,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -256,6 +257,14 @@ const AdminLayout = () => {
       href: 'audio-library',
       icon: Music2,
       iconEmoji: '🎵',
+      permission: 'can_manage_reports',
+    },
+    {
+      id: 'templates',
+      label: 'قوالب الفيديو / Templates',
+      href: 'templates',
+      icon: Film,
+      iconEmoji: '🎬',
       permission: 'can_manage_reports',
     },
     {

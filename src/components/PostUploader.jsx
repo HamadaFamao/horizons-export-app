@@ -64,6 +64,7 @@ import {
   deriveTitleFromFileName,
   uploadAndRegisterAudioTrack,
 } from '@/lib/audioLibraryClient';
+import { recordTemplateUsage } from '@/lib/studioTemplates';
 import {
   ArrowDown,
   ArrowUp,
@@ -136,6 +137,7 @@ export default function PostUploader({
   onPendingStateChange = null,
   defaultBusinessPageId = null,
   initialAudioTrackId = null,
+  initialTemplateId = null,
   lockBusinessPage = false,
   defaultScheduleEnabled = false,
   allowSchedule = true,
@@ -249,6 +251,7 @@ export default function PostUploader({
   const [isBusiness, setIsBusiness] = useState(false);
   const [selectedBusinessPageId, setSelectedBusinessPageId] = useState(defaultBusinessPageId || null);
   const [countryCode, setCountryCode] = useState(null);
+  const [appliedTemplateId, setAppliedTemplateId] = useState(initialTemplateId || null);
 
   const [seriesOpen, setSeriesOpen] = useState(false);
   const [mySeriesList, setMySeriesList] = useState([]);
@@ -1126,6 +1129,7 @@ export default function PostUploader({
       setPreview(null);
       setEditorState(null);
       setCaption('');
+      setAppliedTemplateId(null);
       setTagDraft('');
       setTagError('');
       setSubmitError('');
@@ -1273,6 +1277,9 @@ export default function PostUploader({
       }
       await linkPublishedVideoComment(result.post_id);
       await attachSelectedSeries(result.post_id);
+      if (appliedTemplateId) {
+        await recordTemplateUsage(appliedTemplateId, result.post_id).catch(() => {});
+      }
       if (selectedBusinessPageId) {
         const { data: bpAttach, error: bpAttachErr } = await supabase.rpc('attach_post_business_page', {
           p_post_id: Number(result.post_id),
@@ -1761,6 +1768,9 @@ export default function PostUploader({
         if (!result?.success) throw new Error(t('studio_ai.uploader.err_admin_create_failed'));
         createdPostId = result?.post_id ?? null;
         await attachSelectedSeries(createdPostId);
+        if (appliedTemplateId && createdPostId) {
+          await recordTemplateUsage(appliedTemplateId, createdPostId).catch(() => {});
+        }
 
         toast({
           title: scheduledIso
@@ -1801,6 +1811,9 @@ export default function PostUploader({
         createdPostId = createRes.postId;
         await linkPublishedVideoComment(createdPostId);
         await attachSelectedSeries(createdPostId);
+        if (appliedTemplateId && createdPostId) {
+          await recordTemplateUsage(appliedTemplateId, createdPostId).catch(() => {});
+        }
 
         const toastKey =
           effectiveContentKind === 'story'
@@ -1840,6 +1853,7 @@ export default function PostUploader({
       setEditorState(null);
       setPreview(null);
       setCaption('');
+      setAppliedTemplateId(null);
       setTagDraft('');
       setTagError('');
       setSelectedSeriesId('');
@@ -2104,6 +2118,9 @@ export default function PostUploader({
               bakedVisualsRef.current = Boolean(value?.bakedVisuals);
               if (value?.compositionConfig) {
                 setCompositionConfig(value.compositionConfig);
+              }
+              if (value?.templateId) {
+                setAppliedTemplateId(value.templateId);
               }
               if (value?.replyStickerBox) {
                 setReplyStickerPos({

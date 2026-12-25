@@ -39,6 +39,7 @@ function Workspace({
   replyToComment = null,
   defaultBusinessPageId = null,
   initialAudioTrackId = null,
+  initialTemplateId = null,
 }) {
   const { t, i18n } = useTranslation();
   const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
@@ -282,6 +283,7 @@ function Workspace({
           replyToComment={replyToComment}
           defaultBusinessPageId={defaultBusinessPageId}
           initialAudioTrackId={initialAudioTrackId}
+          initialTemplateId={initialTemplateId}
           lockBusinessPage={Boolean(defaultBusinessPageId)}
           externalTriggerUploadRef={triggerDeviceUploadRef}
           externalResetProjectRef={resetProjectRef}
@@ -301,9 +303,19 @@ function Workspace({
               {...p}
               initialPrompt={initialAiPrompt}
               defaultOpenAi={defaultOpenAi}
+              initialTemplateId={initialTemplateId}
               sourceVideoPost={sourceVideoPost}
               replyToComment={replyToComment}
               onOpenDeviceUpload={() => triggerDeviceUploadRef.current?.()}
+              onTemplateApplied={async ({ file, template, durationSeconds, audioTrack }) => {
+                if (!file) return;
+                setInjectedFile(file);
+                await p.onRecorded?.(file, {
+                  embeddedAudio: Boolean(audioTrack?.audio_url),
+                  templateId: template?.id || null,
+                  templateDurationSeconds: durationSeconds || null,
+                });
+              }}
               onAiGenerated={async (gen) => {
                 if (!gen?.file) return;
                 if (gen.suggestedCaption) {
@@ -345,6 +357,7 @@ export default function AccountStudioDraft({
   replyToComment = null,
   defaultBusinessPageId = null,
   initialAudioTrackId = null,
+  initialTemplateId = null,
 }) {
   const { t, i18n } = useTranslation();
   const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
@@ -401,6 +414,7 @@ export default function AccountStudioDraft({
       replyToComment={replyToComment}
       defaultBusinessPageId={defaultBusinessPageId}
       initialAudioTrackId={initialAudioTrackId}
+      initialTemplateId={initialTemplateId}
     />
   );
 }

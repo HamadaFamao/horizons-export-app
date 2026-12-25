@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Camera, ImagePlus, Play, RotateCcw, Sparkles, Upload } from 'lucide-react';
+import { Camera, Film, ImagePlus, Play, RotateCcw, Sparkles, Upload } from 'lucide-react';
 import MusicRecorder from './MusicRecorder';
 import DeviceCompositionEditor from './DeviceCompositionEditor';
 import AiVideoGeneratorModal, { VipDiamondAiBadge } from './AiVideoGeneratorModal';
+import TemplateStudioModal from './TemplateStudioModal';
 import { cn } from '@/lib/utils';
 
 export default function MomentCaptureEntry({
@@ -13,6 +14,8 @@ export default function MomentCaptureEntry({
   onRecorded,
   onOpenDeviceUpload,
   onAiGenerated,
+  onTemplateApplied = null,
+  initialTemplateId = null,
   initialPrompt = '',
   defaultOpenAi = false,
   sourceVideoPost = null,
@@ -24,12 +27,14 @@ export default function MomentCaptureEntry({
   onResetProject = null,
   onBusyChange = null,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isArabic = String(i18n.language || '').startsWith('ar');
   const [mode, setMode] = useState(() => {
     if (sourceVideoPost || replyToComment) return 'record';
     return 'none';
   });
   const [aiOpen, setAiOpen] = useState(Boolean(defaultOpenAi));
+  const [templatesOpen, setTemplatesOpen] = useState(Boolean(initialTemplateId));
   const [busy, setBusy] = useState(false);
 
   const handleChildBusy = (nextBusy) => {
@@ -153,24 +158,35 @@ export default function MomentCaptureEntry({
         </button>
       </div>
 
-      {/* Slim Photo Slideshow Pill */}
-      <div className="flex items-center justify-between gap-2">
+      {/* Slim Photo Slideshow + Video Templates Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] font-medium text-slate-500">9:16 · ≤ 3m</span>
-        <button
-          type="button"
-          disabled={busy}
-          aria-pressed={mode === 'photos'}
-          onClick={() => setMode((m) => (m === 'photos' ? 'none' : 'photos'))}
-          className={cn(
-            'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer',
-            mode === 'photos'
-              ? 'border-amber-600 bg-amber-600 text-white'
-              : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-          )}
-        >
-          <ImagePlus className="h-3 w-3" aria-hidden="true" />
-          {t('studio_ai.moment_entry.photos_slideshow_btn')}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={busy || !draftSaved}
+            onClick={() => setTemplatesOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-fuchsia-300 bg-gradient-to-r from-fuchsia-50 via-purple-50 to-indigo-50 px-3 py-1 text-[11px] font-extrabold text-purple-800 shadow-sm transition hover:from-fuchsia-100 hover:to-indigo-100 disabled:opacity-50 cursor-pointer"
+          >
+            <Film className="h-3.5 w-3.5 text-fuchsia-600" aria-hidden="true" />
+            <span>{isArabic ? '🎬 قوالب الفيديو' : '🎬 Video Templates'}</span>
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={mode === 'photos'}
+            onClick={() => setMode((m) => (m === 'photos' ? 'none' : 'photos'))}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer',
+              mode === 'photos'
+                ? 'border-amber-600 bg-amber-600 text-white'
+                : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+            )}
+          >
+            <ImagePlus className="h-3 w-3" aria-hidden="true" />
+            {t('studio_ai.moment_entry.photos_slideshow_btn')}
+          </button>
+        </div>
       </div>
 
       {mode === 'record' && (
@@ -222,6 +238,22 @@ export default function MomentCaptureEntry({
             await onAiGenerated(gen);
           } else if (gen?.file) {
             await onRecorded?.(gen.file, { embeddedAudio: true });
+          }
+        }}
+      />
+
+      <TemplateStudioModal
+        open={templatesOpen}
+        onOpenChange={setTemplatesOpen}
+        initialTemplateId={initialTemplateId}
+        onApply={async (payload) => {
+          if (onTemplateApplied) {
+            await onTemplateApplied(payload);
+          } else if (payload?.file) {
+            await onRecorded?.(payload.file, {
+              embeddedAudio: Boolean(payload.audioTrack?.audio_url),
+              templateId: payload.template?.id || null,
+            });
           }
         }}
       />
