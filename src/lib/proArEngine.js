@@ -479,6 +479,7 @@ export function createDefaultProArState() {
     beauty: createDefaultProBeautyState(),
     accessoryId: 'none',
     styleId: 'none',
+    activeLookId: null,
     compareOriginal: false,
   };
 }
@@ -537,102 +538,211 @@ async function safeApply(fn) {
   }
 }
 
+const effectBufferCache = new Map();
+
+async function fetchDeepArEffectBuffer(url) {
+  if (effectBufferCache.has(url)) {
+    return effectBufferCache.get(url);
+  }
+  const p = fetch(url)
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.arrayBuffer();
+    })
+    .catch((err) => {
+      effectBufferCache.delete(url);
+      throw err;
+    });
+  effectBufferCache.set(url, p);
+  return p;
+}
+
+function normalizeProBeautyState(beautyState) {
+  const d = createDefaultProBeautyState();
+  const b = beautyState && typeof beautyState === 'object' ? beautyState : {};
+  return {
+    skin: { ...d.skin, ...(b.skin || {}) },
+    sculpt: { ...d.sculpt, ...(b.sculpt || {}) },
+    lips: { ...d.lips, ...(b.lips || {}) },
+    eyes: { ...d.eyes, ...(b.eyes || {}) },
+    cheeks: { ...d.cheeks, ...(b.cheeks || {}) },
+  };
+}
+
 /**
- * Safely applies FAMO Pro Beauty state onto an initialized @deepar/beauty instance.
+ * Safely applies ONLY changed FAMO Pro Beauty parameters in parallel onto @deepar/beauty.
  */
 export async function applyProBeautyState(
   beautyInstance,
   beautyState,
-  { compareOriginal = false } = {}
+  { compareOriginal = false, prevBeauty = null, prevCompareOriginal = null } = {}
 ) {
-  if (!beautyInstance) return;
-  const b = {
-    ...createDefaultProBeautyState(),
-    ...(beautyState || {}),
-  };
-  const skin = { ...createDefaultProBeautyState().skin, ...(b.skin || {}) };
-  const sculpt = { ...createDefaultProBeautyState().sculpt, ...(b.sculpt || {}) };
-  const lips = { ...createDefaultProBeautyState().lips, ...(b.lips || {}) };
-  const eyes = { ...createDefaultProBeautyState().eyes, ...(b.eyes || {}) };
-  const cheeks = { ...createDefaultProBeautyState().cheeks, ...(b.cheeks || {}) };
+  if (!beautyInstance) return { beauty: normalizeProBeautyState(beautyState), compareOriginal: Boolean(compareOriginal) };
+  const next = normalizeProBeautyState(beautyState);
+  const prev = prevBeauty ? normalizeProBeautyState(prevBeauty) : null;
+  const cmp = Boolean(compareOriginal);
+  const prevCmp = prevCompareOriginal === null ? null : Boolean(prevCompareOriginal);
 
-  await safeApply(() => beautyInstance.disable?.(Boolean(compareOriginal)));
-  if (compareOriginal) return;
+  if (prevCmp === null || cmp !== prevCmp) {
+    await safeApply(() => beautyInstance.disable?.(cmp));
+  }
+  if (cmp) {
+    return { beauty: next, compareOriginal: cmp };
+  }
+
+  // If we were previously in compareOriginal mode, re-apply diffs against prev (or full if null)
+  const forceAll = !prev;
+  const tasks = [];
+  const push = (fn) => tasks.push(safeApply(fn));
+
+  const { skin, sculpt, lips, eyes, cheeks } = next;
+  const pSkin = prev?.skin;
+  const pSculpt = prev?.sculpt;
+  const pLips = prev?.lips;
+  const pEyes = prev?.eyes;
+  const pCheeks = prev?.cheeks;
 
   // Skin smoothing + Foundation
-  await safeApply(() => beautyInstance.skinSmoothing?.set(Number(skin.smoothing) || 0));
-  await safeApply(() => beautyInstance.faceMakeup?.foundation?.amount?.set(Number(skin.foundationAmount) || 0));
-  if ((Number(skin.foundationAmount) || 0) > 0 && skin.foundationTone) {
-    await safeApply(() => beautyInstance.faceMakeup?.foundation?.color?.setTemplate(skin.foundationTone));
+  if (forceAll || (Number(skin.smoothing) || 0) !== (Number(pSkin?.smoothing) || 0)) {
+    push(() => beautyInstance.skinSmoothing?.set(Number(skin.smoothing) || 0));
+  }
+  const fAmt = Number(skin.foundationAmount) || 0;
+  const pfAmt = Number(pSkin?.foundationAmount) || 0;
+  if (forceAll || fAmt !== pfAmt) {
+    push(() => beautyInstance.faceMakeup?.foundation?.amount?.set(fAmt));
+  }
+  if (fAmt > 0 && skin.foundationTone && (forceAll || pfAmt === 0 || skin.foundationTone !== pSkin?.foundationTone)) {
+    push(() => beautyInstance.faceMakeup?.foundation?.color?.setTemplate(skin.foundationTone));
   }
 
   // Sculpt / Face Morphing
-  await safeApply(() => beautyInstance.faceMorphing?.faceShape?.set(Number(sculpt.faceShape) || 0));
-  await safeApply(() => beautyInstance.faceMorphing?.jawlineShape?.set(Number(sculpt.jawlineShape) || 0));
-  await safeApply(() => beautyInstance.faceMorphing?.noseSize?.set(Number(sculpt.noseSize) || 0));
-  await safeApply(() => beautyInstance.faceMorphing?.eyeSize?.set(Number(sculpt.eyeSize) || 0));
-  await safeApply(() => beautyInstance.faceMorphing?.lipFullness?.set(Number(sculpt.lipFullness) || 0));
-  await safeApply(() => beautyInstance.faceMorphing?.eyebrowsThickness?.set(Number(sculpt.eyebrowsThickness) || 0));
-  await safeApply(() => beautyInstance.faceMorphing?.eyebrowsHeight?.set(Number(sculpt.eyebrowsHeight) || 0));
+  for (const field of ['faceShape', 'jawlineShape', 'noseSize', 'eyeSize', 'lipFullness', 'eyebrowsThickness', 'eyebrowsHeight']) {
+    const nv = Number(sculpt[field]) || 0;
+    const pv = Number(pSculpt?.[field]) || 0;
+    if (forceAll || nv !== pv) {
+      push(() => beautyInstance.faceMorphing?.[field]?.set(nv));
+    }
+  }
 
   // Lips
-  await safeApply(() => beautyInstance.lipMakeup?.lipstick?.enable?.set(Boolean(lips.lipstickEnabled)));
-  if (lips.lipstickEnabled) {
-    await safeApply(() => beautyInstance.lipMakeup?.lipstick?.shade?.setTemplate(lips.shade || 'matteNude'));
-    await safeApply(() => beautyInstance.lipMakeup?.lipstick?.amount?.set(Number(lips.amount) || 0));
+  const lipOn = Boolean(lips.lipstickEnabled);
+  const pLipOn = Boolean(pLips?.lipstickEnabled);
+  if (forceAll || lipOn !== pLipOn) {
+    push(() => beautyInstance.lipMakeup?.lipstick?.enable?.set(lipOn));
   }
-  await safeApply(() => beautyInstance.lipMakeup?.lipGloss?.enable?.set(Boolean(lips.glossEnabled)));
-  if (lips.glossEnabled) {
-    await safeApply(() => beautyInstance.lipMakeup?.lipGloss?.gloss?.setTemplate(lips.gloss || 'basic'));
-    await safeApply(() => beautyInstance.lipMakeup?.lipGloss?.amount?.set(Number(lips.glossAmount) || 0));
+  if (lipOn) {
+    if (forceAll || !pLipOn || lips.shade !== pLips?.shade) {
+      push(() => beautyInstance.lipMakeup?.lipstick?.shade?.setTemplate(lips.shade || 'matteNude'));
+    }
+    const lAmt = Number(lips.amount) || 0;
+    if (forceAll || !pLipOn || lAmt !== (Number(pLips?.amount) || 0)) {
+      push(() => beautyInstance.lipMakeup?.lipstick?.amount?.set(lAmt));
+    }
+  }
+  const glossOn = Boolean(lips.glossEnabled);
+  const pGlossOn = Boolean(pLips?.glossEnabled);
+  if (forceAll || glossOn !== pGlossOn) {
+    push(() => beautyInstance.lipMakeup?.lipGloss?.enable?.set(glossOn));
+  }
+  if (glossOn) {
+    if (forceAll || !pGlossOn || lips.gloss !== pLips?.gloss) {
+      push(() => beautyInstance.lipMakeup?.lipGloss?.gloss?.setTemplate(lips.gloss || 'basic'));
+    }
+    const gAmt = Number(lips.glossAmount) || 0;
+    if (forceAll || !pGlossOn || gAmt !== (Number(pLips?.glossAmount) || 0)) {
+      push(() => beautyInstance.lipMakeup?.lipGloss?.amount?.set(gAmt));
+    }
   }
 
   // Eyes
-  await safeApply(() => beautyInstance.eyeMakeup?.eyeshadow?.basic?.enable?.set(Boolean(eyes.eyeshadowEnabled)));
-  if (eyes.eyeshadowEnabled) {
-    await safeApply(() => beautyInstance.eyeMakeup?.eyeshadow?.basic?.look?.setTemplate(eyes.eyeshadowLook || 'basic'));
-    await safeApply(() =>
-      beautyInstance.eyeMakeup?.eyeshadow?.basic?.color?.set(hexToRgba(eyes.eyeshadowColor || '#6d4c41', 180))
-    );
+  const shadowOn = Boolean(eyes.eyeshadowEnabled);
+  const pShadowOn = Boolean(pEyes?.eyeshadowEnabled);
+  if (forceAll || shadowOn !== pShadowOn) {
+    push(() => beautyInstance.eyeMakeup?.eyeshadow?.basic?.enable?.set(shadowOn));
   }
-  await safeApply(() => beautyInstance.eyeMakeup?.eyeliner?.enable?.set(Boolean(eyes.eyelinerEnabled)));
-  if (eyes.eyelinerEnabled) {
-    await safeApply(() => beautyInstance.eyeMakeup?.eyeliner?.look?.setTemplate(eyes.eyelinerLook || 'wingEyes'));
+  if (shadowOn) {
+    if (forceAll || !pShadowOn || eyes.eyeshadowLook !== pEyes?.eyeshadowLook) {
+      push(() => beautyInstance.eyeMakeup?.eyeshadow?.basic?.look?.setTemplate(eyes.eyeshadowLook || 'basic'));
+    }
+    if (forceAll || !pShadowOn || eyes.eyeshadowColor !== pEyes?.eyeshadowColor) {
+      push(() =>
+        beautyInstance.eyeMakeup?.eyeshadow?.basic?.color?.set(hexToRgba(eyes.eyeshadowColor || '#6d4c41', 180))
+      );
+    }
   }
-  await safeApply(() => beautyInstance.eyeMakeup?.eyelashes?.enable?.set(Boolean(eyes.eyelashesEnabled)));
-  if (eyes.eyelashesEnabled) {
-    await safeApply(() => beautyInstance.eyeMakeup?.eyelashes?.look?.setTemplate(eyes.eyelashesLook || 'normal2'));
+  const linerOn = Boolean(eyes.eyelinerEnabled);
+  const pLinerOn = Boolean(pEyes?.eyelinerEnabled);
+  if (forceAll || linerOn !== pLinerOn) {
+    push(() => beautyInstance.eyeMakeup?.eyeliner?.enable?.set(linerOn));
   }
-  await safeApply(() => beautyInstance.eyeEnhancements?.eyeColor?.enable?.set(Boolean(eyes.eyeColorEnabled)));
-  if (eyes.eyeColorEnabled) {
-    await safeApply(() =>
+  if (linerOn && (forceAll || !pLinerOn || eyes.eyelinerLook !== pEyes?.eyelinerLook)) {
+    push(() => beautyInstance.eyeMakeup?.eyeliner?.look?.setTemplate(eyes.eyelinerLook || 'wingEyes'));
+  }
+  const lashOn = Boolean(eyes.eyelashesEnabled);
+  const pLashOn = Boolean(pEyes?.eyelashesEnabled);
+  if (forceAll || lashOn !== pLashOn) {
+    push(() => beautyInstance.eyeMakeup?.eyelashes?.enable?.set(lashOn));
+  }
+  if (lashOn && (forceAll || !pLashOn || eyes.eyelashesLook !== pEyes?.eyelashesLook)) {
+    push(() => beautyInstance.eyeMakeup?.eyelashes?.look?.setTemplate(eyes.eyelashesLook || 'normal2'));
+  }
+  const eyeColOn = Boolean(eyes.eyeColorEnabled);
+  const pEyeColOn = Boolean(pEyes?.eyeColorEnabled);
+  if (forceAll || eyeColOn !== pEyeColOn) {
+    push(() => beautyInstance.eyeEnhancements?.eyeColor?.enable?.set(eyeColOn));
+  }
+  if (eyeColOn && (forceAll || !pEyeColOn || eyes.eyeColor !== pEyes?.eyeColor)) {
+    push(() =>
       beautyInstance.eyeEnhancements?.eyeColor?.color?.set(hexToRgba(eyes.eyeColor || '#4e7a5b', 255))
     );
   }
 
   // Cheeks (Blush, Contour, Highlighter, Glitter)
-  await safeApply(() => beautyInstance.faceMakeup?.blush?.intensity?.set(Number(cheeks.blushIntensity) || 0));
-  if ((Number(cheeks.blushIntensity) || 0) > 0) {
-    await safeApply(() => beautyInstance.faceMakeup?.blush?.applicationArea?.setTemplate(cheeks.blushArea || 'oval'));
-    await safeApply(() =>
-      beautyInstance.faceMakeup?.blush?.color?.set(hexToRgba(cheeks.blushColor || '#e28482', 255))
-    );
+  const bInt = Number(cheeks.blushIntensity) || 0;
+  const pbInt = Number(pCheeks?.blushIntensity) || 0;
+  if (forceAll || bInt !== pbInt) {
+    push(() => beautyInstance.faceMakeup?.blush?.intensity?.set(bInt));
   }
-  await safeApply(() => beautyInstance.faceMakeup?.contouring?.intensity?.set(Number(cheeks.contourIntensity) || 0));
-  if ((Number(cheeks.contourIntensity) || 0) > 0) {
-    await safeApply(() =>
+  if (bInt > 0) {
+    if (forceAll || pbInt === 0 || cheeks.blushArea !== pCheeks?.blushArea) {
+      push(() => beautyInstance.faceMakeup?.blush?.applicationArea?.setTemplate(cheeks.blushArea || 'oval'));
+    }
+    if (forceAll || pbInt === 0 || cheeks.blushColor !== pCheeks?.blushColor) {
+      push(() =>
+        beautyInstance.faceMakeup?.blush?.color?.set(hexToRgba(cheeks.blushColor || '#e28482', 255))
+      );
+    }
+  }
+  const cInt = Number(cheeks.contourIntensity) || 0;
+  const pcInt = Number(pCheeks?.contourIntensity) || 0;
+  if (forceAll || cInt !== pcInt) {
+    push(() => beautyInstance.faceMakeup?.contouring?.intensity?.set(cInt));
+  }
+  if (cInt > 0 && (forceAll || pcInt === 0 || cheeks.contourShade !== pCheeks?.contourShade)) {
+    push(() =>
       beautyInstance.faceMakeup?.contouring?.color?.setTemplate(cheeks.contourShade || 'shade2')
     );
   }
-  await safeApply(() =>
-    beautyInstance.faceMakeup?.highlighter?.intensity?.set(Number(cheeks.highlighterIntensity) || 0)
-  );
-  if ((Number(cheeks.highlighterIntensity) || 0) > 0) {
-    await safeApply(() =>
+  const hInt = Number(cheeks.highlighterIntensity) || 0;
+  const phInt = Number(pCheeks?.highlighterIntensity) || 0;
+  if (forceAll || hInt !== phInt) {
+    push(() => beautyInstance.faceMakeup?.highlighter?.intensity?.set(hInt));
+  }
+  if (hInt > 0 && (forceAll || phInt === 0 || cheeks.highlighterColor !== pCheeks?.highlighterColor)) {
+    push(() =>
       beautyInstance.faceMakeup?.highlighter?.color?.set(hexToRgba(cheeks.highlighterColor || '#f7e5db', 255))
     );
   }
-  await safeApply(() => beautyInstance.faceMakeup?.cheekGlitter?.enable?.set(Boolean(cheeks.cheekGlitter)));
+  const glitOn = Boolean(cheeks.cheekGlitter);
+  const pGlitOn = Boolean(pCheeks?.cheekGlitter);
+  if (forceAll || glitOn !== pGlitOn) {
+    push(() => beautyInstance.faceMakeup?.cheekGlitter?.enable?.set(glitOn));
+  }
+
+  if (tasks.length > 0) {
+    await Promise.allSettled(tasks);
+  }
+  return { beauty: next, compareOriginal: cmp };
 }
 
 /**
@@ -672,6 +782,11 @@ export async function createDeepArDriver({
 
   let beautyInstance = null;
   let beautyInitPromise = null;
+  let lastAppliedBeauty = null;
+  let lastAppliedCompare = null;
+  let beautyApplying = false;
+  let pendingBeautyCall = null;
+  let accessorySeq = 0;
   let destroyed = false;
   let lastBgSignature = '';
   let lastAccessoryId = 'none';
@@ -698,6 +813,33 @@ export async function createDeepArDriver({
     return beautyInitPromise;
   };
 
+  const flushBeautyQueue = async () => {
+    if (beautyApplying || destroyed) return;
+    beautyApplying = true;
+    try {
+      while (pendingBeautyCall && !destroyed) {
+        const job = pendingBeautyCall;
+        pendingBeautyCall = null;
+        const active = hasActiveProBeauty(job.beautyState);
+        if (!active && !beautyInstance) continue;
+        const beauty = await ensureBeauty();
+        if (!beauty || destroyed) return;
+        const applied = await applyProBeautyState(beauty, job.beautyState, {
+          ...job.opts,
+          prevBeauty: lastAppliedBeauty,
+          prevCompareOriginal: lastAppliedCompare,
+        });
+        lastAppliedBeauty = applied.beauty;
+        lastAppliedCompare = applied.compareOriginal;
+      }
+    } finally {
+      beautyApplying = false;
+      if (pendingBeautyCall && !destroyed) {
+        void flushBeautyQueue();
+      }
+    }
+  };
+
   return {
     provider: 'deepar',
     raw: instance,
@@ -711,17 +853,15 @@ export async function createDeepArDriver({
     ensureBeauty,
     async applyBeauty(beautyState, opts = {}) {
       if (destroyed) return;
-      const active = hasActiveProBeauty(beautyState);
-      if (!active && !beautyInstance) return;
-      const beauty = await ensureBeauty();
-      if (!beauty || destroyed) return;
-      await applyProBeautyState(beauty, beautyState, opts);
+      pendingBeautyCall = { beautyState, opts };
+      await flushBeautyQueue();
     },
     async applyAccessory(accessoryId = 'none') {
       if (destroyed) return;
       const normalized = String(accessoryId || 'none');
       if (normalized === lastAccessoryId) return;
       lastAccessoryId = normalized;
+      const mySeq = ++accessorySeq;
 
       const def = PRO_ACCESSORY_CATALOG.find((a) => a.id === normalized);
       if (activeAccessorySlot && (!def || !def.deeparUrl || def.slot !== activeAccessorySlot)) {
@@ -734,8 +874,12 @@ export async function createDeepArDriver({
       }
 
       if (!def || !def.deeparUrl) return;
-      await instance.switchEffect(def.deeparUrl, { slot: def.slot, face: 0 });
-      activeAccessorySlot = def.slot;
+      const buffer = await fetchDeepArEffectBuffer(def.deeparUrl).catch(() => def.deeparUrl);
+      if (destroyed || mySeq !== accessorySeq) return;
+      await instance.switchEffect(buffer, { slot: def.slot, face: 0 });
+      if (mySeq === accessorySeq) {
+        activeAccessorySlot = def.slot;
+      }
     },
     async switchEffect(effectUrl, { slot = 'DEFAULT_SLOT', face = 0 } = {}) {
       if (destroyed) return;
@@ -894,6 +1038,12 @@ export async function createSnapCameraKitDriver({
       raw: lens,
     }));
   const lensMap = new Map(normalizedLenses.map((l) => [l.id, l]));
+  let lensApplySeq = 0;
+
+  // Background pre-cache first 8 lenses so switching feels much faster
+  if (rawLenses.length > 0 && typeof cameraKit.lensRepository.cacheLensContent === 'function') {
+    void cameraKit.lensRepository.cacheLensContent(rawLenses.slice(0, 8), ['required']).catch(() => {});
+  }
 
   return {
     provider: 'snap',
@@ -922,12 +1072,13 @@ export async function createSnapCameraKitDriver({
       const normalized = String(lensId || 'none');
       if (normalized === activeLensId) return;
       activeLensId = normalized;
+      const mySeq = ++lensApplySeq;
       if (normalized === 'none') {
         await session.removeLens();
         return;
       }
       const match = lensMap.get(normalized);
-      if (!match) return;
+      if (!match || mySeq !== lensApplySeq) return;
       await session.applyLens(match.raw);
     },
     async destroy() {

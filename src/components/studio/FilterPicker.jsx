@@ -4,9 +4,9 @@ import { Sparkles } from 'lucide-react';
 import { ensureStudioSvgFilters, FILTER_PRESETS } from '@/lib/postFilters';
 import { cn } from '@/lib/utils';
 
-const FilterPicker = ({ value, onChange, compact = false }) => {
+const FilterPicker = ({ value, onChange, compact = false, dark = false }) => {
   const { t } = useTranslation();
-  const [tab, setTab] = useState('all'); // 'all' | 'ai' | 'classic'
+  const [tab, setTab] = useState('all'); // 'all' | 'ai' | 'cinema' | 'classic'
 
   useEffect(() => {
     ensureStudioSvgFilters();
@@ -26,16 +26,18 @@ const FilterPicker = ({ value, onChange, compact = false }) => {
   }, [tab]);
 
   return (
-    <div className={cn('space-y-2', compact && 'space-y-1.5')}>
-      <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+    <div className={cn(compact ? 'space-y-1' : 'space-y-2')}>
+      <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
         <button
           type="button"
           onClick={() => setTab('all')}
           className={cn(
-            'rounded-full px-2.5 py-1 text-[11px] font-semibold transition whitespace-nowrap cursor-pointer',
+            'rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition whitespace-nowrap cursor-pointer',
             tab === 'all'
               ? 'bg-rose-500 text-white shadow-sm'
-              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              : dark
+                ? 'bg-white/10 text-white/80 hover:bg-white/20'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           )}
         >
           {t('studio.filters.tab_all', { defaultValue: 'All' })}
@@ -44,10 +46,12 @@ const FilterPicker = ({ value, onChange, compact = false }) => {
           type="button"
           onClick={() => setTab('ai')}
           className={cn(
-            'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition whitespace-nowrap cursor-pointer',
+            'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition whitespace-nowrap cursor-pointer',
             tab === 'ai'
               ? 'bg-gradient-to-r from-fuchsia-600 to-rose-500 text-white shadow-sm'
-              : 'bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200 hover:bg-fuchsia-100'
+              : dark
+                ? 'bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/30 hover:bg-fuchsia-500/30'
+                : 'bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200 hover:bg-fuchsia-100'
           )}
         >
           <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -57,10 +61,12 @@ const FilterPicker = ({ value, onChange, compact = false }) => {
           type="button"
           onClick={() => setTab('cinema')}
           className={cn(
-            'rounded-full px-2.5 py-1 text-[11px] font-semibold transition whitespace-nowrap cursor-pointer',
+            'rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition whitespace-nowrap cursor-pointer',
             tab === 'cinema'
               ? 'bg-amber-500 text-slate-950 shadow-sm'
-              : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
+              : dark
+                ? 'bg-amber-500/20 text-amber-200 border border-amber-400/30 hover:bg-amber-500/30'
+                : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
           )}
         >
           🎬 {t('studio.filters.tab_cinema', { defaultValue: 'Cinema' })}
@@ -69,10 +75,14 @@ const FilterPicker = ({ value, onChange, compact = false }) => {
           type="button"
           onClick={() => setTab('classic')}
           className={cn(
-            'rounded-full px-2.5 py-1 text-[11px] font-semibold transition whitespace-nowrap cursor-pointer',
+            'rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition whitespace-nowrap cursor-pointer',
             tab === 'classic'
-              ? 'bg-gray-900 text-white shadow-sm'
-              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              ? dark
+                ? 'bg-white text-slate-950 shadow-sm'
+                : 'bg-gray-900 text-white shadow-sm'
+              : dark
+                ? 'bg-white/10 text-white/80 hover:bg-white/20'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           )}
         >
           {t('studio.filters.tab_classic', { defaultValue: 'Classic' })}
@@ -82,7 +92,7 @@ const FilterPicker = ({ value, onChange, compact = false }) => {
       <div
         role="radiogroup"
         aria-label={t('studio.filters.title', 'Color & AI filters')}
-        className="flex gap-2 overflow-x-auto pb-1.5 scrollbar-none"
+        className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-none"
       >
         {visiblePresets.map((preset) => {
           const selected = (value || 'none') === preset.id;
@@ -95,21 +105,23 @@ const FilterPicker = ({ value, onChange, compact = false }) => {
               aria-checked={selected}
               onClick={() => onChange(selected && preset.id !== 'none' ? 'none' : preset.id)}
               className={cn(
-                'flex shrink-0 flex-col items-center gap-1 focus-visible:outline-none cursor-pointer touch-manipulation active:scale-95 transition',
-                compact ? 'w-13' : 'w-15'
+                'flex shrink-0 flex-col items-center gap-0.5 focus-visible:outline-none cursor-pointer touch-manipulation active:scale-95 transition',
+                compact ? 'w-12' : 'w-15'
               )}
             >
               <span
                 className={cn(
                   'relative flex items-center justify-center rounded-xl border-2 transition-all',
-                  compact ? 'h-11 w-11' : 'h-13 w-13',
+                  compact ? 'h-10 w-10' : 'h-13 w-13',
                   selected
                     ? isAi
-                      ? 'border-fuchsia-500 ring-2 ring-fuchsia-500/40'
-                      : 'border-rose-500 ring-2 ring-rose-500/40'
-                    : isAi
-                      ? 'border-fuchsia-200 hover:border-fuchsia-300'
-                      : 'border-gray-200 hover:border-gray-300'
+                      ? 'border-fuchsia-400 ring-2 ring-fuchsia-400/50'
+                      : 'border-rose-400 ring-2 ring-rose-400/50'
+                    : dark
+                      ? 'border-white/20 hover:border-white/40'
+                      : isAi
+                        ? 'border-fuchsia-200 hover:border-fuchsia-300'
+                        : 'border-gray-200 hover:border-gray-300'
                 )}
                 style={{ background: preset.swatch }}
                 aria-hidden="true"
@@ -122,12 +134,18 @@ const FilterPicker = ({ value, onChange, compact = false }) => {
               </span>
               <span
                 className={cn(
-                  'max-w-full truncate text-[11px]',
+                  'max-w-full truncate text-[10px]',
                   selected
                     ? isAi
-                      ? 'font-bold text-fuchsia-700'
-                      : 'font-semibold text-rose-600'
-                    : 'text-gray-600'
+                      ? dark
+                        ? 'font-bold text-fuchsia-300'
+                        : 'font-bold text-fuchsia-700'
+                      : dark
+                        ? 'font-semibold text-rose-300'
+                        : 'font-semibold text-rose-600'
+                    : dark
+                      ? 'text-white/80'
+                      : 'text-gray-600'
                 )}
               >
                 {t(preset.labelKey, { defaultValue: preset.fallbackLabel || preset.id })}

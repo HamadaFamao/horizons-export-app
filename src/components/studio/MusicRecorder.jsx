@@ -372,10 +372,77 @@ export default function MusicRecorder({
   const [proArRetryTick, setProArRetryTick] = useState(0);
   const [snapLenses, setSnapLenses] = useState([]);
   const [selectedSnapLensId, setSelectedSnapLensId] = useState('none');
+  const [applyingSnapLensId, setApplyingSnapLensId] = useState(null);
   const [snapStatus, setSnapStatus] = useState('idle'); // 'idle' | 'loading' | 'ready' | 'error'
   const [snapError, setSnapError] = useState('');
   const [snapRetryTick, setSnapRetryTick] = useState(0);
+  const arHistoryRef = useRef([]);
+  const lastArHistoryAtRef = useRef(0);
+  const lastArHistoryKindRef = useRef('');
+  const [arUndoDepth, setArUndoDepth] = useState(0);
   const [chromaMode, setChromaMode] = useState(() => getChromaKeyConfig().mode || 'ai');
+
+  const pushArHistory = useCallback((kind, prevState, prevSnapLens) => {
+    const now = Date.now();
+    // Coalesce continuous rapid slider drags on the same state kind within 600ms into 1 undo step
+    if (kind === lastArHistoryKindRef.current && now - lastArHistoryAtRef.current < 600 && arHistoryRef.current.length > 0) {
+      lastArHistoryAtRef.current = now;
+      return;
+    }
+    const nextStack = [
+      ...arHistoryRef.current.slice(-19),
+      {
+        proArState: JSON.parse(JSON.stringify(prevState)),
+        selectedSnapLensId: prevSnapLens,
+      },
+    ];
+    arHistoryRef.current = nextStack;
+    lastArHistoryKindRef.current = kind;
+    lastArHistoryAtRef.current = now;
+    setArUndoDepth(nextStack.length);
+  }, []);
+
+  const updateProArStateWithHistory = useCallback(
+    (nextState) => {
+      setProArState((prev) => {
+        const kind =
+          prev.accessoryId !== nextState.accessoryId
+            ? 'acc'
+            : prev.styleId !== nextState.styleId
+              ? 'style'
+              : prev.activeLookId !== nextState.activeLookId
+                ? 'look'
+                : 'beauty';
+        pushArHistory(kind, prev, selectedSnapLensId);
+        return nextState;
+      });
+    },
+    [pushArHistory, selectedSnapLensId]
+  );
+
+  const selectSnapLensWithHistory = useCallback(
+    (nextLensId) => {
+      const normalized = String(nextLensId || 'none');
+      setSelectedSnapLensId((prev) => {
+        if (prev === normalized) return prev;
+        pushArHistory('snap', proArStateRef.current, prev);
+        return normalized;
+      });
+    },
+    [pushArHistory]
+  );
+
+  const handleUndoProAr = useCallback(() => {
+    const stack = arHistoryRef.current;
+    if (!stack.length) return;
+    const prevEntry = stack[stack.length - 1];
+    const remaining = stack.slice(0, -1);
+    arHistoryRef.current = remaining;
+    lastArHistoryKindRef.current = '';
+    setArUndoDepth(remaining.length);
+    if (prevEntry.proArState) setProArState(prevEntry.proArState);
+    if (prevEntry.selectedSnapLensId !== undefined) setSelectedSnapLensId(prevEntry.selectedSnapLensId);
+  }, []);
   const [localComposition, setLocalComposition] = useState(
     () => compositionConfig || DEFAULT_COMPOSITION_CONFIG
   );
@@ -1032,11 +1099,21 @@ export default function MusicRecorder({
     });
   }, [cameraVisible, facing, mirrorFront, snapStatus, aspectRatio]);
 
-  // Sync selected Snap AR Lens
+  // Sync selected Snap AR Lens with instant visual spinner feedback
   useEffect(() => {
     const driver = snapDriverRef.current;
-    if (!driver || !snapReadyRef.current || snapStatus !== 'ready') return;
-    void driver.applyLens?.(selectedSnapLensId || 'none');
+    if (!driver || !snapReadyRef.current || snapStatus !== 'ready') return undefined;
+    const targetId = selectedSnapLensId || 'none';
+    let cancelled = false;
+    if (targetId !== 'none') setApplyingSnapLensId(targetId);
+    Promise.resolve(driver.applyLens?.(targetId))
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled && alive.current) setApplyingSnapLensId(null);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedSnapLensId, snapStatus]);
 
   // Clean up Snap driver when camera closes
@@ -1054,15 +1131,20 @@ export default function MusicRecorder({
     driver.setVideoElement?.(videoEl, facing === 'user' ? mirrorFront : false);
   }, [cameraVisible, facing, mirrorFront, proArStatus]);
 
-  // Sync DeepAR @deepar/beauty parameters & 3D .deepar accessory slot
+  // Split DeepAR effects so Style CSS changes execute in 0ms without touching DeepAR SDK
   useEffect(() => {
     const driver = deeparDriverRef.current;
     if (!driver || !deeparReadyRef.current || proArStatus !== 'ready') return;
     void driver.applyBeauty?.(proArState.beauty, {
       compareOriginal: Boolean(proArState.compareOriginal),
     });
+  }, [proArState.beauty, proArState.compareOriginal, proArStatus]);
+
+  useEffect(() => {
+    const driver = deeparDriverRef.current;
+    if (!driver || !deeparReadyRef.current || proArStatus !== 'ready') return;
     void driver.applyAccessory?.(proArState.accessoryId || 'none');
-  }, [proArState, proArStatus]);
+  }, [proArState.accessoryId, proArStatus]);
 
   // Sync DeepAR core GPU Background Blur / Replacement (raw frame passed through for Chroma Key)
   useEffect(() => {
@@ -2073,6 +2155,9 @@ export default function MusicRecorder({
     setArEffects(DEFAULT_AR_EFFECTS);
     setProArState(createDefaultProArState());
     setSelectedSnapLensId('none');
+    arHistoryRef.current = [];
+    lastArHistoryKindRef.current = '';
+    setArUndoDepth(0);
     setTeleprompterText('');
     setTeleprompterOpen(false);
     setActiveTool('none');
@@ -2146,9 +2231,9 @@ export default function MusicRecorder({
                 />
               )}
 
-              {/* Subtle Snap AR Attribution Badge (for Camera Kit Staging Demo & Review) */}
+              {/* Subtle Snap AR Attribution Badge (kept clear of bottom tool drawer) */}
               {cameraVisible && activeArEngine === 'snap' && selectedSnapLensId !== 'none' && (
-                <div className="pointer-events-none absolute start-3 bottom-24 z-20 inline-flex items-center gap-1 rounded-full border border-yellow-400/45 bg-black/60 px-2.5 py-1 text-[10px] font-bold text-yellow-200 backdrop-blur-md">
+                <div className="pointer-events-none absolute start-3 top-16 z-20 inline-flex items-center gap-1 rounded-full border border-yellow-400/45 bg-black/55 px-2.5 py-0.5 text-[10px] font-bold text-yellow-200 backdrop-blur-md">
                   <span aria-hidden="true">👻</span>
                   <span>Powered by Snap AR</span>
                 </div>
@@ -2636,8 +2721,10 @@ export default function MusicRecorder({
                 );
               })()}
 
-              {/* Floating Dark-Glass Tool Sheet Above Bottom Shutter (Keyboard-Safe!) */}
-              {cameraVisible && activeTool !== 'none' && (
+              {/* Floating Tool Sheet — ultra-compact & translucent for AR/Filters/BG so user's face stays fully visible! */}
+              {cameraVisible && activeTool !== 'none' && (() => {
+                const isCompactVisualTool = ['ar', 'filters', 'bg'].includes(activeTool);
+                return (
                 <div
                   style={
                     isKeyboardOpen
@@ -2647,10 +2734,16 @@ export default function MusicRecorder({
                         }
                       : undefined
                   }
-                  className="absolute inset-x-3 bottom-24 z-30 max-h-[48dvh] overflow-y-auto rounded-2xl border border-white/20 bg-slate-950/94 p-3 text-white shadow-2xl backdrop-blur-xl transition-[bottom,max-height] duration-150"
+                  className={cn(
+                    'absolute z-30 overflow-y-auto rounded-2xl text-white transition-[bottom,max-height] duration-150',
+                    isCompactVisualTool
+                      ? 'inset-x-2 bottom-[70px] max-h-[30dvh] border border-white/15 bg-slate-950/68 p-2 shadow-xl backdrop-blur-md'
+                      : 'inset-x-3 bottom-24 max-h-[48dvh] border border-white/20 bg-slate-950/94 p-3 shadow-2xl backdrop-blur-xl'
+                  )}
                 >
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-white/95">
+                  {activeTool !== 'ar' && (
+                  <div className={cn('flex items-center justify-between', isCompactVisualTool ? 'mb-1' : 'mb-2')}>
+                    <span className={cn('font-extrabold text-white/95', isCompactVisualTool ? 'text-[11px]' : 'text-xs')}>
                       {activeTool === 'layers'
                         ? t('studio_ai.layers.drawer_title', {
                             defaultValue: 'طبقات البث المباشر (صور · فيديو مستورد · نصوص)',
@@ -2659,19 +2752,15 @@ export default function MusicRecorder({
                           ? t('studio_ai.teleprompter.title', {
                               defaultValue: 'الملقن الذكي (يظهر لك فقط ولا يظهر في الفيديو)',
                             })
-                          : activeTool === 'ar'
-                            ? t('studio_ai.ar.drawer_title', {
-                                defaultValue: 'مكياج تفاعلي · إكسسوارات · ستايل كرتوني',
-                              })
-                            : activeTool === 'filters'
-                              ? t('studio_ai.recorder.filters_btn')
-                              : activeTool === 'bg'
-                                ? t('studio_ai.recorder.backgrounds_btn')
-                                : activeTool === 'composition'
-                                  ? t('studio_ai.composition.title', {
-                                      defaultValue: 'تنسيق ومكان الفيديو المستورد',
-                                    })
-                                  : t('studio_ai.uploader.tab_music', 'ضبط الموسيقى')}
+                          : activeTool === 'filters'
+                            ? t('studio_ai.recorder.filters_btn')
+                            : activeTool === 'bg'
+                              ? t('studio_ai.recorder.backgrounds_btn')
+                              : activeTool === 'composition'
+                                ? t('studio_ai.composition.title', {
+                                    defaultValue: 'تنسيق ومكان الفيديو المستورد',
+                                  })
+                                : t('studio_ai.uploader.tab_music', 'ضبط الموسيقى')}
                     </span>
                     <button
                       type="button"
@@ -2679,9 +2768,10 @@ export default function MusicRecorder({
                       className="rounded-full bg-white/10 p-1 text-white/80 hover:bg-white/20 cursor-pointer"
                       aria-label={t('common.close', 'Close')}
                     >
-                      <X className="h-4 w-4" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
+                  )}
 
                   {activeTool === 'layers' && (
                     <StudioOverlaysPanel
@@ -2769,7 +2859,7 @@ export default function MusicRecorder({
                     <ProArStudioPanel
                       dark
                       value={proArState}
-                      onChange={setProArState}
+                      onChange={updateProArStateWithHistory}
                       activeEngine={activeArEngine}
                       onEngineChange={(next) => {
                         setActiveArEngine(next);
@@ -2779,7 +2869,11 @@ export default function MusicRecorder({
                       snapAvailable={snapAvailable}
                       snapLenses={snapLenses}
                       selectedSnapLensId={selectedSnapLensId}
-                      onSelectSnapLens={setSelectedSnapLensId}
+                      onSelectSnapLens={selectSnapLensWithHistory}
+                      applyingSnapLensId={applyingSnapLensId}
+                      canUndo={arUndoDepth > 0}
+                      onUndo={handleUndoProAr}
+                      onClose={() => setActiveTool('none')}
                       engineStatus={activeArEngine === 'snap' ? snapStatus : proArStatus}
                       engineError={activeArEngine === 'snap' ? snapError : proArError}
                       onRetryEngine={() =>
@@ -2791,19 +2885,18 @@ export default function MusicRecorder({
                   )}
 
                   {activeTool === 'filters' && (
-                    <div className="rounded-xl bg-white p-2 text-gray-900">
-                      <FilterPicker
-                        compact
-                        value={liveFilter}
-                        onChange={(val) =>
-                          setLiveFilter(FILTER_PRESETS.some((p) => p.id === val) ? val : 'none')
-                        }
-                      />
-                    </div>
+                    <FilterPicker
+                      dark
+                      compact
+                      value={liveFilter}
+                      onChange={(val) =>
+                        setLiveFilter(FILTER_PRESETS.some((p) => p.id === val) ? val : 'none')
+                      }
+                    />
                   )}
 
                   {activeTool === 'bg' && (
-                    <div className="rounded-xl bg-white p-2 text-gray-900">
+                    <div className="rounded-xl bg-white/95 p-1.5 text-gray-900">
                       <VirtualBackgroundPicker
                         compact
                         useDeepArBackground={proArEnabled}
@@ -2870,7 +2963,8 @@ export default function MusicRecorder({
                     </div>
                   )}
                 </div>
-              )}
+                );
+              })()}
 
               {/* Countdown Overlay */}
               {phase === 'countdown' && countdownRemaining > 0 && (
@@ -3359,11 +3453,11 @@ export default function MusicRecorder({
           )}
 
           {activeTool === 'ar' && isProArStudioEnabled() && (
-            <div className="rounded-xl border border-fuchsia-500/30 bg-slate-950 p-2.5 text-white">
+            <div className="rounded-xl border border-fuchsia-500/30 bg-slate-950 p-2 text-white">
               <ProArStudioPanel
                 dark
                 value={proArState}
-                onChange={setProArState}
+                onChange={updateProArStateWithHistory}
                 activeEngine={activeArEngine}
                 onEngineChange={(next) => {
                   setActiveArEngine(next);
@@ -3373,7 +3467,10 @@ export default function MusicRecorder({
                 snapAvailable={snapAvailable}
                 snapLenses={snapLenses}
                 selectedSnapLensId={selectedSnapLensId}
-                onSelectSnapLens={setSelectedSnapLensId}
+                onSelectSnapLens={selectSnapLensWithHistory}
+                applyingSnapLensId={applyingSnapLensId}
+                canUndo={arUndoDepth > 0}
+                onUndo={handleUndoProAr}
                 engineStatus={activeArEngine === 'snap' ? snapStatus : proArStatus}
                 engineError={activeArEngine === 'snap' ? snapError : proArError}
                 onRetryEngine={() =>

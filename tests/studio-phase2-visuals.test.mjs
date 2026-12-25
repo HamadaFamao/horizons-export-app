@@ -42,6 +42,10 @@ test('package.json includes deepar, @deepar/beauty, and @snap/camera-kit and pro
   assert.match(proAr, /import\('@snap\/camera-kit'\)/);
   assert.match(proAr, /bootstrapCameraKit/);
   assert.match(proAr, /loadLensGroups/);
+  assert.match(proAr, /Promise\.allSettled/);
+  assert.match(proAr, /effectBufferCache/);
+  assert.match(proAr, /cacheLensContent/);
+  assert.match(proAr, /activeLookId:\s*null/);
   assert.match(proAr, /effects\/aviators/);
   assert.match(proAr, /effects\/lion/);
   assert.match(proAr, /effects\/koala/);
@@ -56,8 +60,13 @@ test('ProArStudioPanel exposes bilingual tabs and dual-engine DeepAR / Snap AR s
   );
   assert.match(panel, /data-testid="pro-ar-studio-panel"/);
   assert.match(panel, /data-testid="pro-ar-engine-switcher"/);
+  assert.match(panel, /data-testid="pro-ar-undo-btn"/);
   assert.match(panel, /data-testid="snap-ar-panel"/);
-  assert.match(panel, /Powered by Snap AR/);
+  assert.match(panel, /selectedSkinAttr/);
+  assert.match(panel, /preLookBeautyRef/);
+  assert.match(panel, /activeLookId/);
+  assert.match(panel, /applyingSnapLensId/);
+  assert.match(panel, /Snap AR/);
   for (const tab of ['looks', 'skin', 'makeup', 'effects3d', 'styles']) {
     assert.ok(panel.includes(`id: '${tab}'`), `Missing ProArStudioPanel tab: ${tab}`);
   }
@@ -129,6 +138,11 @@ test('MusicRecorder wires mutual-exclusion DeepAR and Snap Camera Kit pipelines 
   assert.match(recorder, /provider:\s*'snap'/);
   assert.match(recorder, /destroyDeepArEngine/);
   assert.match(recorder, /destroySnapEngine/);
+  assert.match(recorder, /handleUndoProAr/);
+  assert.match(recorder, /max-h-\[30dvh\]/);
+  assert.match(recorder, /bg-slate-950\/68/);
+  assert.match(recorder, /\[proArState\.beauty,\s*proArState\.compareOriginal,\s*proArStatus\]/);
+  assert.match(recorder, /\[proArState\.accessoryId,\s*proArStatus\]/);
   assert.match(recorder, /useDeepArBackground=\{proArEnabled\}/);
   assert.match(recorder, /useSnapFrame \|\| useDeepArFrame/);
   assert.match(recorder, /const effectiveBgPreset =\s*useDeepArFrame && chromaModeRef\.current === 'ai' \? 'none' : bgPresetRef\.current/);
@@ -156,6 +170,7 @@ test('postFilters exposes 6 cinema LUT filters and FilterPicker exposes cinema t
   const picker = fs.readFileSync(path.join(repoRoot, 'src/components/studio/FilterPicker.jsx'), 'utf8');
   assert.match(picker, /tab === 'cinema'/);
   assert.match(picker, /p\.group === 'cinema'/);
+  assert.match(picker, /dark = false/);
 });
 
 test('FaceEffectsPicker exposes STUDIO_QUICK_LENSES gated away from live clean mode without forced Arabic', () => {
