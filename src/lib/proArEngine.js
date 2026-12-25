@@ -729,6 +729,7 @@ export function syncActiveBeautyNodes(rawDeepAr, beautyState) {
 export const DEEPAR_EFFECT_CACHE_NAME = 'famo-deepar-effects-v1';
 
 const effectBufferCache = new Map();
+let activeUserEffectFetches = 0;
 
 async function fetchDeepArEffectBuffer(url) {
   if (effectBufferCache.has(url)) {
@@ -768,7 +769,10 @@ async function fetchDeepArEffectBuffer(url) {
   return p;
 }
 
-export async function prewarmDeepArEffects(urls = [], { concurrency = 2, maxCount = 6 } = {}) {
+export async function prewarmDeepArEffects(
+  urls = [],
+  { concurrency = 1, maxCount = 3, delayMs = 2500, isCancelled = () => false } = {}
+) {
   const unique = [];
   const seen = new Set();
   for (const raw of Array.isArray(urls) ? urls : []) {
@@ -780,9 +784,24 @@ export async function prewarmDeepArEffects(urls = [], { concurrency = 2, maxCoun
   }
   if (unique.length === 0) return;
 
+  if (delayMs > 0) {
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+  if (isCancelled()) return;
+
   let idx = 0;
   const worker = async () => {
     while (idx < unique.length) {
+      if (isCancelled()) return;
+      // Always yield network bandwidth & main thread when the user tapped a 3D mask
+      let waited = 0;
+      while (activeUserEffectFetches > 0 && waited < 6000) {
+        if (isCancelled()) return;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        waited += 250;
+      }
+      if (isCancelled() || activeUserEffectFetches > 0) return;
+
       const target = unique[idx++];
       try {
         await fetchDeepArEffectBuffer(target);
@@ -1034,11 +1053,18 @@ export async function createDeepArDriver({
     ...(canvas ? { canvas } : {}),
     ...(effect ? { effect } : {}),
     additionalOptions: {
-      hint: ['faceModelsPredownload', 'segmentationModelsPredownload'],
+      hint: ['faceModelsPredownload'],
       ...additionalOptions,
       cameraConfig: mergedCameraConfig,
     },
   });
+
+  // Cap WASM render loop to 30fps so Beauty + 3D mask switching stays snappy on mobile GPUs
+  try {
+    instance.setFps?.(30);
+  } catch {
+    /* ignore */
+  }
 
   let beautyInstance = null;
   let beautyInitPromise = null;
@@ -1147,9 +1173,14 @@ export async function createDeepArDriver({
             item.id !== 'viking_helmet_3d' &&
             !String(item.deeparUrl).includes('viking_helmet')
         )
-        .slice(0, 6)
+        .slice(0, 3)
         .map((item) => item.deeparUrl);
-      void prewarmDeepArEffects(urls, { concurrency: 2, maxCount: 6 });
+      void prewarmDeepArEffects(urls, {
+        concurrency: 1,
+        maxCount: 3,
+        delayMs: 2500,
+        isCancelled: () => destroyed,
+      });
     },
     async applyAccessory(accessoryId = 'none', catalog = PRO_ACCESSORY_CATALOG) {
       if (destroyed) return;
@@ -1173,7 +1204,13 @@ export async function createDeepArDriver({
       }
 
       if (def && def.deeparUrl) {
-        const buffer = await fetchDeepArEffectBuffer(def.deeparUrl).catch(() => def.deeparUrl);
+        activeUserEffectFetches += 1;
+        let buffer;
+        try {
+          buffer = await fetchDeepArEffectBuffer(def.deeparUrl).catch(() => def.deeparUrl);
+        } finally {
+          activeUserEffectFetches = Math.max(0, activeUserEffectFetches - 1);
+        }
         if (destroyed || mySeq !== accessorySeq) return;
         await instance.switchEffect(buffer, { slot: def.slot, face: 0 });
         if (mySeq === accessorySeq) {

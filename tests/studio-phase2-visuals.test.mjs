@@ -56,6 +56,10 @@ test('package.json includes deepar, @deepar/beauty, and @snap/camera-kit and pro
   assert.match(proAr, /hexToRgba\(eyes\.eyeColor \|\| '#4e7a5b', 90\)/);
   assert.match(proAr, /effectBufferCache/);
   assert.match(proAr, /prewarmAccessories/);
+  assert.match(proAr, /activeUserEffectFetches/);
+  assert.match(proAr, /setFps\?\.\(30\)/);
+  assert.doesNotMatch(proAr, /segmentationModelsPredownload/);
+  assert.match(proAr, /concurrency:\s*1/);
   assert.match(proAr, /famo-deepar-effects-v1/);
   assert.match(proAr, /cacheLensContent/);
   assert.match(proAr, /activeLookId:\s*null/);
@@ -286,6 +290,8 @@ test('MusicRecorder wires mutual-exclusion DeepAR and Snap Camera Kit pipelines 
   assert.match(recorder, /mergeArEffectCatalog/);
   assert.match(recorder, /prewarmAccessories/);
   assert.match(recorder, /applyingAccessoryId/);
+  assert.match(recorder, /getDeepArCanvasSize/);
+  assert.match(recorder, /lastArPaintTs/);
   assert.match(recorder, /useDeepArBackground=\{proArEnabled\}/);
   assert.match(recorder, /useSnapFrame \|\| useDeepArFrame/);
   assert.match(recorder, /const effectiveBgPreset =\s*useDeepArFrame && chromaModeRef\.current === 'ai' \? 'none' : bgPresetRef\.current/);

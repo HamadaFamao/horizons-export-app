@@ -259,6 +259,17 @@ async function createPausableAudioMix({
   }
 }
 
+function getDeepArCanvasSize(ratio) {
+  const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 768;
+  if (ratio === '16:9') {
+    return isMobileViewport ? { width: 768, height: 432 } : { width: 960, height: 540 };
+  }
+  if (ratio === '1:1') {
+    return isMobileViewport ? { width: 512, height: 512 } : { width: 640, height: 640 };
+  }
+  return isMobileViewport ? { width: 432, height: 768 } : { width: 540, height: 960 };
+}
+
 export default function MusicRecorder({
   editorState,
   draftSaved = true,
@@ -1000,8 +1011,9 @@ export default function MusicRecorder({
     setProArError('');
 
     const offscreen = document.createElement('canvas');
-    offscreen.width = aspectRatioRef.current === '16:9' ? 960 : aspectRatioRef.current === '1:1' ? 640 : 540;
-    offscreen.height = aspectRatioRef.current === '16:9' ? 540 : aspectRatioRef.current === '1:1' ? 640 : 960;
+    const initSize = getDeepArCanvasSize(aspectRatioRef.current);
+    offscreen.width = initSize.width;
+    offscreen.height = initSize.height;
 
     const p = createProArEngine({
       provider: 'deepar',
@@ -1211,8 +1223,7 @@ export default function MusicRecorder({
   useEffect(() => {
     const c = deeparCanvasRef.current;
     if (!c) return;
-    const nextW = aspectRatio === '16:9' ? 960 : aspectRatio === '1:1' ? 640 : 540;
-    const nextH = aspectRatio === '16:9' ? 540 : aspectRatio === '1:1' ? 640 : 960;
+    const { width: nextW, height: nextH } = getDeepArCanvasSize(aspectRatio);
     if (c.width !== nextW || c.height !== nextH) {
       c.width = nextW;
       c.height = nextH;
@@ -1253,18 +1264,12 @@ export default function MusicRecorder({
     if (!ctx) return undefined;
 
     let rafId = null;
+    let lastArPaintTs = 0;
     const startTs = performance.now();
     const paint = () => {
-      const elapsed = (performance.now() - startTs) / 1000;
+      const now = performance.now();
+      const elapsed = (now - startTs) / 1000;
       if (videoEl.readyState >= 2) {
-        const baseCss = getFilterCss(liveFilterRef.current, { forCanvas: true });
-        const styleCss = proArEnabled
-          ? getProStyleCssFilter(proArStateRef.current?.styleId)
-          : getStyleEffectCssFilter(arEffectsRef.current?.styleEffect);
-        const combinedCss =
-          [baseCss && baseCss !== 'none' ? baseCss : '', styleCss || ''].filter(Boolean).join(' ') ||
-          'none';
-
         const useSnapFrame = Boolean(
           snapAvailable &&
             snapReadyRef.current &&
@@ -1279,6 +1284,21 @@ export default function MusicRecorder({
             deeparCanvasRef.current &&
             needsDeepArPipelineRef.current
         );
+        // Throttle 2D<-WebGL canvas readback to ~30fps when AR WebGL engine is active
+        if ((useSnapFrame || useDeepArFrame) && now - lastArPaintTs < 32) {
+          rafId = requestAnimationFrame(paint);
+          return;
+        }
+        lastArPaintTs = now;
+
+        const baseCss = getFilterCss(liveFilterRef.current, { forCanvas: true });
+        const styleCss = proArEnabled
+          ? getProStyleCssFilter(proArStateRef.current?.styleId)
+          : getStyleEffectCssFilter(arEffectsRef.current?.styleEffect);
+        const combinedCss =
+          [baseCss && baseCss !== 'none' ? baseCss : '', styleCss || ''].filter(Boolean).join(' ') ||
+          'none';
+
         const sourceEl = useSnapFrame
           ? snapCanvasRef.current
           : useDeepArFrame
