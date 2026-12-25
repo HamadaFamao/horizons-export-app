@@ -719,7 +719,11 @@ export default function TemplateStudioModal({
     (tpl, options = {}) => {
       if (!tpl) return;
       setSelectedTemplate(tpl);
-      setSlotFiles(options.initialFiles ? [...options.initialFiles] : []);
+      if (options.initialFiles) {
+        setSlotFiles([...options.initialFiles]);
+      } else {
+        setSlotFiles((prev) => prev);
+      }
       const count = Math.max(1, Number(tpl.slot_count) || 1);
       setApplySlots(
         Array.from({ length: count }, (_, idx) => resolveSlotRecipe(tpl.recipe, idx))
@@ -735,15 +739,16 @@ export default function TemplateStudioModal({
 
       if (options.initialCustomAudioFile) {
         replaceApplyAudioFile(options.initialCustomAudioFile);
-      } else {
-        replaceApplyAudioFile(null);
-        setSelectedAudioId(options.initialAudioId || tpl.recipe?.default_audio_track_id || '');
+      } else if (!customAudioFile) {
+        setSelectedAudioId(
+          (prev) => options.initialAudioId || prev || tpl.recipe?.default_audio_track_id || ''
+        );
       }
       setPreviewPlaying(true);
       setSeekSignal({ timeSec: 0, token: Date.now() });
       setTab('apply');
     },
-    [isArabic, replaceApplyAudioFile]
+    [isArabic, customAudioFile, replaceApplyAudioFile]
   );
 
   const loadTemplates = useCallback(async () => {

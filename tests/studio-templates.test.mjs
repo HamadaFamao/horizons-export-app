@@ -128,6 +128,15 @@ test('TemplateStudioModal respects app language, supports media & audio upload, 
   assert.match(modal, /buildVariedSlots/);
   assert.match(modal, /preloadTemplatePreviewImages/);
   assert.match(modal, /getLayerDefaultText/);
+
+  // Switching templates preserves existing uploaded media and chosen audio (custom or library)
+  const fnMatch = modal.match(/const selectTemplateForApply = useCallback\([\s\S]*?\n  \);/);
+  assert.ok(fnMatch, 'Could not locate selectTemplateForApply');
+  const fnBody = fnMatch[0];
+  assert.doesNotMatch(fnBody, /replaceApplyAudioFile\(null\)/);
+  assert.doesNotMatch(fnBody, /setSlotFiles\(\[\]\)/);
+  assert.match(fnBody, /else if \(!customAudioFile\)/);
+  assert.match(fnBody, /setSelectedAudioId\(\s*\(prev\) => options\.initialAudioId \|\| prev/);
 });
 
 test('studioTemplates UI and admin routes are properly wired', () => {
