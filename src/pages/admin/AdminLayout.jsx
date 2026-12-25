@@ -261,7 +261,7 @@ const AdminLayout = () => {
     },
     {
       id: 'templates',
-      label: 'قوالب الفيديو / Templates',
+      label: t('s4.admin.layout.nav.templates', { defaultValue: 'Video Templates' }),
       href: 'templates',
       icon: Film,
       iconEmoji: '🎬',

@@ -169,7 +169,7 @@ export default function MomentCaptureEntry({
             className="inline-flex items-center gap-1.5 rounded-full border border-fuchsia-300 bg-gradient-to-r from-fuchsia-50 via-purple-50 to-indigo-50 px-3 py-1 text-[11px] font-extrabold text-purple-800 shadow-sm transition hover:from-fuchsia-100 hover:to-indigo-100 disabled:opacity-50 cursor-pointer"
           >
             <Film className="h-3.5 w-3.5 text-fuchsia-600" aria-hidden="true" />
-            <span>{isArabic ? '🎬 قوالب الفيديو' : '🎬 Video Templates'}</span>
+            <span>{isArabic ? '🎬 قوالب الفيديو' : 'Video Templates'}</span>
           </button>
           <button
             type="button"

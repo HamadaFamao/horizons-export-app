@@ -1,7 +1,40 @@
 import { getFilterCss } from '@/lib/postFilters';
 import { pickRecorderMime } from '@/lib/aiVideoRenderer';
 import { drawTextOverlaysOnCanvas } from '@/lib/studioLayersEngine';
-import { ASPECT_RATIO_DIMENSIONS, normalizeTemplateRecipe } from '@/lib/studioTemplates';
+import {
+  ASPECT_RATIO_DIMENSIONS,
+  clampMotionSpeed,
+  getTemplatePreviewImages,
+  normalizeTemplateRecipe,
+  resolveSlotRecipe,
+} from '@/lib/studioTemplates';
+
+// In-memory cache for same-origin default preview images
+const previewImageCache = new Map();
+
+export function loadPreviewImageCached(url) {
+  if (!url || typeof Image === 'undefined') return Promise.resolve(null);
+  if (previewImageCache.has(url)) return previewImageCache.get(url);
+
+  const promise = new Promise((resolve) => {
+    const img = new Image();
+    if (/^https?:\/\//i.test(url)) {
+      img.crossOrigin = 'anonymous';
+    }
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+
+  previewImageCache.set(url, promise);
+  return promise;
+}
+
+export async function preloadTemplatePreviewImages(template) {
+  const urls = getTemplatePreviewImages(template);
+  const loaded = await Promise.all(urls.map((u) => loadPreviewImageCached(u)));
+  return loaded.filter(Boolean);
+}
 
 function extractGradientStops(gradientCss) {
   const matches = String(gradientCss || '').match(/#[0-9a-fA-F]{3,8}/g);
@@ -19,7 +52,6 @@ function drawGradientBackdrop(ctx, width, height, gradientCss, timeSec = 0) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle ambient cinematic orb
   const orbX = width * (0.5 + Math.sin(timeSec * 0.7) * 0.16);
   const orbY = height * (0.34 + Math.cos(timeSec * 0.5) * 0.08);
   const orbR = Math.min(width, height) * 0.42;
@@ -31,47 +63,207 @@ function drawGradientBackdrop(ctx, width, height, gradientCss, timeSec = 0) {
   ctx.fillRect(0, 0, width, height);
 }
 
-function drawCoverMedia(ctx, media, destW, destH, motion = 'zoom_in', slotProgress = 0) {
+function easeOutCubic(x) {
+  const t = Math.min(1, Math.max(0, x));
+  return 1 - (1 - t) ** 3;
+}
+
+function easeInOutQuad(x) {
+  const t = Math.min(1, Math.max(0, x));
+  return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+}
+
+function deterministicSeed(row, col) {
+  const v = Math.sin(row * 127.1 + col * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+function computeCoverCrop(media, destW, destH) {
+  const srcW = media.videoWidth || media.naturalWidth || media.width || 0;
+  const srcH = media.videoHeight || media.naturalHeight || media.height || 0;
+  if (!srcW || !srcH) return null;
+
+  const srcRatio = srcW / srcH;
+  const destRatio = destW / destH;
+  let sx = 0;
+  let sy = 0;
+  let sw = srcW;
+  let sh = srcH;
+  if (srcRatio > destRatio) {
+    sw = srcH * destRatio;
+    sx = (srcW - sw) / 2;
+  } else {
+    sh = srcW / destRatio;
+    sy = (srcH - sh) / 2;
+  }
+  return { sx, sy, sw, sh, srcW, srcH };
+}
+
+function drawShatteredMedia(ctx, media, destW, destH, progress, mode = 'scatter') {
+  const crop = computeCoverCrop(media, destW, destH);
+  if (!crop) return;
+
+  const cols = 4;
+  const rows = 6;
+  const tileW = destW / cols;
+  const tileH = destH / rows;
+  const srcTileW = crop.sw / cols;
+  const srcTileH = crop.sh / rows;
+
+  const p = Math.min(1, Math.max(0, progress));
+  const spread = mode === 'assemble' ? 1 - easeOutCubic(p) : easeInOutQuad(p);
+
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const randA = deterministicSeed(r, c);
+      const randB = deterministicSeed(r + 17, c + 31);
+      const randC = deterministicSeed(r + 43, c + 7);
+
+      const dirX = (c + 0.5) / cols - 0.5;
+      const dirY = (r + 0.5) / rows - 0.5;
+      const pushDist = Math.hypot(destW, destH) * (0.28 + randA * 0.42) * spread;
+      const offsetX = dirX * pushDist * 1.9 + (randB - 0.5) * destW * 0.25 * spread;
+      const offsetY = dirY * pushDist * 1.6 + (randC - 0.5) * destH * 0.25 * spread;
+      const rot = (randA - 0.5) * Math.PI * 1.45 * spread;
+      const tileScale = Math.max(0.15, 1 - spread * (mode === 'assemble' ? 0.38 : 0.45));
+      const alpha = mode === 'assemble' ? Math.min(1, 0.25 + p * 1.1) : Math.max(0, 1 - p * 1.08);
+
+      if (alpha <= 0.01) continue;
+
+      const cx = (c + 0.5) * tileW + offsetX;
+      const cy = (r + 0.5) * tileH + offsetY;
+
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      ctx.scale(tileScale, tileScale);
+      ctx.drawImage(
+        media,
+        crop.sx + c * srcTileW,
+        crop.sy + r * srcTileH,
+        srcTileW,
+        srcTileH,
+        -tileW / 2 - 0.7,
+        -tileH / 2 - 0.7,
+        tileW + 1.4,
+        tileH + 1.4
+      );
+      ctx.restore();
+    }
+  }
+}
+
+export function drawCoverMedia(
+  ctx,
+  media,
+  destW,
+  destH,
+  motion = 'zoom_in',
+  slotProgress = 0,
+  motionSpeed = 1
+) {
   const srcW = media.videoWidth || media.naturalWidth || media.width || 0;
   const srcH = media.videoHeight || media.naturalHeight || media.height || 0;
   if (!srcW || !srcH) return;
 
   const p = Math.min(1, Math.max(0, slotProgress));
+  const speed = clampMotionSpeed(motionSpeed, 1);
+
+  if (motion === 'shatter_assemble') {
+    const assembleWindow = Math.min(0.65, 0.38 / Math.sqrt(speed));
+    if (p < assembleWindow) {
+      drawShatteredMedia(ctx, media, destW, destH, p / assembleWindow, 'assemble');
+      return;
+    }
+    const settleP = (p - assembleWindow) / Math.max(0.01, 1 - assembleWindow);
+    const scale = 1.03 + settleP * 0.08 * Math.min(1.5, speed);
+    const coverRatio = Math.max(destW / srcW, destH / srcH) * scale;
+    const drawW = srcW * coverRatio;
+    const drawH = srcH * coverRatio;
+    ctx.drawImage(media, (destW - drawW) / 2, (destH - drawH) / 2, drawW, drawH);
+    return;
+  }
+
   let scale = 1.04;
   let tx = 0;
   let ty = 0;
+  let rotationRad = 0;
 
   switch (motion) {
     case 'zoom_out':
-      scale = 1.18 - p * 0.14;
+      scale = 1.2 + Math.min(0.18, 0.06 * speed) - p * Math.min(0.24, 0.14 * speed);
       break;
     case 'pan_up':
-      scale = 1.14;
-      ty = (0.5 - p) * destH * 0.06;
+      scale = 1.16;
+      ty = (0.5 - p) * destH * Math.min(0.14, 0.07 * speed);
       break;
     case 'pan_right':
-      scale = 1.14;
-      tx = (p - 0.5) * destW * 0.06;
+      scale = 1.16;
+      tx = (p - 0.5) * destW * Math.min(0.14, 0.07 * speed);
       break;
     case 'pulse':
-      scale = 1.06 + Math.abs(Math.sin(p * Math.PI * 2)) * 0.06;
+      scale = 1.06 + Math.abs(Math.sin(p * Math.PI * 2 * speed)) * 0.08;
       break;
     case 'slide_zoom':
-      scale = 1.08 + p * 0.08;
-      tx = (0.5 - p) * destW * 0.05;
+      scale = 1.08 + p * Math.min(0.16, 0.09 * speed);
+      tx = (0.5 - p) * destW * Math.min(0.12, 0.06 * speed);
+      break;
+    case 'rotate_cw': {
+      const deg = -8 + p * Math.min(34, 18 * speed);
+      rotationRad = (deg * Math.PI) / 180;
+      scale = 1.38 + p * 0.06;
+      break;
+    }
+    case 'rotate_360': {
+      const spinEnd = Math.min(0.7, 0.45 / Math.sqrt(speed));
+      if (p < spinEnd) {
+        const sp = easeOutCubic(p / spinEnd);
+        rotationRad = sp * Math.PI * 2;
+        scale = 1.48 - sp * 0.4;
+      } else {
+        scale = 1.08 + ((p - spinEnd) / Math.max(0.01, 1 - spinEnd)) * 0.08;
+      }
+      break;
+    }
+    case 'tilt_sway': {
+      const deg = Math.sin(p * Math.PI * 2 * speed) * 7.5;
+      rotationRad = (deg * Math.PI) / 180;
+      ty = Math.cos(p * Math.PI * 2 * speed) * destH * 0.025;
+      scale = 1.3;
+      break;
+    }
+    case 'shake_beat': {
+      const freq = 9 * speed;
+      const amp = 0.018 * Math.min(1.6, speed);
+      tx = Math.sin(p * Math.PI * freq) * destW * amp;
+      ty = Math.cos(p * Math.PI * freq * 1.25) * destH * amp * 0.7;
+      rotationRad = Math.sin(p * Math.PI * freq * 0.5) * 0.03;
+      scale = 1.12 + Math.abs(Math.sin(p * Math.PI * 4 * speed)) * 0.05;
+      break;
+    }
+    case 'ken_burns':
+      scale = 1.12 + p * Math.min(0.22, 0.14 * speed);
+      tx = (p - 0.5) * destW * Math.min(0.12, 0.07 * speed);
+      ty = (0.5 - p) * destH * Math.min(0.1, 0.06 * speed);
       break;
     case 'zoom_in':
     default:
-      scale = 1.03 + p * 0.14;
+      scale = 1.03 + p * Math.min(0.28, 0.15 * speed);
       break;
   }
 
-  const coverRatio = Math.max(destW / srcW, destH / srcH) * scale;
+  const coverRatio = Math.max(destW / srcW, destH / srcH) * Math.max(1, scale);
   const drawW = srcW * coverRatio;
   const drawH = srcH * coverRatio;
-  const dx = (destW - drawW) / 2 + tx;
-  const dy = (destH - drawH) / 2 + ty;
-  ctx.drawImage(media, dx, dy, drawW, drawH);
+
+  ctx.save();
+  ctx.translate(destW / 2 + tx, destH / 2 + ty);
+  if (rotationRad !== 0) {
+    ctx.rotate(rotationRad);
+  }
+  ctx.drawImage(media, -drawW / 2, -drawH / 2, drawW, drawH);
+  ctx.restore();
 }
 
 function drawFrameOverlay(ctx, frameStyle, width, height, gradientCss) {
@@ -176,6 +368,7 @@ export function renderTemplatePreviewFrame({
   height,
   template,
   mediaItems = [],
+  fallbackImages = [],
   textOverrides = {},
   timeSec = 0,
 }) {
@@ -190,66 +383,182 @@ export function renderTemplatePreviewFrame({
   const slotTime = clampedTime - activeIdx * slotDur;
   const slotProgress = Math.min(1, Math.max(0, slotTime / slotDur));
 
-  const transitionDur = Math.min(0.45, slotDur * 0.22);
-  const cssFilter = getFilterCss(recipe.filter_preset, { forCanvas: true });
+  const slotCfg = resolveSlotRecipe(recipe, activeIdx);
+  const prevIdx = activeIdx > 0 ? activeIdx - 1 : slotCount - 1;
+  const prevSlotCfg = resolveSlotRecipe(recipe, prevIdx);
+
+  const transitionDur = Math.min(
+    slotDur * 0.42,
+    Math.max(0.22, 0.48 / Math.sqrt(slotCfg.motion_speed || 1))
+  );
+  const cssFilter = getFilterCss(slotCfg.filter_preset, { forCanvas: true });
+  const prevCssFilter = getFilterCss(prevSlotCfg.filter_preset, { forCanvas: true });
 
   ctx.save();
   ctx.clearRect(0, 0, width, height);
 
-  // Backdrop gradient (visible on empty slots or during slides/transitions)
   drawGradientBackdrop(ctx, width, height, recipe.gradient, clampedTime);
 
-  const validMedia = Array.isArray(mediaItems) ? mediaItems : [];
-  const currentMedia = validMedia[activeIdx] || (validMedia.length ? validMedia[activeIdx % validMedia.length] : null);
-  const prevIdx = activeIdx > 0 ? activeIdx - 1 : slotCount - 1;
-  const prevMedia =
-    activeIdx > 0 && validMedia.length
-      ? validMedia[prevIdx] || validMedia[prevIdx % validMedia.length]
-      : null;
+  const userMedia = Array.isArray(mediaItems) ? mediaItems.filter(Boolean) : [];
+  const defaultMedia = Array.isArray(fallbackImages) ? fallbackImages.filter(Boolean) : [];
+
+  // Fill slots with user media first, then fallback default preview images
+  const pickSlotMedia = (idx) => {
+    if (userMedia[idx]) return userMedia[idx];
+    if (userMedia.length > 0 && defaultMedia.length === 0) return userMedia[idx % userMedia.length];
+    if (defaultMedia.length > 0) return defaultMedia[idx % defaultMedia.length];
+    if (userMedia.length > 0) return userMedia[idx % userMedia.length];
+    return null;
+  };
+
+  const currentMedia = pickSlotMedia(activeIdx);
+  const prevMedia = activeIdx > 0 ? pickSlotMedia(prevIdx) : null;
 
   if (currentMedia) {
-    ctx.save();
-    ctx.filter = cssFilter !== 'none' ? cssFilter : 'none';
+    const inTransition = activeIdx > 0 && slotTime < transitionDur && Boolean(prevMedia);
+    const trProgress = inTransition ? Math.min(1, slotTime / transitionDur) : 1;
+    const trType = slotCfg.transition;
 
-    const inTransition = activeIdx > 0 && slotTime < transitionDur;
-    const trProgress = inTransition ? slotTime / transitionDur : 1;
-
-    if (inTransition && recipe.transition === 'slide_left') {
-      if (prevMedia) {
-        ctx.save();
-        ctx.translate(-trProgress * width, 0);
-        drawCoverMedia(ctx, prevMedia, width, height, recipe.motion, 1);
-        ctx.restore();
-      }
+    if (inTransition && trType === 'shatter') {
       ctx.save();
-      ctx.translate((1 - trProgress) * width, 0);
-      drawCoverMedia(ctx, currentMedia, width, height, recipe.motion, slotProgress);
+      ctx.filter = cssFilter !== 'none' ? cssFilter : 'none';
+      drawCoverMedia(ctx, currentMedia, width, height, slotCfg.motion, slotProgress, slotCfg.motion_speed);
       ctx.restore();
-    } else if (inTransition && recipe.transition === 'fade') {
-      if (prevMedia) {
+
+      ctx.save();
+      ctx.filter = prevCssFilter !== 'none' ? prevCssFilter : 'none';
+      drawShatteredMedia(ctx, prevMedia, width, height, trProgress, 'scatter');
+      ctx.restore();
+    } else if (inTransition && trType === 'spin_whip') {
+      const eased = easeInOutQuad(trProgress);
+      if (eased < 0.5) {
+        const sub = eased * 2;
         ctx.save();
-        ctx.globalAlpha = 1;
-        drawCoverMedia(ctx, prevMedia, width, height, recipe.motion, 1);
+        ctx.filter = prevCssFilter !== 'none' ? prevCssFilter : 'none';
+        ctx.translate(width / 2, height / 2);
+        ctx.rotate(sub * Math.PI * 0.65);
+        ctx.scale(1.15 - sub * 0.45, 1.15 - sub * 0.45);
+        ctx.globalAlpha = 1 - sub * 0.5;
+        ctx.translate(-width / 2, -height / 2);
+        drawCoverMedia(ctx, prevMedia, width, height, prevSlotCfg.motion, 1, prevSlotCfg.motion_speed);
+        ctx.restore();
+      } else {
+        const sub = (eased - 0.5) * 2;
+        ctx.save();
+        ctx.filter = cssFilter !== 'none' ? cssFilter : 'none';
+        ctx.translate(width / 2, height / 2);
+        ctx.rotate(-(1 - sub) * Math.PI * 0.65);
+        ctx.scale(0.75 + sub * 0.25, 0.75 + sub * 0.25);
+        ctx.globalAlpha = 0.5 + sub * 0.5;
+        ctx.translate(-width / 2, -height / 2);
+        drawCoverMedia(ctx, currentMedia, width, height, slotCfg.motion, slotProgress, slotCfg.motion_speed);
         ctx.restore();
       }
+    } else if (inTransition && trType === 'zoom_burst') {
+      const eased = easeOutCubic(trProgress);
       ctx.save();
+      ctx.filter = prevCssFilter !== 'none' ? prevCssFilter : 'none';
+      ctx.globalAlpha = Math.max(0, 1 - eased);
+      ctx.translate(width / 2, height / 2);
+      ctx.scale(1 + eased * 0.55, 1 + eased * 0.55);
+      ctx.translate(-width / 2, -height / 2);
+      drawCoverMedia(ctx, prevMedia, width, height, prevSlotCfg.motion, 1, prevSlotCfg.motion_speed);
+      ctx.restore();
+
+      ctx.save();
+      ctx.filter = cssFilter !== 'none' ? cssFilter : 'none';
+      ctx.globalAlpha = eased;
+      ctx.translate(width / 2, height / 2);
+      ctx.scale(1.3 - eased * 0.3, 1.3 - eased * 0.3);
+      ctx.translate(-width / 2, -height / 2);
+      drawCoverMedia(ctx, currentMedia, width, height, slotCfg.motion, slotProgress, slotCfg.motion_speed);
+      ctx.restore();
+    } else if (inTransition && trType === 'split_curtain') {
+      const eased = easeInOutQuad(trProgress);
+      ctx.save();
+      ctx.filter = cssFilter !== 'none' ? cssFilter : 'none';
+      drawCoverMedia(ctx, currentMedia, width, height, slotCfg.motion, slotProgress, slotCfg.motion_speed);
+      ctx.restore();
+
+      const halfW = width / 2;
+      const slide = eased * halfW;
+      ctx.save();
+      ctx.filter = prevCssFilter !== 'none' ? prevCssFilter : 'none';
+      // Left curtain
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, halfW - slide, height);
+      ctx.clip();
+      ctx.translate(-slide, 0);
+      drawCoverMedia(ctx, prevMedia, width, height, prevSlotCfg.motion, 1, prevSlotCfg.motion_speed);
+      ctx.restore();
+      // Right curtain
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(halfW + slide, 0, halfW - slide, height);
+      ctx.clip();
+      ctx.translate(slide, 0);
+      drawCoverMedia(ctx, prevMedia, width, height, prevSlotCfg.motion, 1, prevSlotCfg.motion_speed);
+      ctx.restore();
+      ctx.restore();
+    } else if (inTransition && trType === 'flip_card') {
+      const eased = easeInOutQuad(trProgress);
+      if (eased < 0.5) {
+        const sx = Math.max(0.02, 1 - eased * 2);
+        ctx.save();
+        ctx.filter = prevCssFilter !== 'none' ? prevCssFilter : 'none';
+        ctx.translate(width / 2, height / 2);
+        ctx.scale(sx, 1);
+        ctx.translate(-width / 2, -height / 2);
+        drawCoverMedia(ctx, prevMedia, width, height, prevSlotCfg.motion, 1, prevSlotCfg.motion_speed);
+        ctx.restore();
+      } else {
+        const sx = Math.max(0.02, (eased - 0.5) * 2);
+        ctx.save();
+        ctx.filter = cssFilter !== 'none' ? cssFilter : 'none';
+        ctx.translate(width / 2, height / 2);
+        ctx.scale(sx, 1);
+        ctx.translate(-width / 2, -height / 2);
+        drawCoverMedia(ctx, currentMedia, width, height, slotCfg.motion, slotProgress, slotCfg.motion_speed);
+        ctx.restore();
+      }
+    } else if (inTransition && trType === 'slide_left') {
+      ctx.save();
+      ctx.filter = prevCssFilter !== 'none' ? prevCssFilter : 'none';
+      ctx.translate(-trProgress * width, 0);
+      drawCoverMedia(ctx, prevMedia, width, height, prevSlotCfg.motion, 1, prevSlotCfg.motion_speed);
+      ctx.restore();
+
+      ctx.save();
+      ctx.filter = cssFilter !== 'none' ? cssFilter : 'none';
+      ctx.translate((1 - trProgress) * width, 0);
+      drawCoverMedia(ctx, currentMedia, width, height, slotCfg.motion, slotProgress, slotCfg.motion_speed);
+      ctx.restore();
+    } else if (inTransition && trType === 'fade') {
+      ctx.save();
+      ctx.filter = prevCssFilter !== 'none' ? prevCssFilter : 'none';
+      drawCoverMedia(ctx, prevMedia, width, height, prevSlotCfg.motion, 1, prevSlotCfg.motion_speed);
+      ctx.restore();
+
+      ctx.save();
+      ctx.filter = cssFilter !== 'none' ? cssFilter : 'none';
       ctx.globalAlpha = trProgress;
-      drawCoverMedia(ctx, currentMedia, width, height, recipe.motion, slotProgress);
+      drawCoverMedia(ctx, currentMedia, width, height, slotCfg.motion, slotProgress, slotCfg.motion_speed);
       ctx.restore();
     } else {
-      drawCoverMedia(ctx, currentMedia, width, height, recipe.motion, slotProgress);
-    }
-
-    ctx.restore();
-
-    if (inTransition && recipe.transition === 'flash') {
       ctx.save();
-      ctx.fillStyle = `rgba(255,255,255,${Math.max(0, 0.72 * (1 - trProgress))})`;
-      ctx.fillRect(0, 0, width, height);
+      ctx.filter = cssFilter !== 'none' ? cssFilter : 'none';
+      drawCoverMedia(ctx, currentMedia, width, height, slotCfg.motion, slotProgress, slotCfg.motion_speed);
       ctx.restore();
+
+      if (inTransition && trType === 'flash') {
+        ctx.save();
+        ctx.fillStyle = `rgba(255,255,255,${Math.max(0, 0.78 * (1 - trProgress))})`;
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
     }
   } else {
-    // Elegant placeholder silhouette for preview cards before user adds media
     ctx.save();
     ctx.fillStyle = 'rgba(255,255,255,0.12)';
     const badgeW = width * 0.44;
@@ -261,11 +570,11 @@ export function renderTemplatePreviewFrame({
     ctx.font = `700 ${Math.round(width * 0.044)}px system-ui, -apple-system, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`SLOT ${activeIdx + 1} / ${slotCount}`, width / 2, height / 2);
+    ctx.fillText(`CLIP ${activeIdx + 1} / ${slotCount}`, width / 2, height / 2);
     ctx.restore();
   }
 
-  // Slight contrast scrim for crisp readability
+  // Contrast scrim for readable overlays
   const scrim = ctx.createLinearGradient(0, 0, 0, height);
   scrim.addColorStop(0, 'rgba(0,0,0,0.22)');
   scrim.addColorStop(0.5, 'rgba(0,0,0,0)');
@@ -273,17 +582,15 @@ export function renderTemplatePreviewFrame({
   ctx.fillStyle = scrim;
   ctx.fillRect(0, 0, width, height);
 
-  // Frame overlay
   drawFrameOverlay(ctx, recipe.frame_style, width, height, recipe.gradient);
 
-  // Timed Arabic/English text layers (using existing studioLayersEngine helper!)
   const activeOverlays = (recipe.text_layers || [])
     .filter((layer) => clampedTime >= (layer.start_sec ?? 0) && clampedTime <= (layer.end_sec ?? durationSec))
     .map((layer) => ({
       ...layer,
       text: Object.prototype.hasOwnProperty.call(textOverrides, layer.id)
         ? textOverrides[layer.id]
-        : layer.text,
+        : layer.text_en ?? layer.text,
     }))
     .filter((layer) => String(layer.text || '').trim().length > 0);
 
@@ -291,7 +598,6 @@ export function renderTemplatePreviewFrame({
     drawTextOverlaysOnCanvas(ctx, activeOverlays, width, height);
   }
 
-  // Subtle top progress bar indicator when previewing multi-slot templates
   if (slotCount > 1) {
     const gap = Math.max(4, Math.round(width * 0.01));
     const margin = Math.round(width * 0.04);
@@ -369,6 +675,7 @@ export async function exportTemplateVideo({
   slotFiles = [],
   textOverrides = {},
   audioTrack = null,
+  customAudioUrl = null,
   onProgress,
   signal,
 }) {
@@ -383,7 +690,6 @@ export async function exportTemplateVideo({
   canvas.height = height;
   const ctx = canvas.getContext('2d');
 
-  // Load media items safely
   const loadedItems = [];
   let audioCtx = null;
   let audioSource = null;
@@ -396,8 +702,8 @@ export async function exportTemplateVideo({
       }
     }
     const mediaEls = loadedItems.map((i) => i.el);
+    const fallbackImages = await preloadTemplatePreviewImages(template);
 
-    // Prepare video elements for playback during export
     for (const item of loadedItems) {
       if (item.isVideo) {
         try {
@@ -412,15 +718,17 @@ export async function exportTemplateVideo({
     const canvasStream = canvas.captureStream(fps);
     const tracks = [...canvasStream.getVideoTracks()];
 
-    // Optional licensed background audio mixing via Web Audio API
-    if (audioTrack?.audio_url) {
+    const audioSrc = customAudioUrl || audioTrack?.audio_url || null;
+    if (audioSrc) {
       try {
         const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
         if (AudioContextCtor) {
           audioCtx = new AudioContextCtor();
           audioEl = new Audio();
-          audioEl.crossOrigin = 'anonymous';
-          audioEl.src = audioTrack.audio_url;
+          if (!String(audioSrc).startsWith('blob:')) {
+            audioEl.crossOrigin = 'anonymous';
+          }
+          audioEl.src = audioSrc;
           audioEl.loop = true;
           audioEl.volume = 0.9;
           await audioEl.play();
@@ -457,13 +765,13 @@ export async function exportTemplateVideo({
       recorder.onerror = (ev) => reject(ev?.error || new Error('MediaRecorder error'));
     });
 
-    // Draw first frame immediately for thumbnail capture
     renderTemplatePreviewFrame({
       ctx,
       width,
       height,
       template,
       mediaItems: mediaEls,
+      fallbackImages,
       textOverrides,
       timeSec: Math.min(0.6, durationSec * 0.1),
     });
@@ -490,6 +798,7 @@ export async function exportTemplateVideo({
           height,
           template,
           mediaItems: mediaEls,
+          fallbackImages,
           textOverrides,
           timeSec,
         });

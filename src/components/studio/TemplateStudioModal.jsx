@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Crown,
   Film,
@@ -10,13 +12,19 @@ import {
   Loader2,
   Lock,
   Music2,
+  Pause,
+  Play,
   Plus,
   Search,
+  Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Trophy,
   Upload,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
@@ -26,26 +34,42 @@ import { FILTER_PRESETS } from '@/lib/postFilters';
 import {
   FRAME_STYLES,
   MOTION_PRESETS,
+  MOTION_SPEED_OPTIONS,
   TEMPLATE_CATEGORIES,
   TEMPLATE_GRADIENTS,
   TRANSITION_PRESETS,
+  buildVariedSlots,
   createUserStudioTemplate,
   deleteUserStudioTemplate,
   getCurrentContestMonth,
+  getLayerDefaultText,
   getMonthlyTemplateContestLeaderboard,
   getStudioTemplate,
   getTemplateDisplayDescription,
   getTemplateDisplayTitle,
   listStudioTemplates,
+  resolveSlotRecipe,
 } from '@/lib/studioTemplates';
 import {
   exportTemplateVideo,
   loadSlotMediaElement,
+  preloadTemplatePreviewImages,
   renderTemplatePreviewFrame,
 } from '@/lib/templateVideoRenderer';
 
 function TemplateCardThumb({ template, isArabic }) {
   const canvasRef = useRef(null);
+  const [fallbackImages, setFallbackImages] = useState([]);
+
+  useEffect(() => {
+    let alive = true;
+    void preloadTemplatePreviewImages(template).then((imgs) => {
+      if (alive) setFallbackImages(imgs);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [template]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -57,10 +81,11 @@ function TemplateCardThumb({ template, isArabic }) {
       height: canvas.height,
       template,
       mediaItems: [],
+      fallbackImages,
       textOverrides: {},
       timeSec: 1.2,
     });
-  }, [template]);
+  }, [template, fallbackImages]);
 
   return (
     <div className="relative aspect-[9/16] w-full overflow-hidden rounded-xl bg-slate-900">
@@ -89,7 +114,7 @@ function TemplateCardThumb({ template, isArabic }) {
         </div>
         <div className="mt-0.5 flex items-center justify-between text-[10px] text-white/80">
           <span>
-            {template.slot_count} {isArabic ? 'لقطات' : 'slots'} · {template.duration_sec}s
+            {template.slot_count} {isArabic ? 'لقطات' : 'clips'} · {template.duration_sec}s
           </span>
           {template.usage_count > 0 && (
             <span className="inline-flex items-center gap-0.5">
@@ -103,9 +128,34 @@ function TemplateCardThumb({ template, isArabic }) {
   );
 }
 
-function LiveTemplateCanvas({ template, slotFiles = [], textOverrides = {}, className = '' }) {
+function LiveTemplateCanvas({
+  template,
+  slotFiles = [],
+  textOverrides = {},
+  isArabic = false,
+  playing = true,
+  onTogglePlay,
+  audioLabel = '',
+  hasAudio = false,
+  audioMuted = false,
+  onToggleMute,
+  seekSignal = null,
+  className = '',
+}) {
   const canvasRef = useRef(null);
   const [loadedMedia, setLoadedMedia] = useState([]);
+  const [fallbackImages, setFallbackImages] = useState([]);
+  const timelineRef = useRef(0);
+
+  useEffect(() => {
+    let alive = true;
+    void preloadTemplatePreviewImages(template).then((imgs) => {
+      if (alive) setFallbackImages(imgs);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [template?.slug, template?.category, template?.preview_poster_url, template?.recipe?.preview_images?.length]);
 
   useEffect(() => {
     let alive = true;
@@ -139,28 +189,46 @@ function LiveTemplateCanvas({ template, slotFiles = [], textOverrides = {}, clas
   }, [slotFiles]);
 
   useEffect(() => {
+    if (seekSignal && Number.isFinite(seekSignal.timeSec)) {
+      timelineRef.current = seekSignal.timeSec;
+    }
+  }, [seekSignal]);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !template) return;
     const ctx = canvas.getContext('2d');
     let rafId = 0;
-    const start = performance.now();
+    let lastNow = performance.now();
 
-    const loop = (now) => {
-      const timeSec = (now - start) / 1000;
+    const drawCurrent = () => {
       renderTemplatePreviewFrame({
         ctx,
         width: canvas.width,
         height: canvas.height,
         template,
         mediaItems: loadedMedia,
+        fallbackImages,
         textOverrides,
-        timeSec,
+        timeSec: timelineRef.current,
       });
+    };
+
+    if (!playing) {
+      drawCurrent();
+      return undefined;
+    }
+
+    const loop = (now) => {
+      const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+      timelineRef.current += dt;
+      drawCurrent();
       rafId = requestAnimationFrame(loop);
     };
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [template, loadedMedia, textOverrides]);
+  }, [template, loadedMedia, fallbackImages, textOverrides, playing, seekSignal]);
 
   const ratioClass =
     template?.aspect_ratio === '16:9'
@@ -177,29 +245,304 @@ function LiveTemplateCanvas({ template, slotFiles = [], textOverrides = {}, clas
         height={template?.aspect_ratio === '16:9' ? 360 : template?.aspect_ratio === '1:1' ? 360 : 640}
         className="h-full w-full object-cover"
       />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-2.5 pt-8">
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          {onTogglePlay && (
+            <button
+              type="button"
+              onClick={onTogglePlay}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-md transition hover:bg-white/35"
+              aria-label={playing ? (isArabic ? 'إيقاف المعاينة' : 'Pause preview') : (isArabic ? 'تشغيل المعاينة' : 'Play preview')}
+            >
+              {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+            </button>
+          )}
+          {hasAudio && onToggleMute && (
+            <button
+              type="button"
+              onClick={onToggleMute}
+              className={cn(
+                'flex h-8 w-8 items-center justify-center rounded-full text-white backdrop-blur-md transition',
+                audioMuted ? 'bg-rose-500/75 hover:bg-rose-500' : 'bg-emerald-500/75 hover:bg-emerald-500'
+              )}
+              aria-label={audioMuted ? (isArabic ? 'تشغيل الصوت' : 'Unmute audio') : (isArabic ? 'كتم الصوت' : 'Mute audio')}
+            >
+              {audioMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+            </button>
+          )}
+        </div>
+        {audioLabel && (
+          <span className="max-w-[65%] truncate rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-sm">
+            🎵 {audioLabel}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
 
-const DEFAULT_CREATE_FORM = {
-  title_ar: '',
-  title: '',
-  description_ar: '',
-  category: 'trending',
-  aspect_ratio: '9:16',
-  duration_sec: 12,
-  slot_count: 3,
-  visibility: 'private',
-  filter_preset: 'vivid',
-  frame_style: 'royal_gold',
-  motion: 'zoom_in',
-  transition: 'fade',
-  gradient: TEMPLATE_GRADIENTS[0].value,
-  headline_text: 'لحظتي المميزة ✨',
-  subtitle_text: 'FAMO',
-  text_color: '#ffffff',
-  text_style: 'glass',
-};
+function SlotEffectsEditor({
+  slotCount,
+  activeSlotIndex,
+  onSelectSlot,
+  slots,
+  baseRecipe,
+  onUpdateSlot,
+  onAutoMix,
+  onApplyToAll,
+  isArabic,
+}) {
+  const count = Math.min(8, Math.max(1, Number(slotCount) || 1));
+  const safeIdx = Math.min(count - 1, Math.max(0, activeSlotIndex));
+  const current = resolveSlotRecipe({ ...baseRecipe, slots }, safeIdx);
+
+  return (
+    <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/75 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-xs font-bold">
+          <SlidersHorizontal className="h-3.5 w-3.5 text-purple-600" />
+          <span>{isArabic ? 'حركة وانتقال وفلتر كل لقطة' : 'Per-Clip Motion, Transition & Filter'}</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onAutoMix}
+            className="inline-flex items-center gap-1 rounded-full border border-purple-300 bg-purple-50 px-2.5 py-1 text-[10px] font-bold text-purple-700 hover:bg-purple-100 dark:border-purple-700 dark:bg-purple-950/50 dark:text-purple-200"
+          >
+            <Shuffle className="h-3 w-3" />
+            {isArabic ? 'تنويع تلقائي' : 'Auto-Mix'}
+          </button>
+          <button
+            type="button"
+            onClick={() => onApplyToAll(current)}
+            className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+          >
+            {isArabic ? 'تطبيق على الكل' : 'Apply All'}
+          </button>
+        </div>
+      </div>
+
+      {/* Slot selector pills */}
+      <div className="flex flex-wrap gap-1.5">
+        {Array.from({ length: count }, (_, idx) => (
+          <button
+            key={idx}
+            type="button"
+            onClick={() => onSelectSlot(idx)}
+            className={cn(
+              'rounded-full px-2.5 py-1 text-[11px] font-bold transition',
+              idx === safeIdx
+                ? 'bg-purple-600 text-white shadow-sm'
+                : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700'
+            )}
+          >
+            {isArabic ? `لقطة ${idx + 1}` : `Clip ${idx + 1}`}
+          </button>
+        ))}
+      </div>
+
+      {/* Per-slot controls */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <label className="space-y-1">
+          <span className="text-[10px] font-bold text-slate-500">{isArabic ? 'الفلتر' : 'Filter'}</span>
+          <select
+            value={current.filter_preset}
+            onChange={(e) => onUpdateSlot(safeIdx, { filter_preset: e.target.value })}
+            className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[11px] dark:border-slate-700 dark:bg-slate-900"
+          >
+            {FILTER_PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.fallbackLabel}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="space-y-1">
+          <span className="text-[10px] font-bold text-slate-500">{isArabic ? 'الحركة' : 'Motion'}</span>
+          <select
+            value={current.motion}
+            onChange={(e) => onUpdateSlot(safeIdx, { motion: e.target.value })}
+            className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[11px] dark:border-slate-700 dark:bg-slate-900"
+          >
+            {MOTION_PRESETS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {isArabic ? m.labelAr : m.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="space-y-1">
+          <span className="text-[10px] font-bold text-slate-500">
+            {isArabic ? 'سرعة الحركة' : 'Motion Speed'}
+          </span>
+          <select
+            value={String(current.motion_speed)}
+            onChange={(e) => onUpdateSlot(safeIdx, { motion_speed: Number(e.target.value) })}
+            className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[11px] dark:border-slate-700 dark:bg-slate-900"
+          >
+            {MOTION_SPEED_OPTIONS.map((sp) => (
+              <option key={sp} value={String(sp)}>
+                {sp}x
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="space-y-1">
+          <span className="text-[10px] font-bold text-slate-500">
+            {isArabic ? 'الانتقال للدخول' : 'Transition In'}
+          </span>
+          <select
+            value={current.transition}
+            onChange={(e) => onUpdateSlot(safeIdx, { transition: e.target.value })}
+            className="w-full rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[11px] dark:border-slate-700 dark:bg-slate-900"
+          >
+            {TRANSITION_PRESETS.map((tr) => (
+              <option key={tr.id} value={tr.id}>
+                {isArabic ? tr.labelAr : tr.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    </div>
+  );
+}
+
+function AudioSelectorPanel({
+  title,
+  audioTracks,
+  selectedAudioId,
+  onSelectLibraryTrack,
+  customAudioFile,
+  onUploadCustomAudio,
+  onClearCustomAudio,
+  audioMuted,
+  onToggleMute,
+  isArabic,
+}) {
+  const audioInputRef = useRef(null);
+  const hasAnyAudio = Boolean(customAudioFile || selectedAudioId);
+
+  return (
+    <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-xs font-bold">
+          <Music2 className="h-3.5 w-3.5 text-purple-600" />
+          <span>{title}</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {hasAnyAudio && (
+            <button
+              type="button"
+              onClick={onToggleMute}
+              className={cn(
+                'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition',
+                audioMuted
+                  ? 'bg-rose-100 text-rose-700'
+                  : 'bg-emerald-100 text-emerald-700'
+              )}
+            >
+              {audioMuted ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
+              {audioMuted
+                ? isArabic ? 'مكتوم' : 'Muted'
+                : isArabic ? 'يعمل' : 'Playing'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => audioInputRef.current?.click()}
+            className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-indigo-700"
+          >
+            <Upload className="h-3 w-3" />
+            {isArabic ? 'رفع مقطع صوت' : 'Upload Audio'}
+          </button>
+          <input
+            ref={audioInputRef}
+            type="file"
+            accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) onUploadCustomAudio(f);
+            }}
+          />
+        </div>
+      </div>
+
+      {customAudioFile ? (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-[11px] font-semibold text-indigo-900 dark:border-indigo-700/60 dark:bg-indigo-950/50 dark:text-indigo-200">
+          <span className="truncate">🎵 {customAudioFile.name}</span>
+          <button
+            type="button"
+            onClick={onClearCustomAudio}
+            className="rounded-full p-0.5 text-indigo-600 hover:bg-indigo-200/60 dark:text-indigo-300"
+            aria-label={isArabic ? 'إزالة الصوت' : 'Remove audio'}
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : (
+        <select
+          value={selectedAudioId}
+          onChange={(e) => onSelectLibraryTrack(e.target.value)}
+          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+        >
+          <option value="">{isArabic ? 'بدون موسيقى' : 'No music'}</option>
+          {audioTracks.map((tr) => (
+            <option key={tr.id} value={tr.id}>
+              {(isArabic && tr.title_ar) || tr.title} — {tr.artist_name}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
+}
+
+function makeDefaultCreateForm(isArabic) {
+  return {
+    title: '',
+    description: '',
+    category: 'trending',
+    aspect_ratio: '9:16',
+    duration_sec: 12,
+    slot_count: 3,
+    visibility: 'private',
+    filter_preset: 'vivid',
+    frame_style: 'royal_gold',
+    motion: 'zoom_in',
+    motion_speed: 1,
+    transition: 'shatter',
+    gradient: TEMPLATE_GRADIENTS[0].value,
+    headline_text: isArabic ? 'لحظتي المميزة ✨' : 'My Special Moment ✨',
+    subtitle_text: 'FAMO',
+    text_color: '#ffffff',
+    text_style: 'glass',
+  };
+}
+
+function upsertSlotList(prevSlots, slotCount, baseRecipe, slotIdx, patch) {
+  const count = Math.min(8, Math.max(1, Number(slotCount) || 1));
+  const next = Array.from({ length: count }, (_, i) => {
+    const existing =
+      (Array.isArray(prevSlots) ? prevSlots.find((s) => s.index === i) || prevSlots[i] : null) || {};
+    return {
+      index: i,
+      filter_preset: existing.filter_preset || baseRecipe.filter_preset || 'none',
+      motion: existing.motion || baseRecipe.motion || 'zoom_in',
+      motion_speed: existing.motion_speed ?? baseRecipe.motion_speed ?? 1,
+      transition: existing.transition || baseRecipe.transition || 'fade',
+    };
+  });
+  if (slotIdx >= 0 && slotIdx < count) {
+    next[slotIdx] = { ...next[slotIdx], ...patch, index: slotIdx };
+  }
+  return next;
+}
 
 export default function TemplateStudioModal({
   open,
@@ -219,35 +562,189 @@ export default function TemplateStudioModal({
   const [templates, setTemplates] = useState([]);
   const [loadingList, setLoadingList] = useState(false);
 
+  // Shared preview playback + audible music
+  const previewAudioRef = useRef(null);
+  const [previewPlaying, setPreviewPlaying] = useState(true);
+  const [audioMuted, setAudioMuted] = useState(false);
+  const [seekSignal, setSeekSignal] = useState(null);
+
+  // Apply tab state
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [slotFiles, setSlotFiles] = useState([]);
+  const [applySlots, setApplySlots] = useState([]);
+  const [applyActiveSlot, setApplyActiveSlot] = useState(0);
+  const [applyShowClipEditor, setApplyShowClipEditor] = useState(false);
   const [textOverrides, setTextOverrides] = useState({});
   const [audioTracks, setAudioTracks] = useState([]);
   const [selectedAudioId, setSelectedAudioId] = useState('');
+  const [customAudioFile, setCustomAudioFile] = useState(null);
+  const [customAudioUrl, setCustomAudioUrl] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const exportAbortRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  const [createForm, setCreateForm] = useState(DEFAULT_CREATE_FORM);
+  // Create tab state
+  const [createForm, setCreateForm] = useState(() => makeDefaultCreateForm(isArabic));
+  const [createSlots, setCreateSlots] = useState(() => buildVariedSlots(3));
+  const [createActiveSlot, setCreateActiveSlot] = useState(0);
+  const [createSlotFiles, setCreateSlotFiles] = useState([]);
+  const [createSelectedAudioId, setCreateSelectedAudioId] = useState('');
+  const [createCustomAudioFile, setCreateCustomAudioFile] = useState(null);
+  const [createCustomAudioUrl, setCreateCustomAudioUrl] = useState(null);
   const [creating, setCreating] = useState(false);
+  const createFileInputRef = useRef(null);
 
+  // Contest state
   const [contestMonth, setContestMonth] = useState(() => getCurrentContestMonth());
   const [contestEntries, setContestEntries] = useState([]);
   const [loadingContest, setLoadingContest] = useState(false);
 
-  const selectTemplateForApply = useCallback((tpl) => {
-    if (!tpl) return;
-    setSelectedTemplate(tpl);
-    setSlotFiles([]);
-    const initialTexts = {};
-    (tpl.recipe?.text_layers || []).forEach((layer) => {
-      initialTexts[layer.id] = layer.text || '';
+  // Manage object URLs cleanly
+  const replaceApplyAudioFile = useCallback((file) => {
+    setCustomAudioUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return file ? URL.createObjectURL(file) : null;
     });
-    setTextOverrides(initialTexts);
-    setSelectedAudioId(tpl.recipe?.default_audio_track_id || '');
-    setTab('apply');
+    setCustomAudioFile(file || null);
+    if (file) {
+      setSelectedAudioId('');
+      setAudioMuted(false);
+      setPreviewPlaying(true);
+    }
   }, []);
+
+  const replaceCreateAudioFile = useCallback((file) => {
+    setCreateCustomAudioUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return file ? URL.createObjectURL(file) : null;
+    });
+    setCreateCustomAudioFile(file || null);
+    if (file) {
+      setCreateSelectedAudioId('');
+      setAudioMuted(false);
+      setPreviewPlaying(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (customAudioUrl) URL.revokeObjectURL(customAudioUrl);
+    };
+  }, [customAudioUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (createCustomAudioUrl) URL.revokeObjectURL(createCustomAudioUrl);
+    };
+  }, [createCustomAudioUrl]);
+
+  const activeAudioSource = useMemo(() => {
+    if (tab === 'apply') {
+      if (customAudioUrl) return { url: customAudioUrl, label: customAudioFile?.name || 'Custom Audio' };
+      const track = audioTracks.find((a) => a.id === selectedAudioId);
+      if (track?.audio_url) {
+        return { url: track.audio_url, label: (isArabic && track.title_ar) || track.title };
+      }
+      return null;
+    }
+    if (tab === 'create') {
+      if (createCustomAudioUrl) {
+        return { url: createCustomAudioUrl, label: createCustomAudioFile?.name || 'Custom Audio' };
+      }
+      const track = audioTracks.find((a) => a.id === createSelectedAudioId);
+      if (track?.audio_url) {
+        return { url: track.audio_url, label: (isArabic && track.title_ar) || track.title };
+      }
+      return null;
+    }
+    return null;
+  }, [
+    tab,
+    customAudioUrl,
+    customAudioFile,
+    selectedAudioId,
+    createCustomAudioUrl,
+    createCustomAudioFile,
+    createSelectedAudioId,
+    audioTracks,
+    isArabic,
+  ]);
+
+  const triggerPreviewAudioPlay = useCallback((explicitUrl = null) => {
+    const el = previewAudioRef.current;
+    if (!el) return;
+    if (explicitUrl && el.src !== explicitUrl) {
+      el.src = explicitUrl;
+    }
+    el.muted = false;
+    el.volume = 0.85;
+    void el.play().catch(() => {});
+  }, []);
+
+  // Sync live <audio> playback with active tab, play state, mute state & export
+  useEffect(() => {
+    const el = previewAudioRef.current;
+    if (!el) return;
+
+    const shouldPlay =
+      open &&
+      (tab === 'apply' || tab === 'create') &&
+      previewPlaying &&
+      !exporting &&
+      Boolean(activeAudioSource?.url);
+
+    if (!activeAudioSource?.url) {
+      el.pause();
+      if (el.getAttribute('src')) el.removeAttribute('src');
+      return;
+    }
+
+    if (el.getAttribute('src') !== activeAudioSource.url) {
+      el.src = activeAudioSource.url;
+      el.load();
+    }
+
+    el.muted = audioMuted;
+    el.volume = 0.85;
+
+    if (shouldPlay) {
+      void el.play().catch(() => {});
+    } else {
+      el.pause();
+    }
+  }, [open, tab, previewPlaying, audioMuted, exporting, activeAudioSource?.url]);
+
+  const selectTemplateForApply = useCallback(
+    (tpl, options = {}) => {
+      if (!tpl) return;
+      setSelectedTemplate(tpl);
+      setSlotFiles(options.initialFiles ? [...options.initialFiles] : []);
+      const count = Math.max(1, Number(tpl.slot_count) || 1);
+      setApplySlots(
+        Array.from({ length: count }, (_, idx) => resolveSlotRecipe(tpl.recipe, idx))
+      );
+      setApplyActiveSlot(0);
+      setApplyShowClipEditor(false);
+
+      const initialTexts = {};
+      (tpl.recipe?.text_layers || []).forEach((layer) => {
+        initialTexts[layer.id] = getLayerDefaultText(layer, isArabic);
+      });
+      setTextOverrides(initialTexts);
+
+      if (options.initialCustomAudioFile) {
+        replaceApplyAudioFile(options.initialCustomAudioFile);
+      } else {
+        replaceApplyAudioFile(null);
+        setSelectedAudioId(options.initialAudioId || tpl.recipe?.default_audio_track_id || '');
+      }
+      setPreviewPlaying(true);
+      setSeekSignal({ timeSec: 0, token: Date.now() });
+      setTab('apply');
+    },
+    [isArabic, replaceApplyAudioFile]
+  );
 
   const loadTemplates = useCallback(async () => {
     setLoadingList(true);
@@ -293,7 +790,6 @@ export default function TemplateStudioModal({
 
   useEffect(() => {
     if (!open) return;
-    // Load optional licensed audio tracks for posts
     supabase
       .from('platform_audio_tracks')
       .select('id, title, title_ar, artist_name, audio_url, duration_sec')
@@ -321,33 +817,51 @@ export default function TemplateStudioModal({
     };
   }, [open, initialTemplateId, selectTemplateForApply]);
 
-  const previewCreateTemplate = useMemo(
-    () => ({
+  const effectiveApplyTemplate = useMemo(() => {
+    if (!selectedTemplate) return null;
+    return {
+      ...selectedTemplate,
+      recipe: {
+        ...selectedTemplate.recipe,
+        slots: applySlots,
+      },
+    };
+  }, [selectedTemplate, applySlots]);
+
+  const previewCreateTemplate = useMemo(() => {
+    const slotCount = Math.min(8, Math.max(1, Number(createForm.slot_count) || 1));
+    const durationSec = Math.min(60, Math.max(4, Number(createForm.duration_sec) || 12));
+    return {
       id: 'draft-preview',
-      title: createForm.title || createForm.title_ar || 'Preview',
-      title_ar: createForm.title_ar || createForm.title || 'معاينة',
+      title: createForm.title || 'Preview',
+      title_ar: isArabic ? createForm.title || 'معاينة' : null,
+      category: createForm.category,
       aspect_ratio: createForm.aspect_ratio,
-      duration_sec: Number(createForm.duration_sec) || 12,
-      slot_count: Number(createForm.slot_count) || 3,
+      duration_sec: durationSec,
+      slot_count: slotCount,
       recipe: {
         gradient: createForm.gradient,
         filter_preset: createForm.filter_preset,
         frame_style: createForm.frame_style,
         motion: createForm.motion,
+        motion_speed: Number(createForm.motion_speed) || 1,
         transition: createForm.transition,
+        default_audio_track_id: createSelectedAudioId || null,
+        slots: createSlots.slice(0, slotCount),
         text_layers: [
           ...(createForm.headline_text.trim()
             ? [
                 {
                   id: 't1',
                   text: createForm.headline_text,
+                  text_en: isArabic ? null : createForm.headline_text,
                   x: 0.5,
                   y: 0.18,
                   size: 0.064,
                   color: createForm.text_color,
                   stylePreset: createForm.text_style,
                   start_sec: 0,
-                  end_sec: Number(createForm.duration_sec) || 12,
+                  end_sec: durationSec,
                 },
               ]
             : []),
@@ -356,21 +870,21 @@ export default function TemplateStudioModal({
                 {
                   id: 't2',
                   text: createForm.subtitle_text,
+                  text_en: isArabic ? null : createForm.subtitle_text,
                   x: 0.5,
                   y: 0.84,
                   size: 0.046,
                   color: '#ffffff',
                   stylePreset: 'glass',
                   start_sec: 0.8,
-                  end_sec: Number(createForm.duration_sec) || 12,
+                  end_sec: durationSec,
                 },
               ]
             : []),
         ],
       },
-    }),
-    [createForm]
-  );
+    };
+  }, [createForm, createSlots, createSelectedAudioId, isArabic]);
 
   const handleFilesSelected = (ev) => {
     const picked = Array.from(ev.target.files || []).filter(Boolean);
@@ -380,20 +894,39 @@ export default function TemplateStudioModal({
     setSlotFiles((prev) => [...prev, ...picked].slice(0, maxSlots));
   };
 
+  const handleCreateFilesSelected = (ev) => {
+    const picked = Array.from(ev.target.files || []).filter(Boolean);
+    ev.target.value = '';
+    if (!picked.length) return;
+    const maxSlots = Math.min(8, Math.max(1, Number(createForm.slot_count) || 1));
+    setCreateSlotFiles((prev) => [...prev, ...picked].slice(0, maxSlots));
+  };
+
+  const jumpPreviewToSlot = (durationSec, slotCount, slotIdx) => {
+    const count = Math.max(1, Number(slotCount) || 1);
+    const slotDur = Math.max(4, Number(durationSec) || 12) / count;
+    setSeekSignal({ timeSec: slotIdx * slotDur + 0.05, token: Date.now() });
+    setPreviewPlaying(true);
+  };
+
   const handleExportAndApply = async () => {
-    if (!selectedTemplate || exporting) return;
+    if (!effectiveApplyTemplate || exporting) return;
     setExporting(true);
     setExportProgress(0);
+    previewAudioRef.current?.pause();
     const controller = new AbortController();
     exportAbortRef.current = controller;
 
     try {
-      const audioTrack = audioTracks.find((a) => a.id === selectedAudioId) || null;
+      const audioTrack = customAudioUrl
+        ? null
+        : audioTracks.find((a) => a.id === selectedAudioId) || null;
       const result = await exportTemplateVideo({
-        template: selectedTemplate,
+        template: effectiveApplyTemplate,
         slotFiles,
         textOverrides,
         audioTrack,
+        customAudioUrl,
         onProgress: setExportProgress,
         signal: controller.signal,
       });
@@ -407,9 +940,9 @@ export default function TemplateStudioModal({
 
       await onApply?.({
         file: result.file,
-        template: selectedTemplate,
+        template: effectiveApplyTemplate,
         durationSeconds: result.durationSeconds,
-        audioTrack,
+        audioTrack: audioTrack || (customAudioFile ? { audio_url: customAudioUrl, title: customAudioFile.name } : null),
       });
       onOpenChange?.(false);
     } catch (err) {
@@ -430,26 +963,27 @@ export default function TemplateStudioModal({
   const handleCreateTemplate = async (e) => {
     e.preventDefault();
     if (creating) return;
-    const titleVal = (createForm.title_ar || createForm.title).trim();
+    const titleVal = createForm.title.trim();
     if (!titleVal) {
       toast({
         variant: 'destructive',
-        title: isArabic ? 'اكتب اسم القالب أولاً' : 'Enter a template title first',
+        title: isArabic ? 'اكتب اسم القالب أولاً' : 'Enter a template name first',
       });
       return;
     }
 
     setCreating(true);
     try {
+      const slotCount = Math.min(8, Math.max(1, Number(createForm.slot_count) || 1));
       const res = await createUserStudioTemplate({
-        title: createForm.title || createForm.title_ar,
-        title_ar: createForm.title_ar || createForm.title,
-        description: createForm.description_ar,
-        description_ar: createForm.description_ar,
+        title: titleVal,
+        title_ar: isArabic ? titleVal : null,
+        description: createForm.description,
+        description_ar: isArabic ? createForm.description : null,
         category: createForm.category,
         aspect_ratio: createForm.aspect_ratio,
         duration_sec: Number(createForm.duration_sec) || 12,
-        slot_count: Number(createForm.slot_count) || 3,
+        slot_count: slotCount,
         visibility: createForm.visibility,
         preview_accent: createForm.gradient,
         recipe: previewCreateTemplate.recipe,
@@ -475,10 +1009,24 @@ export default function TemplateStudioModal({
             : undefined,
       });
 
-      setCreateForm(DEFAULT_CREATE_FORM);
+      const carryFiles = [...createSlotFiles];
+      const carryAudioFile = createCustomAudioFile;
+      const carryAudioId = createSelectedAudioId;
+
+      setCreateForm(makeDefaultCreateForm(isArabic));
+      setCreateSlots(buildVariedSlots(3));
+      setCreateActiveSlot(0);
+      setCreateSlotFiles([]);
+      setCreateSelectedAudioId('');
+      replaceCreateAudioFile(null);
       setScope('mine');
+
       if (res.template) {
-        selectTemplateForApply(res.template);
+        selectTemplateForApply(res.template, {
+          initialFiles: carryFiles,
+          initialCustomAudioFile: carryAudioFile,
+          initialAudioId: carryAudioId,
+        });
       } else {
         setTab('discover');
         void loadTemplates();
@@ -525,10 +1073,13 @@ export default function TemplateStudioModal({
       aria-modal="true"
       aria-label={isArabic ? 'استوديو قوالب الفيديو' : 'Video Templates Studio'}
     >
+      {/* Hidden shared preview audio player synced with canvas */}
+      <audio ref={previewAudioRef} loop playsInline preload="auto" className="hidden" />
+
       <div className="flex max-h-[94dvh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800 sm:px-5">
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-600 via-purple-600 to-indigo-600 text-white shadow">
               <Film className="h-5 w-5" />
             </span>
@@ -546,8 +1097,11 @@ export default function TemplateStudioModal({
           <button
             type="button"
             disabled={exporting}
-            onClick={() => onOpenChange?.(false)}
-            className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
+            onClick={() => {
+              previewAudioRef.current?.pause();
+              onOpenChange?.(false);
+            }}
+            className="rounded-full p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-800"
             aria-label={isArabic ? 'إغلاق' : 'Close'}
           >
             <X className="h-5 w-5" />
@@ -575,7 +1129,7 @@ export default function TemplateStudioModal({
                   active
                     ? 'bg-white text-purple-700 shadow-sm ring-1 ring-purple-200 dark:bg-slate-800 dark:text-purple-300 dark:ring-purple-500/40'
                     : 'text-slate-600 hover:bg-white/60 dark:text-slate-400 dark:hover:bg-slate-800/50',
-                  item.disabled && 'opacity-40 cursor-not-allowed'
+                  item.disabled && 'cursor-not-allowed opacity-40'
                 )}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -624,7 +1178,6 @@ export default function TemplateStudioModal({
                 </div>
               </div>
 
-              {/* Categories */}
               <div className="flex gap-1.5 overflow-x-auto pb-1">
                 {TEMPLATE_CATEGORIES.map((cat) => (
                   <button
@@ -685,20 +1238,12 @@ export default function TemplateStudioModal({
                             {tpl.moderation_status === 'pending' && <Clock className="h-2.5 w-2.5" />}
                             {tpl.moderation_status === 'approved' && <CheckCircle2 className="h-2.5 w-2.5" />}
                             {tpl.visibility === 'private'
-                              ? isArabic
-                                ? 'خاص'
-                                : 'Private'
+                              ? isArabic ? 'خاص' : 'Private'
                               : tpl.moderation_status === 'pending'
-                                ? isArabic
-                                  ? 'قيد المراجعة'
-                                  : 'Pending'
+                                ? isArabic ? 'قيد المراجعة' : 'Pending'
                                 : tpl.moderation_status === 'rejected'
-                                  ? isArabic
-                                    ? 'مرفوض'
-                                    : 'Rejected'
-                                  : isArabic
-                                    ? 'عام'
-                                    : 'Public'}
+                                  ? isArabic ? 'مرفوض' : 'Rejected'
+                                  : isArabic ? 'عام' : 'Public'}
                           </span>
                           <button
                             type="button"
@@ -718,38 +1263,46 @@ export default function TemplateStudioModal({
           )}
 
           {/* APPLY TAB */}
-          {tab === 'apply' && selectedTemplate && (
+          {tab === 'apply' && effectiveApplyTemplate && (
             <div className="grid gap-5 md:grid-cols-[290px_1fr]">
               <div className="space-y-2">
                 <LiveTemplateCanvas
-                  template={selectedTemplate}
+                  template={effectiveApplyTemplate}
                   slotFiles={slotFiles}
                   textOverrides={textOverrides}
+                  isArabic={isArabic}
+                  playing={previewPlaying && !exporting}
+                  onTogglePlay={() => setPreviewPlaying((p) => !p)}
+                  hasAudio={Boolean(activeAudioSource?.url)}
+                  audioLabel={activeAudioSource?.label || ''}
+                  audioMuted={audioMuted}
+                  onToggleMute={() => setAudioMuted((m) => !m)}
+                  seekSignal={seekSignal}
                   className="max-w-[260px]"
                 />
                 <div className="text-center text-[11px] text-slate-500">
-                  {getTemplateDisplayDescription(selectedTemplate, isArabic)}
+                  {getTemplateDisplayDescription(effectiveApplyTemplate, isArabic)}
                 </div>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-3.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="text-base font-extrabold">
-                      {getTemplateDisplayTitle(selectedTemplate, isArabic)}
+                      {getTemplateDisplayTitle(effectiveApplyTemplate, isArabic)}
                     </h3>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-                      <span>{selectedTemplate.aspect_ratio}</span>
+                      <span>{effectiveApplyTemplate.aspect_ratio}</span>
                       <span>·</span>
-                      <span>{selectedTemplate.duration_sec}s</span>
+                      <span>{effectiveApplyTemplate.duration_sec}s</span>
                       <span>·</span>
                       <span>
-                        {selectedTemplate.slot_count} {isArabic ? 'لقطات' : 'slots'}
+                        {effectiveApplyTemplate.slot_count} {isArabic ? 'لقطات' : 'clips'}
                       </span>
-                      {selectedTemplate.creator_name && !selectedTemplate.is_official && (
+                      {effectiveApplyTemplate.creator_name && !effectiveApplyTemplate.is_official && (
                         <>
                           <span>·</span>
-                          <span>{selectedTemplate.creator_name}</span>
+                          <span>{effectiveApplyTemplate.creator_name}</span>
                         </>
                       )}
                     </div>
@@ -765,11 +1318,11 @@ export default function TemplateStudioModal({
 
                 {/* Slot files */}
                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
-                  <div className="mb-2 flex items-center justify-between">
+                  <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="text-xs font-bold">
                       {isArabic
-                        ? `1. أضف صورك أو فيديوهاتك (${slotFiles.length}/${selectedTemplate.slot_count})`
-                        : `1. Add your photos or videos (${slotFiles.length}/${selectedTemplate.slot_count})`}
+                        ? `1. أضف صورك أو فيديوهاتك (${slotFiles.length}/${effectiveApplyTemplate.slot_count})`
+                        : `1. Add your photos or videos (${slotFiles.length}/${effectiveApplyTemplate.slot_count})`}
                     </span>
                     <button
                       type="button"
@@ -791,8 +1344,8 @@ export default function TemplateStudioModal({
                   {slotFiles.length === 0 ? (
                     <p className="text-[11px] text-slate-500">
                       {isArabic
-                        ? 'يمكنك اختيار حتى عدد اللقطات المحدد (أو التصدير بالخلفية الجاهزة مباشرة).'
-                        : 'Pick up to the slot count (or export directly with the template backdrop).'}
+                        ? 'تظهر حالياً صور المعاينة الافتراضية حتى تضيف صورك أو مقاطعك.'
+                        : 'Sample preview photos are shown until you upload your own photos or clips.'}
                     </p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
@@ -816,13 +1369,69 @@ export default function TemplateStudioModal({
                   )}
                 </div>
 
+                {/* Collapsible Per-Clip customization */}
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => setApplyShowClipEditor((v) => !v)}
+                    className="flex w-full items-center justify-between rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <SlidersHorizontal className="h-3.5 w-3.5 text-purple-600" />
+                      {isArabic
+                        ? 'تخصيص كل لقطة (الحركة · السرعة · الفلتر · الانتقال)'
+                        : 'Customize Each Clip (Motion · Speed · Filter · Transition)'}
+                    </span>
+                    {applyShowClipEditor ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  </button>
+                  {applyShowClipEditor && (
+                    <SlotEffectsEditor
+                      slotCount={effectiveApplyTemplate.slot_count}
+                      activeSlotIndex={applyActiveSlot}
+                      onSelectSlot={(idx) => {
+                        setApplyActiveSlot(idx);
+                        jumpPreviewToSlot(
+                          effectiveApplyTemplate.duration_sec,
+                          effectiveApplyTemplate.slot_count,
+                          idx
+                        );
+                      }}
+                      slots={applySlots}
+                      baseRecipe={effectiveApplyTemplate.recipe}
+                      onUpdateSlot={(idx, patch) => {
+                        setApplySlots((prev) =>
+                          upsertSlotList(prev, effectiveApplyTemplate.slot_count, effectiveApplyTemplate.recipe, idx, patch)
+                        );
+                        jumpPreviewToSlot(
+                          effectiveApplyTemplate.duration_sec,
+                          effectiveApplyTemplate.slot_count,
+                          idx
+                        );
+                      }}
+                      onAutoMix={() => {
+                        setApplySlots(buildVariedSlots(effectiveApplyTemplate.slot_count, effectiveApplyTemplate.recipe));
+                        setSeekSignal({ timeSec: 0, token: Date.now() });
+                      }}
+                      onApplyToAll={(cfg) => {
+                        setApplySlots(
+                          Array.from({ length: effectiveApplyTemplate.slot_count }, (_, i) => ({
+                            ...cfg,
+                            index: i,
+                          }))
+                        );
+                      }}
+                      isArabic={isArabic}
+                    />
+                  )}
+                </div>
+
                 {/* Editable text layers */}
-                {(selectedTemplate.recipe?.text_layers || []).length > 0 && (
+                {(effectiveApplyTemplate.recipe?.text_layers || []).length > 0 && (
                   <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
                     <div className="text-xs font-bold">
                       {isArabic ? '2. عدّل نصوص القالب' : '2. Edit template text'}
                     </div>
-                    {(selectedTemplate.recipe.text_layers || []).map((layer) => (
+                    {(effectiveApplyTemplate.recipe.text_layers || []).map((layer) => (
                       <label key={layer.id} className="block space-y-1">
                         <span className="text-[11px] font-medium text-slate-500">
                           {isArabic ? layer.label_ar || layer.label : layer.label}
@@ -840,27 +1449,28 @@ export default function TemplateStudioModal({
                   </div>
                 )}
 
-                {/* Optional Audio */}
-                {audioTracks.length > 0 && (
-                  <div className="space-y-1.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
-                    <div className="flex items-center gap-1.5 text-xs font-bold">
-                      <Music2 className="h-3.5 w-3.5 text-purple-600" />
-                      <span>{isArabic ? '3. موسيقى خلفية (اختياري)' : '3. Background music (optional)'}</span>
-                    </div>
-                    <select
-                      value={selectedAudioId}
-                      onChange={(e) => setSelectedAudioId(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
-                    >
-                      <option value="">{isArabic ? 'بدون موسيقى' : 'No music'}</option>
-                      {audioTracks.map((tr) => (
-                        <option key={tr.id} value={tr.id}>
-                          {(isArabic && tr.title_ar) || tr.title} — {tr.artist_name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
+                {/* Audio Picker + Custom Audio Upload */}
+                <AudioSelectorPanel
+                  title={isArabic ? '3. موسيقى أو مقطع صوت (مسموع في المعاينة)' : '3. Music or audio clip (audible in preview)'}
+                  audioTracks={audioTracks}
+                  selectedAudioId={selectedAudioId}
+                  onSelectLibraryTrack={(id) => {
+                    replaceApplyAudioFile(null);
+                    setSelectedAudioId(id);
+                    if (id) {
+                      setAudioMuted(false);
+                      setPreviewPlaying(true);
+                      const tr = audioTracks.find((a) => a.id === id);
+                      if (tr?.audio_url) triggerPreviewAudioPlay(tr.audio_url);
+                    }
+                  }}
+                  customAudioFile={customAudioFile}
+                  onUploadCustomAudio={(f) => replaceApplyAudioFile(f)}
+                  onClearCustomAudio={() => replaceApplyAudioFile(null)}
+                  audioMuted={audioMuted}
+                  onToggleMute={() => setAudioMuted((m) => !m)}
+                  isArabic={isArabic}
+                />
 
                 {/* Export Button */}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -904,34 +1514,90 @@ export default function TemplateStudioModal({
           {tab === 'create' && (
             <form onSubmit={handleCreateTemplate} className="grid gap-5 md:grid-cols-[260px_1fr]">
               <div className="space-y-2">
-                <LiveTemplateCanvas template={previewCreateTemplate} className="max-w-[240px]" />
+                <LiveTemplateCanvas
+                  template={previewCreateTemplate}
+                  slotFiles={createSlotFiles}
+                  isArabic={isArabic}
+                  playing={previewPlaying}
+                  onTogglePlay={() => setPreviewPlaying((p) => !p)}
+                  hasAudio={Boolean(activeAudioSource?.url)}
+                  audioLabel={activeAudioSource?.label || ''}
+                  audioMuted={audioMuted}
+                  onToggleMute={() => setAudioMuted((m) => !m)}
+                  seekSignal={seekSignal}
+                  className="max-w-[240px]"
+                />
                 <p className="text-center text-[11px] text-slate-500">
                   {isArabic ? 'معاينة حية لقالبك الجديد' : 'Live preview of your template'}
                 </p>
               </div>
 
               <div className="space-y-3">
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  <label className="space-y-1">
-                    <span className="text-[11px] font-bold">{isArabic ? 'اسم القالب (عربي) *' : 'Title (Arabic) *'}</span>
+                {/* Single Template Name field respecting app language */}
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-bold">
+                    {isArabic ? 'اسم القالب *' : 'Template Name *'}
+                  </span>
+                  <input
+                    value={createForm.title}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, title: e.target.value }))}
+                    placeholder={isArabic ? 'مثال: ريل الصيف الذهبي' : 'e.g. Golden Summer Reel'}
+                    maxLength={80}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+                  />
+                </label>
+
+                {/* Upload preview photos/clips inside Create tab */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold">
+                      {isArabic
+                        ? `صور أو مقاطع المعاينة (${createSlotFiles.length}/${createForm.slot_count})`
+                        : `Preview Photos / Videos (${createSlotFiles.length}/${createForm.slot_count})`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => createFileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1 rounded-full bg-purple-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-purple-700"
+                    >
+                      <Upload className="h-3 w-3" />
+                      {isArabic ? 'رفع صور / فيديو' : 'Upload Media'}
+                    </button>
                     <input
-                      value={createForm.title_ar}
-                      onChange={(e) => setCreateForm((f) => ({ ...f, title_ar: e.target.value }))}
-                      placeholder={isArabic ? 'مثال: ريل الصيف الذهبي' : 'e.g. Golden Summer Reel'}
-                      maxLength={80}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+                      ref={createFileInputRef}
+                      type="file"
+                      accept="image/*,video/*"
+                      multiple
+                      className="hidden"
+                      onChange={handleCreateFilesSelected}
                     />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-[11px] font-bold">{isArabic ? 'الاسم بالإنجليزية (اختياري)' : 'Title (English)'}</span>
-                    <input
-                      value={createForm.title}
-                      onChange={(e) => setCreateForm((f) => ({ ...f, title: e.target.value }))}
-                      placeholder="Golden Summer Reel"
-                      maxLength={80}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
-                    />
-                  </label>
+                  </div>
+                  {createSlotFiles.length === 0 ? (
+                    <p className="text-[11px] text-slate-500">
+                      {isArabic
+                        ? 'ارفع صورك أو مقاطعك لتجربة القالب عليها مباشرة قبل الحفظ.'
+                        : 'Upload photos or clips to preview your template live before saving.'}
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {createSlotFiles.map((f, idx) => (
+                        <div
+                          key={`${f.name}-${idx}`}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium dark:border-slate-700 dark:bg-slate-900"
+                        >
+                          <span className="font-bold text-purple-600">#{idx + 1}</span>
+                          <span className="max-w-[110px] truncate">{f.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => setCreateSlotFiles((prev) => prev.filter((_, i) => i !== idx))}
+                            className="text-slate-400 hover:text-rose-500"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -961,13 +1627,18 @@ export default function TemplateStudioModal({
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-[11px] font-bold">{isArabic ? 'عدد اللقطات' : 'Slots'}</span>
+                    <span className="text-[11px] font-bold">{isArabic ? 'عدد اللقطات' : 'Clips'}</span>
                     <input
                       type="number"
                       min={1}
                       max={8}
                       value={createForm.slot_count}
-                      onChange={(e) => setCreateForm((f) => ({ ...f, slot_count: e.target.value }))}
+                      onChange={(e) => {
+                        const nextCount = Math.min(8, Math.max(1, Number(e.target.value) || 1));
+                        setCreateForm((f) => ({ ...f, slot_count: nextCount }));
+                        setCreateSlots((prev) => upsertSlotList(prev, nextCount, createForm, -1, {}));
+                        setCreateActiveSlot((idx) => Math.min(idx, nextCount - 1));
+                      }}
                       className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
                     />
                   </label>
@@ -985,21 +1656,8 @@ export default function TemplateStudioModal({
                   </label>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <label className="space-y-1">
-                    <span className="text-[11px] font-bold">{isArabic ? 'الفلتر' : 'Filter'}</span>
-                    <select
-                      value={createForm.filter_preset}
-                      onChange={(e) => setCreateForm((f) => ({ ...f, filter_preset: e.target.value }))}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
-                    >
-                      {FILTER_PRESETS.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.fallbackLabel}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                {/* Frame + Gradient */}
+                <div className="grid gap-2.5 sm:grid-cols-[180px_1fr]">
                   <label className="space-y-1">
                     <span className="text-[11px] font-bold">{isArabic ? 'الإطار' : 'Frame'}</span>
                     <select
@@ -1014,57 +1672,84 @@ export default function TemplateStudioModal({
                       ))}
                     </select>
                   </label>
-                  <label className="space-y-1">
-                    <span className="text-[11px] font-bold">{isArabic ? 'الحركة' : 'Motion'}</span>
-                    <select
-                      value={createForm.motion}
-                      onChange={(e) => setCreateForm((f) => ({ ...f, motion: e.target.value }))}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
-                    >
-                      {MOTION_PRESETS.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {isArabic ? m.labelAr : m.label}
-                        </option>
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-bold">{isArabic ? 'لون الخلفية' : 'Backdrop Gradient'}</span>
+                    <div className="flex flex-wrap gap-2 pt-0.5">
+                      {TEMPLATE_GRADIENTS.map((g) => (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => setCreateForm((f) => ({ ...f, gradient: g.value }))}
+                          style={{ background: g.value }}
+                          className={cn(
+                            'h-7 w-10 rounded-lg transition',
+                            createForm.gradient === g.value
+                              ? 'ring-2 ring-purple-600 ring-offset-2'
+                              : 'opacity-80 hover:opacity-100'
+                          )}
+                          title={g.label}
+                        />
                       ))}
-                    </select>
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-[11px] font-bold">{isArabic ? 'الانتقال' : 'Transition'}</span>
-                    <select
-                      value={createForm.transition}
-                      onChange={(e) => setCreateForm((f) => ({ ...f, transition: e.target.value }))}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
-                    >
-                      {TRANSITION_PRESETS.map((tr) => (
-                        <option key={tr.id} value={tr.id}>
-                          {isArabic ? tr.labelAr : tr.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-
-                {/* Gradient swatches */}
-                <div className="space-y-1">
-                  <span className="text-[11px] font-bold">{isArabic ? 'لون الخلفية' : 'Backdrop Gradient'}</span>
-                  <div className="flex flex-wrap gap-2">
-                    {TEMPLATE_GRADIENTS.map((g) => (
-                      <button
-                        key={g.id}
-                        type="button"
-                        onClick={() => setCreateForm((f) => ({ ...f, gradient: g.value }))}
-                        style={{ background: g.value }}
-                        className={cn(
-                          'h-7 w-12 rounded-lg transition',
-                          createForm.gradient === g.value
-                            ? 'ring-2 ring-purple-600 ring-offset-2'
-                            : 'opacity-80 hover:opacity-100'
-                        )}
-                        title={g.label}
-                      />
-                    ))}
+                    </div>
                   </div>
                 </div>
+
+                {/* Per-Clip Motion / Speed / Filter / Transition Editor */}
+                <SlotEffectsEditor
+                  slotCount={createForm.slot_count}
+                  activeSlotIndex={createActiveSlot}
+                  onSelectSlot={(idx) => {
+                    setCreateActiveSlot(idx);
+                    jumpPreviewToSlot(createForm.duration_sec, createForm.slot_count, idx);
+                  }}
+                  slots={createSlots}
+                  baseRecipe={createForm}
+                  onUpdateSlot={(idx, patch) => {
+                    setCreateSlots((prev) =>
+                      upsertSlotList(prev, createForm.slot_count, createForm, idx, patch)
+                    );
+                    jumpPreviewToSlot(createForm.duration_sec, createForm.slot_count, idx);
+                  }}
+                  onAutoMix={() => {
+                    setCreateSlots(buildVariedSlots(createForm.slot_count, createForm));
+                    setSeekSignal({ timeSec: 0, token: Date.now() });
+                  }}
+                  onApplyToAll={(cfg) => {
+                    const count = Math.min(8, Math.max(1, Number(createForm.slot_count) || 1));
+                    setCreateSlots(Array.from({ length: count }, (_, i) => ({ ...cfg, index: i })));
+                    setCreateForm((f) => ({
+                      ...f,
+                      filter_preset: cfg.filter_preset,
+                      motion: cfg.motion,
+                      motion_speed: cfg.motion_speed,
+                      transition: cfg.transition,
+                    }));
+                  }}
+                  isArabic={isArabic}
+                />
+
+                {/* Audio Selector + Custom Audio Upload inside Create tab */}
+                <AudioSelectorPanel
+                  title={isArabic ? 'موسيقى أو مقطع صوت مع القالب' : 'Music or Audio Clip'}
+                  audioTracks={audioTracks}
+                  selectedAudioId={createSelectedAudioId}
+                  onSelectLibraryTrack={(id) => {
+                    replaceCreateAudioFile(null);
+                    setCreateSelectedAudioId(id);
+                    if (id) {
+                      setAudioMuted(false);
+                      setPreviewPlaying(true);
+                      const tr = audioTracks.find((a) => a.id === id);
+                      if (tr?.audio_url) triggerPreviewAudioPlay(tr.audio_url);
+                    }
+                  }}
+                  customAudioFile={createCustomAudioFile}
+                  onUploadCustomAudio={(f) => replaceCreateAudioFile(f)}
+                  onClearCustomAudio={() => replaceCreateAudioFile(null)}
+                  audioMuted={audioMuted}
+                  onToggleMute={() => setAudioMuted((m) => !m)}
+                  isArabic={isArabic}
+                />
 
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   <label className="space-y-1">
@@ -1087,7 +1772,7 @@ export default function TemplateStudioModal({
                   </label>
                 </div>
 
-                {/* Visibility: Private vs Moderated Public */}
+                {/* Visibility */}
                 <div className="grid gap-2 sm:grid-cols-2">
                   <button
                     type="button"
@@ -1137,12 +1822,8 @@ export default function TemplateStudioModal({
                   {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                   <span>
                     {createForm.visibility === 'public'
-                      ? isArabic
-                        ? 'إرسال القالب للمراجعة الإدارية'
-                        : 'Submit Template for Review'
-                      : isArabic
-                        ? 'حفظ القالب الخاص'
-                        : 'Save Private Template'}
+                      ? isArabic ? 'إرسال القالب للمراجعة الإدارية' : 'Submit Template for Review'
+                      : isArabic ? 'حفظ القالب الخاص' : 'Save Private Template'}
                   </span>
                 </button>
               </div>
@@ -1201,7 +1882,7 @@ export default function TemplateStudioModal({
                       key={entry.template_id}
                       className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex min-w-0 items-center gap-3">
                         <span
                           className={cn(
                             'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-black',
