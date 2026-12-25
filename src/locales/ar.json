@@ -10161,7 +10161,8 @@
           "seedData": "البيانات التجريبية",
           "settings": "الإعدادات",
           "games": "صالة الألعاب والمكافآت",
-          "projectNotes": "ملاحظات ومهام المشروع"
+          "projectNotes": "ملاحظات ومهام المشروع",
+          "arEffects": "مؤثرات AR 3D"
         }
       },
       "overview": {
@@ -11284,7 +11285,8 @@
       "dur_2y": "سنتان (24 شهر)",
       "dur_3y": "3 سنوات (36 شهر)",
       "perm_project_notes": "📋 ملاحظات ومهام المشروع",
-      "perm_audio_library": "🎵 مكتبة الأصوات"
+      "perm_audio_library": "🎵 مكتبة الأصوات",
+      "perm_ar_effects": "🎭 مؤثرات الاستوديو 3D"
     },
     "ads": {
       "promote_posts": "ترويج المنشورات واللحظات",

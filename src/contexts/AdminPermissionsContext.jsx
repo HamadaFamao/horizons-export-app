@@ -30,6 +30,7 @@ const MANAGER_PERMISSIONS = {
   can_manage_store: true,
   can_manage_project_notes: true,
   can_manage_audio_library: true,
+  can_manage_ar_effects: true,
 };
 
 function buildPermissionsFromView(data) {
@@ -56,6 +57,7 @@ function buildPermissionsFromView(data) {
     can_manage_store: data.can_manage_store ?? false,
     can_manage_project_notes: data.can_manage_project_notes ?? true,
     can_manage_audio_library: data.can_manage_audio_library ?? false,
+    can_manage_ar_effects: data.can_manage_ar_effects ?? false,
   };
 }
 
@@ -85,6 +87,7 @@ function buildPermissionsFromStaffTable(staffPerms) {
     can_manage_store: staffPerms.can_manage_store ?? false,
     can_manage_project_notes: staffPerms.can_manage_project_notes ?? true,
     can_manage_audio_library: staffPerms.can_manage_audio_library ?? false,
+    can_manage_ar_effects: staffPerms.can_manage_ar_effects ?? false,
   };
 }
 

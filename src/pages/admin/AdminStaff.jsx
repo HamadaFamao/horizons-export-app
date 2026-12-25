@@ -35,6 +35,7 @@ const PERMISSIONS = [
   { key: 'can_manage_staff',              label: '👤 Staff',                 tKey: 'phase6.admin.perm_staff' },
   { key: 'can_manage_project_notes',      label: '📋 Project Notes & Tasks', tKey: 'phase6.admin.perm_project_notes' },
   { key: 'can_manage_audio_library',      label: '🎵 Audio Library',          tKey: 'phase6.admin.perm_audio_library' },
+  { key: 'can_manage_ar_effects',         label: '🎭 AR Studio Effects',      tKey: 'phase6.admin.perm_ar_effects' },
 ];
 
 const ROLES = ['moderator', 'admin', 'finance', 'support', 'manager'];
@@ -115,6 +116,7 @@ export default function AdminStaff() {
           can_manage_staff: Boolean(member.can_manage_staff),
           can_manage_project_notes: member.can_manage_project_notes ?? true,
           can_manage_audio_library: Boolean(member.can_manage_audio_library),
+          can_manage_ar_effects: Boolean(member.can_manage_ar_effects),
         };
       });
       setEdits(initial);
@@ -175,6 +177,7 @@ export default function AdminStaff() {
         p_can_manage_store: Boolean(perms.can_manage_store),
         p_can_manage_project_notes: Boolean(perms.can_manage_project_notes),
         p_can_manage_audio_library: Boolean(perms.can_manage_audio_library),
+        p_can_manage_ar_effects: Boolean(perms.can_manage_ar_effects),
       });
       if (error) throw error;
       if (data?.success === false) throw new Error(data.error);

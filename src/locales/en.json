@@ -10161,7 +10161,8 @@
           "seedData": "Seed Data",
           "settings": "Settings",
           "games": "Games Arcade & Rewards",
-          "projectNotes": "Project Notes & Tasks"
+          "projectNotes": "Project Notes & Tasks",
+          "arEffects": "AR 3D Effects"
         }
       },
       "overview": {
@@ -11284,7 +11285,8 @@
       "dur_2y": "2 Years (24 mo)",
       "dur_3y": "3 Years (36 mo)",
       "perm_project_notes": "📋 Project Notes & Tasks",
-      "perm_audio_library": "🎵 Audio Library"
+      "perm_audio_library": "🎵 Audio Library",
+      "perm_ar_effects": "🎭 AR Studio Effects"
     },
     "ads": {
       "promote_posts": "Promote Posts & Moments",

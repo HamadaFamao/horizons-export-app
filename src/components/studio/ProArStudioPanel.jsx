@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import {
   PRO_ACCESSORY_CATALOG,
+  PRO_ACCESSORY_CATEGORIES,
   PRO_BEAUTY_LOOKS,
   PRO_BLUSH_COLORS,
   PRO_BLUSH_SHAPES,
@@ -110,15 +111,32 @@ export default function ProArStudioPanel({
   canUndo = false,
   onUndo,
   onClose,
+  accessoryCatalog = PRO_ACCESSORY_CATALOG,
 }) {
   const { i18n } = useTranslation();
   const isAr = String(i18n?.language || '').toLowerCase().startsWith('ar');
   const [section, setSection] = useState('looks'); // 'looks' | 'skin' | 'makeup' | 'effects3d' | 'styles'
   const [snapSection, setSnapSection] = useState('lenses'); // 'lenses' | 'styles'
   const [makeupTab, setMakeupTab] = useState('lips'); // 'lips' | 'eyes' | 'cheeks'
+  const [selectedEyeTool, setSelectedEyeTool] = useState('eyeColor'); // 'eyeColor' | 'eyelashes' | 'eyeliner' | 'eyeshadow'
+  const [selectedLipTool, setSelectedLipTool] = useState('lipstick'); // 'lipstick' | 'gloss'
+  const [accessoryCategory, setAccessoryCategory] = useState('all');
   const [selectedSkinAttr, setSelectedSkinAttr] = useState('smoothing');
   const [selectedCheekAttr, setSelectedCheekAttr] = useState('blush'); // 'blush' | 'contour' | 'highlighter'
   const preLookBeautyRef = useRef(null);
+
+  const safeAccessoryCatalog =
+    Array.isArray(accessoryCatalog) && accessoryCatalog.length > 0
+      ? accessoryCatalog
+      : PRO_ACCESSORY_CATALOG;
+  const presentAccessoryCategories = PRO_ACCESSORY_CATEGORIES.filter((cat) => {
+    if (cat.id === 'all') return true;
+    return safeAccessoryCatalog.some((item) => item.id !== 'none' && item.category === cat.id);
+  });
+  const filteredAccessories =
+    accessoryCategory === 'all'
+      ? safeAccessoryCatalog
+      : safeAccessoryCatalog.filter((item) => item.id === 'none' || item.category === accessoryCategory);
 
   const effectiveEngine =
     activeEngine === 'snap' && snapAvailable
@@ -742,42 +760,85 @@ export default function ProArStudioPanel({
                     <ToggleChip
                       dark={dark}
                       active={Boolean(beauty.lips.lipstickEnabled)}
-                      onClick={() => updateBeautyGroup('lips', { lipstickEnabled: !beauty.lips.lipstickEnabled })}
+                      onClick={() => {
+                        setSelectedLipTool('lipstick');
+                        if (!beauty.lips.lipstickEnabled) {
+                          updateBeautyGroup('lips', { lipstickEnabled: true });
+                        }
+                      }}
                       label={isAr ? 'أحمر' : 'Lipstick'}
                     />
                     <ToggleChip
                       dark={dark}
                       active={Boolean(beauty.lips.glossEnabled)}
-                      onClick={() => updateBeautyGroup('lips', { glossEnabled: !beauty.lips.glossEnabled })}
+                      onClick={() => {
+                        setSelectedLipTool('gloss');
+                        if (!beauty.lips.glossEnabled) {
+                          updateBeautyGroup('lips', { glossEnabled: true });
+                        }
+                      }}
                       label={isAr ? 'ملمع' : 'Gloss'}
                     />
-                    {beauty.lips.lipstickEnabled &&
-                      PRO_LIPSTICK_SHADES.map((sh) => (
+                    {selectedLipTool === 'lipstick' && beauty.lips.lipstickEnabled && (
+                      <>
                         <button
-                          key={sh.id}
                           type="button"
-                          title={isAr ? sh.labelAr : sh.label}
-                          onClick={() => updateBeautyGroup('lips', { shade: sh.id, lipstickEnabled: true })}
+                          data-lip-tool-off="lipstick"
+                          onClick={() => updateBeautyGroup('lips', { lipstickEnabled: false })}
                           className={cn(
-                            'h-5 w-5 shrink-0 rounded-full border-2 transition cursor-pointer',
-                            beauty.lips.shade === sh.id ? 'scale-110 border-white ring-1 ring-pink-400' : 'border-white/30'
+                            'inline-flex shrink-0 items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10px] font-bold transition cursor-pointer whitespace-nowrap',
+                            dark
+                              ? 'border-rose-400/40 bg-rose-500/20 text-rose-100 hover:bg-rose-500/35'
+                              : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
                           )}
-                          style={{ backgroundColor: sh.hex }}
-                        />
-                      ))}
-                    {!beauty.lips.lipstickEnabled &&
-                      beauty.lips.glossEnabled &&
-                      PRO_LIPGLOSS_TEMPLATES.map((g) => (
-                        <ToggleChip
-                          key={g.id}
-                          dark={dark}
-                          active={beauty.lips.gloss === g.id}
-                          onClick={() => updateBeautyGroup('lips', { gloss: g.id, glossEnabled: true })}
-                          label={isAr ? g.labelAr : g.label}
-                        />
-                      ))}
+                        >
+                          <X className="h-2.5 w-2.5" aria-hidden="true" />
+                          <span>{isAr ? 'إيقاف' : 'Off'}</span>
+                        </button>
+                        {PRO_LIPSTICK_SHADES.map((sh) => (
+                          <button
+                            key={sh.id}
+                            type="button"
+                            title={isAr ? sh.labelAr : sh.label}
+                            onClick={() => updateBeautyGroup('lips', { shade: sh.id, lipstickEnabled: true })}
+                            className={cn(
+                              'h-5 w-5 shrink-0 rounded-full border-2 transition cursor-pointer',
+                              beauty.lips.shade === sh.id ? 'scale-110 border-white ring-1 ring-pink-400' : 'border-white/30'
+                            )}
+                            style={{ backgroundColor: sh.hex }}
+                          />
+                        ))}
+                      </>
+                    )}
+                    {selectedLipTool === 'gloss' && beauty.lips.glossEnabled && (
+                      <>
+                        <button
+                          type="button"
+                          data-lip-tool-off="gloss"
+                          onClick={() => updateBeautyGroup('lips', { glossEnabled: false })}
+                          className={cn(
+                            'inline-flex shrink-0 items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10px] font-bold transition cursor-pointer whitespace-nowrap',
+                            dark
+                              ? 'border-rose-400/40 bg-rose-500/20 text-rose-100 hover:bg-rose-500/35'
+                              : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                          )}
+                        >
+                          <X className="h-2.5 w-2.5" aria-hidden="true" />
+                          <span>{isAr ? 'إيقاف' : 'Off'}</span>
+                        </button>
+                        {PRO_LIPGLOSS_TEMPLATES.map((g) => (
+                          <ToggleChip
+                            key={g.id}
+                            dark={dark}
+                            active={beauty.lips.gloss === g.id}
+                            onClick={() => updateBeautyGroup('lips', { gloss: g.id, glossEnabled: true })}
+                            label={isAr ? g.labelAr : g.label}
+                          />
+                        ))}
+                      </>
+                    )}
                   </div>
-                  {beauty.lips.lipstickEnabled ? (
+                  {selectedLipTool === 'lipstick' && beauty.lips.lipstickEnabled ? (
                     <BeautySlider
                       dark={dark}
                       label={isAr ? 'شدة اللون' : 'Intensity'}
@@ -785,7 +846,7 @@ export default function ProArStudioPanel({
                       onChange={(v) => updateBeautyGroup('lips', { amount: v })}
                       accent="accent-pink-500"
                     />
-                  ) : beauty.lips.glossEnabled ? (
+                  ) : selectedLipTool === 'gloss' && beauty.lips.glossEnabled ? (
                     <BeautySlider
                       dark={dark}
                       label={isAr ? 'شدة اللمعة' : 'Gloss'}
@@ -800,37 +861,72 @@ export default function ProArStudioPanel({
               {makeupTab === 'eyes' && (
                 <div className="space-y-1">
                   <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    <ToggleChip
-                      dark={dark}
-                      active={Boolean(beauty.eyes.eyeshadowEnabled)}
-                      onClick={() => updateBeautyGroup('eyes', { eyeshadowEnabled: !beauty.eyes.eyeshadowEnabled })}
-                      label={isAr ? 'ظل' : 'Shadow'}
-                    />
-                    <ToggleChip
-                      dark={dark}
-                      active={Boolean(beauty.eyes.eyelinerEnabled)}
-                      onClick={() => updateBeautyGroup('eyes', { eyelinerEnabled: !beauty.eyes.eyelinerEnabled })}
-                      label={isAr ? 'آيلاينر' : 'Liner'}
-                    />
-                    <ToggleChip
-                      dark={dark}
-                      active={Boolean(beauty.eyes.eyelashesEnabled)}
-                      onClick={() => updateBeautyGroup('eyes', { eyelashesEnabled: !beauty.eyes.eyelashesEnabled })}
-                      label={isAr ? 'رموش' : 'Lashes'}
-                    />
-                    <ToggleChip
-                      dark={dark}
-                      active={Boolean(beauty.eyes.eyeColorEnabled)}
-                      onClick={() => updateBeautyGroup('eyes', { eyeColorEnabled: !beauty.eyes.eyeColorEnabled })}
-                      label={isAr ? 'عدسات' : 'Color'}
-                    />
+                    {[
+                      { id: 'eyeColor', enabledKey: 'eyeColorEnabled', label: isAr ? 'عدسات' : 'Color' },
+                      { id: 'eyelashes', enabledKey: 'eyelashesEnabled', label: isAr ? 'رموش' : 'Lashes' },
+                      { id: 'eyeliner', enabledKey: 'eyelinerEnabled', label: isAr ? 'آيلاينر' : 'Liner' },
+                      { id: 'eyeshadow', enabledKey: 'eyeshadowEnabled', label: isAr ? 'ظل' : 'Shadow' },
+                    ].map((tool) => {
+                      const isOn = Boolean(beauty.eyes[tool.enabledKey]);
+                      const isFocused = selectedEyeTool === tool.id;
+                      return (
+                        <button
+                          key={tool.id}
+                          type="button"
+                          data-eye-tool={tool.id}
+                          aria-pressed={isOn}
+                          onClick={() => {
+                            setSelectedEyeTool(tool.id);
+                            if (!isOn) {
+                              updateBeautyGroup('eyes', { [tool.enabledKey]: true });
+                            }
+                          }}
+                          className={cn(
+                            'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold transition cursor-pointer whitespace-nowrap',
+                            isOn && isFocused
+                              ? 'border-fuchsia-300 bg-fuchsia-600 text-white shadow-sm ring-1 ring-white/50'
+                              : isOn
+                                ? 'border-fuchsia-400/70 bg-fuchsia-600/45 text-white'
+                                : dark
+                                  ? 'border-white/20 bg-white/10 text-white/80 hover:bg-white/20'
+                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                          )}
+                        >
+                          {isOn && <Check className="h-2.5 w-2.5" aria-hidden="true" />}
+                          <span>{tool.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
-                  {(beauty.eyes.eyeshadowEnabled ||
-                    beauty.eyes.eyelinerEnabled ||
-                    beauty.eyes.eyelashesEnabled ||
-                    beauty.eyes.eyeColorEnabled) && (
+                  {((selectedEyeTool === 'eyeColor' && beauty.eyes.eyeColorEnabled) ||
+                    (selectedEyeTool === 'eyelashes' && beauty.eyes.eyelashesEnabled) ||
+                    (selectedEyeTool === 'eyeliner' && beauty.eyes.eyelinerEnabled) ||
+                    (selectedEyeTool === 'eyeshadow' && beauty.eyes.eyeshadowEnabled)) && (
                     <div className="flex items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                      {beauty.eyes.eyeColorEnabled &&
+                      <button
+                        type="button"
+                        data-eye-tool-off={selectedEyeTool}
+                        onClick={() => {
+                          const map = {
+                            eyeColor: 'eyeColorEnabled',
+                            eyelashes: 'eyelashesEnabled',
+                            eyeliner: 'eyelinerEnabled',
+                            eyeshadow: 'eyeshadowEnabled',
+                          };
+                          updateBeautyGroup('eyes', { [map[selectedEyeTool]]: false });
+                        }}
+                        className={cn(
+                          'inline-flex shrink-0 items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10px] font-bold transition cursor-pointer whitespace-nowrap',
+                          dark
+                            ? 'border-rose-400/40 bg-rose-500/20 text-rose-100 hover:bg-rose-500/35'
+                            : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                        )}
+                      >
+                        <X className="h-2.5 w-2.5" aria-hidden="true" />
+                        <span>{isAr ? 'إيقاف' : 'Off'}</span>
+                      </button>
+
+                      {selectedEyeTool === 'eyeColor' &&
                         PRO_EYE_COLORS.map((ec) => (
                           <button
                             key={ec.id}
@@ -844,41 +940,41 @@ export default function ProArStudioPanel({
                             style={{ backgroundColor: ec.hex }}
                           />
                         ))}
-                      {beauty.eyes.eyelinerEnabled &&
+                      {selectedEyeTool === 'eyeliner' &&
                         PRO_EYELINER_LOOKS.map((l) => (
                           <ToggleChip
                             key={`liner-${l.id}`}
                             dark={dark}
                             active={beauty.eyes.eyelinerLook === l.id}
-                            onClick={() => updateBeautyGroup('eyes', { eyelinerLook: l.id })}
+                            onClick={() => updateBeautyGroup('eyes', { eyelinerLook: l.id, eyelinerEnabled: true })}
                             label={isAr ? l.labelAr : l.label}
                           />
                         ))}
-                      {beauty.eyes.eyelashesEnabled &&
+                      {selectedEyeTool === 'eyelashes' &&
                         PRO_EYELASH_LOOKS.map((l) => (
                           <ToggleChip
                             key={`lash-${l.id}`}
                             dark={dark}
                             active={beauty.eyes.eyelashesLook === l.id}
-                            onClick={() => updateBeautyGroup('eyes', { eyelashesLook: l.id })}
+                            onClick={() => updateBeautyGroup('eyes', { eyelashesLook: l.id, eyelashesEnabled: true })}
                             label={isAr ? l.labelAr : l.label}
                           />
                         ))}
-                      {beauty.eyes.eyeshadowEnabled && (
+                      {selectedEyeTool === 'eyeshadow' && (
                         <>
                           {PRO_EYESHADOW_LOOKS.map((l) => (
                             <ToggleChip
                               key={`shadow-${l.id}`}
                               dark={dark}
                               active={beauty.eyes.eyeshadowLook === l.id}
-                              onClick={() => updateBeautyGroup('eyes', { eyeshadowLook: l.id })}
+                              onClick={() => updateBeautyGroup('eyes', { eyeshadowLook: l.id, eyeshadowEnabled: true })}
                               label={isAr ? l.labelAr : l.label}
                             />
                           ))}
                           <input
                             type="color"
                             value={beauty.eyes.eyeshadowColor}
-                            onChange={(e) => updateBeautyGroup('eyes', { eyeshadowColor: e.target.value })}
+                            onChange={(e) => updateBeautyGroup('eyes', { eyeshadowColor: e.target.value, eyeshadowEnabled: true })}
                             aria-label={isAr ? 'لون ظل العيون' : 'Eyeshadow color'}
                             className="h-5 w-5 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
                           />
@@ -975,38 +1071,74 @@ export default function ProArStudioPanel({
 
           {/* 4. 3D Effects & Accessories (.deepar GPU PBR Models) */}
           {section === 'effects3d' && (
-            <div className="flex gap-1.5 overflow-x-auto pb-0.5 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {PRO_ACCESSORY_CATALOG.map((item) => {
-                const active = (safeState.accessoryId || 'none') === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    data-pro-ar-accessory={item.id}
-                    aria-pressed={active}
-                    onClick={() => emitState({ accessoryId: active && item.id !== 'none' ? 'none' : item.id })}
-                    className={cn(
-                      'flex w-[64px] shrink-0 flex-col items-center gap-0.5 rounded-xl border p-1 transition active:scale-95 cursor-pointer',
-                      active
-                        ? 'border-fuchsia-400 bg-fuchsia-600/30 ring-1 ring-fuchsia-400/50'
-                        : dark
-                          ? 'border-white/15 bg-white/5 hover:bg-white/10'
-                          : 'border-slate-200 bg-white hover:bg-slate-100'
-                    )}
-                  >
-                    <span
-                      className="flex h-8 w-full items-center justify-center rounded-lg text-base"
-                      style={{ background: item.swatch }}
-                      aria-hidden="true"
+            <div className="space-y-1">
+              <div className="flex gap-1 overflow-x-auto pb-0.5 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {presentAccessoryCategories.map((cat) => {
+                  const active = accessoryCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      data-accessory-cat={cat.id}
+                      aria-pressed={active}
+                      onClick={() => setAccessoryCategory(cat.id)}
+                      className={cn(
+                        'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-bold transition cursor-pointer whitespace-nowrap',
+                        active
+                          ? 'border-fuchsia-400 bg-fuchsia-600 text-white'
+                          : dark
+                            ? 'border-white/15 bg-white/8 text-white/75 hover:bg-white/15'
+                            : 'border-slate-200 bg-white text-slate-700'
+                      )}
                     >
-                      {item.icon}
-                    </span>
-                    <span className={cn('w-full truncate text-center text-[9px] font-bold', dark ? 'text-white/90' : 'text-slate-800')}>
-                      {isAr ? item.labelAr : item.label}
-                    </span>
-                  </button>
-                );
-              })}
+                      <span aria-hidden="true">{cat.icon}</span>
+                      <span>{isAr ? cat.labelAr : cat.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto pb-0.5 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {filteredAccessories.map((item) => {
+                  const active = (safeState.accessoryId || 'none') === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-pro-ar-accessory={item.id}
+                      aria-pressed={active}
+                      onClick={() => emitState({ accessoryId: active && item.id !== 'none' ? 'none' : item.id })}
+                      className={cn(
+                        'flex w-[64px] shrink-0 flex-col items-center gap-0.5 rounded-xl border p-1 transition active:scale-95 cursor-pointer',
+                        active
+                          ? 'border-fuchsia-400 bg-fuchsia-600/30 ring-1 ring-fuchsia-400/50'
+                          : dark
+                            ? 'border-white/15 bg-white/5 hover:bg-white/10'
+                            : 'border-slate-200 bg-white hover:bg-slate-100'
+                      )}
+                    >
+                      {item.previewImageUrl ? (
+                        <img
+                          src={item.previewImageUrl}
+                          alt={isAr ? item.labelAr : item.label}
+                          className="h-8 w-full rounded-lg object-cover border border-white/15 bg-slate-800"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span
+                          className="flex h-8 w-full items-center justify-center rounded-lg text-base"
+                          style={{ background: item.swatch }}
+                          aria-hidden="true"
+                        >
+                          {item.icon}
+                        </span>
+                      )}
+                      <span className={cn('w-full truncate text-center text-[9px] font-bold', dark ? 'text-white/90' : 'text-slate-800')}>
+                        {isAr ? item.labelAr : item.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 

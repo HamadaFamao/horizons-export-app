@@ -12,6 +12,8 @@
 
 export const DEEPAR_CDN_ROOT = 'https://cdn.jsdelivr.net/npm/deepar@5.6.22/';
 export const DEEPAR_BEAUTY_CDN_ROOT = 'https://cdn.jsdelivr.net/npm/@deepar/beauty@1.1.0-beta/dist/';
+export const DEEPAR_QUICKSTART_EFFECTS_ROOT =
+  'https://cdn.jsdelivr.net/gh/DeepARSDK/quickstart-web-js-npm@main/public/effects/';
 
 export function getDeepArLicenseKey() {
   return String(import.meta.env?.VITE_DEEPAR_LICENSE_KEY || '').trim();
@@ -202,8 +204,18 @@ export const PRO_CONTOUR_SHADES = [
   { id: 'shade5', hex: '#6d4c38', label: 'Deep', labelAr: 'داكن' },
 ];
 
+export const PRO_ACCESSORY_CATEGORIES = [
+  { id: 'all', icon: '✨', label: 'All', labelAr: 'الكل' },
+  { id: 'hats', icon: '⛑️', label: 'Hats & Crowns', labelAr: 'قبعات وتيجان' },
+  { id: 'glasses', icon: '🕶️', label: 'Glasses', labelAr: 'نظارات' },
+  { id: 'jewelry', icon: '💎', label: 'Jewelry & Piercing', labelAr: 'حلق وبيرسينج' },
+  { id: 'masks', icon: '🎭', label: 'Masks', labelAr: 'أقنعة' },
+  { id: 'cartoon', icon: '🐨', label: '3D Cartoon', labelAr: 'كرتون 3D' },
+  { id: 'scenes', icon: '🌌', label: 'FX & Scenes', labelAr: 'مؤثرات ومشاهد' },
+];
+
 /**
- * Verified DeepAR Web SDK 5.6.22 bundled .deepar 3D effects hosted on jsDelivr.
+ * Verified DeepAR Web SDK 5.6.22 + official DeepARSDK quickstart .deepar 3D effects hosted on jsDelivr.
  */
 export const PRO_ACCESSORY_CATALOG = [
   {
@@ -218,19 +230,74 @@ export const PRO_ACCESSORY_CATALOG = [
     snapLensId: null,
   },
   {
+    id: 'viking_helmet_3d',
+    category: 'hats',
+    slot: 'famo_accessory',
+    icon: '⛑️',
+    label: 'Viking Helmet',
+    labelAr: 'خوذة فايكنج',
+    swatch: 'linear-gradient(135deg, #475569, #b45309)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}viking_helmet.deepar`,
+    snapLensId: null,
+  },
+  {
+    id: 'flower_crown_3d',
+    category: 'hats',
+    slot: 'famo_accessory',
+    icon: '🌸',
+    label: 'Flower Crown',
+    labelAr: 'تاج الزهور',
+    swatch: 'linear-gradient(135deg, #ec4899, #fde68a)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}flower_face.deepar`,
+    snapLensId: null,
+  },
+  {
+    id: 'neon_horns_3d',
+    category: 'hats',
+    slot: 'famo_accessory',
+    icon: '😈',
+    label: 'Neon Horns',
+    labelAr: 'قرون نيون',
+    swatch: 'linear-gradient(135deg, #7c3aed, #ec4899)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Neon_Devil_Horns.deepar`,
+    snapLensId: null,
+  },
+  {
     id: 'aviators_3d',
-    category: 'realistic',
+    category: 'glasses',
     slot: 'famo_accessory',
     icon: '🕶️',
     label: '3D Aviators',
-    labelAr: 'نظارات 3D',
+    labelAr: 'نظارات أفياتور',
     swatch: 'linear-gradient(135deg, #0f172a, #ca8a04)',
     deeparUrl: `${DEEPAR_CDN_ROOT}effects/aviators`,
     snapLensId: null,
   },
   {
+    id: 'wayfarer_3d',
+    category: 'glasses',
+    slot: 'famo_accessory',
+    icon: '👓',
+    label: 'Ray-Ban 3D',
+    labelAr: 'نظارات وايفارير',
+    swatch: 'linear-gradient(135deg, #1e293b, #38bdf8)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}ray-ban-wayfarer.deepar`,
+    snapLensId: null,
+  },
+  {
+    id: 'vendetta_mask_3d',
+    category: 'masks',
+    slot: 'famo_accessory',
+    icon: '🎭',
+    label: 'Vendetta Mask',
+    labelAr: 'قناع فينديتا',
+    swatch: 'linear-gradient(135deg, #18181b, #e4e4e7)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Vendetta_Mask.deepar`,
+    snapLensId: null,
+  },
+  {
     id: 'lion_3d',
-    category: 'realistic',
+    category: 'masks',
     slot: 'famo_accessory',
     icon: '🦁',
     label: '3D Lion',
@@ -262,8 +329,52 @@ export const PRO_ACCESSORY_CATALOG = [
     snapLensId: null,
   },
   {
+    id: 'humanoid_3d',
+    category: 'cartoon',
+    slot: 'famo_accessory',
+    icon: '🤖',
+    label: '3D Humanoid',
+    labelAr: 'أفاتار 3D',
+    swatch: 'linear-gradient(135deg, #0ea5e9, #6366f1)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Humanoid.deepar`,
+    snapLensId: null,
+  },
+  {
+    id: 'cartoon_exaggerator_3d',
+    category: 'cartoon',
+    slot: 'famo_accessory',
+    icon: '😜',
+    label: 'Cartoon Face',
+    labelAr: 'كرتون تعبيري',
+    swatch: 'linear-gradient(135deg, #f59e0b, #ef4444)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Emotions_Exaggerator.deepar`,
+    snapLensId: null,
+  },
+  {
+    id: 'fire_aura_3d',
+    category: 'scenes',
+    slot: 'famo_accessory',
+    icon: '🔥',
+    label: 'Fire Aura',
+    labelAr: 'هالة نارية',
+    swatch: 'linear-gradient(135deg, #b91c1c, #f97316, #fde047)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Fire_Effect.deepar`,
+    snapLensId: null,
+  },
+  {
+    id: 'pixel_hearts_3d',
+    category: 'scenes',
+    slot: 'famo_accessory',
+    icon: '💖',
+    label: 'Pixel Hearts',
+    labelAr: 'قلوب بيكسل',
+    swatch: 'linear-gradient(135deg, #db2777, #f472b6)',
+    deeparUrl: `${DEEPAR_QUICKSTART_EFFECTS_ROOT}Pixel_Hearts.deepar`,
+    snapLensId: null,
+  },
+  {
     id: 'galaxy_scene_3d',
-    category: 'scene',
+    category: 'scenes',
     slot: 'famo_env',
     icon: '🌌',
     label: '3D Galaxy Scene',
@@ -273,6 +384,31 @@ export const PRO_ACCESSORY_CATALOG = [
     snapLensId: null,
   },
 ];
+
+export function mergeArEffectCatalog(dbRows = [], fallbackCatalog = PRO_ACCESSORY_CATALOG) {
+  const noneItem =
+    fallbackCatalog.find((item) => item.id === 'none') || PRO_ACCESSORY_CATALOG[0];
+  if (!Array.isArray(dbRows) || dbRows.length === 0) {
+    return fallbackCatalog;
+  }
+  const mapped = dbRows
+    .filter((row) => row && row.is_active !== false && row.effect_url)
+    .map((row) => ({
+      id: String(row.slug || row.id),
+      dbId: row.id || null,
+      category: String(row.category || 'other'),
+      slot: row.slot === 'famo_env' ? 'famo_env' : 'famo_accessory',
+      icon: String(row.icon || '✨'),
+      previewImageUrl: row.preview_image_url || null,
+      label: String(row.name || row.slug || '3D Effect'),
+      labelAr: String(row.name_ar || row.name || row.slug || '3D Effect'),
+      swatch: String(row.swatch || 'linear-gradient(135deg, #6366f1, #ec4899)'),
+      deeparUrl: String(row.effect_url),
+      snapLensId: null,
+    }));
+  if (mapped.length === 0) return fallbackCatalog;
+  return [noneItem, ...mapped];
+}
 
 /**
  * Curated Full-Frame Studio / Cartoon / Glam visual styles layered cleanly over DeepAR GPU output.
@@ -533,8 +669,60 @@ export function getProStyleCssFilter(styleId) {
 async function safeApply(fn) {
   try {
     await fn();
+    return true;
   } catch {
     /* Ignore individual unsupported beta template/parameter failures */
+    return false;
+  }
+}
+
+export function syncActiveBeautyNodes(rawDeepAr, beautyState) {
+  if (!rawDeepAr || typeof rawDeepAr.changeParameterBool !== 'function') return;
+  const next = normalizeProBeautyState(beautyState);
+  const { eyes, lips } = next;
+
+  try {
+    if (eyes.eyeColorEnabled) {
+      const rgba = hexToRgba(eyes.eyeColor || '#4e7a5b', 90);
+      rawDeepAr.changeParameterBool('EyeColoring', '', 'enabled', true);
+      if (typeof rawDeepAr.changeParameterVector === 'function') {
+        rawDeepAr.changeParameterVector(
+          'leftEye',
+          'MeshRenderer',
+          'u_color',
+          rgba.r / 255,
+          rgba.g / 255,
+          rgba.b / 255,
+          rgba.a / 255
+        );
+        rawDeepAr.changeParameterVector(
+          'rightEye',
+          'MeshRenderer',
+          'u_color',
+          rgba.r / 255,
+          rgba.g / 255,
+          rgba.b / 255,
+          rgba.a / 255
+        );
+      }
+    }
+    if (eyes.eyelashesEnabled) {
+      rawDeepAr.changeParameterBool('base_eyelashes', '', 'enabled', true);
+    }
+    if (eyes.eyelinerEnabled) {
+      rawDeepAr.changeParameterBool('baseEyeliner', '', 'enabled', true);
+    }
+    if (eyes.eyeshadowEnabled) {
+      rawDeepAr.changeParameterBool('EyeshadowBasic', '', 'enabled', true);
+    }
+    if (lips.lipstickEnabled) {
+      rawDeepAr.changeParameterBool('lips', '', 'enabled', true);
+    }
+    if (lips.glossEnabled) {
+      rawDeepAr.changeParameterBool('gloss_shiny', '', 'enabled', true);
+    }
+  } catch {
+    /* Ignore when baseBeauty scene is not currently loaded */
   }
 }
 
@@ -570,14 +758,25 @@ function normalizeProBeautyState(beautyState) {
 }
 
 /**
- * Safely applies ONLY changed FAMO Pro Beauty parameters in parallel onto @deepar/beauty.
+ * Safely applies ONLY changed FAMO Pro Beauty parameters SEQUENTIALLY onto @deepar/beauty
+ * so its internal non-reentrant PluginRunner and async texture loads never clobber sibling layers.
  */
 export async function applyProBeautyState(
   beautyInstance,
   beautyState,
-  { compareOriginal = false, prevBeauty = null, prevCompareOriginal = null } = {}
+  { compareOriginal = false, prevBeauty = null, prevCompareOriginal = null, rawDeepAr = null } = {}
 ) {
-  if (!beautyInstance) return { beauty: normalizeProBeautyState(beautyState), compareOriginal: Boolean(compareOriginal) };
+  if (!beautyInstance) {
+    return {
+      beauty: normalizeProBeautyState(beautyState),
+      compareOriginal: Boolean(compareOriginal),
+      hadErrors: false,
+      hadTextureChange: false,
+    };
+  }
+  if (beautyInstance?.pluginRunner?.effectControllerPromise) {
+    await safeApply(() => beautyInstance.pluginRunner.effectControllerPromise);
+  }
   const next = normalizeProBeautyState(beautyState);
   const prev = prevBeauty ? normalizeProBeautyState(prevBeauty) : null;
   const cmp = Boolean(compareOriginal);
@@ -587,13 +786,17 @@ export async function applyProBeautyState(
     await safeApply(() => beautyInstance.disable?.(cmp));
   }
   if (cmp) {
-    return { beauty: next, compareOriginal: cmp };
+    return { beauty: next, compareOriginal: cmp, hadErrors: false, hadTextureChange: false };
   }
 
   // If we were previously in compareOriginal mode, re-apply diffs against prev (or full if null)
   const forceAll = !prev;
   const tasks = [];
-  const push = (fn) => tasks.push(safeApply(fn));
+  let hadTextureChange = false;
+  const push = (fn, isTexture = false) => {
+    tasks.push(fn);
+    if (isTexture) hadTextureChange = true;
+  };
 
   const { skin, sculpt, lips, eyes, cheeks } = next;
   const pSkin = prev?.skin;
@@ -632,7 +835,7 @@ export async function applyProBeautyState(
   }
   if (lipOn) {
     if (forceAll || !pLipOn || lips.shade !== pLips?.shade) {
-      push(() => beautyInstance.lipMakeup?.lipstick?.shade?.setTemplate(lips.shade || 'matteNude'));
+      push(() => beautyInstance.lipMakeup?.lipstick?.shade?.setTemplate(lips.shade || 'matteNude'), true);
     }
     const lAmt = Number(lips.amount) || 0;
     if (forceAll || !pLipOn || lAmt !== (Number(pLips?.amount) || 0)) {
@@ -646,7 +849,7 @@ export async function applyProBeautyState(
   }
   if (glossOn) {
     if (forceAll || !pGlossOn || lips.gloss !== pLips?.gloss) {
-      push(() => beautyInstance.lipMakeup?.lipGloss?.gloss?.setTemplate(lips.gloss || 'basic'));
+      push(() => beautyInstance.lipMakeup?.lipGloss?.gloss?.setTemplate(lips.gloss || 'basic'), true);
     }
     const gAmt = Number(lips.glossAmount) || 0;
     if (forceAll || !pGlossOn || gAmt !== (Number(pLips?.glossAmount) || 0)) {
@@ -654,7 +857,7 @@ export async function applyProBeautyState(
     }
   }
 
-  // Eyes
+  // Eyes (enable/look/color applied sequentially so siblings stay active)
   const shadowOn = Boolean(eyes.eyeshadowEnabled);
   const pShadowOn = Boolean(pEyes?.eyeshadowEnabled);
   if (forceAll || shadowOn !== pShadowOn) {
@@ -662,7 +865,7 @@ export async function applyProBeautyState(
   }
   if (shadowOn) {
     if (forceAll || !pShadowOn || eyes.eyeshadowLook !== pEyes?.eyeshadowLook) {
-      push(() => beautyInstance.eyeMakeup?.eyeshadow?.basic?.look?.setTemplate(eyes.eyeshadowLook || 'basic'));
+      push(() => beautyInstance.eyeMakeup?.eyeshadow?.basic?.look?.setTemplate(eyes.eyeshadowLook || 'basic'), true);
     }
     if (forceAll || !pShadowOn || eyes.eyeshadowColor !== pEyes?.eyeshadowColor) {
       push(() =>
@@ -676,7 +879,7 @@ export async function applyProBeautyState(
     push(() => beautyInstance.eyeMakeup?.eyeliner?.enable?.set(linerOn));
   }
   if (linerOn && (forceAll || !pLinerOn || eyes.eyelinerLook !== pEyes?.eyelinerLook)) {
-    push(() => beautyInstance.eyeMakeup?.eyeliner?.look?.setTemplate(eyes.eyelinerLook || 'wingEyes'));
+    push(() => beautyInstance.eyeMakeup?.eyeliner?.look?.setTemplate(eyes.eyelinerLook || 'wingEyes'), true);
   }
   const lashOn = Boolean(eyes.eyelashesEnabled);
   const pLashOn = Boolean(pEyes?.eyelashesEnabled);
@@ -684,7 +887,7 @@ export async function applyProBeautyState(
     push(() => beautyInstance.eyeMakeup?.eyelashes?.enable?.set(lashOn));
   }
   if (lashOn && (forceAll || !pLashOn || eyes.eyelashesLook !== pEyes?.eyelashesLook)) {
-    push(() => beautyInstance.eyeMakeup?.eyelashes?.look?.setTemplate(eyes.eyelashesLook || 'normal2'));
+    push(() => beautyInstance.eyeMakeup?.eyelashes?.look?.setTemplate(eyes.eyelashesLook || 'normal2'), true);
   }
   const eyeColOn = Boolean(eyes.eyeColorEnabled);
   const pEyeColOn = Boolean(pEyes?.eyeColorEnabled);
@@ -693,7 +896,7 @@ export async function applyProBeautyState(
   }
   if (eyeColOn && (forceAll || !pEyeColOn || eyes.eyeColor !== pEyes?.eyeColor)) {
     push(() =>
-      beautyInstance.eyeEnhancements?.eyeColor?.color?.set(hexToRgba(eyes.eyeColor || '#4e7a5b', 255))
+      beautyInstance.eyeEnhancements?.eyeColor?.color?.set(hexToRgba(eyes.eyeColor || '#4e7a5b', 90))
     );
   }
 
@@ -705,7 +908,7 @@ export async function applyProBeautyState(
   }
   if (bInt > 0) {
     if (forceAll || pbInt === 0 || cheeks.blushArea !== pCheeks?.blushArea) {
-      push(() => beautyInstance.faceMakeup?.blush?.applicationArea?.setTemplate(cheeks.blushArea || 'oval'));
+      push(() => beautyInstance.faceMakeup?.blush?.applicationArea?.setTemplate(cheeks.blushArea || 'oval'), true);
     }
     if (forceAll || pbInt === 0 || cheeks.blushColor !== pCheeks?.blushColor) {
       push(() =>
@@ -739,10 +942,17 @@ export async function applyProBeautyState(
     push(() => beautyInstance.faceMakeup?.cheekGlitter?.enable?.set(glitOn));
   }
 
-  if (tasks.length > 0) {
-    await Promise.allSettled(tasks);
+  let hadErrors = false;
+  for (const fn of tasks) {
+    const ok = await safeApply(fn);
+    if (!ok) hadErrors = true;
   }
-  return { beauty: next, compareOriginal: cmp };
+
+  if (rawDeepAr) {
+    syncActiveBeautyNodes(rawDeepAr, next);
+  }
+
+  return { beauty: next, compareOriginal: cmp, hadErrors, hadTextureChange };
 }
 
 /**
@@ -792,6 +1002,17 @@ export async function createDeepArDriver({
   let lastAccessoryId = 'none';
   let activeAccessorySlot = null;
 
+  let beautyReassertTimer = null;
+
+  const scheduleBeautyNodeReassert = (beautyState) => {
+    if (beautyReassertTimer) clearTimeout(beautyReassertTimer);
+    beautyReassertTimer = setTimeout(() => {
+      beautyReassertTimer = null;
+      if (destroyed || lastAppliedCompare) return;
+      syncActiveBeautyNodes(instance, beautyState);
+    }, 180);
+  };
+
   const ensureBeauty = async () => {
     if (destroyed) return null;
     if (beautyInstance) return beautyInstance;
@@ -802,6 +1023,9 @@ export async function createDeepArDriver({
         if (destroyed) {
           created?.shutdown?.();
           return null;
+        }
+        if (created?.pluginRunner?.effectControllerPromise) {
+          await safeApply(() => created.pluginRunner.effectControllerPromise);
         }
         beautyInstance = created;
         return created;
@@ -828,9 +1052,15 @@ export async function createDeepArDriver({
           ...job.opts,
           prevBeauty: lastAppliedBeauty,
           prevCompareOriginal: lastAppliedCompare,
+          rawDeepAr: instance,
         });
-        lastAppliedBeauty = applied.beauty;
-        lastAppliedCompare = applied.compareOriginal;
+        if (!applied.hadErrors) {
+          lastAppliedBeauty = applied.beauty;
+          lastAppliedCompare = applied.compareOriginal;
+        }
+        if (!applied.compareOriginal && applied.hadTextureChange) {
+          scheduleBeautyNodeReassert(applied.beauty);
+        }
       }
     } finally {
       beautyApplying = false;
@@ -856,14 +1086,17 @@ export async function createDeepArDriver({
       pendingBeautyCall = { beautyState, opts };
       await flushBeautyQueue();
     },
-    async applyAccessory(accessoryId = 'none') {
+    async applyAccessory(accessoryId = 'none', catalog = PRO_ACCESSORY_CATALOG) {
       if (destroyed) return;
       const normalized = String(accessoryId || 'none');
       if (normalized === lastAccessoryId) return;
       lastAccessoryId = normalized;
       const mySeq = ++accessorySeq;
 
-      const def = PRO_ACCESSORY_CATALOG.find((a) => a.id === normalized);
+      const list = Array.isArray(catalog) && catalog.length > 0 ? catalog : PRO_ACCESSORY_CATALOG;
+      const def =
+        list.find((a) => a.id === normalized) ||
+        PRO_ACCESSORY_CATALOG.find((a) => a.id === normalized);
       if (activeAccessorySlot && (!def || !def.deeparUrl || def.slot !== activeAccessorySlot)) {
         try {
           instance.clearEffect?.(activeAccessorySlot);
@@ -873,12 +1106,18 @@ export async function createDeepArDriver({
         activeAccessorySlot = null;
       }
 
-      if (!def || !def.deeparUrl) return;
-      const buffer = await fetchDeepArEffectBuffer(def.deeparUrl).catch(() => def.deeparUrl);
-      if (destroyed || mySeq !== accessorySeq) return;
-      await instance.switchEffect(buffer, { slot: def.slot, face: 0 });
-      if (mySeq === accessorySeq) {
-        activeAccessorySlot = def.slot;
+      if (def && def.deeparUrl) {
+        const buffer = await fetchDeepArEffectBuffer(def.deeparUrl).catch(() => def.deeparUrl);
+        if (destroyed || mySeq !== accessorySeq) return;
+        await instance.switchEffect(buffer, { slot: def.slot, face: 0 });
+        if (mySeq === accessorySeq) {
+          activeAccessorySlot = def.slot;
+        }
+      }
+
+      if (!destroyed && mySeq === accessorySeq && lastAppliedBeauty && !lastAppliedCompare && hasActiveProBeauty(lastAppliedBeauty)) {
+        syncActiveBeautyNodes(instance, lastAppliedBeauty);
+        scheduleBeautyNodeReassert(lastAppliedBeauty);
       }
     },
     async switchEffect(effectUrl, { slot = 'DEFAULT_SLOT', face = 0 } = {}) {
@@ -924,6 +1163,10 @@ export async function createDeepArDriver({
     async destroy() {
       if (destroyed) return;
       destroyed = true;
+      if (beautyReassertTimer) {
+        clearTimeout(beautyReassertTimer);
+        beautyReassertTimer = null;
+      }
       try {
         beautyInstance?.shutdown?.();
       } catch {

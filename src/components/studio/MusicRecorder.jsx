@@ -49,6 +49,7 @@ import {
   subscribeChromaKeyConfig,
 } from '@/lib/virtualBackgroundSegmenter';
 import {
+  PRO_ACCESSORY_CATALOG,
   createDefaultProArState,
   createProArEngine,
   getDeepArLicenseKey,
@@ -57,7 +58,9 @@ import {
   hasActiveProBeauty,
   isProArStudioEnabled,
   isSnapCameraKitConfigured,
+  mergeArEffectCatalog,
 } from '@/lib/proArEngine';
+import { listActiveStudioArEffects } from '@/lib/arEffectsClient';
 import {
   DEFAULT_AR_EFFECTS,
   ensureFaceLandmarker,
@@ -366,6 +369,7 @@ export default function MusicRecorder({
   const [bgPreset, setBgPreset] = useState('none');
   const [customBgUrl, setCustomBgUrl] = useState('');
   const [arEffects, setArEffects] = useState(DEFAULT_AR_EFFECTS);
+  const [arAccessoryCatalog, setArAccessoryCatalog] = useState(PRO_ACCESSORY_CATALOG);
   const [proArState, setProArState] = useState(() => createDefaultProArState());
   const [proArStatus, setProArStatus] = useState('idle'); // 'idle' | 'loading' | 'ready' | 'error'
   const [proArError, setProArError] = useState('');
@@ -404,18 +408,17 @@ export default function MusicRecorder({
 
   const updateProArStateWithHistory = useCallback(
     (nextState) => {
-      setProArState((prev) => {
-        const kind =
-          prev.accessoryId !== nextState.accessoryId
-            ? 'acc'
-            : prev.styleId !== nextState.styleId
-              ? 'style'
-              : prev.activeLookId !== nextState.activeLookId
-                ? 'look'
-                : 'beauty';
-        pushArHistory(kind, prev, selectedSnapLensId);
-        return nextState;
-      });
+      const prev = proArStateRef.current;
+      const kind =
+        prev.accessoryId !== nextState.accessoryId
+          ? 'acc'
+          : prev.styleId !== nextState.styleId
+            ? 'style'
+            : prev.activeLookId !== nextState.activeLookId
+              ? 'look'
+              : 'beauty';
+      pushArHistory(kind, prev, selectedSnapLensId);
+      setProArState(nextState);
     },
     [pushArHistory, selectedSnapLensId]
   );
@@ -1140,11 +1143,29 @@ export default function MusicRecorder({
     });
   }, [proArState.beauty, proArState.compareOriginal, proArStatus]);
 
+  // Load admin-managed active DeepAR 3D effects (falls back seamlessly to built-in catalog)
+  useEffect(() => {
+    if (!proArEnabled) return undefined;
+    let cancelled = false;
+    listActiveStudioArEffects('deepar')
+      .then((items) => {
+        if (!cancelled && Array.isArray(items) && items.length > 0) {
+          setArAccessoryCatalog(mergeArEffectCatalog(items, PRO_ACCESSORY_CATALOG));
+        }
+      })
+      .catch(() => {
+        /* Fallback cleanly to PRO_ACCESSORY_CATALOG */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [proArEnabled]);
+
   useEffect(() => {
     const driver = deeparDriverRef.current;
     if (!driver || !deeparReadyRef.current || proArStatus !== 'ready') return;
-    void driver.applyAccessory?.(proArState.accessoryId || 'none');
-  }, [proArState.accessoryId, proArStatus]);
+    void driver.applyAccessory?.(proArState.accessoryId || 'none', arAccessoryCatalog);
+  }, [proArState.accessoryId, arAccessoryCatalog, proArStatus]);
 
   // Sync DeepAR core GPU Background Blur / Replacement (raw frame passed through for Chroma Key)
   useEffect(() => {
@@ -2874,6 +2895,7 @@ export default function MusicRecorder({
                       canUndo={arUndoDepth > 0}
                       onUndo={handleUndoProAr}
                       onClose={() => setActiveTool('none')}
+                      accessoryCatalog={arAccessoryCatalog}
                       engineStatus={activeArEngine === 'snap' ? snapStatus : proArStatus}
                       engineError={activeArEngine === 'snap' ? snapError : proArError}
                       onRetryEngine={() =>
@@ -3471,6 +3493,7 @@ export default function MusicRecorder({
                 applyingSnapLensId={applyingSnapLensId}
                 canUndo={arUndoDepth > 0}
                 onUndo={handleUndoProAr}
+                accessoryCatalog={arAccessoryCatalog}
                 engineStatus={activeArEngine === 'snap' ? snapStatus : proArStatus}
                 engineError={activeArEngine === 'snap' ? snapError : proArError}
                 onRetryEngine={() =>

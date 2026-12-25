@@ -15,6 +15,10 @@ test('package.json includes deepar, @deepar/beauty, and @snap/camera-kit and pro
   for (const sym of [
     'export const DEEPAR_CDN_ROOT',
     'export const DEEPAR_BEAUTY_CDN_ROOT',
+    'export const DEEPAR_QUICKSTART_EFFECTS_ROOT',
+    'export const PRO_ACCESSORY_CATEGORIES',
+    'export function mergeArEffectCatalog',
+    'export function syncActiveBeautyNodes',
     'export function getSnapCameraKitApiToken',
     'export function getSnapLensGroupIds',
     'export function isSnapCameraKitConfigured',
@@ -42,15 +46,140 @@ test('package.json includes deepar, @deepar/beauty, and @snap/camera-kit and pro
   assert.match(proAr, /import\('@snap\/camera-kit'\)/);
   assert.match(proAr, /bootstrapCameraKit/);
   assert.match(proAr, /loadLensGroups/);
-  assert.match(proAr, /Promise\.allSettled/);
+  assert.doesNotMatch(proAr, /Promise\.allSettled\(tasks\)/);
+  assert.match(proAr, /for \(const fn of tasks\)/);
+  assert.match(proAr, /changeParameterBool\('EyeColoring', '', 'enabled', true\)/);
+  assert.match(proAr, /changeParameterVector\(\s*'leftEye'/);
+  assert.match(proAr, /changeParameterVector\(\s*'rightEye'/);
+  assert.match(proAr, /hexToRgba\(eyes\.eyeColor \|\| '#4e7a5b', 90\)/);
   assert.match(proAr, /effectBufferCache/);
   assert.match(proAr, /cacheLensContent/);
   assert.match(proAr, /activeLookId:\s*null/);
-  assert.match(proAr, /effects\/aviators/);
-  assert.match(proAr, /effects\/lion/);
-  assert.match(proAr, /effects\/koala/);
-  assert.match(proAr, /effects\/dalmatian/);
-  assert.match(proAr, /effects\/galaxy_background/);
+  for (const eff of [
+    'viking_helmet.deepar',
+    'flower_face.deepar',
+    'Neon_Devil_Horns.deepar',
+    'effects/aviators',
+    'ray-ban-wayfarer.deepar',
+    'Vendetta_Mask.deepar',
+    'effects/lion',
+    'effects/koala',
+    'effects/dalmatian',
+    'Humanoid.deepar',
+    'Emotions_Exaggerator.deepar',
+    'Fire_Effect.deepar',
+    'Pixel_Hearts.deepar',
+    'effects/galaxy_background',
+  ]) {
+    assert.ok(proAr.includes(eff), `Missing DeepAR 3D effect in proArEngine.js: ${eff}`);
+  }
+});
+
+test('applyProBeautyState executes sequentially and preserves eyeColor when eyelashes are subsequently enabled', async () => {
+  const { applyProBeautyState, createDefaultProBeautyState, mergeArEffectCatalog, PRO_ACCESSORY_CATALOG } =
+    await import('../src/lib/proArEngine.js');
+
+  const events = [];
+  let inFlight = 0;
+  let maxConcurrent = 0;
+  const track = (name) => async (val) => {
+    inFlight += 1;
+    maxConcurrent = Math.max(maxConcurrent, inFlight);
+    await new Promise((r) => setTimeout(r, 2));
+    events.push([name, val]);
+    inFlight -= 1;
+  };
+
+  const beautyMock = {
+    disable: track('disable'),
+    skinSmoothing: { set: track('smoothing') },
+    faceMakeup: {
+      foundation: { amount: { set: track('foundationAmount') }, color: { setTemplate: track('foundationTone') } },
+      blush: {
+        intensity: { set: track('blushIntensity') },
+        applicationArea: { setTemplate: track('blushArea') },
+        color: { set: track('blushColor') },
+      },
+      contouring: { intensity: { set: track('contourIntensity') }, color: { setTemplate: track('contourShade') } },
+      highlighter: { intensity: { set: track('highlighterIntensity') }, color: { set: track('highlighterColor') } },
+      cheekGlitter: { enable: { set: track('cheekGlitter') } },
+    },
+    faceMorphing: Object.fromEntries(
+      ['faceShape', 'jawlineShape', 'noseSize', 'eyeSize', 'lipFullness', 'eyebrowsThickness', 'eyebrowsHeight'].map((k) => [
+        k,
+        { set: track(k) },
+      ])
+    ),
+    lipMakeup: {
+      lipstick: {
+        enable: { set: track('lipstickEnable') },
+        shade: { setTemplate: track('lipstickShade') },
+        amount: { set: track('lipstickAmount') },
+      },
+      lipGloss: {
+        enable: { set: track('glossEnable') },
+        gloss: { setTemplate: track('glossTemplate') },
+        amount: { set: track('glossAmount') },
+      },
+    },
+    eyeMakeup: {
+      eyeshadow: {
+        basic: {
+          enable: { set: track('eyeshadowEnable') },
+          look: { setTemplate: track('eyeshadowLook') },
+          color: { set: track('eyeshadowColor') },
+        },
+      },
+      eyeliner: { enable: { set: track('eyelinerEnable') }, look: { setTemplate: track('eyelinerLook') } },
+      eyelashes: { enable: { set: track('eyelashesEnable') }, look: { setTemplate: track('eyelashesLook') } },
+    },
+    eyeEnhancements: {
+      eyeColor: { enable: { set: track('eyeColorEnable') }, color: { set: track('eyeColor') } },
+    },
+  };
+
+  const nodeState = new Map();
+  const vecState = new Map();
+  const rawDeepArMock = {
+    changeParameterBool: (node, _comp, param, val) => nodeState.set(`${node}.${param}`, val),
+    changeParameterVector: (node, _comp, param, r, g, b, a) => vecState.set(`${node}.${param}`, { r, g, b, a }),
+  };
+
+  const step1 = createDefaultProBeautyState();
+  step1.eyes.eyeColorEnabled = true;
+  step1.eyes.eyeColor = '#356f99';
+  const res1 = await applyProBeautyState(beautyMock, step1, { rawDeepAr: rawDeepArMock });
+  assert.equal(res1.hadErrors, false);
+  assert.equal(maxConcurrent, 1, 'applyProBeautyState must run sequentially, never concurrently');
+  assert.equal(nodeState.get('EyeColoring.enabled'), true);
+
+  // Simulate eyelashes texture switch attempting to turn off EyeColoring
+  nodeState.set('EyeColoring.enabled', false);
+  const step2 = JSON.parse(JSON.stringify(step1));
+  step2.eyes.eyelashesEnabled = true;
+  step2.eyes.eyelashesLook = 'long';
+  const res2 = await applyProBeautyState(beautyMock, step2, {
+    prevBeauty: res1.beauty,
+    prevCompareOriginal: res1.compareOriginal,
+    rawDeepAr: rawDeepArMock,
+  });
+
+  assert.equal(res2.hadErrors, false);
+  assert.equal(res2.hadTextureChange, true);
+  assert.equal(maxConcurrent, 1);
+  assert.equal(nodeState.get('EyeColoring.enabled'), true, 'EyeColoring must stay enabled after eyelashes');
+  assert.equal(nodeState.get('base_eyelashes.enabled'), true);
+  assert.ok(vecState.get('leftEye.u_color'), 'leftEye color must be re-asserted');
+  assert.ok(vecState.get('rightEye.u_color'), 'rightEye color must be re-asserted');
+  assert.ok(Math.abs(vecState.get('leftEye.u_color').a - 90 / 255) < 0.01, 'eye color alpha should be realistic (90/255)');
+
+  const merged = mergeArEffectCatalog([
+    { id: 'u1', slug: 'gold_earrings', name: 'Gold Earrings', name_ar: 'حلق ذهب', category: 'jewelry', effect_url: 'https://example.com/ear.deepar', is_active: true },
+  ]);
+  assert.equal(merged[0].id, 'none');
+  assert.equal(merged[1].id, 'gold_earrings');
+  assert.equal(merged[1].category, 'jewelry');
+  assert.ok(PRO_ACCESSORY_CATALOG.length >= 15);
 });
 
 test('ProArStudioPanel exposes bilingual tabs and dual-engine DeepAR / Snap AR switcher without forced Arabic defaults', () => {
@@ -63,6 +192,10 @@ test('ProArStudioPanel exposes bilingual tabs and dual-engine DeepAR / Snap AR s
   assert.match(panel, /data-testid="pro-ar-undo-btn"/);
   assert.match(panel, /data-testid="snap-ar-panel"/);
   assert.match(panel, /selectedSkinAttr/);
+  assert.match(panel, /selectedEyeTool/);
+  assert.match(panel, /selectedLipTool/);
+  assert.match(panel, /PRO_ACCESSORY_CATEGORIES/);
+  assert.match(panel, /accessoryCatalog/);
   assert.match(panel, /preLookBeautyRef/);
   assert.match(panel, /activeLookId/);
   assert.match(panel, /applyingSnapLensId/);
@@ -142,7 +275,9 @@ test('MusicRecorder wires mutual-exclusion DeepAR and Snap Camera Kit pipelines 
   assert.match(recorder, /max-h-\[30dvh\]/);
   assert.match(recorder, /bg-slate-950\/68/);
   assert.match(recorder, /\[proArState\.beauty,\s*proArState\.compareOriginal,\s*proArStatus\]/);
-  assert.match(recorder, /\[proArState\.accessoryId,\s*proArStatus\]/);
+  assert.match(recorder, /\[proArState\.accessoryId,\s*arAccessoryCatalog,\s*proArStatus\]/);
+  assert.match(recorder, /listActiveStudioArEffects/);
+  assert.match(recorder, /mergeArEffectCatalog/);
   assert.match(recorder, /useDeepArBackground=\{proArEnabled\}/);
   assert.match(recorder, /useSnapFrame \|\| useDeepArFrame/);
   assert.match(recorder, /const effectiveBgPreset =\s*useDeepArFrame && chromaModeRef\.current === 'ai' \? 'none' : bgPresetRef\.current/);
@@ -182,4 +317,29 @@ test('FaceEffectsPicker exposes STUDIO_QUICK_LENSES gated away from live clean m
   assert.match(arPicker, /!liveOnlyCleanMakeup/);
   assert.doesNotMatch(arPicker, /defaultValue:\s*'إلغاء الكل'/);
   assert.doesNotMatch(arPicker, /defaultValue:\s*'جاري تفعيل تتبع الوجه الذكي'/);
+});
+
+test('AdminArEffectsPage and can_manage_ar_effects permission are wired across admin layout, staff, context, and routes', () => {
+  const page = fs.readFileSync(path.join(repoRoot, 'src/pages/admin/AdminArEffectsPage.jsx'), 'utf8');
+  assert.match(page, /store\.deepar\.ai/);
+  assert.match(page, /developer\.deepar\.ai\/downloads/);
+  assert.match(page, /docs\.deepar\.ai\/deepar-sdk\/filters/);
+  assert.match(page, /adminUploadArEffectAsset/);
+  assert.match(page, /adminUpsertStudioArEffect/);
+  assert.match(page, /adminDeleteStudioArEffect/);
+
+  const ctx = fs.readFileSync(path.join(repoRoot, 'src/contexts/AdminPermissionsContext.jsx'), 'utf8');
+  assert.ok((ctx.match(/can_manage_ar_effects/g) || []).length >= 3);
+
+  const staff = fs.readFileSync(path.join(repoRoot, 'src/pages/admin/AdminStaff.jsx'), 'utf8');
+  assert.ok((staff.match(/can_manage_ar_effects/g) || []).length >= 3);
+
+  const layout = fs.readFileSync(path.join(repoRoot, 'src/pages/admin/AdminLayout.jsx'), 'utf8');
+  assert.match(layout, /href:\s*'ar-effects'/);
+  assert.match(layout, /permission:\s*'can_manage_ar_effects'/);
+
+  const app = fs.readFileSync(path.join(repoRoot, 'src/App.jsx'), 'utf8');
+  assert.match(app, /AdminArEffectsPage/);
+  assert.match(app, /path="ar-effects"/);
+  assert.match(app, /permission="can_manage_ar_effects"/);
 });

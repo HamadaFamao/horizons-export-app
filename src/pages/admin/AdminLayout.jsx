@@ -268,6 +268,14 @@ const AdminLayout = () => {
       permission: 'can_manage_reports',
     },
     {
+      id: 'arEffects',
+      label: t('s4.admin.layout.nav.arEffects', { defaultValue: 'AR 3D Effects' }),
+      href: 'ar-effects',
+      icon: Sparkles,
+      iconEmoji: '🎭',
+      permission: 'can_manage_ar_effects',
+    },
+    {
       id: 'gifts',
       label: t('s4.admin.layout.nav.gifts'),
       href: 'gifts',

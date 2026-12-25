@@ -156,6 +156,7 @@ const AdsCenterPage = lazy(() => import('@/pages/AdsCenterPage'));
 const AdminBusinessPages = lazy(() => import('@/pages/admin/AdminBusinessPages'));
 const AdminAudioLibrary = lazy(() => import('@/pages/admin/AdminAudioLibrary'));
 const AdminTemplatesPage = lazy(() => import('@/pages/admin/AdminTemplatesPage'));
+const AdminArEffectsPage = lazy(() => import('@/pages/admin/AdminArEffectsPage'));
 const AdminPhase6Hub = lazy(() => import('@/pages/admin/AdminPhase6Hub'));
 const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
 const AdminGamesPage = lazy(() => import('@/pages/admin/AdminGamesPage'));
@@ -949,6 +950,7 @@ function AppContent() {
               <Route path="reports" element={<AdminSectionGuard permission="can_manage_reports"><AdminReports /></AdminSectionGuard>} />
               <Route path="audio-library" element={<AdminSectionGuard permission="can_manage_audio_library"><AdminAudioLibrary /></AdminSectionGuard>} />
               <Route path="templates" element={<AdminSectionGuard permission="can_manage_reports"><AdminTemplatesPage /></AdminSectionGuard>} />
+              <Route path="ar-effects" element={<AdminSectionGuard permission="can_manage_ar_effects"><AdminArEffectsPage /></AdminSectionGuard>} />
               <Route path="dating" element={<AdminSectionGuard permission="can_manage_seed"><AdminDatingPage /></AdminSectionGuard>} />
               <Route path="crush" element={<Navigate to="/admin/dating" replace />} />
               <Route path="seed" element={<AdminSectionGuard permission="can_manage_seed"><AdminSeed /></AdminSectionGuard>} />
