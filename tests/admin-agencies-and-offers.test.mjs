@@ -430,7 +430,7 @@ test('family redesign fixes member gems, adds ledger, achievements, meeting chat
   assert.match(meeting, /MeetingLiveChat/, 'Meeting room must mount MeetingLiveChat');
   assert.match(meeting, /handleMuteAll/, 'Meeting room must support Mute All');
   assert.match(meeting, /handleUnmute/, 'Meeting room must support Unmute');
-  assert.match(meeting, /handleToggleHand/, 'Meeting room must support Raise Hand');
+  assert.match(meeting, /request_stage/, 'Meeting room must support Raise Hand / Request Stage');
   assert.match(meeting, /formatDuration/, 'Meeting room must display live duration timer');
 
   const chatPage = fs.readFileSync(path.join(ROOT, 'src/pages/AgencyChatPage.jsx'), 'utf8');
@@ -440,4 +440,46 @@ test('family redesign fixes member gems, adds ledger, achievements, meeting chat
 
   const chatSection = fs.readFileSync(path.join(ROOT, 'src/components/AgencyChatSection.jsx'), 'utf8');
   assert.match(chatSection, /URL\.revokeObjectURL/, 'AgencyChatSection must clean up voiceBlob object URL');
+});
+
+test('family v2 fixes chat RLS, adds moderators panel, unified wallet, 48h recordings, inline chat & minimize', () => {
+  const sql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261226070000_family_chat_rls_unified_wallet_and_meeting_v2.sql'),
+    'utf8'
+  );
+  for (const name of [
+    'sync_my_leader_commission_to_wallet',
+    'get_my_gems_wallet_ledger',
+    'get_family_recording_quota',
+    'purchase_family_recording_hour',
+    'save_family_meeting_recording',
+    'add_family_meeting_attachment',
+    'upsert_family_meeting_summary',
+    'family_meeting_presence_sync',
+    'send_family_meeting_invite_blast',
+  ]) {
+    assert.ok(sql.includes(name), `Migration v2 missing ${name}`);
+  }
+  assert.ok(sql.includes('DROP POLICY IF EXISTS "select_agency_messages"'), 'Must drop broken RLS policy referencing profiles');
+  assert.ok(sql.includes('family-meeting-recordings'), 'Must create 48h recordings bucket');
+
+  const members = fs.readFileSync(path.join(ROOT, 'src/components/AgencyMembersSection.jsx'), 'utf8');
+  assert.match(members, /moderatorsList/, 'AgencyMembersSection must show dedicated Moderators list');
+
+  const dash = fs.readFileSync(path.join(ROOT, 'src/components/AgentDashboard.jsx'), 'utf8');
+  assert.match(dash, /syncMyLeaderCommissionToWallet/, 'AgentDashboard must sync commission to unified wallet');
+  assert.match(dash, /<WithdrawalModal/, 'AgentDashboard must use unified WithdrawalModal');
+  assert.match(dash, /isOpen=\{showWithdrawModal\}/, 'WithdrawalModal must receive isOpen prop');
+
+  const room = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyMeetingRoom.jsx'), 'utf8');
+  assert.match(room, /visualViewport/, 'Meeting room must track visualViewport');
+  assert.match(room, /<MeetingLiveChat/, 'Meeting room must render inline MeetingLiveChat');
+  assert.match(room, /onMinimize/, 'Meeting room must support minimize');
+  assert.match(room, /handleShareInvite/, 'Meeting room must support direct invite share');
+  assert.match(room, /approve_stage/, 'Meeting room must allow leader Accept on hand raise');
+  assert.match(room, /handleStepDownToListen/, 'Meeting room must allow stepping down to Listen without disappearing');
+
+  const app = fs.readFileSync(path.join(ROOT, 'src/App.jsx'), 'utf8');
+  assert.match(app, /FamilyMeetingProvider/, 'App.jsx must mount FamilyMeetingProvider');
+  assert.match(app, /PersistentFamilyMeetingHost/, 'App.jsx must mount PersistentFamilyMeetingHost');
 });

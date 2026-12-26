@@ -1,114 +1,279 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import MeetingDeleteAction from './MeetingDeleteAction';
-import { Download, File, Upload } from 'lucide-react';
+import { Download, File, Image as ImageIcon, Loader2, Trash2, Upload, X } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
-import { callMeetingAssets, uploadMeetingFile, meetingAssetMessage, MEETING_FILE_ACCEPT } from '@/lib/familyMeetingAssets';
+import {
+  addFamilyMeetingAttachment,
+  deleteFamilyMeetingAttachment,
+  listFamilyMeetingAttachments,
+} from '@/lib/familyHubService';
 
-export default function MeetingFiles({ familyId, meetingId, canUpload = false, onFilesCount }) {
-  const { t } = useTranslation();
-  const [state, setState] = useState({ files: [], loading: true, error: null });
-  const [busy, setBusy] = useState(false);
-  const [downloading, setDownloading] = useState(null);
-  const input = useRef(null);
-  const generation = useRef(0);
-  const attempt = useRef(null);
-  const onCountRef = useRef(onFilesCount);
-  onCountRef.current = onFilesCount;
-  const [failed, setFailed] = useState(false);
-  const [renaming, setRenaming] = useState(null);
-  const [name, setName] = useState('');
+const ACCEPTED =
+  'image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar';
+
+export default function MeetingFiles({
+  familyId,
+  meetingId,
+  canUpload = false,
+  onFilesCount,
+}) {
+  const { i18n } = useTranslation();
+  const isAr = String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar');
+  const [attachments, setAttachments] = useState([]);
+  const [canManage, setCanManage] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+  const [previewImg, setPreviewImg] = useState(null);
+  const inputRef = useRef(null);
+
+  const loadFiles = useCallback(async () => {
+    if (!familyId || !meetingId) return;
+    try {
+      const res = await listFamilyMeetingAttachments({ familyId, meetingId });
+      const list = Array.isArray(res?.attachments) ? res.attachments : [];
+      setAttachments(list);
+      setCanManage(Boolean(res?.can_manage));
+      onFilesCount?.(list.length);
+      setError('');
+    } catch (err) {
+      setError(
+        err?.message || (isAr ? 'تعذر تحميل ملفات الاجتماع' : 'Could not load meeting files')
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [familyId, meetingId, isAr, onFilesCount]);
+
   useEffect(() => {
-    const gen = generation;
-    const epoch = ++gen.current;
-    let pending = false;
-    setState({ files: [], loading: true, error: null });
-    const load = async () => {
-      if (pending) return;
-      pending = true;
-      try {
-        const result = await callMeetingAssets(supabase, { familyId, meetingId });
-        if (epoch === gen.current) {
-          onCountRef.current?.(result.files.length);
-          setState({ ...result, loading: false, error: null });
-        }
-      } catch (error) {
-        if (epoch === gen.current) setState(previous => ({ ...previous, loading: false, error: error.message }));
-      } finally {
-        pending = false;
-      }
+    setLoading(true);
+    loadFiles();
+    if (!meetingId) return;
+    const ch = supabase
+      .channel(`meeting_attachments_${meetingId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'family_meeting_attachments',
+          filter: `meeting_id=eq.${meetingId}`,
+        },
+        () => loadFiles()
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(ch);
     };
-    void load();
-    const timer = setInterval(load, 7000);
-    return () => { ++gen.current; clearInterval(timer); };
-  }, [familyId, meetingId]);
-  const upload = async event => {
-    if (event) {
-      const file = event.target.files?.[0];
-      event.target.value = '';
-      if (!file || busy) return;
-      attempt.current = { file, uploadId: crypto.randomUUID() };
+  }, [meetingId, loadFiles]);
+
+  const handleUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || uploading) return;
+    if (file.size > 25 * 1024 * 1024) {
+      setError(isAr ? 'الحد الأقصى لحجم الملف 25 ميجابايت.' : 'Maximum file size is 25 MB.');
+      return;
     }
-    if (!attempt.current || busy) return;
-    const epoch = generation.current;
-    setBusy(true);
-    setState(previous => ({ ...previous, error: null }));
+    setUploading(true);
+    setError('');
     try {
-      const result = await uploadMeetingFile(supabase, { familyId, meetingId, ...attempt.current });
-      if (epoch === generation.current) {
-        setState({ ...result, loading: false, error: null });
-        setFailed(false);
-        attempt.current = null;
-      }
-    } catch (error) {
-      if (epoch === generation.current) {
-        setState(previous => ({ ...previous, error: error.message }));
-        setFailed(true);
-      }
+      const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const storagePath = `meeting-files/${familyId}/${meetingId}/${Date.now()}_${Math.random()
+        .toString(16)
+        .slice(2)}.${ext || 'bin'}`;
+      const up = await supabase.storage.from('agency_attachments').upload(storagePath, file, {
+        cacheControl: '3600',
+        upsert: false,
+        contentType: file.type || 'application/octet-stream',
+      });
+      if (up.error) throw up.error;
+      const pub = supabase.storage.from('agency_attachments').getPublicUrl(storagePath);
+      const url = pub?.data?.publicUrl;
+      if (!url) throw new Error('public_url_failed');
+      await addFamilyMeetingAttachment({
+        familyId,
+        meetingId,
+        fileName: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        sizeBytes: file.size,
+        fileUrl: url,
+        storagePath,
+      });
+      await loadFiles();
+    } catch (err) {
+      setError(
+        err?.code === 'moderator_required_post_meeting'
+          ? isAr
+            ? 'رفع الملفات بعد انتهاء الاجتماع متاح للمدير والمشرفين فقط.'
+            : 'Only leaders and moderators can upload files after a meeting ends.'
+          : err?.message || (isAr ? 'تعذر رفع الملف، حاول مرة أخرى.' : 'Upload failed, please retry.')
+      );
     } finally {
-      if (epoch === generation.current) setBusy(false);
+      setUploading(false);
     }
   };
-  const manage = async (action, file) => {
-    const epoch = generation.current;
-    setBusy(true);
+
+  const handleDelete = async (att) => {
     try {
-      const result = await callMeetingAssets(supabase, { familyId, meetingId, action, fileId: file.id, name });
-      if (epoch === generation.current) {
-        onFilesCount?.(result.files.length);
-        setState({ ...result, loading: false, error: null });
-        setRenaming(null);
-      }
-    } catch (error) {
-      if (epoch === generation.current) setState(previous => ({ ...previous, error: error.message }));
-    } finally {
-      if (epoch === generation.current) setBusy(false);
+      await deleteFamilyMeetingAttachment({ familyId, attachmentId: att.id });
+      await loadFiles();
+    } catch (err) {
+      setError(err?.message || (isAr ? 'فشل الحذف' : 'Delete failed'));
     }
   };
-  const download = async file => {
-    const epoch = generation.current;
-    setDownloading(file.id);
-    try {
-      const result = await callMeetingAssets(supabase, { familyId, meetingId, fileId: file.id, action: 'download' });
-      if (epoch !== generation.current) return;
-      const link = document.createElement('a');
-      link.href = result.url;
-      link.download = file.name;
-      link.rel = 'noopener';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    } catch (error) {
-      if (epoch === generation.current) setState(previous => ({ ...previous, error: error.message }));
-    } finally {
-      if (epoch === generation.current) setDownloading(null);
-    }
-  };
-  return <section className="meeting-files" aria-label={t('s4.familyMeet.files.sectionAria')}>
-    {canUpload && <div className="meeting-files__upload"><input type="file" accept={MEETING_FILE_ACCEPT} ref={input} hidden onChange={upload}/><button className="meeting-button" disabled={busy} onClick={() => input.current?.click()}><Upload size={16}/>{busy ? t('s4.familyMeet.files.uploading') : t('s4.familyMeet.files.shareFile')}</button><small>{t('s4.familyMeet.files.maxSizeHint')}</small></div>}
-    {state.error && <p role="alert">{meetingAssetMessage(state.error)}</p>}
-    {failed && <button className="meeting-button" disabled={busy} onClick={() => upload()}>{t('s4.familyMeet.files.retryUpload')}</button>}
-    <p>{t('s4.familyMeet.files.supportedFormats')}</p>
-    {state.loading ? <p role="status">{t('s4.familyMeet.files.loading')}</p> : state.files.length ? <ul>{state.files.map(file => <li key={file.id}><File size={20}/><div><strong dir="auto">{file.name}{file.hidden ? ' · ' + t('s4.familyMeet.files.hidden') : ''}</strong><small>{t('s4.familyMeet.files.uploadedBySize', { uploader: file.uploaded_by || '', size: (file.size / 1048576).toFixed(1) })}</small></div><button className="meeting-button" disabled={!!downloading} aria-label={t('s4.familyMeet.files.downloadAria', { name: file.name })} onClick={() => download(file)}><Download size={17}/></button>{state.can_manage && <div className="meeting-files__manage">{renaming === file.id ? <><input aria-label={t('s4.familyMeet.files.fileNameAria')} value={name} maxLength={180} onChange={e => setName(e.target.value)}/><button className="meeting-button" disabled={busy} onClick={() => manage('file_rename', file)}>{t('s4.familyMeet.files.saveName')}</button><button className="meeting-button" onClick={() => setRenaming(null)}>{t('s4.familyMeet.files.cancel')}</button></> : <button className="meeting-button" disabled={busy} onClick={() => { setName(file.name); setRenaming(file.id); }}>{t('s4.familyMeet.files.rename')}</button>}<button className="meeting-button" disabled={busy} onClick={() => manage(file.hidden ? 'file_restore' : 'file_hide', file)}>{file.hidden ? t('s4.familyMeet.files.restore') : t('s4.familyMeet.files.hide')}</button></div>}{state.can_delete && state.meeting?.ended_at && <MeetingDeleteAction familyId={familyId} meetingId={meetingId} itemId={file.id} kind="file" label={t('s4.familyMeet.files.deleteFile')} onDeleted={() => { setState(previous => ({ ...previous, files: previous.files.filter(item => item.id !== file.id) })); onFilesCount?.(state.files.length - 1); }}/>}</li>)}</ul> : <p>{t('s4.familyMeet.files.emptyHint')}</p>}
-  </section>;
+
+  const images = attachments.filter((a) => a.is_image);
+  const docs = attachments.filter((a) => !a.is_image);
+
+  return (
+    <section className="space-y-3" dir={i18n.dir()}>
+      {canUpload && (
+        <div className="flex flex-wrap items-center gap-2">
+          <input ref={inputRef} type="file" accept={ACCEPTED} hidden onChange={handleUpload} />
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => inputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#486348] hover:bg-[#3c543c] px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50"
+          >
+            {uploading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Upload className="w-3.5 h-3.5" />
+            )}
+            {uploading
+              ? isAr
+                ? 'جاري الرفع...'
+                : 'Uploading...'
+              : isAr
+              ? 'رفع صورة أو ملف'
+              : 'Upload Image or File'}
+          </button>
+          <span className="text-[11px] text-stone-500">
+            {isAr ? 'صور، PDF، مستندات Office حتى 25MB' : 'Images, PDF, Office docs up to 25MB'}
+          </span>
+        </div>
+      )}
+
+      {error && (
+        <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2" role="alert">
+          {error}
+        </p>
+      )}
+
+      {loading ? (
+        <div className="py-6 flex items-center justify-center gap-2 text-xs text-stone-500">
+          <Loader2 className="w-4 h-4 animate-spin" />
+          {isAr ? 'جاري التحميل...' : 'Loading...'}
+        </div>
+      ) : attachments.length === 0 ? (
+        <p className="py-4 text-xs text-stone-500 text-center">
+          {isAr ? 'لا توجد صور أو ملفات مرفقة بهذا الاجتماع بعد.' : 'No images or files attached yet.'}
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {images.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-bold text-stone-600 flex items-center gap-1">
+                <ImageIcon className="w-3.5 h-3.5" />
+                {isAr ? `الصور (${images.length})` : `Images (${images.length})`}
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {images.map((img) => (
+                  <div
+                    key={img.id}
+                    className="group relative rounded-xl overflow-hidden border border-stone-200 bg-stone-100 aspect-square"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setPreviewImg(img)}
+                      className="w-full h-full block"
+                    >
+                      <img
+                        src={img.file_url}
+                        alt={img.file_name}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                    {canManage && (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(img)}
+                        className="absolute top-1.5 end-1.5 p-1 rounded-full bg-black/60 text-white hover:bg-rose-600"
+                        title={isAr ? 'حذف' : 'Delete'}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {docs.length > 0 && (
+            <div className="space-y-1.5">
+              {docs.map((doc) => (
+                <div
+                  key={doc.id}
+                  className="flex items-center gap-2.5 rounded-xl border border-stone-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <File className="w-5 h-5 text-amber-600 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold truncate text-stone-900 dark:text-slate-100" dir="auto">
+                      {doc.file_name}
+                    </p>
+                    <p className="text-[10px] text-stone-500">
+                      {doc.uploader_name} · {(Number(doc.size_bytes || 0) / 1048576).toFixed(2)} MB
+                    </p>
+                  </div>
+                  <a
+                    href={doc.file_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="p-2 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-700"
+                    title={isAr ? 'فتح / تحميل' : 'Open / Download'}
+                  >
+                    <Download className="w-4 h-4" />
+                  </a>
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(doc)}
+                      className="p-2 rounded-lg text-rose-600 hover:bg-rose-50"
+                      title={isAr ? 'حذف' : 'Delete'}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {previewImg && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/85 flex items-center justify-center p-4"
+          onClick={() => setPreviewImg(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewImg(null)}
+            className="absolute top-4 end-4 p-2 rounded-full bg-white/15 text-white hover:bg-white/25"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={previewImg.file_url}
+            alt={previewImg.file_name}
+            className="max-w-full max-h-[85dvh] rounded-xl object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
+    </section>
+  );
 }

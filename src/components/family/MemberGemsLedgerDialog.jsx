@@ -1,26 +1,51 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, Gem, Loader2, Lock, TrendingUp, Wallet, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Copy, Gem, History, Loader2, Lock, Wallet, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useToast } from '@/components/ui/use-toast';
-import { getFamilyMemberGemsLedger } from '@/lib/familyHubService';
+import { getFamilyMemberGemsLedger, getMyGemsWalletLedger } from '@/lib/familyHubService';
 
-function eventLabel(eventType, isAr) {
-  const key = String(eventType || '').toLowerCase();
-  if (key.includes('gift')) return isAr ? 'هدية' : 'Gift';
-  if (key.includes('post')) return isAr ? 'منشور' : 'Post';
-  if (key.includes('live') || key.includes('pk')) return isAr ? 'بث / PK' : 'Live / PK';
-  if (key.includes('room') || key.includes('voice')) return isAr ? 'غرفة صوتية' : 'Voice Room';
-  if (key.includes('withdraw') || key.includes('payout')) return isAr ? 'سحب' : 'Withdrawal';
-  if (key.includes('reward') || key.includes('bonus') || key.includes('prize') || key.includes('competition')) {
-    return isAr ? 'مكافأة / بطولة' : 'Reward / Contest';
+export function ledgerSourceMeta(ev, isAr) {
+  const cat = String(ev?.source_category || '').toLowerCase();
+  if (cat === 'family_commission') {
+    return {
+      label: isAr ? 'عمولة عائلة' : 'Family Commission',
+      cls: 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300',
+    };
   }
-  if (key.includes('refund') || key.includes('reverse')) return isAr ? 'استرداد' : 'Refund';
-  return key.replace(/_/g, ' ') || (isAr ? 'حركة' : 'Event');
+  if (cat === 'gems_to_coins') {
+    return {
+      label: isAr ? 'تحويل لعملات' : 'Gems → Coins',
+      cls: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200',
+    };
+  }
+  if (cat === 'withdrawal') {
+    return {
+      label: isAr ? 'سحب أرباح' : 'Cash Withdrawal',
+      cls: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300',
+    };
+  }
+  if (cat === 'competition_reward') {
+    return {
+      label: isAr ? 'جائزة مسابقة' : 'Competition Reward',
+      cls: 'border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800 dark:bg-purple-950/50 dark:text-purple-300',
+    };
+  }
+  if (cat === 'direct_gift') {
+    return {
+      label: isAr ? 'هدية مباشرة' : 'Direct Gift',
+      cls: 'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-300',
+    };
+  }
+  const clean = String(ev?.event_type || '').replace(/_/g, ' ');
+  return {
+    label: clean || (isAr ? 'حركة جواهر' : 'Gem Movement'),
+    cls: 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  };
 }
 
 function statusStyle(status) {
@@ -37,11 +62,90 @@ function statusStyle(status) {
   }
 }
 
+export function GemsLedgerMovementsList({ events = [], locale, isAr }) {
+  const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+  const fmtExact = (ts) => {
+    if (!ts) return '—';
+    try {
+      return new Date(ts).toLocaleString(locale, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return '—';
+    }
+  };
+
+  if (!events.length) {
+    return (
+      <p className="py-8 text-center text-xs text-slate-500">
+        {isAr
+          ? 'لا توجد حركات جواهر مسجّلة لهذه الفترة.'
+          : 'No gem movements recorded for this period.'}
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {events.map((ev) => {
+        const delta = Number(ev.gems_delta || 0);
+        const isPos = delta > 0;
+        const meta = ledgerSourceMeta(ev, isAr);
+        return (
+          <div
+            key={ev.id}
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 flex items-center justify-between gap-3 dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge variant="outline" className={`text-[10px] ${meta.cls}`}>
+                  {meta.label}
+                </Badge>
+                {ev.counterparty_name && (
+                  <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100">
+                    {ev.counterparty_name}
+                    {ev.counterparty_profile_id ? ` #${ev.counterparty_profile_id}` : ''}
+                  </span>
+                )}
+              </div>
+              {ev.description && (
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 break-words">
+                  {ev.description}
+                </p>
+              )}
+              <p className="text-[10px] text-slate-400 font-mono" dir="ltr">
+                {fmtExact(ev.created_at)}
+              </p>
+            </div>
+            <span
+              dir="ltr"
+              className={`text-xs font-extrabold shrink-0 inline-flex items-center gap-0.5 ${
+                isPos
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-rose-600 dark:text-rose-400'
+              }`}
+            >
+              {isPos ? <ArrowDownLeft className="w-3.5 h-3.5" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
+              {isPos ? '+' : ''}
+              {fmt(delta)}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function MemberGemsLedgerDialog({
   open,
   onOpenChange,
-  agencyId,
-  memberUserId,
+  agencyId = null,
+  memberUserId = null,
+  selfMode = false,
   memberPreview = null,
   availableCycles = [],
   initialCycleMonth = null,
@@ -57,33 +161,34 @@ export default function MemberGemsLedgerDialog({
   const [ledger, setLedger] = useState(null);
 
   useEffect(() => {
-    if (open) {
-      setCycleMonth(initialCycleMonth || '');
-    }
+    if (open) setCycleMonth(initialCycleMonth || '');
   }, [open, initialCycleMonth, memberUserId]);
 
   const loadLedger = useCallback(async () => {
-    if (!open || !agencyId || !memberUserId) return;
+    if (!open) return;
+    if (!selfMode && (!agencyId || !memberUserId)) return;
     setLoading(true);
     setError('');
     try {
-      const res = await getFamilyMemberGemsLedger({
-        agencyId,
-        memberUserId,
-        cycleMonth: cycleMonth || null,
-        limit: 80,
-      });
+      const res = selfMode
+        ? await getMyGemsWalletLedger({ cycleMonth: cycleMonth || null, limit: 80 })
+        : await getFamilyMemberGemsLedger({
+            agencyId,
+            memberUserId,
+            cycleMonth: cycleMonth || null,
+            limit: 80,
+          });
       setLedger(res);
     } catch (err) {
       setError(
         err?.message ||
-          (isAr ? 'تعذر تحميل سجل محفظة العضو' : 'Could not load member gems ledger')
+          (isAr ? 'تعذر تحميل سجل محفظة الجواهر' : 'Could not load gems wallet ledger')
       );
       setLedger(null);
     } finally {
       setLoading(false);
     }
-  }, [open, agencyId, memberUserId, cycleMonth, isAr]);
+  }, [open, selfMode, agencyId, memberUserId, cycleMonth, isAr]);
 
   useEffect(() => {
     loadLedger();
@@ -91,7 +196,7 @@ export default function MemberGemsLedgerDialog({
 
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
   const fmtMonth = (ym) => {
-    if (!ym) return isAr ? 'كل الفترات' : 'All Time';
+    if (!ym) return isAr ? 'كل الفترات (مع رصيد الدورة)' : 'All Time';
     try {
       return new Date(`${ym}T00:00:00Z`).toLocaleDateString(locale, {
         month: 'long',
@@ -105,6 +210,7 @@ export default function MemberGemsLedgerDialog({
     if (!ts) return '—';
     try {
       return new Date(ts).toLocaleString(locale, {
+        year: 'numeric',
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
@@ -124,14 +230,8 @@ export default function MemberGemsLedgerDialog({
     const lines = [
       `${member.name || 'Member'} (#${member.profile_id || '—'})`,
       isAr
-        ? `الرصيد الحالي: ${fmt(summary.current_gems)} جوهرة | المحجوز: ${fmt(summary.gems_on_hold)}`
-        : `Current Gems: ${fmt(summary.current_gems)} | On Hold: ${fmt(summary.gems_on_hold)}`,
-      isAr
-        ? `قبل الانضمام: ${fmt(summary.gems_before_join)} | المرحّل: ${fmt(summary.carried_over_gems)} | بعد الانضمام: ${fmt(summary.gems_after_join)}`
-        : `Before Join: ${fmt(summary.gems_before_join)} | Carried: ${fmt(summary.carried_over_gems)} | After Join: ${fmt(summary.gems_after_join)}`,
-      isAr
-        ? `حصة الإدارة (20%): ${fmt(summary.agent_share_gems)} | أرباح الدورة: ${fmt(summary.cycle_earned_gems)}`
-        : `Leader Share (20%): ${fmt(summary.agent_share_gems)} | Cycle Earned: ${fmt(summary.cycle_earned_gems)}`,
+        ? `المتبقي من الدورة السابقة: ${fmt(summary.opening_balance_gems)} | زيادة: +${fmt(summary.cycle_in_gems)} | نقص: -${fmt(summary.cycle_out_gems)} | الرصيد الحالي: ${fmt(summary.current_gems)}`
+        : `Opening Balance: ${fmt(summary.opening_balance_gems)} | In: +${fmt(summary.cycle_in_gems)} | Out: -${fmt(summary.cycle_out_gems)} | Current: ${fmt(summary.current_gems)}`,
     ];
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
@@ -158,7 +258,13 @@ export default function MemberGemsLedgerDialog({
               </Avatar>
               <div className="min-w-0">
                 <DialogTitle className="text-base font-bold truncate">
-                  {isAr ? 'سجل محفظة جواهر العضو' : 'Member Gems Wallet Ledger'}
+                  {selfMode
+                    ? isAr
+                      ? 'سجل محفظة الجواهر الكامل'
+                      : 'My Gems Wallet Ledger'
+                    : isAr
+                    ? 'سجل محفظة جواهر العضو'
+                    : 'Member Gems Wallet Ledger'}
                 </DialogTitle>
                 <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                   {member.name || '—'}{' '}
@@ -180,7 +286,6 @@ export default function MemberGemsLedgerDialog({
         </DialogHeader>
 
         <div className="space-y-4 pt-4">
-          {/* Cycle Filter & Copy */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <select
               value={cycleMonth}
@@ -218,128 +323,73 @@ export default function MemberGemsLedgerDialog({
             </div>
           ) : (
             <>
-              {/* 4 KPI Tiles */}
+              {/* Cycle Reconciliation Strip: Opening + In - Out = Current */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="rounded-xl border border-cyan-200 bg-cyan-50/70 p-3 dark:border-cyan-900 dark:bg-cyan-950/30">
-                  <div className="text-[11px] text-cyan-700 dark:text-cyan-300 flex items-center gap-1">
-                    <Gem className="w-3.5 h-3.5 shrink-0" />
-                    {isAr ? 'الرصيد الحالي' : 'Current Balance'}
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="text-[10px] text-slate-500 flex items-center gap-1">
+                    <History className="w-3 h-3 shrink-0" />
+                    {isAr ? 'متبقي الدورة السابقة' : 'Prev. Cycle Left'}
                   </div>
                   <div className="text-base font-extrabold text-slate-900 dark:text-slate-100 mt-1" dir="ltr">
-                    {fmt(summary.current_gems)}
-                  </div>
-                  <div className="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5">
-                    <Lock className="w-3 h-3 shrink-0" />
-                    {isAr ? `محجوز: ${fmt(summary.gems_on_hold)}` : `Held: ${fmt(summary.gems_on_hold)}`}
+                    {fmt(summary.opening_balance_gems)}
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
-                  <div className="text-[11px] text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
-                    <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-                    {isAr ? 'مكتسب بعد الانضمام' : 'Earned After Join'}
+                  <div className="text-[10px] text-emerald-700 dark:text-emerald-300">
+                    {isAr ? 'زيادة الدورة (+)' : 'Cycle In (+)'}
                   </div>
-                  <div className="text-base font-extrabold text-slate-900 dark:text-slate-100 mt-1" dir="ltr">
-                    {fmt(summary.gems_after_join)}
-                  </div>
-                  <div className="text-[10px] text-slate-500 mt-0.5">
-                    {isAr ? `قبل: ${fmt(summary.gems_before_join)}` : `Before: ${fmt(summary.gems_before_join)}`}
+                  <div className="text-base font-extrabold text-emerald-700 dark:text-emerald-300 mt-1" dir="ltr">
+                    +{fmt(summary.cycle_in_gems)}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-900 dark:bg-indigo-950/30">
-                  <div className="text-[11px] text-indigo-700 dark:text-indigo-300">
-                    {isAr ? 'حصة الإدارة (20%)' : 'Leader Share (20%)'}
+                <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 dark:border-rose-900 dark:bg-rose-950/30">
+                  <div className="text-[10px] text-rose-700 dark:text-rose-300">
+                    {isAr ? 'نقص / سحب / تحويل (-)' : 'Cycle Out (-)'}
                   </div>
-                  <div className="text-base font-extrabold text-indigo-700 dark:text-indigo-300 mt-1" dir="ltr">
-                    {fmt(summary.agent_share_gems)}
-                  </div>
-                  <div className="text-[10px] text-slate-500 mt-0.5">
-                    {isAr ? `مرحّل: ${fmt(summary.carried_over_gems)}` : `Carried: ${fmt(summary.carried_over_gems)}`}
+                  <div className="text-base font-extrabold text-rose-700 dark:text-rose-300 mt-1" dir="ltr">
+                    -{fmt(summary.cycle_out_gems)}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900 dark:bg-amber-950/30">
-                  <div className="text-[11px] text-amber-800 dark:text-amber-300 flex items-center gap-1">
-                    <Wallet className="w-3.5 h-3.5 shrink-0" />
-                    {isAr ? 'أرباح الدورة' : 'Cycle Earned'}
+                <div className="rounded-xl border border-cyan-200 bg-cyan-50/80 p-3 dark:border-cyan-900 dark:bg-cyan-950/30">
+                  <div className="text-[10px] text-cyan-800 dark:text-cyan-300 flex items-center gap-1">
+                    <Gem className="w-3 h-3 shrink-0" />
+                    {isAr ? 'إجمالي المحفظة الآن' : 'Total Wallet Now'}
                   </div>
-                  <div className="text-base font-extrabold text-amber-700 dark:text-amber-300 mt-1" dir="ltr">
-                    {fmt(summary.cycle_earned_gems)}
+                  <div className="text-base font-extrabold text-cyan-800 dark:text-cyan-200 mt-1" dir="ltr">
+                    {fmt(summary.current_gems)}
                   </div>
-                  <div className="text-[10px] text-slate-500 mt-0.5">
-                    {isAr
-                      ? `مسحوب: ${fmt(summary.total_withdrawn_gems)}`
-                      : `Paid out: ${fmt(summary.total_withdrawn_gems)}`}
-                  </div>
+                  {Number(summary.gems_on_hold || 0) > 0 && (
+                    <div className="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5">
+                      <Lock className="w-2.5 h-2.5" />
+                      {isAr ? `محجوز: ${fmt(summary.gems_on_hold)}` : `Held: ${fmt(summary.gems_on_hold)}`}
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Movements & Withdrawals Tabs */}
               <Tabs defaultValue="events">
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="events" className="text-xs">
-                    {isAr ? 'سجل حركات الجواهر' : 'Gem Movements'} ({events.length})
+                    {isAr ? 'حركات الجواهر والمصدر' : 'Movements & Source'} ({events.length})
                   </TabsTrigger>
                   <TabsTrigger value="withdrawals" className="text-xs">
                     {isAr ? 'طلبات السحب' : 'Withdrawals'} ({withdrawals.length})
                   </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="events" className="mt-3 space-y-2 max-h-[340px] overflow-y-auto">
-                  {events.length === 0 ? (
-                    <p className="py-8 text-center text-xs text-slate-500">
-                      {isAr
-                        ? 'لا توجد حركات جواهر مسجّلة لهذه الفترة.'
-                        : 'No gem movements recorded for this period.'}
-                    </p>
-                  ) : (
-                    events.map((ev) => {
-                      const delta = Number(ev.gems_delta || 0);
-                      const isPos = delta > 0;
-                      return (
-                        <div
-                          key={ev.id}
-                          className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 flex items-center justify-between gap-3 dark:border-slate-800 dark:bg-slate-900"
-                        >
-                          <div className="min-w-0 space-y-0.5">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <Badge variant="outline" className="text-[10px]">
-                                {eventLabel(ev.event_type, isAr)}
-                              </Badge>
-                              <span className="text-[10px] text-slate-400">
-                                {fmtDateTime(ev.created_at)}
-                              </span>
-                            </div>
-                            {ev.description && (
-                              <p className="text-xs text-slate-700 dark:text-slate-300 truncate">
-                                {ev.description}
-                              </p>
-                            )}
-                          </div>
-                          <span
-                            dir="ltr"
-                            className={`text-xs font-extrabold shrink-0 ${
-                              isPos
-                                ? 'text-emerald-600 dark:text-emerald-400'
-                                : 'text-rose-600 dark:text-rose-400'
-                            }`}
-                          >
-                            {isPos ? '+' : ''}
-                            {fmt(delta)}
-                          </span>
-                        </div>
-                      );
-                    })
-                  )}
+                <TabsContent value="events" className="mt-3 max-h-[340px] overflow-y-auto">
+                  <GemsLedgerMovementsList events={events} locale={locale} isAr={isAr} />
                 </TabsContent>
 
                 <TabsContent value="withdrawals" className="mt-3 space-y-2 max-h-[340px] overflow-y-auto">
                   {withdrawals.length === 0 ? (
                     <p className="py-8 text-center text-xs text-slate-500">
                       {isAr
-                        ? 'لا توجد طلبات سحب مسجّلة لهذا العضو.'
-                        : 'No withdrawal requests recorded for this member.'}
+                        ? 'لا توجد طلبات سحب مسجّلة.'
+                        : 'No withdrawal requests recorded.'}
                     </p>
                   ) : (
                     withdrawals.map((w) => (
@@ -352,7 +402,7 @@ export default function MemberGemsLedgerDialog({
                             <Badge variant="outline" className={`text-[10px] ${statusStyle(w.status)}`}>
                               {w.status}
                             </Badge>
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[10px] text-slate-400 font-mono" dir="ltr">
                               {fmtDateTime(w.created_at)}
                             </span>
                           </div>
@@ -361,7 +411,8 @@ export default function MemberGemsLedgerDialog({
                             {w.payout_usd != null ? ` · $${Number(w.payout_usd).toFixed(2)}` : ''}
                           </div>
                         </div>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                          <Wallet className="w-3 h-3" />
                           {String(w.payout_method || '').replace(/_/g, ' ') || '—'}
                         </span>
                       </div>

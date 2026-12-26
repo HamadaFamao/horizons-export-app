@@ -36,6 +36,8 @@ import RechargeEscrowAgentsPanel from '@/components/recharge/RechargeEscrowAgent
 import CreatorMonetizationPanel from '@/components/monetization/CreatorMonetizationPanel';
 import RecipientGiftPicker from '@/components/economy/RecipientGiftPicker';
 import WithdrawalModal from '@/components/agency/WithdrawalModal';
+import { GemsLedgerMovementsList } from '@/components/family/MemberGemsLedgerDialog';
+import { getMyGemsWalletLedger, syncMyLeaderCommissionToWallet } from '@/lib/familyHubService';
 import { useWithdrawalCycleStatus, WithdrawalWindowNotice } from '@/hooks/useWithdrawalCycleStatus';
 import {
   convertGemsToCoins,
@@ -100,6 +102,22 @@ export default function WalletPage() {
   const [converting, setConverting] = useState(false);
 
   const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
+  const [gemLedger, setGemLedger] = useState(null);
+
+  useEffect(() => {
+    if (!user?.id || activeTab !== 'activity') return;
+    let active = true;
+    syncMyLeaderCommissionToWallet()
+      .catch(() => null)
+      .then(() => getMyGemsWalletLedger({ limit: 80 }))
+      .then((res) => {
+        if (active) setGemLedger(res);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id, activeTab]);
   const { cycleStatus, refresh: refreshCycleStatus } = useWithdrawalCycleStatus();
   const [payoutMethods, setPayoutMethods] = useState([]);
   const [savedPayoutMethods, setSavedPayoutMethods] = useState([]);
@@ -875,6 +893,35 @@ export default function WalletPage() {
           {activeTab === 'activity' && (
             <div className="space-y-6">
               <CreatorMonetizationPanel compact />
+
+              {gemLedger && (
+                <div className="rounded-3xl bg-white dark:bg-slate-900 border border-cyan-200 dark:border-cyan-900/60 p-6 shadow-sm space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                      <Gem className="w-5 h-5 text-cyan-500" />
+                      {isAr ? 'سجل محفظة الجواهر والمصادر' : 'Gems Wallet Ledger & Sources'}
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 font-semibold" dir="ltr">
+                        {isAr ? 'السابق:' : 'Prev:'} {Number(gemLedger.summary?.opening_balance_gems || 0).toLocaleString('en-US')}
+                      </span>
+                      <span className="rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 px-2.5 py-1 font-bold" dir="ltr">
+                        +{Number(gemLedger.summary?.cycle_in_gems || 0).toLocaleString('en-US')}
+                      </span>
+                      <span className="rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 px-2.5 py-1 font-bold" dir="ltr">
+                        -{Number(gemLedger.summary?.cycle_out_gems || 0).toLocaleString('en-US')}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="max-h-[420px] overflow-y-auto pe-1">
+                    <GemsLedgerMovementsList
+                      events={gemLedger.events || []}
+                      locale={locale}
+                      isAr={isAr}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
                 <h2 className="text-xl font-black mb-4 text-slate-900 dark:text-slate-100">

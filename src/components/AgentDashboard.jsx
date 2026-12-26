@@ -25,9 +25,10 @@ import {
   Wallet,
 } from 'lucide-react';
 import CycleCountdown from '@/components/CycleCountdown';
-import WithdrawalRequestModal from '@/components/modals/WithdrawalRequestModal';
+import WithdrawalModal from '@/components/agency/WithdrawalModal';
 import { FamilyPayoutTiers, FamilyEarningsReport } from '@/components/family/FamilyFinance';
 import { familyReportRows } from '@/lib/familyFinance';
+import { syncMyLeaderCommissionToWallet } from '@/lib/familyHubService';
 import useWithdrawalPricing from '@/hooks/useWithdrawalPricing';
 import { useWithdrawalCycleStatus, WithdrawalWindowNotice } from '@/hooks/useWithdrawalCycleStatus';
 import { quoteUsd } from '@/lib/withdrawalPricing';
@@ -80,6 +81,13 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
 
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [unifiedWallet, setUnifiedWallet] = useState({
+    cycle_commission_gems: 0,
+    personal_wallet_gems: 0,
+    total_withdrawable_gems: 0,
+    gems_on_hold: 0,
+    newly_credited_gems: 0,
+  });
 
   const isAgent = family?.isLeader === true;
 
@@ -123,6 +131,22 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
       if (!currentFamily?.isLeader) throw new Error(t('s4.agency.dashboard.errors.leaderRequired'));
       const activeAgencyId = currentFamily.id;
       const activeAgencyName = currentFamily.name;
+
+      // Sync earned leader commission straight into unified wallets.gems (Point #4)
+      try {
+        const synced = await syncMyLeaderCommissionToWallet();
+        if (synced?.success) {
+          setUnifiedWallet({
+            cycle_commission_gems: Number(synced.cycle_commission_gems || 0),
+            personal_wallet_gems: Number(synced.personal_wallet_gems || 0),
+            total_withdrawable_gems: Number(synced.total_withdrawable_gems || 0),
+            gems_on_hold: Number(synced.gems_on_hold || 0),
+            newly_credited_gems: Number(synced.newly_credited_gems || 0),
+          });
+        }
+      } catch {
+        /* non-blocking */
+      }
 
       setAgencyId(activeAgencyId);
       setAgencyName(activeAgencyName || t('s4.agency.dashboard.unknownFamily'));
@@ -462,75 +486,70 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
             </div>
 
             <div className="grid grid-cols-1 gap-3">
-              <div className="rounded-xl border-2 border-indigo-200 dark:border-indigo-800/60 bg-indigo-50 dark:bg-indigo-950/35 p-4">
-                <div className="flex flex-wrap items-center gap-2 mb-3">
-                  <Lock className="w-4 h-4 text-indigo-700 dark:text-indigo-300 shrink-0" />
-                  <p className="text-sm font-bold text-indigo-800 dark:text-indigo-200">
-                    {t('phase21.withdrawals.leader_direct_commission_title', {
-                      defaultValue: 'Leader Direct Commission (Paid Directly to Leader)',
-                    })}
-                  </p>
-                  <span className="text-xs bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-200 px-2 py-0.5 rounded-full">
-                    {isAr
-                      ? 'أيام السحب: 1–7 من كل شهر · فئات جواهر ثابتة'
-                      : 'Days 1–7 Monthly · Fixed Gem Tiers'}
-                  </span>
-                </div>
-                {cycleDeadline && (
-                  <CycleCountdown deadline={cycleDeadline} className="mt-1" />
-                )}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-white dark:bg-slate-900 rounded-lg p-3">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {isAr ? 'رصيد الجواهر المتاح' : 'Available Gems'}
+              <div className="rounded-xl border-2 border-indigo-200 dark:border-indigo-800/60 bg-indigo-50 dark:bg-indigo-950/35 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Wallet className="w-4 h-4 text-indigo-700 dark:text-indigo-300 shrink-0" />
+                    <p className="text-sm font-bold text-indigo-900 dark:text-indigo-100">
+                      {isAr
+                        ? 'محفظتك الموحدة للسحب (عمولة العائلة + رصيدك الشخصي)'
+                        : 'Unified Withdrawable Wallet (Commission + Personal)'}
                     </p>
-                    <p className="text-xl font-bold text-indigo-700 dark:text-indigo-300 mt-1 flex items-center gap-1.5">
+                  </div>
+                  {onOpenLedger && profile && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        onOpenLedger({
+                          user_id: profile.id,
+                          profile_id: profile.profile_id,
+                          name: profile.name,
+                          avatar_url: profile.avatar_url,
+                        })
+                      }
+                      className="h-7 text-[11px] border-indigo-300 text-indigo-700 dark:border-indigo-700 dark:text-indigo-200"
+                    >
+                      {isAr ? 'سجل محفظتي ومصادري' : 'My Wallet Ledger'}
+                    </Button>
+                  )}
+                </div>
+                {cycleDeadline && <CycleCountdown deadline={cycleDeadline} />}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="bg-white dark:bg-slate-900 rounded-lg p-3 border border-indigo-100 dark:border-indigo-900/60">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {isAr ? 'عمولة الدورة المضافة' : 'Cycle Commission'}
+                    </p>
+                    <p className="text-lg font-extrabold text-indigo-700 dark:text-indigo-300 mt-1 flex items-center gap-1" dir="ltr">
                       <Gem className="w-4 h-4 text-cyan-500 shrink-0" />
-                      <span dir="ltr">{(pricing.quote?.available_gems ?? agentEarnedGems).toLocaleString('en-US')}</span>
+                      {unifiedWallet.cycle_commission_gems.toLocaleString('en-US')}
                     </p>
                   </div>
-                  <div className="bg-white dark:bg-slate-900 rounded-lg p-3">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {t('s4.agency.dashboard.usdValue')}
+                  <div className="bg-white dark:bg-slate-900 rounded-lg p-3 border border-indigo-100 dark:border-indigo-900/60">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {isAr ? '+ رصيدك الشخصي' : '+ Personal Balance'}
                     </p>
-                    <p className="text-xl font-bold text-indigo-700 dark:text-indigo-300 mt-1" dir="ltr">
-                      ${quoteUsd(pricing.quote?.usd_cents)}
+                    <p className="text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mt-1 flex items-center gap-1" dir="ltr">
+                      <Gem className="w-4 h-4 text-emerald-500 shrink-0" />
+                      {unifiedWallet.personal_wallet_gems.toLocaleString('en-US')}
+                    </p>
+                  </div>
+                  <div className="bg-indigo-600 text-white rounded-lg p-3 shadow-sm">
+                    <p className="text-[11px] text-indigo-100">
+                      {isAr ? '= إجمالي المتاح سحبه' : '= Total Withdrawable'}
+                    </p>
+                    <p className="text-lg font-black mt-1 flex items-center gap-1" dir="ltr">
+                      <Gem className="w-4 h-4 text-cyan-200 shrink-0" />
+                      {unifiedWallet.total_withdrawable_gems.toLocaleString('en-US')}
                     </p>
                   </div>
                 </div>
-                {pricing.quote && (
-                  <div className="mt-3 p-3 bg-white dark:bg-slate-900 rounded-lg border border-indigo-100 dark:border-indigo-800/60">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          {t('s4.agency.dashboard.withdrawableNow')}
-                        </p>
-                        <p className="text-lg font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5 flex-wrap">
-                          <Gem className="w-4 h-4 text-cyan-500 shrink-0" />
-                          <span dir="ltr">{pricing.quote.withdrawable_gems?.toLocaleString(locale)}</span>
-                          <span className="text-sm text-emerald-600 dark:text-emerald-400" dir="ltr">
-                            = ${pricing.quote.payout_usd?.toFixed(2)}
-                          </span>
-                        </p>
-                      </div>
-                      {pricing.quote.next_tier_gems && (
-                        <div className="text-end">
-                          <p className="text-xs text-slate-400">
-                            {t('s4.agency.dashboard.nextTier')}
-                          </p>
-                          <p className="text-xs font-bold text-amber-600 dark:text-amber-400">
-                            {t('s4.agency.dashboard.needMoreGems', {
-                              gems: pricing.quote.gems_needed?.toLocaleString(locale),
-                            })}
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400" dir="ltr">
-                            ${pricing.quote.next_tier_usd?.toFixed(2) || '—'}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
+                <p className="text-[11px] text-indigo-900/80 dark:text-indigo-200/80">
+                  {isAr
+                    ? 'تُضاف عمولة العائلة تلقائياً إلى محفظتك الشخصية الموحدة. إذا قمت بتحويل أي جواهر إلى عملات، يُخصم تلقائياً من الإجمالي ولا يمكن طلب سحبها مرة أخرى.'
+                    : 'Family commissions are credited automatically to your unified wallet. Converting gems to coins reduces this single withdrawable balance immediately (no double withdrawal).'}
+                </p>
               </div>
 
               <div className="rounded-xl border-2 border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/30 p-4 space-y-3">
@@ -609,39 +628,51 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
       {section === 'withdrawals' && (
         <div className="space-y-4">
           <WithdrawalWindowNotice cycleStatus={cycleStatus} isAr={isAr} />
-          <div className="family-finance-card">
-            <h3 className="font-semibold">{t('s4.agency.dashboard.currentWithdrawalCycle')}</h3>
-            <p className="mt-2">
-              {lastCycle?.cycle_month
-                ? new Date(lastCycle.cycle_month).toLocaleDateString(locale)
-                : t('s4.agency.dashboard.noOpenCycle')}
-            </p>
-            <p className="mt-2 text-xl font-bold">
-              {t('s4.agency.dashboard.lockedGemsAndUsd', {
-                gems: formatGems(lockedGems || pricing.quote?.available_gems || 0),
-                usd: quoteUsd(pricing.quote?.usd_cents),
-              })}
-            </p>
+          <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 space-y-3 dark:border-indigo-900 dark:bg-indigo-950/30">
+            <h3 className="text-sm font-bold text-indigo-900 dark:text-indigo-100">
+              {isAr ? 'نموذج السحب الموحد (المحفظة الشخصية + عمولات العائلة)' : 'Unified Withdrawal (Personal Wallet + Family Commission)'}
+            </h3>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-lg bg-white dark:bg-slate-900 p-2.5">
+                <div className="text-[10px] text-slate-500">{isAr ? 'عمولة الدورة' : 'Commission'}</div>
+                <div className="text-sm font-extrabold text-indigo-700 dark:text-indigo-300" dir="ltr">
+                  {formatGems(unifiedWallet.cycle_commission_gems)}
+                </div>
+              </div>
+              <div className="rounded-lg bg-white dark:bg-slate-900 p-2.5">
+                <div className="text-[10px] text-slate-500">{isAr ? '+ الشخصي' : '+ Personal'}</div>
+                <div className="text-sm font-extrabold text-emerald-700 dark:text-emerald-300" dir="ltr">
+                  {formatGems(unifiedWallet.personal_wallet_gems)}
+                </div>
+              </div>
+              <div className="rounded-lg bg-indigo-600 text-white p-2.5">
+                <div className="text-[10px] text-indigo-100">{isAr ? '= الإجمالي' : '= Total'}</div>
+                <div className="text-sm font-black" dir="ltr">
+                  {formatGems(unifiedWallet.total_withdrawable_gems)}
+                </div>
+              </div>
+            </div>
             {cycleDeadline && <CycleCountdown deadline={cycleDeadline} />}
           </div>
           <div className="rounded-xl border bg-indigo-600 text-white p-4">
             <p className="text-xs uppercase tracking-wide text-indigo-100">
-              {t('s4.agency.dashboard.withdrawalLabel')}
+              {isAr ? 'السحب الذاتي الموحد (نفس النموذج من المحفظة والعائلة ووكالة الإعلان)' : 'Single Unified Withdrawal'}
             </p>
             <button
               type="button"
               onClick={() => setShowWithdrawModal(true)}
               disabled={
                 !!pendingRequest ||
-                pricing.status !== 'ready' ||
-                !pricing.quote?.withdrawable_gems ||
+                unifiedWallet.total_withdrawable_gems <= 0 ||
                 !cycleStatus.can_submit_now
               }
               className="mt-3 w-full py-3 rounded-xl bg-white text-indigo-600 font-bold disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
               {pendingRequest
                 ? t('s4.agency.dashboard.requestPendingBtn')
-                : t('s4.agency.dashboard.withdrawMyEarningsBtn')}
+                : isAr
+                ? 'طلب سحب الجواهر الآن'
+                : 'Request Gem Withdrawal'}
             </button>
           </div>
           <p className="text-sm text-slate-500">
@@ -682,18 +713,19 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
         </DialogContent>
       </Dialog>
 
-      <WithdrawalRequestModal
+      <WithdrawalModal
         isOpen={showWithdrawModal}
         onClose={() => setShowWithdrawModal(false)}
-        availableGems={lockedGems}
+        availableGems={unifiedWallet.total_withdrawable_gems}
         onSuccess={() => {
           toast({
             title: t('s4.agency.dashboard.toasts.withdrawalSubmittedTitle'),
             description: t('s4.agency.dashboard.toasts.withdrawalSubmittedDesc'),
           });
           fetchDashboard();
+          refreshCycleStatus();
         }}
-        isCycleWithdrawal={true}
+        isCycleWithdrawal={false}
       />
     </div>
   );

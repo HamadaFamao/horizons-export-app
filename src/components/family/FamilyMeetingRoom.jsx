@@ -4,27 +4,36 @@ import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
 import {
   ArrowLeft,
+  Check,
   Clock,
   Coffee,
-  Circle,
+  Coins,
   Crown,
+  Disc,
   Folder,
   Hand,
+  Headphones,
+  Loader2,
   LogIn,
   LogOut,
-  MessageSquare,
   Mic,
   MicOff,
+  Minimize2,
   MoreHorizontal,
   RefreshCw,
+  Share2,
+  Square,
+  UserPlus,
   Users,
   Video,
   VideoOff,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import useFamilyMeeting from '@/hooks/useFamilyMeeting';
 import useTemporaryMeetingRecording from '@/hooks/useTemporaryMeetingRecording';
+import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/lib/supabaseClient';
 import { FAMILY_STUDIO_PATH } from '@/lib/familyStudio';
 import { canManageMeeting, meetingError } from '@/lib/familyMeeting';
@@ -32,7 +41,11 @@ import { emptyMedia, mediaMessage } from '@/lib/familyMeetingMedia';
 import { FAMILY_ARCHIVE_PATH } from '@/lib/familyMeetingAssets';
 import {
   familyMeetingUnmuteMember,
-  toggleFamilyMeetingHand,
+  getFamilyRecordingQuota,
+  purchaseFamilyRecordingHour,
+  saveFamilyMeetingRecording,
+  sendFamilyMeetingInviteBlast,
+  syncFamilyMeetingPresence,
 } from '@/lib/familyHubService';
 import FamilyHeadquarters from './FamilyHeadquarters';
 import MeetingPreparation from './MeetingPreparation.jsx';
@@ -45,10 +58,6 @@ import MeetingBackgroundControl from './MeetingBackgroundControl.jsx';
 import MeetingFiles from './MeetingFiles.jsx';
 import MeetingNotes from './MeetingNotes.jsx';
 import MeetingLiveChat from './MeetingLiveChat.jsx';
-import {
-  TemporaryRecordingControl,
-  TemporaryRecordingNotice,
-} from './TemporaryMeetingRecording.jsx';
 import {
   Dialog,
   DialogContent,
@@ -69,7 +78,12 @@ function formatDuration(startedAt) {
   return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(rem)}` : `${pad(mins)}:${pad(rem)}`;
 }
 
-export default function FamilyMeetingRoom({ family }) {
+export default function FamilyMeetingRoom({
+  family,
+  onMinimize = null,
+  onExitMeeting = null,
+  onMetaChange = null,
+}) {
   const { user } = useAuth();
   const state = useFamilyMeeting(family?.id, user?.id);
   const recording = useTemporaryMeetingRecording(family?.id, user?.id, state);
@@ -85,7 +99,9 @@ export default function FamilyMeetingRoom({ family }) {
       invitationMeetingId={search.get('meeting')}
       initialPanel={search.get('panel')}
       preparation={<MeetingPreparation family={family} room onStarted={state.refresh} />}
-      onBack={() => navigate(FAMILY_STUDIO_PATH)}
+      onMinimize={onMinimize}
+      onBack={() => (onExitMeeting ? onExitMeeting() : navigate(FAMILY_STUDIO_PATH))}
+      onMetaChange={onMetaChange}
     />
   );
 }
@@ -107,7 +123,7 @@ function CameraTrack({ track, local, name }) {
       autoPlay
       playsInline
       muted={local}
-      className="meeting-person__video"
+      className="w-full h-full object-cover"
       aria-label={t('s4.familyMeet.room.personCamera', {
         name: name || t('s4.familyMeet.room.familyMember'),
       })}
@@ -121,6 +137,8 @@ export function FamilyMeetingView({
   state,
   recording,
   onBack,
+  onMinimize = null,
+  onMetaChange = null,
   preparation,
   invitationMeetingId,
   initialPanel,
@@ -128,60 +146,66 @@ export function FamilyMeetingView({
   const { t, i18n } = useTranslation();
   const dir = i18n.dir();
   const isAr = String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar');
+  const { toast } = useToast();
   const { data, loading, pending, error, run, refresh } = state;
   const media = state.media || emptyMedia;
+  const meeting = data?.meeting;
 
-  const [showParticipants, setShowParticipants] = useState(false);
-  const [showChat, setShowChat] = useState(initialPanel === 'chat');
-  const showChatRef = useRef(showChat);
-  showChatRef.current = showChat;
-  const [unreadChat, setUnreadChat] = useState(0);
+  // Mobile keyboard-safe visualViewport lock (Point #7)
+  const [viewportStyle, setViewportStyle] = useState({ height: '100dvh' });
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const sync = () => {
+      setViewportStyle({
+        height: `${Math.round(vv.height)}px`,
+        transform: vv.offsetTop > 0 ? `translateY(${Math.round(vv.offsetTop)}px)` : undefined,
+      });
+    };
+    sync();
+    vv.addEventListener('resize', sync);
+    vv.addEventListener('scroll', sync);
+    return () => {
+      vv.removeEventListener('resize', sync);
+      vv.removeEventListener('scroll', sync);
+    };
+  }, []);
+
+  const [showAttendees, setShowAttendees] = useState(false);
   const [showMore, setShowMore] = useState(false);
-  const [confirmation, setConfirmation] = useState(null);
   const [showFiles, setShowFiles] = useState(initialPanel === 'files');
   const [showNotes, setShowNotes] = useState(initialPanel === 'notes');
-  const [raisedHands, setRaisedHands] = useState(() => new Set());
+  const [confirmation, setConfirmation] = useState(null);
+  const [attendees, setAttendees] = useState([]);
   const [elapsed, setElapsed] = useState('00:00');
   const [muteAllBusy, setMuteAllBusy] = useState(false);
+  const [sharingInvite, setSharingInvite] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
+  // 48h Saved Recording & Weekly Quota (Point #5)
+  const [recQuota, setRecQuota] = useState(null);
+  const [buyingHour, setBuyingHour] = useState(false);
+  const [savingRec, setSavingRec] = useState(false);
+  const [savedRecId, setSavedRecId] = useState(null);
+  const recStartedAtRef = useRef(null);
 
   const lastMeeting = useRef(null);
   const [finishedMeeting, setFinishedMeeting] = useState(null);
-  const heading = useRef(null);
-  const toolbar = useRef(null);
-  const [toolbarHeight, setToolbarHeight] = useState(96);
-
-  const meeting = data?.meeting;
-
-  useEffect(() => {
-    if (!toolbar.current || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver((entries) =>
-      setToolbarHeight(
-        entries[0].borderBoxSize?.[0]?.blockSize || entries[0].contentRect.height + 24
-      )
-    );
-    observer.observe(toolbar.current);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    heading.current?.focus({ preventScroll: true });
-  }, []);
 
   useEffect(() => {
     if (meeting) {
       lastMeeting.current = meeting;
       setFinishedMeeting(null);
+      onMetaChange?.({
+        meetingId: meeting.id,
+        title: meeting.title || family.name,
+        startedAt: meeting.started_at,
+      });
     } else if (data && !loading && lastMeeting.current) {
       setFinishedMeeting(lastMeeting.current);
       lastMeeting.current = null;
     }
-  }, [meeting, data, loading]);
-
-  useEffect(() => {
-    setConfirmation(null);
-    setUnreadChat(0);
-  }, [meeting?.id]);
+  }, [meeting, data, loading, family.name, onMetaChange]);
 
   // Live duration timer
   useEffect(() => {
@@ -194,146 +218,229 @@ export function FamilyMeetingView({
     return () => clearInterval(timer);
   }, [meeting?.started_at]);
 
-  // Real-time Raise Hand sync
+  // Presence sync: distinguishes Attendees (Listeners) vs On-Stage Speakers (Point #11)
   useEffect(() => {
-    if (!meeting?.id) {
-      setRaisedHands(new Set());
+    if (!family?.id || !meeting?.id || !userId) {
+      setAttendees([]);
       return;
     }
     let active = true;
-    const loadHands = async () => {
-      const { data: rows } = await supabase
-        .from('family_meeting_hands')
-        .select('user_id')
-        .eq('meeting_id', meeting.id);
-      if (active && Array.isArray(rows)) {
-        setRaisedHands(new Set(rows.map((r) => r.user_id)));
-      }
-    };
-    loadHands();
-    const channel = supabase
-      .channel(`meeting_hands_${meeting.id}`)
+    const sync = (action) =>
+      syncFamilyMeetingPresence({
+        familyId: family.id,
+        meetingId: meeting.id,
+        action,
+      })
+        .then((res) => {
+          if (active && Array.isArray(res?.attendees)) {
+            setAttendees(res.attendees);
+          }
+        })
+        .catch(() => {});
+
+    sync('enter');
+    const hb = setInterval(() => sync('heartbeat'), 20000);
+    const ch = supabase
+      .channel(`meeting_presence_${meeting.id}`)
       .on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
-          table: 'family_meeting_hands',
+          table: 'family_meeting_presence',
           filter: `meeting_id=eq.${meeting.id}`,
         },
-        () => loadHands()
+        () => sync('heartbeat')
       )
       .subscribe();
+
     return () => {
       active = false;
-      supabase.removeChannel(channel);
-    };
-  }, [meeting?.id]);
-
-  // Background unread chat counter while chat modal is closed
-  useEffect(() => {
-    if (!meeting?.id) return;
-    const ch = supabase
-      .channel(`meeting_chat_unread_${meeting.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'family_meeting_messages',
-          filter: `meeting_id=eq.${meeting.id}`,
-        },
-        (payload) => {
-          const row = payload.new;
-          if (!showChatRef.current && row && row.sender_user_id !== userId) {
-            setUnreadChat((prev) => prev + 1);
-          }
-        }
-      )
-      .subscribe();
-    return () => {
+      clearInterval(hb);
       supabase.removeChannel(ch);
     };
-  }, [meeting?.id, userId]);
+  }, [family?.id, meeting?.id, userId]);
 
-  const toggleChat = () => {
-    setShowChat((prev) => {
-      if (!prev) setUnreadChat(0);
-      return !prev;
+  // Load weekly recording quota (Point #5)
+  useEffect(() => {
+    if (!family?.id) return;
+    getFamilyRecordingQuota(family.id)
+      .then((res) => setRecQuota(res))
+      .catch(() => {});
+  }, [family?.id, savedRecId]);
+
+  // Auto-save finished recording for 48-hour replay when local recording produces a blob
+  useEffect(() => {
+    if (recording?.local?.status === 'recording' && !recStartedAtRef.current) {
+      recStartedAtRef.current = Date.now();
+    }
+    const blob = recording?.local?.blob;
+    if (blob && meeting?.id && !savingRec && !savedRecId) {
+      const durationSec = recStartedAtRef.current
+        ? Math.max(1, Math.round((Date.now() - recStartedAtRef.current) / 1000))
+        : 60;
+      recStartedAtRef.current = null;
+      setSavingRec(true);
+      const storagePath = `${family.id}/${meeting.id}/${Date.now()}.webm`;
+      supabase.storage
+        .from('family-meeting-recordings')
+        .upload(storagePath, blob, {
+          contentType: blob.type || 'video/webm',
+          upsert: false,
+        })
+        .then(async ({ error: upErr }) => {
+          if (upErr) throw upErr;
+          const saved = await saveFamilyMeetingRecording({
+            familyId: family.id,
+            meetingId: meeting.id,
+            storagePath,
+            durationSeconds: durationSec,
+            sizeBytes: blob.size || 0,
+          });
+          setSavedRecId(saved?.recording?.id || 'done');
+          toast({
+            title: isAr ? 'تم حفظ التسجيل لمدة 48 ساعة' : 'Recording saved for 48h',
+            description: isAr
+              ? 'يمكن لجميع أعضاء العائلة مشاهدته من الأرشيف لمدة 48 ساعة.'
+              : 'All family members can replay it in the archive for 48 hours.',
+          });
+        })
+        .catch(() => {
+          toast({
+            variant: 'destructive',
+            title: isAr ? 'تعذر حفظ التسجيل' : 'Failed to save recording',
+          });
+        })
+        .finally(() => setSavingRec(false));
+    }
+  }, [recording?.local?.status, recording?.local?.blob, meeting?.id, family.id, isAr, savingRec, savedRecId, toast]);
+
+  const joinedStage = ['connecting', 'connected', 'reconnecting'].includes(media.status);
+  const leader = canManageMeeting(data);
+  const moderator = data?.can_moderate === true || leader;
+
+  const livePeople = new Map(media.participants.map((p) => [p.user_id, p]));
+  const onStagePeople = (data?.participants || [])
+    .filter((p) => livePeople.has(p.user_id) || p.connection === 'connected')
+    .map((p) => ({ ...p, ...livePeople.get(p.user_id) }));
+  for (const person of media.participants) {
+    if (!onStagePeople.some((p) => p.user_id === person.user_id)) {
+      onStagePeople.push(person);
+    }
+  }
+
+  const myPresence = attendees.find((a) => a.user_id === userId) || null;
+  const myStageRequested = Boolean(myPresence?.stage_requested);
+  const myStageInvited = Boolean(myPresence?.stage_invited);
+  const pendingRequests = attendees.filter((a) => a.stage_requested && !a.on_stage);
+  const self = livePeople.get(userId);
+  const disabled = loading || !!pending || !!error;
+
+  const presenceAction = async (action, targetUserId = null) => {
+    if (!meeting?.id) return;
+    try {
+      const res = await syncFamilyMeetingPresence({
+        familyId: family.id,
+        meetingId: meeting.id,
+        action,
+        targetUserId,
+      });
+      if (Array.isArray(res?.attendees)) setAttendees(res.attendees);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const handleEnterStage = async () => {
+    await presenceAction('set_on_stage');
+    await run('join');
+  };
+
+  const handleStepDownToListen = async () => {
+    await presenceAction('step_down');
+    await run('leave');
+    toast({
+      title: isAr ? 'أنت الآن في وضع الاستماع' : 'Now listening',
+      description: isAr
+        ? 'تم ترك مقعد المشاركة مع بقاء حضورك ظاهراً في الاجتماع.'
+        : 'You stepped down to listen and remain visible in attendees.',
     });
   };
 
-  const joined = ['connecting', 'connected', 'reconnecting'].includes(media.status);
-  const leader = canManageMeeting(data);
-  const moderator = data?.can_moderate === true || leader;
-  const livePeople = new Map(media.participants.map((p) => [p.user_id, p]));
-  const participants = (data?.participants || [])
-    .filter(
-      (person) =>
-        media.status !== 'connected' ||
-        livePeople.has(person.user_id) ||
-        person.connection !== 'connected'
-    )
-    .map((person) => ({
-      ...person,
-      ...livePeople.get(person.user_id),
-      role: person.role,
-      connection: livePeople.has(person.user_id)
-        ? media.status === 'reconnecting'
-          ? 'reconnecting'
-          : 'connected'
-        : joined && person.connection === 'connected'
-        ? 'disconnected'
-        : person.connection || 'connecting',
-    }));
-  for (const person of media.participants) {
-    if (!participants.some((p) => p.user_id === person.user_id)) {
-      participants.push({ ...person, connection: media.status });
-    }
-  }
-  const self = livePeople.get(userId);
-  const myHandRaised = raisedHands.has(userId);
-  const disabled = loading || !!pending || !!error;
-
-  const leaveAndBack = async () => {
-    if (!joined || (await run('leave'))) onBack();
+  const handleLeaveRoomCompletely = async () => {
+    if (meeting?.id) await presenceAction('leave_room');
+    if (joinedStage) await run('leave');
+    onBack();
   };
 
-  const confirm = async () => {
-    if (await run(confirmation.action, confirmation.userId)) setConfirmation(null);
-  };
-
-  const handleToggleHand = async (targetId = null, nextRaised = !myHandRaised) => {
-    if (!meeting?.id) return;
+  const handleShareInvite = async () => {
+    if (!meeting?.id || sharingInvite) return;
+    setSharingInvite(true);
     try {
-      await toggleFamilyMeetingHand({
-        familyId: family.id,
-        meetingId: meeting.id,
-        raised: nextRaised,
-        targetUserId: targetId,
+      const url = `${window.location.origin}/profile?space=family-meeting&meeting=${meeting.id}`;
+      if (moderator) {
+        await sendFamilyMeetingInviteBlast({
+          familyId: family.id,
+          meetingId: meeting.id,
+          meetingTitle: meeting.title || family.name,
+        }).catch(() => {});
+      }
+      await navigator.clipboard.writeText(url).catch(() => {});
+      setCopiedInvite(true);
+      setTimeout(() => setCopiedInvite(false), 2000);
+      toast({
+        title: isAr ? 'تم إرسال دعوة الحضور' : 'Meeting invite sent',
+        description: isAr
+          ? moderator
+            ? 'أُرسلت الدعوة في شات العائلة والإشعارات وتم نسخ الرابط.'
+            : 'تم نسخ رابط دعوة الاجتماع للمشاركة.'
+          : moderator
+          ? 'Posted in Family Chat, notified members, and copied the link.'
+          : 'Meeting invite link copied to clipboard.',
       });
-    } catch {
-      /* ignore */
+    } finally {
+      setSharingInvite(false);
+    }
+  };
+
+  const handleBuyExtraHour = async () => {
+    setBuyingHour(true);
+    try {
+      const updated = await purchaseFamilyRecordingHour(family.id);
+      setRecQuota(updated);
+      toast({
+        title: isAr ? 'تم إضافة 60 دقيقة تسجيل' : 'Added +60 recording minutes',
+        description: isAr ? 'تم خصم 500 عملة بنجاح.' : '500 Coins deducted.',
+      });
+    } catch (err) {
+      toast({
+        variant: 'destructive',
+        title: isAr ? 'تعذر شراء ساعة إضافية' : 'Purchase failed',
+        description:
+          err?.code === 'insufficient_coins'
+            ? isAr
+              ? 'رصيد العملات غير كافٍ (المطلوب 500 عملة).'
+              : 'Insufficient Coins (500 Coins required).'
+            : err?.message,
+      });
+    } finally {
+      setBuyingHour(false);
     }
   };
 
   const handleUnmute = async (targetUserId) => {
     if (!meeting?.id) return;
-    try {
-      await familyMeetingUnmuteMember({
-        familyId: family.id,
-        meetingId: meeting.id,
-        targetUserId,
-      });
-      await refresh();
-    } catch {
-      /* ignore */
-    }
+    await familyMeetingUnmuteMember({
+      familyId: family.id,
+      meetingId: meeting.id,
+      targetUserId,
+    }).catch(() => {});
+    await refresh();
   };
 
   const handleMuteAll = async () => {
     if (!meeting?.id || muteAllBusy) return;
-    const targets = participants.filter(
+    const targets = onStagePeople.filter(
       (p) =>
         p.user_id !== userId &&
         !p.muted_by_leader &&
@@ -342,32 +449,36 @@ export function FamilyMeetingView({
     if (!targets.length) return;
     setMuteAllBusy(true);
     try {
-      for (const p of targets) {
-        await run('mute', p.user_id);
-      }
+      for (const p of targets) await run('mute', p.user_id);
       await refresh();
     } finally {
       setMuteAllBusy(false);
     }
   };
 
+  const confirm = async () => {
+    if (await run(confirmation.action, confirmation.userId)) setConfirmation(null);
+  };
+
+  const totalAttendeesCount = Math.max(attendees.length, onStagePeople.length);
+
   if (invitationMeetingId && data && !loading && meeting?.id !== invitationMeetingId) {
     return (
-      <main className="family-meeting" dir={dir}>
-        <div className="family-meeting__shell">
-          <div className="family-meeting__empty">
-            <Coffee size={38} />
-            <h1>{t('s4.familyMeet.room.finishedOrChangedTitle')}</h1>
-            <p>{t('s4.familyMeet.room.finishedOrChangedSubtitle')}</p>
+      <main className="min-h-screen bg-[#f8f6f2] p-4 flex items-center justify-center" dir={dir}>
+        <div className="max-w-md w-full rounded-2xl border border-stone-200 bg-white p-6 text-center space-y-3">
+          <Coffee size={36} className="mx-auto text-stone-400" />
+          <h1 className="text-lg font-bold">{t('s4.familyMeet.room.finishedOrChangedTitle')}</h1>
+          <p className="text-xs text-stone-500">{t('s4.familyMeet.room.finishedOrChangedSubtitle')}</p>
+          <div className="flex flex-wrap justify-center gap-2 pt-2">
             <Link
               className="meeting-button"
               to={FAMILY_ARCHIVE_PATH + '&meeting=' + encodeURIComponent(invitationMeetingId)}
             >
               {t('s4.familyMeet.room.openMeetingCard')}
             </Link>
-            <Link className="meeting-button" to={FAMILY_STUDIO_PATH}>
+            <button type="button" className="meeting-button" onClick={onBack}>
               {t('s4.familyMeet.room.backToStudio')}
-            </Link>
+            </button>
           </div>
         </div>
       </main>
@@ -375,512 +486,619 @@ export function FamilyMeetingView({
   }
 
   return (
-    <main
-      className={`family-meeting family-meeting--collaboration${
-        data?.screen?.active ? ' family-meeting--sharing' : ''
-      }`}
-      style={{ '--meeting-toolbar-height': `${toolbarHeight}px` }}
+    <div
       dir={dir}
+      style={viewportStyle}
+      className="fixed inset-x-0 top-0 z-50 flex flex-col overflow-hidden bg-[#f8f6f2] dark:bg-slate-950"
     >
       <Helmet>
-        <title>{t('s4.familyMeet.room.pageTitle')}</title>
+        <title>{meeting?.title || (isAr ? 'اجتماع العائلة' : 'Family Meeting')} · Famo</title>
         <meta name="robots" content="noindex" />
       </Helmet>
-      <div className="family-meeting__shell">
-        <header className="family-meeting__navigation">
-          {joined ? (
-            <button onClick={leaveAndBack}>
-              <ArrowLeft size={16} className="rtl:rotate-180" />
-              {t('s4.familyMeet.room.leaveAndReturn')}
-            </button>
-          ) : (
-            <Link to={FAMILY_STUDIO_PATH}>
-              <ArrowLeft size={16} className="rtl:rotate-180" />
-              {t('s4.familyMeet.room.backToStudio')}
-            </Link>
-          )}
-          <span>
-            <img src="/branding/famo-mark-approved-transparent.png" alt="Famo" />{' '}
-            {t('s4.familyMeet.room.brandStudio')}
-          </span>
-        </header>
 
-        <section className="family-meeting__room" aria-labelledby="meeting-title">
-          <header className="family-meeting__heading">
-            <div>
-              <p className="family-meeting__eyebrow" dir="auto">
-                {data?.family_name || family.name || t('s4.familyMeet.room.yourFamily')}
-              </p>
-              <h1 id="meeting-title" ref={heading} tabIndex={-1} dir="auto">
-                {meeting?.title || t('s4.familyMeet.room.familyMeeting')}
-              </h1>
-            </div>
-            <div className="family-meeting__status">
-              <span>
-                <Circle size={8} fill="currentColor" />
-                {meeting
-                  ? t('s4.familyMeet.room.meetingActive')
-                  : t('s4.familyMeet.room.waiting')}
-              </span>
-              {meeting?.started_at && (
-                <span className="font-mono text-xs bg-stone-100 px-2.5 py-1 rounded-full" dir="ltr">
-                  <Clock size={13} />
-                  {elapsed}
+      {/* 1) Compact Unified Header (Minimize + Attendees + Invite Share + End) */}
+      <header className="shrink-0 flex items-center justify-between gap-2 px-2.5 sm:px-4 py-2 border-b border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <button
+            type="button"
+            onClick={handleLeaveRoomCompletely}
+            className="h-9 w-9 rounded-full flex items-center justify-center hover:bg-stone-100 dark:hover:bg-slate-800 text-stone-700 dark:text-slate-200 shrink-0"
+            title={isAr ? 'مغادرة اللقاء' : 'Leave Meeting'}
+          >
+            <ArrowLeft size={18} className="rtl:rotate-180" />
+          </button>
+          {onMinimize && (
+            <button
+              type="button"
+              onClick={onMinimize}
+              className="h-9 w-9 rounded-full flex items-center justify-center bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 text-stone-700 dark:text-slate-200 shrink-0"
+              title={isAr ? 'تصغير والرجوع لاحقاً' : 'Minimize'}
+            >
+              <Minimize2 size={15} />
+            </button>
+          )}
+          <div className="min-w-0">
+            <h1 className="text-xs sm:text-sm font-extrabold text-stone-900 dark:text-slate-100 truncate" dir="auto">
+              {meeting?.title || family.name || (isAr ? 'اجتماع العائلة' : 'Family Meeting')}
+            </h1>
+            <div className="flex items-center gap-2 text-[10px] text-stone-500">
+              {meeting ? (
+                <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span dir="ltr">{elapsed}</span>
                 </span>
+              ) : (
+                <span>{isAr ? 'في انتظار البدء' : 'Waiting to start'}</span>
               )}
-              <span aria-live="polite">
-                <Users size={16} />
-                {participants.length}
+              <span>•</span>
+              <span>
+                {isAr
+                  ? `على المنصة: ${onStagePeople.length}`
+                  : `On stage: ${onStagePeople.length}`}
               </span>
-              {meeting && moderator && participants.some((p) => p.user_id !== userId && !p.muted_by_leader) && (
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Attendees Button (Point #8 & #11) */}
+          <button
+            type="button"
+            onClick={() => setShowAttendees(true)}
+            className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-stone-50 px-2.5 h-8 text-xs font-bold text-stone-800 hover:bg-stone-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          >
+            <Users size={14} className="text-indigo-600" />
+            <span>{totalAttendeesCount}</span>
+          </button>
+
+          {/* Direct Share Invite Button (Point #10) */}
+          {meeting && (
+            <button
+              type="button"
+              onClick={handleShareInvite}
+              disabled={sharingInvite}
+              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 h-8 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
+              title={isAr ? 'إرسال دعوة حضور' : 'Share invite'}
+            >
+              {copiedInvite ? <Check size={14} /> : <Share2 size={14} />}
+              <span className="hidden sm:inline">{isAr ? 'دعوة' : 'Invite'}</span>
+            </button>
+          )}
+
+          {meeting && leader && (
+            <button
+              type="button"
+              onClick={() => setConfirmation({ action: 'end' })}
+              className="rounded-full bg-rose-600 hover:bg-rose-700 px-2.5 h-8 text-[11px] font-bold text-white"
+            >
+              {isAr ? 'إنهاء' : 'End'}
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Banners: Alerts, Invited to Stage, Pending Hand Requests (Point #9) */}
+      <div className="shrink-0">
+        {media.error && (
+          <div className="px-3 py-1.5 bg-rose-50 text-rose-700 text-[11px] border-b border-rose-200" role="alert">
+            {mediaMessage(media.error)}
+          </div>
+        )}
+        {error && (
+          <div className="px-3 py-1.5 bg-rose-50 text-rose-700 text-[11px] border-b border-rose-200 flex items-center justify-between gap-2" role="alert">
+            <span>{meetingError(error)}</span>
+            <button type="button" onClick={refresh} className="underline font-bold">
+              {isAr ? 'إعادة' : 'Retry'}
+            </button>
+          </div>
+        )}
+        {recording?.local?.status === 'recording' && (
+          <div className="px-3 py-1 bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center gap-1.5">
+            <Disc size={13} className="animate-pulse" />
+            {isAr ? 'جاري تسجيل الاجتماع (سيُحفظ 48 ساعة)' : 'Recording in progress (saved 48h)'}
+          </div>
+        )}
+        {savingRec && (
+          <div className="px-3 py-1 bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center gap-1.5">
+            <Loader2 size={13} className="animate-spin" />
+            {isAr ? 'جاري حفظ التسجيل في الأرشيف...' : 'Saving recording to archive...'}
+          </div>
+        )}
+
+        {/* Member received invitation from Leader/Moderator */}
+        {myStageInvited && !joinedStage && meeting && (
+          <div className="px-3 py-2 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-emerald-900">
+              {isAr ? 'تمت دعوتك للمشاركة على مقعد الصوت/الفيديو!' : 'You are invited to join the stage!'}
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleEnterStage}
+                className="rounded-lg bg-emerald-600 text-white px-3 py-1 text-[11px] font-bold"
+              >
+                {isAr ? 'قبول المشاركة' : 'Accept'}
+              </button>
+              <button
+                type="button"
+                onClick={() => presenceAction('cancel_request')}
+                className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px]"
+              >
+                {isAr ? 'رفض' : 'Decline'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Leader/Moderator sees pending Raise Hand / Stage Requests with Accept/Decline (Point #9) */}
+        {moderator && pendingRequests.length > 0 && meeting && (
+          <div className="px-3 py-1.5 bg-amber-50 border-b border-amber-200 flex items-center gap-2 overflow-x-auto text-xs">
+            <Hand size={14} className="text-amber-700 shrink-0" />
+            {pendingRequests.map((req) => (
+              <div
+                key={req.user_id}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white border border-amber-300 ps-2 pe-1 py-0.5 shrink-0"
+              >
+                <span className="font-bold text-stone-800">{req.display_name}</span>
                 <button
                   type="button"
-                  className="meeting-button"
-                  disabled={disabled || muteAllBusy}
-                  onClick={handleMuteAll}
+                  onClick={() => presenceAction('approve_stage', req.user_id)}
+                  className="rounded-full bg-emerald-600 text-white px-2 py-0.5 text-[10px] font-bold"
                 >
-                  <VolumeX size={15} />
-                  {isAr ? 'كتم الجميع' : 'Mute All'}
+                  {isAr ? 'قبول' : 'Accept'}
                 </button>
-              )}
-              {meeting && leader && (
                 <button
-                  className="meeting-button meeting-button--end"
-                  disabled={disabled}
-                  onClick={() => setConfirmation({ action: 'end' })}
+                  type="button"
+                  onClick={() => presenceAction('decline_stage', req.user_id)}
+                  className="rounded-full bg-rose-100 text-rose-700 px-2 py-0.5 text-[10px] font-bold"
                 >
-                  {t('s4.familyMeet.room.endMeeting')}
+                  {isAr ? 'رفض' : 'Decline'}
                 </button>
-              )}
-            </div>
-          </header>
+              </div>
+            ))}
+          </div>
+        )}
 
-          {media.error && (
-            <div className="family-meeting__error" role="alert">
-              <p>{mediaMessage(media.error)}</p>
-            </div>
-          )}
-          {pending === 'leave' && (
-            <p className="family-meeting__notice" role="status">
-              {t('s4.familyMeet.room.leavingMeeting')}
-            </p>
-          )}
-          {media.devicePending && !self?.[media.devicePending] && (
-            <p className="family-meeting__notice" role="status">
-              {media.devicePending === 'microphone'
-                ? t('s4.familyMeet.room.startingMicrophone')
-                : t('s4.familyMeet.room.startingCamera')}
-            </p>
-          )}
-          {joined && !media.canPlayAudio && (
-            <div className="family-meeting__error" role="status">
-              <p>{t('s4.familyMeet.room.tapToHear')}</p>
-              <button className="meeting-button" onClick={state.startAudio}>
-                {t('s4.familyMeet.room.enableSound')}
-              </button>
-            </div>
-          )}
-          {joined && media.mutedByLeader && (
-            <p className="family-meeting__notice" role="status">
-              {t('s4.familyMeet.room.mutedByHostNotice')}
-            </p>
-          )}
-          {error && (
-            <div className="family-meeting__error" role="alert">
-              <p>{meetingError(error)}</p>
-              <button className="meeting-button" onClick={refresh} disabled={!!pending}>
-                {t('s4.familyMeet.room.retry')}
-              </button>
-            </div>
-          )}
-
-          <MeetingScreenStatus state={state} leader={moderator} />
-          <TemporaryRecordingNotice recording={recording} />
-          {finishedMeeting && (
+        <MeetingScreenStatus state={state} leader={moderator} />
+        {finishedMeeting && (
+          <div className="px-3 py-2 bg-stone-100 border-b flex items-center justify-between text-xs">
+            <span>{isAr ? 'انتهى الاجتماع.' : 'Meeting ended.'}</span>
             <Link
-              className="meeting-button"
+              className="underline font-bold text-indigo-700"
               to={FAMILY_ARCHIVE_PATH + '&meeting=' + encodeURIComponent(finishedMeeting.id)}
             >
-              {t('s4.familyMeet.room.openFinishedCard')}
+              {isAr ? 'فتح بطاقة اللقاء' : 'Open Meeting Card'}
             </Link>
-          )}
+          </div>
+        )}
+      </div>
 
-          <div
-            className={`family-meeting__body${
-              showParticipants ? ' family-meeting__body--with-list' : ''
-            }`}
-          >
-            <div className="family-meeting__stage" aria-busy={loading || !!pending}>
-              {loading ? (
-                <p role="status">{t('s4.familyMeet.room.openingRoom')}</p>
-              ) : !data ? (
-                <div className="family-meeting__empty">
-                  <Coffee size={38} />
-                  <h2>{t('s4.familyMeet.room.letsReconnect')}</h2>
-                  <p>{t('s4.familyMeet.room.reconnectHint')}</p>
-                </div>
-              ) : !meeting ? (
-                <div className="family-meeting__empty">
-                  <span className="family-meeting__table">
-                    <Coffee size={38} strokeWidth={1.3} />
-                  </span>
-                  <h2>{t('s4.familyMeet.room.noActiveMeeting')}</h2>
-                  <p>
-                    {leader
-                      ? t('s4.familyMeet.room.bringFamilyTogether')
-                      : t('s4.familyMeet.room.waitingForLeader')}
-                  </p>
-                  {data?.role === 'moderator' && leader ? (
+      {/* 2) Coordinated Stage + Inline Integrated Live Chat (Points #7 & #8) */}
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+        {loading ? (
+          <div className="flex-1 flex items-center justify-center gap-2 text-xs text-stone-500">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            {t('s4.familyMeet.room.openingRoom')}
+          </div>
+        ) : !meeting ? (
+          <div className="flex-1 overflow-y-auto p-4 flex flex-col items-center justify-center text-center gap-3">
+            <Coffee size={38} className="text-stone-400" />
+            <h2 className="text-lg font-bold text-stone-800 dark:text-slate-100">
+              {t('s4.familyMeet.room.noActiveMeeting')}
+            </h2>
+            <p className="text-xs text-stone-500 max-w-sm">
+              {leader
+                ? t('s4.familyMeet.room.bringFamilyTogether')
+                : t('s4.familyMeet.room.waitingForLeader')}
+            </p>
+            {data?.role === 'moderator' && leader ? (
+              <button
+                className="meeting-button meeting-button--primary"
+                disabled={disabled}
+                onClick={() => run('start')}
+              >
+                <LogIn size={17} />
+                {t('s4.familyMeet.room.startMeeting')}
+              </button>
+            ) : (
+              preparation
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Top / Left: Compact On-Stage Seats & Shared Screen */}
+            <div className="shrink-0 lg:flex-1 max-h-[42%] lg:max-h-full overflow-y-auto p-2.5 sm:p-3 border-b lg:border-b-0 lg:border-e border-stone-200 dark:border-slate-800 bg-[#f4f1ea] dark:bg-slate-900/60 space-y-2.5">
+              <MeetingSharedScreen state={state} userId={userId} leader={moderator} />
+
+              <div className="flex items-center justify-between text-[11px] font-bold text-stone-600 dark:text-slate-300 px-1">
+                <span>
+                  {isAr
+                    ? `المتحدثون على المنصة (${onStagePeople.length})`
+                    : `On-Stage Speakers (${onStagePeople.length})`}
+                </span>
+                {moderator &&
+                  onStagePeople.some((p) => p.user_id !== userId && !p.muted_by_leader) && (
                     <button
-                      className="meeting-button meeting-button--primary"
-                      disabled={disabled}
-                      onClick={() => run('start')}
+                      type="button"
+                      disabled={muteAllBusy}
+                      onClick={handleMuteAll}
+                      className="inline-flex items-center gap-1 text-rose-700 hover:underline"
                     >
-                      <LogIn size={17} />
-                      {t('s4.familyMeet.room.startMeeting')}
+                      <VolumeX size={13} />
+                      {isAr ? 'كتم الجميع' : 'Mute All'}
                     </button>
-                  ) : (
-                    preparation ||
-                    (leader && (
-                      <Link
-                        className="meeting-button meeting-button--primary"
-                        to={`${FAMILY_STUDIO_PATH}#studio-meetings`}
-                      >
-                        <LogIn size={17} />
-                        {t('s4.familyMeet.room.startMeeting')}
-                      </Link>
-                    ))
                   )}
+              </div>
+
+              {onStagePeople.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-stone-300 dark:border-slate-700 p-4 text-center text-xs text-stone-500">
+                  {isAr
+                    ? 'لا يوجد متحدثون على المنصة حالياً. اضغط "مشاركة" أو "طلب مشاركة" بالأسفل.'
+                    : 'No speakers on stage yet. Tap "Join Stage" or "Request Stage" below.'}
                 </div>
               ) : (
-                <>
-                  <MeetingSharedScreen state={state} userId={userId} leader={moderator} />
-                  {participants.length ? (
-                    <div
-                      className="family-meeting__cards"
-                      aria-label={t('s4.familyMeet.room.meetingParticipantsAria')}
-                    >
-                      {participants.map((person) => {
-                        const displayName = person.name || t('s4.familyMeet.room.familyMember');
-                        const handUp = raisedHands.has(person.user_id);
-                        return (
-                          <article className="meeting-person relative" key={person.user_id}>
-                            {handUp && (
-                              <span
-                                className="absolute top-2.5 end-2.5 rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-xs font-bold text-amber-800 flex items-center gap-1"
-                                title={isAr ? 'رافع يده' : 'Hand raised'}
+                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2">
+                  {onStagePeople.map((person) => {
+                    const displayName = person.name || t('s4.familyMeet.room.familyMember');
+                    return (
+                      <div
+                        key={person.user_id}
+                        className={`relative rounded-xl border bg-white dark:bg-slate-900 overflow-hidden flex flex-col items-center p-2 ${
+                          person.speaking
+                            ? 'border-emerald-500 ring-2 ring-emerald-500/30'
+                            : 'border-stone-200 dark:border-slate-800'
+                        }`}
+                      >
+                        <div className="w-full aspect-square max-h-24 rounded-lg overflow-hidden bg-stone-200 dark:bg-slate-800 flex items-center justify-center">
+                          {person.camera && person.videoTrack ? (
+                            <CameraTrack
+                              track={person.videoTrack}
+                              local={person.user_id === userId}
+                              name={displayName}
+                            />
+                          ) : (
+                            <img
+                              src={person.avatar_url || '/default-avatar.svg'}
+                              alt=""
+                              className="w-12 h-12 rounded-full object-cover border-2 border-white"
+                              onError={(e) => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.src = '/default-avatar.svg';
+                              }}
+                            />
+                          )}
+                        </div>
+                        <div className="w-full mt-1.5 flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-bold truncate" dir="auto">
+                            {person.role === 'leader' && (
+                              <Crown size={11} className="inline text-amber-500 me-0.5" />
+                            )}
+                            {displayName}
+                          </span>
+                          {person.microphone ? (
+                            <Mic size={12} className="text-emerald-600 shrink-0" />
+                          ) : (
+                            <MicOff size={12} className="text-rose-500 shrink-0" />
+                          )}
+                        </div>
+                        {moderator &&
+                          person.user_id !== userId &&
+                          (data?.role === 'leader' || person.role !== 'leader') && (
+                            <div className="w-full mt-1 flex items-center gap-1">
+                              {person.muted_by_leader ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleUnmute(person.user_id)}
+                                  className="flex-1 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold py-0.5"
+                                >
+                                  {isAr ? 'إلغاء كتم' : 'Unmute'}
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => run('mute', person.user_id)}
+                                  className="flex-1 rounded bg-stone-100 text-stone-700 text-[10px] font-bold py-0.5"
+                                >
+                                  {isAr ? 'كتم' : 'Mute'}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmation({
+                                    action: 'remove',
+                                    userId: person.user_id,
+                                    name: displayName,
+                                  })
+                                }
+                                className="rounded bg-rose-50 text-rose-700 text-[10px] font-bold px-1.5 py-0.5"
                               >
-                                <Hand size={12} />
-                                <span>{isAr ? 'يد مرفوعة' : 'Raised'}</span>
-                              </span>
-                            )}
-                            {person.camera && person.videoTrack ? (
-                              <CameraTrack
-                                track={person.videoTrack}
-                                local={person.user_id === userId}
-                                name={displayName}
-                              />
-                            ) : (
-                              <div className="meeting-person__avatar">
-                                <img
-                                  src={person.avatar_url || '/default-avatar.svg'}
-                                  alt=""
-                                  onError={(e) => {
-                                    e.currentTarget.onerror = null;
-                                    e.currentTarget.src = '/default-avatar.svg';
-                                  }}
-                                />
-                              </div>
-                            )}
-                            <span
-                              className={`meeting-person__connection${
-                                person.speaking ? ' meeting-person__connection--speaking' : ''
-                              }`}
-                            >
-                              <Circle size={7} fill="currentColor" />
-                              {person.speaking
-                                ? t('s4.familyMeet.room.speaking')
-                                : person.connection === 'connected'
-                                ? t('s4.familyMeet.room.connected')
-                                : person.connection === 'reconnecting'
-                                ? t('s4.familyMeet.room.reconnecting')
-                                : person.connection === 'disconnected'
-                                ? t('s4.familyMeet.room.disconnected')
-                                : t('s4.familyMeet.room.connecting')}
-                            </span>
-                            <h2 dir="auto">
-                              {displayName}
-                              {person.user_id === userId && (
-                                <small> ({t('s4.familyMeet.room.you')})</small>
-                              )}
-                            </h2>
-                            {person.role === 'leader' ? (
-                              <span className="meeting-person__role">
-                                <Crown size={13} />
-                                {t('s4.familyMeet.room.roleLeader')}
-                              </span>
-                            ) : person.role === 'moderator' ? (
-                              <span className="meeting-person__role">
-                                {t('s4.familyMeet.room.roleModerator')}
-                              </span>
-                            ) : (
-                              <span className="meeting-person__role">
-                                {t('s4.familyMeet.room.roleMember')}
-                              </span>
-                            )}
-                            <p className="meeting-person__microphone">
-                              {person.microphone ? <Mic size={14} /> : <MicOff size={14} />}
-                              {person.muted_by_leader
-                                ? t('s4.familyMeet.room.mutedByHost')
-                                : person.microphone
-                                ? t('s4.familyMeet.room.micOn')
-                                : t('s4.familyMeet.room.micMuted')}
-                            </p>
-                            {moderator &&
-                              person.user_id !== userId &&
-                              (data?.role === 'leader' || person.role !== 'leader') && (
-                                <div className="meeting-person__actions">
-                                  {person.muted_by_leader ? (
-                                    <button
-                                      disabled={disabled}
-                                      onClick={() => handleUnmute(person.user_id)}
-                                      className="text-emerald-700 font-semibold"
-                                    >
-                                      {isAr ? 'إلغاء الكتم' : 'Unmute'}
-                                    </button>
-                                  ) : (
-                                    <button
-                                      disabled={disabled}
-                                      onClick={() => run('mute', person.user_id)}
-                                    >
-                                      {t('s4.familyMeet.room.mute')}
-                                    </button>
-                                  )}
-                                  {leader && handUp && (
-                                    <button
-                                      disabled={disabled}
-                                      onClick={() => handleToggleHand(person.user_id, false)}
-                                    >
-                                      {isAr ? 'خفض اليد' : 'Lower hand'}
-                                    </button>
-                                  )}
-                                  <button
-                                    disabled={disabled}
-                                    onClick={() =>
-                                      setConfirmation({
-                                        action: 'remove',
-                                        userId: person.user_id,
-                                        name: displayName,
-                                      })
-                                    }
-                                  >
-                                    {t('s4.familyMeet.room.remove')}
-                                  </button>
-                                </div>
-                              )}
-                          </article>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="family-meeting__empty">
-                      <Users size={36} />
-                      <h2>{t('s4.familyMeet.room.placeWaitingTitle')}</h2>
-                      <p>{t('s4.familyMeet.room.beFirstToJoin')}</p>
-                    </div>
-                  )}
-                </>
+                                ×
+                              </button>
+                            </div>
+                          )}
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
 
-            {showParticipants && (
-              <aside
-                className="family-meeting__participants"
-                id="meeting-participant-list"
-                aria-label={t('s4.familyMeet.room.participantsListAria')}
-              >
-                <h2>
-                  {t('s4.familyMeet.room.participants')} <span>{participants.length}</span>
-                </h2>
-                {participants.length ? (
-                  <ul>
-                    {participants.map((person) => (
-                      <li key={person.user_id}>
-                        <img src={person.avatar_url || '/default-avatar.svg'} alt="" />
-                        <span dir="auto">
-                          {person.name || t('s4.familyMeet.room.familyMember')}
-                        </span>
-                        {raisedHands.has(person.user_id) && (
-                          <Hand size={13} className="text-amber-600 shrink-0" />
-                        )}
-                        {person.microphone ? <Mic size={14} /> : <MicOff size={14} />}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>{t('s4.familyMeet.room.everyoneHasPlace')}</p>
-                )}
-              </aside>
-            )}
-          </div>
-        </section>
-
-        {/* Sleek Compact Bottom Toolbar (5 core controls + More) */}
-        <footer
-          ref={toolbar}
-          className="family-meeting__toolbar"
-          aria-label={t('s4.familyMeet.room.meetingControlsAria')}
-        >
-          <button
-            className={`meeting-button ${
-              joined ? 'meeting-button--end' : 'meeting-button--primary'
-            }`}
-            disabled={!joined && (disabled || !meeting || data?.self?.removed)}
-            onClick={() => run(joined ? 'leave' : 'join')}
-          >
-            {joined ? <LogOut size={17} /> : <LogIn size={17} />}
-            <span>{joined ? (isAr ? 'خروج' : 'Leave') : (isAr ? 'انضمام' : 'Join')}</span>
-          </button>
-
-          <button
-            className="meeting-button"
-            disabled={media.status !== 'connected' || !!media.devicePending || media.mutedByLeader}
-            aria-pressed={self?.microphone === true}
-            onClick={() => state.device('microphone', !self?.microphone)}
-          >
-            {self?.microphone ? <Mic size={18} /> : <MicOff size={18} />}
-            <span>{isAr ? 'مايك' : 'Mic'}</span>
-          </button>
-
-          <button
-            className="meeting-button"
-            disabled={media.status !== 'connected' || !!media.devicePending}
-            aria-pressed={self?.camera === true}
-            onClick={() => state.device('camera', !self?.camera)}
-          >
-            {self?.camera ? <Video size={18} /> : <VideoOff size={18} />}
-            <span>{isAr ? 'كاميرا' : 'Camera'}</span>
-          </button>
-
-          <button
-            className="meeting-button relative"
-            disabled={!meeting || data?.self?.removed}
-            onClick={toggleChat}
-          >
-            <MessageSquare size={18} />
-            <span>{isAr ? 'شات' : 'Chat'}</span>
-            {unreadChat > 0 && (
-              <span className="absolute -top-1.5 -end-1.5 min-w-[18px] h-[18px] rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center px-1">
-                {unreadChat}
-              </span>
-            )}
-          </button>
-
-          <button
-            className={`meeting-button ${
-              myHandRaised ? '!bg-amber-100 !border-amber-400 !text-amber-900' : ''
-            }`}
-            disabled={!meeting || data?.self?.removed}
-            onClick={() => handleToggleHand(null, !myHandRaised)}
-          >
-            <Hand size={17} />
-            <span>{isAr ? 'يد' : 'Hand'}</span>
-          </button>
-
-          <button
-            className="meeting-button"
-            onClick={() => setShowMore(true)}
-            aria-label={isAr ? 'المزيد من الأدوات' : 'More tools'}
-          >
-            <MoreHorizontal size={19} />
-            <span>{isAr ? 'المزيد' : 'More'}</span>
-          </button>
-        </footer>
-      </div>
-
-      {/* Live In-Meeting Chat Dialog (kept mounted while meeting active for unread tracking) */}
-      <Dialog
-        open={showChat && !!meeting}
-        onOpenChange={(open) => {
-          setShowChat(open);
-          if (open) setUnreadChat(0);
-        }}
-      >
-        <DialogContent className="meeting-content-dialog max-w-md h-[75dvh] flex flex-col" dir={dir}>
-          <DialogHeader>
-            <DialogTitle>{isAr ? 'شات الاجتماع المباشر' : 'Meeting Live Chat'}</DialogTitle>
-            <DialogDescription>
-              {isAr
-                ? 'محادثة كتابية فورية مع جميع الحاضرين في هذا الاجتماع.'
-                : 'Real-time text chat with everyone in this meeting.'}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex-1 min-h-0">
-            {meeting && (
+            {/* Bottom / Right: ALWAYS-VISIBLE Inline Integrated Live Chat (Point #7) */}
+            <div className="flex-1 min-h-0 lg:max-w-[400px] lg:w-[400px] flex flex-col p-2.5 bg-white dark:bg-slate-950">
               <MeetingLiveChat
                 familyId={family.id}
                 meetingId={meeting.id}
                 userId={userId}
-                open={showChat}
+                open={true}
               />
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* 3) Unified Bottom Controls Bar (Point #11: مشاركة / استماع + Mic + Cam + Raise Hand for non-mods + More) */}
+      {meeting && (
+        <footer className="shrink-0 flex items-center justify-around gap-1.5 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          {joinedStage ? (
+            <button
+              type="button"
+              onClick={handleStepDownToListen}
+              className="flex-1 max-w-[130px] h-10 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold inline-flex items-center justify-center gap-1"
+            >
+              <Headphones size={15} />
+              <span>{isAr ? 'استماع' : 'Listen'}</span>
+            </button>
+          ) : moderator || myStageInvited ? (
+            <button
+              type="button"
+              disabled={disabled || data?.self?.removed}
+              onClick={handleEnterStage}
+              className="flex-1 max-w-[130px] h-10 rounded-full bg-[#486348] text-white text-xs font-bold inline-flex items-center justify-center gap-1 disabled:opacity-50"
+            >
+              <Mic size={15} />
+              <span>{isAr ? 'مشاركة' : 'Join Stage'}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={disabled || data?.self?.removed}
+              onClick={() =>
+                presenceAction(myStageRequested ? 'cancel_request' : 'request_stage')
+              }
+              className={`flex-1 max-w-[140px] h-10 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1 border ${
+                myStageRequested
+                  ? 'bg-amber-100 border-amber-400 text-amber-900'
+                  : 'bg-[#486348] border-[#486348] text-white'
+              }`}
+            >
+              <Hand size={15} />
+              <span>
+                {myStageRequested
+                  ? isAr
+                    ? 'إلغاء الطلب'
+                    : 'Cancel'
+                  : isAr
+                  ? 'طلب مشاركة'
+                  : 'Request Stage'}
+              </span>
+            </button>
+          )}
+
+          {joinedStage && (
+            <>
+              <button
+                type="button"
+                disabled={media.status !== 'connected' || !!media.devicePending || media.mutedByLeader}
+                onClick={() => state.device('microphone', !self?.microphone)}
+                className={`h-10 w-10 rounded-full border flex items-center justify-center shrink-0 ${
+                  self?.microphone
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                    : 'bg-rose-50 border-rose-200 text-rose-600'
+                }`}
+                title={isAr ? 'مايك' : 'Mic'}
+              >
+                {self?.microphone ? <Mic size={18} /> : <MicOff size={18} />}
+              </button>
+
+              <button
+                type="button"
+                disabled={media.status !== 'connected' || !!media.devicePending}
+                onClick={() => state.device('camera', !self?.camera)}
+                className={`h-10 w-10 rounded-full border flex items-center justify-center shrink-0 ${
+                  self?.camera
+                    ? 'bg-indigo-50 border-indigo-300 text-indigo-700'
+                    : 'bg-stone-50 border-stone-200 text-stone-600'
+                }`}
+                title={isAr ? 'كاميرا' : 'Camera'}
+              >
+                {self?.camera ? <Video size={18} /> : <VideoOff size={18} />}
+              </button>
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowFiles(true)}
+            className="h-10 px-3 rounded-full border border-stone-200 bg-stone-50 text-stone-700 text-xs font-bold inline-flex items-center gap-1"
+            title={isAr ? 'ملفات وصور' : 'Files'}
+          >
+            <Folder size={16} />
+            <span className="hidden sm:inline">{isAr ? 'ملفات' : 'Files'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowMore(true)}
+            className="h-10 px-3 rounded-full border border-stone-200 bg-stone-50 text-stone-700 text-xs font-bold inline-flex items-center gap-1"
+          >
+            <MoreHorizontal size={17} />
+            <span className="hidden sm:inline">{isAr ? 'المزيد' : 'More'}</span>
+          </button>
+        </footer>
+      )}
+
+      {/* Attendees Drawer with "دعوة للمشاركة" button beside each listener (Point #8 & #11) */}
+      <Dialog open={showAttendees} onOpenChange={setShowAttendees}>
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-md max-h-[80dvh] overflow-y-auto" dir={dir}>
+          <DialogHeader>
+            <DialogTitle>
+              {isAr
+                ? `الحاضرون في اللقاء (${totalAttendeesCount})`
+                : `Meeting Attendees (${totalAttendeesCount})`}
+            </DialogTitle>
+            <DialogDescription>
+              {isAr
+                ? `المتحدثون على المنصة: ${onStagePeople.length} · المستمعون: ${Math.max(0, totalAttendeesCount - onStagePeople.length)}`
+                : `On stage: ${onStagePeople.length} · Listening: ${Math.max(0, totalAttendeesCount - onStagePeople.length)}`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            {attendees.length === 0 ? (
+              <p className="text-xs text-stone-500 py-4 text-center">
+                {isAr ? 'لا يوجد حاضرون بعد.' : 'No attendees yet.'}
+              </p>
+            ) : (
+              attendees.map((att) => (
+                <div
+                  key={att.user_id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 p-2.5"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <img
+                      src={att.avatar_url || '/default-avatar.svg'}
+                      alt=""
+                      className="w-8 h-8 rounded-full object-cover shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold truncate flex items-center gap-1">
+                        {att.role === 'leader' && <Crown size={12} className="text-amber-500" />}
+                        <span>{att.display_name}</span>
+                      </div>
+                      <div className="text-[10px] text-stone-500">
+                        {att.on_stage
+                          ? isAr
+                            ? 'مشارك على المنصة'
+                            : 'On stage'
+                          : isAr
+                          ? 'مستمع'
+                          : 'Listening'}
+                      </div>
+                    </div>
+                  </div>
+                  {moderator && !att.on_stage && att.user_id !== userId && (
+                    <button
+                      type="button"
+                      onClick={() => presenceAction('invite_stage', att.user_id)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 text-white px-2.5 py-1 text-[11px] font-bold shrink-0"
+                    >
+                      <UserPlus size={12} />
+                      {att.stage_invited
+                        ? isAr
+                          ? 'تمت الدعوة'
+                          : 'Invited'
+                        : isAr
+                        ? 'دعوة للمشاركة'
+                        : 'Invite'}
+                    </button>
+                  )}
+                </div>
+              ))
             )}
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Secondary Controls ("More") Dialog */}
+      {/* Secondary Controls ("More") with 48h Recording Quota & +1h Coins Purchase (Point #5) */}
       <Dialog open={showMore} onOpenChange={setShowMore}>
-        <DialogContent className="max-w-sm" dir={dir}>
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-sm" dir={dir}>
           <DialogHeader>
             <DialogTitle>{isAr ? 'أدوات الاجتماع' : 'Meeting Tools'}</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-1 gap-2">
-            <button
-              className="meeting-button justify-start"
-              onClick={() => {
-                setShowParticipants((v) => !v);
-                setShowMore(false);
-              }}
-            >
-              <Users size={17} />
-              <span>
-                {t('s4.familyMeet.room.participants')} ({participants.length})
-              </span>
-            </button>
+            {/* 48-Hour Recording Quota Card */}
+            {moderator && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3 space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold text-rose-900">
+                  <span className="inline-flex items-center gap-1">
+                    <Disc size={14} />
+                    {isAr ? 'تسجيل الاجتماع (48 ساعة)' : '48h Saved Recording'}
+                  </span>
+                  <span dir="ltr">
+                    {recQuota ? `${recQuota.remaining_minutes}m` : '60m'}
+                  </span>
+                </div>
+                <p className="text-[10px] text-rose-800/80">
+                  {isAr
+                    ? '60 دقيقة مجانية أسبوعياً تُحفظ 48 ساعة في الأرشيف. الساعة الإضافية بـ 500 عملة.'
+                    : '60 free mins/week saved 48h in archive. Extra hour costs 500 Coins.'}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {recording?.local?.status === 'recording' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        recording.stop();
+                        setShowMore(false);
+                      }}
+                      className="flex-1 rounded-lg bg-rose-600 text-white py-1.5 text-xs font-bold inline-flex items-center justify-center gap-1"
+                    >
+                      <Square size={13} />
+                      {isAr ? 'إيقاف وحفظ' : 'Stop & Save'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={
+                        !joinedStage ||
+                        recording?.pending ||
+                        (recQuota && recQuota.remaining_minutes <= 0)
+                      }
+                      onClick={() => {
+                        setSavedRecId(null);
+                        recording.start();
+                        setShowMore(false);
+                      }}
+                      className="flex-1 rounded-lg bg-rose-600 text-white py-1.5 text-xs font-bold inline-flex items-center justify-center gap-1 disabled:opacity-50"
+                    >
+                      <Disc size={13} />
+                      {isAr ? 'بدء التسجيل' : 'Start Recording'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={buyingHour}
+                    onClick={handleBuyExtraHour}
+                    className="rounded-lg border border-amber-300 bg-amber-50 text-amber-900 px-2.5 py-1.5 text-[11px] font-bold inline-flex items-center gap-1"
+                  >
+                    <Coins size={12} />
+                    {isAr ? '+1 ساعة (500)' : '+1h (500)'}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {self?.camera && state.switchCamera && (
               <button
                 className="meeting-button justify-start"
-                disabled={!!media.devicePending}
                 onClick={() => {
                   state.switchCamera();
                   setShowMore(false);
                 }}
               >
-                <RefreshCw size={17} />
-                <span>{isAr ? 'تبديل الكاميرا (أمامية / خلفية)' : 'Switch Camera'}</span>
+                <RefreshCw size={16} />
+                {isAr ? 'تبديل الكاميرا (أمامية / خلفية)' : 'Switch Camera'}
               </button>
             )}
             <MeetingScreenControls
               state={state}
               userId={userId}
               leader={moderator}
-              participants={participants}
+              participants={onStagePeople}
             />
             <MeetingBackgroundControl state={state} />
             <button
               className="meeting-button justify-start"
-              disabled={!meeting || data?.self?.removed}
-              onClick={() => {
-                setShowFiles(true);
-                setShowMore(false);
-              }}
-            >
-              <Folder size={17} />
-              {t('s4.familyMeet.room.files')}
-            </button>
-            <button
-              className="meeting-button justify-start"
-              disabled={!meeting || data?.self?.removed}
               onClick={() => {
                 setShowNotes(true);
                 setShowMore(false);
@@ -888,38 +1106,43 @@ export function FamilyMeetingView({
             >
               {t('s4.familyMeet.room.notes')}
             </button>
-            <TemporaryRecordingControl
-              recording={recording}
-              host={leader}
-              connected={media.status === 'connected'}
-            />
+            <button
+              className="meeting-button justify-start text-rose-700"
+              onClick={() => {
+                setShowMore(false);
+                handleLeaveRoomCompletely();
+              }}
+            >
+              <LogOut size={16} />
+              {isAr ? 'مغادرة الاجتماع نهائياً' : 'Leave Room Completely'}
+            </button>
           </div>
         </DialogContent>
       </Dialog>
 
+      <Dialog open={showFiles && !!meeting} onOpenChange={setShowFiles}>
+        <DialogContent className="meeting-content-dialog w-[calc(100vw-1rem)] max-w-lg" dir={dir}>
+          <DialogHeader>
+            <DialogTitle>{isAr ? 'الصور والملفات المشاركة' : 'Shared Images & Files'}</DialogTitle>
+            <DialogDescription>
+              {isAr
+                ? 'ارفع صوراً أو مستندات لتظهر فوراً لجميع الحاضرين وفي أرشيف اللقاء.'
+                : 'Upload images or documents visible to all attendees and saved in archive.'}
+            </DialogDescription>
+          </DialogHeader>
+          {meeting && (
+            <MeetingFiles familyId={family.id} meetingId={meeting.id} canUpload={true} />
+          )}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={showNotes && !!meeting} onOpenChange={setShowNotes}>
-        <DialogContent className="meeting-content-dialog" dir={dir}>
+        <DialogContent className="meeting-content-dialog w-[calc(100vw-1rem)] max-w-lg" dir={dir}>
           <DialogHeader>
             <DialogTitle>{t('s4.familyMeet.room.sharedNotesTitle')}</DialogTitle>
             <DialogDescription>{t('s4.familyMeet.room.sharedNotesDesc')}</DialogDescription>
           </DialogHeader>
           {meeting && <MeetingNotes familyId={family.id} meetingId={meeting.id} />}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={showFiles && !!meeting} onOpenChange={setShowFiles}>
-        <DialogContent className="meeting-content-dialog" dir={dir}>
-          <DialogHeader>
-            <DialogTitle>{t('s4.familyMeet.room.meetingFilesTitle')}</DialogTitle>
-            <DialogDescription>{t('s4.familyMeet.room.meetingFilesDesc')}</DialogDescription>
-          </DialogHeader>
-          {meeting && (
-            <MeetingFiles
-              familyId={family.id}
-              meetingId={meeting.id}
-              canUpload={media.status === 'connected'}
-            />
-          )}
         </DialogContent>
       </Dialog>
 
@@ -964,6 +1187,6 @@ export function FamilyMeetingView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </main>
+    </div>
   );
 }

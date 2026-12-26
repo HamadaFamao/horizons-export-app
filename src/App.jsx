@@ -35,6 +35,8 @@ const HomePage = lazy(() => import('@/pages/HomePage'));
 const ActiveBroadcastReturn = lazy(() => import('@/components/broadcast/ActiveBroadcastReturn'));
 import { useAuth } from '@/contexts/AuthContext';
 import { useMiniRoom } from '@/contexts/MiniRoomContext';
+import { FamilyMeetingProvider } from '@/contexts/FamilyMeetingContext';
+import PersistentFamilyMeetingHost from '@/components/family/PersistentFamilyMeetingHost';
 import { CoinsProvider } from '@/contexts/CoinsContext';
 import { RewardsProvider } from '@/contexts/RewardsContext';
 import { UnreadProvider } from '@/context/UnreadContext';
@@ -523,6 +525,7 @@ function AppContent() {
       )}
       <CompetitionPublicBridge identitySourceFactory={createHostedIdentitySource}>
         <PersistentVoiceRoomHost />
+        <PersistentFamilyMeetingHost />
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             {/* Website Layout */}
@@ -1019,7 +1022,9 @@ function App() {
             <AdminPermissionsProvider>
               <QualityGateProvider>
                 <CollaborationInvitationProvider>
-                  <AppContent />
+                  <FamilyMeetingProvider>
+                    <AppContent />
+                  </FamilyMeetingProvider>
                 </CollaborationInvitationProvider>
               </QualityGateProvider>
             </AdminPermissionsProvider>

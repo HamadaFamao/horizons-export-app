@@ -27,6 +27,7 @@ import { profileWithFamily } from '@/lib/currentFamily';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFamilyMeetingSession } from '@/contexts/FamilyMeetingContext';
 import { getLevelFromXp } from '@/lib/xpLevelUtils';
 import { getLevelStats } from '@/utils/levels';
 import { getVipInfo, getVipStyle } from '@/utils/vip';
@@ -101,6 +102,7 @@ export default function ProfilePage() {
   const showFamilyEvents = searchParams.get('space') === 'family-events';
   const showMeeting = searchParams.get('space') === 'family-meeting';
   const showArchive = searchParams.get('space') === 'family-archive';
+  const meetingSessionCtx = useFamilyMeetingSession();
   const {
     user: authUser,
     refreshUserProfile,
@@ -703,7 +705,15 @@ export default function ProfilePage() {
     return <Navigate to={`${FAMILY_HQ_PATH}#hq-family`} replace />;
   }
   if (showStudio) return <FamilyStudio family={family} />;
-  if (showMeeting) return <FamilyMeetingRoom family={family} />;
+  if (showMeeting) {
+    if (family && meetingSessionCtx) {
+      if (meetingSessionCtx.session?.family?.id !== family.id || meetingSessionCtx.minimized) {
+        queueMicrotask(() => meetingSessionCtx.openMeeting(family));
+      }
+      return <div className="min-h-screen bg-[#f8f6f2] dark:bg-slate-950" />;
+    }
+    return <FamilyMeetingRoom family={family} />;
+  }
   if (showArchive) return <FamilyMeetingArchive key={family?.id} family={family} />;
   if (showHeadquarters) {
     return (

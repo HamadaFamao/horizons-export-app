@@ -32,6 +32,7 @@ export default function AgencyMembersSection({
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const isAr = String(locale).toLowerCase().startsWith('ar');
   const [sortMode, setSortMode] = useState('cycle');
+  const [roleFilter, setRoleFilter] = useState('all');
 
   const agencyId = useMemo(() => {
     return (
@@ -64,9 +65,14 @@ export default function AgencyMembersSection({
   const availableCycles = Array.isArray(insights?.available_cycles) ? insights.available_cycles : [];
   const orderedMembers = useMemo(() => {
     const leaderOrdered = leaderFirst(rows, ownerUserId);
-    if (sortMode === 'role') return leaderOrdered;
-    const leaders = leaderOrdered.filter((m) => m.user_id === ownerUserId);
-    const others = leaderOrdered.filter((m) => m.user_id !== ownerUserId);
+    const filtered = roleFilter === 'moderators'
+      ? leaderOrdered.filter((m) =>
+          roles.data?.members?.some((r) => r.user_id === m.user_id && r.role === 'moderator')
+        )
+      : leaderOrdered;
+    if (sortMode === 'role') return filtered;
+    const leaders = filtered.filter((m) => m.user_id === ownerUserId);
+    const others = filtered.filter((m) => m.user_id !== ownerUserId);
     others.sort((a, b) => {
       if (sortMode === 'total') {
         return Number(b.total_gems ?? b.gems ?? 0) - Number(a.total_gems ?? a.gems ?? 0);
@@ -77,7 +83,14 @@ export default function AgencyMembersSection({
       return Number(b.total_gems ?? b.gems ?? 0) - Number(a.total_gems ?? a.gems ?? 0);
     });
     return [...leaders, ...others];
-  }, [rows, ownerUserId, sortMode, leaderboardMap]);
+  }, [rows, ownerUserId, sortMode, roleFilter, roles.data?.members, leaderboardMap]);
+
+  const moderatorsList = useMemo(() => {
+    const modIds = new Set(
+      (roles.data?.members || []).filter((r) => r.role === 'moderator').map((r) => r.user_id)
+    );
+    return rows.filter((m) => m.user_id !== ownerUserId && modIds.has(m.user_id));
+  }, [rows, ownerUserId, roles.data?.members]);
   const roles = useFamilyChatContext(agencyId);
   const [roleSaving, setRoleSaving] = useState(null);
 
@@ -526,6 +539,90 @@ export default function AgencyMembersSection({
         </p>
       ) : (
         <>
+          {/* Dedicated Family Moderators Roster (Point #1) */}
+          <div className="mb-4 rounded-xl border border-indigo-200/80 bg-indigo-50/50 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/25">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <h4 className="text-xs font-bold text-indigo-950 dark:text-indigo-100">
+                  {isAr
+                    ? `مشرفو العائلة (${moderatorsList.length})`
+                    : `Family Moderators (${moderatorsList.length})`}
+                </h4>
+              </div>
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setRoleFilter('all')}
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
+                    roleFilter === 'all'
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-white text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700'
+                  }`}
+                >
+                  {isAr ? `الكل (${rows.length})` : `All (${rows.length})`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRoleFilter('moderators')}
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
+                    roleFilter === 'moderators'
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-white text-slate-700 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700'
+                  }`}
+                >
+                  {isAr ? `المشرفون (${moderatorsList.length})` : `Moderators (${moderatorsList.length})`}
+                </button>
+              </div>
+            </div>
+            {moderatorsList.length === 0 ? (
+              <p className="text-[11px] text-indigo-800/75 dark:text-indigo-300/80">
+                {isAr
+                  ? 'لم يتم تعيين مشرفين بعد. يمكنك تعيين أي عضو كمشرف من بطاقته بالأسفل.'
+                  : 'No moderators appointed yet. Use "Appoint Moderator" on any member card below.'}
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {moderatorsList.map((mod) => (
+                  <div
+                    key={mod.user_id}
+                    className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-xs shadow-sm dark:border-indigo-800 dark:bg-slate-900"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => openMemberProfile(mod)}
+                      className="inline-flex items-center gap-1.5 min-w-0"
+                    >
+                      {mod.avatar_url && (
+                        <img
+                          src={mod.avatar_url}
+                          alt=""
+                          className="w-5 h-5 rounded-full object-cover shrink-0"
+                        />
+                      )}
+                      <span className="font-semibold text-slate-800 dark:text-slate-100 truncate max-w-[130px]">
+                        {mod.name || 'Member'}
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-400" dir="ltr">
+                        #{mod.profile_id || '—'}
+                      </span>
+                    </button>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        disabled={!roles.data || roleSaving !== null}
+                        onClick={() => changeModerator(mod, false)}
+                        className="text-[10px] font-bold text-rose-600 hover:underline px-1"
+                      >
+                        {isAr ? 'إلغاء' : 'Remove'}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div className="inline-flex flex-wrap items-center gap-1.5">
               <button
