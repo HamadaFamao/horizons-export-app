@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import AgencyChatSection from "@/components/AgencyChatSection";
+import useMobileKeyboardViewport from "@/hooks/useMobileKeyboardViewport";
 
 /**
  * Full-height mobile keyboard-safe Family Chat page.
@@ -19,25 +20,7 @@ export default function AgencyChatPage() {
   const [authed, setAuthed] = useState(false);
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState("");
-  const [viewportStyle, setViewportStyle] = useState({ height: "100dvh" });
-
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const syncViewport = () => {
-      setViewportStyle({
-        height: `${Math.round(vv.height)}px`,
-        transform: vv.offsetTop > 0 ? `translateY(${Math.round(vv.offsetTop)}px)` : undefined,
-      });
-    };
-    syncViewport();
-    vv.addEventListener("resize", syncViewport);
-    vv.addEventListener("scroll", syncViewport);
-    return () => {
-      vv.removeEventListener("resize", syncViewport);
-      vv.removeEventListener("scroll", syncViewport);
-    };
-  }, []);
+  const { containerStyle } = useMobileKeyboardViewport();
 
   useEffect(() => {
     let mounted = true;
@@ -89,8 +72,8 @@ export default function AgencyChatPage() {
   return (
     <div
       dir={i18n.dir()}
-      style={viewportStyle}
-      className="fixed inset-x-0 top-0 z-[70] flex flex-col overflow-hidden bg-white dark:bg-slate-950"
+      style={containerStyle}
+      className="fixed inset-x-0 z-[70] flex flex-col overflow-hidden bg-white dark:bg-slate-950"
     >
       {/* Compact single-row header */}
       <header className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">

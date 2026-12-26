@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Trash2, Mic, Square, Smile, Paperclip, Reply, X, Send, Settings2 } from "lucide-react";
+import { Loader2, Trash2, Mic, Square, Smile, Paperclip, Reply, X, Send, Settings2, Download, FileText, ExternalLink, ZoomIn, ZoomOut } from "lucide-react";
 
 import useFamilyChatContext from '@/hooks/useFamilyChatContext';
 import FamilyMeetingAnnouncements from '@/components/family/FamilyMeetingAnnouncements';
@@ -32,6 +32,23 @@ const EMOJI_LIST = [
 function isAudioUrl(url) {
   if (!url) return false;
   return /\.(webm|ogg|mp3|wav|m4a|aac)(\?|$)/i.test(url);
+}
+
+function isImageAttachment(m) {
+  if (!m?.attachment_url) return false;
+  return (
+    m.content_type === "image" ||
+    /\.(jpg|jpeg|png|gif|webp|avif|bmp|heic)(\?|$)/i.test(m.attachment_url)
+  );
+}
+
+function fileNameFromUrl(url, fallback = "Attachment") {
+  try {
+    const seg = decodeURIComponent((url || "").split("?")[0].split("/").pop() || "");
+    return seg || fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 function guessType(file) {
@@ -79,6 +96,8 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
   const [mentionIndex, setMentionIndex] = useState(0);
   const [mentionOpen, setMentionOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState(null);
+  const [lightboxZoomed, setLightboxZoomed] = useState(false);
   const composerRef = useRef(null);
 
   const [loading, setLoading] = useState(true);
@@ -679,22 +698,37 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
 
                           {m.attachment_url ? (
                             <div className="text-sm mt-1">
-                              {m.content_type === "image" ? (
-                                <img
-                                  src={m.attachment_url}
-                                  alt={t('s4.agency.chat.attachmentAlt')}
-                                  className="max-h-64 rounded-lg border"
-                                />
+                              {isImageAttachment(m) ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setLightboxZoomed(false);
+                                    setLightboxImage({
+                                      url: m.attachment_url,
+                                      name: fileNameFromUrl(m.attachment_url, t('s4.agency.chat.attachmentAlt')),
+                                    });
+                                  }}
+                                  className="block overflow-hidden rounded-lg border cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                                >
+                                  <img
+                                    src={m.attachment_url}
+                                    alt={t('s4.agency.chat.attachmentAlt')}
+                                    loading="lazy"
+                                    className="max-h-64 w-auto object-cover"
+                                  />
+                                </button>
                               ) : looksAudio ? (
                                 <audio controls src={m.attachment_url} className="w-full" />
                               ) : (
                                 <a
                                   href={m.attachment_url}
                                   target="_blank"
-                                  rel="noreferrer"
-                                  className="text-blue-600 underline"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-slate-100 dark:hover:bg-slate-800 max-w-full"
                                 >
-                                  {t('s4.agency.chat.openFile')}
+                                  <FileText className="w-4 h-4 shrink-0" />
+                                  <span className="truncate">{fileNameFromUrl(m.attachment_url, t('s4.agency.chat.openFile'))}</span>
+                                  <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-75" />
                                 </a>
                               )}
                             </div>
@@ -849,9 +883,11 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
                 placeholder={t('s4.agency.chat.messagePlaceholder')}
                 onFocus={() => {
                   setEmojiOpen(false);
-                  setTimeout(() => {
+                  const scrollBottom = () => {
                     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
-                  }, 180);
+                  };
+                  setTimeout(scrollBottom, 120);
+                  setTimeout(scrollBottom, 350);
                 }}
                 onKeyDown={(e) => {
                   if (e.nativeEvent.isComposing) return;
@@ -907,6 +943,63 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
           </div>
         </div>
       </div>
+
+      {lightboxImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => {
+            setLightboxImage(null);
+            setLightboxZoomed(false);
+          }}
+          className="fixed inset-0 z-[150] bg-slate-950/92 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-4xl max-h-[92dvh] flex flex-col items-center gap-3 overflow-auto"
+          >
+            <img
+              src={lightboxImage.url}
+              alt={lightboxImage.name}
+              onClick={() => setLightboxZoomed((z) => !z)}
+              className={`max-h-[78dvh] w-auto rounded-2xl shadow-2xl object-contain transition-transform duration-200 ${
+                lightboxZoomed ? 'scale-150 cursor-zoom-out' : 'cursor-zoom-in'
+              }`}
+            />
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setLightboxZoomed((z) => !z)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 text-white px-4 py-2 text-xs font-bold hover:bg-white/25"
+              >
+                {lightboxZoomed ? <ZoomOut className="w-4 h-4" /> : <ZoomIn className="w-4 h-4" />}
+                {lightboxZoomed ? '1×' : '1.6×'}
+              </button>
+              <a
+                href={lightboxImage.url}
+                download={lightboxImage.name}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white text-slate-900 px-4 py-2 text-xs font-bold hover:bg-slate-100"
+              >
+                <Download className="w-4 h-4" />
+                {isAr ? 'تحميل الصورة' : 'Download'}
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setLightboxImage(null);
+                  setLightboxZoomed(false);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 text-white px-4 py-2 text-xs font-bold hover:bg-white/25"
+              >
+                <X className="w-4 h-4" />
+                {isAr ? 'إغلاق' : 'Close'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -132,8 +132,8 @@ export function createMeetingMedia({ onState, onDisconnected = () => {}, createR
       await current.connect(credential.url,credential.token);
       if(!valid()){clean(current);await current.disconnect(true);return false;}
       emit({status:'connected',error:null});snapshot();
-      // Joining asks only for microphone access. Camera always starts off.
-      if(!state.mutedByLeader) await device('microphone',true);
+      // Joining asks only for microphone access in the background so seat entry is instant.
+      if(!state.mutedByLeader) void device('microphone',true);
       return valid();
     } catch(error) {
       if(valid()){await leave('connection_failed');return false;}

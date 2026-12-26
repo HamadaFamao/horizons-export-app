@@ -40,6 +40,7 @@ export default function PersistentFamilyMeetingHost() {
         <Suspense fallback={null}>
           <FamilyMeetingRoom
             family={ctx.session.family}
+            isMinimized={isMinimized}
             onMinimize={() => {
               ctx.minimizeMeeting();
               if (isOnMeetingRoute) {
@@ -47,10 +48,13 @@ export default function PersistentFamilyMeetingHost() {
               }
             }}
             onExitMeeting={() => {
-              ctx.closeMeeting();
               if (isOnMeetingRoute) {
-                navigate('/profile?space=family-studio');
+                navigate('/profile?space=family-studio', { replace: true });
               }
+              ctx.closeMeeting();
+            }}
+            onMeetingEnded={() => {
+              ctx.closeMeeting();
             }}
             onMetaChange={ctx.updateMeetingMeta}
           />

@@ -36,7 +36,7 @@ import RechargeEscrowAgentsPanel from '@/components/recharge/RechargeEscrowAgent
 import CreatorMonetizationPanel from '@/components/monetization/CreatorMonetizationPanel';
 import RecipientGiftPicker from '@/components/economy/RecipientGiftPicker';
 import WithdrawalModal from '@/components/agency/WithdrawalModal';
-import { GemsLedgerMovementsList } from '@/components/family/MemberGemsLedgerDialog';
+import MemberGemsLedgerDialog, { GemsLedgerMovementsList } from '@/components/family/MemberGemsLedgerDialog';
 import { getMyGemsWalletLedger, syncMyLeaderCommissionToWallet } from '@/lib/familyHubService';
 import { useWithdrawalCycleStatus, WithdrawalWindowNotice } from '@/hooks/useWithdrawalCycleStatus';
 import {
@@ -102,22 +102,49 @@ export default function WalletPage() {
   const [converting, setConverting] = useState(false);
 
   const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
+  const [gemsLedgerModalOpen, setGemsLedgerModalOpen] = useState(false);
+  const [ledgerCycleMonth, setLedgerCycleMonth] = useState('');
+  const [gemLedgerLoading, setGemLedgerLoading] = useState(false);
   const [gemLedger, setGemLedger] = useState(null);
 
+  const availableCycles = React.useMemo(() => {
+    const out = [];
+    const now = new Date();
+    for (let i = 0; i < 6; i += 1) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+      out.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`);
+    }
+    return out;
+  }, []);
+
+  const loadGemLedger = useCallback(
+    async ({ syncFirst = false } = {}) => {
+      if (!user?.id) return;
+      setGemLedgerLoading(true);
+      try {
+        if (syncFirst) {
+          await syncMyLeaderCommissionToWallet().catch(() => null);
+        }
+        const res = await getMyGemsWalletLedger({
+          cycleMonth: ledgerCycleMonth || null,
+          limit: 80,
+        });
+        setGemLedger(res);
+      } catch {
+        setGemLedger(null);
+      } finally {
+        setGemLedgerLoading(false);
+      }
+    },
+    [user?.id, ledgerCycleMonth]
+  );
+
   useEffect(() => {
-    if (!user?.id || activeTab !== 'activity') return;
-    let active = true;
-    syncMyLeaderCommissionToWallet()
-      .catch(() => null)
-      .then(() => getMyGemsWalletLedger({ limit: 80 }))
-      .then((res) => {
-        if (active) setGemLedger(res);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [user?.id, activeTab]);
+    if (!user?.id) return;
+    if (activeTab === 'convert' || activeTab === 'activity') {
+      loadGemLedger({ syncFirst: true });
+    }
+  }, [user?.id, activeTab, loadGemLedger]);
   const { cycleStatus, refresh: refreshCycleStatus } = useWithdrawalCycleStatus();
   const [payoutMethods, setPayoutMethods] = useState([]);
   const [savedPayoutMethods, setSavedPayoutMethods] = useState([]);
@@ -213,6 +240,7 @@ export default function WalletPage() {
       const res = await convertGemsToCoins(parsedGems);
       await Promise.all([
         fetchWalletData(),
+        loadGemLedger(),
         user?.id ? refreshUserProfile(user.id) : Promise.resolve(),
       ]);
       toast({
@@ -353,6 +381,14 @@ export default function WalletPage() {
                   >
                     <Banknote className="w-3.5 h-3.5" />
                     {isAr ? 'سحب الأرباح' : 'Withdraw'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGemsLedgerModalOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 px-2.5 py-1 text-[11px] font-bold text-cyan-200 hover:bg-cyan-500/30 transition"
+                  >
+                    <History className="w-3.5 h-3.5" />
+                    {isAr ? 'سجل الجواهر والمصدر' : 'Gems Ledger'}
                   </button>
                 </div>
               </div>
@@ -886,6 +922,85 @@ export default function WalletPage() {
                   )}
                 </div>
               </div>
+
+              {/* Full Gems Movements & Sources Ledger on Convert/Withdraw Tab */}
+              <div className="lg:col-span-2 rounded-3xl bg-white dark:bg-slate-900 border border-cyan-200 dark:border-cyan-900/60 p-6 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-lg font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <Gem className="w-5 h-5 text-cyan-500" />
+                    {isAr ? 'سجل حركات الجواهر والمصدر' : 'Gems Movements & Sources'}
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={ledgerCycleMonth}
+                      onChange={(e) => setLedgerCycleMonth(e.target.value)}
+                      className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                      <option value="">{isAr ? 'كل الفترات' : 'All Time'}</option>
+                      {availableCycles.map((ym) => (
+                        <option key={ym} value={ym}>
+                          {new Date(`${ym}T00:00:00Z`).toLocaleDateString(locale, {
+                            month: 'long',
+                            year: 'numeric',
+                          })}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setGemsLedgerModalOpen(true)}
+                      className="text-xs h-9"
+                    >
+                      <History className="w-3.5 h-3.5 me-1" />
+                      {isAr ? 'عرض مفصّل' : 'Full View'}
+                    </Button>
+                  </div>
+                </div>
+                {gemLedgerLoading && !gemLedger ? (
+                  <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    {isAr ? 'جاري تحميل سجل الجواهر...' : 'Loading gems ledger...'}
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
+                        <div className="text-[10px] text-slate-500">{isAr ? 'متبقي الدورة السابقة' : 'Prev. Cycle Left'}</div>
+                        <div className="text-base font-extrabold mt-0.5" dir="ltr">
+                          {Number(gemLedger?.summary?.opening_balance_gems || 0).toLocaleString('en-US')}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
+                        <div className="text-[10px] text-emerald-700 dark:text-emerald-300">{isAr ? 'زيادة الدورة (+)' : 'Cycle In (+)'}</div>
+                        <div className="text-base font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5" dir="ltr">
+                          +{Number(gemLedger?.summary?.cycle_in_gems || 0).toLocaleString('en-US')}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 dark:border-rose-900 dark:bg-rose-950/30">
+                        <div className="text-[10px] text-rose-700 dark:text-rose-300">{isAr ? 'نقص / سحب / تحويل (-)' : 'Cycle Out (-)'}</div>
+                        <div className="text-base font-extrabold text-rose-700 dark:text-rose-300 mt-0.5" dir="ltr">
+                          -{Number(gemLedger?.summary?.cycle_out_gems || 0).toLocaleString('en-US')}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-cyan-200 bg-cyan-50/80 p-3 dark:border-cyan-900 dark:bg-cyan-950/30">
+                        <div className="text-[10px] text-cyan-800 dark:text-cyan-300">{isAr ? 'إجمالي المحفظة الآن' : 'Total Wallet Now'}</div>
+                        <div className="text-base font-extrabold text-cyan-800 dark:text-cyan-200 mt-0.5" dir="ltr">
+                          {Number(gemLedger?.summary?.current_gems ?? gems ?? 0).toLocaleString('en-US')}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="max-h-[420px] overflow-y-auto pe-1">
+                      <GemsLedgerMovementsList
+                        events={gemLedger?.events || []}
+                        locale={locale}
+                        isAr={isAr}
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           )}
 
@@ -894,34 +1009,83 @@ export default function WalletPage() {
             <div className="space-y-6">
               <CreatorMonetizationPanel compact />
 
-              {gemLedger && (
-                <div className="rounded-3xl bg-white dark:bg-slate-900 border border-cyan-200 dark:border-cyan-900/60 p-6 shadow-sm space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-lg font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                      <Gem className="w-5 h-5 text-cyan-500" />
-                      {isAr ? 'سجل محفظة الجواهر والمصادر' : 'Gems Wallet Ledger & Sources'}
-                    </h2>
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 font-semibold" dir="ltr">
-                        {isAr ? 'السابق:' : 'Prev:'} {Number(gemLedger.summary?.opening_balance_gems || 0).toLocaleString('en-US')}
-                      </span>
-                      <span className="rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 px-2.5 py-1 font-bold" dir="ltr">
-                        +{Number(gemLedger.summary?.cycle_in_gems || 0).toLocaleString('en-US')}
-                      </span>
-                      <span className="rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 px-2.5 py-1 font-bold" dir="ltr">
-                        -{Number(gemLedger.summary?.cycle_out_gems || 0).toLocaleString('en-US')}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="max-h-[420px] overflow-y-auto pe-1">
-                    <GemsLedgerMovementsList
-                      events={gemLedger.events || []}
-                      locale={locale}
-                      isAr={isAr}
-                    />
+              <div className="rounded-3xl bg-white dark:bg-slate-900 border border-cyan-200 dark:border-cyan-900/60 p-6 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <Gem className="w-5 h-5 text-cyan-500" />
+                    {isAr ? 'سجل محفظة الجواهر والمصادر' : 'Gems Wallet Ledger & Sources'}
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <select
+                      value={ledgerCycleMonth}
+                      onChange={(e) => setLedgerCycleMonth(e.target.value)}
+                      className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                      <option value="">{isAr ? 'كل الفترات' : 'All Time'}</option>
+                      {availableCycles.map((ym) => (
+                        <option key={ym} value={ym}>
+                          {new Date(`${ym}T00:00:00Z`).toLocaleDateString(locale, {
+                            month: 'long',
+                            year: 'numeric',
+                          })}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setGemsLedgerModalOpen(true)}
+                      className="text-xs h-8"
+                    >
+                      <History className="w-3.5 h-3.5 me-1" />
+                      {isAr ? 'عرض مفصّل' : 'Full View'}
+                    </Button>
                   </div>
                 </div>
-              )}
+                {gemLedgerLoading && !gemLedger ? (
+                  <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    {isAr ? 'جاري تحميل سجل الجواهر...' : 'Loading gems ledger...'}
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
+                        <div className="text-[10px] text-slate-500">{isAr ? 'متبقي الدورة السابقة' : 'Prev. Cycle Left'}</div>
+                        <div className="text-base font-extrabold mt-0.5" dir="ltr">
+                          {Number(gemLedger?.summary?.opening_balance_gems || 0).toLocaleString('en-US')}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
+                        <div className="text-[10px] text-emerald-700 dark:text-emerald-300">{isAr ? 'زيادة الدورة (+)' : 'Cycle In (+)'}</div>
+                        <div className="text-base font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5" dir="ltr">
+                          +{Number(gemLedger?.summary?.cycle_in_gems || 0).toLocaleString('en-US')}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 dark:border-rose-900 dark:bg-rose-950/30">
+                        <div className="text-[10px] text-rose-700 dark:text-rose-300">{isAr ? 'نقص / سحب / تحويل (-)' : 'Cycle Out (-)'}</div>
+                        <div className="text-base font-extrabold text-rose-700 dark:text-rose-300 mt-0.5" dir="ltr">
+                          -{Number(gemLedger?.summary?.cycle_out_gems || 0).toLocaleString('en-US')}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-cyan-200 bg-cyan-50/80 p-3 dark:border-cyan-900 dark:bg-cyan-950/30">
+                        <div className="text-[10px] text-cyan-800 dark:text-cyan-300">{isAr ? 'إجمالي المحفظة الآن' : 'Total Wallet Now'}</div>
+                        <div className="text-base font-extrabold text-cyan-800 dark:text-cyan-200 mt-0.5" dir="ltr">
+                          {Number(gemLedger?.summary?.current_gems ?? gems ?? 0).toLocaleString('en-US')}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="max-h-[420px] overflow-y-auto pe-1">
+                      <GemsLedgerMovementsList
+                        events={gemLedger?.events || []}
+                        locale={locale}
+                        isAr={isAr}
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
 
               <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
                 <h2 className="text-xl font-black mb-4 text-slate-900 dark:text-slate-100">
@@ -989,8 +1153,17 @@ export default function WalletPage() {
         onSuccess={() => {
           fetchWalletData();
           loadPayoutMeta();
+          loadGemLedger();
           refreshCycleStatus();
         }}
+      />
+
+      <MemberGemsLedgerDialog
+        open={gemsLedgerModalOpen}
+        onOpenChange={setGemsLedgerModalOpen}
+        selfMode={true}
+        memberPreview={profile || user}
+        availableCycles={availableCycles}
       />
     </>
   );

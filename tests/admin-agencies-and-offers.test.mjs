@@ -527,3 +527,52 @@ test('family v3 fixes mobile chat overlay, real gift ledger sources, and voice-r
   assert.match(room, /autoJoiningRef/, 'FamilyMeetingRoom must guard auto-join against duplicate calls');
   assert.ok(!room.includes("data?.role === 'moderator' && leader"), 'Leader Start Meeting must not require moderator role');
 });
+
+test('family v4 fixes android keyboard overlay, image lightbox, inline meeting attachments, fast join, stuck mini bar & wallet ledger', () => {
+  const sql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261226090000_meeting_chat_attachments.sql'),
+    'utf8'
+  );
+  assert.ok(sql.includes('attachment_url'), 'Migration v4 must add attachment_url column');
+  assert.ok(sql.includes('attachment_is_image'), 'Migration v4 must add attachment_is_image column');
+  assert.ok(sql.includes('INSERT INTO public.family_meeting_messages'), 'add_family_meeting_attachment must auto-post into family_meeting_messages');
+
+  const vkHook = fs.readFileSync(path.join(ROOT, 'src/hooks/useMobileKeyboardViewport.js'), 'utf8');
+  assert.match(vkHook, /virtualKeyboard/, 'Hook must use VirtualKeyboard API for Android Chrome overlays-content');
+  assert.match(vkHook, /keyboard-inset-height/, 'Hook must use env(keyboard-inset-height) fallback');
+  assert.match(vkHook, /visualViewport/, 'Hook must also support iOS visualViewport shrink');
+
+  const chatPage = fs.readFileSync(path.join(ROOT, 'src/pages/AgencyChatPage.jsx'), 'utf8');
+  assert.match(chatPage, /useMobileKeyboardViewport/, 'AgencyChatPage must use useMobileKeyboardViewport');
+
+  const chatSection = fs.readFileSync(path.join(ROOT, 'src/components/AgencyChatSection.jsx'), 'utf8');
+  assert.match(chatSection, /lightboxImage/, 'AgencyChatSection must support full-screen image lightbox');
+  assert.match(chatSection, /lightboxZoomed/, 'AgencyChatSection lightbox must support zoom toggle');
+
+  const liveChat = fs.readFileSync(path.join(ROOT, 'src/components/family/MeetingLiveChat.jsx'), 'utf8');
+  assert.match(liveChat, /addFamilyMeetingAttachment/, 'MeetingLiveChat must support inline image/file uploads');
+  assert.match(liveChat, /lightboxImage/, 'MeetingLiveChat must support full-screen image lightbox');
+
+  const useMeeting = fs.readFileSync(path.join(ROOT, 'src/hooks/useFamilyMeeting.js'), 'utf8');
+  assert.match(useMeeting, /getMeetingId/, 'useFamilyMeeting must skip redundant read when meeting ID is known');
+
+  const media = fs.readFileSync(path.join(ROOT, 'src/lib/familyMeetingMedia.js'), 'utf8');
+  assert.match(media, /void device\('microphone',\s*true\)/, 'Mic enable must not block stage connect completion');
+
+  const ctx = fs.readFileSync(path.join(ROOT, 'src/contexts/FamilyMeetingContext.jsx'), 'utf8');
+  assert.match(ctx, /suppressOpenUntilRef/, 'FamilyMeetingContext must suppress immediate reopen after closeMeeting');
+
+  const profilePage = fs.readFileSync(path.join(ROOT, 'src/pages/ProfilePage.jsx'), 'utf8');
+  assert.ok(!profilePage.includes('queueMicrotask(() => meetingSessionCtx.openMeeting'), 'ProfilePage must not call openMeeting in render microtask');
+
+  const room = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyMeetingRoom.jsx'), 'utf8');
+  assert.match(room, /useMobileKeyboardViewport/, 'FamilyMeetingRoom must use useMobileKeyboardViewport');
+  assert.match(room, /joiningSeat/, 'FamilyMeetingRoom must show optimistic connecting seat feedback');
+  assert.match(room, /onMeetingEnded/, 'FamilyMeetingRoom must auto-close minimized bar when meeting ends');
+  assert.match(room, /if \(action === 'end'\)/, 'Ending meeting must invoke onBack to close session');
+
+  const wallet = fs.readFileSync(path.join(ROOT, 'src/pages/WalletPage.jsx'), 'utf8');
+  assert.match(wallet, /<MemberGemsLedgerDialog/, 'WalletPage must mount MemberGemsLedgerDialog');
+  assert.match(wallet, /selfMode=\{true\}/, 'WalletPage must open MemberGemsLedgerDialog in selfMode');
+  assert.match(wallet, /activeTab === 'convert' \|\| activeTab === 'activity'/, 'WalletPage must load Gems ledger on both convert and activity tabs');
+});

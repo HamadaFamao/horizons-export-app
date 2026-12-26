@@ -33,6 +33,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import useFamilyMeeting from '@/hooks/useFamilyMeeting';
 import useTemporaryMeetingRecording from '@/hooks/useTemporaryMeetingRecording';
+import useMobileKeyboardViewport from '@/hooks/useMobileKeyboardViewport';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/lib/supabaseClient';
 import { FAMILY_STUDIO_PATH } from '@/lib/familyStudio';
@@ -82,6 +83,8 @@ export default function FamilyMeetingRoom({
   family,
   onMinimize = null,
   onExitMeeting = null,
+  onMeetingEnded = null,
+  isMinimized = false,
   onMetaChange = null,
 }) {
   const { user } = useAuth();
@@ -94,12 +97,15 @@ export default function FamilyMeetingRoom({
     <FamilyMeetingView
       family={family}
       userId={user?.id}
+      userProfile={user}
       state={state}
       recording={recording}
       invitationMeetingId={search.get('meeting')}
       initialPanel={search.get('panel')}
       preparation={<MeetingPreparation family={family} room onStarted={state.refresh} />}
       onMinimize={onMinimize}
+      isMinimized={isMinimized}
+      onMeetingEnded={onMeetingEnded}
       onBack={() => (onExitMeeting ? onExitMeeting() : navigate(FAMILY_STUDIO_PATH))}
       onMetaChange={onMetaChange}
     />
@@ -134,10 +140,13 @@ function CameraTrack({ track, local, name }) {
 export function FamilyMeetingView({
   family,
   userId,
+  userProfile = null,
   state,
   recording,
   onBack,
   onMinimize = null,
+  onMeetingEnded = null,
+  isMinimized = false,
   onMetaChange = null,
   preparation,
   invitationMeetingId,
@@ -151,25 +160,9 @@ export function FamilyMeetingView({
   const media = state.media || emptyMedia;
   const meeting = data?.meeting;
 
-  // Mobile keyboard-safe visualViewport lock (Point #7)
-  const [viewportStyle, setViewportStyle] = useState({ height: '100dvh' });
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const sync = () => {
-      setViewportStyle({
-        height: `${Math.round(vv.height)}px`,
-        transform: vv.offsetTop > 0 ? `translateY(${Math.round(vv.offsetTop)}px)` : undefined,
-      });
-    };
-    sync();
-    vv.addEventListener('resize', sync);
-    vv.addEventListener('scroll', sync);
-    return () => {
-      vv.removeEventListener('resize', sync);
-      vv.removeEventListener('scroll', sync);
-    };
-  }, []);
+  // Mobile keyboard-safe viewport (Android VirtualKeyboard API + iOS visualViewport)
+  const { containerStyle, keyboardOpen } = useMobileKeyboardViewport();
+  const [joiningSeat, setJoiningSeat] = useState(false);
 
   const [showAttendees, setShowAttendees] = useState(false);
   const [showMore, setShowMore] = useState(false);
@@ -206,6 +199,13 @@ export function FamilyMeetingView({
       lastMeeting.current = null;
     }
   }, [meeting, data, loading, family.name, onMetaChange]);
+
+  // Auto-dismiss minimized floating bar when the meeting ends remotely
+  useEffect(() => {
+    if (!meeting && finishedMeeting && isMinimized) {
+      onMeetingEnded?.();
+    }
+  }, [meeting, finishedMeeting, isMinimized, onMeetingEnded]);
 
   // Live duration timer
   useEffect(() => {
@@ -354,7 +354,13 @@ export function FamilyMeetingView({
   };
 
   const handleEnterStage = async () => {
-    await Promise.all([presenceAction('set_on_stage'), run('join')]);
+    if (joiningSeat) return;
+    setJoiningSeat(true);
+    try {
+      await Promise.all([presenceAction('set_on_stage'), run('join')]);
+    } finally {
+      setJoiningSeat(false);
+    }
   };
 
   // Instant 1-step join: when leader approves a member's stage request, enter stage automatically.
@@ -481,7 +487,16 @@ export function FamilyMeetingView({
   };
 
   const confirm = async () => {
-    if (await run(confirmation.action, confirmation.userId)) setConfirmation(null);
+    const action = confirmation?.action;
+    if (await run(action, confirmation?.userId)) {
+      setConfirmation(null);
+      if (action === 'end') {
+        toast({
+          title: isAr ? 'تم إنهاء الاجتماع' : 'Meeting ended',
+        });
+        onBack();
+      }
+    }
   };
 
   const totalAttendeesCount = Math.max(attendees.length, onStagePeople.length);
@@ -512,8 +527,8 @@ export function FamilyMeetingView({
   return (
     <div
       dir={dir}
-      style={viewportStyle}
-      className="fixed inset-x-0 top-0 z-[70] flex flex-col overflow-hidden bg-slate-950 text-white"
+      style={containerStyle}
+      className="fixed inset-x-0 z-[70] flex flex-col overflow-hidden bg-slate-950 text-white"
     >
       <Helmet>
         <title>{meeting?.title || (isAr ? 'اجتماع العائلة' : 'Family Meeting')} · Famo</title>
@@ -734,7 +749,11 @@ export function FamilyMeetingView({
         ) : (
           <>
             {/* Top / Left: Voice-Room Studio-Glass Stage & Tappable Empty Seat */}
-            <div className="shrink-0 lg:flex-1 max-h-[45%] lg:max-h-full overflow-y-auto p-3 border-b lg:border-b-0 lg:border-e border-white/10 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 space-y-2.5">
+            <div
+              className={`shrink-0 lg:flex-1 ${
+                keyboardOpen ? 'max-h-[26%]' : 'max-h-[45%]'
+              } lg:max-h-full overflow-y-auto p-3 border-b lg:border-b-0 lg:border-e border-white/10 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 space-y-2.5 transition-all`}
+            >
               <MeetingSharedScreen state={state} userId={userId} leader={moderator} />
 
               <div className="flex items-center justify-between text-[11px] font-bold text-slate-300 px-1">
@@ -854,8 +873,26 @@ export function FamilyMeetingView({
                   );
                 })}
 
+                {/* Optimistic Connecting Seat Tile for Instant Tap Feedback */}
+                {(joiningSeat || media.status === 'connecting' || pending === 'join') &&
+                  !onStagePeople.some((p) => p.user_id === userId) && (
+                    <div className="relative rounded-2xl border border-emerald-400/70 bg-emerald-950/40 ring-2 ring-emerald-400/50 flex flex-col items-center justify-center p-2 min-h-[92px] animate-pulse">
+                      <div className="relative w-14 h-14 rounded-full bg-slate-800 overflow-hidden ring-2 ring-emerald-400 flex items-center justify-center">
+                        <img
+                          src={myPresence?.avatar_url || userProfile?.avatar_url || '/default-avatar.svg'}
+                          alt=""
+                          className="w-full h-full object-cover opacity-75"
+                        />
+                        <Loader2 className="w-5 h-5 text-emerald-300 animate-spin absolute" />
+                      </div>
+                      <span className="mt-1.5 text-[10px] font-bold text-emerald-300">
+                        {isAr ? 'جاري الصعود...' : 'Joining...'}
+                      </span>
+                    </div>
+                  )}
+
                 {/* Tappable Empty Voice-Room Seat Slot */}
-                {!joinedStage && !data?.self?.removed && (
+                {!joinedStage && !joiningSeat && pending !== 'join' && !data?.self?.removed && (
                   <button
                     type="button"
                     disabled={disabled}
@@ -910,9 +947,13 @@ export function FamilyMeetingView({
         )}
       </div>
 
-      {/* 3) Always-Visible Unified Bottom Controls Bar (Point #11) */}
+      {/* 3) Always-Visible Unified Bottom Controls Bar (auto-hides on mobile when typing so chat stays above keyboard) */}
       {meeting && (
-        <footer className="shrink-0 flex items-center justify-around gap-1.5 px-2.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-slate-900/95 backdrop-blur">
+        <footer
+          className={`shrink-0 ${
+            keyboardOpen ? 'hidden lg:flex' : 'flex'
+          } items-center justify-around gap-1.5 px-2.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-slate-900/95 backdrop-blur`}
+        >
           {joinedStage ? (
             <button
               type="button"
@@ -925,12 +966,24 @@ export function FamilyMeetingView({
           ) : moderator || myStageInvited || myStageApproved ? (
             <button
               type="button"
-              disabled={disabled || data?.self?.removed}
+              disabled={disabled || joiningSeat || data?.self?.removed}
               onClick={handleEnterStage}
               className="flex-1 max-w-[130px] h-10 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold inline-flex items-center justify-center gap-1 disabled:opacity-50"
             >
-              <Mic size={15} />
-              <span>{isAr ? 'مشاركة' : 'Join Stage'}</span>
+              {joiningSeat || pending === 'join' ? (
+                <Loader2 size={15} className="animate-spin" />
+              ) : (
+                <Mic size={15} />
+              )}
+              <span>
+                {joiningSeat || pending === 'join'
+                  ? isAr
+                    ? 'جاري...'
+                    : 'Joining...'
+                  : isAr
+                  ? 'مشاركة'
+                  : 'Join Stage'}
+              </span>
             </button>
           ) : (
             <button

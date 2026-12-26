@@ -61,9 +61,14 @@ export function watchFamilyMeeting({ client, familyId, onState, page = document,
   }
   const refresh = () => run(data?.self?.joined && now() - lastHeartbeat >= 20000 ? 'heartbeat' : 'read');
   const whenVisible = () => { if (!page.hidden || data?.self?.joined) refresh(); };
-  const timer = view.setInterval(whenVisible, 5000);
+  const timer = view.setInterval(whenVisible, 8000);
   page.addEventListener('visibilitychange', whenVisible);
   view.addEventListener('focus', whenVisible);
   run();
-  return { run, refresh, stop() { active = false; view.clearInterval(timer); page.removeEventListener('visibilitychange', whenVisible); view.removeEventListener('focus', whenVisible); } };
+  return {
+    run,
+    refresh,
+    getMeetingId: () => data?.meeting?.id || null,
+    stop() { active = false; view.clearInterval(timer); page.removeEventListener('visibilitychange', whenVisible); view.removeEventListener('focus', whenVisible); },
+  };
 }

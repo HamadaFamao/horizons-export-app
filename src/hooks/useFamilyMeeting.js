@@ -60,10 +60,13 @@ export default function useFamilyMeeting(familyId, userId) {
     if(action==='start'||action==='join') {
       const connection=transport.current;
       const connected=await connection?.connect(async()=>{
-        // Read again after Start so the new meeting ID comes from the server.
-        const latest=await callMeeting(supabase,{familyId,action:'read'});
-        if(!latest.state?.meeting)throw new Error('meeting_changed');
-        const id=latest.state.meeting.id;
+        // Skip redundant `read` round-trip when the meeting ID is already known from join/start.
+        let id = controller.current?.getMeetingId?.() || null;
+        if (!id) {
+          const latest = await callMeeting(supabase, { familyId, action: 'read' });
+          if (!latest.state?.meeting) throw new Error('meeting_changed');
+          id = latest.state.meeting.id;
+        }
         const credential=await callMeeting(supabase,{familyId,action:'connect',meetingId:id});
         if(transport.current===connection)activeMeeting.current=id;
         return {...credential,identity:userId};

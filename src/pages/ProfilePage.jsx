@@ -134,6 +134,20 @@ export default function ProfilePage() {
     () => profileWithFamily(baseProfile, currentFamily),
     [baseProfile, currentFamily]
   );
+  const activeMeetingFamily = useMemo(
+    () => (showMeeting ? headquartersFamily(profile) : null),
+    [showMeeting, profile]
+  );
+
+  useEffect(() => {
+    if (!showMeeting || !activeMeetingFamily?.id || !meetingSessionCtx) return;
+    if (
+      meetingSessionCtx.session?.family?.id !== activeMeetingFamily.id ||
+      meetingSessionCtx.minimized
+    ) {
+      meetingSessionCtx.openMeeting(activeMeetingFamily);
+    }
+  }, [showMeeting, activeMeetingFamily, meetingSessionCtx]);
   const premiumIdentity = usePremiumId(profile?.id);
   const appearanceMap = useCosmeticAppearance({
     surface: 'profile',
@@ -707,10 +721,7 @@ export default function ProfilePage() {
   if (showStudio) return <FamilyStudio family={family} />;
   if (showMeeting) {
     if (family && meetingSessionCtx) {
-      if (meetingSessionCtx.session?.family?.id !== family.id || meetingSessionCtx.minimized) {
-        queueMicrotask(() => meetingSessionCtx.openMeeting(family));
-      }
-      return <div className="min-h-screen bg-[#f8f6f2] dark:bg-slate-950" />;
+      return <div className="min-h-screen bg-slate-950" />;
     }
     return <FamilyMeetingRoom family={family} />;
   }
