@@ -159,3 +159,40 @@ export async function adminReverseDivisionEarning(earningId, reason = null) {
   );
   return data ?? {};
 }
+
+/**
+ * Regional Division Director: directly transfer/sell Coins (0% platform fee)
+ * either to an active Recharge Agent's sellable inventory OR directly to any user's wallet.
+ */
+export async function regionalDirectorTransferCoins({
+  targetType,
+  targetProfileId,
+  amountCoins,
+  note = '',
+}) {
+  const cleanType = String(targetType || '').trim().toLowerCase();
+  if (cleanType !== 'recharge_agent' && cleanType !== 'user') {
+    throw buildDivisionRpcError('invalid_target_type', 'Invalid recipient type');
+  }
+  const parsedProfileId = Number(targetProfileId);
+  if (!Number.isInteger(parsedProfileId) || parsedProfileId <= 0) {
+    throw buildDivisionRpcError('invalid_target_profile_id', 'Valid Profile ID is required');
+  }
+  const parsedAmount = Number(amountCoins);
+  if (!Number.isInteger(parsedAmount) || parsedAmount < 100) {
+    throw buildDivisionRpcError('amount_below_minimum', 'Minimum transfer is 100 Coins');
+  }
+  const cleanNote = note ? String(note).trim().slice(0, 200) : null;
+
+  const data = await callDivisionRpc(
+    'regional_director_transfer_coins',
+    {
+      p_target_type: cleanType,
+      p_target_profile_id: parsedProfileId,
+      p_amount_coins: parsedAmount,
+      p_note: cleanNote || null,
+    },
+    'regional_director_transfer_coins_failed'
+  );
+  return data ?? {};
+}

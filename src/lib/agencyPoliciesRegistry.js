@@ -609,6 +609,9 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
   const cb = c.divisionCompetitionBonuses;
   const minCompPct = Math.min(cb.daily_pct, cb.weekly_pct, cb.monthly_pct, cb.yearly_seasonal_pct, cb.pk_live_pct, cb.arcade_templates_pct);
   const maxCompPct = Math.max(cb.daily_pct, cb.weekly_pct, cb.monthly_pct, cb.yearly_seasonal_pct, cb.pk_live_pct, cb.arcade_templates_pct);
+  const exMonthlyPrize = 20000;
+  const exMonthlyPctBonus = Math.floor((exMonthlyPrize * cb.monthly_pct) / 100);
+  const exMonthlyTotal = exMonthlyPctBonus + cb.monthly_podium_bonus_coins;
 
   return {
     ...meta,
@@ -616,8 +619,8 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
       ? 'دليل السياسات والعمولات ومكافآت المسابقات الرسمية للإدارات الإقليمية الفرعية'
       : 'Official policy, override commissions & competition win bonus brochure for Regional Sub-Administrations',
     summary: ar
-      ? 'تمثل الإدارة الإقليمية الفرعية الذراع التوسعية الرسمية لمنصة فامو في دولة أو مجموعة دول محددة، وتحقق مصدرَي عائد قويَين: (1) عمولات إشرافية مستمرة من نشاط الوكالات والإعلانات ووكلاء الشحن التابعين لها، و(2) مكافآت فوز تلقائية إضافية تدفعها منصة فامو نفسها دون أي خصم من جائزة الفائز كلما حققت أي عائلة أو وكالة أو مبدع تابع للإدارة فوزاً أو صدارة في أي مسابقة أو فعالية أو تقييم.'
-      : 'Regional Sub-Administrations serve as FAMO’s official regional expansion arm across designated countries—earning from two strong revenue pillars: (1) recurring override commissions from supervised agencies, ads, and recharge agents, and (2) automatic extra competition & evaluation bonuses paid directly by FAMO (with zero deduction from the winner’s prize) whenever an affiliated family, agency, or creator wins or reaches the podium.',
+      ? 'تمثل الإدارة الإقليمية الفرعية الذراع التوسعية الرسمية لمنصة فامو في دولة أو مجموعة دول محددة، وتحقق مصدرَي عائد قويَين: (1) عمولات إشرافية مستمرة من نشاط الوكالات والإعلانات ووكلاء الشحن التابعين لها، و(2) مكافآت فوز تلقائية إضافية تدفعها منصة فامو نفسها دون أي خصم من جائزة الفائز كلما حققت أي عائلة أو وكالة أو مبدع تابع للإدارة فوزاً أو صدارة في أي مسابقة أو فعالية أو تقييم. كما يمتلك المدير الإقليمي صلاحية تحويل أو بيع عملاته المكتسبة مباشرة بدون رسوم تحويل (0%) إلى محفظة أي وكيل شحن معتمد أو إلى محفظة أي مستخدم مباشرة من بوابة الإدارة الإقليمية.'
+      : 'Regional Sub-Administrations serve as FAMO’s official regional expansion arm across designated countries—earning from two strong revenue pillars: (1) recurring override commissions from supervised agencies, ads, and recharge agents, and (2) automatic extra competition & evaluation bonuses paid directly by FAMO (with zero deduction from the winner’s prize) whenever an affiliated family, agency, or creator wins or reaches the podium. Regional Directors also hold direct Coin transfer/sale authorization (0% platform transfer fee) from their Regional Division Portal straight into any Certified Recharge Agent’s inventory wallet or directly into any user’s wallet.',
     commissionHighlights: [
       {
         label: ar ? 'عمولة الوكالات والإعلانات الإقليمية' : 'Regional Family & Ad Override',
@@ -635,8 +638,16 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
         label: ar ? 'مكافآت الفوز بالمسابقات والفعاليات' : 'Competition & Event Win Bonuses',
         value: `${minCompPct}% – ${maxCompPct}%`,
         detail: ar
-          ? `مكافأة إضافية من المنصة عند تتويج أي وكالة أو مبدع تابع للإدارة + مكافآت صدارة حتى ${cb.yearly_seasonal_podium_bonus_coins.toLocaleString('en-US')} عملة`
-          : `Extra bonus paid by FAMO whenever an affiliated agency or creator wins + podium bonuses up to ${cb.yearly_seasonal_podium_bonus_coins.toLocaleString('en-US')} Coins`,
+          ? `لكل فائز من الإدارة في المراكز الـ 3 الأولى + مكافأة صدارة ثابتة كاملة حتى ${cb.yearly_seasonal_podium_bonus_coins.toLocaleString('en-US')} عملة`
+          : `Per affiliated Top-3 winner + full fixed podium bonus up to ${cb.yearly_seasonal_podium_bonus_coins.toLocaleString('en-US')} Coins`,
+        isCustom: false,
+      },
+      {
+        label: ar ? 'تسييل وبيع العملات المباشر' : 'Direct Coin Transfer & Sale',
+        value: ar ? '0% رسوم' : '0% Fee',
+        detail: ar
+          ? 'تحويل مباشر من البوابة لمحفظة وكيل شحن أو لمحفظة أي مستخدم'
+          : 'Direct transfer from portal to any Recharge Agent or user wallet',
         isCustom: false,
       },
     ],
@@ -660,50 +671,50 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
       {
         title: ar ? 'ثانياً: مكافآت المسابقات والتقييمات والفعاليات (مفصّلة لكل مسابقة)' : '2. Competition & Event Win Bonus Schedule (Per Event)',
         columns: ar
-          ? ['المسابقة / الفعالية', 'نسبة مكافأة الإدارة', 'مكافأة الصدارة / الملاحظة']
-          : ['Competition / Event', 'Division Bonus Rate', 'Podium Bonus / Note'],
+          ? ['المسابقة / الفعالية', 'نسبة مكافأة الإدارة', 'مكافأة الصدارة الثابتة (تُصرف كاملة فوق النسبة)']
+          : ['Competition / Event', 'Division Bonus Rate', 'Fixed Podium Bonus (Paid in Full on Top of %)'],
         rows: [
           [
             ar ? 'البطولة السنوية والفعاليات الموسمية الكبرى' : 'Yearly Championship & Major Seasonal Events',
             `${cb.yearly_seasonal_pct}%`,
             ar
-              ? `+ ${cb.yearly_seasonal_podium_bonus_coins.toLocaleString('en-US')} عملة عند التتويج في المراكز الـ 3 الأولى`
-              : `+ ${cb.yearly_seasonal_podium_bonus_coins.toLocaleString('en-US')} Coins for Top-3 podium`,
+              ? `+ ${cb.yearly_seasonal_podium_bonus_coins.toLocaleString('en-US')} عملة كاملة لكل فائز من الإدارة في المراكز الـ 3 الأولى`
+              : `+ ${cb.yearly_seasonal_podium_bonus_coins.toLocaleString('en-US')} Coins in full per affiliated Top-3 winner`,
           ],
           [
             ar ? 'البطولة الشهرية الكبرى والتصنيف الشهري' : 'Monthly Championship & Monthly Rankings',
             `${cb.monthly_pct}%`,
             ar
-              ? `+ ${cb.monthly_podium_bonus_coins.toLocaleString('en-US')} عملة عند التتويج في المراكز الـ 3 الأولى`
-              : `+ ${cb.monthly_podium_bonus_coins.toLocaleString('en-US')} Coins for Top-3 podium`,
+              ? `+ ${cb.monthly_podium_bonus_coins.toLocaleString('en-US')} عملة كاملة لكل فائز من الإدارة في المراكز الـ 3 الأولى`
+              : `+ ${cb.monthly_podium_bonus_coins.toLocaleString('en-US')} Coins in full per affiliated Top-3 winner`,
           ],
           [
             ar ? 'البطولة الأسبوعية للمبدعين والهدايا' : 'Weekly Creator & Gift Championship',
             `${cb.weekly_pct}%`,
             ar
-              ? `+ ${cb.weekly_podium_bonus_coins.toLocaleString('en-US')} عملة عند التتويج في المراكز الـ 3 الأولى`
-              : `+ ${cb.weekly_podium_bonus_coins.toLocaleString('en-US')} Coins for Top-3 podium`,
+              ? `+ ${cb.weekly_podium_bonus_coins.toLocaleString('en-US')} عملة كاملة لكل فائز من الإدارة في المراكز الـ 3 الأولى`
+              : `+ ${cb.weekly_podium_bonus_coins.toLocaleString('en-US')} Coins in full per affiliated Top-3 winner`,
           ],
           [
             ar ? 'مسابقات الفرق وتحديات PK والبث والغرف' : 'Team PK, Live Broadcast & Voice Room Challenges',
             `${cb.pk_live_pct}%`,
             ar
-              ? `+ ${cb.pk_live_podium_bonus_coins.toLocaleString('en-US')} عملة عند التتويج في المراكز الأولى`
-              : `+ ${cb.pk_live_podium_bonus_coins.toLocaleString('en-US')} Coins for podium finish`,
+              ? `+ ${cb.pk_live_podium_bonus_coins.toLocaleString('en-US')} عملة كاملة لكل فائز من الإدارة في المراكز الأولى`
+              : `+ ${cb.pk_live_podium_bonus_coins.toLocaleString('en-US')} Coins in full per affiliated podium winner`,
           ],
           [
             ar ? 'مسابقات الأركيد وقوالب الفيديو الشهرية' : 'Arcade & Monthly Video Template Contests',
             `${cb.arcade_templates_pct}%`,
             ar
-              ? 'تُضاف تلقائياً عند تتويج أي عضو تابع للإدارة'
-              : 'Auto-credited when an affiliated member wins',
+              ? 'تُضاف تلقائياً لكل فائز من أعضاء الإدارة'
+              : 'Auto-credited per winning affiliated member',
           ],
           [
             ar ? 'البطولات والتقييمات اليومية' : 'Daily Championships & Evaluations',
             `${cb.daily_pct}%`,
             ar
-              ? `+ ${cb.daily_podium_bonus_coins.toLocaleString('en-US')} عملة عند تحقيق المركز الأول اليومي`
-              : `+ ${cb.daily_podium_bonus_coins.toLocaleString('en-US')} Coins for daily #1 win`,
+              ? `+ ${cb.daily_podium_bonus_coins.toLocaleString('en-US')} عملة كاملة عند تحقيق المركز الأول اليومي`
+              : `+ ${cb.daily_podium_bonus_coins.toLocaleString('en-US')} Coins in full for daily #1 win`,
           ],
         ],
       },
@@ -728,6 +739,9 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
           'النطاق الجغرافي والحصريات (إن وجدت) تُحدد كتابياً في الشروط المخصصة لكل عرض.',
           `تُحتسب العمولات الإشرافية آلياً (${effectiveDivFamPct}% وكالات/إعلانات و${effectiveDivRechPct}% شحن) وقابلة للمراجعة الإدارية عند أي عمليات استرداد.`,
           `جميع مكافآت المسابقات والفعاليات (${minCompPct}% – ${maxCompPct}% + مكافآت الصدارة) تدفعها منصة فامو مباشرة كمكافأة إضافية للإدارة الإقليمية دون أي خصم من جائزة الفائز، وتُضاف تلقائياً إلى سجل أرباح البوابة الإقليمية.`,
+          'آلية استحقاق المراكز الـ 3 الأولى: لا يُشترط أن تكون المراكز الثلاثة كلها من نفس الإدارة؛ بل تستحق الإدارة المكافأة عن كل فائز فردي تابع لها يحقق أي مركز من المراكز الـ 3 الأولى (الأول أو الثاني أو الثالث). وإذا حقق فائزان أو ثلاثة من نفس الإدارة المراكز الأولى، تُصرف مكافأة مستقلة عن كل فائز.',
+          `مكافأة الصدارة الثابتة تُصرف كاملة فوق النسبة المئوية (وليست مضروبة فيها): مثال لبطولة شهرية بجائزة فائز قدرها ${exMonthlyPrize.toLocaleString('en-US')} عملة — تحصل الإدارة على ${cb.monthly_pct}% (${exMonthlyPctBonus.toLocaleString('en-US')} عملة) بالإضافة إلى مكافأة الصدارة الثابتة كاملة (${cb.monthly_podium_bonus_coins.toLocaleString('en-US')} عملة) بإجمالي ${exMonthlyTotal.toLocaleString('en-US')} عملة، دون أي خصم من جائزة الفائز.`,
+          'صلاحية صرف وبيع العملات المباشر (0% رسوم تحويل): يحق للمدير الإقليمي تحويل أو بيع رصيد العملات المكتسبة مباشرة من بوابة الإدارة الإقليمية إما إلى محفظة مخزون أي وكيل شحن معتمد أو مباشرة إلى محفظة أي مستخدم عبر رقم المعرّف (#ID)، لتسهيل تسييل العوائد دون إلزام المدير بإنفاق العملات داخل التطبيق.',
           'لا تمنح الإدارة الإقليمية حق تمثيل فامو قانونياً أو توقيع عقود خارجية دون تفويض خطي مسبق.',
           'تحتفظ الإدارة العليا بصلاحية تقييم الأداء ربع السنوي وإعادة هيكلة النطاق الجغرافي عند ضعف النتائج.',
         ]
@@ -735,6 +749,9 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
           'Territory scope and any exclusivity are defined explicitly in the offer’s custom terms.',
           `Override commissions (${effectiveDivFamPct}% agencies/ads, ${effectiveDivRechPct}% recharge) are tracked automatically and subject to reversal on refunds.`,
           `All competition & event win bonuses (${minCompPct}% – ${maxCompPct}% + podium Coins) are paid directly by FAMO as an extra incentive with zero deduction from the winner’s prize, and appear automatically in the Regional Division Portal ledger.`,
+          'Top-3 podium eligibility (per individual winner): all 3 ranks do NOT need to belong to the same division. The division earns a bonus for each affiliated family, agency, or creator who finishes in ANY Top-3 rank (#1, #2, or #3) — and if 2 or 3 winners belong to the same division, a separate bonus is paid for each winner.',
+          `Full fixed podium bonus on top of percentage (NOT multiplied): e.g., for a Monthly Championship winner prize of ${exMonthlyPrize.toLocaleString('en-US')} Coins, the division earns ${cb.monthly_pct}% (${exMonthlyPctBonus.toLocaleString('en-US')} Coins) PLUS the full fixed podium bonus (${cb.monthly_podium_bonus_coins.toLocaleString('en-US')} Coins) = ${exMonthlyTotal.toLocaleString('en-US')} Coins total, with zero deduction from the winner’s prize.`,
+          'Direct Coin transfer & liquidation right (0% platform transfer fee): Regional Directors can directly transfer or sell their earned Coins from the Regional Division Portal straight into any Certified Recharge Agent’s wholesale inventory wallet OR directly into any user’s wallet by #profile_id, so Directors can liquidate earnings freely without having to spend them in-app.',
           'Regional divisions may not bind FAMO legally or sign external contracts without prior written authorization.',
           'HQ conducts quarterly performance reviews and may adjust territory assignments if targets are missed.',
         ],

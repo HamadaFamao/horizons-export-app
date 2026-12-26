@@ -349,3 +349,50 @@ test('regional division policy and migration include programmed per-competition 
   assert.ok(sql.includes('trg_division_bonus_on_championship_honor'));
   assert.ok(sql.includes('admin_award_division_competition_bonus'));
 });
+
+test('regional division brochure clarifies Top-3, full podium bonus & direct Coin transfer/sale', () => {
+  const arDiv = getPartnerPolicySpec(PARTNER_OFFER_TYPES.REGIONAL_DIVISION, {
+    locale: 'ar',
+    liveConfig: SAMPLE_CONFIG,
+  });
+  const enDiv = getPartnerPolicySpec(PARTNER_OFFER_TYPES.REGIONAL_DIVISION, {
+    locale: 'en',
+    liveConfig: SAMPLE_CONFIG,
+  });
+
+  // 1. Per-winner Top-3 clarification (does not require all 3 ranks from same division)
+  assert.ok(
+    arDiv.termsAndConditions.some((t) => t.includes('لا يُشترط أن تكون المراكز الثلاثة كلها من نفس الإدارة'))
+  );
+  assert.ok(
+    enDiv.termsAndConditions.some((t) => t.includes('all 3 ranks do NOT need to belong to the same division'))
+  );
+
+  // 2. Fixed podium bonus paid in full on top of percentage (not multiplied) + worked example
+  assert.ok(
+    arDiv.termsAndConditions.some((t) => t.includes('تُصرف كاملة فوق النسبة المئوية') && t.includes('20,000') && t.includes('2,400') && t.includes('2,000') && t.includes('4,400'))
+  );
+  assert.ok(
+    enDiv.termsAndConditions.some((t) => t.includes('NOT multiplied') && t.includes('20,000') && t.includes('2,400') && t.includes('2,000') && t.includes('4,400'))
+  );
+
+  // 3. Direct Coin sale / transfer right (0% fee) to recharge agent or user wallet
+  assert.equal(arDiv.commissionHighlights[3].value, '0% رسوم');
+  assert.equal(enDiv.commissionHighlights[3].value, '0% Fee');
+  assert.ok(arDiv.summary.includes('وكيل شحن') && arDiv.summary.includes('مستخدم'));
+  assert.ok(enDiv.summary.includes('Recharge Agent') && enDiv.summary.includes('user’s wallet'));
+
+  // 4. Service helper & migration contracts
+  const svc = fs.readFileSync(path.join(ROOT, 'src/lib/regionalDivisionService.js'), 'utf8');
+  assert.match(svc, /export async function regionalDirectorTransferCoins/);
+
+  const sql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261226050000_regional_director_coin_transfers.sql'),
+    'utf8'
+  );
+  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.regional_division_coin_transfers'));
+  assert.ok(sql.includes('FUNCTION public.regional_director_transfer_coins'));
+  assert.ok(sql.includes('INSERT INTO public.recharge_agent_topups'));
+  assert.ok(sql.includes("'system_notice'"));
+  assert.ok(sql.includes('director_wallet_coins'));
+});
