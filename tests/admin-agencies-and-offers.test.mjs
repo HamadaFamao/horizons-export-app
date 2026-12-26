@@ -396,3 +396,48 @@ test('regional division brochure clarifies Top-3, full podium bonus & direct Coi
   assert.ok(sql.includes("'system_notice'"));
   assert.ok(sql.includes('director_wallet_coins'));
 });
+
+test('family redesign fixes member gems, adds ledger, achievements, meeting chat & mobile keyboard fix', () => {
+  const sql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261226060000_family_redesign_ledger_achievements_meeting_chat.sql'),
+    'utf8'
+  );
+  for (const name of [
+    'family_meeting_messages',
+    'family_meeting_hands',
+    'send_family_meeting_message',
+    'list_family_meeting_messages',
+    'toggle_family_meeting_hand',
+    'family_meeting_unmute_member',
+    'get_family_member_gems_ledger',
+    'get_family_hub_insights',
+  ]) {
+    assert.ok(sql.includes(name), `Migration missing ${name}`);
+  }
+  assert.ok(!sql.includes('r.payout_details'), 'Ledger RPC must NEVER expose payout_details');
+
+  const members = fs.readFileSync(path.join(ROOT, 'src/components/AgencyMembersSection.jsx'), 'utf8');
+  assert.match(members, /member\.total_gems\s*\?\?\s*member\.gems/, 'Leader must see member total_gems');
+  assert.ok(!members.includes('($100+)'), 'Stale $100+ badge must be removed');
+  assert.match(members, /onOpenLedger/, 'Members section must link to Wallet Ledger');
+
+  const mgmt = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyManagement.jsx'), 'utf8');
+  assert.match(mgmt, /value=\{activeTab\}/, 'FamilyManagement must use horizontal Tabs');
+  assert.match(mgmt, /achievements/, 'FamilyManagement must include achievements tab');
+  assert.match(mgmt, /MemberGemsLedgerDialog/, 'FamilyManagement must mount MemberGemsLedgerDialog');
+
+  const meeting = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyMeetingRoom.jsx'), 'utf8');
+  assert.match(meeting, /MeetingLiveChat/, 'Meeting room must mount MeetingLiveChat');
+  assert.match(meeting, /handleMuteAll/, 'Meeting room must support Mute All');
+  assert.match(meeting, /handleUnmute/, 'Meeting room must support Unmute');
+  assert.match(meeting, /handleToggleHand/, 'Meeting room must support Raise Hand');
+  assert.match(meeting, /formatDuration/, 'Meeting room must display live duration timer');
+
+  const chatPage = fs.readFileSync(path.join(ROOT, 'src/pages/AgencyChatPage.jsx'), 'utf8');
+  assert.match(chatPage, /visualViewport/, 'AgencyChatPage must track visualViewport');
+  assert.match(chatPage, /100dvh/, 'AgencyChatPage must use 100dvh fallback');
+  assert.match(chatPage, /fullHeight/, 'AgencyChatPage must pass fullHeight to AgencyChatSection');
+
+  const chatSection = fs.readFileSync(path.join(ROOT, 'src/components/AgencyChatSection.jsx'), 'utf8');
+  assert.match(chatSection, /URL\.revokeObjectURL/, 'AgencyChatSection must clean up voiceBlob object URL');
+});

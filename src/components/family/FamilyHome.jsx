@@ -5,7 +5,7 @@ import AgencySection from '@/components/AgencySection';
 
 // The existing Family components keep their data, actions and permission checks.
 export default function FamilyHome({ family, profile, onProfileUpdate }) {
-  return <FamilyHeadquarters family={family}>
+  return <FamilyHeadquarters family={family} profile={profile}>
     <div className="agency-layout">
       {family
         ? <FamilyManagement profile={profile} />

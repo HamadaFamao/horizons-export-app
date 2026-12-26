@@ -2,7 +2,7 @@ import { Room, RoomEvent, Track, DisconnectReason, createLocalVideoTrack } from 
 import i18n from '@/i18n';
 import { MEETING_BACKGROUNDS, prepareMeetingBackground } from './familyMeetingBackground.js';
 
-export const emptyMedia = { status:'idle',participants:[],screens:[],error:null,devicePending:'',canPlayAudio:true,mutedByLeader:false,background:'none' };
+export const emptyMedia = { status:'idle',participants:[],screens:[],error:null,devicePending:'',canPlayAudio:true,mutedByLeader:false,background:'none',facingMode:'user' };
 export function mediaError(error, device) {
   if (['NotAllowedError','PermissionDeniedError','SecurityError'].includes(error?.name)) return `${device}_denied`;
   if (['NotFoundError','DevicesNotFoundError'].includes(error?.name)) return `${device}_missing`;
@@ -140,5 +140,36 @@ export function createMeetingMedia({ onState, onDisconnected = () => {}, createR
       clean(current);await current.disconnect(true);return false;
     }
   }
-  return {connect,leave,device,background,async startAudio(){try{await room?.startAudio();snapshot();}catch{emit({canPlayAudio:false});}},setLeaderMuted(value){if(value!==state.mutedByLeader)emit({mutedByLeader:value});if(value && room?.localParticipant.isMicrophoneEnabled)void device('microphone',false);},dispose(){disposed=true;void leave();}};
+  async function switchCamera() {
+    const current = room, generation = epoch;
+    if (!current || state.status !== 'connected' || state.devicePending) return false;
+    const nextFacing = state.facingMode === 'environment' ? 'user' : 'environment';
+    emit({ devicePending: 'camera', error: null });
+    try {
+      const old = current.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
+      if (old) {
+        await current.localParticipant.unpublishTrack(old);
+        old.stop();
+        await old.stopProcessor?.();
+      }
+      const track = await createLocalVideoTrack({
+        facingMode: nextFacing,
+        resolution: { width: 640, height: 360, frameRate: 24 },
+      });
+      if (generation !== epoch) { track.stop(); return false; }
+      if (state.background !== 'none') {
+        await prepareBackground(track, state.background).catch(() => {});
+      }
+      await current.localParticipant.publishTrack(track, { source: Track.Source.Camera });
+      emit({ facingMode: nextFacing });
+      snapshot();
+      return true;
+    } catch (error) {
+      if (generation === epoch) emit({ error: mediaError(error, 'camera') });
+      return false;
+    } finally {
+      if (generation === epoch) emit({ devicePending: '' });
+    }
+  }
+  return {connect,leave,device,background,switchCamera,async startAudio(){try{await room?.startAudio();snapshot();}catch{emit({canPlayAudio:false});}},setLeaderMuted(value){if(value!==state.mutedByLeader)emit({mutedByLeader:value});if(value && room?.localParticipant.isMicrophoneEnabled)void device('microphone',false);},dispose(){disposed=true;void leave();}};
 }

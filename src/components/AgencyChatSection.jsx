@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Trash2, Mic, Square, Smile, Paperclip, Reply, X } from "lucide-react";
+import { Loader2, Trash2, Mic, Square, Smile, Paperclip, Reply, X, Send, Settings2 } from "lucide-react";
 
 import useFamilyChatContext from '@/hooks/useFamilyChatContext';
 import FamilyMeetingAnnouncements from '@/components/family/FamilyMeetingAnnouncements';
@@ -66,9 +66,10 @@ async function insertMessageWithTypeFallback(row, preferredType, fallbackType) {
   return { ok: false, error: e1 };
 }
 
-export default function AgencyChatSection({ embedded = true, profile: profileProp = null }) {
+export default function AgencyChatSection({ embedded = true, profile: profileProp = null, fullHeight = false }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const isAr = String(locale).toLowerCase().startsWith('ar');
   const { user: authUser, family } = useAuth();
   const context = useFamilyChatContext(family?.id);
   const canSend = maySend(context.data);
@@ -77,6 +78,7 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
   const [selectedMentions, setSelectedMentions] = useState([]);
   const [mentionIndex, setMentionIndex] = useState(0);
   const [mentionOpen, setMentionOpen] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const composerRef = useRef(null);
 
   const [loading, setLoading] = useState(true);
@@ -107,6 +109,12 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
 
   const [isRecording, setIsRecording] = useState(false);
   const [voiceBlob, setVoiceBlob] = useState(null);
+  const voicePreviewUrl = useMemo(() => (voiceBlob ? URL.createObjectURL(voiceBlob) : null), [voiceBlob]);
+  useEffect(() => {
+    return () => {
+      if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
+    };
+  }, [voicePreviewUrl]);
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
 
@@ -529,22 +537,58 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
   }
 
   return (
-    <div dir={i18n.dir()} className={embedded ? "" : "bg-white rounded-2xl shadow-lg p-6"}>
-      {error ? <div className="mb-3 text-sm text-red-600 whitespace-pre-line">{error}</div> : null}
+    <div
+      dir={i18n.dir()}
+      className={
+        fullHeight
+          ? "flex-1 min-h-0 flex flex-col bg-white dark:bg-slate-950"
+          : embedded
+          ? ""
+          : "bg-white rounded-2xl shadow-lg p-6"
+      }
+    >
+      {error ? <div className="px-3 pt-2 text-xs text-red-600 whitespace-pre-line shrink-0">{error}</div> : null}
 
-      <div className="mb-4"><FamilyChatMode context={context.data} refresh={context.refresh} /></div>
+      {/* Compact Chat Mode Toggle Bar */}
+      <div className={`shrink-0 flex items-center justify-between gap-2 px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 ${fullHeight ? "" : "mb-3 rounded-xl border"}`}>
+        <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
+          {context.data?.moderators_only
+            ? t('s4.familyCore.management.moderatorsOnly')
+            : t('s4.familyCore.management.everyoneCanChat')}
+        </span>
+        <button
+          type="button"
+          onClick={() => setSettingsOpen((v) => !v)}
+          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950/50 shrink-0"
+        >
+          <Settings2 className="w-3.5 h-3.5" />
+          {isAr ? 'إعدادات' : 'Settings'}
+        </button>
+      </div>
+      {settingsOpen && (
+        <div className="shrink-0 p-3 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <FamilyChatMode context={context.data} refresh={context.refresh} />
+        </div>
+      )}
       {context.error && (
-        <div role="alert" className="text-red-700 mb-3">
+        <div role="alert" className="shrink-0 px-3 py-1.5 text-xs text-red-700">
           {context.error}{' '}
           <button type="button" onClick={context.refresh} className="underline">
             {t('s4.agency.chat.retry')}
           </button>
         </div>
       )}
-      <div className="border rounded-xl overflow-hidden">
+      <div className={fullHeight ? "flex-1 min-h-0 flex flex-col overflow-hidden" : "border rounded-xl overflow-hidden"}>
         <FamilyMeetingAnnouncements family={family} />
 
-        <div ref={listRef} className="h-[60vh] overflow-y-auto p-4 bg-gray-50 space-y-3">
+        <div
+          ref={listRef}
+          className={
+            fullHeight
+              ? "flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 bg-gray-50 dark:bg-slate-950 space-y-3"
+              : "h-[60vh] overflow-y-auto p-4 bg-gray-50 space-y-3"
+          }
+        >
           {messages.length === 0 ? (
             <div className="text-sm text-gray-500">{t('s4.agency.chat.noMessages')}</div>
           ) : (
@@ -693,13 +737,13 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
         )}
 
         {voiceBlob && (
-          <div className="p-3 bg-white border-t flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <audio controls src={URL.createObjectURL(voiceBlob)} className="w-full sm:flex-1" />
+          <div className="shrink-0 p-2.5 bg-white dark:bg-slate-900 border-t flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <audio controls src={voicePreviewUrl || undefined} className="w-full sm:flex-1 h-9" />
             <div className="flex gap-2">
-              <Button variant="outline" onClick={cancelVoice} disabled={uploading} className="flex-1">
+              <Button variant="outline" size="sm" onClick={cancelVoice} disabled={uploading} className="flex-1">
                 {t('s4.agency.chat.cancel')}
               </Button>
-              <Button onClick={sendVoice} disabled={!canSend || uploading} className="flex-1">
+              <Button size="sm" onClick={sendVoice} disabled={!canSend || uploading} className="flex-1">
                 {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : t('s4.agency.chat.sendVoice')}
               </Button>
             </div>
@@ -738,20 +782,20 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
           </p>
         )}
 
-        <div className="p-3 bg-white border-t">
-          <div className="flex flex-col gap-2">
+        <div className="shrink-0 px-2.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex flex-col gap-1.5">
             {suggestions.length > 0 && (
               <ul
                 id="family-mentions"
                 role="listbox"
                 aria-label={t('s4.agency.chat.mentionMemberAria')}
-                className="max-h-48 overflow-y-auto"
+                className="max-h-40 overflow-y-auto rounded-lg border bg-white dark:bg-slate-900"
               >
                 {suggestions.map((member, index) => (
                   <li key={member.profile_id} id={`family-mention-${index}`} role="option" aria-selected={index === mentionIndex}>
                     <button
                       type="button"
-                      className={`w-full text-start p-2 rounded-lg ${index === mentionIndex ? 'bg-stone-100' : ''}`}
+                      className={`w-full text-start p-2 rounded-lg text-xs ${index === mentionIndex ? 'bg-stone-100 dark:bg-slate-800' : ''}`}
                       onClick={() => selectMention(member)}
                     >
                       {member.name} <small>#{member.profile_id}</small>
@@ -761,46 +805,8 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
               </ul>
             )}
 
-            <Input
-              ref={composerRef}
-              role="combobox"
-              aria-label={t('s4.agency.chat.messageInputAria')}
-              aria-autocomplete="list"
-              aria-controls="family-mentions"
-              aria-expanded={suggestions.length > 0}
-              aria-activedescendant={suggestions.length ? `family-mention-${Math.min(mentionIndex, suggestions.length - 1)}` : undefined}
-              maxLength={4000}
-              value={text}
-              onChange={(e) => { setText(e.target.value); setMentionOpen(true); setMentionIndex(0); }}
-              placeholder={t('s4.agency.chat.messagePlaceholder')}
-              onFocus={() => setEmojiOpen(false)}
-              onKeyDown={(e) => {
-                if (e.nativeEvent.isComposing) return;
-                if (suggestions.length && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
-                  e.preventDefault();
-                  setMentionIndex(i => (i + (e.key === 'ArrowDown' ? 1 : -1) + suggestions.length) % suggestions.length);
-                }
-                if (e.key === 'Escape') setMentionOpen(false);
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  if (suggestions.length) selectMention(suggestions[Math.min(mentionIndex, suggestions.length - 1)]);
-                  else sendText();
-                }
-              }}
-              disabled={!canSend || sending || uploading || isRecording}
-              className="h-12 text-base"
-            />
-
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setEmojiOpen((v) => !v)}
-                disabled={!canSend || sending || uploading || isRecording}
-                title={t('s4.agency.chat.emojis')}
-              >
-                <Smile className="h-4 w-4" />
-              </Button>
-
+            {/* Single-line WhatsApp/Telegram-style composer */}
+            <div className="flex items-center gap-1.5">
               <input
                 ref={fileRef}
                 type="file"
@@ -808,43 +814,95 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
                 accept="image/*,audio/*,.pdf,.doc,.docx,.zip,.rar,.txt"
                 onChange={(e) => sendFile(e.target.files?.[0])}
               />
-
               <Button
-                variant="outline"
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 shrink-0 rounded-full"
                 onClick={() => fileRef.current?.click()}
                 disabled={!canSend || sending || uploading || isRecording}
                 title={t('s4.agency.chat.attach')}
               >
                 <Paperclip className="h-4 w-4" />
               </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 shrink-0 rounded-full"
+                onClick={() => setEmojiOpen((v) => !v)}
+                disabled={!canSend || sending || uploading || isRecording}
+                title={t('s4.agency.chat.emojis')}
+              >
+                <Smile className="h-4 w-4" />
+              </Button>
 
-              {!isRecording ? (
-                <Button
-                  variant="outline"
-                  onClick={startRecording}
-                  disabled={!canSend || sending || uploading}
-                  title={t('s4.agency.chat.record')}
-                >
-                  <Mic className="h-4 w-4" />
-                </Button>
-              ) : (
+              <Input
+                ref={composerRef}
+                role="combobox"
+                aria-label={t('s4.agency.chat.messageInputAria')}
+                aria-autocomplete="list"
+                aria-controls="family-mentions"
+                aria-expanded={suggestions.length > 0}
+                aria-activedescendant={suggestions.length ? `family-mention-${Math.min(mentionIndex, suggestions.length - 1)}` : undefined}
+                maxLength={4000}
+                value={text}
+                onChange={(e) => { setText(e.target.value); setMentionOpen(true); setMentionIndex(0); }}
+                placeholder={t('s4.agency.chat.messagePlaceholder')}
+                onFocus={() => {
+                  setEmojiOpen(false);
+                  setTimeout(() => {
+                    if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+                  }, 180);
+                }}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return;
+                  if (suggestions.length && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
+                    e.preventDefault();
+                    setMentionIndex(i => (i + (e.key === 'ArrowDown' ? 1 : -1) + suggestions.length) % suggestions.length);
+                  }
+                  if (e.key === 'Escape') setMentionOpen(false);
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (suggestions.length) selectMention(suggestions[Math.min(mentionIndex, suggestions.length - 1)]);
+                    else sendText();
+                  }
+                }}
+                disabled={!canSend || sending || uploading || isRecording}
+                className="flex-1 min-w-0 h-10 rounded-full px-3.5 text-sm bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+              />
+
+              {isRecording ? (
                 <Button
                   variant="destructive"
+                  size="icon"
+                  className="h-10 w-10 shrink-0 rounded-full"
                   onClick={stopRecording}
                   disabled={uploading}
                   title={t('s4.agency.chat.stop')}
                 >
                   <Square className="h-4 w-4" />
                 </Button>
+              ) : (text || '').trim() ? (
+                <Button
+                  size="icon"
+                  className="h-10 w-10 shrink-0 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white"
+                  onClick={sendText}
+                  disabled={!canSend || sending || uploading}
+                  title={t('s4.agency.chat.send')}
+                >
+                  {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-10 w-10 shrink-0 rounded-full"
+                  onClick={startRecording}
+                  disabled={!canSend || sending || uploading}
+                  title={t('s4.agency.chat.record')}
+                >
+                  <Mic className="h-4 w-4" />
+                </Button>
               )}
-
-              <Button
-                onClick={sendText}
-                disabled={!canSend || sending || uploading || isRecording}
-                className="ms-auto"
-              >
-                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : t('s4.agency.chat.send')}
-              </Button>
             </div>
           </div>
         </div>

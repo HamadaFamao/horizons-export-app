@@ -65,10 +65,11 @@ export function FamilyPayoutTiers({ tiers, balance }) {
   );
 }
 
-export function FamilyEarningsReport({ rows, cycle }) {
+export function FamilyEarningsReport({ rows, cycle, onOpenLedger = null }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
-  const gems = value => formatGemsValue(value, locale);
+  const isAr = String(locale).toLowerCase().startsWith('ar');
+  const gems = value => formatGemsValue(value, 'en-US');
   const totals = reportTotals(rows);
   const cycleLabel = cycle?.cycle_month
     ? new Date(cycle.cycle_month).toLocaleDateString(locale, { month: 'long', year: 'numeric' })
@@ -95,14 +96,25 @@ export function FamilyEarningsReport({ rows, cycle }) {
       <div className="family-report-grid" dir={i18n.dir()}>
         {rows.map(row => (
           <article className="family-report-card" key={row.user_id}>
-            <header>
-              <Link className="font-semibold" to={`/user/${row.profile_id || row.user_id}`}>{row.name}</Link>
-              <p className="text-xs text-slate-500">
-                #{row.profile_id || '—'} ·{' '}
-                {t('phase21.withdrawals.independent_member_status', {
-                  defaultValue: 'Independent Member Withdrawal',
-                })}
-              </p>
+            <header className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <Link className="font-semibold" to={`/user/${row.profile_id || row.user_id}`}>{row.name}</Link>
+                <p className="text-xs text-slate-500">
+                  #{row.profile_id || '—'} ·{' '}
+                  {t('phase21.withdrawals.independent_member_status', {
+                    defaultValue: 'Independent Member Withdrawal',
+                  })}
+                </p>
+              </div>
+              {onOpenLedger && (
+                <button
+                  type="button"
+                  onClick={() => onOpenLedger(row)}
+                  className="shrink-0 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200"
+                >
+                  {isAr ? 'سجل المحفظة' : 'Wallet Ledger'}
+                </button>
+              )}
             </header>
             <dl>
               <div>

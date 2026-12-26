@@ -22,10 +22,16 @@ export default function AgencyMembersSection({
   agencyId: agencyIdProp = null,
   title = null,
   limit = 200,
+  insights = null,
+  cycleMonth = '',
+  onCycleChange = null,
+  onOpenLedger = null,
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const isAr = String(locale).toLowerCase().startsWith('ar');
+  const [sortMode, setSortMode] = useState('cycle');
 
   const agencyId = useMemo(() => {
     return (
@@ -49,7 +55,29 @@ export default function AgencyMembersSection({
   const isOwner = family?.id === agencyId && family?.isLeader === true;
   const ownerUserId = family?.id === agencyId ? family?.ownerUserId ?? null : null;
   const familyName = family?.id === agencyId ? family?.name ?? null : null;
-  const orderedMembers = useMemo(() => leaderFirst(rows, ownerUserId), [rows, ownerUserId]);
+  const leaderboardMap = useMemo(() => {
+    const map = new Map();
+    const list = Array.isArray(insights?.cycle_leaderboard) ? insights.cycle_leaderboard : [];
+    for (const item of list) map.set(item.user_id, item);
+    return map;
+  }, [insights?.cycle_leaderboard]);
+  const availableCycles = Array.isArray(insights?.available_cycles) ? insights.available_cycles : [];
+  const orderedMembers = useMemo(() => {
+    const leaderOrdered = leaderFirst(rows, ownerUserId);
+    if (sortMode === 'role') return leaderOrdered;
+    const leaders = leaderOrdered.filter((m) => m.user_id === ownerUserId);
+    const others = leaderOrdered.filter((m) => m.user_id !== ownerUserId);
+    others.sort((a, b) => {
+      if (sortMode === 'total') {
+        return Number(b.total_gems ?? b.gems ?? 0) - Number(a.total_gems ?? a.gems ?? 0);
+      }
+      const ca = Number(leaderboardMap.get(a.user_id)?.cycle_gems ?? 0);
+      const cb = Number(leaderboardMap.get(b.user_id)?.cycle_gems ?? 0);
+      if (cb !== ca) return cb - ca;
+      return Number(b.total_gems ?? b.gems ?? 0) - Number(a.total_gems ?? a.gems ?? 0);
+    });
+    return [...leaders, ...others];
+  }, [rows, ownerUserId, sortMode, leaderboardMap]);
   const roles = useFamilyChatContext(agencyId);
   const [roleSaving, setRoleSaving] = useState(null);
 
@@ -497,16 +525,88 @@ export default function AgencyMembersSection({
           {t('s4.agency.members.loadingFamily')}
         </p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2" aria-label={t('s4.agency.members.familyMembersAria')}>
-          {orderedMembers.map(member => (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="inline-flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSortMode('cycle')}
+                className={`rounded-full px-3 py-1 text-xs font-semibold border transition ${
+                  sortMode === 'cycle'
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'
+                }`}
+              >
+                {isAr ? 'الأكثر أرباحاً في الدورة' : 'Top Cycle Earners'}
+              </button>
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={() => setSortMode('total')}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold border transition ${
+                    sortMode === 'total'
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  {isAr ? 'إجمالي الجواهر' : 'Total Gems'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSortMode('role')}
+                className={`rounded-full px-3 py-1 text-xs font-semibold border transition ${
+                  sortMode === 'role'
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'
+                }`}
+              >
+                {isAr ? 'حسب الدور' : 'By Role'}
+              </button>
+            </div>
+            {availableCycles.length > 0 && onCycleChange && (
+              <select
+                value={cycleMonth || insights?.cycle_month || ''}
+                onChange={(e) => onCycleChange(e.target.value)}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              >
+                {availableCycles.map((ym) => (
+                  <option key={ym} value={ym}>
+                    {new Date(`${ym}T00:00:00Z`).toLocaleDateString(locale, {
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2" aria-label={t('s4.agency.members.familyMembersAria')}>
+          {orderedMembers.map(member => {
+            const displayGems = member.total_gems ?? member.gems;
+            const cycleInfo = leaderboardMap.get(member.user_id);
+            const cycleRank = cycleInfo?.rank;
+            const cycleGems = Number(cycleInfo?.cycle_gems ?? 0);
+            return (
             <article
               key={member.user_id}
-              className={`min-w-0 rounded-xl border border-slate-200 p-4 ${member.user_id === ownerUserId ? 'family-member-card--leader' : ''}`}
+              className={`min-w-0 rounded-xl border border-slate-200 p-4 dark:border-slate-800 ${member.user_id === ownerUserId ? 'family-member-card--leader' : ''}`}
             >
-              {member.user_id === ownerUserId && <div className="mb-3"><FamilyLeaderBadge /></div>}
-              {member.user_id !== ownerUserId && roles.data?.members.some(r => r.user_id === member.user_id && r.role === 'moderator') && (
-                <div className="mb-3"><FamilyModeratorBadge /></div>
-              )}
+              <div className="flex items-center justify-between gap-2 mb-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {member.user_id === ownerUserId && <FamilyLeaderBadge />}
+                  {member.user_id !== ownerUserId && roles.data?.members.some(r => r.user_id === member.user_id && r.role === 'moderator') && (
+                    <FamilyModeratorBadge />
+                  )}
+                  {member.user_id !== ownerUserId && cycleRank && (
+                    <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
+                      {cycleRank === 1 ? '🥇' : cycleRank === 2 ? '🥈' : cycleRank === 3 ? '🥉' : `#${cycleRank}`}
+                      {cycleGems > 0 ? ` +${cycleGems.toLocaleString('en-US')}` : ''}
+                    </span>
+                  )}
+                </div>
+              </div>
               <button
                 type="button"
                 className="flex items-center gap-3 text-start min-w-0 w-full"
@@ -526,10 +626,15 @@ export default function AgencyMembersSection({
               </button>
               <div className="flex flex-wrap gap-2 text-sm mt-3 text-slate-600 dark:text-slate-300">
                 <FamilyBelonging name={familyName} isLeader={member.user_id === ownerUserId} />
-                {member.gems != null && (
-                  <span className="inline-flex items-center gap-1 font-medium">
+                {displayGems != null && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-cyan-50 dark:bg-cyan-950/50 border border-cyan-200 dark:border-cyan-800 px-2.5 py-0.5 text-xs font-bold text-cyan-800 dark:text-cyan-200" dir="ltr">
                     <Gem className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
-                    {Number(member.gems).toLocaleString(locale)}
+                    {Number(displayGems).toLocaleString('en-US')}
+                  </span>
+                )}
+                {isOwner && member.user_id !== ownerUserId && Number(member.gems_after_join || 0) > 0 && (
+                  <span className="inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300" dir="ltr">
+                    {isAr ? 'مكتسب بالعائلة:' : 'In family:'} +{Number(member.gems_after_join).toLocaleString('en-US')}
                   </span>
                 )}
                 {member.user_id !== ownerUserId && (
@@ -539,16 +644,28 @@ export default function AgencyMembersSection({
                       ? t('phase21.withdrawals.badge_independent_agent', {
                           defaultValue: 'Independent · Verified Recharge Agent',
                         })
-                      : t('phase21.withdrawals.badge_independent_direct', {
-                          defaultValue: 'Independent Self-Withdrawal ($100+)',
-                        })}
+                      : isAr
+                      ? 'سحب ذاتي مباشر (أيام 1–7)'
+                      : 'Independent Self-Withdrawal (Days 1–7)'}
                   </span>
                 )}
               </div>
               <div className="flex flex-wrap gap-2 mt-3">
+                {isOwner && onOpenLedger && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onOpenLedger(member)}
+                    className="gap-1.5 border-indigo-200 text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300"
+                  >
+                    <Wallet className="w-3.5 h-3.5" />
+                    {isAr ? 'سجل المحفظة' : 'Wallet Ledger'}
+                  </Button>
+                )}
                 {isOwner && member.user_id !== ownerUserId && (
                   <Button
                     variant="outline"
+                    size="sm"
                     disabled={!roles.data || roleSaving !== null}
                     onClick={() => changeModerator(member, !roles.data.members.some(r => r.user_id === member.user_id && r.role === 'moderator'))}
                   >
@@ -561,10 +678,10 @@ export default function AgencyMembersSection({
                 )}
                 {member.user_id === currentUserId && (
                   <>
-                    <Button variant="outline" onClick={() => openMethodModal(member)}>
+                    <Button variant="outline" size="sm" onClick={() => openMethodModal(member)}>
                       {t('s4.agency.members.withdrawalMethodBtn')}
                     </Button>
-                    <Button variant="outline" asChild>
+                    <Button variant="outline" size="sm" asChild>
                       <Link to="/agency/withdrawal" className="inline-flex items-center gap-1.5">
                         <Wallet className="w-3.5 h-3.5" />
                         {t('phase21.withdrawals.withdraw_independently_link', {
@@ -572,7 +689,7 @@ export default function AgencyMembersSection({
                         })}
                       </Link>
                     </Button>
-                    <Button variant="ghost" asChild>
+                    <Button variant="ghost" size="sm" asChild>
                       <Link to="/wallet" className="inline-flex items-center gap-1">
                         {t('phase21.withdrawals.open_wallet_link', {
                           defaultValue: 'Wallet',
@@ -585,6 +702,7 @@ export default function AgencyMembersSection({
                 {isOwner && member.user_id !== currentUserId && (
                   <Button
                     variant="outline"
+                    size="sm"
                     disabled={removingUserId === member.user_id}
                     onClick={() => removeMember(member)}
                   >
@@ -595,13 +713,15 @@ export default function AgencyMembersSection({
                 )}
               </div>
             </article>
-          ))}
+          );
+          })}
           {!rows.length && (
             <p className="py-6 text-slate-500">
               {t('s4.agency.members.emptyMembers')}
             </p>
           )}
-        </div>
+          </div>
+        </>
       )}
 
       <Dialog open={!!editingMethodMember} onOpenChange={(open) => !open && setEditingMethodMember(null)}>
@@ -616,10 +736,9 @@ export default function AgencyMembersSection({
 
           <div className="space-y-4 py-1">
             <div className="rounded-xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/80 dark:bg-sky-950/35 p-3 text-xs text-sky-900 dark:text-sky-200">
-              {t('phase21.withdrawals.independent_notice', {
-                defaultValue:
-                  'All members withdraw their own Gems independently. Choose whether you prefer Direct Payout ($100+) or a Verified Recharge Agent.',
-              })}
+              {isAr
+                ? 'يسحب كل عضو جواهره ذاتياً بدون وساطة (من يوم 1 إلى 7 من كل شهر، طلب واحد لكل دورة). اختر قناتك المفضلة: سحب مباشر أو عبر وكيل شحن معتمد.'
+                : 'All members withdraw their own Gems independently (days 1–7 monthly, 1 request per cycle). Choose Direct Payout or a Verified Recharge Agent.'}
             </div>
 
             <div className="space-y-2">
@@ -644,9 +763,9 @@ export default function AgencyMembersSection({
                     })}
                   </div>
                   <div className="text-[11px] font-normal opacity-80 mt-0.5">
-                    {t('phase21.withdrawals.pref_direct_desc', {
-                      defaultValue: 'Bank, PayPal, or Crypto ($100+)',
-                    })}
+                    {isAr
+                      ? 'تحويل بنكي أو PayPal أو عملات رقمية (حد أدنى حسب الوسيلة)'
+                      : 'Bank, PayPal, or Crypto (method-based minimum)'}
                   </div>
                 </button>
                 <button

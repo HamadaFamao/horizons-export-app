@@ -29,6 +29,7 @@ import WithdrawalRequestModal from '@/components/modals/WithdrawalRequestModal';
 import { FamilyPayoutTiers, FamilyEarningsReport } from '@/components/family/FamilyFinance';
 import { familyReportRows } from '@/lib/familyFinance';
 import useWithdrawalPricing from '@/hooks/useWithdrawalPricing';
+import { useWithdrawalCycleStatus, WithdrawalWindowNotice } from '@/hooks/useWithdrawalCycleStatus';
 import { quoteUsd } from '@/lib/withdrawalPricing';
 
 const toNumber = (v) => {
@@ -38,13 +39,15 @@ const toNumber = (v) => {
 
 const formatUsd = (v) => (v == null ? '—' : toNumber(v).toFixed(2));
 
-export default function AgentDashboard({ profile: profileProp = null, embedded = true, section = 'earnings' }) {
+export default function AgentDashboard({ profile: profileProp = null, embedded = true, section = 'earnings', onOpenLedger = null }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
-  const formatGems = (v) => toNumber(v).toLocaleString(locale);
+  const isAr = String(locale).toLowerCase().startsWith('ar');
+  const formatGems = (v) => toNumber(v).toLocaleString('en-US');
 
   const { toast } = useToast();
   const pricing = useWithdrawalPricing();
+  const { cycleStatus, refresh: refreshCycleStatus } = useWithdrawalCycleStatus();
   const { family, familyLoading } = useAuth();
 
   const [loading, setLoading] = useState(true);
@@ -420,30 +423,31 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
   return (
     <div
       dir={i18n.dir()}
-      className={embedded ? 'agency-layout space-y-5' : 'agency-layout bg-white rounded-2xl shadow-lg p-6 space-y-5'}
+      className={embedded ? 'agency-layout space-y-4' : 'agency-layout bg-white rounded-2xl shadow-lg p-6 space-y-5'}
     >
-      <div className="rounded-2xl border bg-gradient-to-r from-indigo-50 via-sky-50 to-emerald-50 p-4 md:p-5">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-2xl font-bold text-slate-900">
-                {agencyName || t('s4.agency.dashboard.unknownFamily')}
-              </h2>
-              <Badge className="bg-indigo-600 text-white hover:bg-indigo-600">
-                {t('s4.agency.dashboard.leaderBadge')}
-              </Badge>
+      {!embedded && (
+        <div className="rounded-2xl border bg-gradient-to-r from-indigo-50 via-sky-50 to-emerald-50 p-4 md:p-5">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-2xl font-bold text-slate-900">
+                  {agencyName || t('s4.agency.dashboard.unknownFamily')}
+                </h2>
+                <Badge className="bg-indigo-600 text-white hover:bg-indigo-600">
+                  {t('s4.agency.dashboard.leaderBadge')}
+                </Badge>
+              </div>
+              <p className="text-sm text-slate-600 mt-1">
+                {t('s4.agency.dashboard.subtitle')}
+              </p>
             </div>
-            <p className="text-sm text-slate-600 mt-1">
-              {t('s4.agency.dashboard.subtitle')}
-            </p>
+            <Button variant="outline" onClick={() => fetchDashboard()} disabled={refreshing}>
+              {refreshing ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <RefreshCw className="w-4 h-4 me-2" />}
+              {t('s4.agency.dashboard.refresh')}
+            </Button>
           </div>
-
-          <Button variant="outline" onClick={() => fetchDashboard()} disabled={refreshing}>
-            {refreshing ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <RefreshCw className="w-4 h-4 me-2" />}
-            {t('s4.agency.dashboard.refresh')}
-          </Button>
         </div>
-      </div>
+      )}
 
       {error ? <div className="text-sm text-red-600 whitespace-pre-line">{error}</div> : null}
 
@@ -467,9 +471,9 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
                     })}
                   </p>
                   <span className="text-xs bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-200 px-2 py-0.5 rounded-full">
-                    {t('phase21.withdrawals.leader_rate_badge', {
-                      defaultValue: '$0.0005 / Gem · $100 Min',
-                    })}
+                    {isAr
+                      ? 'أيام السحب: 1–7 من كل شهر · فئات جواهر ثابتة'
+                      : 'Days 1–7 Monthly · Fixed Gem Tiers'}
                   </span>
                 </div>
                 {cycleDeadline && (
@@ -478,11 +482,11 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-white dark:bg-slate-900 rounded-lg p-3">
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {t('s4.agency.dashboard.gemsEarned')}
+                      {isAr ? 'رصيد الجواهر المتاح' : 'Available Gems'}
                     </p>
                     <p className="text-xl font-bold text-indigo-700 dark:text-indigo-300 mt-1 flex items-center gap-1.5">
                       <Gem className="w-4 h-4 text-cyan-500 shrink-0" />
-                      <span dir="ltr">{agentEarnedGems.toLocaleString(locale)}</span>
+                      <span dir="ltr">{(pricing.quote?.available_gems ?? agentEarnedGems).toLocaleString('en-US')}</span>
                     </p>
                   </div>
                   <div className="bg-white dark:bg-slate-900 rounded-lg p-3">
@@ -544,10 +548,9 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
                   </span>
                 </div>
                 <p className="text-xs text-emerald-800 dark:text-emerald-200/85 leading-relaxed">
-                  {t('phase21.withdrawals.independent_members_card_desc', {
-                    defaultValue:
-                      'Your Family Leader commission is paid directly to you. All Family members withdraw their own Gems independently via Direct Payout ($100+) or Verified Recharge Agents.',
-                  })}
+                  {isAr
+                    ? 'تُصرف عمولتك مباشرة لك. ويسحب كل عضو جواهره ذاتياً بدون وساطة (من يوم 1 إلى يوم 7 من كل شهر، طلب واحد لكل دورة، وبفئات جواهر ثابتة حسب وسيلة السحب).'
+                    : 'Your Family Leader commission is paid directly to you. All members withdraw their own Gems independently (days 1–7 monthly, 1 request per cycle, fixed gem tiers with method-based minimums).'}
                 </p>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-white dark:bg-slate-900 rounded-lg p-3">
@@ -577,98 +580,6 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
             </div>
           </div>
 
-          <details className="rounded-2xl border bg-white dark:bg-slate-900 dark:border-slate-800 p-4 md:p-5">
-            <summary className="cursor-pointer font-semibold">
-              {t('s4.agency.dashboard.referralSummary')}
-            </summary>
-            <div className="flex items-center gap-2 mb-4 mt-4">
-              <Link2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-              <h3 className="font-semibold text-slate-900 dark:text-slate-100">
-                {t('s4.agency.dashboard.myReferralLink')}
-              </h3>
-            </div>
-
-            <div className="flex items-center gap-2 mb-4">
-              <div className="flex-1 bg-slate-50 dark:bg-slate-800 border dark:border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-700 dark:text-slate-200 font-mono truncate">
-                {window.location.origin}?ref={referralCode || '...'}
-              </div>
-              <Button variant="outline" size="sm" onClick={handleCopyReferralLink} className="shrink-0">
-                {copiedReferral ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigator.share?.({
-                  title: t('s4.agency.dashboard.joinMeOnFamo'),
-                  url: `${window.location.origin}?ref=${referralCode}`,
-                })}
-                className="shrink-0"
-              >
-                <Share2 className="w-4 h-4" />
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 mb-4">
-              <div className="rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-800/60 p-3 text-center">
-                <p className="text-xs text-indigo-600 dark:text-indigo-300 font-medium">
-                  {t('s4.agency.dashboard.totalEarned')}
-                </p>
-                <p className="text-xl font-bold text-indigo-900 dark:text-indigo-100 mt-1 flex items-center justify-center gap-1.5">
-                  <Coins className="w-4 h-4 text-amber-500 shrink-0" />
-                  <span dir="ltr">{totalReferralCoins.toLocaleString(locale)}</span>
-                </p>
-              </div>
-              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-800/60 p-3 text-center">
-                <p className="text-xs text-emerald-600 dark:text-emerald-300 font-medium">
-                  {t('s4.agency.dashboard.referralsCountLabel')}
-                </p>
-                <p className="text-xl font-bold text-emerald-900 dark:text-emerald-100 mt-1 flex items-center justify-center gap-1.5">
-                  <Users className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span dir="ltr">{referralEarnings.length.toLocaleString(locale)}</span>
-                </p>
-              </div>
-            </div>
-
-            {referralEarnings.length > 0 && (
-              <div className="border dark:border-slate-800 rounded-xl overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('s4.agency.dashboard.table.user')}</TableHead>
-                      <TableHead>{t('s4.agency.dashboard.table.coinsEarned')}</TableHead>
-                      <TableHead>{t('s4.agency.dashboard.table.date')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {referralEarnings.map((r) => (
-                      <TableRow key={r.id}>
-                        <TableCell>
-                          <div>
-                            <p className="font-medium text-sm">
-                              {r.profiles?.name || t('s4.agency.dashboard.table.userFallback')}
-                            </p>
-                            <p className="text-xs text-slate-500">
-                              #{r.profiles?.profile_id}
-                            </p>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <span className="font-semibold text-indigo-600 dark:text-indigo-400 inline-flex items-center gap-1">
-                            +<span dir="ltr">{r.commission_coins?.toLocaleString(locale)}</span>
-                            <Coins className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-xs text-slate-500">
-                          {new Date(r.created_at).toLocaleDateString(locale)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </details>
-
           <p role="status">
             {pricing.status === 'review_required'
               ? t('s4.agency.dashboard.pricingReviewRequired')
@@ -697,6 +608,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
 
       {section === 'withdrawals' && (
         <div className="space-y-4">
+          <WithdrawalWindowNotice cycleStatus={cycleStatus} isAr={isAr} />
           <div className="family-finance-card">
             <h3 className="font-semibold">{t('s4.agency.dashboard.currentWithdrawalCycle')}</h3>
             <p className="mt-2">
@@ -706,7 +618,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
             </p>
             <p className="mt-2 text-xl font-bold">
               {t('s4.agency.dashboard.lockedGemsAndUsd', {
-                gems: formatGems(lockedGems),
+                gems: formatGems(lockedGems || pricing.quote?.available_gems || 0),
                 usd: quoteUsd(pricing.quote?.usd_cents),
               })}
             </p>
@@ -719,7 +631,12 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
             <button
               type="button"
               onClick={() => setShowWithdrawModal(true)}
-              disabled={!!pendingRequest || pricing.status !== 'ready' || !pricing.quote?.withdrawable_gems}
+              disabled={
+                !!pendingRequest ||
+                pricing.status !== 'ready' ||
+                !pricing.quote?.withdrawable_gems ||
+                !cycleStatus.can_submit_now
+              }
               className="mt-3 w-full py-3 rounded-xl bg-white text-indigo-600 font-bold disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
               {pendingRequest
@@ -745,7 +662,12 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
             <DialogTitle>{t('s4.agency.dashboard.fullReportTitle')}</DialogTitle>
           </DialogHeader>
 
-          <FamilyEarningsReport rows={reportRows} cycle={lastCycle} familyName={family?.name} />
+          <FamilyEarningsReport
+            rows={reportRows}
+            cycle={lastCycle}
+            familyName={family?.name}
+            onOpenLedger={onOpenLedger}
+          />
 
           <DialogFooter className="flex flex-col sm:flex-row gap-2">
             <Button variant="outline" onClick={handleCopyReport} className="flex items-center gap-2">

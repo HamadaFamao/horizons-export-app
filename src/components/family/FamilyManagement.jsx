@@ -1,16 +1,35 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Award, ChevronDown, Info, Megaphone, Sparkles, Users, Wallet, Settings, Landmark, TrendingUp } from 'lucide-react';
+import {
+  Award,
+  Gem,
+  Landmark,
+  Megaphone,
+  Settings,
+  TrendingUp,
+  Trophy,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import FamilyBadge, { FamilyLeaderBadge, FamilyModeratorBadge } from './FamilyBadge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AgencyReferralPanel from './AgencyReferralPanel';
 import AdAgencyStudioPanel from './AdAgencyStudioPanel';
 import CreatorSponsorshipsPanel from './CreatorSponsorshipsPanel';
+import FamilyAchievementsTab from './FamilyAchievementsTab';
+import MemberGemsLedgerDialog from './MemberGemsLedgerDialog';
 import AgencyMembersSection from '@/components/AgencyMembersSection';
 import AgentDashboard from '@/components/AgentDashboard';
 import useFamilyChatContext from '@/hooks/useFamilyChatContext';
-import { AGENCY_TRACKS, getMyAgencyGrowthHub, hasAdAgencyTrack, hasCreatorTrack, normalizeAgencyTrack } from '@/lib/dualTrackAgency';
+import { getFamilyHubInsights } from '@/lib/familyHubService';
+import {
+  AGENCY_TRACKS,
+  getMyAgencyGrowthHub,
+  hasAdAgencyTrack,
+  hasCreatorTrack,
+  normalizeAgencyTrack,
+} from '@/lib/dualTrackAgency';
 import { supabase } from '@/lib/supabaseClient';
 import './family-management.css';
 
@@ -18,22 +37,32 @@ export function FamilyChatMode({ context, refresh }) {
   const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   const [hasError, setHasError] = useState(false);
-  const change = async value => {
+  const change = async (value) => {
     setSaving(true);
     setHasError(false);
-    const { error } = await supabase.rpc('set_family_chat_mode', { p_family_id: context.family_id, p_moderators_only: value });
+    const { error } = await supabase.rpc('set_family_chat_mode', {
+      p_family_id: context.family_id,
+      p_moderators_only: value,
+    });
     if (error) setHasError(true);
     await refresh();
     setSaving(false);
   };
   if (!context) return null;
-  const modeLabel = value => (value ? t('s4.familyCore.management.moderatorsOnly') : t('s4.familyCore.management.everyoneCanChat'));
+  const modeLabel = (value) =>
+    value
+      ? t('s4.familyCore.management.moderatorsOnly')
+      : t('s4.familyCore.management.everyoneCanChat');
   return (
     <div className="family-chat-mode">
-      <p className="font-semibold">{t('s4.familyCore.management.whoCanChat')}</p>
+      <p className="font-semibold text-sm">{t('s4.familyCore.management.whoCanChat')}</p>
       {context.role === 'leader' && context.chat_id ? (
-        <div className="family-mode-options" role="group" aria-label={t('s4.familyCore.management.whoCanChat')}>
-          {[false, true].map(value => (
+        <div
+          className="family-mode-options"
+          role="group"
+          aria-label={t('s4.familyCore.management.whoCanChat')}
+        >
+          {[false, true].map((value) => (
             <button
               type="button"
               key={String(value)}
@@ -46,27 +75,69 @@ export function FamilyChatMode({ context, refresh }) {
           ))}
         </div>
       ) : (
-        <p>{modeLabel(context.moderators_only)}</p>
+        <p className="text-sm">{modeLabel(context.moderators_only)}</p>
       )}
-      <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
+      <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">
         {context.moderators_only
           ? t('s4.familyCore.management.moderatorsOnlyHint')
           : t('s4.familyCore.management.everyoneCanChatHint')}
       </p>
-      {hasError && <p role="alert" className="text-red-700 dark:text-red-400">{t('s4.familyCore.management.chatModeError')}</p>}
+      {hasError && (
+        <p role="alert" className="text-xs text-red-700 dark:text-red-400 mt-1">
+          {t('s4.familyCore.management.chatModeError')}
+        </p>
+      )}
     </div>
   );
 }
 
 export default function FamilyManagement({ profile }) {
   const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const isAr = String(locale).toLowerCase().startsWith('ar');
   const { family } = useAuth();
   const { hash } = useLocation();
-  const [open, setOpen] = useState(null);
+
+  const [activeTab, setActiveTab] = useState('members');
   const [hubData, setHubData] = useState(null);
-  const requestedSection = hash.startsWith('#family-section-') ? hash.slice('#family-section-'.length) : null;
-  useEffect(() => { setOpen(requestedSection); }, [requestedSection]);
+  const [insights, setInsights] = useState(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [cycleMonth, setCycleMonth] = useState('');
+  const [ledgerMember, setLedgerMember] = useState(null);
+
   const context = useFamilyChatContext(family?.id);
+
+  // Preserve deep-link hash compatibility (#family-section-<id>)
+  useEffect(() => {
+    if (!hash || !hash.startsWith('#family-section-')) return;
+    const raw = hash.slice('#family-section-'.length);
+    if (raw === 'information') setActiveTab('settings');
+    else setActiveTab(raw);
+  }, [hash]);
+
+  const refreshInsights = useCallback(
+    async (nextCycle = cycleMonth) => {
+      if (!family?.id) return;
+      setInsightsLoading(true);
+      try {
+        const res = await getFamilyHubInsights({
+          agencyId: family.id,
+          cycleMonth: nextCycle || null,
+        });
+        setInsights(res);
+      } catch {
+        /* non-blocking */
+      } finally {
+        setInsightsLoading(false);
+      }
+    },
+    [family?.id, cycleMonth]
+  );
+
+  useEffect(() => {
+    refreshInsights(cycleMonth);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [family?.id, cycleMonth]);
 
   const refreshGrowthHub = useCallback(async () => {
     if (!family?.id) return null;
@@ -80,187 +151,232 @@ export default function FamilyManagement({ profile }) {
   }, [family?.id]);
 
   useEffect(() => {
-    if ((open === 'growth' || open === 'ad_studio') && !hubData && family?.id) {
+    if ((activeTab === 'growth' || activeTab === 'ad_studio') && !hubData && family?.id) {
       refreshGrowthHub();
     }
-  }, [open, hubData, family?.id, refreshGrowthHub]);
+  }, [activeTab, hubData, family?.id, refreshGrowthHub]);
 
   if (!family) return null;
-  const agencyType = normalizeAgencyTrack(family.agencyType || profile?.family_type || profile?.agency_type);
+  const agencyType = normalizeAgencyTrack(
+    family.agencyType || profile?.family_type || profile?.agency_type
+  );
   const hasCreator = hasCreatorTrack(family) || hasCreatorTrack(agencyType);
   const hasAdAgency = hasAdAgencyTrack(family) || hasAdAgencyTrack(agencyType);
   const isHybrid = agencyType === AGENCY_TRACKS.HYBRID || (hasCreator && hasAdAgency);
   const isPureAdAgency = hasAdAgency && !hasCreator;
 
-  const sections = [
-    ['information', t('s4.familyCore.management.sections.information.title'), t('s4.familyCore.management.sections.information.description'), Info],
-    [
-      'members',
-      isHybrid
-        ? t('phase21.management.hybridMembersTitle', { defaultValue: 'Creators & Agency Team' })
+  const stats = insights?.achievements?.stats || {};
+  const availableCycles = Array.isArray(insights?.available_cycles)
+    ? insights.available_cycles
+    : [];
+  const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+
+  const tabs = [
+    {
+      id: 'members',
+      label: isHybrid
+        ? isAr
+          ? 'المبدعون والفريق'
+          : 'Creators & Team'
         : isPureAdAgency
-        ? t('s4.dualTrack.management.teamMembersTitle', { defaultValue: 'Team Members' })
-        : t('s4.familyCore.management.sections.members.title'),
-      isHybrid
-        ? t('phase21.management.hybridMembersSubtitle', {
-            defaultValue: 'Manage internal creators & team staff (external clients stay separate)',
-          })
-        : isPureAdAgency
-        ? t('s4.dualTrack.management.teamMembersSubtitle', {
-            defaultValue: 'Designers & campaign managers (distinct from Clients)',
-          })
-        : t('s4.familyCore.management.sections.members.description'),
-      Users,
-    ],
+        ? isAr
+          ? 'فريق الوكالة'
+          : 'Team'
+        : isAr
+        ? 'الأعضاء'
+        : 'Members',
+      icon: Users,
+    },
+    {
+      id: 'achievements',
+      label: isAr ? 'الإنجازات' : 'Achievements',
+      icon: Trophy,
+    },
     ...(family.isLeader
       ? [
-          [
-            'growth',
-            t('s4.dualTrack.management.growthTitle', { defaultValue: 'Growth & Referrals' }),
-            t('s4.dualTrack.management.growthSubtitle', {
-              defaultValue: 'Invite link, attribution window & Coin referral payouts',
-            }),
-            TrendingUp,
-          ],
+          { id: 'earnings', label: isAr ? 'الأرباح' : 'Earnings', icon: Wallet },
+          { id: 'withdrawals', label: isAr ? 'السحب' : 'Withdrawals', icon: Landmark },
+          { id: 'growth', label: isAr ? 'النمو والإحالات' : 'Growth', icon: TrendingUp },
         ]
       : []),
     ...(hasAdAgency
       ? [
-          [
-            'ad_studio',
-            t('s4.dualTrack.management.adStudioTitle', { defaultValue: 'Ad Agency Client Studio' }),
-            t('s4.dualTrack.management.adStudioSubtitle', {
-              defaultValue: 'Client delegations, Promo Cards, campaigns & FAMO commissions',
-            }),
-            Megaphone,
-          ],
-          [
-            'sponsorships',
-            t('phase21.management.sponsorshipsTitle', { defaultValue: 'Influencer Sponsorships' }),
-            t('phase21.management.sponsorshipsSubtitle', {
-              defaultValue: 'Variable-price creator deals, 15% FAMO fee & explicit escrow consent',
-            }),
-            Award,
-          ],
+          { id: 'ad_studio', label: isAr ? 'استوديو الإعلانات' : 'Ad Studio', icon: Megaphone },
+          { id: 'sponsorships', label: isAr ? 'الرعايات' : 'Sponsorships', icon: Award },
         ]
       : []),
-    ...(family.isLeader
-      ? [
-          ['earnings', t('s4.familyCore.management.sections.earnings.title'), t('s4.familyCore.management.sections.earnings.description'), Wallet],
-          ['withdrawals', t('s4.familyCore.management.sections.withdrawals.title'), t('s4.familyCore.management.sections.withdrawals.description'), Landmark],
-        ]
-      : []),
-    ['settings', t('s4.familyCore.management.sections.settings.title'), t('s4.familyCore.management.sections.settings.description'), Settings],
+    { id: 'settings', label: isAr ? 'الإعدادات' : 'Settings', icon: Settings },
   ];
+
+  const handleOpenLedger = (member) => {
+    if (!member) return;
+    setLedgerMember({
+      user_id: member.user_id || member.id,
+      profile_id: member.profile_id,
+      name: member.name,
+      avatar_url: member.avatar_url,
+    });
+  };
+
   return (
-    <div className="family-management" dir={i18n.dir()}>
-      <div className="family-management__sections">
-        {sections.map(([id, title, description, Icon]) => (
-          <section key={id} className="family-management__section">
-            <h3>
-              <button
-                type="button"
-                id={`family-section-${id}`}
-                aria-expanded={open === id}
-                aria-controls={`family-panel-${id}`}
-                onClick={() => setOpen(open === id ? null : id)}
-              >
-                <Icon size={20} aria-hidden="true" />
-                <span>
-                  <strong>{title}</strong>
-                  <small>{description}</small>
-                </span>
-                <ChevronDown size={18} aria-hidden="true" />
-              </button>
-            </h3>
-            <div id={`family-panel-${id}`} role="region" aria-labelledby={`family-section-${id}`} hidden={open !== id}>
-              {open === id && (
-                <div className="family-management__body">
-                  {id === 'information' && (
-                    <>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <FamilyBadge name={family.name} />
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                            isHybrid
-                              ? 'border-purple-300 bg-gradient-to-r from-purple-50 to-amber-50 text-purple-900 dark:border-purple-400/40 dark:from-purple-500/20 dark:to-amber-500/20 dark:text-amber-200'
-                              : isPureAdAgency
-                              ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200'
-                              : 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-200'
-                          }`}
-                        >
-                          {isHybrid ? (
-                            <Sparkles size={12} aria-hidden="true" />
-                          ) : isPureAdAgency ? (
-                            <Megaphone size={12} aria-hidden="true" />
-                          ) : (
-                            <Users size={12} aria-hidden="true" />
-                          )}
-                          {isHybrid
-                            ? t('phase21.tracks.hybridTitle', { defaultValue: 'Hybrid Agency' })
-                            : isPureAdAgency
-                            ? t('s4.dualTrack.tracks.adAgencyTitle', { defaultValue: 'Advertising Agency' })
-                            : t('s4.dualTrack.tracks.creatorManagementTitle', { defaultValue: 'Creator Management' })}
-                        </span>
-                      </div>
-                      <div className="mt-3">
-                        {family.isLeader ? (
-                          <FamilyLeaderBadge />
-                        ) : context.data?.role === 'moderator' ? (
-                          <FamilyModeratorBadge />
-                        ) : (
-                          <p>{t('s4.familyCore.management.memberOf', { name: family.name })}</p>
-                        )}
-                      </div>
-                      <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-                        {t('s4.familyCore.management.familyCodeLabel')}{' '}
-                        <bdi>{profile?.family_code || profile?.agency_code || '—'}</bdi>
-                      </p>
-                    </>
-                  )}
-                  {id === 'members' && (
-                    <AgencyMembersSection
-                      profile={profile}
-                      agencyId={family.id}
-                      title={
-                        isHybrid
-                          ? t('phase21.management.hybridMembersTitle', { defaultValue: 'Creators & Agency Team' })
-                          : isPureAdAgency
-                          ? t('s4.dualTrack.management.teamMembersTitle', { defaultValue: 'Agency Team Members' })
-                          : null
-                      }
-                    />
-                  )}
-                  {id === 'growth' && family.isLeader && (
-                    <AgencyReferralPanel hubData={hubData} onRefresh={refreshGrowthHub} />
-                  )}
-                  {id === 'ad_studio' && hasAdAgency && (
-                    <AdAgencyStudioPanel hubData={hubData} onRefresh={refreshGrowthHub} />
-                  )}
-                  {id === 'sponsorships' && hasAdAgency && (
-                    <CreatorSponsorshipsPanel onCoinsChanged={refreshGrowthHub} />
-                  )}
-                  {(id === 'earnings' || id === 'withdrawals') && <AgentDashboard profile={profile} embedded section={id} />}
-                  {id === 'settings' && (
-                    context.error ? (
-                      <div role="alert">
-                        {context.error === 'Could not refresh Family roles. Please retry.'
-                          ? t('s4.familyCore.management.refreshRolesError')
-                          : context.error}
-                        <button onClick={context.refresh}>{t('s4.familyCore.management.retry')}</button>
-                      </div>
-                    ) : context.loading ? (
-                      <p role="status">{t('s4.familyCore.management.loadingSettings')}</p>
-                    ) : (
-                      <FamilyChatMode context={context.data} refresh={context.refresh} />
-                    )
-                  )}
-                </div>
-              )}
+    <div className="space-y-4" dir={i18n.dir()}>
+      {/* Compact 3-Stat Overview Strip (Leader) */}
+      {family.isLeader && insights && (
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
+              <Users className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+              <span className="truncate">{isAr ? 'الأعضاء' : 'Members'}</span>
             </div>
-          </section>
-        ))}
-      </div>
+            <div className="text-base sm:text-lg font-extrabold text-stone-900 dark:text-slate-100 mt-0.5" dir="ltr">
+              {fmt(stats.members_count)}
+            </div>
+          </div>
+          <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
+              <Gem className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
+              <span className="truncate">{isAr ? 'جواهر العائلة' : 'Family Gems'}</span>
+            </div>
+            <div className="text-base sm:text-lg font-extrabold text-cyan-700 dark:text-cyan-300 mt-0.5" dir="ltr">
+              {fmt(stats.total_family_gems)}
+            </div>
+          </div>
+          <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
+              <Trophy className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <span className="truncate">{isAr ? 'أرباح الدورة' : 'Cycle Gems'}</span>
+            </div>
+            <div className="text-base sm:text-lg font-extrabold text-amber-700 dark:text-amber-300 mt-0.5" dir="ltr">
+              {fmt(stats.cycle_total_gems)}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Clean Horizontal Scrollable Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+        <div className="overflow-x-auto pb-1 -mx-1 px-1">
+          <TabsList className="inline-flex h-auto w-max min-w-full sm:w-auto gap-1 rounded-xl bg-white border border-stone-200 p-1 shadow-sm dark:bg-slate-900 dark:border-slate-800">
+            {tabs.map(({ id, label, icon: Icon }) => (
+              <TabsTrigger
+                key={id}
+                value={id}
+                id={`family-section-${id}`}
+                className="gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold data-[state=active]:bg-indigo-600 data-[state=active]:text-white whitespace-nowrap"
+              >
+                <Icon size={14} aria-hidden="true" />
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+
+        <TabsContent value="members" className="mt-0">
+          <AgencyMembersSection
+            profile={profile}
+            agencyId={family.id}
+            insights={insights}
+            cycleMonth={cycleMonth}
+            onCycleChange={setCycleMonth}
+            onOpenLedger={family.isLeader ? handleOpenLedger : null}
+            title={
+              isHybrid
+                ? t('phase21.management.hybridMembersTitle', { defaultValue: 'Creators & Agency Team' })
+                : isPureAdAgency
+                ? t('s4.dualTrack.management.teamMembersTitle', { defaultValue: 'Agency Team Members' })
+                : null
+            }
+          />
+        </TabsContent>
+
+        <TabsContent value="achievements" className="mt-0">
+          <FamilyAchievementsTab
+            insights={insights}
+            loading={insightsLoading}
+            cycleMonth={cycleMonth}
+            onCycleChange={setCycleMonth}
+            isOwner={Boolean(family.isLeader)}
+            onOpenLedger={family.isLeader ? handleOpenLedger : null}
+          />
+        </TabsContent>
+
+        {family.isLeader && (
+          <TabsContent value="earnings" className="mt-0">
+            <AgentDashboard
+              profile={profile}
+              embedded
+              section="earnings"
+              onOpenLedger={handleOpenLedger}
+            />
+          </TabsContent>
+        )}
+
+        {family.isLeader && (
+          <TabsContent value="withdrawals" className="mt-0">
+            <AgentDashboard profile={profile} embedded section="withdrawals" />
+          </TabsContent>
+        )}
+
+        {family.isLeader && (
+          <TabsContent value="growth" className="mt-0">
+            <AgencyReferralPanel hubData={hubData} onRefresh={refreshGrowthHub} />
+          </TabsContent>
+        )}
+
+        {hasAdAgency && (
+          <TabsContent value="ad_studio" className="mt-0">
+            <AdAgencyStudioPanel hubData={hubData} onRefresh={refreshGrowthHub} />
+          </TabsContent>
+        )}
+
+        {hasAdAgency && (
+          <TabsContent value="sponsorships" className="mt-0">
+            <CreatorSponsorshipsPanel onCoinsChanged={refreshGrowthHub} />
+          </TabsContent>
+        )}
+
+        <TabsContent value="settings" className="mt-0">
+          <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
+            <div>
+              <h3 className="text-sm font-bold text-stone-900 dark:text-slate-100">
+                {isAr ? 'إعدادات العائلة والشات' : 'Family & Chat Settings'}
+              </h3>
+              <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
+                {isAr
+                  ? 'التحكم في صلاحيات الكتابة داخل شات العائلة ومعلومات العضوية.'
+                  : 'Control who can post in Family Chat and review membership details.'}
+              </p>
+            </div>
+            {context.error ? (
+              <div role="alert" className="text-xs text-rose-700 dark:text-rose-400">
+                {context.error}{' '}
+                <button type="button" onClick={context.refresh} className="underline">
+                  {t('s4.familyCore.management.retry')}
+                </button>
+              </div>
+            ) : context.loading ? (
+              <p role="status" className="text-xs text-stone-500">
+                {t('s4.familyCore.management.loadingSettings')}
+              </p>
+            ) : (
+              <FamilyChatMode context={context.data} refresh={context.refresh} />
+            )}
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      {/* Full Member Gems Wallet Ledger Dialog (Leader) */}
+      <MemberGemsLedgerDialog
+        open={Boolean(ledgerMember)}
+        onOpenChange={(open) => {
+          if (!open) setLedgerMember(null);
+        }}
+        agencyId={family.id}
+        memberUserId={ledgerMember?.user_id}
+        memberPreview={ledgerMember}
+        availableCycles={availableCycles}
+        initialCycleMonth={cycleMonth || null}
+      />
     </div>
   );
 }
