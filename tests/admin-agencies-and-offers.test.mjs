@@ -487,3 +487,43 @@ test('family v2 fixes chat RLS, adds moderators panel, unified wallet, 48h recor
   assert.match(app, /FamilyMeetingProvider/, 'App.jsx must mount FamilyMeetingProvider');
   assert.match(app, /PersistentFamilyMeetingHost/, 'App.jsx must mount PersistentFamilyMeetingHost');
 });
+
+test('family v3 fixes mobile chat overlay, real gift ledger sources, and voice-room instant stage', () => {
+  const sql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261226080000_family_real_gift_ledger_and_instant_stage.sql'),
+    'utf8'
+  );
+  for (const name of [
+    'public.sent_gifts',
+    'public.live_room_gift_events',
+    'sent_gift_id IS NULL',
+    'public.post_gifts',
+    'po.user_id',
+    'public.gem_to_coin_conversions',
+    'public.gift_catalog',
+    'stage_approved',
+  ]) {
+    assert.ok(sql.includes(name), `Migration v3 missing ${name}`);
+  }
+
+  const layout = fs.readFileSync(path.join(ROOT, 'src/components/WebsiteLayout.jsx'), 'utf8');
+  assert.match(layout, /family-chat/, 'WebsiteLayout must hide bottom nav on family-chat');
+  assert.match(layout, /family-meeting/, 'WebsiteLayout must hide bottom nav on family-meeting');
+
+  const chatPage = fs.readFileSync(path.join(ROOT, 'src/pages/AgencyChatPage.jsx'), 'utf8');
+  assert.match(chatPage, /z-\[70\]/, 'AgencyChatPage must render above bottom nav and PWA install button');
+
+  const liveChat = fs.readFileSync(path.join(ROOT, 'src/components/family/MeetingLiveChat.jsx'), 'utf8');
+  assert.ok(!liveChat.includes('min-h-[300px]'), 'MeetingLiveChat must not force min-h-[300px]');
+  assert.match(liveChat, /flex-1 min-h-0 h-full/, 'MeetingLiveChat must flex-shrink cleanly inside meeting room');
+
+  const host = fs.readFileSync(path.join(ROOT, 'src/components/family/PersistentFamilyMeetingHost.jsx'), 'utf8');
+  assert.match(host, /z-\[70\]/, 'PersistentFamilyMeetingHost full view must use z-[70]');
+  assert.match(host, /z-\[75\]/, 'PersistentFamilyMeetingHost mini bar must use z-[75]');
+
+  const room = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyMeetingRoom.jsx'), 'utf8');
+  assert.match(room, /z-\[70\]/, 'FamilyMeetingRoom must use z-[70]');
+  assert.match(room, /myStageApproved/, 'FamilyMeetingRoom must auto-join on stage_approved');
+  assert.match(room, /autoJoiningRef/, 'FamilyMeetingRoom must guard auto-join against duplicate calls');
+  assert.ok(!room.includes("data?.role === 'moderator' && leader"), 'Leader Start Meeting must not require moderator role');
+});

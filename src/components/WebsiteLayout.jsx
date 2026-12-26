@@ -5,7 +5,11 @@ import DebugBanner from '@/components/DebugBanner';
 
 const WebsiteLayout = () => {
   const location = useLocation();
-  const isChatRoute = location.pathname.startsWith('/messages/');
+  const space = new URLSearchParams(location.search).get('space');
+  const isFamilyFullScreen =
+    location.pathname === '/profile' &&
+    (space === 'family-chat' || space === 'family-meeting');
+  const isChatRoute = location.pathname.startsWith('/messages/') || isFamilyFullScreen;
   const isCrushRoute = location.pathname.startsWith('/crush');
   const isGamesRoute = location.pathname.startsWith('/games');
 

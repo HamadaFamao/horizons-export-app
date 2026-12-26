@@ -33,7 +33,7 @@ export default function PersistentFamilyMeetingHost() {
     <>
       <div
         aria-hidden={isMinimized ? 'true' : undefined}
-        className={isMinimized ? 'hidden pointer-events-none' : 'fixed inset-0 z-50 bg-[#f8f6f2] dark:bg-slate-950'}
+        className={isMinimized ? 'hidden pointer-events-none' : 'fixed inset-0 z-[70] bg-slate-950'}
         data-persistent-family-meeting="true"
         data-minimized={isMinimized ? 'true' : 'false'}
       >
@@ -60,7 +60,7 @@ export default function PersistentFamilyMeetingHost() {
       {isMinimized && (
         <div
           dir={i18n.dir()}
-          className="fixed bottom-20 end-3 sm:bottom-5 sm:end-5 z-50 flex items-center gap-2.5 rounded-2xl border border-emerald-400/60 bg-slate-900/95 px-3.5 py-2.5 text-white shadow-xl backdrop-blur"
+          className="fixed bottom-20 end-3 sm:bottom-5 sm:end-5 z-[75] flex items-center gap-2.5 rounded-2xl border border-emerald-400/60 bg-slate-900/95 px-3.5 py-2.5 text-white shadow-xl backdrop-blur"
         >
           <span className="relative flex h-2.5 w-2.5 shrink-0">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />

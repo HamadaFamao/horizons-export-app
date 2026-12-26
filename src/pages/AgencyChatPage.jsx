@@ -90,7 +90,7 @@ export default function AgencyChatPage() {
     <div
       dir={i18n.dir()}
       style={viewportStyle}
-      className="fixed inset-x-0 top-0 z-40 flex flex-col overflow-hidden bg-white dark:bg-slate-950"
+      className="fixed inset-x-0 top-0 z-[70] flex flex-col overflow-hidden bg-white dark:bg-slate-950"
     >
       {/* Compact single-row header */}
       <header className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">

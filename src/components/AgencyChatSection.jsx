@@ -72,7 +72,7 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
   const isAr = String(locale).toLowerCase().startsWith('ar');
   const { user: authUser, family } = useAuth();
   const context = useFamilyChatContext(family?.id);
-  const canSend = maySend(context.data);
+  const canSend = maySend(context.data) || (!context.loading && family?.isLeader === true);
   const [replyTo, setReplyTo] = useState(null);
   const [replyMap, setReplyMap] = useState({});
   const [selectedMentions, setSelectedMentions] = useState([]);

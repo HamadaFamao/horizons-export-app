@@ -332,9 +332,11 @@ export function FamilyMeetingView({
   const myPresence = attendees.find((a) => a.user_id === userId) || null;
   const myStageRequested = Boolean(myPresence?.stage_requested);
   const myStageInvited = Boolean(myPresence?.stage_invited);
+  const myStageApproved = Boolean(myPresence?.stage_approved);
   const pendingRequests = attendees.filter((a) => a.stage_requested && !a.on_stage);
   const self = livePeople.get(userId);
   const disabled = loading || !!pending || !!error;
+  const autoJoiningRef = useRef(false);
 
   const presenceAction = async (action, targetUserId = null) => {
     if (!meeting?.id) return;
@@ -352,9 +354,31 @@ export function FamilyMeetingView({
   };
 
   const handleEnterStage = async () => {
-    await presenceAction('set_on_stage');
-    await run('join');
+    await Promise.all([presenceAction('set_on_stage'), run('join')]);
   };
+
+  // Instant 1-step join: when leader approves a member's stage request, enter stage automatically.
+  useEffect(() => {
+    if (!meeting?.id || !myStageApproved) {
+      if (!myStageApproved) autoJoiningRef.current = false;
+      return;
+    }
+    if (joinedStage || autoJoiningRef.current) return;
+    autoJoiningRef.current = true;
+    handleEnterStage().finally(() => {
+      autoJoiningRef.current = false;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meeting?.id, myStageApproved, joinedStage]);
+
+  // Ensure leaders/moderators who started the meeting also show as on_stage in presence.
+  useEffect(() => {
+    if (!meeting?.id || media.status !== 'connected') return;
+    if (!myPresence?.on_stage && (moderator || myStageApproved)) {
+      presenceAction('set_on_stage');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meeting?.id, media.status, myPresence?.on_stage, moderator, myStageApproved]);
 
   const handleStepDownToListen = async () => {
     await presenceAction('step_down');
@@ -489,7 +513,7 @@ export function FamilyMeetingView({
     <div
       dir={dir}
       style={viewportStyle}
-      className="fixed inset-x-0 top-0 z-50 flex flex-col overflow-hidden bg-[#f8f6f2] dark:bg-slate-950"
+      className="fixed inset-x-0 top-0 z-[70] flex flex-col overflow-hidden bg-slate-950 text-white"
     >
       <Helmet>
         <title>{meeting?.title || (isAr ? 'اجتماع العائلة' : 'Family Meeting')} · Famo</title>
@@ -497,12 +521,12 @@ export function FamilyMeetingView({
       </Helmet>
 
       {/* 1) Compact Unified Header (Minimize + Attendees + Invite Share + End) */}
-      <header className="shrink-0 flex items-center justify-between gap-2 px-2.5 sm:px-4 py-2 border-b border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+      <header className="shrink-0 flex items-center justify-between gap-2 px-2.5 sm:px-4 py-2 border-b border-white/10 bg-slate-900/90 backdrop-blur">
         <div className="flex items-center gap-1.5 min-w-0">
           <button
             type="button"
             onClick={handleLeaveRoomCompletely}
-            className="h-9 w-9 rounded-full flex items-center justify-center hover:bg-stone-100 dark:hover:bg-slate-800 text-stone-700 dark:text-slate-200 shrink-0"
+            className="h-9 w-9 rounded-full flex items-center justify-center hover:bg-white/10 text-slate-200 shrink-0"
             title={isAr ? 'مغادرة اللقاء' : 'Leave Meeting'}
           >
             <ArrowLeft size={18} className="rtl:rotate-180" />
@@ -511,20 +535,20 @@ export function FamilyMeetingView({
             <button
               type="button"
               onClick={onMinimize}
-              className="h-9 w-9 rounded-full flex items-center justify-center bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 text-stone-700 dark:text-slate-200 shrink-0"
+              className="h-9 w-9 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-slate-100 shrink-0"
               title={isAr ? 'تصغير والرجوع لاحقاً' : 'Minimize'}
             >
               <Minimize2 size={15} />
             </button>
           )}
           <div className="min-w-0">
-            <h1 className="text-xs sm:text-sm font-extrabold text-stone-900 dark:text-slate-100 truncate" dir="auto">
+            <h1 className="text-xs sm:text-sm font-extrabold text-white truncate" dir="auto">
               {meeting?.title || family.name || (isAr ? 'اجتماع العائلة' : 'Family Meeting')}
             </h1>
-            <div className="flex items-center gap-2 text-[10px] text-stone-500">
+            <div className="flex items-center gap-2 text-[10px] text-slate-400">
               {meeting ? (
-                <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className="inline-flex items-center gap-1 text-emerald-400 font-bold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   <span dir="ltr">{elapsed}</span>
                 </span>
               ) : (
@@ -545,9 +569,9 @@ export function FamilyMeetingView({
           <button
             type="button"
             onClick={() => setShowAttendees(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-stone-50 px-2.5 h-8 text-xs font-bold text-stone-800 hover:bg-stone-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 h-8 text-xs font-bold text-white hover:bg-white/20"
           >
-            <Users size={14} className="text-indigo-600" />
+            <Users size={14} className="text-sky-300" />
             <span>{totalAttendeesCount}</span>
           </button>
 
@@ -557,7 +581,7 @@ export function FamilyMeetingView({
               type="button"
               onClick={handleShareInvite}
               disabled={sharingInvite}
-              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 h-8 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
+              className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 h-8 text-xs font-bold text-emerald-200 hover:bg-emerald-500/30"
               title={isAr ? 'إرسال دعوة حضور' : 'Share invite'}
             >
               {copiedInvite ? <Check size={14} /> : <Share2 size={14} />}
@@ -569,7 +593,7 @@ export function FamilyMeetingView({
             <button
               type="button"
               onClick={() => setConfirmation({ action: 'end' })}
-              className="rounded-full bg-rose-600 hover:bg-rose-700 px-2.5 h-8 text-[11px] font-bold text-white"
+              className="rounded-full bg-rose-600 hover:bg-rose-500 px-2.5 h-8 text-[11px] font-bold text-white"
             >
               {isAr ? 'إنهاء' : 'End'}
             </button>
@@ -673,31 +697,34 @@ export function FamilyMeetingView({
         )}
       </div>
 
-      {/* 2) Coordinated Stage + Inline Integrated Live Chat (Points #7 & #8) */}
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+      {/* 2) Coordinated Voice-Room Stage + Inline Integrated Live Chat (Points #7 & #8) */}
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden bg-slate-950">
         {loading ? (
-          <div className="flex-1 flex items-center justify-center gap-2 text-xs text-stone-500">
+          <div className="flex-1 flex items-center justify-center gap-2 text-xs text-slate-400">
             <Loader2 className="w-4 h-4 animate-spin" />
             {t('s4.familyMeet.room.openingRoom')}
           </div>
         ) : !meeting ? (
-          <div className="flex-1 overflow-y-auto p-4 flex flex-col items-center justify-center text-center gap-3">
-            <Coffee size={38} className="text-stone-400" />
-            <h2 className="text-lg font-bold text-stone-800 dark:text-slate-100">
+          <div className="flex-1 overflow-y-auto p-6 flex flex-col items-center justify-center text-center gap-4 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950">
+            <div className="h-20 w-20 rounded-full bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+              <Coffee size={36} className="text-emerald-300" />
+            </div>
+            <h2 className="text-xl font-extrabold text-white">
               {t('s4.familyMeet.room.noActiveMeeting')}
             </h2>
-            <p className="text-xs text-stone-500 max-w-sm">
+            <p className="text-xs text-slate-400 max-w-sm leading-relaxed">
               {leader
                 ? t('s4.familyMeet.room.bringFamilyTogether')
                 : t('s4.familyMeet.room.waitingForLeader')}
             </p>
-            {data?.role === 'moderator' && leader ? (
+            {leader ? (
               <button
-                className="meeting-button meeting-button--primary"
+                type="button"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm px-7 py-3 shadow-lg shadow-emerald-500/25 disabled:opacity-50"
                 disabled={disabled}
                 onClick={() => run('start')}
               >
-                <LogIn size={17} />
+                <LogIn size={18} />
                 {t('s4.familyMeet.room.startMeeting')}
               </button>
             ) : (
@@ -706,11 +733,11 @@ export function FamilyMeetingView({
           </div>
         ) : (
           <>
-            {/* Top / Left: Compact On-Stage Seats & Shared Screen */}
-            <div className="shrink-0 lg:flex-1 max-h-[42%] lg:max-h-full overflow-y-auto p-2.5 sm:p-3 border-b lg:border-b-0 lg:border-e border-stone-200 dark:border-slate-800 bg-[#f4f1ea] dark:bg-slate-900/60 space-y-2.5">
+            {/* Top / Left: Voice-Room Studio-Glass Stage & Tappable Empty Seat */}
+            <div className="shrink-0 lg:flex-1 max-h-[45%] lg:max-h-full overflow-y-auto p-3 border-b lg:border-b-0 lg:border-e border-white/10 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 space-y-2.5">
               <MeetingSharedScreen state={state} userId={userId} leader={moderator} />
 
-              <div className="flex items-center justify-between text-[11px] font-bold text-stone-600 dark:text-slate-300 px-1">
+              <div className="flex items-center justify-between text-[11px] font-bold text-slate-300 px-1">
                 <span>
                   {isAr
                     ? `المتحدثون على المنصة (${onStagePeople.length})`
@@ -722,7 +749,7 @@ export function FamilyMeetingView({
                       type="button"
                       disabled={muteAllBusy}
                       onClick={handleMuteAll}
-                      className="inline-flex items-center gap-1 text-rose-700 hover:underline"
+                      className="inline-flex items-center gap-1 text-rose-400 hover:text-rose-300"
                     >
                       <VolumeX size={13} />
                       {isAr ? 'كتم الجميع' : 'Mute All'}
@@ -730,102 +757,148 @@ export function FamilyMeetingView({
                   )}
               </div>
 
-              {onStagePeople.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-stone-300 dark:border-slate-700 p-4 text-center text-xs text-stone-500">
-                  {isAr
-                    ? 'لا يوجد متحدثون على المنصة حالياً. اضغط "مشاركة" أو "طلب مشاركة" بالأسفل.'
-                    : 'No speakers on stage yet. Tap "Join Stage" or "Request Stage" below.'}
-                </div>
-              ) : (
-                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2">
-                  {onStagePeople.map((person) => {
-                    const displayName = person.name || t('s4.familyMeet.room.familyMember');
-                    return (
+              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2.5">
+                {onStagePeople.map((person) => {
+                  const displayName = person.name || t('s4.familyMeet.room.familyMember');
+                  const hasVideo = Boolean(person.camera && person.videoTrack);
+                  return (
+                    <div
+                      key={person.user_id}
+                      className={`relative rounded-2xl border backdrop-blur overflow-hidden flex flex-col items-center p-2 transition-all ${
+                        person.speaking
+                          ? 'bg-emerald-950/50 border-emerald-400 ring-2 ring-emerald-400/70 shadow-[0_0_20px_rgba(16,185,129,0.4)]'
+                          : 'bg-white/5 border-white/10'
+                      }`}
+                    >
                       <div
-                        key={person.user_id}
-                        className={`relative rounded-xl border bg-white dark:bg-slate-900 overflow-hidden flex flex-col items-center p-2 ${
-                          person.speaking
-                            ? 'border-emerald-500 ring-2 ring-emerald-500/30'
-                            : 'border-stone-200 dark:border-slate-800'
+                        className={`relative flex items-center justify-center overflow-hidden ${
+                          hasVideo
+                            ? 'w-full aspect-square max-h-24 rounded-xl bg-slate-800'
+                            : `w-14 h-14 rounded-full bg-slate-800 mt-1 ${
+                                person.speaking ? 'ring-2 ring-emerald-400' : 'ring-1 ring-white/20'
+                              }`
                         }`}
                       >
-                        <div className="w-full aspect-square max-h-24 rounded-lg overflow-hidden bg-stone-200 dark:bg-slate-800 flex items-center justify-center">
-                          {person.camera && person.videoTrack ? (
-                            <CameraTrack
-                              track={person.videoTrack}
-                              local={person.user_id === userId}
-                              name={displayName}
-                            />
-                          ) : (
-                            <img
-                              src={person.avatar_url || '/default-avatar.svg'}
-                              alt=""
-                              className="w-12 h-12 rounded-full object-cover border-2 border-white"
-                              onError={(e) => {
-                                e.currentTarget.onerror = null;
-                                e.currentTarget.src = '/default-avatar.svg';
-                              }}
-                            />
-                          )}
-                        </div>
-                        <div className="w-full mt-1.5 flex items-center justify-between gap-1">
-                          <span className="text-[11px] font-bold truncate" dir="auto">
-                            {person.role === 'leader' && (
-                              <Crown size={11} className="inline text-amber-500 me-0.5" />
-                            )}
-                            {displayName}
-                          </span>
-                          {person.microphone ? (
-                            <Mic size={12} className="text-emerald-600 shrink-0" />
-                          ) : (
-                            <MicOff size={12} className="text-rose-500 shrink-0" />
-                          )}
-                        </div>
-                        {moderator &&
-                          person.user_id !== userId &&
-                          (data?.role === 'leader' || person.role !== 'leader') && (
-                            <div className="w-full mt-1 flex items-center gap-1">
-                              {person.muted_by_leader ? (
-                                <button
-                                  type="button"
-                                  onClick={() => handleUnmute(person.user_id)}
-                                  className="flex-1 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold py-0.5"
-                                >
-                                  {isAr ? 'إلغاء كتم' : 'Unmute'}
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => run('mute', person.user_id)}
-                                  className="flex-1 rounded bg-stone-100 text-stone-700 text-[10px] font-bold py-0.5"
-                                >
-                                  {isAr ? 'كتم' : 'Mute'}
-                                </button>
-                              )}
+                        {hasVideo ? (
+                          <CameraTrack
+                            track={person.videoTrack}
+                            local={person.user_id === userId}
+                            name={displayName}
+                          />
+                        ) : (
+                          <img
+                            src={person.avatar_url || '/default-avatar.svg'}
+                            alt=""
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = '/default-avatar.svg';
+                            }}
+                          />
+                        )}
+                        <span
+                          className={`absolute bottom-0.5 end-0.5 h-5 w-5 rounded-full flex items-center justify-center border border-slate-950 ${
+                            person.microphone
+                              ? 'bg-emerald-500 text-slate-950'
+                              : 'bg-rose-500 text-white'
+                          }`}
+                        >
+                          {person.microphone ? <Mic size={10} /> : <MicOff size={10} />}
+                        </span>
+                      </div>
+
+                      <div className="w-full mt-1.5 text-center truncate text-[11px] font-bold text-slate-100" dir="auto">
+                        {person.role === 'leader' && (
+                          <Crown size={11} className="inline text-amber-400 me-0.5" />
+                        )}
+                        {displayName}
+                      </div>
+
+                      {moderator &&
+                        person.user_id !== userId &&
+                        (data?.role === 'leader' || person.role !== 'leader') && (
+                          <div className="w-full mt-1 flex items-center gap-1">
+                            {person.muted_by_leader ? (
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setConfirmation({
-                                    action: 'remove',
-                                    userId: person.user_id,
-                                    name: displayName,
-                                  })
-                                }
-                                className="rounded bg-rose-50 text-rose-700 text-[10px] font-bold px-1.5 py-0.5"
+                                onClick={() => handleUnmute(person.user_id)}
+                                className="flex-1 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold py-0.5"
                               >
-                                ×
+                                {isAr ? 'إلغاء كتم' : 'Unmute'}
                               </button>
-                            </div>
-                          )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => run('mute', person.user_id)}
+                                className="flex-1 rounded-md bg-white/10 text-slate-200 text-[10px] font-bold py-0.5"
+                              >
+                                {isAr ? 'كتم' : 'Mute'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmation({
+                                  action: 'remove',
+                                  userId: person.user_id,
+                                  name: displayName,
+                                })
+                              }
+                              className="rounded-md bg-rose-500/20 text-rose-300 text-[10px] font-bold px-1.5 py-0.5"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        )}
+                    </div>
+                  );
+                })}
+
+                {/* Tappable Empty Voice-Room Seat Slot */}
+                {!joinedStage && !data?.self?.removed && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      if (moderator || myStageInvited || myStageApproved) {
+                        handleEnterStage();
+                      } else {
+                        presenceAction(myStageRequested ? 'cancel_request' : 'request_stage');
+                      }
+                    }}
+                    className={`rounded-2xl border border-dashed flex flex-col items-center justify-center gap-1.5 p-2 min-h-[92px] transition-all disabled:opacity-50 ${
+                      myStageRequested
+                        ? 'border-amber-400/60 bg-amber-500/10 text-amber-200'
+                        : 'border-white/25 bg-white/[0.04] hover:bg-emerald-500/10 hover:border-emerald-400/60 text-slate-200'
+                    }`}
+                  >
+                    <span className="h-10 w-10 rounded-full border border-current/40 flex items-center justify-center">
+                      {moderator || myStageInvited || myStageApproved ? (
+                        <Mic size={16} />
+                      ) : (
+                        <Hand size={16} />
+                      )}
+                    </span>
+                    <span className="text-[11px] font-bold">
+                      {moderator || myStageInvited || myStageApproved
+                        ? isAr
+                          ? '+ مشاركة'
+                          : '+ Join Seat'
+                        : myStageRequested
+                        ? isAr
+                          ? 'تم الطلب'
+                          : 'Requested'
+                        : isAr
+                        ? '+ طلب مقعد'
+                        : '+ Request'}
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Bottom / Right: ALWAYS-VISIBLE Inline Integrated Live Chat (Point #7) */}
-            <div className="flex-1 min-h-0 lg:max-w-[400px] lg:w-[400px] flex flex-col p-2.5 bg-white dark:bg-slate-950">
+            <div className="flex-1 min-h-0 lg:max-w-[400px] lg:w-[400px] flex flex-col p-2.5 bg-slate-950 overflow-hidden">
               <MeetingLiveChat
                 familyId={family.id}
                 meetingId={meeting.id}
@@ -837,24 +910,24 @@ export function FamilyMeetingView({
         )}
       </div>
 
-      {/* 3) Unified Bottom Controls Bar (Point #11: مشاركة / استماع + Mic + Cam + Raise Hand for non-mods + More) */}
+      {/* 3) Always-Visible Unified Bottom Controls Bar (Point #11) */}
       {meeting && (
-        <footer className="shrink-0 flex items-center justify-around gap-1.5 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <footer className="shrink-0 flex items-center justify-around gap-1.5 px-2.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-slate-900/95 backdrop-blur">
           {joinedStage ? (
             <button
               type="button"
               onClick={handleStepDownToListen}
-              className="flex-1 max-w-[130px] h-10 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold inline-flex items-center justify-center gap-1"
+              className="flex-1 max-w-[130px] h-10 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-bold inline-flex items-center justify-center gap-1"
             >
               <Headphones size={15} />
               <span>{isAr ? 'استماع' : 'Listen'}</span>
             </button>
-          ) : moderator || myStageInvited ? (
+          ) : moderator || myStageInvited || myStageApproved ? (
             <button
               type="button"
               disabled={disabled || data?.self?.removed}
               onClick={handleEnterStage}
-              className="flex-1 max-w-[130px] h-10 rounded-full bg-[#486348] text-white text-xs font-bold inline-flex items-center justify-center gap-1 disabled:opacity-50"
+              className="flex-1 max-w-[130px] h-10 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold inline-flex items-center justify-center gap-1 disabled:opacity-50"
             >
               <Mic size={15} />
               <span>{isAr ? 'مشاركة' : 'Join Stage'}</span>
@@ -868,8 +941,8 @@ export function FamilyMeetingView({
               }
               className={`flex-1 max-w-[140px] h-10 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1 border ${
                 myStageRequested
-                  ? 'bg-amber-100 border-amber-400 text-amber-900'
-                  : 'bg-[#486348] border-[#486348] text-white'
+                  ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                  : 'bg-emerald-500 border-emerald-500 text-slate-950'
               }`}
             >
               <Hand size={15} />
@@ -893,8 +966,8 @@ export function FamilyMeetingView({
                 onClick={() => state.device('microphone', !self?.microphone)}
                 className={`h-10 w-10 rounded-full border flex items-center justify-center shrink-0 ${
                   self?.microphone
-                    ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                    : 'bg-rose-50 border-rose-200 text-rose-600'
+                    ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
+                    : 'bg-rose-500/20 border-rose-400/50 text-rose-300'
                 }`}
                 title={isAr ? 'مايك' : 'Mic'}
               >
@@ -907,8 +980,8 @@ export function FamilyMeetingView({
                 onClick={() => state.device('camera', !self?.camera)}
                 className={`h-10 w-10 rounded-full border flex items-center justify-center shrink-0 ${
                   self?.camera
-                    ? 'bg-indigo-50 border-indigo-300 text-indigo-700'
-                    : 'bg-stone-50 border-stone-200 text-stone-600'
+                    ? 'bg-indigo-500/25 border-indigo-400/60 text-indigo-200'
+                    : 'bg-white/10 border-white/15 text-slate-300'
                 }`}
                 title={isAr ? 'كاميرا' : 'Camera'}
               >
@@ -920,7 +993,7 @@ export function FamilyMeetingView({
           <button
             type="button"
             onClick={() => setShowFiles(true)}
-            className="h-10 px-3 rounded-full border border-stone-200 bg-stone-50 text-stone-700 text-xs font-bold inline-flex items-center gap-1"
+            className="h-10 px-3 rounded-full border border-white/15 bg-white/10 text-slate-100 text-xs font-bold inline-flex items-center gap-1"
             title={isAr ? 'ملفات وصور' : 'Files'}
           >
             <Folder size={16} />
@@ -930,7 +1003,7 @@ export function FamilyMeetingView({
           <button
             type="button"
             onClick={() => setShowMore(true)}
-            className="h-10 px-3 rounded-full border border-stone-200 bg-stone-50 text-stone-700 text-xs font-bold inline-flex items-center gap-1"
+            className="h-10 px-3 rounded-full border border-white/15 bg-white/10 text-slate-100 text-xs font-bold inline-flex items-center gap-1"
           >
             <MoreHorizontal size={17} />
             <span className="hidden sm:inline">{isAr ? 'المزيد' : 'More'}</span>

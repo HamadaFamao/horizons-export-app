@@ -104,18 +104,18 @@ export default function MeetingLiveChat({
   };
 
   return (
-    <div className="flex flex-col h-full min-h-[300px]" dir={i18n.dir()}>
+    <div className="flex flex-col flex-1 min-h-0 h-full" dir={i18n.dir()}>
       <div
         ref={listRef}
-        className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2.5 bg-[#f9f7f2] dark:bg-slate-950 rounded-xl border border-[#e6ded2] dark:border-slate-800"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2.5 space-y-2 bg-slate-900/60 rounded-xl border border-white/10"
       >
         {loading ? (
-          <div className="h-full flex items-center justify-center gap-2 text-xs text-stone-500">
+          <div className="h-full flex items-center justify-center gap-2 text-xs text-slate-400">
             <Loader2 className="w-4 h-4 animate-spin" />
             {isAr ? 'جاري تحميل الرسائل...' : 'Loading chat...'}
           </div>
         ) : messages.length === 0 ? (
-          <p className="text-center text-xs text-stone-500 py-8">
+          <p className="text-center text-xs text-slate-400 py-6">
             {isAr
               ? 'ابدأ المحادثة الكتابية مع أعضاء الاجتماع هنا.'
               : 'Start chatting with meeting participants here.'}
@@ -128,12 +128,12 @@ export default function MeetingLiveChat({
                 key={m.id}
                 className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}
               >
-                <div className="flex items-center gap-1.5 text-[10px] text-stone-500 mb-0.5 px-1">
-                  <span className="font-semibold text-stone-700 dark:text-stone-300">
+                <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mb-0.5 px-1">
+                  <span className="font-semibold text-slate-200">
                     {mine ? (isAr ? 'أنت' : 'You') : m.sender_name || 'Member'}
                   </span>
                   {m.sender_role === 'leader' && (
-                    <Crown className="w-3 h-3 text-amber-500 shrink-0" />
+                    <Crown className="w-3 h-3 text-amber-400 shrink-0" />
                   )}
                   <span dir="ltr">
                     {new Date(m.created_at).toLocaleTimeString(locale, {
@@ -143,10 +143,10 @@ export default function MeetingLiveChat({
                   </span>
                 </div>
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs whitespace-pre-wrap break-words ${
+                  className={`max-w-[85%] rounded-2xl px-3 py-1.5 text-xs whitespace-pre-wrap break-words ${
                     mine
-                      ? 'bg-[#486348] text-white'
-                      : 'bg-white border border-[#e4ded2] text-stone-800 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100'
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-white/10 border border-white/10 text-slate-100'
                   }`}
                 >
                   {m.content}
@@ -158,24 +158,24 @@ export default function MeetingLiveChat({
       </div>
 
       {error && (
-        <p className="text-[11px] text-rose-600 mt-1.5 px-1" role="alert">
+        <p className="text-[11px] text-rose-400 mt-1 px-1 shrink-0" role="alert">
           {error}
         </p>
       )}
 
-      <form onSubmit={handleSend} className="mt-2.5 flex items-center gap-2">
+      <form onSubmit={handleSend} className="mt-2 flex items-center gap-2 shrink-0">
         <input
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={2000}
           placeholder={isAr ? 'اكتب رسالة للاجتماع...' : 'Type a message...'}
-          className="flex-1 min-w-0 h-10 rounded-full border border-[#dfd6c4] bg-white px-4 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#486348]/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          className="flex-1 min-w-0 h-9 rounded-full border border-white/15 bg-white/10 px-3.5 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
         />
         <button
           type="submit"
           disabled={sending || !text.trim()}
-          className="h-10 w-10 rounded-full bg-[#486348] text-white flex items-center justify-center shrink-0 disabled:opacity-50"
+          className="h-9 w-9 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center shrink-0 disabled:opacity-40"
           aria-label={isAr ? 'إرسال' : 'Send'}
         >
           {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
