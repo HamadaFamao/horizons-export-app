@@ -56,6 +56,8 @@ export default function AgencyMembersSection({
   const isOwner = family?.id === agencyId && family?.isLeader === true;
   const ownerUserId = family?.id === agencyId ? family?.ownerUserId ?? null : null;
   const familyName = family?.id === agencyId ? family?.name ?? null : null;
+  const roles = useFamilyChatContext(agencyId);
+  const [roleSaving, setRoleSaving] = useState(null);
   const leaderboardMap = useMemo(() => {
     const map = new Map();
     const list = Array.isArray(insights?.cycle_leaderboard) ? insights.cycle_leaderboard : [];
@@ -91,8 +93,6 @@ export default function AgencyMembersSection({
     );
     return rows.filter((m) => m.user_id !== ownerUserId && modIds.has(m.user_id));
   }, [rows, ownerUserId, roles.data?.members]);
-  const roles = useFamilyChatContext(agencyId);
-  const [roleSaving, setRoleSaving] = useState(null);
 
   const changeModerator = async (member, enabled) => {
     setRoleSaving(member.user_id);

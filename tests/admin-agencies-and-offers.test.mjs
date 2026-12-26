@@ -465,6 +465,10 @@ test('family v2 fixes chat RLS, adds moderators panel, unified wallet, 48h recor
 
   const members = fs.readFileSync(path.join(ROOT, 'src/components/AgencyMembersSection.jsx'), 'utf8');
   assert.match(members, /moderatorsList/, 'AgencyMembersSection must show dedicated Moderators list');
+  const rolesIdx = members.indexOf('const roles = useFamilyChatContext');
+  assert.ok(rolesIdx > 0, 'roles hook must exist');
+  assert.ok(rolesIdx < members.indexOf('const orderedMembers = useMemo'), 'roles must be declared before orderedMembers (avoid TDZ crash)');
+  assert.ok(rolesIdx < members.indexOf('const moderatorsList = useMemo'), 'roles must be declared before moderatorsList (avoid TDZ crash)');
 
   const dash = fs.readFileSync(path.join(ROOT, 'src/components/AgentDashboard.jsx'), 'utf8');
   assert.match(dash, /syncMyLeaderCommissionToWallet/, 'AgentDashboard must sync commission to unified wallet');
