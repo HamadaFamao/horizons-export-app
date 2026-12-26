@@ -576,3 +576,13 @@ test('family v4 fixes android keyboard overlay, image lightbox, inline meeting a
   assert.match(wallet, /selfMode=\{true\}/, 'WalletPage must open MemberGemsLedgerDialog in selfMode');
   assert.match(wallet, /activeTab === 'convert' \|\| activeTab === 'activity'/, 'WalletPage must load Gems ledger on both convert and activity tabs');
 });
+
+test('admin_toggle_global_withdrawal_cycle includes WHERE clause for pg-safeupdate', () => {
+  const sql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261227000000_fix_withdrawal_cycle_toggle_where_clause.sql'),
+    'utf8'
+  );
+  assert.match(sql, /admin_toggle_global_withdrawal_cycle/);
+  assert.match(sql, /WHERE id = v_cfg_id/, 'UPDATE on phase6_platform_config must include WHERE id = v_cfg_id');
+  assert.match(sql, /ON CONFLICT \(id\) DO UPDATE/, 'Must handle empty config table safely');
+});
