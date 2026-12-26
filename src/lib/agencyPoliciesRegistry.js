@@ -422,6 +422,13 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
   }
 
   if (partnerType === PARTNER_OFFER_TYPES.HYBRID) {
+    const netPoolPct = Math.max(0, 100 - c.sponsorshipPlatformFeePct);
+    const exampleGross = 10000;
+    const exampleFee = Math.floor((exampleGross * c.sponsorshipPlatformFeePct) / 100);
+    const exampleNet = exampleGross - exampleFee;
+    const exampleAgency20 = Math.floor((exampleNet * 20) / 100);
+    const exampleCreator80 = exampleNet - exampleAgency20;
+
     return {
       ...meta,
       subtitle: ar
@@ -444,9 +451,11 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
           isCustom: customAdPct !== null,
         },
         {
-          label: ar ? 'حصة صفقات الرعاية' : 'Influencer Sponsorship Split',
-          value: `≤ ${c.sponsorshipMaxAgencySplitPct}%`,
-          detail: ar ? `رسوم المنصة ${c.sponsorshipPlatformFeePct}% · حد أدنى ${c.sponsorshipMinBudgetCoins.toLocaleString()} Coins` : `Platform fee ${c.sponsorshipPlatformFeePct}% · Min ${c.sponsorshipMinBudgetCoins.toLocaleString()} Coins`,
+          label: ar ? 'صفقات رعاية المشاهير (Escrow)' : 'Influencer Sponsorship Deals (Escrow)',
+          value: ar ? `حتى ${c.sponsorshipMaxAgencySplitPct}% من الصافي` : `Up to ${c.sponsorshipMaxAgencySplitPct}% of Net`,
+          detail: ar
+            ? `تُخصم ${c.sponsorshipPlatformFeePct}% رسوم ضمان للمنصة، والباقي ${netPoolPct}% يُقسَّم بالاتفاق (حد أدنى ${c.sponsorshipMinBudgetCoins.toLocaleString('en-US')} عملة)`
+            : `${c.sponsorshipPlatformFeePct}% platform escrow fee deducted first; remaining ${netPoolPct}% split by agreement (min ${c.sponsorshipMinBudgetCoins.toLocaleString('en-US')} Coins)`,
           isCustom: false,
         },
       ],
@@ -458,7 +467,13 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
             [ar ? 'إدارة المضيفين والجواهر' : 'Host / Creator Gems', `${c.leaderCommissionPct}%`, ar ? 'وفق دورات السحب الشهرية' : 'Per monthly payout cycles'],
             [ar ? 'إحالات المستخدمين والشحن' : 'Creator & Recharge Referrals', `${effectiveRefPct}%`, ar ? `نافذة ${c.creatorReferralWindowDays} يوماً` : `${c.creatorReferralWindowDays}-day attribution`],
             [ar ? 'إدارة الإعلانات وبطاقات الترويج' : 'Ads & Promo Cards', `${effectiveAdPct}%`, ar ? 'تفويض صريح من العميل' : 'Requires client delegation'],
-            [ar ? 'وساطة صفقات الرعاية' : 'Sponsorship Mediation', `≤ ${c.sponsorshipMaxAgencySplitPct}%`, ar ? `رسوم فامو ${c.sponsorshipPlatformFeePct}%` : `FAMO fee ${c.sponsorshipPlatformFeePct}%`],
+            [
+              ar ? 'صفقات رعاية المشاهير (Escrow)' : 'Influencer Sponsorships (Escrow)',
+              ar ? `حتى ${c.sponsorshipMaxAgencySplitPct}% من الصافي` : `Up to ${c.sponsorshipMaxAgencySplitPct}% of net`,
+              ar
+                ? `تُخصم ${c.sponsorshipPlatformFeePct}% رسوم ضمان للمنصة، ويُقسَّم ${netPoolPct}% بين الوكالة والمذيع بالاتفاق (حد أدنى ${c.sponsorshipMinBudgetCoins.toLocaleString('en-US')} عملة)`
+                : `${c.sponsorshipPlatformFeePct}% platform escrow fee, remaining ${netPoolPct}% split by agreement (min ${c.sponsorshipMinBudgetCoins.toLocaleString('en-US')} Coins)`,
+            ],
           ],
         },
       ],
@@ -478,13 +493,13 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
       termsAndConditions: ar
         ? [
             'تُطبّق جميع شروط وكالة المبدعين ووكالة الإعلانات معاً على الوكالة الهجينة (السحب الذاتي المباشر من يوم 1 إلى 7، طلب واحد لكل دورة، فئات جواهر ثابتة مع الاحتفاظ بباقي الجواهر، وحد أدنى حسب وسيلة السحب، مع حرية تسعير التصميم والمنتجات الرقمية والمساحات الجاهزة وإعلانات المشاهير).',
-            `لا تتجاوز حصة الوكالة من صفقات الرعاية ${c.sponsorshipMaxAgencySplitPct}% مع رسوم منصة ثابتة قدرها ${c.sponsorshipPlatformFeePct}%.`,
+            `في صفقات رعاية المشاهير المؤمّنة بالضمان (Escrow، بحد أدنى ${c.sponsorshipMinBudgetCoins.toLocaleString('en-US')} عملة): تُخصم أولاً رسوم المنصة (${c.sponsorshipPlatformFeePct}%) مقابل الوساطة وحماية المبلغ، ثم يُقسَّم الصافي (${netPoolPct}%) بين الوكالة والمذيع/المبدع حسب الاتفاق بينهما بسقف أقصى ${c.sponsorshipMaxAgencySplitPct}% للوكالة لحماية حقوق المذيعين. مثال لصفقة بقيمة ${exampleGross.toLocaleString('en-US')} عملة ($${(exampleGross / c.coinsPerUsd).toFixed(0)}): رسوم المنصة ${exampleFee.toLocaleString('en-US')} عملة، والصافي ${exampleNet.toLocaleString('en-US')} عملة — وعند اتفاق 20% للوكالة تحصل الوكالة على ${exampleAgency20.toLocaleString('en-US')} عملة والمذيع على ${exampleCreator80.toLocaleString('en-US')} عملة.`,
             'يمكن للإدارة مراجعة النسب المخصصة كل ربع سنة حسب حجم النشاط وجودة الامتثال.',
             'في حالة مخالفة أحد المسارين يمكن تقييده مؤقتاً أو سحب الصلاحية مع إشعار مسبق.',
           ]
         : [
             'All Creator Management and Advertising Agency terms apply concurrently (direct self-withdrawal days 1–7, 1 request per cycle, fixed gem tiers keeping remaining gems, method-driven minimum, plus full pricing freedom for design/digital products/ready-made spaces and influencer ads).',
-            `Agency sponsorship splits are capped at ${c.sponsorshipMaxAgencySplitPct}% with a ${c.sponsorshipPlatformFeePct}% platform fee.`,
+            `For Escrow-protected influencer sponsorship deals (minimum ${c.sponsorshipMinBudgetCoins.toLocaleString('en-US')} Coins): FAMO deducts a ${c.sponsorshipPlatformFeePct}% escrow fee first, then the remaining ${netPoolPct}% net pool is split between the agency and creator/broadcaster by mutual agreement (agency share capped at ${c.sponsorshipMaxAgencySplitPct}% of net to protect creators). Example for a ${exampleGross.toLocaleString('en-US')}-Coin ($${(exampleGross / c.coinsPerUsd).toFixed(0)}) deal: ${exampleFee.toLocaleString('en-US')} Coins platform fee, ${exampleNet.toLocaleString('en-US')} Coins net pool — at a 20% agreed split, the agency earns ${exampleAgency20.toLocaleString('en-US')} Coins and the creator receives ${exampleCreator80.toLocaleString('en-US')} Coins.`,
             'Custom rate overrides are reviewed quarterly based on volume and compliance score.',
             'Violations on one track may lead to temporary restriction of that track with prior notice.',
           ],

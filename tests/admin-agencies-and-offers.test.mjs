@@ -269,3 +269,23 @@ test('advertising agency policy clarifies platform-paid commission, pricing free
   const policyDoc = fs.readFileSync(path.join(ROOT, 'src/components/partner/PartnerPolicyDocument.jsx'), 'utf8');
   assert.match(policyDoc, /<bdi>/, 'PartnerPolicyDocument must isolate highlight values with <bdi>');
 });
+
+test('hybrid agency policy clearly explains escrow sponsorship split with worked example', () => {
+  const arHyb = getPartnerPolicySpec(PARTNER_OFFER_TYPES.HYBRID, {
+    locale: 'ar',
+    liveConfig: SAMPLE_CONFIG,
+  });
+  const enHyb = getPartnerPolicySpec(PARTNER_OFFER_TYPES.HYBRID, {
+    locale: 'en',
+    liveConfig: SAMPLE_CONFIG,
+  });
+
+  assert.equal(arHyb.commissionHighlights[2].value, 'حتى 50% من الصافي');
+  assert.ok(arHyb.commissionHighlights[2].detail.includes('85%'));
+  assert.ok(arHyb.commissionHighlights[2].detail.includes('5,000'));
+  assert.ok(arHyb.termsAndConditions.some((t) => t.includes('10,000') && t.includes('1,500') && t.includes('8,500') && t.includes('1,700') && t.includes('6,800')));
+
+  assert.equal(enHyb.commissionHighlights[2].value, 'Up to 50% of Net');
+  assert.ok(enHyb.commissionHighlights[2].detail.includes('85%'));
+  assert.ok(enHyb.termsAndConditions.some((t) => t.includes('10,000') && t.includes('1,500') && t.includes('8,500') && t.includes('1,700') && t.includes('6,800')));
+});
