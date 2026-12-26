@@ -319,3 +319,33 @@ test('recharge agent refund exception and mobile-safe policy document layout', (
   assert.ok(adminPanel.includes('w-[calc(100vw-1rem)]'));
   assert.ok(adminPanel.includes('overflow-x-hidden'));
 });
+
+test('regional division policy and migration include programmed per-competition win bonuses', () => {
+  const arDiv = getPartnerPolicySpec(PARTNER_OFFER_TYPES.REGIONAL_DIVISION, {
+    locale: 'ar',
+    liveConfig: SAMPLE_CONFIG,
+  });
+  const enDiv = getPartnerPolicySpec(PARTNER_OFFER_TYPES.REGIONAL_DIVISION, {
+    locale: 'en',
+    liveConfig: SAMPLE_CONFIG,
+  });
+
+  assert.equal(arDiv.commissionHighlights[2].value, '5% – 15%');
+  assert.equal(enDiv.commissionHighlights[2].value, '5% – 15%');
+  assert.equal(arDiv.tables.length, 2, 'Regional division brochure must include competition schedule table');
+  const compTable = arDiv.tables[1];
+  assert.equal(compTable.rows.length, 6, 'Must list all 6 individual competition/event bonuses');
+  const pcts = compTable.rows.map((r) => r[1]);
+  assert.deepEqual(pcts, ['15%', '12%', '10%', '8%', '8%', '5%']);
+  assert.ok(arDiv.termsAndConditions.some((t) => t.includes('دون أي خصم من جائزة الفائز')));
+  assert.ok(enDiv.termsAndConditions.some((t) => t.includes('zero deduction from the winner')));
+
+  const sql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261226040000_regional_division_competition_bonuses.sql'),
+    'utf8'
+  );
+  assert.ok(sql.includes('resolve_user_regional_division'));
+  assert.ok(sql.includes('trg_division_bonus_on_wallet_competition_reward'));
+  assert.ok(sql.includes('trg_division_bonus_on_championship_honor'));
+  assert.ok(sql.includes('admin_award_division_competition_bonus'));
+});

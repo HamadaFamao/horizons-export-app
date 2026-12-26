@@ -69,6 +69,22 @@ export function normalizePartnerConfig(liveConfig) {
     sponsorshipMaxAgencySplitPct: num(sp.max_agency_split_pct, 50),
     divisionFamilyAdRatePct: num(div.default_family_ad_rate_pct, 3),
     divisionRechargeRatePct: num(div.default_recharge_volume_rate_pct, 1.5),
+    divisionCompetitionBonuses: (() => {
+      const cb = div.competition_bonuses && typeof div.competition_bonuses === 'object' ? div.competition_bonuses : {};
+      return {
+        daily_pct: num(cb.daily_pct, 5),
+        daily_podium_bonus_coins: num(cb.daily_podium_bonus_coins, 250),
+        weekly_pct: num(cb.weekly_pct, 10),
+        weekly_podium_bonus_coins: num(cb.weekly_podium_bonus_coins, 500),
+        monthly_pct: num(cb.monthly_pct, 12),
+        monthly_podium_bonus_coins: num(cb.monthly_podium_bonus_coins, 2000),
+        yearly_seasonal_pct: num(cb.yearly_seasonal_pct, 15),
+        yearly_seasonal_podium_bonus_coins: num(cb.yearly_seasonal_podium_bonus_coins, 5000),
+        pk_live_pct: num(cb.pk_live_pct, 8),
+        pk_live_podium_bonus_coins: num(cb.pk_live_podium_bonus_coins, 500),
+        arcade_templates_pct: num(cb.arcade_templates_pct, 8),
+      };
+    })(),
     dailyRates: {
       promoted_post: num(dailyRates.promoted_post, 1500),
       promoted_room_live: num(dailyRates.promoted_room_live, 2500),
@@ -590,14 +606,18 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
   }
 
   // REGIONAL_DIVISION
+  const cb = c.divisionCompetitionBonuses;
+  const minCompPct = Math.min(cb.daily_pct, cb.weekly_pct, cb.monthly_pct, cb.yearly_seasonal_pct, cb.pk_live_pct, cb.arcade_templates_pct);
+  const maxCompPct = Math.max(cb.daily_pct, cb.weekly_pct, cb.monthly_pct, cb.yearly_seasonal_pct, cb.pk_live_pct, cb.arcade_templates_pct);
+
   return {
     ...meta,
     subtitle: ar
-      ? 'دليل السياسات والعمولات الرسمية للإدارات الإقليمية الفرعية والمديرين الإقليميين'
-      : 'Official policy & override commission brochure for Regional Sub-Administrations',
+      ? 'دليل السياسات والعمولات ومكافآت المسابقات الرسمية للإدارات الإقليمية الفرعية'
+      : 'Official policy, override commissions & competition win bonus brochure for Regional Sub-Administrations',
     summary: ar
-      ? 'تمثل الإدارة الإقليمية الفرعية الذراع التوسعية الرسمية لمنصة فامو في دولة أو مجموعة دول محددة، حيث تتولى الإشراف على الوكالات ووكلاء الشحن وتطوير السوق المحلي مقابل عمولات إشرافية مستمرة.'
-      : 'Regional Sub-Administrations serve as FAMO’s official regional expansion arm across designated countries—overseeing local agencies and recharge agents while earning ongoing override commissions.',
+      ? 'تمثل الإدارة الإقليمية الفرعية الذراع التوسعية الرسمية لمنصة فامو في دولة أو مجموعة دول محددة، وتحقق مصدرَي عائد قويَين: (1) عمولات إشرافية مستمرة من نشاط الوكالات والإعلانات ووكلاء الشحن التابعين لها، و(2) مكافآت فوز تلقائية إضافية تدفعها منصة فامو نفسها دون أي خصم من جائزة الفائز كلما حققت أي عائلة أو وكالة أو مبدع تابع للإدارة فوزاً أو صدارة في أي مسابقة أو فعالية أو تقييم.'
+      : 'Regional Sub-Administrations serve as FAMO’s official regional expansion arm across designated countries—earning from two strong revenue pillars: (1) recurring override commissions from supervised agencies, ads, and recharge agents, and (2) automatic extra competition & evaluation bonuses paid directly by FAMO (with zero deduction from the winner’s prize) whenever an affiliated family, agency, or creator wins or reaches the podium.',
     commissionHighlights: [
       {
         label: ar ? 'عمولة الوكالات والإعلانات الإقليمية' : 'Regional Family & Ad Override',
@@ -612,15 +632,17 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
         isCustom: customDivRechPct !== null,
       },
       {
-        label: ar ? 'لوحة إدارة مخصصة' : 'Dedicated Portal',
-        value: ar ? 'بوابة إقليمية' : 'Division Portal',
-        detail: ar ? 'متابعة الفِرق والوكالات والأرباح لحظياً' : 'Live monitoring of agencies, agents & earnings',
+        label: ar ? 'مكافآت الفوز بالمسابقات والفعاليات' : 'Competition & Event Win Bonuses',
+        value: `${minCompPct}% – ${maxCompPct}%`,
+        detail: ar
+          ? `مكافأة إضافية من المنصة عند تتويج أي وكالة أو مبدع تابع للإدارة + مكافآت صدارة حتى ${cb.yearly_seasonal_podium_bonus_coins.toLocaleString('en-US')} عملة`
+          : `Extra bonus paid by FAMO whenever an affiliated agency or creator wins + podium bonuses up to ${cb.yearly_seasonal_podium_bonus_coins.toLocaleString('en-US')} Coins`,
         isCustom: false,
       },
     ],
     tables: [
       {
-        title: ar ? 'ملخص هيكل العمولات الإشرافية للإدارة الإقليمية' : 'Regional Division Override Structure',
+        title: ar ? 'أولاً: هيكل العمولات الإشرافية المستمرة للإدارة الإقليمية' : '1. Recurring Regional Division Override Structure',
         columns: ar ? ['مصدر العائد', 'النسبة الافتراضية / المخصصة', 'النطاق'] : ['Revenue Source', 'Default / Custom Rate', 'Scope'],
         rows: [
           [
@@ -635,16 +657,68 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
           ],
         ],
       },
+      {
+        title: ar ? 'ثانياً: مكافآت المسابقات والتقييمات والفعاليات (مفصّلة لكل مسابقة)' : '2. Competition & Event Win Bonus Schedule (Per Event)',
+        columns: ar
+          ? ['المسابقة / الفعالية', 'نسبة مكافأة الإدارة', 'مكافأة الصدارة / الملاحظة']
+          : ['Competition / Event', 'Division Bonus Rate', 'Podium Bonus / Note'],
+        rows: [
+          [
+            ar ? 'البطولة السنوية والفعاليات الموسمية الكبرى' : 'Yearly Championship & Major Seasonal Events',
+            `${cb.yearly_seasonal_pct}%`,
+            ar
+              ? `+ ${cb.yearly_seasonal_podium_bonus_coins.toLocaleString('en-US')} عملة عند التتويج في المراكز الـ 3 الأولى`
+              : `+ ${cb.yearly_seasonal_podium_bonus_coins.toLocaleString('en-US')} Coins for Top-3 podium`,
+          ],
+          [
+            ar ? 'البطولة الشهرية الكبرى والتصنيف الشهري' : 'Monthly Championship & Monthly Rankings',
+            `${cb.monthly_pct}%`,
+            ar
+              ? `+ ${cb.monthly_podium_bonus_coins.toLocaleString('en-US')} عملة عند التتويج في المراكز الـ 3 الأولى`
+              : `+ ${cb.monthly_podium_bonus_coins.toLocaleString('en-US')} Coins for Top-3 podium`,
+          ],
+          [
+            ar ? 'البطولة الأسبوعية للمبدعين والهدايا' : 'Weekly Creator & Gift Championship',
+            `${cb.weekly_pct}%`,
+            ar
+              ? `+ ${cb.weekly_podium_bonus_coins.toLocaleString('en-US')} عملة عند التتويج في المراكز الـ 3 الأولى`
+              : `+ ${cb.weekly_podium_bonus_coins.toLocaleString('en-US')} Coins for Top-3 podium`,
+          ],
+          [
+            ar ? 'مسابقات الفرق وتحديات PK والبث والغرف' : 'Team PK, Live Broadcast & Voice Room Challenges',
+            `${cb.pk_live_pct}%`,
+            ar
+              ? `+ ${cb.pk_live_podium_bonus_coins.toLocaleString('en-US')} عملة عند التتويج في المراكز الأولى`
+              : `+ ${cb.pk_live_podium_bonus_coins.toLocaleString('en-US')} Coins for podium finish`,
+          ],
+          [
+            ar ? 'مسابقات الأركيد وقوالب الفيديو الشهرية' : 'Arcade & Monthly Video Template Contests',
+            `${cb.arcade_templates_pct}%`,
+            ar
+              ? 'تُضاف تلقائياً عند تتويج أي عضو تابع للإدارة'
+              : 'Auto-credited when an affiliated member wins',
+          ],
+          [
+            ar ? 'البطولات والتقييمات اليومية' : 'Daily Championships & Evaluations',
+            `${cb.daily_pct}%`,
+            ar
+              ? `+ ${cb.daily_podium_bonus_coins.toLocaleString('en-US')} عملة عند تحقيق المركز الأول اليومي`
+              : `+ ${cb.daily_podium_bonus_coins.toLocaleString('en-US')} Coins for daily #1 win`,
+          ],
+        ],
+      },
     ],
     responsibilities: ar
       ? [
           'قيادة خطة التوسع المحلي واستقطاب وكالات مبدعين ووكلاء إعلانات ووكلاء شحن موثوقين في النطاق الجغرافي المحدد.',
+          'تحفيز العائلات والوكالات والمبدعين على المشاركة الفعّالة في المسابقات اليومية والأسبوعية والشهرية والموسمية لتحقيق مراكز متقدمة ومكافآت مستمرة.',
           'بناء فريق إشراف إقليمي محترف وتقديم تقارير دورية للإدارة العليا في فامو.',
           'مراقبة جودة الخدمات وسمعة العلامة التجارية وحل النزاعات الأولية في المنطقة.',
           'التأكد من امتثال جميع الشركاء المحليين لقوانين الدولة وسياسات المنصة.',
         ]
       : [
           'Lead local expansion by onboarding verified creator agencies, ad agencies, and recharge agents in the assigned region.',
+          'Coach and motivate affiliated families, agencies, and creators to compete actively in daily, weekly, monthly, and seasonal championships.',
           'Build a professional regional supervision team and deliver periodic reports to FAMO HQ.',
           'Safeguard service quality, brand reputation, and handle first-tier regional escalations.',
           'Ensure all local partners comply with applicable country regulations and platform policies.',
@@ -653,12 +727,14 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
       ? [
           'النطاق الجغرافي والحصريات (إن وجدت) تُحدد كتابياً في الشروط المخصصة لكل عرض.',
           `تُحتسب العمولات الإشرافية آلياً (${effectiveDivFamPct}% وكالات/إعلانات و${effectiveDivRechPct}% شحن) وقابلة للمراجعة الإدارية عند أي عمليات استرداد.`,
+          `جميع مكافآت المسابقات والفعاليات (${minCompPct}% – ${maxCompPct}% + مكافآت الصدارة) تدفعها منصة فامو مباشرة كمكافأة إضافية للإدارة الإقليمية دون أي خصم من جائزة الفائز، وتُضاف تلقائياً إلى سجل أرباح البوابة الإقليمية.`,
           'لا تمنح الإدارة الإقليمية حق تمثيل فامو قانونياً أو توقيع عقود خارجية دون تفويض خطي مسبق.',
           'تحتفظ الإدارة العليا بصلاحية تقييم الأداء ربع السنوي وإعادة هيكلة النطاق الجغرافي عند ضعف النتائج.',
         ]
       : [
           'Territory scope and any exclusivity are defined explicitly in the offer’s custom terms.',
           `Override commissions (${effectiveDivFamPct}% agencies/ads, ${effectiveDivRechPct}% recharge) are tracked automatically and subject to reversal on refunds.`,
+          `All competition & event win bonuses (${minCompPct}% – ${maxCompPct}% + podium Coins) are paid directly by FAMO as an extra incentive with zero deduction from the winner’s prize, and appear automatically in the Regional Division Portal ledger.`,
           'Regional divisions may not bind FAMO legally or sign external contracts without prior written authorization.',
           'HQ conducts quarterly performance reviews and may adjust territory assignments if targets are missed.',
         ],

@@ -63,6 +63,18 @@ import {
   computeDivisionCommissionPreview,
 } from '@/lib/regionalDivisionService';
 
+const SOURCE_KIND_LABELS = {
+  family_ad_volume: { ar: 'نشاط الوكالات والإعلانات', en: 'Family & Ad Volume' },
+  recharge_wholesale: { ar: 'حجم الشحن بالجملة', en: 'Recharge Wholesale' },
+  influencer_sponsorship: { ar: 'صفقات الرعاية', en: 'Influencer Sponsorship' },
+  competition_daily: { ar: 'مكافأة بطولة يومية (5%)', en: 'Daily Championship Bonus (5%)' },
+  competition_weekly: { ar: 'مكافأة بطولة أسبوعية (10%)', en: 'Weekly Championship Bonus (10%)' },
+  competition_monthly: { ar: 'مكافأة بطولة شهرية (12%)', en: 'Monthly Championship Bonus (12%)' },
+  competition_yearly_seasonal: { ar: 'مكافأة سنوية / موسمية (15%)', en: 'Yearly / Seasonal Bonus (15%)' },
+  competition_pk_live: { ar: 'مكافأة PK / بث / غرف (8%)', en: 'PK / Live / Room Bonus (8%)' },
+  competition_arcade_templates: { ar: 'مكافأة أركيد / قوالب فيديو (8%)', en: 'Arcade / Templates Bonus (8%)' },
+};
+
 const EMPTY_FORM = {
   id: '',
   name: '',
@@ -885,7 +897,11 @@ export default function AdminRegionalDivisionsPanel({
                             recentEarnings.map((row) => (
                               <TableRow key={row.id} className="dark:border-slate-800">
                                 <TableCell className="text-xs font-medium text-slate-800 dark:text-slate-200">
-                                  {row.source_kind}
+                                  {(() => {
+                                    const entry = SOURCE_KIND_LABELS[String(row.source_kind || '').toLowerCase()];
+                                    if (!entry) return row.source_kind;
+                                    return String(locale).toLowerCase().startsWith('ar') ? entry.ar : entry.en;
+                                  })()}
                                 </TableCell>
                                 <TableCell className="text-xs text-slate-700 dark:text-slate-300">
                                   {Number(row.base_coins || 0).toLocaleString(locale)}
@@ -1393,7 +1409,11 @@ export default function AdminRegionalDivisionsPanel({
                     {t('phase21.divisions.colSource', { defaultValue: 'Source' })}:
                   </span>
                   <span className="font-semibold text-slate-900 dark:text-slate-100">
-                    {reversingEarning.source_kind}
+                    {(() => {
+                      const entry = SOURCE_KIND_LABELS[String(reversingEarning.source_kind || '').toLowerCase()];
+                      if (!entry) return reversingEarning.source_kind;
+                      return String(locale).toLowerCase().startsWith('ar') ? entry.ar : entry.en;
+                    })()}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">

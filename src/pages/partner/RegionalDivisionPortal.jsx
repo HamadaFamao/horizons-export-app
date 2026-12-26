@@ -181,6 +181,18 @@ export default function RegionalDivisionPortal() {
         defaultValue: 'Influencer Sponsorship',
       });
     }
+    const compLabels = {
+      competition_daily: { ar: 'مكافأة بطولة يومية (5%)', en: 'Daily Championship Bonus (5%)' },
+      competition_weekly: { ar: 'مكافأة بطولة أسبوعية (10%)', en: 'Weekly Championship Bonus (10%)' },
+      competition_monthly: { ar: 'مكافأة بطولة شهرية (12%)', en: 'Monthly Championship Bonus (12%)' },
+      competition_yearly_seasonal: { ar: 'مكافأة سنوية/موسمية (15%)', en: 'Yearly / Seasonal Bonus (15%)' },
+      competition_pk_live: { ar: 'مكافأة تحدي PK / بث / غرف (8%)', en: 'PK / Live / Room Bonus (8%)' },
+      competition_arcade_templates: { ar: 'مكافأة أركيد / قوالب فيديو (8%)', en: 'Arcade / Templates Bonus (8%)' },
+    };
+    if (compLabels[clean]) {
+      const isAr = String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar');
+      return isAr ? compLabels[clean].ar : compLabels[clean].en;
+    }
     return t('phase21.divisions.sourceFamilyAdVolume', {
       defaultValue: 'Family & Ad Volume',
     });
