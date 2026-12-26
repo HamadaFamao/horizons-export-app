@@ -8,7 +8,9 @@ import {
   Clock,
   Coins,
   Edit3,
+  FileText,
   Gem,
+  GitMerge,
   Globe,
   Layers,
   Loader2,
@@ -16,6 +18,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Send,
   ShieldCheck,
   Sliders,
   Store,
@@ -35,6 +38,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import CycleCountdown from '@/components/CycleCountdown';
 import CountrySelect from '@/components/CountrySelect';
@@ -42,6 +46,8 @@ import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import AdminDualTrackPanel from '@/components/admin/AdminDualTrackPanel';
 import AdminRegionalDivisionsPanel from '@/components/admin/AdminRegionalDivisionsPanel';
+import AdminPartnerOffersPanel from '@/components/admin/AdminPartnerOffersPanel';
+import { adminMergeAgencies, isArabicLocale } from '@/lib/agencyPoliciesRegistry';
 import {
   AGENCY_TRACKS,
   adminUpdateAgencyTrack,
@@ -64,7 +70,7 @@ import {
 } from '@/components/ui/select';
 
 const PAGE_SIZE = 20;
-const VALID_TABS = ['agencies', 'requests', 'recharge_agents', 'dual_track', 'divisions'];
+const VALID_TABS = ['agencies', 'requests', 'recharge_agents', 'dual_track', 'divisions', 'offers'];
 const SPECIALTY_TAGS = ['general', 'live_broadcast', 'voice_rooms', 'creators_ads'];
 const AGENT_AVAILABILITY_STYLE = {
   active_now:
@@ -94,9 +100,12 @@ const STATUS_BADGE = {
 
 export default function AdminAgencies() {
   const { t, i18n } = useTranslation();
+  const isAr = isArabicLocale(i18n.resolvedLanguage || i18n.language);
   const { toast } = useToast();
+  const { user } = useAuth();
   const { staffRole } = useAdminPermissions();
-  const isManager = staffRole === 'manager';
+  const isManager =
+    staffRole === 'manager' || staffRole === 'super_admin' || Boolean(user?.isadmin);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const paramTab = searchParams.get('tab');
@@ -124,7 +133,27 @@ export default function AdminAgencies() {
   const [showCreateAgency, setShowCreateAgency] = useState(false);
   const [newAgencyOwnerProfileId, setNewAgencyOwnerProfileId] = useState('');
   const [newAgencyType, setNewAgencyType] = useState(AGENCY_TRACKS.CREATOR_MANAGEMENT);
+  const [newAgencySpecialty, setNewAgencySpecialty] = useState('general');
+  const [newAgencyCustomAdRate, setNewAgencyCustomAdRate] = useState('');
   const [creatingAgency, setCreatingAgency] = useState(false);
+
+  // Merge Agencies Modal
+  const [showMergeModal, setShowMergeModal] = useState(false);
+  const [mergeMode, setMergeMode] = useState('merge'); // 'merge' | 'hybrid'
+  const [allActiveAgencies, setAllActiveAgencies] = useState([]);
+  const [loadingAllActive, setLoadingAllActive] = useState(false);
+  const [mergeSourceId, setMergeSourceId] = useState('');
+  const [mergeTargetId, setMergeTargetId] = useState('');
+  const [mergeUpgradeHybrid, setMergeUpgradeHybrid] = useState(true);
+  const [mergeKeepSourceOwner, setMergeKeepSourceOwner] = useState(true);
+  const [mergeReason, setMergeReason] = useState('');
+  const [merging, setMerging] = useState(false);
+  const [hybridUpgradeId, setHybridUpgradeId] = useState('');
+
+  // Partner Offers tab badges & triggers
+  const [offersRefreshKey, setOffersRefreshKey] = useState(0);
+  const [offersOpenSendReq, setOffersOpenSendReq] = useState(0);
+  const [submittedOffersCount, setSubmittedOffersCount] = useState(0);
 
   // Manage Agency Track & Override
   const [editTrackType, setEditTrackType] = useState(AGENCY_TRACKS.CREATOR_MANAGEMENT);
@@ -322,28 +351,175 @@ export default function AdminAgencies() {
       toast({ title: 'Validation', description: 'Name and owner profile ID required.', variant: 'destructive' });
       return;
     }
+    const rawAd = newAgencyCustomAdRate.trim();
+    const parsedAd = rawAd === '' ? null : Number(rawAd);
+    if (parsedAd !== null && (!Number.isFinite(parsedAd) || parsedAd < 0 || parsedAd > 15)) {
+      toast({
+        title: isAr ? 'نسبة عمولة الإعلانات يجب أن تكون بين 0% و15%' : 'Custom ad commission must be between 0% and 15%.',
+        variant: 'destructive',
+      });
+      return;
+    }
     setCreatingAgency(true);
     try {
+      const targetTrack = newAgencyType || AGENCY_TRACKS.CREATOR_MANAGEMENT;
       const { data, error } = await supabase.rpc('admin_create_agency_by_profile_id', {
         p_name: newAgencyName.trim(),
         p_owner_profile_id: Number(newAgencyOwnerProfileId.trim()),
-        p_agency_type: newAgencyType || AGENCY_TRACKS.CREATOR_MANAGEMENT,
+        p_agency_type: targetTrack,
       });
       if (error) throw error;
       if (data?.success === false) throw new Error(data.error);
+
+      if (data?.agency_id && (newAgencySpecialty !== 'general' || parsedAd !== null)) {
+        await adminUpdateAgencyTrack({
+          agencyId: data.agency_id,
+          agencyType: targetTrack,
+          referralEnabled: true,
+          customReferralRatePct: null,
+          customAdCommissionPct: parsedAd,
+          specialtyTag: newAgencySpecialty || 'general',
+        });
+      }
+
       toast({
-        title: t('phase6.admin.agency_created', { defaultValue: 'Agency created' }),
+        title:
+          targetTrack === AGENCY_TRACKS.AD_AGENCY
+            ? isAr
+              ? 'تم إنشاء وكالة الإعلانات بنجاح'
+              : 'Advertising agency created'
+            : t('phase6.admin.agency_created', { defaultValue: 'Agency created' }),
         className: 'bg-green-50 border-green-200 text-green-800 dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-200',
       });
       setShowCreateAgency(false);
       setNewAgencyName('');
       setNewAgencyOwnerProfileId('');
       setNewAgencyType(AGENCY_TRACKS.CREATOR_MANAGEMENT);
+      setNewAgencySpecialty('general');
+      setNewAgencyCustomAdRate('');
       fetchAgencies(0);
     } catch (e) {
       toast({ title: 'Error', description: e.message, variant: 'destructive' });
     } finally {
       setCreatingAgency(false);
+    }
+  };
+
+  const loadAllActiveAgenciesForMerge = useCallback(async () => {
+    setLoadingAllActive(true);
+    try {
+      const { data, error } = await supabase
+        .from('v_agencies_with_members_count')
+        .select('id, name, agency_code, agency_type, members_count, owner_user_id, is_active')
+        .eq('is_active', true)
+        .order('name', { ascending: true });
+      if (error) throw error;
+      setAllActiveAgencies(Array.isArray(data) ? data : []);
+    } catch (e) {
+      toast({ title: 'Error', description: e?.message || 'Failed to load active agencies', variant: 'destructive' });
+    } finally {
+      setLoadingAllActive(false);
+    }
+  }, [toast]);
+
+  const openMergeModal = ({ sourceId = '', targetId = '', mode = 'merge' } = {}) => {
+    setMergeMode(mode);
+    setMergeSourceId(sourceId);
+    setMergeTargetId(targetId);
+    setHybridUpgradeId(sourceId || '');
+    setMergeUpgradeHybrid(true);
+    setMergeKeepSourceOwner(true);
+    setMergeReason('');
+    setShowMergeModal(true);
+    loadAllActiveAgenciesForMerge();
+  };
+
+  const handleMergeAgencies = async () => {
+    if (!mergeSourceId || !mergeTargetId) {
+      toast({
+        title: isAr ? 'يرجى اختيار الوكالة المصدر والوكالة المستهدفة' : 'Select both source and target agencies.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (mergeSourceId === mergeTargetId) {
+      toast({
+        title: isAr ? 'لا يمكن دمج الوكالة مع نفسها' : 'Cannot merge an agency into itself.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const src = allActiveAgencies.find((a) => a.id === mergeSourceId);
+    const tgt = allActiveAgencies.find((a) => a.id === mergeTargetId);
+    const confirmMsg = isAr
+      ? `تأكيد دمج "${src?.name || ''}" داخل "${tgt?.name || ''}"؟ سيتم نقل الأعضاء والتفويضات والإحالات وأرشفة الوكالة المصدر.`
+      : `Confirm merging "${src?.name || ''}" into "${tgt?.name || ''}"? Members, delegations & referrals will be transferred and source archived.`;
+    if (!window.confirm(confirmMsg)) return;
+
+    setMerging(true);
+    try {
+      const res = await adminMergeAgencies({
+        sourceAgencyId: mergeSourceId,
+        targetAgencyId: mergeTargetId,
+        upgradeToHybrid: mergeUpgradeHybrid,
+        includeSourceOwnerAsMember: mergeKeepSourceOwner,
+        reason: mergeReason,
+      });
+      const stats = res?.stats || {};
+      toast({
+        title: isAr ? 'تم دمج الوكالتين بنجاح!' : 'Agencies merged successfully!',
+        description: isAr
+          ? `تم نقل ${stats.members_transferred || 0} عضو · ${stats.delegations_transferred || 0} تفويض · ${stats.referrals_transferred || 0} إحالة`
+          : `Transferred ${stats.members_transferred || 0} members · ${stats.delegations_transferred || 0} delegations · ${stats.referrals_transferred || 0} referrals`,
+      });
+      setShowMergeModal(false);
+      setManagingAgency(null);
+      setDualTrackRefreshKey((k) => k + 1);
+      fetchAgencies(0);
+    } catch (e) {
+      toast({ title: isAr ? 'فشل دمج الوكالتين' : 'Agency merge failed', description: e?.message, variant: 'destructive' });
+    } finally {
+      setMerging(false);
+    }
+  };
+
+  const handleQuickUpgradeToHybrid = async (agencyId) => {
+    if (!agencyId || merging) return;
+    setMerging(true);
+    try {
+      await adminUpdateAgencyTrack({
+        agencyId,
+        agencyType: AGENCY_TRACKS.HYBRID,
+        referralEnabled: true,
+        customReferralRatePct: null,
+        customAdCommissionPct: null,
+        specialtyTag: 'creators_ads',
+      });
+      toast({
+        title: isAr ? 'تمت الترقية والدمج إلى وكالة هجينة (مبدعين + إعلانات)' : 'Agency upgraded to Hybrid (Creator + Ad)!',
+      });
+      setShowMergeModal(false);
+      if (managingAgency?.id === agencyId) {
+        setEditTrackType(AGENCY_TRACKS.HYBRID);
+        setEditSpecialtyTag('creators_ads');
+        setManagingAgency((prev) =>
+          prev
+            ? {
+                ...prev,
+                agency_type: AGENCY_TRACKS.HYBRID,
+                supports_creator_management: true,
+                supports_ad_agency: true,
+                specialty_tag: 'creators_ads',
+              }
+            : prev
+        );
+      }
+      setDualTrackRefreshKey((k) => k + 1);
+      fetchAgencies(page);
+    } catch (e) {
+      toast({ title: 'Error', description: e?.message, variant: 'destructive' });
+    } finally {
+      setMerging(false);
     }
   };
 
@@ -499,10 +675,13 @@ export default function AdminAgencies() {
     setOpeningCycleForAll(true);
     let success = 0;
     let failed = 0;
+    const now = new Date();
+    const cycleMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
     for (const ownerUserId of selectedAgencyOwners) {
       try {
         const { data, error } = await supabase.rpc('open_agency_cycle_for', {
           p_agency_user_id: ownerUserId,
+          p_cycle_month: cycleMonth,
           p_note: null,
           p_deadline: batchCycleDeadline ? new Date(batchCycleDeadline).toISOString() : null,
         });
@@ -663,11 +842,17 @@ export default function AdminAgencies() {
       return;
     }
 
+    const ownerProfileNum = Number(newOwnerProfileId.trim());
+    if (!Number.isFinite(ownerProfileNum) || ownerProfileNum <= 0) {
+      toast({ title: 'Validation', description: 'Enter a valid numeric owner profile ID.', variant: 'destructive' });
+      return;
+    }
+
     setUpdating(true);
     try {
       const { data, error } = await supabase.rpc('admin_transfer_family_leader', {
         p_family_id: managingAgency.id,
-        p_new_leader_profile_id: newOwnerProfileId.trim(),
+        p_new_leader_profile_id: ownerProfileNum,
         p_expected_owner_id: managingAgency.owner_user_id,
       });
       if (error) throw error;
@@ -798,6 +983,8 @@ export default function AdminAgencies() {
     else if (activeTab === 'divisions') {
       fetchAgencies(page);
       fetchRechargeAgents();
+    } else if (activeTab === 'offers') {
+      setOffersRefreshKey((k) => k + 1);
     } else {
       fetchAgencies(page);
       fetchOpenCycles();
@@ -894,6 +1081,42 @@ export default function AdminAgencies() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
+            size="sm"
+            onClick={() => {
+              setNewAgencyName('');
+              setNewAgencyOwnerProfileId('');
+              setNewAgencyType(AGENCY_TRACKS.AD_AGENCY);
+              setNewAgencySpecialty('creators_ads');
+              setNewAgencyCustomAdRate('');
+              setShowCreateAgency(true);
+            }}
+            className="bg-amber-600 hover:bg-amber-700 text-white"
+          >
+            <Megaphone className="h-4 w-4 me-1" />
+            {isAr ? 'إنشاء وكالة إعلان' : 'Create Ad Agency'}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => openMergeModal({ mode: 'merge' })}
+            className="border-purple-300 text-purple-800 hover:bg-purple-50 dark:border-purple-800 dark:text-purple-200 dark:hover:bg-purple-950/50"
+          >
+            <GitMerge className="h-4 w-4 me-1" />
+            {isAr ? 'دمج الوكالات' : 'Merge Agencies'}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              handleTabChange('offers');
+              setOffersOpenSendReq((n) => n + 1);
+            }}
+            className="border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-950/50"
+          >
+            <Send className="h-4 w-4 me-1" />
+            {isAr ? 'إرسال عرض ونموذج توثيق' : 'Send Offer & Form'}
+          </Button>
+          <Button
             variant="outline"
             size="sm"
             onClick={() => setShowCreateAgent(true)}
@@ -908,6 +1131,8 @@ export default function AdminAgencies() {
               setNewAgencyName('');
               setNewAgencyOwnerProfileId('');
               setNewAgencyType(AGENCY_TRACKS.CREATOR_MANAGEMENT);
+              setNewAgencySpecialty('general');
+              setNewAgencyCustomAdRate('');
               setShowCreateAgency(true);
             }}
             className="bg-indigo-600 hover:bg-indigo-700 text-white"
@@ -948,6 +1173,11 @@ export default function AdminAgencies() {
           <TabsTrigger value="divisions" className="gap-1.5">
             <Globe className="w-4 h-4" />
             {t('phase21.divisions.tabDivisions', { defaultValue: 'Regional Divisions' })}
+          </TabsTrigger>
+          <TabsTrigger value="offers" className="gap-1.5">
+            <FileText className="w-4 h-4" />
+            {isAr ? 'العروض ونماذج التوثيق' : 'Partner Offers & Forms'}
+            {submittedOffersCount > 0 ? ` (${submittedOffersCount})` : ''}
           </TabsTrigger>
         </TabsList>
 
@@ -1507,6 +1737,20 @@ export default function AdminAgencies() {
             }}
           />
         </TabsContent>
+
+        {/* TAB 6: PARTNER POLICIES, OFFERS & APPLICATIONS */}
+        <TabsContent value="offers" className="mt-4">
+          <AdminPartnerOffersPanel
+            refreshSignal={offersRefreshKey}
+            openSendRequest={offersOpenSendReq}
+            onOffersCountChange={(submitted) => setSubmittedOffersCount(submitted)}
+            onEntityProvisioned={() => {
+              fetchAgencies(0);
+              fetchRechargeAgents();
+              setDualTrackRefreshKey((k) => k + 1);
+            }}
+          />
+        </TabsContent>
       </Tabs>
 
       {/* Create Agency Dialog */}
@@ -1610,6 +1854,42 @@ export default function AdminAgencies() {
                 className="dark:bg-slate-950 dark:border-slate-700"
               />
             </div>
+            {(newAgencyType === AGENCY_TRACKS.AD_AGENCY || newAgencyType === AGENCY_TRACKS.HYBRID) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">
+                    {t('phase21.agencies.specialtyTagLabel', { defaultValue: 'Agency Specialty' })}
+                  </Label>
+                  <Select value={newAgencySpecialty} onValueChange={setNewAgencySpecialty} disabled={creatingAgency}>
+                    <SelectTrigger className="dark:bg-slate-950 dark:border-slate-700">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
+                      <SelectItem value="creators_ads">{renderSpecialtyLabel('creators_ads')}</SelectItem>
+                      <SelectItem value="general">{renderSpecialtyLabel('general')}</SelectItem>
+                      <SelectItem value="live_broadcast">{renderSpecialtyLabel('live_broadcast')}</SelectItem>
+                      <SelectItem value="voice_rooms">{renderSpecialtyLabel('voice_rooms')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">
+                    {isAr ? 'عمولة إعلانات مخصصة % (اختياري)' : 'Custom Ad Commission % (optional)'}
+                  </Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={15}
+                    step="0.5"
+                    value={newAgencyCustomAdRate}
+                    onChange={(e) => setNewAgencyCustomAdRate(e.target.value)}
+                    placeholder={isAr ? 'الافتراضي للمنصة' : 'Platform default'}
+                    disabled={creatingAgency}
+                    className="dark:bg-slate-950 dark:border-slate-700"
+                  />
+                </div>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setShowCreateAgency(false)} disabled={creatingAgency}>
@@ -1815,10 +2095,37 @@ export default function AdminAgencies() {
           {managingAgency && (
             <div className="space-y-6 py-1">
               <div className="rounded-md bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 text-sm text-slate-700 dark:text-slate-200 flex flex-wrap items-center justify-between gap-2">
-                <div>
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold">Agency:</span> {managingAgency.name}
+                  {renderTrackBadge(managingAgency.agency_type)}
                 </div>
-                {renderTrackBadge(managingAgency.agency_type)}
+                {managingAgency.is_active && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {normalizeAgencyTrack(managingAgency.agency_type) !== AGENCY_TRACKS.HYBRID && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={merging || updating}
+                        onClick={() => handleQuickUpgradeToHybrid(managingAgency.id)}
+                        className="h-7 text-xs border-purple-300 text-purple-800 hover:bg-purple-50 dark:border-purple-800 dark:text-purple-200 gap-1"
+                      >
+                        <Layers className="w-3 h-3" />
+                        {isAr ? 'ترقية لوكالة هجينة' : 'Upgrade to Hybrid'}
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openMergeModal({ sourceId: managingAgency.id, mode: 'merge' })}
+                      className="h-7 text-xs border-indigo-300 text-indigo-800 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-200 gap-1"
+                    >
+                      <GitMerge className="w-3 h-3" />
+                      {isAr ? 'دمج مع وكالة أخرى' : 'Merge with Agency'}
+                    </Button>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-3 border border-slate-200 dark:border-slate-800 rounded-lg p-4">
@@ -2098,6 +2405,162 @@ export default function AdminAgencies() {
               {t('phase6.admin.close', { defaultValue: 'Close' })}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Merge Agencies / Upgrade to Hybrid Dialog */}
+      <Dialog open={showMergeModal} onOpenChange={(o) => !merging && setShowMergeModal(o)}>
+        <DialogContent className="max-w-xl dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <GitMerge className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+              {isAr ? 'دمج الوكالات والترقية لهجينة' : 'Merge Agencies / Combine Tracks'}
+            </DialogTitle>
+            <DialogDescription className="dark:text-slate-400">
+              {isAr
+                ? 'ادمج وكالتين في كيان واحد مع نقل الأعضاء والتفويضات والإحالات تلقائياً، أو قم بترقية وكالة واحدة لتصبح هجينة (مبدعين + إعلانات).'
+                : 'Transactionally merge two agencies (transferring members, delegations, promo cards & referrals) or upgrade a single agency to Hybrid.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={mergeMode === 'merge' ? 'default' : 'outline'}
+              onClick={() => setMergeMode('merge')}
+              className={mergeMode === 'merge' ? 'bg-purple-600 hover:bg-purple-700 text-white' : ''}
+            >
+              <GitMerge className="w-3.5 h-3.5 me-1" />
+              {isAr ? 'دمج وكالتين' : 'Merge Two Agencies'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={mergeMode === 'hybrid' ? 'default' : 'outline'}
+              onClick={() => setMergeMode('hybrid')}
+              className={mergeMode === 'hybrid' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : ''}
+            >
+              <Layers className="w-3.5 h-3.5 me-1" />
+              {isAr ? 'ترقية وكالة لهجينة' : 'Upgrade to Hybrid'}
+            </Button>
+          </div>
+
+          {loadingAllActive ? (
+            <div className="py-10 flex justify-center">
+              <Loader2 className="w-6 h-6 animate-spin text-purple-600" />
+            </div>
+          ) : mergeMode === 'merge' ? (
+            <div className="space-y-4 py-1">
+              <div className="space-y-1.5">
+                <Label>{isAr ? 'الوكالة المصدر (سيتم نقل بياناتها وأرشفتها)' : 'Source Agency (will be merged & archived)'}</Label>
+                <Select value={mergeSourceId} onValueChange={setMergeSourceId} disabled={merging}>
+                  <SelectTrigger className="dark:bg-slate-950 dark:border-slate-700">
+                    <SelectValue placeholder={isAr ? 'اختر الوكالة المصدر...' : 'Select source agency...'} />
+                  </SelectTrigger>
+                  <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
+                    {allActiveAgencies.map((a) => (
+                      <SelectItem key={a.id} value={a.id} disabled={a.id === mergeTargetId}>
+                        {a.name} ({a.agency_type}) · {a.members_count ?? 0} members
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>{isAr ? 'الوكالة المستهدفة (الكيان الباقي والمستقبِل)' : 'Target Agency (surviving agency)'}</Label>
+                <Select value={mergeTargetId} onValueChange={setMergeTargetId} disabled={merging}>
+                  <SelectTrigger className="dark:bg-slate-950 dark:border-slate-700">
+                    <SelectValue placeholder={isAr ? 'اختر الوكالة المستهدفة...' : 'Select target agency...'} />
+                  </SelectTrigger>
+                  <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
+                    {allActiveAgencies.map((a) => (
+                      <SelectItem key={a.id} value={a.id} disabled={a.id === mergeSourceId}>
+                        {a.name} ({a.agency_type}) · {a.members_count ?? 0} members
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2 rounded-lg border border-slate-200 dark:border-slate-800 p-3">
+                <label className="flex items-center justify-between gap-2 text-xs cursor-pointer">
+                  <span>{isAr ? 'ترقية الوكالة المستهدفة إلى "هجينة" عند اختلاف المسارين' : 'Upgrade target to Hybrid if tracks differ'}</span>
+                  <Switch checked={mergeUpgradeHybrid} onCheckedChange={setMergeUpgradeHybrid} disabled={merging} />
+                </label>
+                <label className="flex items-center justify-between gap-2 text-xs cursor-pointer">
+                  <span>{isAr ? 'نقل مالك الوكالة المصدر كعضو في الوكالة المستهدفة' : 'Keep source owner as member of target agency'}</span>
+                  <Switch checked={mergeKeepSourceOwner} onCheckedChange={setMergeKeepSourceOwner} disabled={merging} />
+                </label>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>{isAr ? 'سبب / ملاحظة الدمج (تُسجَّل في سجل التدقيق)' : 'Merge Reason / Audit Note'}</Label>
+                <Textarea
+                  rows={2}
+                  value={mergeReason}
+                  onChange={(e) => setMergeReason(e.target.value)}
+                  disabled={merging}
+                  placeholder={isAr ? 'مثال: دمج وكالة إعلانات مع وكالة مبدعين بناءً على طلب الشريك...' : 'Optional audit note...'}
+                />
+              </div>
+
+              <DialogFooter>
+                <Button type="button" variant="ghost" onClick={() => setShowMergeModal(false)} disabled={merging}>
+                  {t('phase6.admin.cancel', { defaultValue: 'Cancel' })}
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleMergeAgencies}
+                  disabled={merging || !mergeSourceId || !mergeTargetId || mergeSourceId === mergeTargetId}
+                  className="bg-purple-600 hover:bg-purple-700 text-white gap-1.5"
+                >
+                  {merging ? <Loader2 className="w-4 h-4 animate-spin" /> : <GitMerge className="w-4 h-4" />}
+                  {isAr ? 'تأكيد دمج الوكالتين' : 'Confirm Merge'}
+                </Button>
+              </DialogFooter>
+            </div>
+          ) : (
+            <div className="space-y-4 py-1">
+              <div className="space-y-1.5">
+                <Label>{isAr ? 'اختر الوكالة المراد ترقيتها لهجينة (مبدعين + إعلانات)' : 'Select Agency to Upgrade to Hybrid'}</Label>
+                <Select value={hybridUpgradeId} onValueChange={setHybridUpgradeId} disabled={merging}>
+                  <SelectTrigger className="dark:bg-slate-950 dark:border-slate-700">
+                    <SelectValue placeholder={isAr ? 'اختر وكالة...' : 'Select agency...'} />
+                  </SelectTrigger>
+                  <SelectContent className="dark:bg-slate-900 dark:border-slate-800">
+                    {allActiveAgencies
+                      .filter((a) => normalizeAgencyTrack(a.agency_type) !== AGENCY_TRACKS.HYBRID)
+                      .map((a) => (
+                        <SelectItem key={a.id} value={a.id}>
+                          {a.name} ({a.agency_type})
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {isAr
+                  ? 'سيتم تفعيل مسار إدارة المبدعين ومسار وكالة الإعلانات والصفقات الرعائية معاً داخل نفس الوكالة.'
+                  : 'Enables Creator Management, Advertising Delegations/Promo Cards, and Sponsorship tracks on the same agency.'}
+              </p>
+              <DialogFooter>
+                <Button type="button" variant="ghost" onClick={() => setShowMergeModal(false)} disabled={merging}>
+                  {t('phase6.admin.cancel', { defaultValue: 'Cancel' })}
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => handleQuickUpgradeToHybrid(hybridUpgradeId)}
+                  disabled={merging || !hybridUpgradeId}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5"
+                >
+                  {merging ? <Loader2 className="w-4 h-4 animate-spin" /> : <Layers className="w-4 h-4" />}
+                  {isAr ? 'ترقية وتفعيل المسارين' : 'Upgrade to Hybrid'}
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

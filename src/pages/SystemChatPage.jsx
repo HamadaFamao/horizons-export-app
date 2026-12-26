@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { FAMO_SYSTEM_LOGO, loadFamoMessages, markFamoMessagesRead } from '@/lib/adminMessages';
 import { localizeAdminSystemMessage } from '@/lib/localizeSystemNotification';
+import SharedMessageText from '@/components/SharedMessageText';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 
 const PAGE_SIZE = 50;
@@ -162,7 +163,7 @@ export default function SystemChatPage() {
               />
               <div className="max-w-[80%] px-4 py-2 rounded-2xl bg-white text-gray-900 border border-gray-100 shadow-sm">
                 <p className="text-sm break-words whitespace-pre-wrap leading-relaxed">
-                  {[localized.title, localized.content].filter(Boolean).join('\n')}
+                  <SharedMessageText text={[localized.title, localized.content].filter(Boolean).join('\n')} />
                 </p>
                 {message.mediaUrl &&
                   (/\.(mp4|webm|mov)$/i.test(message.media_path) ? (

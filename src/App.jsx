@@ -77,6 +77,7 @@ const AgencyEarningsPage = lazy(() => import('@/pages/AgencyEarningsPage'));
 const AgencyMonthlyWithdrawal = lazy(() => import('@/pages/agency/AgencyMonthlyWithdrawal'));
 const AgencyWithdrawal = lazy(() => import('@/pages/agency/AgencyWithdrawal'));
 const RegionalDivisionPortal = lazy(() => import('@/pages/partner/RegionalDivisionPortal'));
+const PartnerOfferPage = lazy(() => import('@/pages/PartnerOfferPage'));
 const GlobalSearchPage = lazy(() => import('@/pages/GlobalSearchPage'));
 
 const RechargeAgentPanel = lazy(() => import('@/pages/RechargeAgentPanel'));
@@ -612,6 +613,7 @@ function AppContent() {
               <Route path="/contact" element={<ContactUs />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/data-deletion" element={<DataDeletionPage />} />
+              <Route path="/partner-offer/:token" element={<PartnerOfferPage />} />
               <Route
                 path="/dev/alpha-pilot"
                 element={

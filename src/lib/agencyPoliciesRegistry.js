@@ -1,0 +1,764 @@
+import { supabase } from '@/lib/supabaseClient';
+
+export const PARTNER_OFFER_TYPES = Object.freeze({
+  CREATOR_MANAGEMENT: 'creator_management',
+  AD_AGENCY: 'ad_agency',
+  HYBRID: 'hybrid',
+  RECHARGE_AGENT: 'recharge_agent',
+  REGIONAL_DIVISION: 'regional_division',
+});
+
+export const PARTNER_OFFER_TYPE_LIST = Object.freeze([
+  PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT,
+  PARTNER_OFFER_TYPES.AD_AGENCY,
+  PARTNER_OFFER_TYPES.HYBRID,
+  PARTNER_OFFER_TYPES.RECHARGE_AGENT,
+  PARTNER_OFFER_TYPES.REGIONAL_DIVISION,
+]);
+
+export const PARTNER_DOCS_BUCKET = 'agency_uploads';
+
+const ALLOWED_DOC_TYPES = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'application/pdf': 'pdf',
+};
+
+const MAX_DOC_BYTES = 10 * 1024 * 1024; // 10 MB
+
+export function isArabicLocale(locale) {
+  return String(locale || '').toLowerCase().startsWith('ar');
+}
+
+function num(value, fallback) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+export function normalizePartnerConfig(liveConfig) {
+  const cfg = liveConfig && typeof liveConfig === 'object' ? liveConfig : {};
+  const dual = cfg.dual_track_agencies && typeof cfg.dual_track_agencies === 'object' ? cfg.dual_track_agencies : {};
+  const sp = cfg.influencer_sponsorships && typeof cfg.influencer_sponsorships === 'object' ? cfg.influencer_sponsorships : {};
+  const div = cfg.regional_divisions && typeof cfg.regional_divisions === 'object' ? cfg.regional_divisions : {};
+  const adPricing = cfg.ad_pricing && typeof cfg.ad_pricing === 'object' ? cfg.ad_pricing : {};
+  const dailyRates = adPricing.daily_rates_coins && typeof adPricing.daily_rates_coins === 'object' ? adPricing.daily_rates_coins : {};
+  const geoMult = adPricing.geo_multipliers && typeof adPricing.geo_multipliers === 'object' ? adPricing.geo_multipliers : {};
+  const bulkTiers = Array.isArray(cfg.recharge_agent_bulk_tiers) && cfg.recharge_agent_bulk_tiers.length > 0
+    ? cfg.recharge_agent_bulk_tiers
+    : [
+        { min_usd: 1000, max_usd: 4999, base_coins: 1000000, bonus_coins: 100000, bonus_percent: 10 },
+        { min_usd: 5000, max_usd: 9999, base_coins: 5000000, bonus_coins: 750000, bonus_percent: 15 },
+        { min_usd: 10000, max_usd: 19999, base_coins: 10000000, bonus_coins: 2000000, bonus_percent: 20 },
+        { min_usd: 20000, max_usd: null, base_coins: 20000000, bonus_coins: 5000000, bonus_percent: 25 },
+      ];
+
+  return {
+    coinsPerUsd: num(cfg.coins_per_usd, 1000),
+    minWithdrawalUsd: num(cfg.min_withdrawal_usd, 100),
+    leaderCommissionPct: Math.round(num(cfg.leader_commission_rate, 0.2) * 1000) / 10,
+    leaderGemUsdRate: num(cfg.leader_gem_usd_rate, 0.0005),
+    creatorReferralRatePct: num(dual.creator_referral_rate_pct, 5),
+    creatorReferralWindowDays: num(dual.creator_referral_window_days, 90),
+    adAgencyCommissionPct: num(dual.ad_agency_commission_pct, 8),
+    adAgencyNewClientReferralPct: num(dual.ad_agency_new_client_referral_rate_pct, 5),
+    adAgencyNewClientWindowDays: num(dual.ad_agency_new_client_window_days, 90),
+    promoCardPresets: Array.isArray(dual.promo_card_presets_coins) ? dual.promo_card_presets_coins : [5000, 15000, 30000, 50000, 100000],
+    sponsorshipPlatformFeePct: num(sp.platform_fee_pct, 15),
+    sponsorshipMinBudgetCoins: num(sp.min_budget_coins, 5000),
+    sponsorshipMaxAgencySplitPct: num(sp.max_agency_split_pct, 50),
+    divisionFamilyAdRatePct: num(div.default_family_ad_rate_pct, 3),
+    divisionRechargeRatePct: num(div.default_recharge_volume_rate_pct, 1.5),
+    dailyRates: {
+      promoted_post: num(dailyRates.promoted_post, 1500),
+      promoted_room_live: num(dailyRates.promoted_room_live, 2500),
+      banner: num(dailyRates.banner, 3000),
+      carousel_shelf: num(dailyRates.carousel_shelf, 4000),
+    },
+    geoMultipliers: {
+      single_country: num(geoMult.single_country, 1),
+      multi_country: num(geoMult.multi_country, 1.4),
+      global: num(geoMult.global, 1.8),
+    },
+    rechargeBulkTiers: bulkTiers,
+    familyCreationCoins: num(cfg.kyc_fees?.family_creation_coins, 5000),
+  };
+}
+
+export function getPartnerTypeMeta(partnerType, locale = 'en') {
+  const ar = isArabicLocale(locale);
+  const map = {
+    [PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT]: {
+      id: PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT,
+      label: ar ? 'وكالة إدارة المبدعين والعائلة' : 'Creator Management & Family Agency',
+      shortLabel: ar ? 'إدارة مبدعين' : 'Creator Agency',
+      badge: ar ? 'المسار 1 — المبدعين' : 'Track 1 — Creators',
+      color: 'indigo',
+    },
+    [PARTNER_OFFER_TYPES.AD_AGENCY]: {
+      id: PARTNER_OFFER_TYPES.AD_AGENCY,
+      label: ar ? 'وكالة الإعلانات المعتمدة' : 'Certified Advertising Agency',
+      shortLabel: ar ? 'وكالة إعلانات' : 'Ad Agency',
+      badge: ar ? 'المسار 2 — الإعلانات' : 'Track 2 — Advertising',
+      color: 'amber',
+    },
+    [PARTNER_OFFER_TYPES.HYBRID]: {
+      id: PARTNER_OFFER_TYPES.HYBRID,
+      label: ar ? 'وكالة هجينة متكاملة (مبدعين + إعلانات)' : 'Hybrid Full-Service Agency',
+      shortLabel: ar ? 'وكالة هجينة' : 'Hybrid Agency',
+      badge: ar ? 'المسار المزدوج الكامل' : 'Dual-Track Full Service',
+      color: 'purple',
+    },
+    [PARTNER_OFFER_TYPES.RECHARGE_AGENT]: {
+      id: PARTNER_OFFER_TYPES.RECHARGE_AGENT,
+      label: ar ? 'وكيل الشحن الرسمي المعتمد' : 'Official Recharge Agency',
+      shortLabel: ar ? 'وكيل شحن' : 'Recharge Agent',
+      badge: ar ? 'المدفوعات والعملات' : 'Coins & Liquidity',
+      color: 'emerald',
+    },
+    [PARTNER_OFFER_TYPES.REGIONAL_DIVISION]: {
+      id: PARTNER_OFFER_TYPES.REGIONAL_DIVISION,
+      label: ar ? 'الإدارة الإقليمية الفرعية' : 'Regional Sub-Administration',
+      shortLabel: ar ? 'إدارة إقليمية' : 'Regional Division',
+      badge: ar ? 'شريك استراتيجي إقليمي' : 'Regional Strategic Partner',
+      color: 'sky',
+    },
+  };
+  return map[partnerType] || map[PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT];
+}
+
+export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = {}, payoutTiers = [], customTerms = {} } = {}) {
+  const ar = isArabicLocale(locale);
+  const c = normalizePartnerConfig(liveConfig);
+  const terms = customTerms && typeof customTerms === 'object' ? customTerms : {};
+  const meta = getPartnerTypeMeta(partnerType, locale);
+
+  const customRefPct =
+    terms.custom_referral_rate_pct !== '' && terms.custom_referral_rate_pct != null
+      ? num(terms.custom_referral_rate_pct, null)
+      : null;
+  const customAdPct =
+    terms.custom_ad_commission_pct !== '' && terms.custom_ad_commission_pct != null
+      ? num(terms.custom_ad_commission_pct, null)
+      : null;
+  const customDivFamPct =
+    terms.family_ad_rate_pct !== '' && terms.family_ad_rate_pct != null
+      ? num(terms.family_ad_rate_pct, null)
+      : null;
+  const customDivRechPct =
+    terms.recharge_volume_rate_pct !== '' && terms.recharge_volume_rate_pct != null
+      ? num(terms.recharge_volume_rate_pct, null)
+      : null;
+
+  const effectiveRefPct = customRefPct ?? c.creatorReferralRatePct;
+  const effectiveAdPct = customAdPct ?? c.adAgencyCommissionPct;
+  const effectiveDivFamPct = customDivFamPct ?? c.divisionFamilyAdRatePct;
+  const effectiveDivRechPct = customDivRechPct ?? c.divisionRechargeRatePct;
+
+  const activeTiers = Array.isArray(payoutTiers) && payoutTiers.length > 0
+    ? payoutTiers.filter((t) => t && t.is_active !== false && num(t.payout_usd, 0) > 0)
+    : [];
+
+  const commonDocs = ar
+    ? [
+        { key: 'id_front', label: 'صورة الهوية الوطنية أو جواز السفر (الوجه الأمامي)', required: true },
+        { key: 'id_selfie', label: 'صورة الوجه الخلفي للهوية أو سيلفي مع الهوية', required: false },
+        { key: 'business_proof', label: 'السجل التجاري / ترخيص النشاط (إن وجد)', required: false },
+        { key: 'supporting', label: 'مستند إضافي / سابقة أعمال / إثبات الحساب البنكي', required: false },
+      ]
+    : [
+        { key: 'id_front', label: 'National ID or Passport (Front Side)', required: true },
+        { key: 'id_selfie', label: 'ID Back Side or Selfie Holding ID', required: false },
+        { key: 'business_proof', label: 'Commercial Registration / Business License (if available)', required: false },
+        { key: 'supporting', label: 'Additional Proof / Portfolio / Bank Account Evidence', required: false },
+      ];
+
+  const commonCompliance = ar
+    ? [
+        'يُمنع الاحتيال أو استخدام الحسابات الوهمية أو التلاعب بنسب الإحالات أو الجواهر.',
+        'يُمنع فرض رسوم مخفية على الأعضاء أو المعلنين خارج السياسات المعتمدة من فامو.',
+        'يجب الحفاظ على سرية بيانات العملاء والمستندات وعدم تداولها مع أطراف خارجية.',
+        'الالتزام الكامل بمعايير المحتوى الآمن واحترام المستخدمين ومنع خطاب الكراهية أو المحتوى غير القانوني.',
+        'تحتفظ الإدارة بحق إيقاف أو تعليق الشراكة وإلغاء العمولات غير المستحقة عند ثبوت المخالفة.',
+      ]
+    : [
+        'Fraud, fake accounts, self-referral abuse, or manipulation of gems/attribution metrics are strictly prohibited.',
+        'Charging hidden or unauthorized fees to creators, members, or advertisers outside official FAMO policy is forbidden.',
+        'Strict confidentiality must be maintained for all client accounts, budgets, and KYC records.',
+        'Full compliance with FAMO Community Safety Guidelines, anti-harassment, and local laws is mandatory.',
+        'FAMO Administration reserves the right to suspend partnerships and reverse unearned commissions in case of violations.',
+      ];
+
+  if (partnerType === PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT) {
+    return {
+      ...meta,
+      subtitle: ar
+        ? 'دليل السياسات والعمولات الرسمية لوكالات إدارة المضيفين وصنّاع المحتوى والعائلات'
+        : 'Official policy & commission brochure for Host, Creator & Family Management Agencies',
+      summary: ar
+        ? 'تعمل وكالة إدارة المبدعين كشريك رسمي لاستقطاب المضيفين والمنشئين وتدريبهم ورفع نشاطهم داخل غرف الصوت والبث المباشر والمنشورات، مقابل عمولة شهرية شفافة من الجواهر بالإضافة إلى عمولة إحالات مستمرة.'
+        : 'Creator Management Agencies recruit, coach, and grow hosts and creators across Voice Rooms, Live Broadcasts, and Posts—earning transparent monthly gem commissions plus ongoing referral earnings.',
+      commissionHighlights: [
+        {
+          label: ar ? 'عمولة مدير الوكالة من الجواهر' : 'Agency Leader Gem Commission',
+          value: `${c.leaderCommissionPct}%`,
+          detail: ar ? `سعر التحويل المرجعي: $${c.leaderGemUsdRate} / جوهرة` : `Reference rate: $${c.leaderGemUsdRate} / gem`,
+          isCustom: false,
+        },
+        {
+          label: ar ? 'عمولة إحالة المستخدمين والشحن' : 'Creator Referral Commission',
+          value: `${effectiveRefPct}%`,
+          detail: ar ? `مدة الإسناد: ${c.creatorReferralWindowDays} يوماً` : `Attribution window: ${c.creatorReferralWindowDays} days`,
+          isCustom: customRefPct !== null,
+        },
+        {
+          label: ar ? 'الحد الأدنى للسحب' : 'Minimum Withdrawal',
+          value: `$${c.minWithdrawalUsd}`,
+          detail: ar ? 'دورات سحب شهرية معتمدة' : 'Approved monthly settlement cycles',
+          isCustom: false,
+        },
+      ],
+      tables: [
+        {
+          title: ar ? 'شرائح تحويل الجواهر الشهرية (Payout Tiers)' : 'Monthly Gem Payout Tiers',
+          columns: ar ? ['من (جواهر)', 'إلى (جواهر)', 'القيمة بالدولار (USD)'] : ['Min Gems', 'Max Gems', 'Payout (USD)'],
+          rows: activeTiers.map((tier) => [
+            Number(tier.min_gems || 0).toLocaleString(),
+            tier.max_gems != null ? Number(tier.max_gems).toLocaleString() : '∞',
+            `$${Number(tier.payout_usd || 0).toFixed(2)}`,
+          ]),
+        },
+      ],
+      responsibilities: ar
+        ? [
+            'استقطاب مضيفين ومنشئين حقيقيين وتأهيلهم لاستخدام الغرف الصوتية والبث المباشر باحترافية.',
+            'متابعة التزام الأعضاء بسياسات المحتوى وجودة الجلسات ومواعيد الدورات الشهرية.',
+            'تقديم الدعم الفني والتوجيهي لأعضاء العائلة ومساعدتهم في حل الاستفسارات اليومية.',
+            'التنسيق المباشر مع إدارة فامو بشأن الترقيات أو نقل الأعضاء أو الشكاوى.',
+          ]
+        : [
+            'Recruit authentic hosts and creators and coach them to run engaging Voice Rooms and Live Broadcasts.',
+            'Monitor member compliance with community standards, session quality, and monthly cycle deadlines.',
+            'Provide first-line support and mentorship to family members on daily platform operations.',
+            'Coordinate directly with FAMO Administration on escalations, transfers, and disputes.',
+          ],
+      termsAndConditions: ar
+        ? [
+            'تُحتسب الأرباح وتُقفل عبر دورات السحب الشهرية الرسمية المعتمدة من الإدارة.',
+            `الحد الأدنى لطلب السحب هو $${c.minWithdrawalUsd} ما لم يُتفق كتابياً على غير ذلك.`,
+            `تستمر عمولة الإحالات بنسبة ${effectiveRefPct}% لمدة ${c.creatorReferralWindowDays} يوماً لكل مستخدم جديد مُسند عبر كود الوكالة.`,
+            'يمكن للأعضاء اختيار طريقة السحب (عبر الوكيل أو ذاتياً) وفق ضوابط الشفافية داخل المنصة.',
+            'تخضع كل عملية تسجيل أو انضمام أو إحالة للتحقق الآلي لمنع الحسابات المكررة.',
+          ]
+        : [
+            'Earnings are calculated and locked via official monthly withdrawal cycles opened by Administration.',
+            `Minimum withdrawal threshold is $${c.minWithdrawalUsd} unless otherwise agreed in writing.`,
+            `Referral commission (${effectiveRefPct}%) applies for ${c.creatorReferralWindowDays} days per attributed new user.`,
+            'Members may choose agent-assisted or self-withdrawal per platform transparency rules.',
+            'All sign-ups, memberships, and referrals pass automated anti-duplicate verification.',
+          ],
+      prohibitedActions: commonCompliance,
+      requiredDocuments: commonDocs,
+    };
+  }
+
+  if (partnerType === PARTNER_OFFER_TYPES.AD_AGENCY) {
+    return {
+      ...meta,
+      subtitle: ar
+        ? 'دليل السياسات والعمولات الرسمية لوكالات الإعلانات والتفويض الترويجي'
+        : 'Official policy & commission brochure for Certified Advertising Agencies',
+      summary: ar
+        ? 'تتيح وكالة الإعلانات إدارة الحملات الترويجية وبطاقات الترويج المفوّضة (Promo Cards) نيابةً عن العلامات التجارية وصفحات الأعمال داخل فامو، مع الحصول على عمولة فورية على كل حملة بالإضافة إلى عمولة جلب عملاء جدد.'
+        : 'Certified Advertising Agencies manage sponsored campaigns and delegated Promo Cards on behalf of brands and business pages—earning instant commission per campaign plus new-client referral rewards.',
+      commissionHighlights: [
+        {
+          label: ar ? 'عمولة الحملات الإعلانية' : 'Ad Campaign Commission',
+          value: `${effectiveAdPct}%`,
+          detail: ar ? 'من إجمالي قيمة كل حملة مُدارة' : 'On every managed campaign spend',
+          isCustom: customAdPct !== null,
+        },
+        {
+          label: ar ? 'عمولة استقطاب معلنين جدد' : 'New Client Referral Rate',
+          value: `${c.adAgencyNewClientReferralPct}%`,
+          detail: ar ? `مدة الإسناد: ${c.adAgencyNewClientWindowDays} يوماً` : `Attribution window: ${c.adAgencyNewClientWindowDays} days`,
+          isCustom: false,
+        },
+        {
+          label: ar ? 'معدل التحويل المرجعي' : 'Reference Conversion',
+          value: `${c.coinsPerUsd.toLocaleString()} Coins = $1`,
+          detail: ar ? 'فئات بطاقات الترويج جاهزة للتفويض' : 'Preset delegated Promo Card tiers',
+          isCustom: false,
+        },
+      ],
+      tables: [
+        {
+          title: ar ? 'الأسعار اليومية المرجعية للإعلانات (بالعملات)' : 'Reference Daily Ad Rates (Coins)',
+          columns: ar ? ['نوع الإعلان', 'السعر اليومي (Coins)', 'معادل USD'] : ['Ad Format', 'Daily Rate (Coins)', 'USD Approx.'],
+          rows: [
+            [
+              ar ? 'منشور ممول' : 'Promoted Post',
+              c.dailyRates.promoted_post.toLocaleString(),
+              `$${(c.dailyRates.promoted_post / c.coinsPerUsd).toFixed(2)}`,
+            ],
+            [
+              ar ? 'غرفة / بث مباشر ممول' : 'Promoted Room / Live',
+              c.dailyRates.promoted_room_live.toLocaleString(),
+              `$${(c.dailyRates.promoted_room_live / c.coinsPerUsd).toFixed(2)}`,
+            ],
+            [
+              ar ? 'بانر إعلاني رئيسي' : 'Main Banner',
+              c.dailyRates.banner.toLocaleString(),
+              `$${(c.dailyRates.banner / c.coinsPerUsd).toFixed(2)}`,
+            ],
+            [
+              ar ? 'رف كاروسيل مميز' : 'Featured Carousel Shelf',
+              c.dailyRates.carousel_shelf.toLocaleString(),
+              `$${(c.dailyRates.carousel_shelf / c.coinsPerUsd).toFixed(2)}`,
+            ],
+          ],
+        },
+        {
+          title: ar ? 'معاملات الاستهداف الجغرافي' : 'Geographic Targeting Multipliers',
+          columns: ar ? ['نطاق الاستهداف', 'المعامل'] : ['Geo Scope', 'Multiplier'],
+          rows: [
+            [ar ? 'دولة واحدة' : 'Single Country', `${c.geoMultipliers.single_country}x`],
+            [ar ? 'عدة دول' : 'Multi-Country', `${c.geoMultipliers.multi_country}x`],
+            [ar ? 'استهداف عالمي' : 'Global', `${c.geoMultipliers.global}x`],
+          ],
+        },
+      ],
+      responsibilities: ar
+        ? [
+            'توقيع تفويضات واضحة وموافقة صريحة من المعلنين قبل إطلاق أي حملة باسمهم.',
+            'إدارة ميزانيات بطاقات الترويج المفوضة بشفافية كاملة مع تقارير أداء دقيقة للعميل.',
+            'الالتزام بسياسة الإفصاح الإعلاني ومعايير المحتوى التجاري المسموح به في فامو.',
+            'التأكد من صحة الروابط والمحتوى المروّج وخلوّه من الخداع أو الادعاءات المضللة.',
+          ]
+        : [
+            'Obtain explicit client delegation approval before launching campaigns on their behalf.',
+            'Manage delegated Promo Card budgets transparently with accurate performance reporting.',
+            'Comply with ad disclosure labels and FAMO commercial content standards.',
+            'Verify destination URLs and creative assets are honest and free of misleading claims.',
+          ],
+      termsAndConditions: ar
+        ? [
+            `تُحتسب عمولة الوكالة بنسبة ${effectiveAdPct}% وفق الضوابط الآلية لنظام التفويض وبطاقات الترويج.`,
+            `عند استقطاب عميل إعلاني جديد يحصل الشريك على ${c.adAgencyNewClientReferralPct}% لمدة ${c.adAgencyNewClientWindowDays} يوماً.`,
+            'يحق للمعلن إلغاء التفويض أو استرداد الرصيد غير المنفق من بطاقة الترويج في أي وقت.',
+            'لا يجوز تشغيل إعلانات تتعلق بالمحتوى المحظور أو الاحتيال المالي أو المنتجات غير المرخصة.',
+          ]
+        : [
+            `Agency ad commission (${effectiveAdPct}%) is calculated automatically through the delegation & Promo Card ledger.`,
+            `New-client referrals earn ${c.adAgencyNewClientReferralPct}% for ${c.adAgencyNewClientWindowDays} days.`,
+            'Advertisers may revoke delegation or refund unspent Promo Card balances at any time.',
+            'Campaigns promoting prohibited content, financial scams, or unlicensed products are strictly banned.',
+          ],
+      prohibitedActions: commonCompliance,
+      requiredDocuments: commonDocs,
+    };
+  }
+
+  if (partnerType === PARTNER_OFFER_TYPES.HYBRID) {
+    return {
+      ...meta,
+      subtitle: ar
+        ? 'دليل السياسات والعمولات الشامل للوكالات الهجينة (إدارة المبدعين + الإعلانات + الرعايات)'
+        : 'Complete policy & commission brochure for Hybrid Full-Service Agencies (Creators + Ads + Sponsorships)',
+      summary: ar
+        ? 'أعلى فئة تشغيلية للوكالات في فامو: تجمع بين إدارة المضيفين والعائلات وصنّاع المحتوى، وبين إدارة الحملات الإعلانية وبطاقات الترويج، إضافة إلى تنظيم صفقات الرعاية مع المؤثرين ضمن نظام عمولات موحد.'
+        : 'FAMO’s top-tier agency classification combining Creator & Family Management, Certified Advertising Campaigns, and Influencer Sponsorship deals under one unified commission model.',
+      commissionHighlights: [
+        {
+          label: ar ? 'عمولة المبدعين / الجواهر' : 'Creator Gem Commission',
+          value: `${c.leaderCommissionPct}%`,
+          detail: ar ? `بالإضافة لإحالات ${effectiveRefPct}% (${c.creatorReferralWindowDays} يوماً)` : `Plus ${effectiveRefPct}% referral (${c.creatorReferralWindowDays}d)`,
+          isCustom: customRefPct !== null,
+        },
+        {
+          label: ar ? 'عمولة الحملات الإعلانية' : 'Ad Campaign Commission',
+          value: `${effectiveAdPct}%`,
+          detail: ar ? `عملاء جدد: ${c.adAgencyNewClientReferralPct}%` : `New clients: ${c.adAgencyNewClientReferralPct}%`,
+          isCustom: customAdPct !== null,
+        },
+        {
+          label: ar ? 'حصة صفقات الرعاية' : 'Influencer Sponsorship Split',
+          value: `≤ ${c.sponsorshipMaxAgencySplitPct}%`,
+          detail: ar ? `رسوم المنصة ${c.sponsorshipPlatformFeePct}% · حد أدنى ${c.sponsorshipMinBudgetCoins.toLocaleString()} Coins` : `Platform fee ${c.sponsorshipPlatformFeePct}% · Min ${c.sponsorshipMinBudgetCoins.toLocaleString()} Coins`,
+          isCustom: false,
+        },
+      ],
+      tables: [
+        {
+          title: ar ? 'ملخص المسارات المفعّلة للوكالة الهجينة' : 'Hybrid Agency Enabled Revenue Tracks',
+          columns: ar ? ['المسار', 'النسبة / القيمة', 'ملاحظات التشغيل'] : ['Track', 'Rate / Cap', 'Operational Note'],
+          rows: [
+            [ar ? 'إدارة المضيفين والجواهر' : 'Host / Creator Gems', `${c.leaderCommissionPct}%`, ar ? 'وفق دورات السحب الشهرية' : 'Per monthly payout cycles'],
+            [ar ? 'إحالات المستخدمين والشحن' : 'Creator & Recharge Referrals', `${effectiveRefPct}%`, ar ? `نافذة ${c.creatorReferralWindowDays} يوماً` : `${c.creatorReferralWindowDays}-day attribution`],
+            [ar ? 'إدارة الإعلانات وبطاقات الترويج' : 'Ads & Promo Cards', `${effectiveAdPct}%`, ar ? 'تفويض صريح من العميل' : 'Requires client delegation'],
+            [ar ? 'وساطة صفقات الرعاية' : 'Sponsorship Mediation', `≤ ${c.sponsorshipMaxAgencySplitPct}%`, ar ? `رسوم فامو ${c.sponsorshipPlatformFeePct}%` : `FAMO fee ${c.sponsorshipPlatformFeePct}%`],
+          ],
+        },
+      ],
+      responsibilities: ar
+        ? [
+            'تعيين مسؤولين مؤهلين لكل مسار (مسؤول مبدعين ومسؤول إعلانات) لضمان جودة الخدمة.',
+            'إدارة العقود والتفويضات بشفافية تامة دون تضارب مصالح بين المعلنين والمضيفين.',
+            'الحفاظ على معايير الجودة والالتزام الكامل بجميع سياسات المبدعين والإعلانات في فامو.',
+            'تقديم تقارير أداء شهرية ومساعدة العلامات التجارية على بناء حملات عالية العائد.',
+          ]
+        : [
+            'Assign dedicated leads for both creator coaching and advertising operations.',
+            'Manage sponsorships and delegations transparently without conflicts of interest.',
+            'Maintain strict adherence to both Creator Management and Advertising policies.',
+            'Deliver monthly performance reports and help brands execute high-ROI campaigns.',
+          ],
+      termsAndConditions: ar
+        ? [
+            'تُطبّق جميع شروط وكالة المبدعين ووكالة الإعلانات معاً على الوكالة الهجينة.',
+            `لا تتجاوز حصة الوكالة من صفقات الرعاية ${c.sponsorshipMaxAgencySplitPct}% مع رسوم منصة ثابتة قدرها ${c.sponsorshipPlatformFeePct}%.`,
+            'يمكن للإدارة مراجعة النسب المخصصة كل ربع سنة حسب حجم النشاط وجودة الامتثال.',
+            'في حالة مخالفة أحد المسارين يمكن تقييده مؤقتاً أو سحب الصلاحية مع إشعار مسبق.',
+          ]
+        : [
+            'All Creator Management and Advertising Agency terms apply concurrently to Hybrid Agencies.',
+            `Agency sponsorship splits are capped at ${c.sponsorshipMaxAgencySplitPct}% with a ${c.sponsorshipPlatformFeePct}% platform fee.`,
+            'Custom rate overrides are reviewed quarterly based on volume and compliance score.',
+            'Violations on one track may lead to temporary restriction of that track with prior notice.',
+          ],
+      prohibitedActions: commonCompliance,
+      requiredDocuments: commonDocs,
+    };
+  }
+
+  if (partnerType === PARTNER_OFFER_TYPES.RECHARGE_AGENT) {
+    return {
+      ...meta,
+      subtitle: ar
+        ? 'دليل السياسات وشرائح البونص الرسمية لوكلاء الشحن المعتمدين في فامو'
+        : 'Official policy & wholesale bonus tiers for Certified FAMO Recharge Agents',
+      summary: ar
+        ? 'يعمل وكيل الشحن الرسمي كوسيط سيولة معتمد يوفّر للمستخدمين طرق الدفع المحلية الموثوقة لشحن العملات داخل التطبيق مقابل شرائح بونص جملة تصاعدية مع حماية كاملة عبر نظام الضمان (Escrow).'
+        : 'Official Recharge Agents act as trusted local liquidity partners, enabling users to purchase Coins using local payment methods while earning tiered wholesale bonus Coins backed by Escrow protection.',
+      commissionHighlights: [
+        {
+          label: ar ? 'بونص الشحن بالجملة' : 'Wholesale Bonus Range',
+          value: `${c.rechargeBulkTiers[0]?.bonus_percent ?? 10}% – ${c.rechargeBulkTiers[c.rechargeBulkTiers.length - 1]?.bonus_percent ?? 25}%`,
+          detail: ar ? 'تصاعدي حسب حجم الدفعة بالدولار' : 'Scales with USD wholesale purchase tier',
+          isCustom: false,
+        },
+        {
+          label: ar ? 'سعر الصرف المرجعي' : 'Base Exchange Rate',
+          value: `${c.coinsPerUsd.toLocaleString()} Coins = $1`,
+          detail: ar ? 'قبل احتساب بونص الشريحة' : 'Before wholesale bonus Coins',
+          isCustom: false,
+        },
+        {
+          label: ar ? 'حماية العمليات' : 'Order Protection',
+          value: ar ? 'نظام الضمان Escrow' : 'Escrow Protected',
+          detail: ar ? 'تجميد تلقائي للعملات حتى تأكيد الاستلام' : 'Coins held securely until confirmed',
+          isCustom: false,
+        },
+      ],
+      tables: [
+        {
+          title: ar ? 'شرائح الشراء بالجملة والبونص لوكلاء الشحن' : 'Recharge Agent Wholesale Bonus Tiers',
+          columns: ar ? ['قيمة الدفعة (USD)', 'العملات الأساسية', 'البونص المجاني', 'نسبة البونص'] : ['Tier (USD)', 'Base Coins', 'Bonus Coins', 'Bonus %'],
+          rows: c.rechargeBulkTiers.map((tier) => [
+            tier.max_usd != null
+              ? `$${num(tier.min_usd, 0).toLocaleString()} – $${num(tier.max_usd, 0).toLocaleString()}`
+              : `$${num(tier.min_usd, 0).toLocaleString()}+`,
+            num(tier.base_coins, 0).toLocaleString(),
+            `+${num(tier.bonus_coins, 0).toLocaleString()}`,
+            `${num(tier.bonus_percent, 0)}%`,
+          ]),
+        },
+      ],
+      responsibilities: ar
+        ? [
+            'توفير وسائل دفع محلية واضحة وموثوقة مع تحديث حالة التوفر (متاح الآن / بعيد قريباً / غير متصل).',
+            'تنفيذ طلبات الشحن والرد على العملاء بسرعة واحترافية دون تأخير غير مبرر.',
+            'الالتزام الكامل بأسعار التحويل والعملات الرسمية دون استغلال المستخدمين.',
+            'الاحتفاظ بإيصالات التحويل المالية للرد على أي استفسار أو نزاع داخل المنصة.',
+          ]
+        : [
+            'Offer reliable local payment methods and keep live availability status accurate (Active / Away / Offline).',
+            'Fulfill Coin orders and respond to users promptly and professionally.',
+            'Respect official pricing and transparency without exploiting customers.',
+            'Retain payment receipts to quickly resolve any verification or dispute inquiries.',
+          ],
+      termsAndConditions: ar
+        ? [
+            'لا تُمنح صلاحية وكيل الشحن الرسمي إلا بعد اجتياز التحقق من الهوية (KYC) ومراجعة الإدارة.',
+            'تخضع جميع الطلبات لتأكيد الإيصال وحجز الرصيد عبر نظام الضمان (Escrow).',
+            'يحق للإدارة إيقاف أو سحب شارة الوكيل فوراً عند ثبوت تأخير متكرر أو شكاوى احتيال.',
+            'الرصيد المشترى بالجملة غير قابل للاسترداد النقدي بعد استخدام جزء منه.',
+          ]
+        : [
+            'Official Recharge Agent status requires passing identity verification (KYC) and admin approval.',
+            'Orders are safeguarded via Escrow coin holds pending verified payment receipt.',
+            'Administration may immediately suspend or revoke agent status for repeated delays or fraud complaints.',
+            'Wholesale balances are non-refundable once partially disbursed.',
+          ],
+      prohibitedActions: [
+        ...commonCompliance,
+        ...(ar
+          ? ['يُمنع منعاً باتاً التحويل إلى حسابات غير مطابقة لاسم الوكيل أو طلب كلمات مرور المستخدمين.']
+          : ['Never transfer funds through unverified third-party accounts or ask users for account passwords.']),
+      ],
+      requiredDocuments: commonDocs,
+    };
+  }
+
+  // REGIONAL_DIVISION
+  return {
+    ...meta,
+    subtitle: ar
+      ? 'دليل السياسات والعمولات الرسمية للإدارات الإقليمية الفرعية والمديرين الإقليميين'
+      : 'Official policy & override commission brochure for Regional Sub-Administrations',
+    summary: ar
+      ? 'تمثل الإدارة الإقليمية الفرعية الذراع التوسعية الرسمية لمنصة فامو في دولة أو مجموعة دول محددة، حيث تتولى الإشراف على الوكالات ووكلاء الشحن وتطوير السوق المحلي مقابل عمولات إشرافية مستمرة.'
+      : 'Regional Sub-Administrations serve as FAMO’s official regional expansion arm across designated countries—overseeing local agencies and recharge agents while earning ongoing override commissions.',
+    commissionHighlights: [
+      {
+        label: ar ? 'عمولة الوكالات والإعلانات الإقليمية' : 'Regional Family & Ad Override',
+        value: `${effectiveDivFamPct}%`,
+        detail: ar ? 'من نشاط الوكالات والعائلات التابعة للإدارة' : 'On supervised family & ad agency activity',
+        isCustom: customDivFamPct !== null,
+      },
+      {
+        label: ar ? 'عمولة حجم الشحن الإقليمي' : 'Regional Recharge Volume Override',
+        value: `${effectiveDivRechPct}%`,
+        detail: ar ? 'من حجم عمليات وكلاء الشحن المرتبطين بالإدارة' : 'On linked recharge agent volume',
+        isCustom: customDivRechPct !== null,
+      },
+      {
+        label: ar ? 'لوحة إدارة مخصصة' : 'Dedicated Portal',
+        value: ar ? 'بوابة إقليمية' : 'Division Portal',
+        detail: ar ? 'متابعة الفِرق والوكالات والأرباح لحظياً' : 'Live monitoring of agencies, agents & earnings',
+        isCustom: false,
+      },
+    ],
+    tables: [
+      {
+        title: ar ? 'ملخص هيكل العمولات الإشرافية للإدارة الإقليمية' : 'Regional Division Override Structure',
+        columns: ar ? ['مصدر العائد', 'النسبة الافتراضية / المخصصة', 'النطاق'] : ['Revenue Source', 'Default / Custom Rate', 'Scope'],
+        rows: [
+          [
+            ar ? 'وكالات المبدعين والإعلانات' : 'Creator & Ad Agencies',
+            `${effectiveDivFamPct}%`,
+            ar ? 'جميع الوكالات المسندة للإدارة الإقليمية' : 'All agencies assigned to division',
+          ],
+          [
+            ar ? 'وكلاء الشحن المحليون' : 'Local Recharge Agents',
+            `${effectiveDivRechPct}%`,
+            ar ? 'جميع وكلاء الشحن المسندين للإدارة الإقليمية' : 'All recharge agents assigned to division',
+          ],
+        ],
+      },
+    ],
+    responsibilities: ar
+      ? [
+          'قيادة خطة التوسع المحلي واستقطاب وكالات مبدعين ووكلاء إعلانات ووكلاء شحن موثوقين في النطاق الجغرافي المحدد.',
+          'بناء فريق إشراف إقليمي محترف وتقديم تقارير دورية للإدارة العليا في فامو.',
+          'مراقبة جودة الخدمات وسمعة العلامة التجارية وحل النزاعات الأولية في المنطقة.',
+          'التأكد من امتثال جميع الشركاء المحليين لقوانين الدولة وسياسات المنصة.',
+        ]
+      : [
+          'Lead local expansion by onboarding verified creator agencies, ad agencies, and recharge agents in the assigned region.',
+          'Build a professional regional supervision team and deliver periodic reports to FAMO HQ.',
+          'Safeguard service quality, brand reputation, and handle first-tier regional escalations.',
+          'Ensure all local partners comply with applicable country regulations and platform policies.',
+        ],
+    termsAndConditions: ar
+      ? [
+          'النطاق الجغرافي والحصريات (إن وجدت) تُحدد كتابياً في الشروط المخصصة لكل عرض.',
+          `تُحتسب العمولات الإشرافية آلياً (${effectiveDivFamPct}% وكالات/إعلانات و${effectiveDivRechPct}% شحن) وقابلة للمراجعة الإدارية عند أي عمليات استرداد.`,
+          'لا تمنح الإدارة الإقليمية حق تمثيل فامو قانونياً أو توقيع عقود خارجية دون تفويض خطي مسبق.',
+          'تحتفظ الإدارة العليا بصلاحية تقييم الأداء ربع السنوي وإعادة هيكلة النطاق الجغرافي عند ضعف النتائج.',
+        ]
+      : [
+          'Territory scope and any exclusivity are defined explicitly in the offer’s custom terms.',
+          `Override commissions (${effectiveDivFamPct}% agencies/ads, ${effectiveDivRechPct}% recharge) are tracked automatically and subject to reversal on refunds.`,
+          'Regional divisions may not bind FAMO legally or sign external contracts without prior written authorization.',
+          'HQ conducts quarterly performance reviews and may adjust territory assignments if targets are missed.',
+        ],
+    prohibitedActions: [
+      ...commonCompliance,
+      ...(ar
+        ? ['يُمنع إنشاء وكالات صورية تحت الإدارة الإقليمية لتضخيم العمولات الإشرافية أو تجاوز الصلاحيات الممنوحة.']
+        : ['Creating shell agencies to inflate override earnings or exceeding granted administrative authority is prohibited.']),
+    ],
+    requiredDocuments: [
+      ...(ar
+        ? [
+            { key: 'id_front', label: 'صورة الهوية أو جواز السفر للمدير الإقليمي (أمامي)', required: true },
+            { key: 'business_proof', label: 'سجل تجاري / كيان قانوني في الدولة المستهدفة', required: false },
+            { key: 'id_selfie', label: 'صورة سيلفي مع الهوية أو الوجه الخلفي للهوية', required: false },
+            { key: 'supporting', label: 'خطة التوسع أو سابقة الأعمال في إدارة الفرق والوكالات', required: false },
+          ]
+        : [
+            { key: 'id_front', label: 'Regional Director ID or Passport (Front Side)', required: true },
+            { key: 'business_proof', label: 'Company Registration / Legal Entity in Target Region', required: false },
+            { key: 'id_selfie', label: 'ID Back Side or Selfie Holding ID', required: false },
+            { key: 'supporting', label: 'Expansion Plan / Track Record Managing Agencies', required: false },
+          ]),
+    ],
+  };
+}
+
+export function buildOfferInviteMessage({
+  partnerType,
+  offerTitle,
+  inviteUrl,
+  locale = 'ar',
+  liveConfig = {},
+  customTerms = {},
+  recipientName = '',
+  expiresDays = 30,
+}) {
+  const ar = locale === 'ar';
+  const both = locale === 'both';
+  const specAr = getPartnerPolicySpec(partnerType, { locale: 'ar', liveConfig, customTerms });
+  const specEn = getPartnerPolicySpec(partnerType, { locale: 'en', liveConfig, customTerms });
+
+  const arBlock = [
+    `مرحباً ${recipientName || 'شريكنا العزيز'}،`,
+    '',
+    `يسر إدارة منصة فامو (FAMO) إرسال: ${offerTitle || specAr.label}`,
+    '',
+    'أبرز المزايا والنسب المعتمدة:',
+    ...specAr.commissionHighlights.map((h) => `• ${h.label}: ${h.value} (${h.detail})`),
+    '',
+    'يرجى فتح الرابط الخاص التالي للاطلاع على كامل السياسات والشروط، ثم تعبئة نموذج البيانات وإرفاق مستندات التوثيق وإعادة الإرسال للمراجعة والاعتماد:',
+    inviteUrl,
+    '',
+    `هذا العرض صالح لمدة ${expiresDays} يوماً.`,
+  ].join('\n');
+
+  const enBlock = [
+    `Hello ${recipientName || 'Partner'},`,
+    '',
+    `FAMO Administration is pleased to send you: ${offerTitle || specEn.label}`,
+    '',
+    'Key Commission Highlights:',
+    ...specEn.commissionHighlights.map((h) => `• ${h.label}: ${h.value} (${h.detail})`),
+    '',
+    'Please open your private link below to review the full policies and terms, fill in your application data, attach verification documents, and submit for approval:',
+    inviteUrl,
+    '',
+    `This offer is valid for ${expiresDays} days.`,
+  ].join('\n');
+
+  if (both) return `${arBlock}\n\n——————————\n\n${enBlock}`;
+  return ar ? arBlock : enBlock;
+}
+
+export async function adminMergeAgencies({
+  sourceAgencyId,
+  targetAgencyId,
+  upgradeToHybrid = true,
+  includeSourceOwnerAsMember = true,
+  reason = '',
+}) {
+  const { data, error } = await supabase.rpc('admin_merge_agencies', {
+    p_source_agency_id: sourceAgencyId,
+    p_target_agency_id: targetAgencyId,
+    p_upgrade_to_hybrid: Boolean(upgradeToHybrid),
+    p_include_source_owner_as_member: Boolean(includeSourceOwnerAsMember),
+    p_reason: reason?.trim() || null,
+  });
+  if (error) throw error;
+  if (data?.success === false) throw new Error(data.error || 'merge_failed');
+  return data;
+}
+
+export async function adminCreatePartnerOffer(payload) {
+  const { data, error } = await supabase.rpc('admin_create_partner_offer', {
+    p_payload: payload,
+  });
+  if (error) throw error;
+  if (data?.success === false) throw new Error(data.error || 'offer_create_failed');
+  return data;
+}
+
+export async function adminListPartnerOffers({ status = 'all', partnerType = 'all' } = {}) {
+  const { data, error } = await supabase.rpc('admin_list_partner_offers', {
+    p_status: status || 'all',
+    p_partner_type: partnerType || 'all',
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function adminReviewPartnerOffer({
+  offerId,
+  decision,
+  adminNote = '',
+  autoProvision = true,
+}) {
+  const { data, error } = await supabase.rpc('admin_review_partner_offer', {
+    p_offer_id: offerId,
+    p_decision: decision,
+    p_admin_note: adminNote?.trim() || null,
+    p_auto_provision: Boolean(autoProvision),
+  });
+  if (error) throw error;
+  if (data?.success === false) throw new Error(data.error || 'review_failed');
+  return data;
+}
+
+export async function getPartnerOfferByToken(token) {
+  const { data, error } = await supabase.rpc('get_partner_offer_by_token', {
+    p_token: String(token || '').trim(),
+  });
+  if (error) throw error;
+  if (data?.success === false) throw new Error(data.error || 'offer_load_failed');
+  return data;
+}
+
+export async function submitPartnerOfferApplication({ token, applicantData, documentPaths }) {
+  const { data, error } = await supabase.rpc('submit_partner_offer_application', {
+    p_token: String(token || '').trim(),
+    p_applicant_data: applicantData,
+    p_document_paths: documentPaths,
+  });
+  if (error) throw error;
+  if (data?.success === false) throw new Error(data.error || 'submit_failed');
+  return data;
+}
+
+export async function uploadPartnerOfferDocument({ offerId, userId, file, docType = 'supporting' }) {
+  if (!file) throw new Error('No file selected');
+  const ext = ALLOWED_DOC_TYPES[file.type];
+  if (!ext) {
+    throw new Error('Unsupported format. Upload JPG, PNG, WebP, or PDF.');
+  }
+  if (file.size === 0 || file.size > MAX_DOC_BYTES) {
+    throw new Error('File must be between 1 byte and 10 MB.');
+  }
+  const safeDoc = String(docType || 'supporting').replace(/[^a-z0-9_-]/gi, '_').slice(0, 40);
+  const path = `partner-offers/${offerId}/${userId}/${Date.now()}_${safeDoc}.${ext}`;
+  const { error } = await supabase.storage.from(PARTNER_DOCS_BUCKET).upload(path, file, {
+    upsert: false,
+    contentType: file.type,
+  });
+  if (error) throw error;
+  return {
+    path,
+    doc_type: safeDoc,
+    file_name: file.name || `${safeDoc}.${ext}`,
+    mime_type: file.type,
+    byte_size: file.size,
+    uploaded_at: new Date().toISOString(),
+  };
+}
+
+export async function createSignedOfferDocumentUrl(path, expiresIn = 3600) {
+  if (!path) return null;
+  const { data, error } = await supabase.storage
+    .from(PARTNER_DOCS_BUCKET)
+    .createSignedUrl(path, expiresIn);
+  if (error) throw error;
+  return data?.signedUrl || null;
+}

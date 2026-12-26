@@ -32,6 +32,10 @@ export function internalSharePath(value, origin) {
     const url=new URL(value);
     if (url.origin!==origin && url.origin!=='https://getfamo.com') return null;
     if (url.username||url.password||url.search||url.hash) return null;
+    if (url.pathname.startsWith('/partner-offer/')) {
+      const token = url.pathname.slice('/partner-offer/'.length).replace(/\/+$/, '');
+      if (/^[a-f0-9]{16,128}$/i.test(token)) return `/partner-offer/${token}`;
+    }
     for (const [kind, route] of Object.entries(routes)) {
       if(url.pathname.startsWith(`/${route}/`)) {
         const rawId = url.pathname.slice(route.length + 2).replace(/\/+$/, '');
