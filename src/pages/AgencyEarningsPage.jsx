@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, DollarSign, Users, Gift, RefreshCw, Wallet, Lock, CalendarClock } from 'lucide-react';
 import WithdrawalRequestModal from '@/components/modals/WithdrawalRequestModal';
+import { useWithdrawalCycleStatus, WithdrawalWindowNotice } from '@/hooks/useWithdrawalCycleStatus';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { GEM_USD_RATE } from '@/config/rates';
@@ -17,6 +18,8 @@ export default function AgencyEarningsPage() {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const { user } = useAuth();
+  const isAr = String(locale).toLowerCase().startsWith('ar');
+  const { cycleStatus, refresh: refreshCycleStatus } = useWithdrawalCycleStatus();
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -142,13 +145,15 @@ export default function AgencyEarningsPage() {
           </Button>
           <Button
             onClick={() => setIsWithdrawModalOpen(true)}
-            className="gap-2 bg-rose-600 hover:bg-rose-700"
-            disabled={displayAvailableGems <= 0}
+            className="gap-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-60"
+            disabled={displayAvailableGems <= 0 || !cycleStatus.can_submit_now}
           >
             <DollarSign className="w-4 h-4" /> {t('s4.agency.earningsPage.withdrawGems')}
           </Button>
         </div>
       </div>
+
+      <WithdrawalWindowNotice cycleStatus={cycleStatus} isAr={isAr} />
 
       {activeCycle && (
         <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4 flex items-start gap-3">
@@ -440,7 +445,10 @@ export default function AgencyEarningsPage() {
           fetchData();
         }}
         availableGems={displayAvailableGems}
-        onSuccess={fetchData}
+        onSuccess={() => {
+          fetchData();
+          refreshCycleStatus();
+        }}
         isCycleWithdrawal={!!activeCycle}
       />
     </div>

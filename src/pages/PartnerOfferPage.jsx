@@ -204,9 +204,13 @@ export default function PartnerOfferPage() {
       toast({ title: ar ? 'رقم الهاتف / الواتساب مطلوب' : 'Phone / WhatsApp is required', variant: 'destructive' });
       return;
     }
-    if (documents.length < 1) {
+    const hasFront = documents.some((d) => String(d.doc_type || '').toLowerCase() === 'id_front');
+    const hasSelfie = documents.some((d) => String(d.doc_type || '').toLowerCase() === 'id_selfie');
+    if (!hasFront || !hasSelfie) {
       toast({
-        title: ar ? 'يرجى إرفاق مستند توثيق واحد على الأقل (الهوية/جواز السفر)' : 'Please attach at least one verification document (ID/Passport).',
+        title: ar
+          ? 'يرجى رفع صورة الوجه الأمامي للهوية وصورة الوجه الخلفي أو سيلفي مع الهوية (كلاهما إلزامي)'
+          : 'Please upload BOTH ID Front AND ID Back / Selfie with ID (both required).',
         variant: 'destructive',
       });
       return;
@@ -627,8 +631,8 @@ export default function PartnerOfferPage() {
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {ar
-                    ? 'ارفع مستند واحد على الأقل (إلزامي) مثل الهوية الوطنية أو جواز السفر.'
-                    : 'Upload at least one required document such as your National ID or Passport.'}
+                    ? 'إلزامي: صورة الوجه الأمامي للهوية + صورة الوجه الخلفي للهوية أو سيلفي مع الهوية.'
+                    : 'Required: Front side of ID/Passport AND Back side or Selfie holding ID.'}
                 </p>
               </div>
 

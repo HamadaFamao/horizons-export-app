@@ -48,6 +48,7 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import OpenWithdrawalCycleModal from '@/components/admin/OpenWithdrawalCycleModal';
 import PayoutMethodsAdminPanel from '@/components/admin/PayoutMethodsAdminPanel';
+import { useWithdrawalCycleStatus } from '@/hooks/useWithdrawalCycleStatus';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import { getWithdrawalGroupItems } from '@/lib/phase6Service';
 import { adminGetRequestSplitsDetails, triggerDirectPayPalPayout } from '@/lib/payoutMethodsService';
@@ -306,6 +307,36 @@ export default function AdminWithdrawals() {
 
   // Cycle Modal State
   const [isCycleModalOpen, setIsCycleModalOpen] = useState(false);
+  const { cycleStatus: globalCycle, refresh: refreshGlobalCycle } = useWithdrawalCycleStatus();
+  const [togglingGlobalCycle, setTogglingGlobalCycle] = useState(false);
+
+  const handleToggleGlobalCycle = async () => {
+    const nextOpen = !globalCycle?.global_is_open;
+    const msg = nextOpen
+      ? 'Open the monthly withdrawal cycle for all users (days 1–7)?'
+      : 'Close the monthly withdrawal cycle for all users?';
+    if (!window.confirm(msg)) return;
+    setTogglingGlobalCycle(true);
+    try {
+      const { data, error } = await supabase.rpc('admin_toggle_global_withdrawal_cycle', {
+        p_is_open: nextOpen,
+        p_note: null,
+      });
+      if (error) throw error;
+      if (data?.success === false) throw new Error(data.error || 'Failed to update cycle');
+      toast({
+        title: nextOpen ? 'Withdrawal Cycle OPENED' : 'Withdrawal Cycle CLOSED',
+        description: nextOpen
+          ? 'Users can now submit 1 withdrawal request for this cycle.'
+          : 'User withdrawal buttons are now locked until the next cycle.',
+      });
+      await refreshGlobalCycle();
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    } finally {
+      setTogglingGlobalCycle(false);
+    }
+  };
   // Tabs + Batch state
   const [activeTab, setActiveTab] = useState('requests'); // 'requests' | 'batches'
   const [pendingSplits, setPendingSplits] = useState([]);
@@ -791,14 +822,32 @@ export default function AdminWithdrawals() {
           <h1 className="text-3xl font-bold tracking-tight text-gray-900">Withdrawals</h1>
           <p className="text-muted-foreground mt-1">Manage and process gem withdrawal requests</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant={globalCycle?.global_is_open ? 'destructive' : 'default'}
+            className={cn(
+              'gap-2',
+              !globalCycle?.global_is_open && 'bg-emerald-600 hover:bg-emerald-700 text-white'
+            )}
+            disabled={togglingGlobalCycle}
+            onClick={handleToggleGlobalCycle}
+          >
+            {togglingGlobalCycle ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <CalendarClock className="w-4 h-4" />
+            )}
+            {globalCycle?.global_is_open
+              ? 'Close Monthly Cycle (OPEN)'
+              : 'Open Monthly Cycle (Days 1–7)'}
+          </Button>
           <Button
             variant="secondary"
             className="gap-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border-indigo-200"
             onClick={() => setIsCycleModalOpen(true)}
           >
             <CalendarClock className="w-4 h-4" />
-            Open Cycle
+            Agency Override
           </Button>
           <Button
             variant="outline"

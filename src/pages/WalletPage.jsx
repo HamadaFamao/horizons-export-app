@@ -36,6 +36,7 @@ import RechargeEscrowAgentsPanel from '@/components/recharge/RechargeEscrowAgent
 import CreatorMonetizationPanel from '@/components/monetization/CreatorMonetizationPanel';
 import RecipientGiftPicker from '@/components/economy/RecipientGiftPicker';
 import WithdrawalModal from '@/components/agency/WithdrawalModal';
+import { useWithdrawalCycleStatus, WithdrawalWindowNotice } from '@/hooks/useWithdrawalCycleStatus';
 import {
   convertGemsToCoins,
   fetchEconomyConfig,
@@ -99,6 +100,7 @@ export default function WalletPage() {
   const [converting, setConverting] = useState(false);
 
   const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
+  const { cycleStatus, refresh: refreshCycleStatus } = useWithdrawalCycleStatus();
   const [payoutMethods, setPayoutMethods] = useState([]);
   const [savedPayoutMethods, setSavedPayoutMethods] = useState([]);
   const [myWithdrawals, setMyWithdrawals] = useState([]);
@@ -656,10 +658,10 @@ export default function WalletPage() {
                     <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 block">
                       {isAr ? 'الحد الأدنى للسحب النقدي' : 'Minimum Cash Payout'}
                     </span>
-                    <span className="font-black text-emerald-900 dark:text-emerald-100 text-base" dir="ltr">
-                      {payoutMethods.length > 0
-                        ? `${isAr ? 'يبدأ من' : 'From'} $${Math.min(...payoutMethods.map((m) => Number(m.min_usd || 100))).toFixed(0)} USD`
-                        : '$20 USD'}
+                    <span className="font-black text-emerald-900 dark:text-emerald-100 text-base">
+                      {isAr
+                        ? 'حسب وسيلة السحب (فئات ثابتة بدءاً من 10,000 جوهرة)'
+                        : 'By payout method (fixed tiers from 10,000 Gems)'}
                     </span>
                   </div>
                   {savedPayoutMethods.length > 0 && (
@@ -771,14 +773,26 @@ export default function WalletPage() {
                   )}
                 </div>
 
+                <WithdrawalWindowNotice cycleStatus={cycleStatus} isAr={isAr} />
+
                 <Button
                   type="button"
-                  disabled={payoutMethods.length === 0}
+                  disabled={payoutMethods.length === 0 || !cycleStatus.can_submit_now}
                   onClick={() => setWithdrawModalOpen(true)}
-                  className="w-full h-12 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-base shadow-sm"
+                  className="w-full h-12 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-base shadow-sm disabled:opacity-60"
                 >
                   <Banknote className="w-5 h-5 me-2" />
-                  {isAr ? 'طلب سحب الأرباح الآن' : 'Request Cash Withdrawal'}
+                  {!cycleStatus.is_open
+                    ? isAr
+                      ? 'طلب سحب الأرباح (مغلق حالياً — أيام 1–7)'
+                      : 'Request Cash Withdrawal (Closed — Days 1–7)'
+                    : cycleStatus.user_requests_this_cycle >= 1
+                      ? isAr
+                        ? 'تم إرسال طلبك لهذه الدورة'
+                        : 'Already Submitted This Cycle'
+                      : isAr
+                        ? 'طلب سحب الأرباح الآن'
+                        : 'Request Cash Withdrawal'}
                 </Button>
 
                 {/* My Withdrawal Requests Tracker */}
@@ -928,6 +942,7 @@ export default function WalletPage() {
         onSuccess={() => {
           fetchWalletData();
           loadPayoutMeta();
+          refreshCycleStatus();
         }}
       />
     </>

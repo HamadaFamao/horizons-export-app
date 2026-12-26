@@ -162,19 +162,20 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
   const commonDocs = ar
     ? [
         { key: 'id_front', label: 'صورة الهوية الوطنية أو جواز السفر (الوجه الأمامي)', required: true },
-        { key: 'id_selfie', label: 'صورة الوجه الخلفي للهوية أو سيلفي مع الهوية', required: false },
+        { key: 'id_selfie', label: 'صورة الوجه الخلفي للهوية أو سيلفي مع الهوية', required: true },
         { key: 'business_proof', label: 'السجل التجاري / ترخيص النشاط (إن وجد)', required: false },
         { key: 'supporting', label: 'مستند إضافي / سابقة أعمال / إثبات الحساب البنكي', required: false },
       ]
     : [
         { key: 'id_front', label: 'National ID or Passport (Front Side)', required: true },
-        { key: 'id_selfie', label: 'ID Back Side or Selfie Holding ID', required: false },
+        { key: 'id_selfie', label: 'ID Back Side or Selfie Holding ID', required: true },
         { key: 'business_proof', label: 'Commercial Registration / Business License (if available)', required: false },
         { key: 'supporting', label: 'Additional Proof / Portfolio / Bank Account Evidence', required: false },
       ];
 
   const commonCompliance = ar
     ? [
+        'الالتزام بالسن القانوني لأعضاء العائلة والمضيفين والشركاء حسب قوانين دولة الإقامة (بحد أدنى 18 سنة أو أعلى حيث يفرض القانون المحلي)، ويُمنع منعاً باتاً إشراك القُصّر.',
         'يُمنع الاحتيال أو استخدام الحسابات الوهمية أو التلاعب بنسب الإحالات أو الجواهر.',
         'يُمنع فرض رسوم مخفية على الأعضاء أو المعلنين خارج السياسات المعتمدة من فامو.',
         'يجب الحفاظ على سرية بيانات العملاء والمستندات وعدم تداولها مع أطراف خارجية.',
@@ -182,6 +183,7 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
         'تحتفظ الإدارة بحق إيقاف أو تعليق الشراكة وإلغاء العمولات غير المستحقة عند ثبوت المخالفة.',
       ]
     : [
+        'All family members, hosts, and partners must meet the legal age of majority under their country of residence laws (minimum 18+, or higher where local law requires). Onboarding minors is strictly prohibited.',
         'Fraud, fake accounts, self-referral abuse, or manipulation of gems/attribution metrics are strictly prohibited.',
         'Charging hidden or unauthorized fees to creators, members, or advertisers outside official FAMO policy is forbidden.',
         'Strict confidentiality must be maintained for all client accounts, budgets, and KYC records.',
@@ -196,8 +198,8 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
         ? 'دليل السياسات والعمولات الرسمية لوكالات إدارة المضيفين وصنّاع المحتوى والعائلات'
         : 'Official policy & commission brochure for Host, Creator & Family Management Agencies',
       summary: ar
-        ? 'تعمل وكالة إدارة المبدعين كشريك رسمي لاستقطاب المضيفين والمنشئين وتدريبهم ورفع نشاطهم داخل غرف الصوت والبث المباشر والمنشورات، مقابل عمولة شهرية شفافة من الجواهر بالإضافة إلى عمولة إحالات مستمرة.'
-        : 'Creator Management Agencies recruit, coach, and grow hosts and creators across Voice Rooms, Live Broadcasts, and Posts—earning transparent monthly gem commissions plus ongoing referral earnings.',
+        ? 'تعمل وكالة إدارة المبدعين كشريك رسمي لاستقطاب المضيفين والمنشئين وتدريبهم ورفع نشاطهم داخل غرف الصوت والبث المباشر والمنشورات، مقابل عمولة شهرية شفافة من الجواهر بالإضافة إلى عمولة إحالات مستمرة. يتم السحب ذاتياً ومباشرة من قِبل كل عضو دون وساطة مدير العائلة.'
+        : 'Creator Management Agencies recruit, coach, and grow hosts and creators across Voice Rooms, Live Broadcasts, and Posts—earning transparent monthly gem commissions plus ongoing referral earnings. Each member withdraws their own earnings directly without family leader intermediation.',
       commissionHighlights: [
         {
           label: ar ? 'عمولة مدير الوكالة من الجواهر' : 'Agency Leader Gem Commission',
@@ -213,18 +215,21 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
         },
         {
           label: ar ? 'الحد الأدنى للسحب' : 'Minimum Withdrawal',
-          value: `$${c.minWithdrawalUsd}`,
-          detail: ar ? 'دورات سحب شهرية معتمدة' : 'Approved monthly settlement cycles',
+          value: ar ? 'حسب وسيلة السحب' : 'By Payout Method',
+          detail: ar
+            ? 'فئات جواهر ثابتة بدءاً من 10,000 جوهرة · سحب ذاتي مباشر'
+            : 'Fixed gem tiers starting at 10,000 Gems · Direct self-withdrawal',
           isCustom: false,
         },
       ],
       tables: [
         {
-          title: ar ? 'شرائح تحويل الجواهر الشهرية (Payout Tiers)' : 'Monthly Gem Payout Tiers',
-          columns: ar ? ['من (جواهر)', 'إلى (جواهر)', 'القيمة بالدولار (USD)'] : ['Min Gems', 'Max Gems', 'Payout (USD)'],
+          title: ar ? 'فئات تحويل الجواهر الثابتة (Fixed Gem Tiers)' : 'Fixed Gem Payout Tiers',
+          columns: ar ? ['فئة الجواهر الثابتة', 'قيمة الربح (USD)'] : ['Fixed Gem Tier', 'Payout (USD)'],
           rows: activeTiers.map((tier) => [
-            Number(tier.min_gems || 0).toLocaleString(),
-            tier.max_gems != null ? Number(tier.max_gems).toLocaleString() : '∞',
+            ar
+              ? `${Number(tier.min_gems || 0).toLocaleString('en-US')} جوهرة`
+              : `${Number(tier.min_gems || 0).toLocaleString('en-US')} Gems`,
             `$${Number(tier.payout_usd || 0).toFixed(2)}`,
           ]),
         },
@@ -232,29 +237,33 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
       responsibilities: ar
         ? [
             'استقطاب مضيفين ومنشئين حقيقيين وتأهيلهم لاستخدام الغرف الصوتية والبث المباشر باحترافية.',
-            'متابعة التزام الأعضاء بسياسات المحتوى وجودة الجلسات ومواعيد الدورات الشهرية.',
+            'متابعة التزام الأعضاء بسياسات المحتوى والسن القانوني وجودة الجلسات ومواعيد الدورات الشهرية.',
             'تقديم الدعم الفني والتوجيهي لأعضاء العائلة ومساعدتهم في حل الاستفسارات اليومية.',
             'التنسيق المباشر مع إدارة فامو بشأن الترقيات أو نقل الأعضاء أو الشكاوى.',
           ]
         : [
             'Recruit authentic hosts and creators and coach them to run engaging Voice Rooms and Live Broadcasts.',
-            'Monitor member compliance with community standards, session quality, and monthly cycle deadlines.',
+            'Monitor member compliance with community standards, legal age requirements, session quality, and monthly cycle deadlines.',
             'Provide first-line support and mentorship to family members on daily platform operations.',
             'Coordinate directly with FAMO Administration on escalations, transfers, and disputes.',
           ],
       termsAndConditions: ar
         ? [
-            'تُحتسب الأرباح وتُقفل عبر دورات السحب الشهرية الرسمية المعتمدة من الإدارة.',
-            `الحد الأدنى لطلب السحب هو $${c.minWithdrawalUsd} ما لم يُتفق كتابياً على غير ذلك.`,
+            'السحب ذاتي ومباشر لأعضاء الوكالة بدون وساطة مدير العائلة؛ ولا يمكن لمدير العائلة سحب أرباح المجموعة بالكامل.',
+            'تُتاح طلبات سحب الأرباح في الأسبوع الأول من كل شهر (من يوم 1 إلى يوم 7) عند فتح الدورة من لوحة الإدارة، بحد أقصى طلب سحب واحد لكل مستخدم في كل دورة.',
+            'يُحدّد الحد الأدنى للسحب حسب وسيلة السحب المختارة وحسب فئة الجواهر الثابتة (وليس بمبلغ 100$ موحّد).',
+            'يختار المستخدم بنفسه فئة الجواهر الثابتة المطلوب سحبها ويحتفظ بباقي الجواهر في محفظته دون أي إلزام بسحب كامل الرصيد في نفس الدورة.',
+            'يمكن للأعضاء تنفيذ السحب الذاتي عبر وسائل السحب المعتمدة (مثل وكيل الشحن الرسمي، PayPal، المحافظ المحلية، أو التحويل البنكي).',
             `تستمر عمولة الإحالات بنسبة ${effectiveRefPct}% لمدة ${c.creatorReferralWindowDays} يوماً لكل مستخدم جديد مُسند عبر كود الوكالة.`,
-            'يمكن للأعضاء اختيار طريقة السحب (عبر الوكيل أو ذاتياً) وفق ضوابط الشفافية داخل المنصة.',
             'تخضع كل عملية تسجيل أو انضمام أو إحالة للتحقق الآلي لمنع الحسابات المكررة.',
           ]
         : [
-            'Earnings are calculated and locked via official monthly withdrawal cycles opened by Administration.',
-            `Minimum withdrawal threshold is $${c.minWithdrawalUsd} unless otherwise agreed in writing.`,
+            'Withdrawals are direct and self-service for each member without family leader intermediation; family leaders cannot collect or withdraw pooled member earnings.',
+            'Withdrawal requests open during the first week of each month (days 1 to 7) when opened by Administration, limited to 1 withdrawal request per user per cycle.',
+            'Minimum withdrawal amounts follow the selected payout method and fixed gem tier (no flat $100 minimum).',
+            'Users choose which fixed gem tier to withdraw and keep all remaining gems in their wallet—there is no obligation to cash out the full balance in one cycle.',
+            'Members complete direct self-withdrawal via approved channels (such as Official Recharge Agent, PayPal, local wallets, or bank transfer).',
             `Referral commission (${effectiveRefPct}%) applies for ${c.creatorReferralWindowDays} days per attributed new user.`,
-            'Members may choose agent-assisted or self-withdrawal per platform transparency rules.',
             'All sign-ups, memberships, and referrals pass automated anti-duplicate verification.',
           ],
       prohibitedActions: commonCompliance,
@@ -415,13 +424,13 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
           ],
       termsAndConditions: ar
         ? [
-            'تُطبّق جميع شروط وكالة المبدعين ووكالة الإعلانات معاً على الوكالة الهجينة.',
+            'تُطبّق جميع شروط وكالة المبدعين ووكالة الإعلانات معاً على الوكالة الهجينة (السحب الذاتي المباشر من يوم 1 إلى 7، طلب واحد لكل دورة، فئات جواهر ثابتة مع الاحتفاظ بباقي الجواهر، وحد أدنى حسب وسيلة السحب).',
             `لا تتجاوز حصة الوكالة من صفقات الرعاية ${c.sponsorshipMaxAgencySplitPct}% مع رسوم منصة ثابتة قدرها ${c.sponsorshipPlatformFeePct}%.`,
             'يمكن للإدارة مراجعة النسب المخصصة كل ربع سنة حسب حجم النشاط وجودة الامتثال.',
             'في حالة مخالفة أحد المسارين يمكن تقييده مؤقتاً أو سحب الصلاحية مع إشعار مسبق.',
           ]
         : [
-            'All Creator Management and Advertising Agency terms apply concurrently to Hybrid Agencies.',
+            'All Creator Management and Advertising Agency terms apply concurrently (direct self-withdrawal days 1–7, 1 request per cycle, fixed gem tiers keeping remaining gems, method-driven minimum).',
             `Agency sponsorship splits are capped at ${c.sponsorshipMaxAgencySplitPct}% with a ${c.sponsorshipPlatformFeePct}% platform fee.`,
             'Custom rate overrides are reviewed quarterly based on volume and compliance score.',
             'Violations on one track may lead to temporary restriction of that track with prior notice.',
@@ -589,21 +598,21 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
         ? ['يُمنع إنشاء وكالات صورية تحت الإدارة الإقليمية لتضخيم العمولات الإشرافية أو تجاوز الصلاحيات الممنوحة.']
         : ['Creating shell agencies to inflate override earnings or exceeding granted administrative authority is prohibited.']),
     ],
-    requiredDocuments: [
-      ...(ar
-        ? [
-            { key: 'id_front', label: 'صورة الهوية أو جواز السفر للمدير الإقليمي (أمامي)', required: true },
-            { key: 'business_proof', label: 'سجل تجاري / كيان قانوني في الدولة المستهدفة', required: false },
-            { key: 'id_selfie', label: 'صورة سيلفي مع الهوية أو الوجه الخلفي للهوية', required: false },
-            { key: 'supporting', label: 'خطة التوسع أو سابقة الأعمال في إدارة الفرق والوكالات', required: false },
-          ]
-        : [
-            { key: 'id_front', label: 'Regional Director ID or Passport (Front Side)', required: true },
-            { key: 'business_proof', label: 'Company Registration / Legal Entity in Target Region', required: false },
-            { key: 'id_selfie', label: 'ID Back Side or Selfie Holding ID', required: false },
-            { key: 'supporting', label: 'Expansion Plan / Track Record Managing Agencies', required: false },
-          ]),
-    ],
+      requiredDocuments: [
+        ...(ar
+          ? [
+              { key: 'id_front', label: 'صورة الهوية أو جواز السفر للمدير الإقليمي (أمامي)', required: true },
+              { key: 'id_selfie', label: 'صورة سيلفي مع الهوية أو الوجه الخلفي للهوية', required: true },
+              { key: 'business_proof', label: 'سجل تجاري / كيان قانوني في الدولة المستهدفة', required: false },
+              { key: 'supporting', label: 'خطة التوسع أو سابقة الأعمال في إدارة الفرق والوكالات', required: false },
+            ]
+          : [
+              { key: 'id_front', label: 'Regional Director ID or Passport (Front Side)', required: true },
+              { key: 'id_selfie', label: 'ID Back Side or Selfie Holding ID', required: true },
+              { key: 'business_proof', label: 'Company Registration / Legal Entity in Target Region', required: false },
+              { key: 'supporting', label: 'Expansion Plan / Track Record Managing Agencies', required: false },
+            ]),
+      ],
   };
 }
 

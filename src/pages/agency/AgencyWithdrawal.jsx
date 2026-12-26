@@ -7,12 +7,15 @@ import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, DollarSign, Wallet } from 'lucide-react';
 import WithdrawalRequestModal from '@/components/modals/WithdrawalRequestModal';
+import { useWithdrawalCycleStatus, WithdrawalWindowNotice } from '@/hooks/useWithdrawalCycleStatus';
 
 export default function AgencyWithdrawal() {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const { user } = useAuth();
   const { toast } = useToast();
+  const isAr = String(locale).toLowerCase().startsWith('ar');
+  const { cycleStatus, refresh: refreshCycleStatus } = useWithdrawalCycleStatus();
   const [loading, setLoading] = useState(true);
   const [wallet, setWallet] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -58,6 +61,18 @@ export default function AgencyWithdrawal() {
   }, [fetchWalletAndRequests]);
 
   const handleWithdrawClick = () => {
+    if (!cycleStatus.can_submit_now) {
+      toast({
+        title: isAr
+          ? 'طلب السحب غير متاح حالياً'
+          : 'Withdrawal unavailable right now',
+        description: isAr
+          ? 'تُتاح طلبات سحب الأرباح من يوم 1 إلى يوم 7 من كل شهر (طلب سحب واحد لكل مستخدم) عند فتح الدورة من الإدارة.'
+          : 'Withdrawal requests open from day 1 to day 7 each month (1 per user) when opened by Administration.',
+        variant: 'destructive',
+      });
+      return;
+    }
     if (!wallet || (wallet.gems || 0) <= 0) {
       toast({
         title: t('s4.agency.withdrawalPage.toasts.insufficientTitle'),
@@ -71,6 +86,7 @@ export default function AgencyWithdrawal() {
 
   const handleSuccess = () => {
     fetchWalletAndRequests();
+    refreshCycleStatus();
     setIsModalOpen(false);
   };
 
@@ -109,11 +125,17 @@ export default function AgencyWithdrawal() {
             {t('s4.agency.withdrawalPage.subtitle')}
           </p>
         </div>
-        <Button onClick={handleWithdrawClick} className="bg-purple-600 hover:bg-purple-700">
+        <Button
+          onClick={handleWithdrawClick}
+          disabled={!cycleStatus.can_submit_now}
+          className="bg-purple-600 hover:bg-purple-700 disabled:opacity-60"
+        >
           <DollarSign className="w-4 h-4 me-2" />
           {t('s4.agency.withdrawalPage.requestWithdrawal')}
         </Button>
       </div>
+
+      <WithdrawalWindowNotice cycleStatus={cycleStatus} isAr={isAr} className="mb-6" />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <Card>

@@ -33,6 +33,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import useWithdrawalPricing from '@/hooks/useWithdrawalPricing';
 import useWithdrawalSubmission from '@/hooks/useWithdrawalSubmission';
+import { useWithdrawalCycleStatus, WithdrawalWindowNotice } from '@/hooks/useWithdrawalCycleStatus';
 import {
   useVisualViewportKeyboard,
   useKeepFocusedInputVisible,
@@ -621,6 +622,11 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
   const { user } = useAuth();
   const submitWithdrawal = useWithdrawalSubmission();
   const pricing = useWithdrawalPricing(isOpen);
+  const { cycleStatus, refresh: refreshCycleStatus } = useWithdrawalCycleStatus();
+  const fixedTiers = useMemo(
+    () => (Array.isArray(cycleStatus?.fixed_tiers) ? cycleStatus.fixed_tiers : []),
+    [cycleStatus?.fixed_tiers]
+  );
   const availableGems = Number(pricing.quote?.available_gems || 0);
   const withdrawableGems = Number(pricing.quote?.withdrawable_gems || 0);
   const { toast } = useToast();
@@ -735,8 +741,9 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
       void loadConfigAndSaved();
       void fetchAgents();
       void checkExistingRequestThisCycle();
+      void refreshCycleStatus();
     }
-  }, [isOpen, loadConfigAndSaved, fetchAgents, checkExistingRequestThisCycle]);
+  }, [isOpen, loadConfigAndSaved, fetchAgents, checkExistingRequestThisCycle, refreshCycleStatus]);
 
   const initialized = useRef(false);
   useEffect(() => {
@@ -840,14 +847,36 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
     [splits]
   );
 
+  const selectedFixedTier = useMemo(
+    () => fixedTiers.find((ft) => Number(ft.gems) === totalRequested) || null,
+    [fixedTiers, totalRequested]
+  );
+
   const remaining = useMemo(() => (availableGems || 0) - totalRequested, [availableGems, totalRequested]);
-  const isOverWithdrawable = pricing.status === 'ready' && totalRequested > withdrawableGems;
+  const isOverWithdrawable =
+    pricing.status === 'ready' && !selectedFixedTier && totalRequested > withdrawableGems;
   const isOverLimit = remaining < 0 || isOverWithdrawable;
-  const splitCents = estimateSplitCentsList(
+  const rawSplitCents = estimateSplitCentsList(
     pricing.quote,
     splits.map((s) => Number(s.gems) || 0)
   );
-  const totalRequestedCents = estimateGemsUsdCents(pricing.quote, totalRequested);
+  const splitCents = useMemo(() => {
+    if (!selectedFixedTier || totalRequested <= 0) return rawSplitCents;
+    const tierCents = Math.round(Number(selectedFixedTier.payout_usd || 0) * 100);
+    let allocated = 0;
+    let cumulative = 0;
+    return splits.map((s) => {
+      const g = Number(s.gems) || 0;
+      cumulative += g;
+      const next = Math.floor((tierCents * cumulative) / totalRequested);
+      const part = next - allocated;
+      allocated = next;
+      return part;
+    });
+  }, [selectedFixedTier, totalRequested, rawSplitCents, splits]);
+  const totalRequestedCents = selectedFixedTier
+    ? Math.round(Number(selectedFixedTier.payout_usd || 0) * 100)
+    : estimateGemsUsdCents(pricing.quote, totalRequested);
   const quoteReady = pricing.status === 'ready' && !!splitCents;
   const activeRequiredMinUsd = useMemo(() => {
     const selectedMins = splits
@@ -906,10 +935,38 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
     () => minGemsForMinimumPayout(pricing.quote, activeRequiredMinUsd),
     [pricing.quote, activeRequiredMinUsd]
   );
-  const hasActiveRequestForThisCycle = !!existingRequest;
+  const hasActiveRequestForThisCycle =
+    !!existingRequest || Number(cycleStatus?.user_requests_this_cycle || 0) >= 1;
+  const cycleClosedBlocked = !cycleStatus?.is_open;
+
+  const handleSelectFixedTier = useCallback(
+    (tier) => {
+      const gemsStr = String(Number(tier.gems));
+      const usdStr = Number(tier.payout_usd).toFixed(2);
+      setSplits((prev) =>
+        prev.map((s, idx) =>
+          idx === 0
+            ? { ...s, gems: gemsStr, usdInput: usdStr }
+            : { ...s, gems: '', usdInput: '' }
+        )
+      );
+    },
+    []
+  );
 
   const handleSubmit = async () => {
     if (checkingExisting || !quoteReady || methodsConfig.length === 0) return;
+
+    if (cycleClosedBlocked) {
+      toast({
+        title: isAr ? 'دورة السحب مغلقة حالياً' : 'Withdrawal cycle is closed',
+        description: isAr
+          ? 'تُتاح طلبات سحب الأرباح من يوم 1 إلى يوم 7 من كل شهر عند فتح الدورة من لوحة الإدارة.'
+          : 'Withdrawal requests open from day 1 to day 7 each month when opened by Administration.',
+        variant: 'destructive',
+      });
+      return;
+    }
 
     if (hasActiveRequestForThisCycle) {
       toast({
@@ -1043,7 +1100,15 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
     } catch (err) {
       const rawMsg = err.message || '';
       let msg = rawMsg || t('s4.agency.withdrawalModal.errors.requestFailed');
-      if (rawMsg === 'payout_method_unavailable') {
+      if (rawMsg === 'withdrawal_not_in_window') {
+        msg = isAr
+          ? 'دورة السحب مغلقة حالياً. تُتاح طلبات السحب من يوم 1 إلى يوم 7 من كل شهر عند فتحها من الإدارة.'
+          : 'Withdrawal window is closed. Requests open days 1–7 each month when opened by Administration.';
+      } else if (rawMsg === 'already_submitted_this_cycle') {
+        msg = isAr
+          ? 'لا يمكن إرسال أكثر من طلب سحب واحد في نفس الدورة الشهرية.'
+          : 'Only 1 withdrawal request is allowed per user per monthly cycle.';
+      } else if (rawMsg === 'payout_method_unavailable') {
         msg = isAr ? 'وسيلة السحب المختارة مخفية أو معطلة حالياً.' : 'Selected payout method is currently unavailable.';
       } else if (rawMsg === 'split_below_method_minimum' || rawMsg === 'below_minimum_payout') {
         msg = isAr
@@ -1105,6 +1170,53 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             isMobileViewport && isKeyboardOpen ? 'pb-44' : ''
           )}
         >
+          <WithdrawalWindowNotice cycleStatus={cycleStatus} isAr={isAr} />
+
+          {fixedTiers.length > 0 && pricing.quote?.source !== 'family' && (
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 dark:border-indigo-900/60 dark:bg-indigo-950/20 p-3.5 space-y-2.5">
+              <div className="space-y-0.5">
+                <p className="text-xs font-bold text-indigo-950 dark:text-indigo-200">
+                  {isAr
+                    ? 'اختر فئة الجواهر الثابتة المطلوب سحبها'
+                    : 'Choose Your Fixed Gem Payout Tier'}
+                </p>
+                <p className="text-[11px] text-indigo-800/90 dark:text-indigo-300/90">
+                  {isAr
+                    ? 'أنت تحدد الفئة بنفسك وتحتفظ بباقي الجواهر في رصيدك — لا يوجد إلزام بسحب كامل الرصيد في نفس الدورة.'
+                    : 'Select the fixed tier you want to withdraw and keep all remaining gems in your wallet for future cycles.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {fixedTiers.map((tier) => {
+                  const tierGems = Number(tier.gems || 0);
+                  const tierUsd = Number(tier.payout_usd || 0);
+                  const affordable = availableGems >= tierGems;
+                  const active = totalRequested === tierGems;
+                  return (
+                    <button
+                      key={tier.id || tierGems}
+                      type="button"
+                      disabled={!affordable}
+                      onClick={() => handleSelectFixedTier(tier)}
+                      className={cn(
+                        'rounded-lg border px-2.5 py-1.5 text-xs font-bold transition flex items-center gap-1',
+                        active
+                          ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm'
+                          : affordable
+                            ? 'border-indigo-200 bg-white text-indigo-900 hover:border-indigo-400 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-200'
+                            : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-600'
+                      )}
+                      dir="ltr"
+                    >
+                      <span>{tierGems.toLocaleString(locale)} 💎</span>
+                      <span>= ${tierUsd.toFixed(0)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {checkingExisting ? (
             <Alert className="bg-slate-50 border-slate-200">
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -1427,6 +1539,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             onClick={handleSubmit}
             disabled={
               !quoteReady ||
+              cycleClosedBlocked ||
               belowMinimum ||
               requestedBelowMinimum ||
               methodsConfig.length === 0 ||

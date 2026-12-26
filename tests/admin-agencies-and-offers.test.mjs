@@ -160,3 +160,76 @@ test('AdminAgencies, PartnerOfferPage, SystemChatPage, App & migration contracts
   assert.ok(sql.includes('public.delegated_promo_cards'), 'Merge must use real delegated_promo_cards table');
   assert.ok(sql.includes('public.partner_onboarding_offers'), 'Migration must create partner_onboarding_offers');
 });
+
+test('creator agency policy & withdrawal overhaul satisfies all 7 requirements', () => {
+  const arSpec = getPartnerPolicySpec(PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT, {
+    locale: 'ar',
+    liveConfig: SAMPLE_CONFIG,
+    payoutTiers: SAMPLE_TIERS,
+  });
+  const enSpec = getPartnerPolicySpec(PARTNER_OFFER_TYPES.CREATOR_MANAGEMENT, {
+    locale: 'en',
+    liveConfig: SAMPLE_CONFIG,
+    payoutTiers: SAMPLE_TIERS,
+  });
+
+  // 1. Direct self-withdrawal & no flat $100 minimum highlight
+  assert.ok(!JSON.stringify(arSpec.commissionHighlights).includes('$100'), 'Must remove flat $100 minimum');
+  assert.ok(!JSON.stringify(enSpec.commissionHighlights).includes('$100'), 'Must remove flat $100 minimum (en)');
+  assert.ok(arSpec.termsAndConditions.some((t) => t.includes('بدون وساطة مدير العائلة')));
+  assert.ok(arSpec.termsAndConditions.some((t) => t.includes('حسب وسيلة السحب')));
+
+  // 2. First week of month (days 1-7) & 1 request per cycle
+  assert.ok(arSpec.termsAndConditions.some((t) => t.includes('من يوم 1 إلى يوم 7') && t.includes('طلب سحب واحد')));
+  assert.ok(enSpec.termsAndConditions.some((t) => t.includes('days 1 to 7') && t.includes('1 withdrawal request')));
+
+  // 3. Fixed gem tiers (2 columns, single value, NOT min-max range)
+  assert.equal(arSpec.tables[0].columns.length, 2);
+  assert.equal(arSpec.tables[0].rows[0][0], '10,000 جوهرة');
+  assert.equal(arSpec.tables[0].rows[0][1], '$5.00');
+  assert.equal(enSpec.tables[0].columns.length, 2);
+  assert.equal(enSpec.tables[0].rows[0][0], '10,000 Gems');
+
+  // 4. User picks desired fixed tier & keeps remaining gems
+  assert.ok(arSpec.termsAndConditions.some((t) => t.includes('يحتفظ بباقي الجواهر')));
+  assert.ok(enSpec.termsAndConditions.some((t) => t.includes('keep all remaining gems')));
+
+  // 5. Recharge Agent wording (no ambiguous "عبر الوكيل")
+  assert.ok(arSpec.termsAndConditions.some((t) => t.includes('وكيل الشحن')));
+  assert.ok(!JSON.stringify(arSpec.termsAndConditions).includes('عبر الوكيل أو ذاتياً'));
+
+  // 6. Legal age by country law in compliance/prohibited section
+  assert.ok(arSpec.prohibitedActions.some((p) => p.includes('السن القانوني') && p.includes('18')));
+  assert.ok(enSpec.prohibitedActions.some((p) => p.toLowerCase().includes('legal age') && p.includes('18+')));
+
+  // 7. ID back / selfie mandatory for ALL partner types
+  for (const typeKey of PARTNER_OFFER_TYPE_LIST) {
+    const sp = getPartnerPolicySpec(typeKey, { locale: 'ar', liveConfig: SAMPLE_CONFIG });
+    const front = sp.requiredDocuments.find((d) => d.key === 'id_front');
+    const selfie = sp.requiredDocuments.find((d) => d.key === 'id_selfie');
+    assert.equal(front?.required, true, `${typeKey} id_front must be required`);
+    assert.equal(selfie?.required, true, `${typeKey} id_selfie must be required`);
+  }
+
+  // UI & SQL contract checks
+  const offerPage = fs.readFileSync(path.join(ROOT, 'src/pages/PartnerOfferPage.jsx'), 'utf8');
+  assert.match(offerPage, /id_selfie/, 'PartnerOfferPage must validate id_selfie');
+  const walletPage = fs.readFileSync(path.join(ROOT, 'src/pages/WalletPage.jsx'), 'utf8');
+  assert.match(walletPage, /useWithdrawalCycleStatus/, 'WalletPage must gate button on cycle status');
+  assert.match(walletPage, /WithdrawalWindowNotice/, 'WalletPage must show days 1-7 notice');
+  const modal = fs.readFileSync(path.join(ROOT, 'src/components/agency/WithdrawalModal.jsx'), 'utf8');
+  assert.match(modal, /handleSelectFixedTier/, 'WithdrawalModal must expose fixed gem tier selector');
+  assert.match(modal, /already_submitted_this_cycle/, 'WithdrawalModal must handle 1-request-per-cycle error');
+  const adminW = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminWithdrawals.jsx'), 'utf8');
+  assert.match(adminW, /admin_toggle_global_withdrawal_cycle/, 'AdminWithdrawals must toggle global cycle');
+
+  const sql2 = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261226030000_creator_withdrawal_policy_and_kyc.sql'),
+    'utf8'
+  );
+  assert.ok(sql2.includes('get_withdrawal_cycle_status'));
+  assert.ok(sql2.includes('admin_toggle_global_withdrawal_cycle'));
+  assert.ok(sql2.includes('already_submitted_this_cycle'));
+  assert.ok(sql2.includes('id_front_and_selfie_required'));
+  assert.ok(!sql2.includes("minimum_payout_100_usd"), 'Hardcoded $100 floor must be removed');
+});

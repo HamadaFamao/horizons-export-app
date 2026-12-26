@@ -48,6 +48,7 @@ import AdminDualTrackPanel from '@/components/admin/AdminDualTrackPanel';
 import AdminRegionalDivisionsPanel from '@/components/admin/AdminRegionalDivisionsPanel';
 import AdminPartnerOffersPanel from '@/components/admin/AdminPartnerOffersPanel';
 import { adminMergeAgencies, isArabicLocale } from '@/lib/agencyPoliciesRegistry';
+import { useWithdrawalCycleStatus } from '@/hooks/useWithdrawalCycleStatus';
 import {
   AGENCY_TRACKS,
   adminUpdateAgencyTrack,
@@ -104,6 +105,8 @@ export default function AdminAgencies() {
   const { toast } = useToast();
   const { user } = useAuth();
   const { staffRole } = useAdminPermissions();
+  const { cycleStatus: globalCycle, refresh: refreshGlobalCycle } = useWithdrawalCycleStatus();
+  const [togglingGlobalCycle, setTogglingGlobalCycle] = useState(false);
   const isManager =
     staffRole === 'manager' || staffRole === 'super_admin' || Boolean(user?.isadmin);
 
@@ -345,6 +348,41 @@ export default function AdminAgencies() {
     if (page === 0) return;
     fetchAgencies(page);
   }, [page]);
+
+  const handleToggleGlobalCycle = async () => {
+    const nextOpen = !globalCycle?.global_is_open;
+    const msg = nextOpen
+      ? isAr
+        ? 'فتح دورة السحب الشهرية لجميع المستخدمين (الأيام 1–7)؟'
+        : 'Open the monthly withdrawal cycle for all users (days 1–7)?'
+      : isAr
+        ? 'إغلاق دورة السحب الشهرية وإيقاف زر السحب للمستخدمين؟'
+        : 'Close the monthly withdrawal cycle and lock user withdraw buttons?';
+    if (!window.confirm(msg)) return;
+    setTogglingGlobalCycle(true);
+    try {
+      const { data, error } = await supabase.rpc('admin_toggle_global_withdrawal_cycle', {
+        p_is_open: nextOpen,
+        p_note: null,
+      });
+      if (error) throw error;
+      if (data?.success === false) throw new Error(data.error || 'Failed to update cycle');
+      toast({
+        title: nextOpen
+          ? isAr
+            ? 'تم فتح دورة السحب الشهرية'
+            : 'Monthly withdrawal cycle OPENED'
+          : isAr
+            ? 'تم إغلاق دورة السحب الشهرية'
+            : 'Monthly withdrawal cycle CLOSED',
+      });
+      await refreshGlobalCycle();
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    } finally {
+      setTogglingGlobalCycle(false);
+    }
+  };
 
   const handleCreateAgency = async () => {
     if (!newAgencyName.trim() || !newAgencyOwnerProfileId.trim()) {
@@ -1080,6 +1118,30 @@ export default function AdminAgencies() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant={globalCycle?.global_is_open ? 'destructive' : 'outline'}
+            disabled={togglingGlobalCycle}
+            onClick={handleToggleGlobalCycle}
+            className={
+              globalCycle?.global_is_open
+                ? ''
+                : 'border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-950/50'
+            }
+          >
+            {togglingGlobalCycle ? (
+              <Loader2 className="h-4 w-4 me-1 animate-spin" />
+            ) : (
+              <Clock className="h-4 w-4 me-1" />
+            )}
+            {globalCycle?.global_is_open
+              ? isAr
+                ? 'إغلاق دورة السحب (مفتوحة)'
+                : 'Close Withdrawal Cycle (OPEN)'
+              : isAr
+                ? 'فتح دورة السحب (أيام 1–7)'
+                : 'Open Withdrawal Cycle (Days 1–7)'}
+          </Button>
           <Button
             size="sm"
             onClick={() => {
