@@ -204,7 +204,9 @@ export default function PartnerPolicyDocument({
                     </Badge>
                   )}
                 </div>
-                <div className={`text-2xl font-extrabold ${accent.text}`}>{item.value}</div>
+                <div className={`text-2xl font-extrabold ${accent.text}`}>
+                  <bdi>{item.value}</bdi>
+                </div>
                 <div className="text-xs text-slate-600 dark:text-slate-400">{item.detail}</div>
               </div>
             ))}

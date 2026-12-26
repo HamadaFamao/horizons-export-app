@@ -272,94 +272,147 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
   }
 
   if (partnerType === PARTNER_OFFER_TYPES.AD_AGENCY) {
+    const basePost = c.dailyRates.promoted_post;
+    const singleCoins = Math.round(basePost * c.geoMultipliers.single_country);
+    const multiCoins = Math.round(basePost * c.geoMultipliers.multi_country);
+    const globalCoins = Math.round(basePost * c.geoMultipliers.global);
+    const singlePct = Math.round((c.geoMultipliers.single_country - 1) * 100);
+    const multiPct = Math.round((c.geoMultipliers.multi_country - 1) * 100);
+    const globalPct = Math.round((c.geoMultipliers.global - 1) * 100);
+
     return {
       ...meta,
       subtitle: ar
-        ? 'دليل السياسات والعمولات الرسمية لوكالات الإعلانات والتفويض الترويجي'
-        : 'Official policy & commission brochure for Certified Advertising Agencies',
+        ? 'دليل السياسات والمزايا المالية والعمولات الرسمية لوكالات الإعلانات والتفويض الترويجي'
+        : 'Official policy, commercial freedom & commission brochure for Certified Advertising Agencies',
       summary: ar
-        ? 'تتيح وكالة الإعلانات إدارة الحملات الترويجية وبطاقات الترويج المفوّضة (Promo Cards) نيابةً عن العلامات التجارية وصفحات الأعمال داخل فامو، مع الحصول على عمولة فورية على كل حملة بالإضافة إلى عمولة جلب عملاء جدد.'
-        : 'Certified Advertising Agencies manage sponsored campaigns and delegated Promo Cards on behalf of brands and business pages—earning instant commission per campaign plus new-client referral rewards.',
+        ? 'تمنح وكالة الإعلانات مصدرَي دخل متكاملين: (1) عمولة إضافية مباشرة تدفعها منصة فامو نفسها على ميزانية الترويج والنشر واستقطاب المعلنين الجدد، و(2) حرية تسعير تجارية كاملة لخدمات التصميم والمنتجات الرقمية والمساحات الجاهزة (يحددها المصمم وتحدد الوكالة نسبتها عند التفويض لكل حملة) وكذلك تسعير إعلانات المشاهير والمذيعين بالاتفاق المباشر مع مقدم المحتوى.'
+        : 'Certified Advertising Agencies earn from two complementary revenue pillars: (1) extra direct commissions paid by FAMO itself on promotion/publishing spend and new-advertiser referrals, and (2) full commercial pricing freedom over creative design, digital products, ready-made ad spaces (with agency-defined delegation splits per campaign), and celebrity/broadcaster sponsored ads agreed directly with the creator or host.',
       commissionHighlights: [
         {
-          label: ar ? 'عمولة الحملات الإعلانية' : 'Ad Campaign Commission',
+          label: ar ? 'عمولة المنصة على الترويج والنشر' : 'Platform Promotion Commission',
           value: `${effectiveAdPct}%`,
-          detail: ar ? 'من إجمالي قيمة كل حملة مُدارة' : 'On every managed campaign spend',
+          detail: ar
+            ? 'عمولة إضافية تدفعها منصة فامو نفسها من أسعار الترويج والنشر'
+            : 'Extra commission paid directly by FAMO on ad & promotion spend',
           isCustom: customAdPct !== null,
         },
         {
-          label: ar ? 'عمولة استقطاب معلنين جدد' : 'New Client Referral Rate',
+          label: ar ? 'عمولة استقطاب معلنين جدد' : 'New Advertiser Referral Bonus',
           value: `${c.adAgencyNewClientReferralPct}%`,
-          detail: ar ? `مدة الإسناد: ${c.adAgencyNewClientWindowDays} يوماً` : `Attribution window: ${c.adAgencyNewClientWindowDays} days`,
+          detail: ar
+            ? `تدفعها المنصة على شحن العملاء الجدد لمدة ${c.adAgencyNewClientWindowDays} يوماً`
+            : `Paid by FAMO on new client recharges for ${c.adAgencyNewClientWindowDays} days`,
           isCustom: false,
         },
         {
-          label: ar ? 'معدل التحويل المرجعي' : 'Reference Conversion',
-          value: `${c.coinsPerUsd.toLocaleString()} Coins = $1`,
-          detail: ar ? 'فئات بطاقات الترويج جاهزة للتفويض' : 'Preset delegated Promo Card tiers',
+          label: ar ? 'تسعير التصميم والرعايات والمشاهير' : 'Creative, Digital & Influencer Pricing',
+          value: ar ? 'حرية كاملة' : 'Full Freedom',
+          detail: ar
+            ? 'تسعير التصميم والمنتجات الرقمية والمساحات الجاهزة وإعلانات المشاهير وتحديد نسبة الوكالة لكل حملة'
+            : 'Set custom design, digital product, ready-space & influencer prices plus agency split per campaign',
           isCustom: false,
         },
       ],
       tables: [
         {
-          title: ar ? 'الأسعار اليومية المرجعية للإعلانات (بالعملات)' : 'Reference Daily Ad Rates (Coins)',
+          title: ar
+            ? `الأسعار اليومية المرجعية للترويج والنشر (كل ${c.coinsPerUsd.toLocaleString('en-US')} عملة = 1 دولار أمريكي)`
+            : `Reference Daily Promotion Rates (${c.coinsPerUsd.toLocaleString('en-US')} Coins = $1 USD)`,
           columns: ar ? ['نوع الإعلان', 'السعر اليومي (Coins)', 'معادل USD'] : ['Ad Format', 'Daily Rate (Coins)', 'USD Approx.'],
           rows: [
             [
               ar ? 'منشور ممول' : 'Promoted Post',
-              c.dailyRates.promoted_post.toLocaleString(),
+              c.dailyRates.promoted_post.toLocaleString('en-US'),
               `$${(c.dailyRates.promoted_post / c.coinsPerUsd).toFixed(2)}`,
             ],
             [
               ar ? 'غرفة / بث مباشر ممول' : 'Promoted Room / Live',
-              c.dailyRates.promoted_room_live.toLocaleString(),
+              c.dailyRates.promoted_room_live.toLocaleString('en-US'),
               `$${(c.dailyRates.promoted_room_live / c.coinsPerUsd).toFixed(2)}`,
             ],
             [
               ar ? 'بانر إعلاني رئيسي' : 'Main Banner',
-              c.dailyRates.banner.toLocaleString(),
+              c.dailyRates.banner.toLocaleString('en-US'),
               `$${(c.dailyRates.banner / c.coinsPerUsd).toFixed(2)}`,
             ],
             [
               ar ? 'رف كاروسيل مميز' : 'Featured Carousel Shelf',
-              c.dailyRates.carousel_shelf.toLocaleString(),
+              c.dailyRates.carousel_shelf.toLocaleString('en-US'),
               `$${(c.dailyRates.carousel_shelf / c.coinsPerUsd).toFixed(2)}`,
             ],
           ],
         },
         {
-          title: ar ? 'معاملات الاستهداف الجغرافي' : 'Geographic Targeting Multipliers',
-          columns: ar ? ['نطاق الاستهداف', 'المعامل'] : ['Geo Scope', 'Multiplier'],
+          title: ar ? 'تسعير الاستهداف الجغرافي (كيف يُحسب سعر الإعلان حسب النطاق؟)' : 'Geographic Targeting Pricing (How Scope Affects Daily Price)',
+          columns: ar
+            ? ['نطاق الاستهداف الجغرافي', 'معامل السعر', 'الشرح', 'مثال (منشور ممول/يوم)']
+            : ['Geographic Scope', 'Price Multiplier', 'Explanation', 'Example (Promoted Post/day)'],
           rows: [
-            [ar ? 'دولة واحدة' : 'Single Country', `${c.geoMultipliers.single_country}x`],
-            [ar ? 'عدة دول' : 'Multi-Country', `${c.geoMultipliers.multi_country}x`],
-            [ar ? 'استهداف عالمي' : 'Global', `${c.geoMultipliers.global}x`],
+            [
+              ar ? 'دولة واحدة' : 'Single Country',
+              `${c.geoMultipliers.single_country.toFixed(1)}x`,
+              ar
+                ? singlePct === 0
+                  ? 'السعر الأساسي بدون أي زيادة (استهداف دولة واحدة)'
+                  : `تعديل السعر بنسبة ${singlePct}% لدولة واحدة`
+                : singlePct === 0
+                  ? 'Base price with no surcharge (1 target country)'
+                  : `${singlePct}% adjustment for 1 country`,
+              ar
+                ? `${singleCoins.toLocaleString('en-US')} عملة ($${(singleCoins / c.coinsPerUsd).toFixed(2)})`
+                : `${singleCoins.toLocaleString('en-US')} Coins ($${(singleCoins / c.coinsPerUsd).toFixed(2)})`,
+            ],
+            [
+              ar ? 'عدة دول' : 'Multi-Country',
+              `${c.geoMultipliers.multi_country.toFixed(1)}x`,
+              ar
+                ? `زيادة ${multiPct}% عن السعر الأساسي للوصول إلى عدة دول مختارة`
+                : `+${multiPct}% over base price to reach multiple selected countries`,
+              ar
+                ? `${multiCoins.toLocaleString('en-US')} عملة ($${(multiCoins / c.coinsPerUsd).toFixed(2)})`
+                : `${multiCoins.toLocaleString('en-US')} Coins ($${(multiCoins / c.coinsPerUsd).toFixed(2)})`,
+            ],
+            [
+              ar ? 'استهداف عالمي' : 'Global',
+              `${c.geoMultipliers.global.toFixed(1)}x`,
+              ar
+                ? `زيادة ${globalPct}% عن السعر الأساسي للنشر العالمي في كل الدول`
+                : `+${globalPct}% over base price for global reach across all countries`,
+              ar
+                ? `${globalCoins.toLocaleString('en-US')} عملة ($${(globalCoins / c.coinsPerUsd).toFixed(2)})`
+                : `${globalCoins.toLocaleString('en-US')} Coins ($${(globalCoins / c.coinsPerUsd).toFixed(2)})`,
+            ],
           ],
         },
       ],
       responsibilities: ar
         ? [
-            'توقيع تفويضات واضحة وموافقة صريحة من المعلنين قبل إطلاق أي حملة باسمهم.',
+            'توقيع تفويضات واضحة وموافقة صريحة من المعلنين والمصممين والمشاهير قبل إطلاق أي حملة باسمهم.',
             'إدارة ميزانيات بطاقات الترويج المفوضة بشفافية كاملة مع تقارير أداء دقيقة للعميل.',
             'الالتزام بسياسة الإفصاح الإعلاني ومعايير المحتوى التجاري المسموح به في فامو.',
             'التأكد من صحة الروابط والمحتوى المروّج وخلوّه من الخداع أو الادعاءات المضللة.',
           ]
         : [
-            'Obtain explicit client delegation approval before launching campaigns on their behalf.',
+            'Obtain explicit delegation approval from advertisers, designers, and creators before launching campaigns.',
             'Manage delegated Promo Card budgets transparently with accurate performance reporting.',
             'Comply with ad disclosure labels and FAMO commercial content standards.',
             'Verify destination URLs and creative assets are honest and free of misleading claims.',
           ],
       termsAndConditions: ar
         ? [
-            `تُحتسب عمولة الوكالة بنسبة ${effectiveAdPct}% وفق الضوابط الآلية لنظام التفويض وبطاقات الترويج.`,
-            `عند استقطاب عميل إعلاني جديد يحصل الشريك على ${c.adAgencyNewClientReferralPct}% لمدة ${c.adAgencyNewClientWindowDays} يوماً.`,
+            `نسبة ${effectiveAdPct}% هي عمولة إضافية تدفعها منصة فامو نفسها من أسعار الترويج والنشر عبر نظام التفويض وبطاقات الترويج — وليست سقف دخل الوكالة.`,
+            `عند استقطاب عميل إعلاني جديد يحصل الشريك على عمولة إضافية بنسبة ${c.adAgencyNewClientReferralPct}% تدفعها المنصة لمدة ${c.adAgencyNewClientWindowDays} يوماً.`,
+            'أسعار التصميم وبيع المنتجات الرقمية والمساحات الإعلانية الجاهزة يحددها المصمم عضو الوكالة بحرية، وتحدد الوكالة نسبتها الخاصة أثناء التفويض للمصمم حسب كل حملة أو إعلان.',
+            'تتمتع الوكالة بحرية كاملة في تحديد سعر الإعلان المفوّض للمشاهير والمؤثرين والمذيعين حسب الاتفاق المباشر مع مقدم المحتوى أو المذيع.',
             'يحق للمعلن إلغاء التفويض أو استرداد الرصيد غير المنفق من بطاقة الترويج في أي وقت.',
             'لا يجوز تشغيل إعلانات تتعلق بالمحتوى المحظور أو الاحتيال المالي أو المنتجات غير المرخصة.',
           ]
         : [
-            `Agency ad commission (${effectiveAdPct}%) is calculated automatically through the delegation & Promo Card ledger.`,
-            `New-client referrals earn ${c.adAgencyNewClientReferralPct}% for ${c.adAgencyNewClientWindowDays} days.`,
+            `The ${effectiveAdPct}% rate is an extra commission paid directly by FAMO itself on promotion & publishing spend via delegations and Promo Cards—not a cap on total agency revenue.`,
+            `New-advertiser referrals earn an additional ${c.adAgencyNewClientReferralPct}% paid by FAMO for ${c.adAgencyNewClientWindowDays} days.`,
+            'Designers affiliated with the agency freely set prices for creative design, digital products, and ready-made ad spaces; the agency sets its own commission/split rate during delegation per campaign or ad.',
+            'The agency has full freedom to set and negotiate delegated ad campaign prices for celebrities, influencers, and broadcasters directly with the content creator or host.',
             'Advertisers may revoke delegation or refund unspent Promo Card balances at any time.',
             'Campaigns promoting prohibited content, financial scams, or unlicensed products are strictly banned.',
           ],
@@ -375,8 +428,8 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
         ? 'دليل السياسات والعمولات الشامل للوكالات الهجينة (إدارة المبدعين + الإعلانات + الرعايات)'
         : 'Complete policy & commission brochure for Hybrid Full-Service Agencies (Creators + Ads + Sponsorships)',
       summary: ar
-        ? 'أعلى فئة تشغيلية للوكالات في فامو: تجمع بين إدارة المضيفين والعائلات وصنّاع المحتوى، وبين إدارة الحملات الإعلانية وبطاقات الترويج، إضافة إلى تنظيم صفقات الرعاية مع المؤثرين ضمن نظام عمولات موحد.'
-        : 'FAMO’s top-tier agency classification combining Creator & Family Management, Certified Advertising Campaigns, and Influencer Sponsorship deals under one unified commission model.',
+        ? 'أعلى فئة تشغيلية للوكالات في فامو: تجمع بين إدارة المضيفين والعائلات وصنّاع المحتوى، وبين إدارة الحملات الإعلانية وبطاقات الترويج بعمولة مباشرة من المنصة، إضافة إلى حرية تسعير التصميم والمنتجات الرقمية والمساحات الجاهزة وتنظيم صفقات وإعلانات المشاهير والمذيعين بالاتفاق المباشر.'
+        : 'FAMO’s top-tier agency classification combining Creator & Family Management, Certified Advertising Campaigns (with platform-paid commissions), full pricing freedom for design/digital products/ready-made spaces, and direct influencer/broadcaster sponsorship deals.',
       commissionHighlights: [
         {
           label: ar ? 'عمولة المبدعين / الجواهر' : 'Creator Gem Commission',
@@ -424,13 +477,13 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
           ],
       termsAndConditions: ar
         ? [
-            'تُطبّق جميع شروط وكالة المبدعين ووكالة الإعلانات معاً على الوكالة الهجينة (السحب الذاتي المباشر من يوم 1 إلى 7، طلب واحد لكل دورة، فئات جواهر ثابتة مع الاحتفاظ بباقي الجواهر، وحد أدنى حسب وسيلة السحب).',
+            'تُطبّق جميع شروط وكالة المبدعين ووكالة الإعلانات معاً على الوكالة الهجينة (السحب الذاتي المباشر من يوم 1 إلى 7، طلب واحد لكل دورة، فئات جواهر ثابتة مع الاحتفاظ بباقي الجواهر، وحد أدنى حسب وسيلة السحب، مع حرية تسعير التصميم والمنتجات الرقمية والمساحات الجاهزة وإعلانات المشاهير).',
             `لا تتجاوز حصة الوكالة من صفقات الرعاية ${c.sponsorshipMaxAgencySplitPct}% مع رسوم منصة ثابتة قدرها ${c.sponsorshipPlatformFeePct}%.`,
             'يمكن للإدارة مراجعة النسب المخصصة كل ربع سنة حسب حجم النشاط وجودة الامتثال.',
             'في حالة مخالفة أحد المسارين يمكن تقييده مؤقتاً أو سحب الصلاحية مع إشعار مسبق.',
           ]
         : [
-            'All Creator Management and Advertising Agency terms apply concurrently (direct self-withdrawal days 1–7, 1 request per cycle, fixed gem tiers keeping remaining gems, method-driven minimum).',
+            'All Creator Management and Advertising Agency terms apply concurrently (direct self-withdrawal days 1–7, 1 request per cycle, fixed gem tiers keeping remaining gems, method-driven minimum, plus full pricing freedom for design/digital products/ready-made spaces and influencer ads).',
             `Agency sponsorship splits are capped at ${c.sponsorshipMaxAgencySplitPct}% with a ${c.sponsorshipPlatformFeePct}% platform fee.`,
             'Custom rate overrides are reviewed quarterly based on volume and compliance score.',
             'Violations on one track may lead to temporary restriction of that track with prior notice.',

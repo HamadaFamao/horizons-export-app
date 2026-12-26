@@ -233,3 +233,39 @@ test('creator agency policy & withdrawal overhaul satisfies all 7 requirements',
   assert.ok(sql2.includes('id_front_and_selfie_required'));
   assert.ok(!sql2.includes("minimum_payout_100_usd"), 'Hardcoded $100 floor must be removed');
 });
+
+test('advertising agency policy clarifies platform-paid commission, pricing freedom, BiDi safety & geo multipliers', () => {
+  const arAd = getPartnerPolicySpec(PARTNER_OFFER_TYPES.AD_AGENCY, {
+    locale: 'ar',
+    liveConfig: SAMPLE_CONFIG,
+  });
+  const enAd = getPartnerPolicySpec(PARTNER_OFFER_TYPES.AD_AGENCY, {
+    locale: 'en',
+    liveConfig: SAMPLE_CONFIG,
+  });
+
+  // 1. Platform-paid commission & creative/influencer pricing freedom
+  assert.ok(arAd.commissionHighlights[0].detail.includes('فامو نفسها'));
+  assert.equal(arAd.commissionHighlights[2].value, 'حرية كاملة');
+  assert.equal(enAd.commissionHighlights[2].value, 'Full Freedom');
+  assert.ok(arAd.termsAndConditions.some((t) => t.includes('المصمم') && t.includes('المنتجات الرقمية') && t.includes('المساحات')));
+  assert.ok(arAd.termsAndConditions.some((t) => t.includes('مشاهير') && t.includes('المذيع')));
+
+  // 2. No BiDi-prone Coins = $1 highlight card value
+  assert.ok(!arAd.commissionHighlights.some((h) => String(h.value).includes('Coins = $1')));
+  assert.ok(arAd.tables[0].title.includes('1,000 عملة = 1 دولار'));
+  assert.ok(enAd.tables[0].title.includes('1,000 Coins = $1 USD'));
+
+  // 3. Clear 4-column geo-targeting table with computed daily example
+  const geoTableAr = arAd.tables[1];
+  assert.equal(geoTableAr.columns.length, 4);
+  assert.equal(geoTableAr.rows[0][1], '1.0x');
+  assert.ok(geoTableAr.rows[0][3].includes('1,500'));
+  assert.equal(geoTableAr.rows[1][1], '1.4x');
+  assert.ok(geoTableAr.rows[1][3].includes('2,100'));
+  assert.equal(geoTableAr.rows[2][1], '1.8x');
+  assert.ok(geoTableAr.rows[2][3].includes('2,700'));
+
+  const policyDoc = fs.readFileSync(path.join(ROOT, 'src/components/partner/PartnerPolicyDocument.jsx'), 'utf8');
+  assert.match(policyDoc, /<bdi>/, 'PartnerPolicyDocument must isolate highlight values with <bdi>');
+});
