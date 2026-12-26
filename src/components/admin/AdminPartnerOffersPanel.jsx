@@ -651,13 +651,13 @@ export default function AdminPartnerOffersPanel({
 
       {/* Policy Preview / Print Dialog */}
       <Dialog open={Boolean(previewType)} onOpenChange={(o) => !o && setPreviewType(null)}>
-        <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto dark:bg-slate-950 dark:border-slate-800">
-          <DialogHeader className="print:hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 pe-6">
-              <DialogTitle>
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-4xl max-h-[92vh] overflow-y-auto overflow-x-hidden p-3 sm:p-6 block dark:bg-slate-950 dark:border-slate-800">
+          <DialogHeader className="print:hidden min-w-0 mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pe-7 min-w-0">
+              <DialogTitle className="min-w-0 break-words">
                 {ar ? 'معاينة وطباعة وثيقة السياسات' : 'Policy Brochure Preview & Print'}
               </DialogTitle>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
                 <Button
                   type="button"
                   variant="outline"

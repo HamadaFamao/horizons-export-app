@@ -289,3 +289,33 @@ test('hybrid agency policy clearly explains escrow sponsorship split with worked
   assert.ok(enHyb.commissionHighlights[2].detail.includes('85%'));
   assert.ok(enHyb.termsAndConditions.some((t) => t.includes('10,000') && t.includes('1,500') && t.includes('8,500') && t.includes('1,700') && t.includes('6,800')));
 });
+
+test('recharge agent refund exception and mobile-safe policy document layout', () => {
+  const arRech = getPartnerPolicySpec(PARTNER_OFFER_TYPES.RECHARGE_AGENT, {
+    locale: 'ar',
+    liveConfig: SAMPLE_CONFIG,
+  });
+  const enRech = getPartnerPolicySpec(PARTNER_OFFER_TYPES.RECHARGE_AGENT, {
+    locale: 'en',
+    liveConfig: SAMPLE_CONFIG,
+  });
+
+  assert.ok(
+    arRech.termsAndConditions.some((t) => t.includes('حالات استثنائية') && t.includes('إغلاق الوكالة') && t.includes('إيقافها'))
+  );
+  assert.ok(
+    enRech.termsAndConditions.some((t) => t.includes('exceptional cases') && t.includes('agency closure') && t.includes('suspension'))
+  );
+  assert.equal(arRech.commissionHighlights[1].value, '1,000 عملة = 1 دولار');
+  assert.ok(arRech.tables[0].rows[0][0].includes('$1,000'));
+
+  const policyDoc = fs.readFileSync(path.join(ROOT, 'src/components/partner/PartnerPolicyDocument.jsx'), 'utf8');
+  assert.ok(policyDoc.includes('min-w-0'));
+  assert.ok(policyDoc.includes('break-words'));
+  assert.ok(policyDoc.includes('sm:hidden'));
+  assert.ok(policyDoc.includes('hidden sm:block print:block'));
+
+  const adminPanel = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminPartnerOffersPanel.jsx'), 'utf8');
+  assert.ok(adminPanel.includes('w-[calc(100vw-1rem)]'));
+  assert.ok(adminPanel.includes('overflow-x-hidden'));
+});

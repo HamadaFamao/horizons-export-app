@@ -526,7 +526,9 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
         },
         {
           label: ar ? 'سعر الصرف المرجعي' : 'Base Exchange Rate',
-          value: `${c.coinsPerUsd.toLocaleString()} Coins = $1`,
+          value: ar
+            ? `${c.coinsPerUsd.toLocaleString('en-US')} عملة = 1 دولار`
+            : `${c.coinsPerUsd.toLocaleString('en-US')} Coins = $1`,
           detail: ar ? 'قبل احتساب بونص الشريحة' : 'Before wholesale bonus Coins',
           isCustom: false,
         },
@@ -543,10 +545,10 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
           columns: ar ? ['قيمة الدفعة (USD)', 'العملات الأساسية', 'البونص المجاني', 'نسبة البونص'] : ['Tier (USD)', 'Base Coins', 'Bonus Coins', 'Bonus %'],
           rows: c.rechargeBulkTiers.map((tier) => [
             tier.max_usd != null
-              ? `$${num(tier.min_usd, 0).toLocaleString()} – $${num(tier.max_usd, 0).toLocaleString()}`
-              : `$${num(tier.min_usd, 0).toLocaleString()}+`,
-            num(tier.base_coins, 0).toLocaleString(),
-            `+${num(tier.bonus_coins, 0).toLocaleString()}`,
+              ? `$${num(tier.min_usd, 0).toLocaleString('en-US')} – $${num(tier.max_usd, 0).toLocaleString('en-US')}`
+              : `$${num(tier.min_usd, 0).toLocaleString('en-US')}+`,
+            num(tier.base_coins, 0).toLocaleString('en-US'),
+            `+${num(tier.bonus_coins, 0).toLocaleString('en-US')}`,
             `${num(tier.bonus_percent, 0)}%`,
           ]),
         },
@@ -569,13 +571,13 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
             'لا تُمنح صلاحية وكيل الشحن الرسمي إلا بعد اجتياز التحقق من الهوية (KYC) ومراجعة الإدارة.',
             'تخضع جميع الطلبات لتأكيد الإيصال وحجز الرصيد عبر نظام الضمان (Escrow).',
             'يحق للإدارة إيقاف أو سحب شارة الوكيل فوراً عند ثبوت تأخير متكرر أو شكاوى احتيال.',
-            'الرصيد المشترى بالجملة غير قابل للاسترداد النقدي بعد استخدام جزء منه.',
+            'الرصيد المشترى بالجملة غير قابل للاسترداد النقدي بعد استخدام جزء منه، إلا في حالات استثنائية مثل إغلاق الوكالة أو إيقافها وتُسوّى وفق مراجعة الإدارة.',
           ]
         : [
             'Official Recharge Agent status requires passing identity verification (KYC) and admin approval.',
             'Orders are safeguarded via Escrow coin holds pending verified payment receipt.',
             'Administration may immediately suspend or revoke agent status for repeated delays or fraud complaints.',
-            'Wholesale balances are non-refundable once partially disbursed.',
+            'Wholesale balances are non-refundable once partially disbursed, except in exceptional cases such as agency closure or suspension subject to Administration review.',
           ],
       prohibitedActions: [
         ...commonCompliance,

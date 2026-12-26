@@ -347,8 +347,8 @@ export default function PartnerOfferPage() {
   };
 
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} className="min-h-screen bg-slate-50 dark:bg-slate-950 py-6 px-3 md:px-6 print:bg-white print:p-0">
-      <div className="max-w-4xl mx-auto space-y-6">
+    <div dir={ar ? 'rtl' : 'ltr'} className="min-h-screen w-full overflow-x-hidden bg-slate-50 dark:bg-slate-950 py-4 sm:py-6 px-2.5 sm:px-4 md:px-6 print:bg-white print:p-0">
+      <div className="w-full max-w-4xl min-w-0 mx-auto space-y-5 sm:space-y-6">
         {/* Top Action Toolbar (hidden when printing) */}
         <div className="print:hidden flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 shadow-sm">
           <div className="flex flex-wrap items-center gap-2">
