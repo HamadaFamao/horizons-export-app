@@ -772,7 +772,7 @@ export default function RechargeAgentPanel() {
             <span>{t('s4.agency.agentPanel.withdrawals')}</span>
             <ArrowRight className="w-4 h-4 rtl:rotate-180" />
             {pendingSplitsCount > 0 && (
-              <span className="absolute -top-2 -end-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+              <span className="absolute -top-2 -end-2 bg-red-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shadow-md animate-pulse">
                 {pendingSplitsCount.toLocaleString(locale)}
               </span>
             )}
@@ -781,6 +781,34 @@ export default function RechargeAgentPanel() {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
+        {pendingSplitsCount > 0 && (
+          <div className="rounded-2xl border-2 border-red-300 bg-red-50 dark:bg-red-950/40 dark:border-red-800 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="h-9 w-9 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0 animate-pulse">
+                <Bell className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold text-red-900 dark:text-red-200">
+                  {String(locale).toLowerCase().startsWith('ar')
+                    ? `لديك ${pendingSplitsCount} طلب صرف أرباح محوّل من الإدارة بانتظار التنفيذ`
+                    : `You have ${pendingSplitsCount} approved payout request(s) awaiting execution`}
+                </p>
+                <p className="text-xs text-red-700 dark:text-red-300 mt-0.5">
+                  {String(locale).toLowerCase().startsWith('ar')
+                    ? 'افتح صفحة طلبات السحب للاطلاع على كشف الصرف المجمّع ورفع إثبات التحويل.'
+                    : 'Open Withdrawals to view the consolidated manifest and upload payment proof.'}
+                </p>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              onClick={() => navigate('/recharge-agent/withdrawals')}
+              className="bg-red-600 hover:bg-red-700 text-white font-bold shrink-0"
+            >
+              {String(locale).toLowerCase().startsWith('ar') ? 'عرض الطلبات الآن' : 'Open Payouts Now'}
+            </Button>
+          </div>
+        )}
         {/* Agent Balance Card */}
         <Card className="bg-gradient-to-br from-indigo-900 to-purple-800 text-white border-none shadow-lg relative overflow-hidden">
           <div className="absolute top-0 end-0 p-8 opacity-10">

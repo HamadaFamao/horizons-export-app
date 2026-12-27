@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
@@ -338,10 +339,25 @@ export default function AdminWithdrawals() {
     }
   };
   // Tabs + Batch state
-  const [activeTab, setActiveTab] = useState('requests'); // 'requests' | 'batches'
+  const [searchParams] = useSearchParams();
+  const initialAdminTab = ['requests', 'batches', 'direct', 'escrow_disputes', 'payout_methods'].includes(
+    searchParams.get('tab')
+  )
+    ? searchParams.get('tab')
+    : 'requests';
+  const [activeTab, setActiveTab] = useState(initialAdminTab);
   const [pendingSplits, setPendingSplits] = useState([]);
   const [loadingSplits, setLoadingSplits] = useState(false);
   const [selectedSplitIds, setSelectedSplitIds] = useState(new Set());
+  const [selectedPendingReqIds, setSelectedPendingReqIds] = useState(new Set());
+  const [manifestDialog, setManifestDialog] = useState({
+    open: false,
+    agentId: null,
+    agentName: '',
+    requests: [],
+    note: '',
+    submitting: false,
+  });
   const [finalizingAgent, setFinalizingAgent] = useState(null);
   const [directSplits, setDirectSplits] = useState([]);
   const [loadingDirect, setLoadingDirect] = useState(false);
@@ -578,7 +594,88 @@ export default function AdminWithdrawals() {
   useEffect(() => {
     if (permLoading || !canView) return;
     fetchEscrowOrders();
-  }, [permLoading, canView, fetchEscrowOrders]);
+    fetchPendingSplits();
+    fetchDirectSplits();
+  }, [permLoading, canView, fetchEscrowOrders, fetchPendingSplits, fetchDirectSplits]);
+
+  useEffect(() => {
+    const tParam = searchParams.get('tab');
+    if (tParam && ['requests', 'batches', 'direct', 'escrow_disputes', 'payout_methods'].includes(tParam)) {
+      setActiveTab(tParam);
+    }
+  }, [searchParams]);
+
+  const togglePendingReq = (req, e) => {
+    e?.stopPropagation?.();
+    setSelectedPendingReqIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(req.id)) next.delete(req.id);
+      else next.add(req.id);
+      return next;
+    });
+  };
+
+  const openConsolidatedManifest = (agentId = null) => {
+    const picked = requests.filter(
+      (r) =>
+        selectedPendingReqIds.has(r.id) &&
+        r.status === 'pending' &&
+        r.payout_method === 'recharge_agent' &&
+        (!agentId || Number(r.recharge_agent_id) === Number(agentId))
+    );
+    if (!picked.length) return;
+    const distinctAgents = [...new Set(picked.map((r) => Number(r.recharge_agent_id)).filter(Boolean))];
+    if (distinctAgents.length !== 1) {
+      const isArAdmin = locale.toLowerCase().startsWith('ar');
+      toast({
+        title: isArAdmin ? 'اختر طلبات لنفس وكيل الشحن' : 'Select requests for the same agent',
+        description: isArAdmin
+          ? 'النموذج المجمّع يُرسل لوكيل شحن واحد في كل مرة. اختر الطلبات التابعة لنفس الوكيل.'
+          : 'A consolidated manifest targets one Recharge Agent at a time.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const targetAgentId = distinctAgents[0];
+    setManifestDialog({
+      open: true,
+      agentId: targetAgentId,
+      agentName: picked[0]?.recharge_agent_name || `Agent #${targetAgentId}`,
+      requests: picked,
+      note: '',
+      submitting: false,
+    });
+  };
+
+  const handleDispatchManifest = async () => {
+    if (!manifestDialog.agentId || !manifestDialog.requests.length || manifestDialog.submitting) return;
+    setManifestDialog((prev) => ({ ...prev, submitting: true }));
+    try {
+      const { data, error } = await supabase.rpc('admin_dispatch_agent_withdrawal_manifest', {
+        p_recharge_agent_id: Number(manifestDialog.agentId),
+        p_request_ids: manifestDialog.requests.map((r) => Number(r.id)),
+        p_note: manifestDialog.note.trim() || null,
+      });
+      if (error) throw error;
+      if (data && data.success === false) throw new Error(data.error || 'Dispatch failed');
+      const isArAdmin = locale.toLowerCase().startsWith('ar');
+      toast({
+        title: isArAdmin
+          ? `تم إرسال الكشف المجمّع #${data.manifest_id} لوكيل الشحن`
+          : `Consolidated Manifest #${data.manifest_id} Sent`,
+        description: isArAdmin
+          ? `${data.requests_count} طلب · $${Number(data.total_usd || 0).toFixed(2)} · تعويض الوكيل: ${Number(data.total_compensation_coins || 0).toLocaleString('en-US')} عملة`
+          : `${data.requests_count} request(s) · $${Number(data.total_usd || 0).toFixed(2)} · Agent compensation: ${Number(data.total_compensation_coins || 0).toLocaleString('en-US')} Coins`,
+        className: 'bg-green-50 border-green-200 text-green-800',
+      });
+      setManifestDialog({ open: false, agentId: null, agentName: '', requests: [], note: '', submitting: false });
+      setSelectedPendingReqIds(new Set());
+      await Promise.all([fetchRequests(true), fetchPendingSplits(), fetchDirectSplits()]);
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+      setManifestDialog((prev) => ({ ...prev, submitting: false }));
+    }
+  };
 
   const toggleRow = (id) => {
     const newSet = new Set(expandedRows);
@@ -621,6 +718,30 @@ export default function AdminWithdrawals() {
           .from('withdrawal-proofs')
           .createSignedUrl(urlData.path, 3600);
         finalUrl = signedData?.signedUrl;
+      }
+
+      if (!finalUrl) {
+        const { data: splitRow } = await supabase
+          .from('gem_withdrawal_splits')
+          .select('proof_url, proof_note, proof_submitted_at')
+          .eq('request_id', requestId)
+          .not('proof_url', 'is', null)
+          .order('proof_submitted_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (splitRow?.proof_url) {
+          const { data: signedSplit } = await supabase.storage
+            .from('withdrawal-proofs')
+            .createSignedUrl(splitRow.proof_url, 3600);
+          finalUrl = signedSplit?.signedUrl || null;
+          setProofDetails({
+            ...details,
+            paid_proof_note: details?.paid_proof_note || splitRow.proof_note || '',
+            paid_marked_at: details?.paid_marked_at || splitRow.proof_submitted_at,
+            signedUrl: finalUrl,
+          });
+          return;
+        }
       }
 
       setProofDetails({
@@ -704,27 +825,33 @@ export default function AdminWithdrawals() {
          */
 
       } else if (type === 'approve') {
-        const { data, error } = await supabase.rpc('admin_approve_cycle_withdrawal', {
-          p_request_id: request.id
-        });
+        const isAgentReq = request.payout_method === 'recharge_agent' && Boolean(request.recharge_agent_id);
+        const { data, error } = isAgentReq
+          ? await supabase.rpc('admin_dispatch_agent_withdrawal_manifest', {
+              p_recharge_agent_id: Number(request.recharge_agent_id),
+              p_request_ids: [Number(request.id)],
+              p_note: adminNote.trim() || null,
+            })
+          : await supabase.rpc('admin_approve_cycle_withdrawal', {
+              p_request_id: request.id,
+            });
 
         if (error) throw error;
         if (data && data.success === false) throw new Error(data.error);
 
-        const isAgentReq = request.payout_method === 'recharge_agent' || Number(data?.agents_notified || 0) > 0;
         const isArAdmin = locale.toLowerCase().startsWith('ar');
         toast({
           title: isAgentReq
             ? isArAdmin
-              ? 'تم الاعتماد والإحالة إلى وكيل الشحن'
-              : 'Approved & Forwarded to Recharge Agent'
+              ? 'تم الاعتماد وإرسال نموذج الصرف لوكيل الشحن'
+              : 'Approved & Manifest Sent to Recharge Agent'
             : isArAdmin
               ? 'تم اعتماد الطلب'
               : 'Approved',
           description: isAgentReq
             ? isArAdmin
-              ? `تم اعتماد الطلب #${request.id} وإرساله إلى وكيل الشحن وإشعاره فوراً.`
-              : `Request #${request.id} was approved, forwarded to the selected Recharge Agent, and notified.`
+              ? `تم اعتماد الطلب #${request.id} وإرسال رسالة نظام + إشعار إلى وكيل الشحن مع تفاصيل التعويض بالعملات.`
+              : `Request #${request.id} approved and delivered to the Recharge Agent as a System Message + Notification.`
             : `Request #${request.id} has been approved.`,
           className: 'bg-green-50 border-green-200 text-green-800',
         });
@@ -945,7 +1072,7 @@ export default function AdminWithdrawals() {
         >
           💰 Agent Batches
           {pendingSplits.length > 0 && (
-            <span className="ml-2 bg-purple-600 text-white text-xs px-1.5 py-0.5 rounded-full">
+            <span className="ms-2 bg-red-600 text-white text-xs font-extrabold px-1.5 py-0.5 rounded-full animate-pulse">
               {pendingSplits.length}
             </span>
           )}
@@ -958,7 +1085,7 @@ export default function AdminWithdrawals() {
         >
           💳 Direct Payments
           {directSplits.filter(s => s.status === 'approved').length > 0 && (
-            <span className="ml-2 bg-blue-600 text-white text-xs px-1.5 py-0.5 rounded-full">
+            <span className="ms-2 bg-red-600 text-white text-xs font-extrabold px-1.5 py-0.5 rounded-full">
               {directSplits.filter(s => s.status === 'approved').length}
             </span>
           )}
@@ -972,7 +1099,7 @@ export default function AdminWithdrawals() {
           <ShieldAlert className="w-4 h-4" />
           {t('phase21.escrowAdmin.tabTitle', { defaultValue: 'Recharge Escrow Disputes' })}
           {escrowOrders.filter((o) => o.status === 'disputed').length > 0 && (
-            <span className="ms-1 bg-rose-600 text-white text-xs px-1.5 py-0.5 rounded-full">
+            <span className="ms-1 bg-red-600 text-white text-xs font-extrabold px-1.5 py-0.5 rounded-full">
               {escrowOrders.filter((o) => o.status === 'disputed').length}
             </span>
           )}
@@ -991,6 +1118,35 @@ export default function AdminWithdrawals() {
       {activeTab === 'payout_methods' && <PayoutMethodsAdminPanel />}
 
       {activeTab === 'requests' && (
+      <div className="space-y-3">
+        {selectedPendingReqIds.size > 0 && (
+          <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs sm:text-sm font-bold text-emerald-950">
+              {locale.toLowerCase().startsWith('ar')
+                ? `تم تحديد ${selectedPendingReqIds.size} طلب صرف لإرسالهم معاً في كشف مجمّع لوكيل الشحن`
+                : `${selectedPendingReqIds.size} pending request(s) selected for consolidated agent dispatch`}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                onClick={() => openConsolidatedManifest()}
+              >
+                <Send className="w-3.5 h-3.5" />
+                {locale.toLowerCase().startsWith('ar')
+                  ? 'إرسال نموذج مجمّع لوكيل الشحن'
+                  : 'Send Consolidated Manifest'}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setSelectedPendingReqIds(new Set())}
+              >
+                {locale.toLowerCase().startsWith('ar') ? 'إلغاء' : 'Clear'}
+              </Button>
+            </div>
+          </div>
+        )}
       <Card className="border-t-4 border-t-rose-500 shadow-sm">
         <CardContent className="p-0">
           <div className="rounded-md">
@@ -1039,11 +1195,23 @@ export default function AdminWithdrawals() {
                         onClick={() => toggleRow(req.id)}
                       >
                         <TableCell>
-                          {expandedRows.has(req.id) ? (
-                            <ChevronUp className="h-4 w-4 text-gray-500" />
-                          ) : (
-                            <ChevronDown className="h-4 w-4 text-gray-500" />
-                          )}
+                          <div className="flex items-center gap-2">
+                            {req.status === 'pending' && req.payout_method === 'recharge_agent' && (
+                              <input
+                                type="checkbox"
+                                className="w-4 h-4 accent-emerald-600 cursor-pointer shrink-0"
+                                checked={selectedPendingReqIds.has(req.id)}
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={(e) => togglePendingReq(req, e)}
+                                aria-label={`Select request #${req.id}`}
+                              />
+                            )}
+                            {expandedRows.has(req.id) ? (
+                              <ChevronUp className="h-4 w-4 text-gray-500" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4 text-gray-500" />
+                            )}
+                          </div>
                         </TableCell>
 
                         <TableCell className="font-mono text-xs text-muted-foreground">
@@ -1282,6 +1450,7 @@ export default function AdminWithdrawals() {
           </div>
         </CardContent>
       </Card>
+      </div>
       )}
 
       {activeTab === 'batches' && (
@@ -1362,15 +1531,15 @@ export default function AdminWithdrawals() {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                className="text-indigo-600 shrink-0"
-                                onClick={async () => {
-                                  const { data: signedData } = await supabase.storage
-                                    .from('withdrawal-proofs')
-                                    .createSignedUrl(s.proof_url, 3600);
-                                  if (signedData?.signedUrl) window.open(signedData.signedUrl, '_blank');
-                                }}
+                                className="text-indigo-600 shrink-0 gap-1"
+                                onClick={() =>
+                                  openProofDialog(s.request_id, { stopPropagation: () => {} })
+                                }
                               >
                                 <FileText className="w-4 h-4" />
+                                <span className="text-xs hidden sm:inline">
+                                  {locale.toLowerCase().startsWith('ar') ? 'عرض الإثبات' : 'Proof'}
+                                </span>
                               </Button>
                             )}
                           </div>
@@ -2067,6 +2236,121 @@ export default function AdminWithdrawals() {
         onClose={() => setIsCycleModalOpen(false)}
         onRefresh={() => fetchRequests(true)}
       />
+
+      {/* Consolidated Recharge Agent Dispatch Manifest Modal */}
+      <Dialog
+        open={manifestDialog.open}
+        onOpenChange={(open) =>
+          !manifestDialog.submitting &&
+          !open &&
+          setManifestDialog({ open: false, agentId: null, agentName: '', requests: [], note: '', submitting: false })
+        }
+      >
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[90dvh] overflow-y-auto" dir={i18n.dir()}>
+          {(() => {
+            const isArAdmin = locale.toLowerCase().startsWith('ar');
+            const totalUsd = manifestDialog.requests.reduce((s, r) => s + Number(r.payout_usd || 0), 0);
+            const totalGems = manifestDialog.requests.reduce((s, r) => s + Number(r.gems_requested || 0), 0);
+            const bonusPct =
+              totalUsd >= 20000 ? 25 : totalUsd >= 10000 ? 20 : totalUsd >= 5000 ? 15 : totalUsd >= 1000 ? 10 : 5;
+            const usdPerCoin = 0.001;
+            const baseCoins = Math.ceil(totalUsd / usdPerCoin);
+            const totalCompCoins = Math.ceil((totalUsd / usdPerCoin) * (1 + bonusPct / 100));
+            const bonusCoins = Math.max(0, totalCompCoins - baseCoins);
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle>
+                    {isArAdmin
+                      ? `إرسال نموذج صرف مجمّع إلى: ${manifestDialog.agentName}`
+                      : `Send Consolidated Manifest to: ${manifestDialog.agentName}`}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {isArAdmin
+                      ? 'سيصل هذا الكشف كرسالة رسمية + إشعار إلى وكيل الشحن مع تفاصيل كل مستخدم وتعويضه بالعملات.'
+                      : 'Delivered to the Recharge Agent as an Official System Message + Notification with Coin compensation.'}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="space-y-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 p-2.5 bg-slate-50">
+                    {manifestDialog.requests.map((r) => (
+                      <div key={r.id} className="flex items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs">
+                        <span className="font-bold text-slate-900">
+                          #{r.id} · {r.user_name || 'User'} (#{r.user_profile_id || '—'})
+                        </span>
+                        <span className="font-extrabold text-emerald-700" dir="ltr">
+                          💎 {Number(r.gems_requested || 0).toLocaleString('en-US')} · ${Number(r.payout_usd || 0).toFixed(2)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                      <div className="text-[11px] font-semibold text-emerald-800">
+                        {isArAdmin ? 'إجمالي المطلوب دفعه' : 'Total Payout Required'}
+                      </div>
+                      <div className="text-lg font-black text-emerald-900" dir="ltr">
+                        ${totalUsd.toFixed(2)} USD
+                      </div>
+                      <div className="text-[10px] text-emerald-700" dir="ltr">
+                        {totalGems.toLocaleString('en-US')} Gems
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3">
+                      <div className="text-[11px] font-semibold text-indigo-800">
+                        {isArAdmin ? 'نسبة البونص التقديرية' : 'Estimated Bonus %'}
+                      </div>
+                      <div className="text-lg font-black text-indigo-900" dir="ltr">
+                        +{bonusPct}%
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                      <div className="text-[11px] font-semibold text-amber-800">
+                        {isArAdmin ? 'تعويض الوكيل بالعملات' : 'Agent Coin Compensation'}
+                      </div>
+                      <div className="text-lg font-black text-amber-900" dir="ltr">
+                        ~{totalCompCoins.toLocaleString('en-US')} Coins
+                      </div>
+                      <div className="text-[10px] text-amber-700" dir="ltr">
+                        {baseCoins.toLocaleString('en-US')} + {bonusCoins.toLocaleString('en-US')}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label>{isArAdmin ? 'ملاحظة اختيارية للوكيل' : 'Optional note for Recharge Agent'}</Label>
+                    <Textarea
+                      value={manifestDialog.note}
+                      onChange={(e) => setManifestDialog((p) => ({ ...p, note: e.target.value }))}
+                      placeholder={isArAdmin ? 'أي تعليمات تحويل إضافية...' : 'Any additional payout instructions...'}
+                    />
+                  </div>
+                </div>
+                <DialogFooter className="gap-2">
+                  <Button
+                    variant="outline"
+                    disabled={manifestDialog.submitting}
+                    onClick={() =>
+                      setManifestDialog({ open: false, agentId: null, agentName: '', requests: [], note: '', submitting: false })
+                    }
+                  >
+                    {isArAdmin ? 'إلغاء' : 'Cancel'}
+                  </Button>
+                  <Button
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                    disabled={manifestDialog.submitting}
+                    onClick={handleDispatchManifest}
+                  >
+                    {manifestDialog.submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                    {isArAdmin ? 'اعتماد وإرسال الكشف المجمّع' : 'Approve & Send Manifest'}
+                  </Button>
+                </DialogFooter>
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

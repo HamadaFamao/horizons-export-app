@@ -329,6 +329,22 @@ export default function NotificationBell({ className }) {
       navigate('/agency');
       return;
     }
+    if (notif.entity_type === 'withdrawal_assigned_agent') {
+      navigate('/recharge-agent/withdrawals');
+      return;
+    }
+    if (notif.entity_type === 'withdrawal_approved') {
+      navigate('/wallet?tab=convert');
+      return;
+    }
+    if (notif.entity_type === 'withdrawal_proof_submitted') {
+      navigate('/admin/withdrawals?tab=batches');
+      return;
+    }
+    if (notif.entity_type === 'family_meeting_invite') {
+      navigate('/profile?space=family-meeting');
+      return;
+    }
     if (notif.entity_type === 'arcade_spin') {
       const codeMatch = String(notif.message || '').match(/#([A-Z0-9]{6})\b/i);
       navigate(
@@ -388,7 +404,7 @@ export default function NotificationBell({ className }) {
       >
         <Bell className="w-6 h-6 text-gray-700 dark:text-slate-200" />
         {totalBadge > 0 && (
-          <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
+          <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
             {totalBadge > 99 ? '99+' : totalBadge}
           </span>
         )}

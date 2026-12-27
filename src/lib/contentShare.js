@@ -36,6 +36,9 @@ export function internalSharePath(value, origin) {
       const token = url.pathname.slice('/partner-offer/'.length).replace(/\/+$/, '');
       if (/^[a-f0-9]{16,128}$/i.test(token)) return `/partner-offer/${token}`;
     }
+    if (['/recharge-agent/withdrawals', '/recharge-agent', '/admin/withdrawals', '/wallet'].includes(url.pathname)) {
+      return url.pathname;
+    }
     for (const [kind, route] of Object.entries(routes)) {
       if(url.pathname.startsWith(`/${route}/`)) {
         const rawId = url.pathname.slice(route.length + 2).replace(/\/+$/, '');

@@ -382,11 +382,17 @@ const AdminLayout = () => {
 
   useEffect(() => {
     const fetchPendingWithdrawals = async () => {
-      const { count } = await supabase
-        .from('gem_withdrawal_requests')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'pending');
-      setPendingWithdrawalsCount(count || 0);
+      const [{ count: reqCount }, { count: proofCount }] = await Promise.all([
+        supabase
+          .from('gem_withdrawal_requests')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'pending'),
+        supabase
+          .from('gem_withdrawal_splits')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'proof_submitted'),
+      ]);
+      setPendingWithdrawalsCount((reqCount || 0) + (proofCount || 0));
     };
 
     fetchPendingWithdrawals();
@@ -396,6 +402,11 @@ const AdminLayout = () => {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'gem_withdrawal_requests' },
+        () => fetchPendingWithdrawals()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'gem_withdrawal_splits' },
         () => fetchPendingWithdrawals()
       )
       .subscribe();
@@ -545,7 +556,7 @@ const AdminLayout = () => {
                           </span>
                         )}
                       {item.href === 'withdrawals' && pendingWithdrawalsCount > 0 && (
-                        <span className="ms-auto bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                        <span className="ms-auto bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
                           {pendingWithdrawalsCount}
                         </span>
                       )}
@@ -624,7 +635,7 @@ const AdminLayout = () => {
                       </span>
                     )}
                   {item.href === 'withdrawals' && pendingWithdrawalsCount > 0 && (
-                    <span className="ms-auto bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                    <span className="ms-auto bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
                       {pendingWithdrawalsCount}
                     </span>
                   )}

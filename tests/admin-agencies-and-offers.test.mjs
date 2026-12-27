@@ -618,3 +618,46 @@ test('unified wallet withdrawals fix leader 0 balance, existingRequest.id crash,
   assert.match(adminW, /#f6efe2/, 'Open cycle button must use warm light beige');
   assert.match(adminW, /Approve & Forward to Agent/, 'Admin must show explicit Approve & Forward to Agent button');
 });
+
+test('recharge agent manifests, system messages, red badges, notification routing & proof sync', () => {
+  const sql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261227020000_agent_dispatch_manifest_messages_and_proof_sync.sql'),
+    'utf8'
+  );
+  for (const name of [
+    'recharge_agent_dispatch_manifests',
+    '_deliver_withdrawal_system_message',
+    'admin_dispatch_agent_withdrawal_manifest',
+    'get_my_recharge_agent_manifests',
+    "agent_paid_status = 'submitted'",
+    'withdrawal_proof_submitted',
+    "can_manage_withdrawals",
+  ]) {
+    assert.ok(sql.includes(name), `Migration missing ${name}`);
+  }
+
+  const bell = fs.readFileSync(path.join(ROOT, 'src/components/NotificationBell.jsx'), 'utf8');
+  assert.match(bell, /withdrawal_assigned_agent[\s\S]*?\/recharge-agent\/withdrawals/);
+  assert.match(bell, /withdrawal_proof_submitted[\s\S]*?\/admin\/withdrawals\?tab=batches/);
+  assert.match(bell, /bg-red-600/, 'NotificationBell badge must use red');
+
+  const share = fs.readFileSync(path.join(ROOT, 'src/lib/contentShare.js'), 'utf8');
+  assert.match(share, /\/recharge-agent\/withdrawals/);
+
+  const adminLayout = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminLayout.jsx'), 'utf8');
+  assert.match(adminLayout, /proof_submitted/, 'AdminLayout must count proof_submitted splits');
+  assert.ok(!adminLayout.includes("bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full"), 'Withdrawals badge must be red, not amber');
+
+  const profile = fs.readFileSync(path.join(ROOT, 'src/pages/ProfilePage.jsx'), 'utf8');
+  assert.match(profile, /agentPendingPayoutsCount/, 'ProfilePage must show red count badge on Recharge Agent button');
+
+  const agentPanel = fs.readFileSync(path.join(ROOT, 'src/pages/RechargeAgentPanel.jsx'), 'utf8');
+  assert.match(agentPanel, /bg-red-600/, 'RechargeAgentPanel must use red pulsing badge & alert card');
+
+  const adminW = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminWithdrawals.jsx'), 'utf8');
+  assert.match(adminW, /admin_dispatch_agent_withdrawal_manifest/, 'AdminWithdrawals must support consolidated manifest dispatch');
+  assert.match(adminW, /fetchPendingSplits\(\)/, 'AdminWithdrawals must load pending splits on mount');
+
+  const agentW = fs.readFileSync(path.join(ROOT, 'src/pages/recharge-agent/AgentWithdrawals.jsx'), 'utf8');
+  assert.match(agentW, /get_my_recharge_agent_manifests/, 'AgentWithdrawals must display consolidated manifests');
+});

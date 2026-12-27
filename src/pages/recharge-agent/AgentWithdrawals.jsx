@@ -34,6 +34,7 @@ export default function AgentWithdrawals() {
   const { toast } = useToast();
 
   const [requests, setRequests] = useState([]);
+  const [manifests, setManifests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [groupDialog, setGroupDialog] = useState({ open: false, requestId: null, items: [], loading: false });
@@ -45,9 +46,15 @@ export default function AgentWithdrawals() {
 
   const fetchAssignedRequests = useCallback(async () => {
     try {
-      const { data, error } = await supabase.rpc('get_recharge_agent_assigned_splits');
-      if (error) throw error;
-      setRequests(data || []);
+      const [splitsRes, manifestsRes] = await Promise.all([
+        supabase.rpc('get_recharge_agent_assigned_splits'),
+        supabase.rpc('get_my_recharge_agent_manifests'),
+      ]);
+      if (splitsRes.error) throw splitsRes.error;
+      setRequests(splitsRes.data || []);
+      if (!manifestsRes.error && Array.isArray(manifestsRes.data)) {
+        setManifests(manifestsRes.data);
+      }
     } catch (err) {
       console.error('Fetch error:', err);
       toast({
@@ -148,8 +155,13 @@ export default function AgentWithdrawals() {
     <div dir={i18n.dir()} className="container max-w-6xl py-8 space-y-6 px-4 md:px-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
-            {t('s4.agency.agentWithdrawals.title')}
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900 flex items-center gap-2.5 flex-wrap">
+            <span>{t('s4.agency.agentWithdrawals.title')}</span>
+            {requests.filter((r) => r.status === 'approved').length > 0 && (
+              <span className="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-red-600 text-white text-xs font-extrabold animate-pulse">
+                {requests.filter((r) => r.status === 'approved').length}
+              </span>
+            )}
           </h1>
           <p className="text-muted-foreground mt-1">
             {t('s4.agency.agentWithdrawals.subtitle')}
@@ -160,6 +172,75 @@ export default function AgentWithdrawals() {
           {t('s4.agency.agentWithdrawals.refresh')}
         </Button>
       </div>
+
+      {manifests.length > 0 && (
+        <div className="space-y-3">
+          {manifests.slice(0, 5).map((mf) => {
+            const isAr = String(locale).toLowerCase().startsWith('ar');
+            const items = Array.isArray(mf.items) ? mf.items : [];
+            return (
+              <Card key={mf.id} className="border-red-200 bg-gradient-to-br from-rose-50/60 via-white to-amber-50/50 shadow-sm">
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardTitle className="text-base font-extrabold text-slate-900">
+                      {isAr ? `كشف صرف مجمّع من الإدارة #${mf.id}` : `Consolidated Payout Manifest #${mf.id}`}
+                    </CardTitle>
+                    <span className="text-xs text-slate-500" dir="ltr">
+                      {mf.created_at ? new Date(mf.created_at).toLocaleString(locale) : ''}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+                    <div className="rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5">
+                      <div className="text-[11px] font-semibold text-slate-500">
+                        {isAr ? 'إجمالي المطلوب دفعه' : 'Total Payout Required'}
+                      </div>
+                      <div className="text-lg font-black text-emerald-700" dir="ltr">
+                        ${Number(mf.total_usd || 0).toFixed(2)} USD
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-indigo-200 bg-white px-3.5 py-2.5">
+                      <div className="text-[11px] font-semibold text-slate-500">
+                        {isAr ? 'بونص وكيل الشحن' : 'Agent Bonus'}
+                      </div>
+                      <div className="text-lg font-black text-indigo-700" dir="ltr">
+                        +{Number(mf.bonus_pct || 5)}%
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-amber-200 bg-white px-3.5 py-2.5">
+                      <div className="text-[11px] font-semibold text-slate-500">
+                        {isAr ? 'تعويضك بالعملات' : 'Your Coin Compensation'}
+                      </div>
+                      <div className="text-lg font-black text-amber-700" dir="ltr">
+                        {Number(mf.total_compensation_coins || 0).toLocaleString('en-US')} Coins
+                      </div>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-0 space-y-1.5">
+                  {items.map((it) => (
+                    <div
+                      key={`${mf.id}-${it.split_id}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                    >
+                      <span className="font-bold text-slate-900">
+                        #{it.request_id} · {it.user_name || 'User'} (#{it.user_profile_id || '—'})
+                      </span>
+                      <span className="font-extrabold text-emerald-700" dir="ltr">
+                        💎 {Number(it.gems_amount || 0).toLocaleString('en-US')} · ${Number(it.payout_usd || 0).toFixed(2)}
+                      </span>
+                    </div>
+                  ))}
+                  {mf.note && (
+                    <p className="text-xs text-slate-600 pt-1">
+                      <strong>{isAr ? 'ملاحظة الإدارة:' : 'Admin Note:'}</strong> {mf.note}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
 
       <Card>
         <CardHeader>

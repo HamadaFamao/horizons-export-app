@@ -166,6 +166,7 @@ export default function ProfilePage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [isRechargeAgent, setIsRechargeAgent] = useState(false);
+  const [agentPendingPayoutsCount, setAgentPendingPayoutsCount] = useState(0);
   const [hasDivisionAccess, setHasDivisionAccess] = useState(false);
 
   // Conversion & Quick Panel States
@@ -243,6 +244,20 @@ export default function ProfilePage() {
           .maybeSingle();
         if (!mounted) return;
         setIsRechargeAgent(!!raData);
+        if (raData) {
+          try {
+            const { data: assignedSplits } = await supabase.rpc('get_recharge_agent_assigned_splits');
+            if (mounted) {
+              setAgentPendingPayoutsCount(
+                (assignedSplits || []).filter((s) => s.status === 'approved').length
+              );
+            }
+          } catch {
+            /* ignore badge count error */
+          }
+        } else {
+          setAgentPendingPayoutsCount(0);
+        }
 
         setLoading(false);
       } catch {
@@ -1141,10 +1156,15 @@ export default function ProfilePage() {
                       variant="outline"
                       size="sm"
                       onClick={() => navigate('/recharge-agent')}
-                      className="self-center rounded-xl border-indigo-100 text-indigo-600"
+                      className="self-center rounded-xl border-indigo-100 text-indigo-600 relative"
                     >
                       <Zap className="me-1.5 h-4 w-4" />
                       {t('feed_moments.profile_owner.recharge_agent')}
+                      {agentPendingPayoutsCount > 0 && (
+                        <span className="ms-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold shadow-sm animate-pulse">
+                          {agentPendingPayoutsCount}
+                        </span>
+                      )}
                     </Button>
                   )}
                   {hasDivisionAccess && (
