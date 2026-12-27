@@ -294,11 +294,20 @@ export async function agencyCreateDelegatedCampaign(promoCardId, payload) {
   );
 }
 
+export async function adAgencyCancelDelegationInvite(delegationId) {
+  return callDualTrackRpc(
+    'ad_agency_cancel_delegation_invite',
+    { p_delegation_id: delegationId },
+    'cancel_delegation_invite_failed'
+  );
+}
+
 export async function agencyPublishBusinessPagePost({
   delegationId,
   businessPageId,
   caption,
   visibility = 'public',
+  mediaUrl = null,
 }) {
   return callDualTrackRpc(
     'agency_publish_business_page_post',
@@ -307,6 +316,7 @@ export async function agencyPublishBusinessPagePost({
       p_business_page_id: businessPageId,
       p_caption: String(caption || ''),
       p_visibility: visibility || 'public',
+      p_media_url: mediaUrl ? String(mediaUrl).trim() : null,
     },
     'publish_business_page_post_failed'
   );

@@ -807,3 +807,37 @@ test('admin coins detailed wallet ledger tab covers agent, user coins, and gems 
   assert.match(ledgerTab, /setCoinsFilter/);
   assert.match(ledgerTab, /setGemsFilter/);
 });
+
+test('ad agency studio upgrades: cancel invite, media post, pure ad KPIs, live preview & notification routing', () => {
+  const sql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261227060000_ad_agency_cancel_invite_and_media_post.sql'),
+    'utf8'
+  );
+  assert.ok(sql.includes('FUNCTION public.ad_agency_cancel_delegation_invite'));
+  assert.ok(sql.includes("status = 'revoked'"));
+  assert.ok(sql.includes('DROP FUNCTION IF EXISTS public.agency_publish_business_page_post(uuid, uuid, text, text)'));
+  assert.ok(sql.includes('p_media_url text DEFAULT NULL'));
+  assert.ok(sql.includes("THEN 'image' ELSE 'text'"));
+
+  const dual = fs.readFileSync(path.join(ROOT, 'src/lib/dualTrackAgency.js'), 'utf8');
+  assert.match(dual, /export async function adAgencyCancelDelegationInvite/);
+  assert.match(dual, /p_media_url:/);
+
+  const mgmt = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyManagement.jsx'), 'utf8');
+  assert.match(mgmt, /isPureAdPreview \? 'ad_studio' : 'members'/);
+  assert.match(mgmt, /promoCardsAvailableTotal/);
+  assert.match(mgmt, /paidCommissionsTotal/);
+
+  const studio = fs.readFileSync(path.join(ROOT, 'src/components/family/AdAgencyStudioPanel.jsx'), 'utf8');
+  assert.match(studio, /get_profile_preview_by_profile_id/);
+  assert.match(studio, /adAgencyCancelDelegationInvite/);
+  assert.match(studio, /postMediaUrl/);
+  assert.match(studio, /promotedPostUrl/);
+  assert.match(studio, /renderStatusLabel/);
+  assert.match(studio, /card\.cta_target/);
+
+  const bell = fs.readFileSync(path.join(ROOT, 'src/components/NotificationBell.jsx'), 'utf8');
+  assert.match(bell, /ad_delegation_invite[\s\S]*?\/ads\?tab=delegations/);
+  assert.match(bell, /sponsorship_brief[\s\S]*?\/ads\?tab=sponsorships/);
+  assert.match(bell, /promo_card_funded[\s\S]*?#family-section-ad_studio/);
+});

@@ -3,6 +3,8 @@ import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Award,
+  Coins,
+  CreditCard,
   Gem,
   Landmark,
   Megaphone,
@@ -25,6 +27,7 @@ import useFamilyChatContext from '@/hooks/useFamilyChatContext';
 import { getFamilyHubInsights } from '@/lib/familyHubService';
 import {
   AGENCY_TRACKS,
+  computePromoCardAvailable,
   getMyAgencyGrowthHub,
   hasAdAgencyTrack,
   hasCreatorTrack,
@@ -98,7 +101,18 @@ export default function FamilyManagement({ profile }) {
   const { family } = useAuth();
   const { hash } = useLocation();
 
-  const [activeTab, setActiveTab] = useState('members');
+  const agencyTypePreview = normalizeAgencyTrack(
+    family?.agencyType || profile?.family_type || profile?.agency_type
+  );
+  const hasCreatorPreview = family
+    ? hasCreatorTrack(family) || hasCreatorTrack(agencyTypePreview)
+    : true;
+  const hasAdPreview = family
+    ? hasAdAgencyTrack(family) || hasAdAgencyTrack(agencyTypePreview)
+    : false;
+  const isPureAdPreview = hasAdPreview && !hasCreatorPreview;
+
+  const [activeTab, setActiveTab] = useState(() => (isPureAdPreview ? 'ad_studio' : 'members'));
   const [hubData, setHubData] = useState(null);
   const [insights, setInsights] = useState(null);
   const [insightsLoading, setInsightsLoading] = useState(false);
@@ -114,6 +128,15 @@ export default function FamilyManagement({ profile }) {
     if (raw === 'information') setActiveTab('settings');
     else setActiveTab(raw);
   }, [hash]);
+
+  // Default pure Ad Agencies directly to Ad Studio when no explicit hash is set
+  useEffect(() => {
+    if (hash && hash.startsWith('#family-section-')) return;
+    if (isPureAdPreview && (activeTab === 'members' || activeTab === 'achievements' || activeTab === 'earnings' || activeTab === 'withdrawals')) {
+      setActiveTab('ad_studio');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [family?.id, isPureAdPreview]);
 
   const refreshInsights = useCallback(
     async (nextCycle = cycleMonth) => {
@@ -151,10 +174,10 @@ export default function FamilyManagement({ profile }) {
   }, [family?.id]);
 
   useEffect(() => {
-    if ((activeTab === 'growth' || activeTab === 'ad_studio') && !hubData && family?.id) {
+    if ((hasAdPreview || activeTab === 'growth' || activeTab === 'ad_studio') && !hubData && family?.id) {
       refreshGrowthHub();
     }
-  }, [activeTab, hubData, family?.id, refreshGrowthHub]);
+  }, [hasAdPreview, activeTab, hubData, family?.id, refreshGrowthHub]);
 
   if (!family) return null;
   const agencyType = normalizeAgencyTrack(
@@ -171,42 +194,59 @@ export default function FamilyManagement({ profile }) {
     : [];
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 
-  const tabs = [
-    {
-      id: 'members',
-      label: isHybrid
-        ? isAr
-          ? 'المبدعون والفريق'
-          : 'Creators & Team'
-        : isPureAdAgency
-        ? isAr
-          ? 'فريق الوكالة'
-          : 'Team'
-        : isAr
-        ? 'الأعضاء'
-        : 'Members',
-      icon: Users,
-    },
-    {
-      id: 'achievements',
-      label: isAr ? 'الإنجازات' : 'Achievements',
-      icon: Trophy,
-    },
-    ...(family.isLeader
-      ? [
-          { id: 'earnings', label: isAr ? 'الأرباح' : 'Earnings', icon: Wallet },
-          { id: 'withdrawals', label: isAr ? 'السحب' : 'Withdrawals', icon: Landmark },
-          { id: 'growth', label: isAr ? 'النمو والإحالات' : 'Growth', icon: TrendingUp },
-        ]
-      : []),
-    ...(hasAdAgency
-      ? [
-          { id: 'ad_studio', label: isAr ? 'استوديو الإعلانات' : 'Ad Studio', icon: Megaphone },
-          { id: 'sponsorships', label: isAr ? 'الرعايات' : 'Sponsorships', icon: Award },
-        ]
-      : []),
-    { id: 'settings', label: isAr ? 'الإعدادات' : 'Settings', icon: Settings },
-  ];
+  const adDelegations = Array.isArray(hubData?.delegations) ? hubData.delegations : [];
+  const adPromoCards = Array.isArray(hubData?.promo_cards) ? hubData.promo_cards : [];
+  const adCommissions = Array.isArray(hubData?.ad_commissions) ? hubData.ad_commissions : [];
+  const activeClientsCount = adDelegations.filter((d) => d.status === 'active').length;
+  const promoCardsAvailableTotal = adPromoCards
+    .filter((c) => c.status === 'active')
+    .reduce((sum, c) => sum + computePromoCardAvailable(c), 0);
+  const paidCommissionsTotal = adCommissions
+    .filter((cm) => cm.status === 'paid')
+    .reduce((sum, cm) => sum + Number(cm.commission_coins || 0), 0);
+
+  const tabs = isPureAdAgency
+    ? [
+        { id: 'ad_studio', label: isAr ? 'استوديو الإعلانات' : 'Ad Studio', icon: Megaphone },
+        { id: 'sponsorships', label: isAr ? 'الرعايات' : 'Sponsorships', icon: Award },
+        { id: 'members', label: isAr ? 'فريق الوكالة' : 'Team', icon: Users },
+        ...(family.isLeader
+          ? [{ id: 'growth', label: isAr ? 'النمو والإحالات' : 'Growth', icon: TrendingUp }]
+          : []),
+        { id: 'settings', label: isAr ? 'الإعدادات' : 'Settings', icon: Settings },
+      ]
+    : [
+        {
+          id: 'members',
+          label: isHybrid
+            ? isAr
+              ? 'المبدعون والفريق'
+              : 'Creators & Team'
+            : isAr
+              ? 'الأعضاء'
+              : 'Members',
+          icon: Users,
+        },
+        {
+          id: 'achievements',
+          label: isAr ? 'الإنجازات' : 'Achievements',
+          icon: Trophy,
+        },
+        ...(family.isLeader
+          ? [
+              { id: 'earnings', label: isAr ? 'الأرباح' : 'Earnings', icon: Wallet },
+              { id: 'withdrawals', label: isAr ? 'السحب' : 'Withdrawals', icon: Landmark },
+              { id: 'growth', label: isAr ? 'النمو والإحالات' : 'Growth', icon: TrendingUp },
+            ]
+          : []),
+        ...(hasAdAgency
+          ? [
+              { id: 'ad_studio', label: isAr ? 'استوديو الإعلانات' : 'Ad Studio', icon: Megaphone },
+              { id: 'sponsorships', label: isAr ? 'الرعايات' : 'Sponsorships', icon: Award },
+            ]
+          : []),
+        { id: 'settings', label: isAr ? 'الإعدادات' : 'Settings', icon: Settings },
+      ];
 
   const handleOpenLedger = (member) => {
     if (!member) return;
@@ -220,8 +260,38 @@ export default function FamilyManagement({ profile }) {
 
   return (
     <div className="space-y-4" dir={i18n.dir()}>
-      {/* Compact 3-Stat Overview Strip (Leader) */}
-      {family.isLeader && insights && (
+      {/* Compact 3-Stat Overview Strip */}
+      {isPureAdAgency ? (
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
+              <Users className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+              <span className="truncate">{isAr ? 'العملاء المفوّضون' : 'Active Clients'}</span>
+            </div>
+            <div className="text-base sm:text-lg font-extrabold text-sky-700 dark:text-sky-300 mt-0.5" dir="ltr">
+              {fmt(activeClientsCount)}
+            </div>
+          </div>
+          <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
+              <CreditCard className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <span className="truncate">{isAr ? 'كروت الترويج' : 'Promo Coins'}</span>
+            </div>
+            <div className="text-base sm:text-lg font-extrabold text-amber-700 dark:text-amber-300 mt-0.5" dir="ltr">
+              {fmt(promoCardsAvailableTotal)}
+            </div>
+          </div>
+          <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
+              <Coins className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+              <span className="truncate">{isAr ? 'عمولات فامو' : 'Commissions'}</span>
+            </div>
+            <div className="text-base sm:text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5" dir="ltr">
+              {fmt(paidCommissionsTotal)}
+            </div>
+          </div>
+        </div>
+      ) : family.isLeader && insights ? (
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <div className="rounded-xl border border-stone-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
             <div className="text-[11px] text-stone-500 flex items-center gap-1 truncate">
@@ -251,7 +321,7 @@ export default function FamilyManagement({ profile }) {
             </div>
           </div>
         </div>
-      )}
+      ) : null}
 
       {/* Clean Horizontal Scrollable Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">

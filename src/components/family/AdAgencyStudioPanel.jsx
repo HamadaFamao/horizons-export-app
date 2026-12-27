@@ -32,6 +32,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/supabaseClient';
+import { DEFAULT_AVATAR } from '@/lib/constants';
 import { getAllCountries } from '@/lib/countries';
 import {
   AD_FORMATS,
@@ -45,6 +47,7 @@ import {
   AGENCY_TRACKS,
   ALL_AD_FORMATS,
   DEFAULT_DUAL_TRACK_CONFIG,
+  adAgencyCancelDelegationInvite,
   adAgencyCreateDelegationInvite,
   agencyCreateDelegatedCampaign,
   agencyPublishBusinessPagePost,
@@ -109,6 +112,10 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
 
   // Delegation Invite state
   const [clientProfileId, setClientProfileId] = useState('');
+  const [clientPreview, setClientPreview] = useState(null);
+  const [clientPreviewLoading, setClientPreviewLoading] = useState(false);
+  const [clientPreviewError, setClientPreviewError] = useState('');
+  const [cancelingDelegationId, setCancelingDelegationId] = useState('');
   const [inviteNote, setInviteNote] = useState('');
   const [inviteScopes, setInviteScopes] = useState(DEFAULT_SCOPES);
   const [invitingInApp, setInvitingInApp] = useState(false);
@@ -129,6 +136,8 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
   const [countries, setCountries] = useState([]);
   const [durationDays, setDurationDays] = useState(7);
   const [targetPostId, setTargetPostId] = useState('');
+  const [promotedPostUrl, setPromotedPostUrl] = useState('');
+  const [promotedPostCtaLabel, setPromotedPostCtaLabel] = useState('');
   const [targetRoomId, setTargetRoomId] = useState('');
   const [targetBroadcastId, setTargetBroadcastId] = useState('');
   const [bannerImageUrl, setBannerImageUrl] = useState('');
@@ -146,6 +155,7 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
   const [postDelegationId, setPostDelegationId] = useState('');
   const [postPageId, setPostPageId] = useState('');
   const [postCaption, setPostCaption] = useState('');
+  const [postMediaUrl, setPostMediaUrl] = useState('');
   const [postVisibility, setPostVisibility] = useState('public');
   const [publishingPost, setPublishingPost] = useState(false);
 
@@ -188,6 +198,53 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
       .then((list) => setCountries(Array.isArray(list) ? list : []))
       .catch(() => {});
   }, []);
+
+  // Debounced live preview for invited FAMO client by Profile #ID
+  useEffect(() => {
+    const raw = String(clientProfileId || '').trim();
+    const numericId = parseInt(raw, 10);
+    if (!raw || Number.isNaN(numericId) || numericId <= 0) {
+      setClientPreview(null);
+      setClientPreviewError('');
+      setClientPreviewLoading(false);
+      return undefined;
+    }
+
+    let active = true;
+    setClientPreviewLoading(true);
+    setClientPreviewError('');
+    const timer = setTimeout(async () => {
+      try {
+        const { data, error: previewErr } = await supabase.rpc('get_profile_preview_by_profile_id', {
+          p_profile_id: numericId,
+        });
+        if (!active) return;
+        if (previewErr) throw previewErr;
+        if (Array.isArray(data) && data.length > 0) {
+          setClientPreview(data[0]);
+          setClientPreviewError('');
+        } else {
+          setClientPreview(null);
+          setClientPreviewError(
+            isAr ? 'لم يتم العثور على مستخدم بهذا المعرّف.' : 'No user found with this Profile ID.'
+          );
+        }
+      } catch {
+        if (!active) return;
+        setClientPreview(null);
+        setClientPreviewError(
+          isAr ? 'تعذر البحث عن المستخدم.' : 'Could not search for profile.'
+        );
+      } finally {
+        if (active) setClientPreviewLoading(false);
+      }
+    }, 450);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [clientProfileId, isAr]);
 
   const refreshAll = async () => {
     if (onRefresh) {
@@ -518,6 +575,7 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
         note: inviteNote.trim() || null,
       });
       setClientProfileId('');
+      setClientPreview(null);
       setInviteNote('');
       toast({
         title: t('s4.dualTrack.studio.inviteSentTitle', { defaultValue: 'Client Delegation Invite Sent' }),
@@ -567,12 +625,38 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
     }
   };
 
+  const handleCancelDelegationInvite = async (delegation) => {
+    if (!delegation?.id || cancelingDelegationId) return;
+    const msg = isAr
+      ? 'هل تريد إلغاء دعوة التفويض المعلّقة هذه؟'
+      : 'Cancel this pending delegation invite?';
+    if (!window.confirm(msg)) return;
+    setCancelingDelegationId(delegation.id);
+    try {
+      await adAgencyCancelDelegationInvite(delegation.id);
+      toast({
+        title: isAr ? 'تم إلغاء دعوة التفويض' : 'Delegation invite cancelled',
+      });
+      await refreshAll();
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر إلغاء الدعوة' : 'Could not cancel invite',
+        description: mapStudioError(err),
+        variant: 'destructive',
+      });
+    } finally {
+      setCancelingDelegationId('');
+    }
+  };
+
   const handleUploadCreative = async (key, file, cardIdx = null) => {
     if (!file || !user?.id) return;
     setUploadingKey(key);
     try {
       const { publicUrl } = await uploadBusinessAsset(user.id, file, 'ad-creatives');
-      if (cardIdx !== null) {
+      if (key === 'post_media') {
+        setPostMediaUrl(publicUrl);
+      } else if (cardIdx !== null) {
         setCarouselCards((prev) =>
           prev.map((card, idx) => (idx === cardIdx ? { ...card, image_url: publicUrl } : card))
         );
@@ -651,6 +735,33 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
     const clampedDays = Math.min(30, Math.max(1, Math.round(Number(durationDays) || 7)));
     setLaunchingCampaign(true);
     try {
+      const rawPostUrl = promotedPostUrl.trim();
+      const normalizedPostUrl = rawPostUrl
+        ? /^https?:\/\//i.test(rawPostUrl) || rawPostUrl.startsWith('/')
+          ? rawPostUrl
+          : `https://${rawPostUrl}`
+        : '';
+      const resolvedCtaType =
+        format === 'promoted_post'
+          ? normalizedPostUrl
+            ? 'url'
+            : campaignPageId || selectedCard.business_page_id
+              ? 'business_page'
+              : 'post'
+          : campaignPageId && !ctaTarget.trim()
+            ? 'business_page'
+            : 'url';
+      const resolvedCtaLabel =
+        format === 'promoted_post'
+          ? normalizedPostUrl
+            ? promotedPostCtaLabel.trim() || (isAr ? 'زيارة الموقع' : 'Visit Website')
+            : null
+          : ctaLabel.trim() || null;
+      const resolvedCtaTarget =
+        format === 'promoted_post'
+          ? normalizedPostUrl || null
+          : ctaTarget.trim() || (campaignPageId ? `/business/${campaignPageId}` : null);
+
       const payload = {
         format,
         business_page_id: campaignPageId || selectedCard.business_page_id || null,
@@ -661,9 +772,9 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
         target_room_id: format === 'promoted_room_live' ? targetRoomId || null : null,
         target_broadcast_id: format === 'promoted_room_live' ? targetBroadcastId || null : null,
         banner_image_url: format === 'banner' ? bannerImageUrl : null,
-        cta_type: campaignPageId && !ctaTarget.trim() ? 'business_page' : 'url',
-        cta_label: ctaLabel.trim() || null,
-        cta_target: ctaTarget.trim() || (campaignPageId ? `/business/${campaignPageId}` : null),
+        cta_type: resolvedCtaType,
+        cta_label: resolvedCtaLabel,
+        cta_target: resolvedCtaTarget,
         geo_scope: geoScope,
         target_countries: geoScope === 'global' ? [] : selectedCountries,
         duration_days: clampedDays,
@@ -682,6 +793,8 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
       setSubtitle('');
       setBannerImageUrl('');
       setTargetPostId('');
+      setPromotedPostUrl('');
+      setPromotedPostCtaLabel('');
       setTargetRoomId('');
       setTargetBroadcastId('');
       await refreshAll();
@@ -707,8 +820,10 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
         businessPageId: postPageId,
         caption: postCaption.trim(),
         visibility: postVisibility,
+        mediaUrl: postMediaUrl || null,
       });
       setPostCaption('');
+      setPostMediaUrl('');
       toast({
         title: t('s4.dualTrack.studio.clientPostPublished', { defaultValue: 'Post Published to Client Business Page' }),
       });
@@ -722,6 +837,25 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
     } finally {
       setPublishingPost(false);
     }
+  };
+
+  const renderStatusLabel = (status) => {
+    const key = String(status || '').toLowerCase();
+    const labels = {
+      active: isAr ? 'نشط' : 'Active',
+      pending: isAr ? 'قيد الانتظار' : 'Pending',
+      revoked: isAr ? 'ملغي' : 'Revoked',
+      rejected: isAr ? 'مرفوض' : 'Rejected',
+      paid: isAr ? 'مدفوع' : 'Paid',
+      reversed: isAr ? 'مسترجع' : 'Reversed',
+      exhausted: isAr ? 'مكتمل الاستهلاك' : 'Exhausted',
+      refunded: isAr ? 'مسترد' : 'Refunded',
+      paused: isAr ? 'متوقف مؤقتاً' : 'Paused',
+      declined: isAr ? 'مرفوض من العميل' : 'Declined',
+      expired: isAr ? 'منتهي' : 'Expired',
+      cancelled: isAr ? 'ملغي' : 'Cancelled',
+    };
+    return labels[key] || status;
   };
 
   const renderFormatLabel = (fmtId) => {
@@ -796,6 +930,49 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
 
   return (
     <div dir={i18n.dir()} className="space-y-4">
+      {/* Compact 4-Card KPI Summary Bar */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950">
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            {isAr ? 'العملاء النشطون' : 'Active Clients'}
+          </p>
+          <p className="mt-1 text-xl font-black text-sky-700 dark:text-sky-300" dir="ltr">
+            {delegations.filter((d) => d.status === 'active').length.toLocaleString('en-US')}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950">
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            {isAr ? 'رصيد كروت الترويج المتاح' : 'Available Promo Coins'}
+          </p>
+          <p className="mt-1 text-xl font-black text-amber-700 dark:text-amber-300" dir="ltr">
+            {promoCards
+              .filter((c) => c.status === 'active')
+              .reduce((sum, c) => sum + computePromoCardAvailable(c), 0)
+              .toLocaleString('en-US')}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950">
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            {isAr ? 'الحملات المفوّضة' : 'Delegated Campaigns'}
+          </p>
+          <p className="mt-1 text-xl font-black text-indigo-700 dark:text-indigo-300" dir="ltr">
+            {delegatedCampaigns.length.toLocaleString('en-US')}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950">
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            {isAr ? 'عمولات فامو المدفوعة' : 'Paid FAMO Commissions'}
+          </p>
+          <p className="mt-1 text-xl font-black text-emerald-700 dark:text-emerald-300" dir="ltr">
+            +
+            {adCommissions
+              .filter((cm) => cm.status === 'paid')
+              .reduce((sum, cm) => sum + Number(cm.commission_coins || 0), 0)
+              .toLocaleString('en-US')}
+          </p>
+        </div>
+      </div>
+
       {/* Separation Notice + Rate Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 dark:border-amber-500/30 dark:bg-amber-950/25">
         <div className="flex items-start gap-2.5 text-xs text-amber-950 dark:text-amber-100">
@@ -974,6 +1151,36 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
                     {t('s4.dualTrack.studio.sendInviteBtn', { defaultValue: 'Invite' })}
                   </Button>
                 </div>
+                {clientPreviewLoading && (
+                  <p className="text-[11px] text-sky-600 dark:text-sky-400 flex items-center gap-1.5">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <span>{isAr ? 'جارٍ البحث عن العميل...' : 'Searching client profile...'}</span>
+                  </p>
+                )}
+                {!clientPreviewLoading && clientPreviewError && (
+                  <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                    {clientPreviewError}
+                  </p>
+                )}
+                {!clientPreviewLoading && clientPreview && (
+                  <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2 dark:border-emerald-500/30 dark:bg-emerald-950/30">
+                    <img
+                      src={clientPreview.avatar_url || DEFAULT_AVATAR}
+                      alt={clientPreview.name || 'Client'}
+                      className="h-9 w-9 rounded-full object-cover border border-white dark:border-slate-700 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                        {clientPreview.name}
+                      </p>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300" dir="ltr">
+                        #{clientPreview.profile_id}
+                        {clientPreview.country ? ` · ${clientPreview.country}` : ''}
+                      </p>
+                    </div>
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  </div>
+                )}
               </form>
 
               {/* Option B: External Client Delegation Link */}
@@ -1067,7 +1274,7 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
                             STATUS_BADGE_MAP[d.status] || STATUS_BADGE_MAP.pending
                           }`}
                         >
-                          {d.status}
+                          {renderStatusLabel(d.status)}
                         </span>
                         {d.business_page?.name ? (
                           <span className="inline-flex rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300">
@@ -1094,23 +1301,42 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
                       ) : null}
                     </div>
 
-                    {d.status === 'pending' && delUrl ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => copyText(delUrl, d.id)}
-                        className="shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                      >
-                        {copiedKey === d.id ? (
-                          <Check className="h-3.5 w-3.5 me-1.5 text-emerald-500" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5 me-1.5" />
-                        )}
-                        {copiedKey === d.id
-                          ? t('s4.dualTrack.common.copied', { defaultValue: 'Copied' })
-                          : t('s4.dualTrack.studio.copyInviteLink', { defaultValue: 'Copy Invite' })}
-                      </Button>
+                    {d.status === 'pending' ? (
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {delUrl ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => copyText(delUrl, d.id)}
+                            className="shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                          >
+                            {copiedKey === d.id ? (
+                              <Check className="h-3.5 w-3.5 me-1.5 text-emerald-500" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5 me-1.5" />
+                            )}
+                            {copiedKey === d.id
+                              ? t('s4.dualTrack.common.copied', { defaultValue: 'Copied' })
+                              : t('s4.dualTrack.studio.copyInviteLink', { defaultValue: 'Copy Invite' })}
+                          </Button>
+                        ) : null}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={cancelingDelegationId === d.id}
+                          onClick={() => handleCancelDelegationInvite(d)}
+                          className="shrink-0 border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300 dark:hover:bg-rose-950/40"
+                        >
+                          {cancelingDelegationId === d.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin me-1" />
+                          ) : (
+                            <XCircle className="h-3.5 w-3.5 me-1" />
+                          )}
+                          {isAr ? 'إلغاء الدعوة' : 'Cancel Invite'}
+                        </Button>
+                      </div>
                     ) : null}
                   </div>
                 );
@@ -1160,7 +1386,7 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
                               STATUS_BADGE_MAP[card.status] || STATUS_BADGE_MAP.active
                             }`}
                           >
-                            {card.status}
+                            {renderStatusLabel(card.status)}
                           </span>
                         </div>
                         <p className="mt-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -1378,33 +1604,61 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
                       onChange={(e) => setDisclosureLabel(e.target.value)}
                       className="w-full h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     >
-                      <option value="Partner Spotlight">Partner Spotlight</option>
-                      <option value="Featured Pick">Featured Pick</option>
-                      <option value="Sponsored">Sponsored</option>
+                      <option value="Partner Spotlight">{isAr ? 'إضاءة شريك' : 'Partner Spotlight'}</option>
+                      <option value="Featured Pick">{isAr ? 'اختيار مميز' : 'Featured Pick'}</option>
+                      <option value="Sponsored">{isAr ? 'ممول' : 'Sponsored'}</option>
                     </select>
                   </div>
                 </div>
 
                 {/* Format-specific picker */}
                 {format === 'promoted_post' && (
-                  <div className="text-xs">
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      {t('s4.dualTrack.studio.targetClientPostLabel', { defaultValue: 'Client Post / Moment *' })}
-                    </label>
-                    <select
-                      value={targetPostId}
-                      onChange={(e) => setTargetPostId(e.target.value)}
-                      className="w-full h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    >
-                      <option value="">
-                        {t('s4.dualTrack.studio.choosePostOption', { defaultValue: '-- Select Client Post --' })}
-                      </option>
-                      {clientPosts.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          #{p.id} ({p.type}) - {(p.caption || 'Untitled').slice(0, 50)}
+                  <div className="space-y-3 text-xs">
+                    <div>
+                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        {t('s4.dualTrack.studio.targetClientPostLabel', { defaultValue: 'Client Post / Moment *' })}
+                      </label>
+                      <select
+                        value={targetPostId}
+                        onChange={(e) => setTargetPostId(e.target.value)}
+                        className="w-full h-9 rounded-md border border-slate-200 bg-white px-2.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      >
+                        <option value="">
+                          {t('s4.dualTrack.studio.choosePostOption', { defaultValue: '-- Select Client Post --' })}
                         </option>
-                      ))}
-                    </select>
+                        {clientPosts.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            #{p.id} ({p.type}) - {(p.caption || 'Untitled').slice(0, 50)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                          {isAr ? 'رابط موقع خارجي (اختياري)' : 'External Website URL (Optional)'}
+                        </label>
+                        <Input
+                          type="url"
+                          value={promotedPostUrl}
+                          onChange={(e) => setPromotedPostUrl(e.target.value)}
+                          placeholder="https://example.com"
+                          dir="ltr"
+                          className="dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                          {isAr ? 'نص زر الرابط (اختياري)' : 'CTA Button Label (Optional)'}
+                        </label>
+                        <Input
+                          value={promotedPostCtaLabel}
+                          onChange={(e) => setPromotedPostCtaLabel(e.target.value)}
+                          placeholder={isAr ? 'زيارة الموقع / تسوّق الآن' : 'Visit Website / Shop Now'}
+                          className="dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100"
+                        />
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -1575,6 +1829,29 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
                               )
                             }
                             placeholder={t('s4.dualTrack.studio.cardPricePlaceholder', { defaultValue: 'Price / Tag' })}
+                            className="dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100"
+                          />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <Input
+                            value={card.cta_label}
+                            onChange={(e) =>
+                              setCarouselCards((p) =>
+                                p.map((c, i) => (i === idx ? { ...c, cta_label: e.target.value } : c))
+                              )
+                            }
+                            placeholder={isAr ? 'نص الزر (مثال: اطلب الآن)' : 'CTA label (e.g. Shop Now)'}
+                            className="dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100"
+                          />
+                          <Input
+                            value={card.cta_target}
+                            onChange={(e) =>
+                              setCarouselCards((p) =>
+                                p.map((c, i) => (i === idx ? { ...c, cta_target: e.target.value } : c))
+                              )
+                            }
+                            placeholder="/business or https://..."
+                            dir="ltr"
                             className="dark:bg-slate-950 dark:border-slate-700 dark:text-slate-100"
                           />
                         </div>
@@ -1787,6 +2064,44 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
                   />
                 </div>
 
+                <div className="space-y-2">
+                  <label className="cursor-pointer rounded-xl border border-dashed border-sky-300 bg-sky-50/50 p-2.5 flex items-center justify-center gap-2 hover:bg-sky-50 dark:border-sky-500/40 dark:bg-sky-500/10">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleUploadCreative('post_media', e.target.files?.[0])}
+                    />
+                    {uploadingKey === 'post_media' ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-sky-600" />
+                    ) : (
+                      <ImagePlus className="h-4 w-4 text-sky-600" />
+                    )}
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">
+                      {postMediaUrl
+                        ? isAr ? 'تغيير الصورة المرفقة' : 'Replace Attached Image'
+                        : isAr ? 'إرفاق صورة إعلانية (اختياري)' : 'Attach Creative Image (Optional)'}
+                    </span>
+                  </label>
+                  {postMediaUrl ? (
+                    <div className="relative">
+                      <img
+                        src={postMediaUrl}
+                        alt="Post preview"
+                        className="w-full max-h-40 object-cover rounded-xl border border-slate-200 dark:border-slate-700"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setPostMediaUrl('')}
+                        className="absolute top-1.5 end-1.5 rounded-full bg-slate-900/75 text-white p-1 hover:bg-rose-600"
+                        aria-label={isAr ? 'إزالة الصورة' : 'Remove image'}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     {t('s4.dualTrack.studio.visibilityLabel', { defaultValue: 'Visibility' })}
@@ -1840,7 +2155,7 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
                             STATUS_BADGE_MAP[c.status] || STATUS_BADGE_MAP.pending
                           }`}
                         >
-                          {c.status}
+                          {renderStatusLabel(c.status)}
                         </span>
                         {c.promo_card_code ? (
                           <span className="font-mono text-[11px] rounded bg-amber-50 px-2 py-0.5 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">
@@ -1934,7 +2249,7 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
                               STATUS_BADGE_MAP[cm.status] || STATUS_BADGE_MAP.paid
                             }`}
                           >
-                            {cm.status}
+                            {renderStatusLabel(cm.status)}
                           </span>
                           {cm.status === 'reversed' && cm.reverse_reason ? (
                             <div className="mt-0.5 text-[10px] text-rose-500">{cm.reverse_reason}</div>

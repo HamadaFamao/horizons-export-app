@@ -58,6 +58,10 @@ const NOTIFICATION_ICONS = {
   kyc_rejected: { icon: XCircle, color: 'text-rose-500 dark:text-rose-300', bg: 'bg-rose-50 dark:bg-rose-950' },
   ad_approved: { icon: Megaphone, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
   ad_rejected: { icon: XCircle, color: 'text-rose-500 dark:text-rose-300', bg: 'bg-rose-50 dark:bg-rose-950' },
+  ad_delegation_invite: { icon: ShieldCheck, color: 'text-amber-600 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950' },
+  agency_post_published: { icon: CheckCircle2, color: 'text-sky-600 dark:text-sky-300', bg: 'bg-sky-50 dark:bg-sky-950' },
+  promo_card_funded: { icon: Gift, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
+  creator_sponsorship: { icon: Gift, color: 'text-purple-600 dark:text-purple-300', bg: 'bg-purple-50 dark:bg-purple-950' },
   family_request_approved: { icon: ShieldCheck, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
   family_request_rejected: { icon: XCircle, color: 'text-rose-500 dark:text-rose-300', bg: 'bg-rose-50 dark:bg-rose-950' },
   monetization_unlocked: { icon: Gift, color: 'text-amber-500 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950' },
@@ -323,6 +327,26 @@ export default function NotificationBell({ className }) {
     }
     if (notif.type === 'ad_approved' || notif.type === 'ad_rejected') {
       navigate('/ads');
+      return;
+    }
+    if (notif.type === 'ad_delegation_invite' || notif.entity_type === 'ad_agency_delegation') {
+      navigate('/ads?tab=delegations');
+      return;
+    }
+    if (
+      notif.entity_type === 'creator_sponsorship' ||
+      notif.entity_type === 'sponsorship_brief' ||
+      String(notif.type || '').includes('sponsorship')
+    ) {
+      navigate('/ads?tab=sponsorships');
+      return;
+    }
+    if (notif.entity_type === 'promo_card' || notif.type === 'promo_card_funded') {
+      navigate('/profile?space=family#family-section-ad_studio');
+      return;
+    }
+    if (notif.type === 'agency_post_published') {
+      navigate(notif.entity_id ? `/post/${encodeURIComponent(notif.entity_id)}` : '/business');
       return;
     }
     if (notif.type === 'family_request_approved' || notif.type === 'family_request_rejected') {
