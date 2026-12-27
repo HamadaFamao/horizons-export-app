@@ -21,6 +21,7 @@ import {
   UserCheck,
   Share2,
   BadgeCheck,
+  CheckCircle2,
   XCircle,
   Megaphone,
   ShieldCheck,

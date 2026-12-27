@@ -840,4 +840,16 @@ test('ad agency studio upgrades: cancel invite, media post, pure ad KPIs, live p
   assert.match(bell, /ad_delegation_invite[\s\S]*?\/ads\?tab=delegations/);
   assert.match(bell, /sponsorship_brief[\s\S]*?\/ads\?tab=sponsorships/);
   assert.match(bell, /promo_card_funded[\s\S]*?#family-section-ad_studio/);
+
+  // Ensure every icon referenced in NOTIFICATION_ICONS is imported from lucide-react
+  const lucideImportMatch = bell.match(/import\s*\{([\s\S]*?)\}\s*from\s*'lucide-react'/);
+  assert.ok(lucideImportMatch, 'NotificationBell must import from lucide-react');
+  const importedIcons = new Set(
+    lucideImportMatch[1].split(',').map((s) => s.trim()).filter(Boolean)
+  );
+  const iconsBlockMatch = bell.match(/const NOTIFICATION_ICONS\s*=\s*\{([\s\S]*?)\n\};/);
+  assert.ok(iconsBlockMatch, 'NOTIFICATION_ICONS block must exist');
+  for (const m of iconsBlockMatch[1].matchAll(/icon:\s*([A-Za-z0-9_]+)/g)) {
+    assert.ok(importedIcons.has(m[1]), `NotificationBell icon ${m[1]} must be imported from lucide-react`);
+  }
 });
