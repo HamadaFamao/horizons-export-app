@@ -729,3 +729,51 @@ test('wholesale agent compensation, regional division metadata, single-agent loc
   assert.match(agentW, /activeSummary/);
   assert.match(agentW, /تعويض العملات/);
 });
+
+test('recharge agent detailed activity ledger and availability confirmation dialog', () => {
+  const sql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261227040000_detailed_recharge_agent_activity_ledger.sql'),
+    'utf8'
+  );
+  for (const col of [
+    'sub_type',
+    'client_name',
+    'client_profile_id',
+    'client_avatar_url',
+    'batch_id',
+    'request_ids',
+    'payout_usd',
+    'bonus_pct',
+    'total_gems',
+    'payout_compensation',
+    'direct_topup',
+    'commission',
+    'client_transfer',
+    'escrow_release',
+  ]) {
+    assert.ok(sql.includes(col), `Migration missing ${col}`);
+  }
+
+  const activity = fs.readFileSync(
+    path.join(ROOT, 'src/pages/recharge-agent/RechargeAgentActivityPage.jsx'),
+    'utf8'
+  );
+  assert.match(activity, /FILTER_TABS/);
+  assert.match(activity, /payout_compensation/);
+  assert.match(activity, /direct_topup/);
+  assert.match(activity, /commission/);
+  assert.match(activity, /client_avatar_url/);
+  assert.match(activity, /client_name/);
+  assert.match(activity, /request_ids/);
+  assert.match(activity, /payout_usd/);
+
+  const panel = fs.readFileSync(path.join(ROOT, 'src/pages/RechargeAgentPanel.jsx'), 'utf8');
+  assert.match(panel, /pendingStatusChange/);
+  assert.match(panel, /handleConfirmAvailabilityChange/);
+  assert.ok(
+    !panel.includes('onClick={() => handleToggleAvailability(opt.id)}'),
+    'Availability buttons must require confirmation dialog instead of toggling immediately'
+  );
+  assert.match(panel, /client_avatar_url/);
+  assert.match(panel, /client_name/);
+});

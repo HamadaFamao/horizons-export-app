@@ -31,6 +31,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import {
@@ -127,6 +135,7 @@ export default function RechargeAgentPanel() {
 
   // Availability & Push Alert state
   const [availabilityStatus, setAvailabilityStatus] = useState('active_now');
+  const [pendingStatusChange, setPendingStatusChange] = useState(null);
   const [paymentInstructionsInput, setPaymentInstructionsInput] = useState('');
   const [maxSingleOrderCapInput, setMaxSingleOrderCapInput] = useState('');
   const [savingAvailability, setSavingAvailability] = useState(false);
@@ -184,6 +193,27 @@ export default function RechargeAgentPanel() {
     if (!user?.id) return;
     try {
       setLoadingHistory(true);
+
+      const { data: actData, error: actError } = await supabase.rpc('get_recharge_agent_activity', {
+        p_limit: 50,
+      });
+
+      if (!actError && Array.isArray(actData)) {
+        const onlyTransfers = actData
+          .filter((a) => a.type === 'transfer')
+          .slice(0, 20)
+          .map((a) => ({
+            id: a.record_id,
+            client_profile_id: a.client_profile_id,
+            client_name: a.client_name,
+            client_avatar_url: a.client_avatar_url,
+            amount: Math.abs(Number(a.amount || 0)),
+            note: a.note,
+            created_at: a.created_at,
+          }));
+        setRecentTransfers(onlyTransfers);
+        return;
+      }
 
       const { data, error } = await supabase
         .from('recharge_agent_transfers')
@@ -444,6 +474,16 @@ export default function RechargeAgentPanel() {
     } finally {
       setSavingAvailability(false);
     }
+  };
+
+  const handleConfirmAvailabilityChange = async () => {
+    const nextStatus = pendingStatusChange;
+    if (!nextStatus || nextStatus === availabilityStatus) {
+      setPendingStatusChange(null);
+      return;
+    }
+    await handleToggleAvailability(nextStatus);
+    setPendingStatusChange(null);
   };
 
   const handleSaveEscrowSettings = async (e) => {
@@ -910,7 +950,11 @@ export default function RechargeAgentPanel() {
                       key={opt.id}
                       type="button"
                       disabled={savingAvailability}
-                      onClick={() => handleToggleAvailability(opt.id)}
+                      onClick={() => {
+                        if (opt.id !== availabilityStatus) {
+                          setPendingStatusChange(opt.id);
+                        }
+                      }}
                       className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold transition-all ${
                         selected
                           ? opt.activeClass
@@ -1459,22 +1503,49 @@ export default function RechargeAgentPanel() {
                   key={tx.id}
                   className="p-4 hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
-                  <div className="flex items-start gap-3">
-                    <div className="mt-1 p-2 bg-green-100 dark:bg-green-950/60 text-green-600 dark:text-green-400 rounded-full shrink-0">
-                      <CheckCircle2 className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-gray-900 dark:text-slate-100">
-                        {t('s4.agency.agentPanel.sentToId')}{' '}
-                        <span className="font-mono text-indigo-600 dark:text-indigo-400">
-                          {tx.client_profile_id}
-                        </span>
+                  <div className="flex items-start gap-3 min-w-0">
+                    <img
+                      src={tx.client_avatar_url || DEFAULT_AVATAR}
+                      alt={tx.client_name || 'Client'}
+                      className="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0 mt-0.5"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-gray-900 dark:text-slate-100 truncate">
+                        {tx.client_name ? (
+                          <>
+                            {tx.client_name}{' '}
+                            <span className="font-mono text-xs text-indigo-600 dark:text-indigo-400" dir="ltr">
+                              #{tx.client_profile_id}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            {t('s4.agency.agentPanel.sentToId')}{' '}
+                            <span className="font-mono text-indigo-600 dark:text-indigo-400" dir="ltr">
+                              {tx.client_profile_id}
+                            </span>
+                          </>
+                        )}
                       </p>
                       <p className="text-xs text-gray-500 dark:text-slate-400">
                         {formatRelativeTime(tx.created_at, locale)}
+                        {tx.created_at ? (
+                          <>
+                            {' • '}
+                            <span dir="ltr">
+                              {new Date(tx.created_at).toLocaleString(locale, {
+                                year: 'numeric',
+                                month: '2-digit',
+                                day: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                          </>
+                        ) : null}
                       </p>
                       {tx.note && (
-                        <p className="text-xs text-gray-600 dark:text-slate-300 mt-1 italic">
+                        <p className="text-xs text-gray-600 dark:text-slate-300 mt-1 italic break-words">
                           &ldquo;{tx.note}&rdquo;
                         </p>
                       )}
@@ -1492,6 +1563,92 @@ export default function RechargeAgentPanel() {
           )}
         </div>
       </div>
+
+      {/* Confirmation Dialog for Availability Status Change */}
+      <Dialog
+        open={Boolean(pendingStatusChange)}
+        onOpenChange={(open) => {
+          if (!open && !savingAvailability) setPendingStatusChange(null);
+        }}
+      >
+        <DialogContent dir={i18n.dir()} className="sm:max-w-md dark:bg-slate-900 dark:border-slate-800">
+          {(() => {
+            const isAr = String(locale).toLowerCase().startsWith('ar');
+            const currentOpt = AVAILABILITY_OPTIONS.find((o) => o.id === availabilityStatus);
+            const targetOpt = AVAILABILITY_OPTIONS.find((o) => o.id === pendingStatusChange);
+            const explainText =
+              pendingStatusChange === 'active_now'
+                ? isAr
+                  ? 'سيتم إظهارك كنشط للمشترين وإتاحة طلبات الضمان المحمية لمدة 20 دقيقة مع تفعيل التنبيهات الفورية.'
+                  : 'Buyers will see you as Active Now, can place 20-minute protected escrow orders, and live push alerts will be enabled.'
+                : pendingStatusChange === 'away_soon'
+                  ? isAr
+                    ? 'سيتم إيقاف التنبيهات الفورية مؤقتاً وإظهار حالتك للمشترين كـ «متاح قريباً».'
+                    : 'Live push alerts will be muted temporarily and buyers will see your status as Available Soon.'
+                  : isAr
+                    ? 'سيتم إيقاف استقبال طلبات الضمان الجديدة وكتم التنبيهات الفورية حتى تعود إلى وضع «نشط الآن».'
+                    : 'New escrow holds and live push alerts will be muted until you switch back to Active Now.';
+
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2 text-slate-900 dark:text-slate-100">
+                    <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                    {isAr ? 'تأكيد تغيير حالة التوافر' : 'Confirm Availability Change'}
+                  </DialogTitle>
+                  <DialogDescription className="dark:text-slate-400">
+                    {explainText}
+                  </DialogDescription>
+                </DialogHeader>
+
+                <div className="flex items-center justify-center gap-3 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-1 text-slate-700 dark:text-slate-200">
+                    <span className={`w-2 h-2 rounded-full ${currentOpt?.dot || 'bg-slate-400'}`} />
+                    {currentOpt ? t(currentOpt.key, { defaultValue: currentOpt.fallback }) : availabilityStatus}
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-slate-400 rtl:rotate-180 shrink-0" />
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 ${
+                      targetOpt?.activeClass || 'bg-slate-800 text-white border-slate-800'
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-white" />
+                    {targetOpt ? t(targetOpt.key, { defaultValue: targetOpt.fallback }) : pendingStatusChange}
+                  </span>
+                </div>
+
+                <DialogFooter className="gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={savingAvailability}
+                    onClick={() => setPendingStatusChange(null)}
+                  >
+                    {isAr ? 'إلغاء' : 'Cancel'}
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={savingAvailability}
+                    onClick={handleConfirmAvailabilityChange}
+                    className={
+                      pendingStatusChange === 'active_now'
+                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white font-bold'
+                        : pendingStatusChange === 'away_soon'
+                          ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold'
+                          : 'bg-slate-800 hover:bg-slate-900 text-white font-bold dark:bg-slate-200 dark:text-slate-950'
+                    }
+                  >
+                    {savingAvailability ? (
+                      <Loader2 className="w-4 h-4 animate-spin me-1.5" />
+                    ) : null}
+                    {isAr ? 'تأكيد التغيير' : 'Confirm Change'}
+                  </Button>
+                </DialogFooter>
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
