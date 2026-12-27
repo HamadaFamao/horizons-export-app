@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { internalSharePath } from '../src/lib/contentShare.js';
+import {
+  computeRechargeAgentWholesaleCompensation,
+  getPayoutMethodLabel,
+  getWithdrawalStatusLabel,
+} from '../src/lib/rechargeAgentCompensation.js';
 
 const ROOT = path.resolve(process.cwd());
 
@@ -660,4 +665,67 @@ test('recharge agent manifests, system messages, red badges, notification routin
 
   const agentW = fs.readFileSync(path.join(ROOT, 'src/pages/recharge-agent/AgentWithdrawals.jsx'), 'utf8');
   assert.match(agentW, /get_my_recharge_agent_manifests/, 'AgentWithdrawals must display consolidated manifests');
+});
+
+test('wholesale agent compensation, regional division metadata, single-agent lock, pro filters & full localization', () => {
+  // 1. Exact JS wholesale compensation math matches SQL compute_recharge_agent_wholesale_compensation
+  const cases = [
+    { usd: 0, base: 0, pct: 5, bonus: 0, total: 0 },
+    { usd: 70, base: 70000, pct: 5, bonus: 3500, total: 73500 },
+    { usd: 700, base: 700000, pct: 5, bonus: 35000, total: 735000 },
+    { usd: 1000, base: 1000000, pct: 10, bonus: 100000, total: 1100000 },
+    { usd: 5000, base: 5000000, pct: 15, bonus: 750000, total: 5750000 },
+    { usd: 10000, base: 10000000, pct: 20, bonus: 2000000, total: 12000000 },
+    { usd: 20000, base: 20000000, pct: 25, bonus: 5000000, total: 25000000 },
+  ];
+  for (const c of cases) {
+    const res = computeRechargeAgentWholesaleCompensation(c.usd);
+    assert.equal(res.coinsPerUsd, 1000);
+    assert.equal(res.baseCoins, c.base, `usd=${c.usd} baseCoins`);
+    assert.equal(res.bonusPct, c.pct, `usd=${c.usd} bonusPct`);
+    assert.equal(res.bonusCoins, c.bonus, `usd=${c.usd} bonusCoins`);
+    assert.equal(res.totalCoins, c.total, `usd=${c.usd} totalCoins`);
+  }
+
+  assert.equal(getPayoutMethodLabel('recharge_agent', true), 'وكيل الشحن');
+  assert.equal(getPayoutMethodLabel('recharge_agent', false), 'Recharge Agent');
+  assert.equal(getWithdrawalStatusLabel('pending', true), 'معلّق');
+  assert.equal(getWithdrawalStatusLabel('pending', false), 'Pending');
+
+  // 2. SQL migration contract: wholesale helper everywhere, zero get_usd_per_coin_from_packages calls
+  const sql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261227030000_wholesale_agent_compensation_and_division_metadata.sql'),
+    'utf8'
+  );
+  assert.ok(sql.includes('FUNCTION public.compute_recharge_agent_wholesale_compensation'));
+  assert.ok(sql.includes('FUNCTION public.admin_dispatch_agent_withdrawal_manifest'));
+  assert.ok(sql.includes('FUNCTION public.admin_approve_cycle_withdrawal'));
+  assert.ok(sql.includes('FUNCTION public.admin_finalize_recharge_agent_batch'));
+  assert.ok(sql.includes('FUNCTION public.admin_list_withdrawal_filter_metadata'));
+  assert.ok(!sql.includes('get_usd_per_coin_from_packages'), 'All 3 RPCs must stop calling get_usd_per_coin_from_packages');
+  assert.ok(sql.includes('recharge_agent_division_id'));
+  assert.ok(sql.includes('recharge_agent_division_name'));
+  assert.ok(sql.includes('agent_division_id'));
+  assert.ok(sql.includes('agent_division_name'));
+
+  // 3. AdminWithdrawals: i18n, single-agent checkbox lock, pro filters, ID/division, Finalize compensation strip
+  const adminW = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminWithdrawals.jsx'), 'utf8');
+  assert.match(adminW, /computeRechargeAgentWholesaleCompensation/);
+  assert.match(adminW, /admin_list_withdrawal_filter_metadata/);
+  assert.match(adminW, /const \[methodFilter, setMethodFilter\]/);
+  assert.match(adminW, /const \[agentFilter, setAgentFilter\]/);
+  assert.match(adminW, /const \[divisionFilter, setDivisionFilter\]/);
+  assert.match(adminW, /lockedAgentInfo/);
+  assert.match(adminW, /disabled=\{isLockedOut\}/);
+  assert.match(adminW, /displayComp = computeRechargeAgentWholesaleCompensation/);
+  assert.match(adminW, /agent_division_name/);
+  assert.match(adminW, /recharge_agent_division_name/);
+  assert.match(adminW, /const isAr = String\(locale\)\.toLowerCase\(\)\.startsWith\('ar'\)/);
+  assert.match(adminW, /dir=\{i18n\.dir\(\)\}/);
+
+  // 4. AgentWithdrawals: wholesale Coin compensation per split, summary banner & manifests
+  const agentW = fs.readFileSync(path.join(ROOT, 'src/pages/recharge-agent/AgentWithdrawals.jsx'), 'utf8');
+  assert.match(agentW, /computeRechargeAgentWholesaleCompensation/);
+  assert.match(agentW, /activeSummary/);
+  assert.match(agentW, /تعويض العملات/);
 });
