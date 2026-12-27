@@ -586,3 +586,35 @@ test('admin_toggle_global_withdrawal_cycle includes WHERE clause for pg-safeupda
   assert.match(sql, /WHERE id = v_cfg_id/, 'UPDATE on phase6_platform_config must include WHERE id = v_cfg_id');
   assert.match(sql, /ON CONFLICT \(id\) DO UPDATE/, 'Must handle empty config table safely');
 });
+
+test('unified wallet withdrawals fix leader 0 balance, existingRequest.id crash, beige cycle button & agent forward', () => {
+  const sql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261227010000_unified_wallet_withdrawals_and_agent_forward.sql'),
+    'utf8'
+  );
+  assert.ok(sql.includes('sync_my_leader_commission_to_wallet'), 'Preview & create must settle leader commission');
+  assert.ok(sql.includes("can_manage_withdrawals"), 'admin_approve_cycle_withdrawal must authorize managers');
+  assert.ok(sql.includes('withdrawal_assigned_agent'), 'Approval must notify assigned Recharge Agent');
+  assert.ok(sql.includes('r.payout_usd * s.gems_amount'), 'Agent assigned splits must use proportional r.payout_usd');
+
+  const modal = fs.readFileSync(path.join(ROOT, 'src/components/agency/WithdrawalModal.jsx'), 'utf8');
+  assert.equal(
+    (modal.match(/existingRequest\?\.id/g) || []).length,
+    2,
+    'Both existingRequest?.id guards must exist in WithdrawalModal'
+  );
+  assert.equal(
+    (modal.match(/existingRequest\.id/g) || []).length,
+    2,
+    'existingRequest.id may only appear inside its guarded ternary branch'
+  );
+
+  const profile = fs.readFileSync(path.join(ROOT, 'src/pages/ProfilePage.jsx'), 'utf8');
+  assert.match(profile, /gemsRequested/, 'ProfilePage must deduct submitted gems immediately in UI');
+  assert.match(profile, /famo-wallet-updated/, 'ProfilePage must listen for wallet updates');
+
+  const adminW = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminWithdrawals.jsx'), 'utf8');
+  assert.ok(!adminW.includes("globalCycle?.global_is_open ? 'destructive'"), 'Open cycle button must not be red destructive');
+  assert.match(adminW, /#f6efe2/, 'Open cycle button must use warm light beige');
+  assert.match(adminW, /Approve & Forward to Agent/, 'Admin must show explicit Approve & Forward to Agent button');
+});

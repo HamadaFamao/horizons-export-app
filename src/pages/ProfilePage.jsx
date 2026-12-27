@@ -258,6 +258,26 @@ export default function ProfilePage() {
     };
   }, [authUser?.id]);
 
+  useEffect(() => {
+    if (!authUser?.id) return;
+    const syncWallet = async () => {
+      try {
+        const { data: walletRow } = await supabase
+          .from('v_user_profile_with_wallet')
+          .select('gems, coins, gems_on_hold')
+          .eq('id', authUser.id)
+          .maybeSingle();
+        if (walletRow) {
+          setProfile((prev) => (prev ? { ...prev, ...walletRow } : prev));
+        }
+      } catch {
+        /* ignore */
+      }
+    };
+    window.addEventListener('famo-wallet-updated', syncWallet);
+    return () => window.removeEventListener('famo-wallet-updated', syncWallet);
+  }, [authUser?.id]);
+
   const loadReferralHub = async (silent = true) => {
     if (!authUser?.id) return;
     if (!silent) setReferralHubLoading(true);
@@ -1401,7 +1421,25 @@ export default function ProfilePage() {
       <WithdrawalModal
         isOpen={isWithdrawModalOpen}
         onClose={() => setIsWithdrawModalOpen(false)}
-        onSuccess={() => {
+        onSuccess={async (info) => {
+          const deducted = Number(info?.gemsRequested || 0);
+          if (deducted > 0) {
+            setProfile((prev) =>
+              prev ? { ...prev, gems: Math.max(0, Number(prev.gems || 0) - deducted) } : prev
+            );
+          }
+          if (authUser?.id) {
+            try {
+              const { data: fresh } = await supabase
+                .from('v_user_profile_with_wallet')
+                .select('*')
+                .eq('id', authUser.id)
+                .maybeSingle();
+              if (fresh) setProfile(fresh);
+            } catch {
+              /* ignore */
+            }
+          }
           refreshUserProfile(authUser?.id);
           emitWalletUpdated();
         }}

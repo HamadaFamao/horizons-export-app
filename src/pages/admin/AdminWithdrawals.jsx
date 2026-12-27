@@ -704,13 +704,33 @@ export default function AdminWithdrawals() {
          */
 
       } else if (type === 'approve') {
-        // ✅ النظام الجديد: موافقة على طلب cycle (تعلّم الـ splits approved)
         const { data, error } = await supabase.rpc('admin_approve_cycle_withdrawal', {
           p_request_id: request.id
         });
 
         if (error) throw error;
         if (data && data.success === false) throw new Error(data.error);
+
+        const isAgentReq = request.payout_method === 'recharge_agent' || Number(data?.agents_notified || 0) > 0;
+        const isArAdmin = locale.toLowerCase().startsWith('ar');
+        toast({
+          title: isAgentReq
+            ? isArAdmin
+              ? 'تم الاعتماد والإحالة إلى وكيل الشحن'
+              : 'Approved & Forwarded to Recharge Agent'
+            : isArAdmin
+              ? 'تم اعتماد الطلب'
+              : 'Approved',
+          description: isAgentReq
+            ? isArAdmin
+              ? `تم اعتماد الطلب #${request.id} وإرساله إلى وكيل الشحن وإشعاره فوراً.`
+              : `Request #${request.id} was approved, forwarded to the selected Recharge Agent, and notified.`
+            : `Request #${request.id} has been approved.`,
+          className: 'bg-green-50 border-green-200 text-green-800',
+        });
+
+        void fetchPendingSplits();
+        void fetchDirectSplits();
 
       } else {
         // Reject (نسيب القديم)
@@ -767,8 +787,16 @@ export default function AdminWithdrawals() {
   };
 
   const getActionDialogTitle = (type) => {
+    const isArAdmin = locale.toLowerCase().startsWith('ar');
     switch (type) {
-      case 'approve': return 'Approve Request';
+      case 'approve':
+        return actionDialog?.request?.payout_method === 'recharge_agent'
+          ? isArAdmin
+            ? 'اعتماد وإحالة الطلب إلى وكيل الشحن'
+            : 'Approve & Forward to Recharge Agent'
+          : isArAdmin
+            ? 'اعتماد الطلب'
+            : 'Approve Request';
       case 'reject': return 'Reject Request';
       case 'confirm_payment': return 'Confirm Payment';
       case 'reset': return 'Reset & Reject Request';
@@ -778,8 +806,15 @@ export default function AdminWithdrawals() {
 
   const getActionDialogDescription = (type, req) => {
     if (!req) return '';
+    const isArAdmin = locale.toLowerCase().startsWith('ar');
     switch (type) {
       case 'approve':
+        if (req.payout_method === 'recharge_agent') {
+          const agentLabel = req.recharge_agent_name || `Agent #${req.recharge_agent_id || ''}`;
+          return isArAdmin
+            ? `هل أنت متأكد من اعتماد الطلب #${req.id} وإحالته فوراً إلى وكيل الشحن (${agentLabel}) مع إرسال إشعار له للصرف؟`
+            : `Are you sure you want to approve request #${req.id} and forward it immediately to Recharge Agent (${agentLabel}) with a payout notification?`;
+        }
         return `Are you sure you want to approve request #${req.id}? This will authorize the payout.`;
       case 'reject':
         return `Are you sure you want to reject request #${req.id}? The gems will be refunded to the user.`;
@@ -824,22 +859,33 @@ export default function AdminWithdrawals() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            variant={globalCycle?.global_is_open ? 'destructive' : 'default'}
+            variant={globalCycle?.global_is_open ? 'outline' : 'default'}
             className={cn(
-              'gap-2',
-              !globalCycle?.global_is_open && 'bg-emerald-600 hover:bg-emerald-700 text-white'
+              'gap-2 font-bold border',
+              globalCycle?.global_is_open
+                ? 'bg-[#f6efe2] hover:bg-[#ede1cc] text-stone-800 border-[#dfd1b5]'
+                : 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
             )}
             disabled={togglingGlobalCycle}
             onClick={handleToggleGlobalCycle}
           >
             {togglingGlobalCycle ? (
               <Loader2 className="w-4 h-4 animate-spin" />
+            ) : globalCycle?.global_is_open ? (
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 shadow-[0_0_8px_#10b981]" />
+              </span>
             ) : (
               <CalendarClock className="w-4 h-4" />
             )}
             {globalCycle?.global_is_open
-              ? 'Close Monthly Cycle (OPEN)'
-              : 'Open Monthly Cycle (Days 1–7)'}
+              ? locale.toLowerCase().startsWith('ar')
+                ? 'دورة السحب مفتوحة الآن (إغلاق)'
+                : 'Monthly Cycle OPEN (Close)'
+              : locale.toLowerCase().startsWith('ar')
+                ? 'فتح دورة السحب الشهرية (أيام 1–7)'
+                : 'Open Monthly Cycle (Days 1–7)'}
           </Button>
           <Button
             variant="secondary"
@@ -1104,11 +1150,22 @@ export default function AdminWithdrawals() {
                                   <>
                                     <Button
                                       size="sm"
-                                      variant="outline"
-                                      className="h-8 border-green-200 text-green-700 hover:bg-green-50 hover:text-green-800"
+                                      className={cn(
+                                        'h-8 gap-1',
+                                        req.payout_method === 'recharge_agent'
+                                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                          : 'border border-green-200 bg-white text-green-700 hover:bg-green-50 hover:text-green-800'
+                                      )}
                                       onClick={(e) => openActionDialog('approve', req, e)}
                                     >
-                                      Approve
+                                      {req.payout_method === 'recharge_agent' && <Send className="w-3.5 h-3.5" />}
+                                      {req.payout_method === 'recharge_agent'
+                                        ? locale.toLowerCase().startsWith('ar')
+                                          ? 'اعتماد وإحالة لوكيل الشحن'
+                                          : 'Approve & Forward to Agent'
+                                        : locale.toLowerCase().startsWith('ar')
+                                          ? 'اعتماد الطلب'
+                                          : 'Approve'}
                                     </Button>
                                     <Button
                                       size="sm"
@@ -1185,6 +1242,34 @@ export default function AdminWithdrawals() {
                               </div>
                               <RequestPayoutDetailsBreakdown requestId={req.id} toast={toast} />
                               <WithdrawalGroupBreakdown requestId={req.id} />
+                              {req.status === 'pending' && (
+                                <div className="md:col-span-3 pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2">
+                                  <Button
+                                    size="sm"
+                                    className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                                    disabled={processingIds.has(req.id)}
+                                    onClick={(e) => openActionDialog('approve', req, e)}
+                                  >
+                                    {req.payout_method === 'recharge_agent' && <Send className="w-3.5 h-3.5" />}
+                                    {req.payout_method === 'recharge_agent'
+                                      ? locale.toLowerCase().startsWith('ar')
+                                        ? 'اعتماد وإحالة لوكيل الشحن'
+                                        : 'Approve & Forward to Agent'
+                                      : locale.toLowerCase().startsWith('ar')
+                                        ? 'اعتماد الطلب'
+                                        : 'Approve'}
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="border-red-200 text-red-700 hover:bg-red-50"
+                                    disabled={processingIds.has(req.id)}
+                                    onClick={(e) => openActionDialog('reject', req, e)}
+                                  >
+                                    {locale.toLowerCase().startsWith('ar') ? 'رفض الطلب' : 'Reject'}
+                                  </Button>
+                                </div>
+                              )}
                             </div>
                           </TableCell>
                         </TableRow>

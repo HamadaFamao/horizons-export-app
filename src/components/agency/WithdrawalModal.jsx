@@ -703,26 +703,13 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
         return;
       }
 
-      const { data: cycleData } = await supabase
-        .from('agency_withdrawal_cycles')
-        .select('id, cycle_month')
-        .eq('agency_user_id', userId)
-        .eq('status', 'open')
-        .order('cycle_month', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (!cycleData) {
-        setExistingRequest(null);
-        return;
-      }
-
+      const targetCycleMonth = cycleStatus?.cycle_month || getCurrentCycleMonth();
       const { data, error } = await supabase
         .from('gem_withdrawal_requests')
         .select('id, status, cycle_month, created_at')
         .eq('user_id', userId)
-        .eq('cycle_id', cycleData.id)
-        .in('status', ['pending', 'approved', 'proof_submitted'])
+        .eq('cycle_month', targetCycleMonth)
+        .in('status', ['pending', 'approved', 'proof_submitted', 'paid'])
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -734,7 +721,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
     } finally {
       setCheckingExisting(false);
     }
-  }, []);
+  }, [cycleStatus?.cycle_month]);
 
   useEffect(() => {
     if (isOpen) {
@@ -971,7 +958,11 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
     if (hasActiveRequestForThisCycle) {
       toast({
         title: t('s4.agency.withdrawalModal.toasts.alreadySubmittedTitle'),
-        description: t('s4.agency.withdrawalModal.toasts.alreadySubmittedWithId', { id: existingRequest.id }),
+        description: existingRequest?.id
+          ? t('s4.agency.withdrawalModal.toasts.alreadySubmittedWithId', { id: existingRequest.id })
+          : isAr
+            ? 'تم إرسال طلب سحب واحد بالفعل لهذه الدورة الشهرية.'
+            : 'You have already submitted 1 withdrawal request for this monthly cycle.',
         variant: 'destructive',
       });
       return;
@@ -1093,9 +1084,19 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
         className: 'bg-green-50 border-green-200 text-green-800',
       });
 
-      await checkExistingRequestThisCycle();
+      await Promise.all([
+        checkExistingRequestThisCycle(),
+        refreshCycleStatus(),
+        pricing.refresh(),
+      ]);
       if (!result.isCurrent()) return;
-      if (onSuccess) onSuccess();
+      if (onSuccess) {
+        onSuccess({
+          requestId: data.request_id,
+          gemsRequested: totalRequested,
+          payoutUsd: data.payout_usd,
+        });
+      }
       onClose(false);
     } catch (err) {
       const rawMsg = err.message || '';
@@ -1228,7 +1229,11 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
               <AlertTriangle className="h-4 w-4" />
               <AlertTitle className="me-2">{t('s4.agency.withdrawalModal.existsAlertTitle')}</AlertTitle>
               <AlertDescription className="me-2">
-                {t('s4.agency.withdrawalModal.existsAlertDesc', { id: existingRequest.id })}
+                {existingRequest?.id
+                  ? t('s4.agency.withdrawalModal.existsAlertDesc', { id: existingRequest.id })
+                  : isAr
+                    ? 'تم إرسال طلب سحب واحد بالفعل لهذه الدورة الشهرية.'
+                    : 'You have already submitted 1 withdrawal request for this monthly cycle.'}
               </AlertDescription>
             </Alert>
           ) : null}
