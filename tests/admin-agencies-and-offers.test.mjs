@@ -777,3 +777,33 @@ test('recharge agent detailed activity ledger and availability confirmation dial
   assert.match(panel, /client_avatar_url/);
   assert.match(panel, /client_name/);
 });
+
+test('admin coins detailed wallet ledger tab covers agent, user coins, and gems wallets', () => {
+  const sql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261227050000_admin_detailed_wallet_ledger.sql'),
+    'utf8'
+  );
+  assert.ok(sql.includes('FUNCTION public.admin_get_detailed_wallet_ledger'));
+  assert.ok(sql.includes("'agent_ledger'"));
+  assert.ok(sql.includes("'coins_ledger'"));
+  assert.ok(sql.includes("'gems_ledger'"));
+  assert.ok(sql.includes('famo_private.build_gems_ledger_payload'));
+  assert.ok(!sql.includes('r.payout_details'), 'Admin wallet ledger must not leak payout_details');
+
+  const adminCoins = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminCoins.jsx'), 'utf8');
+  assert.match(adminCoins, /AdminWalletLedgerTab/);
+  assert.match(adminCoins, /key:\s*'ledger'/);
+  assert.match(adminCoins, /dir=\{i18n\.dir\(\)\}/);
+  assert.match(adminCoins, /const isAr = String\(locale\)\.toLowerCase\(\)\.startsWith\('ar'\)/);
+
+  const ledgerTab = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminWalletLedgerTab.jsx'), 'utf8');
+  assert.match(ledgerTab, /admin_get_detailed_wallet_ledger/);
+  assert.match(ledgerTab, /admin_list_withdrawal_filter_metadata/);
+  assert.match(ledgerTab, /AdminUserLookupField/);
+  assert.match(ledgerTab, /walletTab === 'agent'/);
+  assert.match(ledgerTab, /walletTab === 'coins'/);
+  assert.match(ledgerTab, /walletTab === 'gems'/);
+  assert.match(ledgerTab, /setAgentFilter/);
+  assert.match(ledgerTab, /setCoinsFilter/);
+  assert.match(ledgerTab, /setGemsFilter/);
+});
