@@ -437,7 +437,24 @@ export default function AdminAgencies() {
       setNewAgencyCustomAdRate('');
       fetchAgencies(0);
     } catch (e) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+      const code = String(e?.message || e?.code || '');
+      const isDuplicate =
+        code.includes('agency_name_already_exists') ||
+        code.includes('23505') ||
+        code.includes('ux_agencies_unique_active_name');
+      toast({
+        title: isDuplicate
+          ? isAr
+            ? 'اسم الوكالة مستخدم بالفعل'
+            : 'Agency name already exists'
+          : 'Error',
+        description: isDuplicate
+          ? isAr
+            ? 'لا يمكن إنشاء وكالتين نشطتين بنفس الاسم. يرجى اختيار اسم آخر.'
+            : 'Two active agencies cannot share the same name. Please pick a unique name.'
+          : e.message,
+        variant: 'destructive',
+      });
     } finally {
       setCreatingAgency(false);
     }
@@ -534,7 +551,7 @@ export default function AdminAgencies() {
         specialtyTag: 'creators_ads',
       });
       toast({
-        title: isAr ? 'تمت الترقية والدمج إلى وكالة هجينة (مبدعين + إعلانات)' : 'Agency upgraded to Hybrid (Creator + Ad)!',
+        title: isAr ? 'تمت الترقية والدمج إلى وكالة شاملة (مبدعين + إعلانات)' : 'Agency upgraded to Full-Service (Creator + Ad)!',
       });
       setShowMergeModal(false);
       if (managingAgency?.id === agencyId) {
@@ -587,7 +604,24 @@ export default function AdminAgencies() {
       setNewAgentContact('');
       await fetchRechargeAgents();
     } catch (e) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+      const code = String(e?.message || e?.code || '');
+      const isDuplicate =
+        code.includes('agency_name_already_exists') ||
+        code.includes('23505') ||
+        code.includes('ux_agencies_unique_active_name');
+      toast({
+        title: isDuplicate
+          ? isAr
+            ? 'اسم الوكالة مستخدم بالفعل'
+            : 'Agency name already exists'
+          : 'Error',
+        description: isDuplicate
+          ? isAr
+            ? 'لا يمكن إنشاء وكالتين نشطتين بنفس الاسم. يرجى اختيار اسم آخر.'
+            : 'Two active agencies cannot share the same name. Please pick a unique name.'
+          : e.message,
+        variant: 'destructive',
+      });
     } finally {
       setCreatingAgent(false);
     }
@@ -867,7 +901,24 @@ export default function AdminAgencies() {
       setManagingAgency((prev) => (prev ? { ...prev, name: newAgencyName.trim() } : prev));
       fetchAgencies(page);
     } catch (e) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+      const code = String(e?.message || e?.code || '');
+      const isDuplicate =
+        code.includes('agency_name_already_exists') ||
+        code.includes('23505') ||
+        code.includes('ux_agencies_unique_active_name');
+      toast({
+        title: isDuplicate
+          ? isAr
+            ? 'اسم الوكالة مستخدم بالفعل'
+            : 'Agency name already exists'
+          : 'Error',
+        description: isDuplicate
+          ? isAr
+            ? 'لا يمكن إنشاء وكالتين نشطتين بنفس الاسم. يرجى اختيار اسم آخر.'
+            : 'Two active agencies cannot share the same name. Please pick a unique name.'
+          : e.message,
+        variant: 'destructive',
+      });
     } finally {
       setUpdating(false);
     }
@@ -901,7 +952,24 @@ export default function AdminAgencies() {
       await fetchMembers(managingAgency.id);
       fetchAgencies(page);
     } catch (e) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+      const code = String(e?.message || e?.code || '');
+      const isDuplicate =
+        code.includes('agency_name_already_exists') ||
+        code.includes('23505') ||
+        code.includes('ux_agencies_unique_active_name');
+      toast({
+        title: isDuplicate
+          ? isAr
+            ? 'اسم الوكالة مستخدم بالفعل'
+            : 'Agency name already exists'
+          : 'Error',
+        description: isDuplicate
+          ? isAr
+            ? 'لا يمكن إنشاء وكالتين نشطتين بنفس الاسم. يرجى اختيار اسم آخر.'
+            : 'Two active agencies cannot share the same name. Please pick a unique name.'
+          : e.message,
+        variant: 'destructive',
+      });
     } finally {
       setUpdating(false);
     }
@@ -936,7 +1004,24 @@ export default function AdminAgencies() {
       setManagingAgency((prev) => (prev ? { ...prev, is_active: false } : prev));
       fetchAgencies(page);
     } catch (e) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+      const code = String(e?.message || e?.code || '');
+      const isDuplicate =
+        code.includes('agency_name_already_exists') ||
+        code.includes('23505') ||
+        code.includes('ux_agencies_unique_active_name');
+      toast({
+        title: isDuplicate
+          ? isAr
+            ? 'اسم الوكالة مستخدم بالفعل'
+            : 'Agency name already exists'
+          : 'Error',
+        description: isDuplicate
+          ? isAr
+            ? 'لا يمكن إنشاء وكالتين نشطتين بنفس الاسم. يرجى اختيار اسم آخر.'
+            : 'Two active agencies cannot share the same name. Please pick a unique name.'
+          : e.message,
+        variant: 'destructive',
+      });
     } finally {
       setUpdating(false);
     }
@@ -963,7 +1048,24 @@ export default function AdminAgencies() {
       setManagingAgency((prev) => (prev ? { ...prev, is_active: true } : prev));
       fetchAgencies(page);
     } catch (e) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+      const code = String(e?.message || e?.code || '');
+      const isDuplicate =
+        code.includes('agency_name_already_exists') ||
+        code.includes('23505') ||
+        code.includes('ux_agencies_unique_active_name');
+      toast({
+        title: isDuplicate
+          ? isAr
+            ? 'اسم الوكالة مستخدم بالفعل'
+            : 'Agency name already exists'
+          : 'Error',
+        description: isDuplicate
+          ? isAr
+            ? 'لا يمكن إنشاء وكالتين نشطتين بنفس الاسم. يرجى اختيار اسم آخر.'
+            : 'Two active agencies cannot share the same name. Please pick a unique name.'
+          : e.message,
+        variant: 'destructive',
+      });
     } finally {
       setUpdating(false);
     }
@@ -988,7 +1090,24 @@ export default function AdminAgencies() {
       await fetchMembers(managingAgency.id);
       fetchAgencies(page);
     } catch (e) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+      const code = String(e?.message || e?.code || '');
+      const isDuplicate =
+        code.includes('agency_name_already_exists') ||
+        code.includes('23505') ||
+        code.includes('ux_agencies_unique_active_name');
+      toast({
+        title: isDuplicate
+          ? isAr
+            ? 'اسم الوكالة مستخدم بالفعل'
+            : 'Agency name already exists'
+          : 'Error',
+        description: isDuplicate
+          ? isAr
+            ? 'لا يمكن إنشاء وكالتين نشطتين بنفس الاسم. يرجى اختيار اسم آخر.'
+            : 'Two active agencies cannot share the same name. Please pick a unique name.'
+          : e.message,
+        variant: 'destructive',
+      });
     } finally {
       setUpdating(false);
     }
@@ -2173,7 +2292,7 @@ export default function AdminAgencies() {
                         className="h-7 text-xs border-purple-300 text-purple-800 hover:bg-purple-50 dark:border-purple-800 dark:text-purple-200 gap-1"
                       >
                         <Layers className="w-3 h-3" />
-                        {isAr ? 'ترقية لوكالة هجينة' : 'Upgrade to Hybrid'}
+                        {isAr ? 'ترقية لوكالة شاملة' : 'Upgrade to Full-Service'}
                       </Button>
                     )}
                     <Button
@@ -2476,12 +2595,12 @@ export default function AdminAgencies() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <GitMerge className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-              {isAr ? 'دمج الوكالات والترقية لهجينة' : 'Merge Agencies / Combine Tracks'}
+              {isAr ? 'دمج الوكالات والترقية لوكالة شاملة' : 'Merge Agencies / Combine Tracks'}
             </DialogTitle>
             <DialogDescription className="dark:text-slate-400">
               {isAr
-                ? 'ادمج وكالتين في كيان واحد مع نقل الأعضاء والتفويضات والإحالات تلقائياً، أو قم بترقية وكالة واحدة لتصبح هجينة (مبدعين + إعلانات).'
-                : 'Transactionally merge two agencies (transferring members, delegations, promo cards & referrals) or upgrade a single agency to Hybrid.'}
+                ? 'ادمج وكالتين في كيان واحد مع نقل الأعضاء والتفويضات والإحالات تلقائياً، أو قم بترقية وكالة واحدة لتصبح شاملة (مبدعين + إعلانات).'
+                : 'Transactionally merge two agencies (transferring members, delegations, promo cards & referrals) or upgrade a single agency to Full-Service.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -2504,7 +2623,7 @@ export default function AdminAgencies() {
               className={mergeMode === 'hybrid' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : ''}
             >
               <Layers className="w-3.5 h-3.5 me-1" />
-              {isAr ? 'ترقية وكالة لهجينة' : 'Upgrade to Hybrid'}
+              {isAr ? 'ترقية وكالة لشاملة' : 'Upgrade to Full-Service'}
             </Button>
           </div>
 
@@ -2548,7 +2667,7 @@ export default function AdminAgencies() {
 
               <div className="space-y-2 rounded-lg border border-slate-200 dark:border-slate-800 p-3">
                 <label className="flex items-center justify-between gap-2 text-xs cursor-pointer">
-                  <span>{isAr ? 'ترقية الوكالة المستهدفة إلى "هجينة" عند اختلاف المسارين' : 'Upgrade target to Hybrid if tracks differ'}</span>
+                  <span>{isAr ? 'ترقية الوكالة المستهدفة إلى "شاملة" عند اختلاف المسارين' : 'Upgrade target to Full-Service if tracks differ'}</span>
                   <Switch checked={mergeUpgradeHybrid} onCheckedChange={setMergeUpgradeHybrid} disabled={merging} />
                 </label>
                 <label className="flex items-center justify-between gap-2 text-xs cursor-pointer">
@@ -2586,7 +2705,7 @@ export default function AdminAgencies() {
           ) : (
             <div className="space-y-4 py-1">
               <div className="space-y-1.5">
-                <Label>{isAr ? 'اختر الوكالة المراد ترقيتها لهجينة (مبدعين + إعلانات)' : 'Select Agency to Upgrade to Hybrid'}</Label>
+                <Label>{isAr ? 'اختر الوكالة المراد ترقيتها لشاملة (مبدعين + إعلانات)' : 'Select Agency to Upgrade to Full-Service'}</Label>
                 <Select value={hybridUpgradeId} onValueChange={setHybridUpgradeId} disabled={merging}>
                   <SelectTrigger className="dark:bg-slate-950 dark:border-slate-700">
                     <SelectValue placeholder={isAr ? 'اختر وكالة...' : 'Select agency...'} />
@@ -2618,7 +2737,7 @@ export default function AdminAgencies() {
                   className="bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5"
                 >
                   {merging ? <Loader2 className="w-4 h-4 animate-spin" /> : <Layers className="w-4 h-4" />}
-                  {isAr ? 'ترقية وتفعيل المسارين' : 'Upgrade to Hybrid'}
+                  {isAr ? 'ترقية وتفعيل المسارين' : 'Upgrade to Full-Service'}
                 </Button>
               </DialogFooter>
             </div>

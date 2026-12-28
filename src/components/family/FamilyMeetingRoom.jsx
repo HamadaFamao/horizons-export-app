@@ -422,10 +422,10 @@ export function FamilyMeetingView({
         title: isAr ? 'تم إرسال دعوة الحضور' : 'Meeting invite sent',
         description: isAr
           ? moderator
-            ? 'أُرسلت الدعوة في شات العائلة والإشعارات وتم نسخ الرابط.'
+            ? 'أُرسلت الدعوة في شات الوكالة والإشعارات وتم نسخ الرابط.'
             : 'تم نسخ رابط دعوة الاجتماع للمشاركة.'
           : moderator
-          ? 'Posted in Family Chat, notified members, and copied the link.'
+          ? 'Posted in Agency Chat, notified members, and copied the link.'
           : 'Meeting invite link copied to clipboard.',
       });
     } finally {

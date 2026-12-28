@@ -179,7 +179,7 @@ const AgencyMemberView = ({ profile, onLeave, onOpenChat }) => {
                      <div className="flex gap-3">
                          <Button className="flex-1 bg-indigo-600 hover:bg-indigo-700" onClick={() => onOpenChat(agencyInfo.id)}>
                              <MessageCircle className="w-4 h-4 mr-2" />
-                             Family Chat
+                             Agency Chat
                          </Button>
                          <Button variant="outline" className="flex-1 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={handleLeaveClick}>
                              <LogOut className="w-4 h-4 mr-2" />

@@ -853,3 +853,50 @@ test('ad agency studio upgrades: cancel invite, media post, pure ad KPIs, live p
     assert.ok(importedIcons.has(m[1]), `NotificationBell icon ${m[1]} must be imported from lucide-react`);
   }
 });
+
+test('ad agency multi-role team, unique names, Ads Agent badge, Full-Service rename, Agency Chat & inline delegation card', () => {
+  const badge = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyBadge.jsx'), 'utf8');
+  assert.match(badge, /وكيل إعلاني/);
+  assert.match(badge, /Ads Agent/);
+  assert.match(badge, /مدير وكالة شاملة/);
+  assert.match(badge, /Full-Service Agent/);
+
+  const registry = fs.readFileSync(path.join(ROOT, 'src/lib/agencyPoliciesRegistry.js'), 'utf8');
+  assert.ok(registry.includes('وكالة شاملة'), 'agencyPoliciesRegistry must use وكالة شاملة');
+  assert.ok(!registry.includes('وكالة هجينة'), 'agencyPoliciesRegistry must not contain وكالة هجينة');
+
+  const hq = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyHeadquarters.jsx'), 'utf8');
+  assert.match(hq, /Agency Chat/);
+  assert.match(hq, /شات الوكالة/);
+  assert.match(hq, /وكيل إعلاني/);
+
+  const sysChat = fs.readFileSync(path.join(ROOT, 'src/pages/SystemChatPage.jsx'), 'utf8');
+  assert.match(sysChat, /InlineDelegationActionCard/);
+
+  const teamPanel = fs.readFileSync(path.join(ROOT, 'src/components/family/AdAgencyTeamPanel.jsx'), 'utf8');
+  assert.match(teamPanel, /sendAdAgencyTeamInvite/);
+  assert.match(teamPanel, /listAdAgencyTeam/);
+
+  const invitesBox = fs.readFileSync(path.join(ROOT, 'src/components/family/AdTeamInvitesAndCollaborations.jsx'), 'utf8');
+  assert.match(invitesBox, /listMyAdTeamMembershipsAndInvites/);
+  assert.match(invitesBox, /agencyIdOverride/);
+
+  const familyHome = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyHome.jsx'), 'utf8');
+  assert.match(familyHome, /AdTeamInvitesAndCollaborations/);
+
+  const studio = fs.readFileSync(path.join(ROOT, 'src/components/family/AdAgencyStudioPanel.jsx'), 'utf8');
+  assert.match(studio, /buildReferralShareUrl/);
+  assert.match(studio, /رابط الإحالة الثابت للوكالة/);
+  assert.match(studio, /agencyIdOverride/);
+
+  const mig = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261228010000_ad_agency_team_unique_names_and_delegation_cards.sql'),
+    'utf8'
+  );
+  assert.ok(mig.includes('ux_agencies_unique_active_name'));
+  assert.ok(mig.includes('Zentth plus'));
+  assert.ok(mig.includes('ad_agency_team_members'));
+  assert.ok(mig.includes('ad_agency_team_invites'));
+  assert.ok(mig.includes('is_ad_agency_operator'));
+  assert.ok(mig.includes("status = 'cancelled'"));
+});

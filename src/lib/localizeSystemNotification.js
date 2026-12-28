@@ -66,6 +66,9 @@ export function localizeAdminSystemMessage(rawMsg, t) {
     'Store Gift Received': 'phase7.system_notifs.store_gift_received_title',
     'Wholesale Agent Balance Credited': 'phase7.system_notifs.agent_credited_title',
     'Championship Reward Awarded': 's3.competitions.winnerNotif.title',
+    'Ad Agency Delegation Request': 's4.dualTrack.notifs.delegationInviteTitle',
+    'Client Delegation Accepted': 's4.dualTrack.notifs.delegationAcceptedTitle',
+    'Ad Agency Team Invitation': 's4.dualTrack.notifs.teamInviteTitle',
   };
 
   if (titleMap[rawTitle]) {
@@ -435,6 +438,42 @@ export function localizeAdminSystemMessage(rawMsg, t) {
         date: m[4],
         summary: m[5],
       });
+    }
+  }
+
+  // 14. Ad Agency Delegation & Team Invites
+  if (!matchedBody) {
+    m = body.match(/^Agency "(.+?)" invited you to authorize ad management\.([\s\S]*)$/i);
+    if (m) {
+      const rest = m[2] || '';
+      matchedBody =
+        t('s4.dualTrack.notifs.delegationInviteBody', {
+          agency: m[1].trim(),
+          defaultValue: `Agency "${m[1].trim()}" invited you to authorize ad management.`,
+        }) + rest;
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^(.+?) approved delegation for "(.+?)"\.?$/i);
+    if (m) {
+      matchedBody = t('s4.dualTrack.notifs.delegationAcceptedBody', {
+        client: m[1].trim(),
+        agency: m[2].trim(),
+        defaultValue: `${m[1].trim()} approved delegation for "${m[2].trim()}".`,
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(
+      /^Agency "(.+?)" invited you to join its Advertising Team \(without leaving your Creator Family\)\.([\s\S]*)$/i
+    );
+    if (m) {
+      const rest = m[2] || '';
+      matchedBody =
+        t('s4.dualTrack.notifs.teamInviteBody', {
+          agency: m[1].trim(),
+          defaultValue: `Agency "${m[1].trim()}" invited you to join its Advertising Team (without leaving your Creator Family).`,
+        }) + rest;
     }
   }
 

@@ -46,6 +46,7 @@ import MediaViewer from '@/components/MediaViewer';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { emitWalletUpdated, fetchEconomyConfig } from '@/lib/economyService';
 import { getMyRegionalDivisionPortal } from '@/lib/regionalDivisionService';
+import { getMyClientDelegations, listMyAdTeamMembershipsAndInvites } from '@/lib/dualTrackAgency';
 import { useToast } from '@/components/ui/use-toast';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import {
@@ -79,6 +80,8 @@ import {
   BadgeCheck,
   Globe,
   Link2,
+  Megaphone,
+  Briefcase,
   Repeat2,
   User,
   Wallet,
@@ -167,6 +170,8 @@ export default function ProfilePage() {
 
   const [isRechargeAgent, setIsRechargeAgent] = useState(false);
   const [agentPendingPayoutsCount, setAgentPendingPayoutsCount] = useState(0);
+  const [pendingDelegationsCount, setPendingDelegationsCount] = useState(0);
+  const [pendingAdTeamInvitesCount, setPendingAdTeamInvitesCount] = useState(0);
   const [hasDivisionAccess, setHasDivisionAccess] = useState(false);
 
   // Conversion & Quick Panel States
@@ -258,6 +263,22 @@ export default function ProfilePage() {
         } else {
           setAgentPendingPayoutsCount(0);
         }
+
+        // Best-effort pending Ad Agency delegation & team invite badges
+        Promise.allSettled([
+          getMyClientDelegations(),
+          listMyAdTeamMembershipsAndInvites(),
+        ]).then(([delRes, teamRes]) => {
+          if (!mounted) return;
+          if (delRes.status === 'fulfilled') {
+            const list = Array.isArray(delRes.value?.delegations) ? delRes.value.delegations : [];
+            setPendingDelegationsCount(list.filter((d) => d.status === 'pending').length);
+          }
+          if (teamRes.status === 'fulfilled') {
+            const list = Array.isArray(teamRes.value?.pending_invites) ? teamRes.value.pending_invites : [];
+            setPendingAdTeamInvitesCount(list.length);
+          }
+        });
 
         setLoading(false);
       } catch {
@@ -947,7 +968,39 @@ export default function ProfilePage() {
                 {currentFamily && (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <FamilyBadge name={currentFamily.name} headquarters />
-                    {currentFamily.isLeader && <FamilyLeaderBadge />}
+                    {currentFamily.isLeader && (
+                      <FamilyLeaderBadge agencyType={currentFamily.agencyType} />
+                    )}
+                  </div>
+                )}
+                {(pendingDelegationsCount > 0 || pendingAdTeamInvitesCount > 0) && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {pendingDelegationsCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => navigate('/ads?tab=delegations')}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-100 transition dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-200"
+                      >
+                        <Megaphone className="h-3.5 w-3.5" />
+                        <span>{isAr ? 'طلبات تفويض إعلانية' : 'Ad Delegation Requests'}</span>
+                        <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold animate-pulse">
+                          {pendingDelegationsCount}
+                        </span>
+                      </button>
+                    )}
+                    {pendingAdTeamInvitesCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => navigate('/profile?space=family-hq#ad-team-invites')}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100 transition dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200"
+                      >
+                        <Briefcase className="h-3.5 w-3.5" />
+                        <span>{isAr ? 'دعوات فريق إعلانات' : 'Ad Team Invites'}</span>
+                        <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold animate-pulse">
+                          {pendingAdTeamInvitesCount}
+                        </span>
+                      </button>
+                    )}
                   </div>
                 )}
                 <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -1141,6 +1194,22 @@ export default function ProfilePage() {
                     className="self-center rounded-xl border-amber-200 text-amber-700"
                   >
                     {t('phase6.home_shelf.title', { defaultValue: isAr ? 'مساحتك' : 'Your Space' })}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      navigate(pendingDelegationsCount > 0 ? '/ads?tab=delegations' : '/ads')
+                    }
+                    className="self-center rounded-xl border-sky-200 text-sky-700 relative"
+                  >
+                    <Megaphone className="me-1.5 h-4 w-4" />
+                    {isAr ? 'مركز الإعلانات' : 'Ads Center'}
+                    {pendingDelegationsCount > 0 && (
+                      <span className="ms-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold shadow-sm animate-pulse">
+                        {pendingDelegationsCount}
+                      </span>
+                    )}
                   </Button>
                   <Button
                     variant="ghost"

@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { FAMO_SYSTEM_LOGO, loadFamoMessages, markFamoMessagesRead } from '@/lib/adminMessages';
 import { localizeAdminSystemMessage } from '@/lib/localizeSystemNotification';
 import SharedMessageText from '@/components/SharedMessageText';
+import InlineDelegationActionCard from '@/components/business/InlineDelegationActionCard';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 
 const PAGE_SIZE = 50;
@@ -140,6 +141,8 @@ export default function SystemChatPage() {
         )}
         {messages.map((message) => {
           const localized = localizeAdminSystemMessage(message, t);
+          const delegateMatch = String(message.content || '').match(/[?&]delegate=([a-zA-Z0-9_-]+)/);
+          const delegateToken = delegateMatch ? delegateMatch[1] : null;
           return (
             <article
               key={message.id}
@@ -161,10 +164,13 @@ export default function SystemChatPage() {
                 alt={t('s2.systemChat.famoLogoAlt')}
                 className="w-10 h-10 rounded-full object-contain"
               />
-              <div className="max-w-[80%] px-4 py-2 rounded-2xl bg-white text-gray-900 border border-gray-100 shadow-sm">
+              <div className="max-w-[85%] px-4 py-2.5 rounded-2xl bg-white text-gray-900 border border-gray-100 shadow-sm">
                 <p className="text-sm break-words whitespace-pre-wrap leading-relaxed">
                   <SharedMessageText text={[localized.title, localized.content].filter(Boolean).join('\n')} />
                 </p>
+                {delegateToken && (
+                  <InlineDelegationActionCard inviteToken={delegateToken} />
+                )}
                 {message.mediaUrl &&
                   (/\.(mp4|webm|mov)$/i.test(message.media_path) ? (
                     <video

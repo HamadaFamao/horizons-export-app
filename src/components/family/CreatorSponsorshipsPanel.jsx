@@ -247,7 +247,7 @@ export default function CreatorSponsorshipsPanel({
     }
     if (code === 'agency_ad_capability_required') {
       return t('phase21.sponsorships.errAgencyCapabilityRequired', {
-        defaultValue: 'This agency must be an Advertising or Hybrid agency to sponsor creators.',
+        defaultValue: 'This agency must be an Advertising or Full-Service agency to sponsor creators.',
       });
     }
     if (code === 'below_min_sponsorship_budget') {

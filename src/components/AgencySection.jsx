@@ -569,7 +569,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
               {
                 id: AGENCY_TRACKS.HYBRID,
                 label: t('phase21.tracks.hybridTitle', {
-                  defaultValue: 'Hybrid Agency',
+                  defaultValue: 'Full-Service Agency',
                 }),
                 icon: Sparkles,
               },
@@ -643,7 +643,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                             <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
                           )}
                           {isHybrid
-                            ? t('phase21.tracks.hybridTitle', { defaultValue: 'Hybrid Agency' })
+                            ? t('phase21.tracks.hybridTitle', { defaultValue: 'Full-Service Agency' })
                             : isAdAgency
                             ? t('s4.dualTrack.tracks.adAgencyTitle', { defaultValue: 'Advertising Agency' })
                             : t('s4.dualTrack.tracks.creatorManagementTitle', {

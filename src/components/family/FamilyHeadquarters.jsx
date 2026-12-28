@@ -97,7 +97,17 @@ export default function FamilyHeadquarters({ family, profile, children }) {
               alt="Famo"
               className="w-5 h-5 object-contain"
             />
-            {isAr ? 'مقر العائلة' : 'Family Hub'}
+            {isAdAgency
+              ? isAr
+                ? 'مقر وكالة الإعلانات'
+                : 'Ad Agency Hub'
+              : isHybrid
+              ? isAr
+                ? 'مقر الوكالة الشاملة'
+                : 'Full-Service Agency Hub'
+              : isAr
+              ? 'مقر العائلة'
+              : 'Family Hub'}
           </span>
         </header>
 
@@ -148,19 +158,37 @@ export default function FamilyHeadquarters({ family, profile, children }) {
                           <Users size={11} />
                         )}
                         {isHybrid
-                          ? t('phase21.tracks.hybridTitle', { defaultValue: 'Hybrid Agency' })
+                          ? t('phase21.tracks.hybridTitle', {
+                              defaultValue: isAr ? 'وكالة شاملة' : 'Full-Service Agency',
+                            })
                           : isAdAgency
-                          ? t('s4.dualTrack.tracks.adAgencyTitle', { defaultValue: 'Advertising Agency' })
-                          : t('s4.dualTrack.tracks.creatorManagementTitle', { defaultValue: 'Creator Management' })}
+                          ? t('s4.dualTrack.tracks.adAgencyTitle', {
+                              defaultValue: isAr ? 'وكالة إعلانات' : 'Advertising Agency',
+                            })
+                          : t('s4.dualTrack.tracks.creatorManagementTitle', {
+                              defaultValue: isAr ? 'إدارة مبدعين' : 'Creator Management',
+                            })}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500 dark:text-slate-400">
                       <span className="font-semibold text-indigo-700 dark:text-indigo-300">
                         {family.isLeader
-                          ? isAr
+                          ? isAdAgency
+                            ? isAr
+                              ? 'وكيل إعلاني'
+                              : 'Ads Agent'
+                            : isHybrid
+                            ? isAr
+                              ? 'مدير وكالة شاملة'
+                              : 'Full-Service Agency Director'
+                            : isAr
                             ? 'مدير العائلة'
                             : 'Family Leader'
+                          : isAdAgency
+                          ? isAr
+                            ? 'عضو فريق الإعلانات'
+                            : 'Ad Team Member'
                           : isAr
                           ? 'عضو العائلة'
                           : 'Family Member'}
@@ -202,7 +230,7 @@ export default function FamilyHeadquarters({ family, profile, children }) {
                   </span>
                   <div className="text-center sm:text-start min-w-0">
                     <div className="text-xs font-bold flex items-center justify-center sm:justify-start gap-1 truncate">
-                      <span>{isAr ? 'شات العائلة' : 'Family Chat'}</span>
+                      <span>{isAr ? 'شات الوكالة' : 'Agency Chat'}</span>
                       <FamilyActivityBadge kinds={['message', 'meeting']} />
                     </div>
                     <div className="hidden sm:block text-[10px] text-emerald-700/80 dark:text-emerald-300/80 truncate">

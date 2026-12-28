@@ -43,14 +43,14 @@ function AgencyChatGate() {
           } else if (rpcError.message?.includes('not_authenticated')) {
             setError('Authentication required');
           } else {
-            setError('Unable to access family chat');
+            setError('Unable to access agency chat');
           }
           setLoading(false);
           return;
         }
 
         if (!data) {
-          setError('No family chat available');
+          setError('No agency chat available');
           setLoading(false);
           return;
         }
@@ -72,7 +72,7 @@ function AgencyChatGate() {
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="text-center">
           <Loader2 className="w-8 h-8 animate-spin text-pink-500 mx-auto mb-3" />
-          <p className="text-slate-600 text-sm">Loading family chat...</p>
+          <p className="text-slate-600 text-sm">Loading agency chat...</p>
         </div>
       </div>
     );

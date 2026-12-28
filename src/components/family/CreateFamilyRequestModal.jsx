@@ -122,6 +122,10 @@ export default function CreateFamilyRequestModal({ open, onClose, isVerified = f
           ? isAr ? 'يلزم توثيق حسابك رسمياً أولاً قبل إنشاء عائلة.' : 'Official KYC verification required first.'
           : err?.code === 'insufficient_coins'
           ? isAr ? `الرصيد غير كافٍ: تحتاج ${err.requiredCoins || feeCoins} عملة` : `Insufficient coins`
+          : err?.code === 'agency_name_already_exists'
+          ? isAr
+            ? 'هذا الاسم مستخدم بالفعل لوكالة أو عائلة أخرى. يرجى اختيار اسم مختلف.'
+            : 'This agency/family name is already taken. Please choose another name.'
           : err?.message || 'Request failed';
       toast({ title: isAr ? 'تعذر تقديم الطلب' : 'Request failed', description: msg, variant: 'destructive' });
     } finally {
@@ -227,7 +231,7 @@ export default function CreateFamilyRequestModal({ open, onClose, isVerified = f
                       id: AGENCY_TRACKS.HYBRID,
                       icon: Sparkles,
                       title: t('phase21.tracks.hybridCreateTitle', {
-                        defaultValue: 'Hybrid Agency: Creators + Ads + Influencer Sponsorships',
+                        defaultValue: 'Full-Service Agency: Creators + Ads + Influencer Sponsorships',
                       }),
                       badge: t('phase21.tracks.hybridBadge', {
                         defaultValue: 'Full Dual-Track',

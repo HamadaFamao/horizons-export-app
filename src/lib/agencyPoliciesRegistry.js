@@ -120,8 +120,8 @@ export function getPartnerTypeMeta(partnerType, locale = 'en') {
     },
     [PARTNER_OFFER_TYPES.HYBRID]: {
       id: PARTNER_OFFER_TYPES.HYBRID,
-      label: ar ? 'وكالة هجينة متكاملة (مبدعين + إعلانات)' : 'Hybrid Full-Service Agency',
-      shortLabel: ar ? 'وكالة هجينة' : 'Hybrid Agency',
+      label: ar ? 'وكالة شاملة متكاملة (مبدعين + إعلانات)' : 'Full-Service Agency (Creators + Ads)',
+      shortLabel: ar ? 'وكالة شاملة' : 'Full-Service Agency',
       badge: ar ? 'المسار المزدوج الكامل' : 'Dual-Track Full Service',
       color: 'purple',
     },
@@ -448,8 +448,8 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
     return {
       ...meta,
       subtitle: ar
-        ? 'دليل السياسات والعمولات الشامل للوكالات الهجينة (إدارة المبدعين + الإعلانات + الرعايات)'
-        : 'Complete policy & commission brochure for Hybrid Full-Service Agencies (Creators + Ads + Sponsorships)',
+        ? 'دليل السياسات والعمولات الشامل للوكالات الشاملة (إدارة المبدعين + الإعلانات + الرعايات)'
+        : 'Complete policy & commission brochure for Full-Service Agencies (Creators + Ads + Sponsorships)',
       summary: ar
         ? 'أعلى فئة تشغيلية للوكالات في فامو: تجمع بين إدارة المضيفين والعائلات وصنّاع المحتوى، وبين إدارة الحملات الإعلانية وبطاقات الترويج بعمولة مباشرة من المنصة، إضافة إلى حرية تسعير التصميم والمنتجات الرقمية والمساحات الجاهزة وتنظيم صفقات وإعلانات المشاهير والمذيعين بالاتفاق المباشر.'
         : 'FAMO’s top-tier agency classification combining Creator & Family Management, Certified Advertising Campaigns (with platform-paid commissions), full pricing freedom for design/digital products/ready-made spaces, and direct influencer/broadcaster sponsorship deals.',
@@ -477,7 +477,7 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
       ],
       tables: [
         {
-          title: ar ? 'ملخص المسارات المفعّلة للوكالة الهجينة' : 'Hybrid Agency Enabled Revenue Tracks',
+          title: ar ? 'ملخص المسارات المفعّلة للوكالة الشاملة' : 'Full-Service Agency Enabled Revenue Tracks',
           columns: ar ? ['المسار', 'النسبة / القيمة', 'ملاحظات التشغيل'] : ['Track', 'Rate / Cap', 'Operational Note'],
           rows: [
             [ar ? 'إدارة المضيفين والجواهر' : 'Host / Creator Gems', `${c.leaderCommissionPct}%`, ar ? 'وفق دورات السحب الشهرية' : 'Per monthly payout cycles'],
@@ -508,7 +508,7 @@ export function getPartnerPolicySpec(partnerType, { locale = 'en', liveConfig = 
           ],
       termsAndConditions: ar
         ? [
-            'تُطبّق جميع شروط وكالة المبدعين ووكالة الإعلانات معاً على الوكالة الهجينة (السحب الذاتي المباشر من يوم 1 إلى 7، طلب واحد لكل دورة، فئات جواهر ثابتة مع الاحتفاظ بباقي الجواهر، وحد أدنى حسب وسيلة السحب، مع حرية تسعير التصميم والمنتجات الرقمية والمساحات الجاهزة وإعلانات المشاهير).',
+            'تُطبّق جميع شروط وكالة المبدعين ووكالة الإعلانات معاً على الوكالة الشاملة (السحب الذاتي المباشر من يوم 1 إلى 7، طلب واحد لكل دورة، فئات جواهر ثابتة مع الاحتفاظ بباقي الجواهر، وحد أدنى حسب وسيلة السحب، مع حرية تسعير التصميم والمنتجات الرقمية والمساحات الجاهزة وإعلانات المشاهير).',
             `في صفقات رعاية المشاهير المؤمّنة بالضمان (Escrow، بحد أدنى ${c.sponsorshipMinBudgetCoins.toLocaleString('en-US')} عملة): تُخصم أولاً رسوم المنصة (${c.sponsorshipPlatformFeePct}%) مقابل الوساطة وحماية المبلغ، ثم يُقسَّم الصافي (${netPoolPct}%) بين الوكالة والمذيع/المبدع حسب الاتفاق بينهما بسقف أقصى ${c.sponsorshipMaxAgencySplitPct}% للوكالة لحماية حقوق المذيعين. مثال لصفقة بقيمة ${exampleGross.toLocaleString('en-US')} عملة ($${(exampleGross / c.coinsPerUsd).toFixed(0)}): رسوم المنصة ${exampleFee.toLocaleString('en-US')} عملة، والصافي ${exampleNet.toLocaleString('en-US')} عملة — وعند اتفاق 20% للوكالة تحصل الوكالة على ${exampleAgency20.toLocaleString('en-US')} عملة والمذيع على ${exampleCreator80.toLocaleString('en-US')} عملة.`,
             'يمكن للإدارة مراجعة النسب المخصصة كل ربع سنة حسب حجم النشاط وجودة الامتثال.',
             'في حالة مخالفة أحد المسارين يمكن تقييده مؤقتاً أو سحب الصلاحية مع إشعار مسبق.',

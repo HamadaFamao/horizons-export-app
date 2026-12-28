@@ -37,6 +37,21 @@
   background: #f6e7c4;
   border: 1px solid #e6cea1;
 }
+.family-leader-badge--ad-agent {
+  color: #92400e;
+  background: linear-gradient(125deg, #fffbeb, #fde68a);
+  border-color: #f59e0b;
+}
+.family-leader-badge--full-service {
+  color: #5b21b6;
+  background: linear-gradient(125deg, #f5f3ff, #fef3c7);
+  border-color: #a78bfa;
+}
+.family-leader-badge--ad-team {
+  color: #0369a1;
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+}
 .agency-layout .family-member-card--leader {
   border-color: #e6cea1;
   background: #fffbf3;

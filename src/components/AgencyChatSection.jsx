@@ -639,7 +639,7 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
                     <div className="text-xs text-gray-500 mb-1 flex flex-wrap items-center justify-between gap-2">
                       <div>
                         {!isMine ? <span className="font-semibold text-gray-700">{name}</span> : t('s4.agency.chat.you')}
-                        {senderRole === 'leader' && <FamilyLeaderBadge />}
+                        {senderRole === 'leader' && <FamilyLeaderBadge agencyType={family?.agencyType} />}
                         {senderRole === 'moderator' && <FamilyModeratorBadge />}
                         <span className="mx-2">•</span>
                         <span>{fmtTime(m.created_at, locale)}</span>

@@ -15,10 +15,26 @@ export async function loadProfileFamilyIdentity(client, userId) {
     .eq('user_id', userId).maybeSingle();
   if (membership.error) throw membership.error;
   if (!membership.data?.agency_id) return null;
-  const { data, error } = await client.from('agencies').select('id, name, owner_user_id')
+  const { data, error } = await client.from('agencies')
+    .select('id, name, owner_user_id, agency_type, supports_creator_management, supports_ad_agency')
     .eq('id', membership.data.agency_id).eq('is_active', true).is('banned_at', null).maybeSingle();
   if (error) throw error;
-  return data ? { id: data.id, name: data.name, isLeader: data.owner_user_id === userId } : null;
+  if (!data) return null;
+  const agencyType = data.agency_type || 'creator_management';
+  return {
+    id: data.id,
+    name: data.name,
+    isLeader: data.owner_user_id === userId,
+    agencyType,
+    supportsCreatorManagement:
+      typeof data.supports_creator_management === 'boolean'
+        ? data.supports_creator_management
+        : agencyType === 'creator_management' || agencyType === 'hybrid',
+    supportsAdAgency:
+      typeof data.supports_ad_agency === 'boolean'
+        ? data.supports_ad_agency
+        : agencyType === 'ad_agency' || agencyType === 'hybrid',
+  };
 }
 
 // Missing IDs must never count as a matching profile/cache entry while loading.
@@ -27,7 +43,22 @@ export function profileFamilyIdentity({ profile, currentUser, currentFamily, fam
   if (profile.id === currentUser?.id) return currentFamily ?? null;
   if (privacyAware) {
     const family = profile.memberships?.family || profile.memberships?.agency;
-    return family ? { id: family.id, name: family.name, isLeader: family.owner_user_id === profile.id } : null;
+    if (!family) return null;
+    const agencyType = family.agency_type || family.agencyType || 'creator_management';
+    return {
+      id: family.id,
+      name: family.name,
+      isLeader: family.owner_user_id === profile.id,
+      agencyType,
+      supportsCreatorManagement:
+        typeof family.supports_creator_management === 'boolean'
+          ? family.supports_creator_management
+          : agencyType === 'creator_management' || agencyType === 'hybrid',
+      supportsAdAgency:
+        typeof family.supports_ad_agency === 'boolean'
+          ? family.supports_ad_agency
+          : agencyType === 'ad_agency' || agencyType === 'hybrid',
+    };
   }
   return familyIdentity?.userId === profile.id ? familyIdentity?.family ?? null : null;
 }

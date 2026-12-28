@@ -603,7 +603,7 @@ export default function AdsCenterPage() {
               })}
             </span>
             {pendingDelegationsCount > 0 && (
-              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">
+              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold shadow-sm animate-pulse">
                 {pendingDelegationsCount}
               </span>
             )}

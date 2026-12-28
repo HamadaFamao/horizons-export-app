@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crown, Home, Shield } from 'lucide-react';
+import { Briefcase, Crown, Home, Megaphone, Shield, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { FAMILY_HQ_PATH } from '@/lib/familyHeadquarters';
@@ -26,12 +26,61 @@ export default function FamilyBadge({ name, headquarters = false }) {
   );
 }
 
-export function FamilyLeaderBadge() {
-  const { t } = useTranslation();
+export function FamilyLeaderBadge({ agencyType = 'creator_management' }) {
+  const { t, i18n } = useTranslation();
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en')
+    .toLowerCase()
+    .startsWith('ar');
+  const normalized = String(agencyType || 'creator_management').trim().toLowerCase();
+
+  if (normalized === 'ad_agency') {
+    return (
+      <span className="family-leader-badge family-leader-badge--ad-agent">
+        <Megaphone size={13} strokeWidth={1.8} aria-hidden="true" />
+        {isAr ? 'وكيل إعلاني' : 'Ads Agent'}
+      </span>
+    );
+  }
+
+  if (normalized === 'hybrid') {
+    return (
+      <span className="family-leader-badge family-leader-badge--full-service">
+        <Sparkles size={13} strokeWidth={1.8} aria-hidden="true" />
+        {isAr ? 'مدير وكالة شاملة' : 'Full-Service Agent'}
+      </span>
+    );
+  }
+
   return (
     <span className="family-leader-badge">
       <Crown size={14} strokeWidth={1.7} aria-hidden="true" />
       {t('s4.familyCore.badge.leader')}
+    </span>
+  );
+}
+
+export function AdAgencyTeamBadge({ agencyName, role = 'designer' }) {
+  const { i18n } = useTranslation();
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en')
+    .toLowerCase()
+    .startsWith('ar');
+  const roleLabelMap = {
+    designer: isAr ? 'مصمم إعلانات' : 'Ad Designer',
+    campaign_manager: isAr ? 'مدير حملات' : 'Campaign Manager',
+    account_manager: isAr ? 'مدير حسابات' : 'Account Manager',
+    creator_partner: isAr ? 'شريك مبدع' : 'Creator Partner',
+  };
+  const roleLabel = roleLabelMap[role] || (isAr ? 'فريق إعلانات' : 'Ad Team');
+  return (
+    <span className="family-leader-badge family-leader-badge--ad-team">
+      <Briefcase size={12} strokeWidth={1.8} aria-hidden="true" />
+      {agencyName ? (
+        <>
+          <bdi>{agencyName}</bdi> · {roleLabel}
+        </>
+      ) : (
+        roleLabel
+      )}
     </span>
   );
 }

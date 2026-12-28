@@ -52,6 +52,7 @@ import {
   agencyCreateDelegatedCampaign,
   agencyPublishBusinessPagePost,
   buildDelegationShareUrl,
+  buildReferralShareUrl,
   computeCommissionCoins,
   computePromoCardAvailable,
   getMyAgencyGrowthHub,
@@ -98,7 +99,11 @@ const STATUS_BADGE_MAP = {
   paused: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200',
 };
 
-export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }) {
+export default function AdAgencyStudioPanel({
+  hubData = null,
+  onRefresh = null,
+  agencyIdOverride = null,
+}) {
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
@@ -171,7 +176,7 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
     else setRefreshing(true);
     setError('');
     try {
-      const res = await getMyAgencyGrowthHub();
+      const res = await getMyAgencyGrowthHub(agencyIdOverride || null);
       setLocalHub(res);
     } catch (err) {
       setError(
@@ -182,7 +187,7 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
       setLoading(false);
       setRefreshing(false);
     }
-  }, [t]);
+  }, [t, agencyIdOverride]);
 
   useEffect(() => {
     if (hubData) {
@@ -573,6 +578,7 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
         clientProfileId: cleaned,
         scopes: inviteScopes,
         note: inviteNote.trim() || null,
+        agencyId: agencyIdOverride || agency?.id || null,
       });
       setClientProfileId('');
       setClientPreview(null);
@@ -602,6 +608,7 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
         clientProfileId: null,
         scopes: inviteScopes,
         note: inviteNote.trim() || null,
+        agencyId: agencyIdOverride || agency?.id || null,
       });
       const origin = typeof window !== 'undefined' ? window.location.origin : 'https://getfamo.com';
       const url = buildDelegationShareUrl(
@@ -1001,7 +1008,7 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
           {isHybrid ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-300 bg-gradient-to-r from-purple-50 to-amber-50 px-3 py-1 text-xs font-semibold text-purple-900 dark:border-purple-400/40 dark:from-purple-500/20 dark:to-amber-500/20 dark:text-amber-200">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('phase21.tracks.hybridTitle', { defaultValue: 'Hybrid Agency' })}
+              {t('phase21.tracks.hybridTitle', { defaultValue: 'Full-Service Agency' })}
             </span>
           ) : null}
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200">
@@ -1085,6 +1092,53 @@ export default function AdAgencyStudioPanel({ hubData = null, onRefresh = null }
       {/* TAB 1: DELEGATIONS & INVITES */}
       {subTab === 'delegations' && (
         <div className="space-y-4">
+          {/* Static Agency Referral Link vs Custom Delegation Link Explainer */}
+          {agency?.referral_code && (() => {
+            const origin = typeof window !== 'undefined' ? window.location.origin : 'https://getfamo.com';
+            const staticRefUrl = buildReferralShareUrl(origin, agency.referral_code);
+            return (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-700/40 dark:bg-emerald-950/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <div className="text-xs font-bold text-emerald-950 dark:text-emerald-100 flex items-center gap-1.5">
+                    <Link2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                    <span>
+                      {isAr ? 'رابط الإحالة الثابت للوكالة' : 'Static Agency Referral Link'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-emerald-800/90 dark:text-emerald-200/80 leading-relaxed">
+                    {isAr
+                      ? 'رابط واحد ثابت لنشره في أي مكان وجلب عملاء جدد (لا يتغير أبداً). أما رابط التفويض بالأسفل فهو مخصّص لكل عميل بصلاحيات محددة (نشر/حملات/تحليلات).'
+                      : 'One permanent link to share anywhere to attract new clients (never changes). The delegation link below is tailored per client with specific permissions.'}
+                  </p>
+                  <div
+                    dir="ltr"
+                    className="truncate rounded-lg border border-emerald-200 bg-white px-2.5 py-1 font-mono text-[11px] text-emerald-900 dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-200"
+                  >
+                    {staticRefUrl}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => copyText(staticRefUrl, 'static-ref')}
+                    className="border-emerald-300 bg-white text-emerald-900 hover:bg-emerald-100 dark:bg-slate-900 dark:border-emerald-700 dark:text-emerald-100"
+                  >
+                    {copiedKey === 'static-ref' ? (
+                      <Check className="h-3.5 w-3.5 me-1 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5 me-1" />
+                    )}
+                    {copiedKey === 'static-ref'
+                      ? isAr ? 'تم النسخ' : 'Copied'
+                      : isAr ? 'نسخ الرابط الثابت' : 'Copy Static Link'}
+                  </Button>
+                </div>
+              </div>
+            );
+          })()}
+
           <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/70 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">

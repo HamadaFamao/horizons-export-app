@@ -692,7 +692,7 @@ export default function AgencyMembersSection({
             >
               <div className="flex items-center justify-between gap-2 mb-2.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {member.user_id === ownerUserId && <FamilyLeaderBadge />}
+                  {member.user_id === ownerUserId && <FamilyLeaderBadge agencyType={family?.agencyType} />}
                   {member.user_id !== ownerUserId && roles.data?.members.some(r => r.user_id === member.user_id && r.role === 'moderator') && (
                     <FamilyModeratorBadge />
                   )}

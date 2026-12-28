@@ -777,7 +777,9 @@ export default function UserProfilePage() {
                       displayedFamily.id === currentFamily?.id
                     }
                   />
-                  {displayedFamily.isLeader && <FamilyLeaderBadge />}
+                  {displayedFamily.isLeader && (
+                    <FamilyLeaderBadge agencyType={displayedFamily.agencyType} />
+                  )}
                 </div>
               )}
 

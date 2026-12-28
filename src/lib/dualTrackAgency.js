@@ -183,8 +183,12 @@ export async function ensureMyReferralCode() {
   return callDualTrackRpc('ensure_my_referral_code', undefined, 'ensure_referral_code_failed');
 }
 
-export async function getMyAgencyGrowthHub() {
-  return callDualTrackRpc('get_my_agency_growth_hub', undefined, 'get_agency_growth_hub_failed');
+export async function getMyAgencyGrowthHub(agencyId = null) {
+  return callDualTrackRpc(
+    'get_my_agency_growth_hub',
+    agencyId ? { p_agency_id: agencyId } : undefined,
+    'get_agency_growth_hub_failed'
+  );
 }
 
 export async function adAgencyCreateDelegationInvite({
@@ -192,6 +196,7 @@ export async function adAgencyCreateDelegationInvite({
   businessPageId = null,
   scopes = null,
   note = null,
+  agencyId = null,
 } = {}) {
   let parsedClientProfileId = null;
   if (clientProfileId !== null && clientProfileId !== undefined && String(clientProfileId).trim() !== '') {
@@ -209,8 +214,85 @@ export async function adAgencyCreateDelegationInvite({
       p_business_page_id: businessPageId || null,
       p_scopes: scopes || null,
       p_note: note ? String(note).trim() : null,
+      p_agency_id: agencyId || null,
     },
     'create_delegation_invite_failed'
+  );
+}
+
+export async function sendAdAgencyTeamInvite({
+  agencyId,
+  invitedProfileId,
+  teamRole = 'designer',
+  note = null,
+} = {}) {
+  const num = Number(invitedProfileId);
+  if (!Number.isFinite(num) || num <= 0) {
+    throw buildRpcError('invalid_profile_id', 'Valid profile ID is required');
+  }
+  return callDualTrackRpc(
+    'send_ad_agency_team_invite',
+    {
+      p_agency_id: agencyId,
+      p_invited_profile_id: Math.trunc(num),
+      p_team_role: String(teamRole || 'designer').trim().toLowerCase(),
+      p_note: note ? String(note).trim() : null,
+    },
+    'send_ad_team_invite_failed'
+  );
+}
+
+export async function listMyAdTeamMembershipsAndInvites() {
+  return callDualTrackRpc(
+    'list_my_ad_team_memberships_and_invites',
+    undefined,
+    'list_ad_team_failed'
+  );
+}
+
+export async function respondAdAgencyTeamInvite(inviteId, decision = 'accept') {
+  return callDualTrackRpc(
+    'respond_ad_agency_team_invite',
+    {
+      p_invite_id: inviteId,
+      p_decision: String(decision || 'accept').trim().toLowerCase(),
+    },
+    'respond_ad_team_invite_failed'
+  );
+}
+
+export async function listAdAgencyTeam(agencyId) {
+  return callDualTrackRpc(
+    'list_ad_agency_team',
+    { p_agency_id: agencyId },
+    'list_ad_agency_team_failed'
+  );
+}
+
+export async function removeAdAgencyTeamMember(agencyId, memberUserId) {
+  return callDualTrackRpc(
+    'remove_ad_agency_team_member',
+    {
+      p_agency_id: agencyId,
+      p_member_user_id: memberUserId,
+    },
+    'remove_ad_team_member_failed'
+  );
+}
+
+export async function leaveAdAgencyTeam(agencyId) {
+  return callDualTrackRpc(
+    'leave_ad_agency_team',
+    { p_agency_id: agencyId },
+    'leave_ad_team_failed'
+  );
+}
+
+export async function revokeAdAgencyTeamInvite(inviteId) {
+  return callDualTrackRpc(
+    'revoke_ad_agency_team_invite',
+    { p_invite_id: inviteId },
+    'revoke_ad_team_invite_failed'
   );
 }
 

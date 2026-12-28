@@ -8739,12 +8739,12 @@
         }
       },
       "chatPage": {
-        "backToHqAria": "Back to Family Headquarters",
-        "title": "Family Chat",
-        "subtitle": "Inside your Family Headquarters",
-        "hqButton": "Family Headquarters",
+        "backToHqAria": "Back to Agency Headquarters",
+        "title": "Agency Chat",
+        "subtitle": "Inside your Agency Headquarters",
+        "hqButton": "Agency Headquarters",
         "loading": "Loading...",
-        "loadError": "Failed to load family chat",
+        "loadError": "Failed to load agency chat",
         "loginRequired": "You must be logged in to open the chat.",
         "goToLogin": "Go to Login",
         "uiErrorLine1": "A UI error happened while rendering the chat section.",
@@ -9078,8 +9078,8 @@
         "belongingMemberPrefix": "Member of"
       },
       "chatEntry": {
-        "openChatAria": "Open Family Chat",
-        "title": "Family Chat"
+        "openChatAria": "Open Agency Chat",
+        "title": "Agency Chat"
       },
       "finance": {
         "payoutTiersTitle": "Payout Tiers",
@@ -13329,14 +13329,14 @@
       "typeVoiceRoomHost": "Voice Room Hosting"
     },
     "studio": {
-      "adCapabilityRequired": "Ad Agency Client Studio is available for Advertising and Hybrid agencies.",
-      "hybridSeparationBody": "Your internal creators and agency staff collaborate inside Family HQ (and can accept Influencer Sponsorships), while external brand Clients authorize Promo Cards separately without entering your Family roster or chat."
+      "adCapabilityRequired": "Ad Agency Client Studio is available for Advertising and Full-Service agencies.",
+      "hybridSeparationBody": "Your internal creators and agency staff collaborate inside Agency HQ (and can accept Influencer Sponsorships), while external brand Clients authorize Promo Cards separately without entering your team roster or chat."
     },
     "tracks": {
       "hybridBadge": "Full Dual-Track",
       "hybridCreateDesc": "Unlock Creator Management, Ad Agency Client Promo Cards, and variable-price Influencer Sponsorships (15% fixed FAMO fee) in one unified hub.",
-      "hybridCreateTitle": "Hybrid Agency: Creators + Ads + Influencer Sponsorships",
-      "hybridTitle": "Hybrid Agency"
+      "hybridCreateTitle": "Full-Service Agency: Creators + Ads + Influencer Sponsorships",
+      "hybridTitle": "Full-Service Agency"
     },
     "withdrawals": {
       "active_members_label": "Family Members",

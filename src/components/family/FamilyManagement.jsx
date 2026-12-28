@@ -18,6 +18,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AgencyReferralPanel from './AgencyReferralPanel';
 import AdAgencyStudioPanel from './AdAgencyStudioPanel';
+import AdAgencyTeamPanel from './AdAgencyTeamPanel';
 import CreatorSponsorshipsPanel from './CreatorSponsorshipsPanel';
 import FamilyAchievementsTab from './FamilyAchievementsTab';
 import MemberGemsLedgerDialog from './MemberGemsLedgerDialog';
@@ -341,22 +342,29 @@ export default function FamilyManagement({ profile }) {
           </TabsList>
         </div>
 
-        <TabsContent value="members" className="mt-0">
-          <AgencyMembersSection
-            profile={profile}
-            agencyId={family.id}
-            insights={insights}
-            cycleMonth={cycleMonth}
-            onCycleChange={setCycleMonth}
-            onOpenLedger={family.isLeader ? handleOpenLedger : null}
-            title={
-              isHybrid
-                ? t('phase21.management.hybridMembersTitle', { defaultValue: 'Creators & Agency Team' })
-                : isPureAdAgency
-                ? t('s4.dualTrack.management.teamMembersTitle', { defaultValue: 'Agency Team Members' })
-                : null
-            }
-          />
+        <TabsContent value="members" className="mt-0 space-y-4">
+          {isPureAdAgency ? (
+            <AdAgencyTeamPanel agencyId={family.id} isOwner={Boolean(family.isLeader)} />
+          ) : (
+            <>
+              <AgencyMembersSection
+                profile={profile}
+                agencyId={family.id}
+                insights={insights}
+                cycleMonth={cycleMonth}
+                onCycleChange={setCycleMonth}
+                onOpenLedger={family.isLeader ? handleOpenLedger : null}
+                title={
+                  isHybrid
+                    ? t('phase21.management.hybridMembersTitle', { defaultValue: 'Creators & Agency Team' })
+                    : null
+                }
+              />
+              {isHybrid && (
+                <AdAgencyTeamPanel agencyId={family.id} isOwner={Boolean(family.isLeader)} />
+              )}
+            </>
+          )}
         </TabsContent>
 
         <TabsContent value="achievements" className="mt-0">
@@ -409,12 +417,12 @@ export default function FamilyManagement({ profile }) {
           <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
             <div>
               <h3 className="text-sm font-bold text-stone-900 dark:text-slate-100">
-                {isAr ? 'إعدادات العائلة والشات' : 'Family & Chat Settings'}
+                {isAr ? 'إعدادات الوكالة والشات' : 'Agency & Chat Settings'}
               </h3>
               <p className="text-xs text-stone-500 dark:text-slate-400 mt-0.5">
                 {isAr
-                  ? 'التحكم في صلاحيات الكتابة داخل شات العائلة ومعلومات العضوية.'
-                  : 'Control who can post in Family Chat and review membership details.'}
+                  ? 'التحكم في صلاحيات الكتابة داخل شات الوكالة ومعلومات العضوية.'
+                  : 'Control who can post in Agency Chat and review membership details.'}
               </p>
             </div>
             {context.error ? (
