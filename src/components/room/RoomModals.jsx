@@ -26,6 +26,7 @@ import {
   Link2,
   Copy,
   Check,
+  ShieldCheck,
   ShieldOff,
   Lock,
   Unlock,
@@ -1617,6 +1618,17 @@ export default function RoomModals({
                             >
                               <Megaphone className="w-4 h-4" />
                               <span>{t("phase6.rooms.promote_room_btn")}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                closeSettings();
+                                navigate?.(`/ads?tab=delegations&room=${room.id}`);
+                              }}
+                              className="w-full py-2 px-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-emerald-100 transition"
+                            >
+                              <ShieldCheck className="w-4 h-4" />
+                              <span>{t("s4.dualTrack.delegateToAgencyCta", { defaultValue: "Delegate to Ad Agency" })}</span>
                             </button>
                           </div>
                         ) : null}

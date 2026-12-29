@@ -16,11 +16,13 @@ import {
   MousePointerClick,
   RefreshCw,
   RotateCcw,
+  Search,
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
 import {
   DEFAULT_DUAL_TRACK_CONFIG,
+  clientAuthorizeAdAgency,
   clientPurchasePromoCard,
   clientRefundPromoCard,
   clientRespondDelegation,
@@ -28,7 +30,7 @@ import {
   computePromoCardAvailable,
   getMyClientDelegations,
 } from '@/lib/dualTrackAgency';
-import { AD_FORMATS } from '@/lib/phase6Service';
+import { AD_FORMATS, listAdvertisingAgenciesForCreators } from '@/lib/phase6Service';
 import DelegationInviteModal from '@/components/business/DelegationInviteModal';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -50,6 +52,7 @@ export default function ClientDelegationsPanel({
   myPages = [],
   liveCoins = 0,
   initialPageId = '',
+  initialContext = null,
   refreshTrigger = 0,
   onPendingCountChange = null,
   onCoinsChanged,
@@ -82,6 +85,102 @@ export default function ClientDelegationsPanel({
   const [allowedFormats, setAllowedFormats] = useState(ALL_FORMAT_IDS);
   const [objectiveNote, setObjectiveNote] = useState('');
   const [buyingCard, setBuyingCard] = useState(false);
+
+  // Approved Ad Agencies directory state
+  const [directoryAgencies, setDirectoryAgencies] = useState([]);
+  const [agencySearch, setAgencySearch] = useState('');
+  const [loadingDirectory, setLoadingDirectory] = useState(false);
+  const [authorizeTarget, setAuthorizeTarget] = useState(null);
+  const [authScopes, setAuthScopes] = useState({
+    manage_campaigns: true,
+    publish_posts: true,
+    view_analytics: true,
+  });
+  const [authPageId, setAuthPageId] = useState(initialPageId || '');
+  const [authNote, setAuthNote] = useState('');
+  const [authorizing, setAuthorizing] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoadingDirectory(true);
+    const timer = setTimeout(() => {
+      listAdvertisingAgenciesForCreators(agencySearch)
+        .then((rows) => {
+          if (active) setDirectoryAgencies(Array.isArray(rows) ? rows : []);
+        })
+        .catch(() => {
+          if (active) setDirectoryAgencies([]);
+        })
+        .finally(() => {
+          if (active) setLoadingDirectory(false);
+        });
+    }, 220);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [agencySearch]);
+
+  const contextSummary = useMemo(() => {
+    const ctx = initialContext || {};
+    if (ctx.postId) return isAr ? `تفويض ترويج المنشور #${ctx.postId}` : `Delegate promotion for Post #${ctx.postId}`;
+    if (ctx.roomId) return isAr ? `تفويض ترويج الغرفة الصوتية` : `Delegate promotion for Voice Room`;
+    if (ctx.broadcastId) return isAr ? `تفويض ترويج البث المباشر` : `Delegate promotion for Live Broadcast`;
+    if (ctx.pageId) {
+      const matched = myPages.find((p) => p.id === ctx.pageId);
+      return isAr
+        ? `تفويض ترويج المساحة${matched?.name ? `: ${matched.name}` : ''}`
+        : `Delegate promotion for Space${matched?.name ? `: ${matched.name}` : ''}`;
+    }
+    return '';
+  }, [initialContext, isAr, myPages]);
+
+  const openAuthorizeModal = (ag) => {
+    setAuthorizeTarget(ag);
+    setAuthPageId(initialPageId || initialContext?.pageId || '');
+    setAuthScopes({
+      manage_campaigns: true,
+      publish_posts: !initialContext?.roomId && !initialContext?.broadcastId,
+      view_analytics: true,
+    });
+    setAuthNote(contextSummary || '');
+  };
+
+  const handleConfirmAuthorize = async () => {
+    if (!authorizeTarget?.id || authorizing) return;
+    setAuthorizing(true);
+    try {
+      await clientAuthorizeAdAgency({
+        agencyId: authorizeTarget.id,
+        businessPageId: authPageId || null,
+        scopes: authScopes,
+        note: authNote.trim() || null,
+      });
+      toast({
+        title: isAr
+          ? `تم تفويض وكالة "${authorizeTarget.name}" بنجاح`
+          : `Authorized "${authorizeTarget.name}"`,
+        description: isAr
+          ? 'يمكنك الآن تمويل كارت ترويج للوكالة للبدء في إطلاق الحملات.'
+          : 'You can now fund a Promo Card for this agency to launch campaigns.',
+      });
+      setAuthorizeTarget(null);
+      await loadData();
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر تفويض الوكالة' : 'Authorization failed',
+        description:
+          err?.code === 'team_member_cannot_be_client'
+            ? isAr
+              ? 'لا يمكنك تفويض وكالة أنت مالكها أو عضو أساسي فيها.'
+              : 'You cannot authorize an agency you own.'
+            : err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setAuthorizing(false);
+    }
+  };
 
   const presetAmounts = useMemo(() => {
     const raw = DEFAULT_DUAL_TRACK_CONFIG?.promo_card_presets_coins;
@@ -432,6 +531,103 @@ export default function ClientDelegationsPanel({
           {t('s4.dualTrack.refreshBtn', { defaultValue: 'Refresh' })}
         </Button>
       </div>
+
+      {/* Section 0: Browsable Approved Ad Agencies Directory */}
+      <section className="rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-white dark:bg-slate-900 p-4 space-y-3 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <span>
+                {isAr
+                  ? 'تصفح وتفويض وكالات الإعلان المعتمدة'
+                  : 'Browse & Authorize Approved Ad Agencies'}
+              </span>
+            </h3>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              {isAr
+                ? 'اختر أي وكالة إعلانات معتمدة وفوّضها مباشرة لإدارة ترويج منشوراتك أو مساحتك أو غرفتك الصوتية أو البث المباشر.'
+                : 'Pick any approved advertising agency and delegate promotions for your posts, spaces, voice rooms, or live broadcasts.'}
+            </p>
+          </div>
+          <div className="relative w-full sm:w-60 shrink-0">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-2.5" />
+            <Input
+              value={agencySearch}
+              onChange={(e) => setAgencySearch(e.target.value)}
+              placeholder={isAr ? 'ابحث باسم الوكالة أو الكود...' : 'Search agency name or code...'}
+              className="ps-8 h-8 text-xs bg-slate-50 dark:bg-slate-950 dark:border-slate-700"
+            />
+          </div>
+        </div>
+
+        {contextSummary && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] font-semibold text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
+            {contextSummary}
+          </div>
+        )}
+
+        {loadingDirectory ? (
+          <div className="flex items-center gap-2 text-xs text-slate-500 py-3">
+            <Loader2 className="w-4 h-4 animate-spin text-indigo-500" />
+            <span>{isAr ? 'جارٍ تحميل وكالات الإعلان...' : 'Loading ad agencies...'}</span>
+          </div>
+        ) : directoryAgencies.length === 0 ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
+            {isAr ? 'لا توجد وكالات إعلان مطابقة حالياً.' : 'No matching advertising agencies found.'}
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {directoryAgencies.map((ag) => {
+              const existingActive = activeDelegations.find((d) => d.agency_id === ag.id);
+              const existingPending = pendingDelegations.find((d) => d.agency_id === ag.id);
+              return (
+                <div
+                  key={ag.id}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex flex-col justify-between gap-2.5 dark:border-slate-800 dark:bg-slate-950"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 overflow-hidden flex items-center justify-center shrink-0">
+                      {ag.logo_url ? (
+                        <img src={ag.logo_url} alt={ag.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <Megaphone className="w-4 h-4 text-amber-600" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">
+                        {ag.name}
+                      </div>
+                      <div className="text-[10px] text-slate-500 font-mono" dir="ltr">
+                        #{ag.agency_code}
+                        {ag.owner_name ? ` · ${ag.owner_name}` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  {existingActive ? (
+                    <span className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-100 text-emerald-800 px-2.5 py-1.5 text-[11px] font-bold">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      {isAr ? 'مفوّضة حالياً ✓' : 'Authorized ✓'}
+                    </span>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => openAuthorizeModal(ag)}
+                      className="w-full h-8 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px]"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 me-1" />
+                      {existingPending
+                        ? isAr ? 'قبول وتأكيد التفويض' : 'Confirm Authorization'
+                        : isAr ? 'تفويض هذه الوكالة' : 'Authorize Agency'}
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Section 1: Pending Delegation Requests */}
       {pendingDelegations.length > 0 && (
@@ -1273,6 +1469,102 @@ export default function ClientDelegationsPanel({
                 coins: refundTargetAvailable.toLocaleString(),
                 defaultValue: 'Refund {{coins}} Coins',
               })}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Authorize Approved Ad Agency Dialog */}
+      <Dialog open={Boolean(authorizeTarget)} onOpenChange={(v) => { if (!v) setAuthorizeTarget(null); }}>
+        <DialogContent
+          dir={dir}
+          className="max-w-md bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100"
+        >
+          <DialogHeader className="text-start">
+            <DialogTitle className="flex items-center gap-2 text-base font-bold">
+              <ShieldCheck className="w-5 h-5 text-indigo-600 shrink-0" />
+              <span>
+                {isAr
+                  ? `تفويض وكالة: ${authorizeTarget?.name || ''}`
+                  : `Authorize Agency: ${authorizeTarget?.name || ''}`}
+              </span>
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-600 dark:text-slate-400 text-start">
+              {isAr
+                ? 'حدد الصلاحيات التي تسمح للوكالة باستخدامها. لن تتمكن الوكالة أبداً من سحب رصيدك الشخصي أو الدخول لحسابك.'
+                : 'Choose the exact permissions to grant. The agency can never access your personal wallet or private messages.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 text-xs">
+            <div className="space-y-2">
+              {[
+                { key: 'manage_campaigns', ar: 'إدارة وإطلاق الحملات الإعلانية', en: 'Manage & launch ad campaigns' },
+                { key: 'publish_posts', ar: 'نشر منشورات على مساحتك التجارية', en: 'Publish posts to your Business Page' },
+                { key: 'view_analytics', ar: 'عرض إحصائيات وأداء الحملات', en: 'View campaign analytics' },
+              ].map((sc) => (
+                <label key={sc.key} className="flex items-center gap-2 cursor-pointer">
+                  <Checkbox
+                    checked={Boolean(authScopes[sc.key])}
+                    onCheckedChange={(checked) =>
+                      setAuthScopes((prev) => ({ ...prev, [sc.key]: Boolean(checked) }))
+                    }
+                  />
+                  <span>{isAr ? sc.ar : sc.en}</span>
+                </label>
+              ))}
+            </div>
+
+            {myPages.length > 0 && (
+              <div className="space-y-1">
+                <label className="font-semibold block">
+                  {isAr ? 'تحديد مساحة تجارية (اختياري):' : 'Limit to Business Space (optional):'}
+                </label>
+                <select
+                  value={authPageId}
+                  onChange={(e) => setAuthPageId(e.target.value)}
+                  className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                >
+                  <option value="">{isAr ? 'كل مساحاتي / بدون قيد' : 'All spaces / unrestricted'}</option>
+                  {myPages.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <label className="font-semibold block">
+                {isAr ? 'ملاحظة للوكالة (اختياري):' : 'Note for agency (optional):'}
+              </label>
+              <Input
+                value={authNote}
+                onChange={(e) => setAuthNote(e.target.value.slice(0, 240))}
+                placeholder={isAr ? 'مثلاً: ترويج منشور أو غرفة صوتية...' : 'e.g. Promote post or voice room...'}
+                className="bg-white dark:bg-slate-950"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={authorizing}
+              onClick={() => setAuthorizeTarget(null)}
+            >
+              {isAr ? 'إلغاء' : 'Cancel'}
+            </Button>
+            <Button
+              type="button"
+              disabled={authorizing}
+              onClick={handleConfirmAuthorize}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
+            >
+              {authorizing && <Loader2 className="w-4 h-4 animate-spin me-1.5" />}
+              {isAr ? 'تأكيد التفويض الآن' : 'Confirm Authorization'}
             </Button>
           </DialogFooter>
         </DialogContent>

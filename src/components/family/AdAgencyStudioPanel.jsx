@@ -51,6 +51,7 @@ import {
   adAgencyCreateDelegationInvite,
   agencyCreateDelegatedCampaign,
   agencyPublishBusinessPagePost,
+  buildAdAgencyApplyUrl,
   buildDelegationShareUrl,
   buildReferralShareUrl,
   computeCommissionCoins,
@@ -58,7 +59,9 @@ import {
   getMyAgencyGrowthHub,
   hasAdAgencyTrack,
   hasCreatorTrack,
+  listAdAgencyCreatorApplications,
   normalizeAgencyTrack,
+  reviewAdAgencyCreatorApplication,
 } from '@/lib/dualTrackAgency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -103,8 +106,9 @@ export default function AdAgencyStudioPanel({
   hubData = null,
   onRefresh = null,
   agencyIdOverride = null,
+  initialSubTab = null,
 }) {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const isAr = String(locale).toLowerCase().startsWith('ar');
@@ -113,7 +117,11 @@ export default function AdAgencyStudioPanel({
   const [loading, setLoading] = useState(!hubData);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
-  const [subTab, setSubTab] = useState('delegations');
+  const [subTab, setSubTab] = useState(initialSubTab || 'delegations');
+
+  useEffect(() => {
+    if (initialSubTab) setSubTab(initialSubTab);
+  }, [initialSubTab]);
 
   // Delegation Invite state
   const [clientProfileId, setClientProfileId] = useState('');
@@ -164,12 +172,16 @@ export default function AdAgencyStudioPanel({
   const [postVisibility, setPostVisibility] = useState('public');
   const [publishingPost, setPublishingPost] = useState(false);
 
-  // Digital Creators Join / Portfolio Approval Requests for this Ad Agency
+  // Digital Creators Store Approval & Join Applications for this Ad Agency
   const [creatorRequests, setCreatorRequests] = useState([]);
+  const [creatorApplications, setCreatorApplications] = useState([]);
   const [loadingCreators, setLoadingCreators] = useState(false);
   const [busyCreatorPageId, setBusyCreatorPageId] = useState('');
+  const [busyApplicationId, setBusyApplicationId] = useState('');
 
   const activeHub = hubData || localHub;
+  const isLeader = Boolean(activeHub?.is_leader);
+  const isManager = Boolean(activeHub?.is_manager ?? activeHub?.is_leader);
 
   const loadHub = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
@@ -269,24 +281,57 @@ export default function AdAgencyStudioPanel({
   const hasAdTrack = hasAdAgencyTrack(agency) || hasAdAgencyTrack(normalizedTrack);
 
   const loadAgencyCreatorRequests = useCallback(async () => {
-    if (!agency?.id || !hasAdTrack) {
+    if (!agency?.id || !hasAdTrack || !isManager) {
       setCreatorRequests([]);
+      setCreatorApplications([]);
       return;
     }
     setLoadingCreators(true);
     try {
-      const items = await listDigitalSellerRequests(agency.id);
-      setCreatorRequests(items);
+      const [items, appsRes] = await Promise.all([
+        listDigitalSellerRequests(agency.id).catch(() => []),
+        listAdAgencyCreatorApplications(agency.id).catch(() => ({ items: [] })),
+      ]);
+      setCreatorRequests(Array.isArray(items) ? items : []);
+      setCreatorApplications(Array.isArray(appsRes?.items) ? appsRes.items : []);
     } catch {
       setCreatorRequests([]);
+      setCreatorApplications([]);
     } finally {
       setLoadingCreators(false);
     }
-  }, [agency?.id, hasAdTrack]);
+  }, [agency?.id, hasAdTrack, isManager]);
 
   useEffect(() => {
     void loadAgencyCreatorRequests();
   }, [loadAgencyCreatorRequests]);
+
+  const handleReviewCreatorApplication = async (applicationId, decision) => {
+    if (!applicationId || busyApplicationId) return;
+    setBusyApplicationId(applicationId);
+    try {
+      await reviewAdAgencyCreatorApplication(applicationId, decision);
+      toast({
+        title:
+          decision === 'approved'
+            ? isAr
+              ? 'تم قبول المبدع وإضافته لفريق الوكالة'
+              : 'Creator approved & added to team'
+            : isAr
+            ? 'تم رفض طلب الانضمام'
+            : 'Application declined',
+      });
+      await loadAgencyCreatorRequests();
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذر تنفيذ الإجراء' : 'Action failed',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setBusyApplicationId('');
+    }
+  };
 
   const handleReviewCreatorJoin = async (pageId, decision) => {
     if (!pageId || busyCreatorPageId) return;
@@ -937,8 +982,8 @@ export default function AdAgencyStudioPanel({
 
   return (
     <div dir={i18n.dir()} className="space-y-4">
-      {/* Compact 4-Card KPI Summary Bar */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      {/* Compact KPI Summary Bar (Owner-only commissions hidden from regular team members) */}
+      <div className={`grid grid-cols-2 ${isLeader ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-2.5`}>
         <div className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950">
           <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
             {isAr ? 'العملاء النشطون' : 'Active Clients'}
@@ -966,18 +1011,20 @@ export default function AdAgencyStudioPanel({
             {delegatedCampaigns.length.toLocaleString('en-US')}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950">
-          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            {isAr ? 'عمولات فامو المدفوعة' : 'Paid FAMO Commissions'}
-          </p>
-          <p className="mt-1 text-xl font-black text-emerald-700 dark:text-emerald-300" dir="ltr">
-            +
-            {adCommissions
-              .filter((cm) => cm.status === 'paid')
-              .reduce((sum, cm) => sum + Number(cm.commission_coins || 0), 0)
-              .toLocaleString('en-US')}
-          </p>
-        </div>
+        {isLeader && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950">
+            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              {isAr ? 'عمولات فامو للوكيل' : 'Owner FAMO Commissions'}
+            </p>
+            <p className="mt-1 text-xl font-black text-emerald-700 dark:text-emerald-300" dir="ltr">
+              +
+              {adCommissions
+                .filter((cm) => cm.status === 'paid')
+                .reduce((sum, cm) => sum + Number(cm.commission_coins || 0), 0)
+                .toLocaleString('en-US')}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Separation Notice + Rate Header */}
@@ -1011,13 +1058,15 @@ export default function AdAgencyStudioPanel({
               {t('phase21.tracks.hybridTitle', { defaultValue: 'Full-Service Agency' })}
             </span>
           ) : null}
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200">
-            <Coins className="h-3.5 w-3.5" />
-            {t('s4.dualTrack.studio.commissionRateBadge', {
-              rate: adCommissionRate,
-              defaultValue: '+{{rate}}% FAMO Commission',
-            })}
-          </span>
+          {isLeader && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200">
+              <Coins className="h-3.5 w-3.5" />
+              {t('s4.dualTrack.studio.commissionRateBadge', {
+                rate: adCommissionRate,
+                defaultValue: '+{{rate}}% FAMO Commission',
+              })}
+            </span>
+          )}
           <Button
             type="button"
             size="sm"
@@ -1065,14 +1114,21 @@ export default function AdAgencyStudioPanel({
               defaultValue: 'Campaigns & Payouts ({{count}})',
             }),
           },
-          {
-            id: 'creators',
-            icon: Sparkles,
-            label: isAr
-              ? `صناع المحتوى (${creatorRequests.length})`
-              : `Digital Creators (${creatorRequests.length})`,
-          },
-        ].map(({ id, icon: TabIcon, label }) => (
+          ...(isManager
+            ? [
+                {
+                  id: 'creators',
+                  icon: Sparkles,
+                  label: isAr
+                    ? 'صناع المحتوى وطلبات الاعتماد'
+                    : 'Creators & Approvals',
+                  pendingBadge:
+                    creatorRequests.filter((r) => r.digital_seller_status === 'pending').length +
+                    creatorApplications.filter((a) => a.status === 'pending').length,
+                },
+              ]
+            : []),
+        ].map(({ id, icon: TabIcon, label, pendingBadge = 0 }) => (
           <button
             key={id}
             type="button"
@@ -1085,6 +1141,11 @@ export default function AdAgencyStudioPanel({
           >
             <TabIcon className="h-3.5 w-3.5 shrink-0" />
             <span>{label}</span>
+            {pendingBadge > 0 && (
+              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold animate-pulse">
+                {pendingBadge}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -1102,13 +1163,15 @@ export default function AdAgencyStudioPanel({
                   <div className="text-xs font-bold text-emerald-950 dark:text-emerald-100 flex items-center gap-1.5">
                     <Link2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                     <span>
-                      {isAr ? 'رابط الإحالة الثابت للوكالة' : 'Static Agency Referral Link'}
+                      {isAr
+                        ? 'رابط الإحالة الثابت للوكالة (خاص بالوكيل)'
+                        : 'Static Agency Referral Link (Agency Owner)'}
                     </span>
                   </div>
                   <p className="text-[11px] text-emerald-800/90 dark:text-emerald-200/80 leading-relaxed">
                     {isAr
-                      ? 'رابط واحد ثابت لنشره في أي مكان وجلب عملاء جدد (لا يتغير أبداً). أما رابط التفويض بالأسفل فهو مخصّص لكل عميل بصلاحيات محددة (نشر/حملات/تحليلات).'
-                      : 'One permanent link to share anywhere to attract new clients (never changes). The delegation link below is tailored per client with specific permissions.'}
+                      ? 'هذا الرابط مسجّل باسم الوكيل/مالك الوكالة؛ عمولات الإحالة وحملات الإعلانات من فامو تُودَع في محفظة الوكيل. أما عائد المصمم أو المبدع فيُحدَّد باتفاق داخلي مع الوكالة أو عبر مبيعات متجره الرقمي.'
+                      : 'This link belongs to the Agency Owner—FAMO referral & campaign commissions credit to the owner wallet. Designer/creator fees are agreed inside the agency or earned via their Digital Store.'}
                   </p>
                   <div
                     dir="ltr"
@@ -1139,6 +1202,79 @@ export default function AdAgencyStudioPanel({
             );
           })()}
 
+          {/* Shareable Creator Join Application Link (Owner & Team Members) */}
+          {agency?.agency_code && (() => {
+            const origin = typeof window !== 'undefined' ? window.location.origin : 'https://getfamo.com';
+            const myProfId = isLeader ? null : userProfile?.profile_id || null;
+            const applyUrl = buildAdAgencyApplyUrl(origin, agency.agency_code, myProfId);
+            const waApply = `https://wa.me/?text=${encodeURIComponent(
+              isAr
+                ? `قدّم طلب انضمامك كمبدع أو مصمم إلى وكالة ${agency.name} عبر الرابط التالي: ${applyUrl}`
+                : `Apply to join ${agency.name} as a creator or designer here: ${applyUrl}`
+            )}`;
+            return (
+              <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-700/40 dark:bg-indigo-950/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <div className="text-xs font-bold text-indigo-950 dark:text-indigo-100 flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                    <span>
+                      {isAr
+                        ? 'رابط طلب انضمام مبدع للوكالة (نموذج أسئلة)'
+                        : 'Creator Join Application Link (Intake Form)'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-indigo-800/90 dark:text-indigo-200/80 leading-relaxed">
+                    {isAr
+                      ? 'متاح للوكيل وأعضاء الفريق لإرساله لأي مبدع: يملأ استمارة (المساحة الإبداعية، المتجر الرقمي، حالة الاعتماد، المبيعات السابقة) وتصل للإدارة والمشرفين للمراجعة.'
+                      : 'Available for the owner & team members to share: creators complete an intake form (space, digital store, approval status, prior sales) sent to managers for review.'}
+                  </p>
+                  <div
+                    dir="ltr"
+                    className="truncate rounded-lg border border-indigo-200 bg-white px-2.5 py-1 font-mono text-[11px] text-indigo-900 dark:border-indigo-800 dark:bg-slate-950 dark:text-indigo-200"
+                  >
+                    {applyUrl}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => copyText(applyUrl, 'creator-apply')}
+                    className="border-indigo-300 bg-white text-indigo-900 hover:bg-indigo-100 dark:bg-slate-900 dark:border-indigo-700 dark:text-indigo-100"
+                  >
+                    {copiedKey === 'creator-apply' ? (
+                      <Check className="h-3.5 w-3.5 me-1 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5 me-1" />
+                    )}
+                    {copiedKey === 'creator-apply'
+                      ? isAr ? 'تم النسخ' : 'Copied'
+                      : isAr ? 'نسخ رابط الطلب' : 'Copy Form Link'}
+                  </Button>
+                  <a
+                    href={waApply}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center rounded-md border border-emerald-300 bg-emerald-50 px-2.5 h-8 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 me-1" />
+                    {isAr ? 'واتساب' : 'WhatsApp'}
+                  </a>
+                </div>
+              </div>
+            );
+          })()}
+
+          {!isManager && (
+            <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3 text-xs text-sky-900 dark:border-sky-800/50 dark:bg-sky-950/30 dark:text-sky-200">
+              {isAr
+                ? 'أنت عضو في فريق الوكالة: تظهر لك قائمة العملاء النشطين لتنفيذ الحملات، بينما دعوة العملاء الجدد أو إلغاء الدعوات المعلّقة متاحة للوكيل والمشرفين فقط.'
+                : 'Team Member view: you see active clients to run campaigns. Inviting new clients or cancelling pending invites is restricted to the Agency Owner & Moderators.'}
+            </div>
+          )}
+
+          {isManager && (
           <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/70 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -1290,6 +1426,7 @@ export default function AdAgencyStudioPanel({
               </div>
             </div>
           </div>
+          )}
 
           {/* Delegations List */}
           {delegations.length === 0 ? (
@@ -1355,7 +1492,7 @@ export default function AdAgencyStudioPanel({
                       ) : null}
                     </div>
 
-                    {d.status === 'pending' ? (
+                    {d.status === 'pending' && isManager ? (
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
                         {delUrl ? (
                           <Button
@@ -2247,7 +2384,13 @@ export default function AdAgencyStudioPanel({
                 defaultValue: 'FAMO-Funded Ad Agency Commissions Ledger',
               })}
             </h4>
-            {adCommissions.length === 0 ? (
+            {!isLeader ? (
+              <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 text-xs text-sky-900 dark:border-sky-800/50 dark:bg-sky-950/30 dark:text-sky-200">
+                {isAr
+                  ? 'عمولات منصة فامو (+X%) تُودَع مباشرة في محفظة الوكيل/مالك الوكالة. أما أرباح ومقابل عمل المصمم أو المبدع فيتم الاتفاق عليهما داخل الوكالة أو من خلال مبيعات متجره الرقمي.'
+                  : 'Platform commissions from FAMO credit directly to the Agency Owner wallet. Team member and creator payouts are arranged inside the agency or earned via Digital Store sales.'}
+              </div>
+            ) : adCommissions.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
                 {t('s4.dualTrack.studio.emptyCommissions', {
                   defaultValue: 'Commissions credit automatically when an admin activates your delegated campaign.',
@@ -2318,34 +2461,228 @@ export default function AdAgencyStudioPanel({
           </div>
         </div>
       )}
-      {/* TAB 5: DIGITAL CREATORS JOINING THIS AD AGENCY */}
-      {subTab === 'creators' && (
-        <div
-          data-testid="agency-digital-creator-requests"
-          className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/70 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-fuchsia-500" />
-                <span>{isAr ? 'طلبات انضمام صناع المحتوى الرقمي للوكالة' : 'Digital Creators Portfolio & Join Requests'}</span>
-              </h4>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                {isAr
-                  ? 'قبول طلب الصانع يفعّل متجره الرقمي ويضيف شارة وكالتك على صفحته للترويج المتبادل وبيع الأعمال للوكالة.'
-                  : 'Accepting activates the creator store and links your Agency badge to their page.'}
-              </p>
+      {/* TAB 5: DIGITAL STORE APPROVALS & CREATOR JOIN APPLICATIONS (MANAGERS ONLY) */}
+      {subTab === 'creators' && isManager && (
+        <div className="space-y-4">
+          {/* 5A: Creator Join Applications (Intake Form) */}
+          <div
+            data-testid="agency-creator-applications"
+            className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 dark:border-indigo-700/40 dark:bg-indigo-950/20 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                  <Briefcase className="w-4 h-4 text-indigo-600" />
+                  <span>
+                    {isAr
+                      ? 'طلبات انضمام المبدعين للوكالة (استمارة الانضمام)'
+                      : 'Creator Join Applications (Intake Form)'}
+                  </span>
+                  {creatorApplications.filter((a) => a.status === 'pending').length > 0 && (
+                    <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold animate-pulse">
+                      {creatorApplications.filter((a) => a.status === 'pending').length}
+                    </span>
+                  )}
+                </h4>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  {isAr
+                    ? 'قبول الطلب يضيف المبدع لفريق الوكالة مع بقائه في عائلته الحالية دون أي تغيير.'
+                    : 'Approving adds the applicant to your Ad Team without leaving their Creator Family.'}
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={loadingCreators}
+                onClick={() => void loadAgencyCreatorRequests()}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingCreators ? 'animate-spin' : ''}`} />
+              </Button>
             </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={loadingCreators}
-              onClick={() => void loadAgencyCreatorRequests()}
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingCreators ? 'animate-spin' : ''}`} />
-            </Button>
+
+            {creatorApplications.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-indigo-200 bg-white/80 p-5 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-400">
+                {isAr
+                  ? 'لا توجد طلبات انضمام مرسلة عبر رابط الاستمارة حتى الآن.'
+                  : 'No creator applications submitted via the intake form yet.'}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {creatorApplications.map((app) => {
+                  const st = app.status;
+                  const roleMap = {
+                    designer: isAr ? 'مصمم إعلانات' : 'Ad Designer',
+                    campaign_manager: isAr ? 'مدير حملات' : 'Campaign Manager',
+                    account_manager: isAr ? 'مدير حسابات' : 'Account Manager',
+                    creator_partner: isAr ? 'شريك مبدع' : 'Creator Partner',
+                  };
+                  const approvalMap = {
+                    admin_approved: isAr ? 'معتمدة من الإدارة' : 'Admin Approved',
+                    other_agency_approved: isAr
+                      ? `وكالة أخرى${app.other_agency_name ? `: ${app.other_agency_name}` : ''}`
+                      : `Other Agency${app.other_agency_name ? `: ${app.other_agency_name}` : ''}`,
+                    not_approved: isAr ? 'غير معتمدة بعد' : 'Not Approved Yet',
+                  };
+                  return (
+                    <div
+                      key={app.id}
+                      className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2 text-xs dark:border-slate-800 dark:bg-slate-950/70"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
+                            {app.applicant?.name || 'Creator'}
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            #{app.applicant?.profile_id || '—'} · {roleMap[app.desired_role] || app.desired_role}
+                          </div>
+                        </div>
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                            st === 'approved'
+                              ? STATUS_BADGE_MAP.active
+                              : st === 'rejected'
+                              ? STATUS_BADGE_MAP.rejected
+                              : STATUS_BADGE_MAP.pending
+                          }`}
+                        >
+                          {st === 'approved'
+                            ? isAr ? 'مقبول ✓' : 'Approved ✓'
+                            : st === 'rejected'
+                            ? isAr ? 'مرفوض' : 'Declined'
+                            : isAr ? 'قيد المراجعة' : 'Pending'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                        <div className="rounded-lg bg-slate-50 border border-slate-200 p-2 dark:bg-slate-900 dark:border-slate-800">
+                          <span className="text-slate-500 block">{isAr ? 'مساحة إبداعية:' : 'Creative Space:'}</span>
+                          <strong className="text-slate-800 dark:text-slate-200">
+                            {app.has_creative_space
+                              ? app.creative_space_name || (isAr ? 'نعم' : 'Yes')
+                              : isAr ? 'لا' : 'No'}
+                          </strong>
+                        </div>
+                        <div className="rounded-lg bg-slate-50 border border-slate-200 p-2 dark:bg-slate-900 dark:border-slate-800">
+                          <span className="text-slate-500 block">{isAr ? 'متجر رقمي:' : 'Digital Store:'}</span>
+                          <strong className="text-slate-800 dark:text-slate-200">
+                            {app.has_digital_store ? (isAr ? 'نعم' : 'Yes') : isAr ? 'لا' : 'No'}
+                          </strong>
+                        </div>
+                        <div className="rounded-lg bg-slate-50 border border-slate-200 p-2 dark:bg-slate-900 dark:border-slate-800">
+                          <span className="text-slate-500 block">{isAr ? 'حالة الاعتماد:' : 'Approval:'}</span>
+                          <strong className="text-slate-800 dark:text-slate-200">
+                            {approvalMap[app.space_approval_status] || approvalMap.not_approved}
+                          </strong>
+                        </div>
+                        <div className="rounded-lg bg-slate-50 border border-slate-200 p-2 dark:bg-slate-900 dark:border-slate-800">
+                          <span className="text-slate-500 block">{isAr ? 'مبيعات سابقة:' : 'Prior Sales:'}</span>
+                          <strong className="text-slate-800 dark:text-slate-200">
+                            {app.has_previous_sales ? (isAr ? 'نعم' : 'Yes') : isAr ? 'لا' : 'No'}
+                          </strong>
+                        </div>
+                      </div>
+
+                      {app.previous_sales_summary && (
+                        <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                          <strong>{isAr ? 'تفاصيل المبيعات:' : 'Sales:'}</strong> {app.previous_sales_summary}
+                        </p>
+                      )}
+                      {app.portfolio_note && (
+                        <p className="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-slate-700 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-300">
+                          {app.portfolio_note}
+                        </p>
+                      )}
+                      {app.referred_by?.name && (
+                        <p className="text-[10px] text-indigo-700 dark:text-indigo-300 font-semibold">
+                          {isAr ? `مُرسَل عبر: ${app.referred_by.name}` : `Referred by: ${app.referred_by.name}`}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        {app.business_page?.slug || app.business_page?.id ? (
+                          <a
+                            href={`/business/${app.business_page.slug || app.business_page.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:underline dark:text-indigo-400"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            <span>{isAr ? 'فتح المساحة' : 'Open Space'}</span>
+                          </a>
+                        ) : (
+                          <span />
+                        )}
+                        {st === 'pending' && (
+                          <div className="flex items-center gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={busyApplicationId === app.id}
+                              onClick={() => void handleReviewCreatorApplication(app.id, 'approved')}
+                              className="h-7 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]"
+                            >
+                              <CheckCircle2 className="w-3 h-3 me-1" />
+                              <span>{isAr ? 'قبول وإضافة للفريق' : 'Accept'}</span>
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={busyApplicationId === app.id}
+                              onClick={() => void handleReviewCreatorApplication(app.id, 'rejected')}
+                              className="h-7 border-rose-300 text-rose-700 hover:bg-rose-50 text-[11px]"
+                            >
+                              <XCircle className="w-3 h-3 me-1" />
+                              <span>{isAr ? 'رفض' : 'Decline'}</span>
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
+
+          {/* 5B: Digital Store Activation Approval Requests */}
+          <div
+            data-testid="agency-digital-creator-requests"
+            className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/70 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-fuchsia-500" />
+                  <span>
+                    {isAr
+                      ? 'طلبات اعتماد تفعيل المتجر الرقمي'
+                      : 'Digital Store Activation Requests'}
+                  </span>
+                  {creatorRequests.filter((r) => r.digital_seller_status === 'pending').length > 0 && (
+                    <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold animate-pulse">
+                      {creatorRequests.filter((r) => r.digital_seller_status === 'pending').length}
+                    </span>
+                  )}
+                </h4>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  {isAr
+                    ? 'اعتماد معرض أعمال المساحة يفعّل المتجر الرقمي ويربط شارة وكالتك بالصفحة.'
+                    : 'Approving the space portfolio activates the Digital Store and links your Agency badge.'}
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={loadingCreators}
+                onClick={() => void loadAgencyCreatorRequests()}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingCreators ? 'animate-spin' : ''}`} />
+              </Button>
+            </div>
 
           {loadingCreators ? (
             <div className="py-8 flex justify-center">
@@ -2465,6 +2802,7 @@ export default function AdAgencyStudioPanel({
               })}
             </div>
           )}
+          </div>
         </div>
       )}
     </div>

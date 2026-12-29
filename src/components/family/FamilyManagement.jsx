@@ -30,6 +30,7 @@ import {
   AGENCY_TRACKS,
   computePromoCardAvailable,
   getMyAgencyGrowthHub,
+  getMyAgencyPendingCounts,
   hasAdAgencyTrack,
   hasCreatorTrack,
   normalizeAgencyTrack,
@@ -114,6 +115,8 @@ export default function FamilyManagement({ profile }) {
   const isPureAdPreview = hasAdPreview && !hasCreatorPreview;
 
   const [activeTab, setActiveTab] = useState(() => (isPureAdPreview ? 'ad_studio' : 'members'));
+  const [adStudioSubTab, setAdStudioSubTab] = useState(null);
+  const [pendingCounts, setPendingCounts] = useState({ store_requests: 0, creator_applications: 0, join_requests: 0, ad_studio_pending: 0, total: 0 });
   const [hubData, setHubData] = useState(null);
   const [insights, setInsights] = useState(null);
   const [insightsLoading, setInsightsLoading] = useState(false);
@@ -127,8 +130,26 @@ export default function FamilyManagement({ profile }) {
     if (!hash || !hash.startsWith('#family-section-')) return;
     const raw = hash.slice('#family-section-'.length);
     if (raw === 'information') setActiveTab('settings');
-    else setActiveTab(raw);
+    else if (raw === 'ad_studio-creators') {
+      setActiveTab('ad_studio');
+      setAdStudioSubTab('creators');
+    } else {
+      setActiveTab(raw);
+    }
   }, [hash]);
+
+  useEffect(() => {
+    if (!family?.id) return;
+    let active = true;
+    getMyAgencyPendingCounts(family.id)
+      .then((res) => {
+        if (active && res) setPendingCounts(res);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [family?.id, activeTab]);
 
   // Default pure Ad Agencies directly to Ad Studio when no explicit hash is set
   useEffect(() => {
@@ -328,17 +349,30 @@ export default function FamilyManagement({ profile }) {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <div className="overflow-x-auto pb-1 -mx-1 px-1">
           <TabsList className="inline-flex h-auto w-max min-w-full sm:w-auto gap-1 rounded-xl bg-white border border-stone-200 p-1 shadow-sm dark:bg-slate-900 dark:border-slate-800">
-            {tabs.map(({ id, label, icon: Icon }) => (
-              <TabsTrigger
-                key={id}
-                value={id}
-                id={`family-section-${id}`}
-                className="gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold data-[state=active]:bg-indigo-600 data-[state=active]:text-white whitespace-nowrap"
-              >
-                <Icon size={14} aria-hidden="true" />
-                {label}
-              </TabsTrigger>
-            ))}
+            {tabs.map(({ id, label, icon: Icon }) => {
+              const badgeNum =
+                id === 'ad_studio'
+                  ? Number(pendingCounts?.ad_studio_pending || 0)
+                  : id === 'members' && !isPureAdAgency
+                  ? Number(pendingCounts?.join_requests || 0)
+                  : 0;
+              return (
+                <TabsTrigger
+                  key={id}
+                  value={id}
+                  id={`family-section-${id}`}
+                  className="gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold data-[state=active]:bg-indigo-600 data-[state=active]:text-white whitespace-nowrap"
+                >
+                  <Icon size={14} aria-hidden="true" />
+                  <span>{label}</span>
+                  {badgeNum > 0 && (
+                    <span className="ms-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold animate-pulse">
+                      {badgeNum}
+                    </span>
+                  )}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
         </div>
 
@@ -403,7 +437,11 @@ export default function FamilyManagement({ profile }) {
 
         {hasAdAgency && (
           <TabsContent value="ad_studio" className="mt-0">
-            <AdAgencyStudioPanel hubData={hubData} onRefresh={refreshGrowthHub} />
+            <AdAgencyStudioPanel
+              hubData={hubData}
+              onRefresh={refreshGrowthHub}
+              initialSubTab={adStudioSubTab}
+            />
           </TabsContent>
         )}
 

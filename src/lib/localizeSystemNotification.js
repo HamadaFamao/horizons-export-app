@@ -69,6 +69,8 @@ export function localizeAdminSystemMessage(rawMsg, t) {
     'Ad Agency Delegation Request': 's4.dualTrack.notifs.delegationInviteTitle',
     'Client Delegation Accepted': 's4.dualTrack.notifs.delegationAcceptedTitle',
     'Ad Agency Team Invitation': 's4.dualTrack.notifs.teamInviteTitle',
+    'New Ad Agency Creator Application': 's4.dualTrack.notifs.creatorAppTitle',
+    'New Client Delegated': 's4.dualTrack.notifs.clientDelegatedTitle',
   };
 
   if (titleMap[rawTitle]) {
@@ -474,6 +476,38 @@ export function localizeAdminSystemMessage(rawMsg, t) {
           agency: m[1].trim(),
           defaultValue: `Agency "${m[1].trim()}" invited you to join its Advertising Team (without leaving your Creator Family).`,
         }) + rest;
+    }
+  }
+
+  if (!matchedBody) {
+    m = body.match(/^(.+?) applied to join "(.+?)" Advertising Team\.?$/i);
+    if (m) {
+      matchedBody = t('s4.dualTrack.notifs.creatorAppBody', {
+        name: m[1].trim(),
+        agency: m[2].trim(),
+        defaultValue: `${m[1].trim()} applied to join "${m[2].trim()}" Advertising Team.`,
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^(.+?) authorized "(.+?)" to manage promotions\.([\s\S]*)$/i);
+    if (m) {
+      matchedBody =
+        t('s4.dualTrack.notifs.clientDelegatedBody', {
+          client: m[1].trim(),
+          agency: m[2].trim(),
+          defaultValue: `${m[1].trim()} authorized "${m[2].trim()}" to manage promotions.`,
+        }) + (m[3] || '');
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^Digital Store Activation Request:\s*"?(.+?)"?\s+is awaiting approval in\s+(.+?)\.?$/i);
+    if (m) {
+      matchedBody = t('s4.dualTrack.notifs.storeRequestBody', {
+        page: m[1].trim(),
+        agency: m[2].trim(),
+        defaultValue: `Digital Store Activation Request: "${m[1].trim()}" is awaiting approval in ${m[2].trim()}.`,
+      });
     }
   }
 

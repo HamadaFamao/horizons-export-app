@@ -35,6 +35,7 @@ import {
   submitDigitalSellerApprovalRequest,
   uploadBusinessEventMedia,
 } from '@/lib/phase6Service';
+import { listMyAdTeamMembershipsAndInvites } from '@/lib/dualTrackAgency';
 import { isApprovedDigitalSeller } from '@/lib/businessSpaceHelpers';
 
 export default function SpaceCreatorPortfolioApproval({
@@ -43,7 +44,8 @@ export default function SpaceCreatorPortfolioApproval({
   isAr = false,
   onUpdated,
 }) {
-  const { user } = useAuth();
+  const { user, family } = useAuth();
+  const [myAgencyIds, setMyAgencyIds] = useState(() => new Set());
   const [portfolio, setPortfolio] = useState(() =>
     Array.isArray(page?.creator_portfolio) ? page.creator_portfolio : []
   );
@@ -141,6 +143,33 @@ export default function SpaceCreatorPortfolioApproval({
     }
   };
 
+  useEffect(() => {
+    let active = true;
+    const base = new Set();
+    if (family?.id) base.add(family.id);
+    if (!canManage) {
+      setMyAgencyIds(base);
+      return undefined;
+    }
+    listMyAdTeamMembershipsAndInvites()
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res?.memberships) ? res.memberships : [];
+        list.forEach((m) => {
+          if (m?.agency_id) base.add(m.agency_id);
+        });
+        setMyAgencyIds(new Set(base));
+      })
+      .catch(() => {
+        if (active) setMyAgencyIds(base);
+      });
+    return () => {
+      active = false;
+    };
+  }, [canManage, family?.id]);
+
+  const isAlreadyMemberOfSelected = Boolean(selectedAgencyId && myAgencyIds.has(selectedAgencyId));
+
   const handleSubmitApproval = async (e) => {
     e.preventDefault();
     if (!canManage || !page?.id || submittingRequest) return;
@@ -168,16 +197,20 @@ export default function SpaceCreatorPortfolioApproval({
       toast({
         title:
           channel === 'ad_agency'
-            ? isAr ? 'تم إرسال طلب الانضمام إلى وكالة الإعلان' : 'Join request sent to Ad Agency'
-            : isAr ? 'تم إرسال طلب الاعتماد إلى إدارة فامو' : 'Approval request sent to Famo Admin',
+            ? isAr
+              ? 'تم إرسال طلب اعتماد تفعيل المتجر الرقمي للوكالة'
+              : 'Digital Store approval request sent to Ad Agency'
+            : isAr
+            ? 'تم إرسال طلب الاعتماد إلى إدارة فامو'
+            : 'Approval request sent to Famo Admin',
         description:
           channel === 'ad_agency'
             ? isAr
-              ? 'فور قبول الوكالة يتم تفعيل متجرك الرقمي وربط شارة الوكالة بصفحتك.'
-              : 'Digital Store unlocks immediately once the agency accepts your portfolio.'
+              ? 'فور اعتماد الوكالة لمعرض أعمالك سيتم تفعيل متجرك الرقمي وربط شارة الوكالة بصفحتك.'
+              : 'Digital Store unlocks immediately once the agency approves your portfolio.'
             : isAr
-              ? 'سيراجع فريق الإدارة معرض أعمالك ويتم تفعيل البيع الرقمي بعد الموافقة.'
-              : 'Admin team will review your portfolio shortly.',
+            ? 'سيراجع فريق الإدارة معرض أعمالك ويتم تفعيل البيع الرقمي بعد الموافقة.'
+            : 'Admin team will review your portfolio shortly.',
       });
       setRequestNote('');
       onUpdated?.();
@@ -396,8 +429,8 @@ export default function SpaceCreatorPortfolioApproval({
             <div className="rounded-2xl border border-amber-200 bg-white/80 p-3 text-slate-700 dark:border-white/10 dark:bg-black/25 dark:text-white/80">
               {page?.digital_seller_channel === 'ad_agency'
                 ? isAr
-                  ? `تم إرسال طلب الانضمام إلى وكالة الإعلان${affiliatedAgency?.name ? ` (${affiliatedAgency.name})` : ''}. فور قبول الوكالة سيتم تفعيل المتجر الرقمي تلقائياً.`
-                  : `Your request has been sent to the Ad Agency${affiliatedAgency?.name ? ` (${affiliatedAgency.name})` : ''}. Your Digital Store will activate as soon as they accept.`
+                  ? `تم إرسال طلب اعتماد وتفعيل المتجر الرقمي إلى وكالة الإعلان${affiliatedAgency?.name ? ` (${affiliatedAgency.name})` : ''}. فور موافقة الوكالة سيتم تفعيل المتجر الرقمي تلقائياً.`
+                  : `Your Digital Store approval request has been sent to the Ad Agency${affiliatedAgency?.name ? ` (${affiliatedAgency.name})` : ''}. Your store will activate once approved.`
                 : isAr
                   ? 'تم إرسال طلب الاعتماد إلى إدارة فامو بنجاح، وسيتم إشعارك فور الموافقة.'
                   : 'Your approval request is with Famo Administration. You will be notified once reviewed.'}
@@ -436,12 +469,12 @@ export default function SpaceCreatorPortfolioApproval({
                 >
                   <div className="flex items-center gap-1.5 font-extrabold">
                     <Briefcase className="w-4 h-4 text-indigo-500" />
-                    <span>{isAr ? 'انضمام لوكالة إعلان معتمدة' : 'Join an Advertising Agency'}</span>
+                    <span>{isAr ? 'اعتماد المتجر الرقمي عبر وكالة إعلان' : 'Approve Digital Store via Ad Agency'}</span>
                   </div>
                   <p className="text-[10px] opacity-80 mt-1">
                     {isAr
-                      ? 'تفعيل فوري عند قبول الوكالة + ربط شارة باقات الوكالة + إمكانية البيع للوكالة وعملائها.'
-                      : 'Agency acceptance activates Digital Store + adds clickable Agency Badge + direct agency client deals.'}
+                      ? 'تفعيل فوري عند اعتماد الوكالة لمعرضك + ربط شارة باقات الوكالة + إمكانية البيع للوكالة وعملائها.'
+                      : 'Agency approval activates Digital Store + adds clickable Agency Badge + direct agency client deals.'}
                   </p>
                 </button>
               </div>
@@ -490,7 +523,14 @@ export default function SpaceCreatorPortfolioApproval({
                                 )}
                               </div>
                               <div className="min-w-0">
-                                <div className="font-bold truncate">{ag.name}</div>
+                                <div className="font-bold truncate flex items-center gap-1.5">
+                                  <span>{ag.name}</span>
+                                  {myAgencyIds.has(ag.id) && (
+                                    <span className="inline-flex rounded-full bg-emerald-100 text-emerald-800 px-1.5 py-0.5 text-[9px] font-bold shrink-0">
+                                      {isAr ? 'عضو بالفعل' : 'Member'}
+                                    </span>
+                                  )}
+                                </div>
                                 <div className="text-[10px] text-slate-500 truncate">
                                   #{ag.agency_code} {ag.tagline ? `· ${ag.tagline}` : ''}
                                 </div>
@@ -532,8 +572,16 @@ export default function SpaceCreatorPortfolioApproval({
                   )}
                   <span>
                     {channel === 'ad_agency'
-                      ? isAr ? 'إرسال طلب انضمام للوكالة' : 'Send Agency Join Request'
-                      : isAr ? 'إرسال طلب اعتماد للإدارة' : 'Submit to Famo Admin'}
+                      ? isAlreadyMemberOfSelected
+                        ? isAr
+                          ? 'إرسال طلب اعتماد تفعيل المتجر الرقمي'
+                          : 'Request Digital Store Activation'
+                        : isAr
+                        ? 'إرسال طلب اعتماد المتجر الرقمي للوكالة'
+                        : 'Send Store Approval Request to Agency'
+                      : isAr
+                      ? 'إرسال طلب اعتماد للإدارة'
+                      : 'Submit to Famo Admin'}
                   </span>
                 </Button>
               </div>

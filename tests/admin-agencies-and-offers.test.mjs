@@ -900,3 +900,51 @@ test('ad agency multi-role team, unique names, Ads Agent badge, Full-Service ren
   assert.ok(mig.includes('is_ad_agency_operator'));
   assert.ok(mig.includes("status = 'cancelled'"));
 });
+
+test('ad agency refinements: Zenith plus, role-scoped invites/commissions, creator applications, delegation directory & store approval alerts', () => {
+  const mig = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261229010000_ad_agency_refinements_applications_and_alerts.sql'),
+    'utf8'
+  );
+  assert.ok(mig.includes("SET name = 'Zenith plus'"));
+  assert.ok(mig.includes('famo_private.is_ad_agency_manager'));
+  assert.ok(mig.includes('ad_agency_creator_applications'));
+  assert.ok(mig.includes('client_authorize_ad_agency'));
+  assert.ok(mig.includes('get_my_agency_pending_counts'));
+  assert.ok(mig.includes("'digital_seller_request'"));
+
+  const applyPage = fs.readFileSync(path.join(ROOT, 'src/pages/AdAgencyApplyPage.jsx'), 'utf8');
+  assert.match(applyPage, /has_creative_space/);
+  assert.match(applyPage, /has_digital_store/);
+  assert.match(applyPage, /space_approval_status/);
+  assert.match(applyPage, /has_previous_sales/);
+
+  const studio = fs.readFileSync(path.join(ROOT, 'src/components/family/AdAgencyStudioPanel.jsx'), 'utf8');
+  assert.match(studio, /isManager/);
+  assert.match(studio, /isLeader/);
+  assert.match(studio, /buildAdAgencyApplyUrl/);
+  assert.match(studio, /listAdAgencyCreatorApplications/);
+  assert.match(studio, /reviewAdAgencyCreatorApplication/);
+  assert.match(studio, /طلبات اعتماد تفعيل المتجر الرقمي/);
+
+  const portfolio = fs.readFileSync(path.join(ROOT, 'src/components/business/SpaceCreatorPortfolioApproval.jsx'), 'utf8');
+  assert.match(portfolio, /إرسال طلب اعتماد تفعيل المتجر الرقمي/);
+  assert.match(portfolio, /listMyAdTeamMembershipsAndInvites/);
+
+  const badge = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyBadge.jsx'), 'utf8');
+  assert.match(badge, /pendingCount > 0/);
+
+  const clientPanel = fs.readFileSync(path.join(ROOT, 'src/components/business/ClientDelegationsPanel.jsx'), 'utf8');
+  assert.match(clientPanel, /listAdvertisingAgenciesForCreators/);
+  assert.match(clientPanel, /clientAuthorizeAdAgency/);
+
+  for (const rel of [
+    'src/components/PostCard.jsx',
+    'src/components/room/RoomModals.jsx',
+    'src/components/broadcast/ClassicStudioTools.jsx',
+  ]) {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.match(src, /ShieldCheck/, `${rel} must import ShieldCheck`);
+    assert.match(src, /\/ads\?tab=delegations&/, `${rel} must link to /ads?tab=delegations`);
+  }
+});

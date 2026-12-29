@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { FAMILY_HQ_PATH } from '@/lib/familyHeadquarters';
 import './family-identity.css';
 
-export default function FamilyBadge({ name, headquarters = false }) {
+export default function FamilyBadge({ name, headquarters = false, pendingCount = 0 }) {
   const { t } = useTranslation();
   const familyName = name?.trim();
   if (!familyName) return null;
@@ -22,6 +22,14 @@ export default function FamilyBadge({ name, headquarters = false }) {
     >
       <Home size={15} strokeWidth={1.7} aria-hidden="true" />
       <bdi>{familyName}</bdi>
+      {pendingCount > 0 && (
+        <span
+          className="ms-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold shadow-sm animate-pulse"
+          aria-label={`${pendingCount} pending`}
+        >
+          {pendingCount > 99 ? '99+' : pendingCount}
+        </span>
+      )}
     </Tag>
   );
 }

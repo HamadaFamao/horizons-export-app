@@ -45,6 +45,7 @@ import {
   Video,
   ExternalLink,
   Megaphone,
+  ShieldCheck,
   Trash2,
   Check,
   Copy,
@@ -1373,6 +1374,14 @@ export default function PostCard({
               >
                 <Megaphone className="h-4 w-4 text-amber-500" />
                 <span>{t('phase6.ads.promote_this_post', { defaultValue: 'Promote Post' })}</span>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                onSelect={() => navigate(`/ads?tab=delegations&post=${post.id}`)}
+                className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-700 focus:bg-emerald-50 focus:text-emerald-800 dark:text-emerald-300 dark:focus:bg-emerald-950/50 dark:focus:text-emerald-200"
+              >
+                <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                <span>{t('s4.dualTrack.delegateToAgencyCta', { defaultValue: 'Delegate to Ad Agency' })}</span>
               </DropdownMenuItem>
 
               <DropdownMenuItem

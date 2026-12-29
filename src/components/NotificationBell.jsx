@@ -61,8 +61,13 @@ const NOTIFICATION_ICONS = {
   ad_approved: { icon: Megaphone, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
   ad_rejected: { icon: XCircle, color: 'text-rose-500 dark:text-rose-300', bg: 'bg-rose-50 dark:bg-rose-950' },
   ad_delegation_invite: { icon: ShieldCheck, color: 'text-amber-600 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950' },
+  ad_client_delegated: { icon: Megaphone, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
   ad_team_invite: { icon: Briefcase, color: 'text-amber-600 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950' },
   ad_team_invite_accepted: { icon: UserCheck, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
+  ad_creator_application: { icon: Briefcase, color: 'text-indigo-600 dark:text-indigo-300', bg: 'bg-indigo-50 dark:bg-indigo-950' },
+  ad_creator_application_reviewed: { icon: CheckCircle2, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
+  digital_seller_request: { icon: Gift, color: 'text-rose-600 dark:text-rose-300', bg: 'bg-rose-50 dark:bg-rose-950' },
+  digital_seller_reviewed: { icon: BadgeCheck, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
   agency_invite: { icon: Users, color: 'text-indigo-600 dark:text-indigo-300', bg: 'bg-indigo-50 dark:bg-indigo-950' },
   agency_post_published: { icon: CheckCircle2, color: 'text-sky-600 dark:text-sky-300', bg: 'bg-sky-50 dark:bg-sky-950' },
   promo_card_funded: { icon: Gift, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
@@ -335,7 +340,19 @@ export default function NotificationBell({ className }) {
       return;
     }
     if (notif.type === 'ad_delegation_invite' || notif.entity_type === 'ad_agency_delegation') {
-      navigate('/ads?tab=delegations');
+      navigate(notif.type === 'ad_client_delegated' ? '/profile?space=family-hq#family-section-ad_studio' : '/ads?tab=delegations');
+      return;
+    }
+    if (notif.type === 'digital_seller_request' || notif.type === 'ad_creator_application') {
+      navigate('/profile?space=family-hq#family-section-ad_studio-creators');
+      return;
+    }
+    if (notif.type === 'digital_seller_reviewed') {
+      navigate('/business');
+      return;
+    }
+    if (notif.type === 'ad_creator_application_reviewed') {
+      navigate('/profile?space=family-hq#ad-team-invites');
       return;
     }
     if (notif.type === 'ad_team_invite' || notif.entity_type === 'ad_agency_team_invite') {

@@ -11,6 +11,7 @@ import {
   Users,
   LayoutGrid,
   Shield,
+  ShieldCheck,
   Image,
   MessageCircle,
   Download,
@@ -458,6 +459,15 @@ export default function ClassicStudioTools({
           >
             <Megaphone />
             <span>{t('phase6.live.promote_live', { defaultValue: 'Promote Live' })}</span>
+          </button>
+          <button
+            onClick={() => {
+              setPanel(null);
+              navigate(`/ads?tab=delegations&broadcast=${b.id}`);
+            }}
+          >
+            <ShieldCheck />
+            <span>{t('s4.dualTrack.delegateToAgencyCta', { defaultValue: 'Delegate to Ad Agency' })}</span>
           </button>
         </div>
       )}

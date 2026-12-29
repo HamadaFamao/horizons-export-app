@@ -31,7 +31,29 @@ export function internalSharePath(value, origin) {
   try {
     const url=new URL(value);
     if (url.origin!==origin && url.origin!=='https://getfamo.com') return null;
-    if (url.username||url.password||url.search||url.hash) return null;
+    if (url.username||url.password) return null;
+    if (url.pathname.startsWith('/ad-agency/apply/')) {
+      const code = url.pathname.slice('/ad-agency/apply/'.length).replace(/\/+$/, '');
+      if (/^[a-zA-Z0-9_-]{2,40}$/.test(code)) {
+        const by = url.searchParams.get('by');
+        const qs = by && /^\d+$/.test(by) ? `?by=${encodeURIComponent(by)}` : '';
+        return `/ad-agency/apply/${encodeURIComponent(code)}${qs}`;
+      }
+      return null;
+    }
+    if (url.pathname === '/ads' && url.searchParams.get('tab') === 'delegations') {
+      const delegate = url.searchParams.get('delegate');
+      const ref = url.searchParams.get('ref');
+      const params = new URLSearchParams({ tab: 'delegations' });
+      if (delegate && /^[a-zA-Z0-9_-]{8,128}$/.test(delegate)) params.set('delegate', delegate);
+      if (ref && /^[a-zA-Z0-9_-]{2,40}$/.test(ref)) params.set('ref', ref);
+      return `/ads?${params.toString()}`;
+    }
+    if (url.pathname === '/profile' && url.searchParams.get('space') === 'family-hq') {
+      const safeHash = /^#[a-zA-Z0-9_-]{1,64}$/.test(url.hash) ? url.hash : '';
+      return `/profile?space=family-hq${safeHash}`;
+    }
+    if (url.search||url.hash) return null;
     if (url.pathname.startsWith('/partner-offer/')) {
       const token = url.pathname.slice('/partner-offer/'.length).replace(/\/+$/, '');
       if (/^[a-f0-9]{16,128}$/i.test(token)) return `/partner-offer/${token}`;

@@ -46,7 +46,11 @@ import MediaViewer from '@/components/MediaViewer';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { emitWalletUpdated, fetchEconomyConfig } from '@/lib/economyService';
 import { getMyRegionalDivisionPortal } from '@/lib/regionalDivisionService';
-import { getMyClientDelegations, listMyAdTeamMembershipsAndInvites } from '@/lib/dualTrackAgency';
+import {
+  getMyAgencyPendingCounts,
+  getMyClientDelegations,
+  listMyAdTeamMembershipsAndInvites,
+} from '@/lib/dualTrackAgency';
 import { useToast } from '@/components/ui/use-toast';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import {
@@ -172,6 +176,7 @@ export default function ProfilePage() {
   const [agentPendingPayoutsCount, setAgentPendingPayoutsCount] = useState(0);
   const [pendingDelegationsCount, setPendingDelegationsCount] = useState(0);
   const [pendingAdTeamInvitesCount, setPendingAdTeamInvitesCount] = useState(0);
+  const [agencyPendingCount, setAgencyPendingCount] = useState(0);
   const [hasDivisionAccess, setHasDivisionAccess] = useState(false);
 
   // Conversion & Quick Panel States
@@ -268,7 +273,8 @@ export default function ProfilePage() {
         Promise.allSettled([
           getMyClientDelegations(),
           listMyAdTeamMembershipsAndInvites(),
-        ]).then(([delRes, teamRes]) => {
+          getMyAgencyPendingCounts(),
+        ]).then(([delRes, teamRes, agRes]) => {
           if (!mounted) return;
           if (delRes.status === 'fulfilled') {
             const list = Array.isArray(delRes.value?.delegations) ? delRes.value.delegations : [];
@@ -277,6 +283,9 @@ export default function ProfilePage() {
           if (teamRes.status === 'fulfilled') {
             const list = Array.isArray(teamRes.value?.pending_invites) ? teamRes.value.pending_invites : [];
             setPendingAdTeamInvitesCount(list.length);
+          }
+          if (agRes.status === 'fulfilled') {
+            setAgencyPendingCount(Number(agRes.value?.total || 0));
           }
         });
 
@@ -967,7 +976,11 @@ export default function ProfilePage() {
                 )}
                 {currentFamily && (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <FamilyBadge name={currentFamily.name} headquarters />
+                    <FamilyBadge
+                      name={currentFamily.name}
+                      headquarters
+                      pendingCount={agencyPendingCount}
+                    />
                     {currentFamily.isLeader && (
                       <FamilyLeaderBadge agencyType={currentFamily.agencyType} />
                     )}

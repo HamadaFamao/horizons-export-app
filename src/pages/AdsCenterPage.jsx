@@ -1091,6 +1091,13 @@ export default function AdsCenterPage() {
             myPages={myPages}
             liveCoins={liveCoins}
             initialPageId={businessPageId}
+            initialContext={{
+              pageId: businessPageId,
+              postId: initialPostParam,
+              roomId: initialRoomParam,
+              broadcastId: initialBroadcastParam,
+              agencyId: searchParams.get('agency') || '',
+            }}
             refreshTrigger={delegationsRefreshKey}
             onPendingCountChange={setPendingDelegationsCount}
             onCoinsChanged={handleCoinsChanged}

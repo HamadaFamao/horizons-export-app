@@ -149,6 +149,15 @@ export function buildDelegationShareUrl(origin, inviteToken, referralCode = '') 
   }`;
 }
 
+export function buildAdAgencyApplyUrl(origin, agencyCode, referredByProfileId = null) {
+  const code = String(agencyCode || '').trim();
+  if (!code) return '';
+  const ref = referredByProfileId ? String(referredByProfileId).trim() : '';
+  return `${normalizeOrigin(origin)}/ad-agency/apply/${encodeURIComponent(code)}${
+    ref && /^\d+$/.test(ref) ? `?by=${encodeURIComponent(ref)}` : ''
+  }`;
+}
+
 function buildRpcError(code, message, payload = null) {
   const err = new Error(message || code || 'dual_track_rpc_failed');
   err.code = code || 'dual_track_rpc_failed';
@@ -293,6 +302,71 @@ export async function revokeAdAgencyTeamInvite(inviteId) {
     'revoke_ad_agency_team_invite',
     { p_invite_id: inviteId },
     'revoke_ad_team_invite_failed'
+  );
+}
+
+export async function getAdAgencyApplicationInfo(agencyCode) {
+  return callDualTrackRpc(
+    'get_ad_agency_application_info',
+    { p_agency_code: String(agencyCode || '').trim() },
+    'get_ad_agency_application_info_failed'
+  );
+}
+
+export async function submitAdAgencyCreatorApplication(agencyCode, payload = {}) {
+  return callDualTrackRpc(
+    'submit_ad_agency_creator_application',
+    {
+      p_agency_code: String(agencyCode || '').trim(),
+      p_payload: payload || {},
+    },
+    'submit_ad_agency_creator_application_failed'
+  );
+}
+
+export async function listAdAgencyCreatorApplications(agencyId) {
+  return callDualTrackRpc(
+    'list_ad_agency_creator_applications',
+    { p_agency_id: agencyId },
+    'list_ad_agency_creator_applications_failed'
+  );
+}
+
+export async function reviewAdAgencyCreatorApplication(applicationId, decision, note = null) {
+  return callDualTrackRpc(
+    'review_ad_agency_creator_application',
+    {
+      p_application_id: applicationId,
+      p_decision: String(decision || '').trim().toLowerCase(),
+      p_note: note ? String(note).trim() : null,
+    },
+    'review_ad_agency_creator_application_failed'
+  );
+}
+
+export async function clientAuthorizeAdAgency({
+  agencyId,
+  businessPageId = null,
+  scopes = null,
+  note = null,
+} = {}) {
+  return callDualTrackRpc(
+    'client_authorize_ad_agency',
+    {
+      p_agency_id: agencyId,
+      p_business_page_id: businessPageId || null,
+      p_scopes: scopes || null,
+      p_note: note ? String(note).trim() : null,
+    },
+    'client_authorize_ad_agency_failed'
+  );
+}
+
+export async function getMyAgencyPendingCounts(agencyId = null) {
+  return callDualTrackRpc(
+    'get_my_agency_pending_counts',
+    agencyId ? { p_agency_id: agencyId } : undefined,
+    'get_my_agency_pending_counts_failed'
   );
 }
 
