@@ -5,6 +5,7 @@ import path from 'node:path';
 import { internalSharePath } from '../src/lib/contentShare.js';
 import {
   computeRechargeAgentWholesaleCompensation,
+  computeDivisionTransferValuation,
   getPayoutMethodLabel,
   getWithdrawalStatusLabel,
 } from '../src/lib/rechargeAgentCompensation.js';
@@ -1197,4 +1198,82 @@ test('regional division portal fix, Region 1 assignments, director badge, award 
   assert.match(portal, /competition_bonus_coins/);
   assert.match(portal, /value="team"/);
   assert.match(portal, /confirmTransferOpen/);
+});
+
+test('regional division full operations upgrade (6 features): separated wallet, wholesale pricing, recruitment, proof review, 12-staff cap, cashouts & 5-60m moderation', () => {
+  // 1. Wholesale vs Retail valuation helper
+  const retail50k = computeDivisionTransferValuation(50000, 'user');
+  assert.equal(retail50k.pricingMode, 'retail');
+  assert.equal(retail50k.appliedBonusPct, 0);
+  assert.equal(retail50k.estimatedUsd, 50);
+
+  const ws50k = computeDivisionTransferValuation(50000, 'recharge_agent');
+  assert.equal(ws50k.pricingMode, 'wholesale');
+  assert.equal(ws50k.appliedBonusPct, 5);
+  assert.equal(ws50k.estimatedUsd, 47.62);
+
+  const ws2m = computeDivisionTransferValuation(2000000, 'recharge_agent');
+  assert.equal(ws2m.appliedBonusPct, 10);
+  assert.equal(ws2m.estimatedUsd, 1818.18);
+
+  const ws8m = computeDivisionTransferValuation(8000000, 'recharge_agent');
+  assert.equal(ws8m.appliedBonusPct, 15);
+
+  const ws15m = computeDivisionTransferValuation(15000000, 'recharge_agent');
+  assert.equal(ws15m.appliedBonusPct, 20);
+
+  const ws30m = computeDivisionTransferValuation(30000000, 'recharge_agent');
+  assert.equal(ws30m.appliedBonusPct, 25);
+
+  // 2. Migration contracts + zero Arabic in SQL notifications
+  const mig = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261230060000_regional_division_full_operations_upgrade.sql'),
+    'utf8'
+  );
+  assert.ok(!/[\u0600-\u06FF]/.test(mig), 'Migration 20261230060000 must be 100% English-only');
+  for (const marker of [
+    'earnings_coins_balance',
+    'earnings_coins_on_hold',
+    'source_division_id',
+    'regional_division_create_partner_offer',
+    'regional_review_status',
+    'regional_division_list_agent_withdrawal_splits',
+    'regional_division_review_withdrawal_split',
+    'regional_director_upsert_staff',
+    'regional_director_remove_staff',
+    'max_staff_limit_reached',
+    'regional_division_cash_withdrawals',
+    'regional_director_request_cash_withdrawal',
+    'admin_review_regional_cash_withdrawal',
+    'regional_moderation_actions',
+    'regional_division_issue_temp_ban',
+    'duration_must_be_5_to_60_minutes',
+    'admin_review_regional_moderation_action',
+  ]) {
+    assert.ok(mig.includes(marker), `Migration 20261230060000 missing ${marker}`);
+  }
+
+  // 3. UI & Admin wiring checks
+  const portal = fs.readFileSync(path.join(ROOT, 'src/pages/partner/RegionalDivisionPortal.jsx'), 'utf8');
+  assert.match(portal, /DivisionRecruitPartnersTab/);
+  assert.match(portal, /DivisionWithdrawalReviewTab/);
+  assert.match(portal, /DivisionTeamManagerTab/);
+  assert.match(portal, /DivisionModerationTab/);
+  assert.match(portal, /computeDivisionTransferValuation/);
+  assert.match(portal, /regionalDirectorRequestCashWithdrawal/);
+  assert.match(portal, /division_wallet_coins/);
+  assert.match(portal, /director_personal_gems/);
+
+  const adminOffers = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminPartnerOffersPanel.jsx'), 'utf8');
+  assert.match(adminOffers, /source_division/);
+
+  const adminWithdrawals = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminWithdrawals.jsx'), 'utf8');
+  assert.match(adminWithdrawals, /AdminRegionalCashWithdrawalsPanel/);
+  assert.match(adminWithdrawals, /regional_review_status/);
+
+  const adminReports = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminReports.jsx'), 'utf8');
+  assert.match(adminReports, /AdminRegionalEscalationsPanel/);
+
+  const adminDiv = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminRegionalDivisionsPanel.jsx'), 'utf8');
+  assert.match(adminDiv, /earnings_coins_balance/);
 });

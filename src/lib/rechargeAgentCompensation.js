@@ -117,3 +117,76 @@ export function getWithdrawalStatusLabel(status, isAr = false) {
       return status ? String(status).replace(/_/g, ' ') : isAr ? 'غير محدد' : '—';
   }
 }
+
+/**
+ * Pure valuation helper for Regional Division Coin transfers/sales.
+ * Mirrors SQL `famo_private.compute_division_transfer_valuation(bigint, text)`.
+ * - `user` (retail): 1,000 Coins = $1.00 USD (0% bonus)
+ * - `recharge_agent` (wholesale): applies active wholesale bulk bonus tiers
+ *   (+5% <$1k, +10% $1k-$4,999, +15% $5k-$9,999, +20% $10k-$19,999, +25% $20k+)
+ */
+export function computeDivisionTransferValuation(amountCoins, targetType = 'user', options = {}) {
+  const coins = Math.max(0, Math.trunc(Number(amountCoins) || 0));
+  const coinsPerUsd =
+    Number(options?.coinsPerUsd) > 0
+      ? Number(options.coinsPerUsd)
+      : DEFAULT_WHOLESALE_COINS_PER_USD;
+  const isWholesale = String(targetType || '').toLowerCase() === 'recharge_agent';
+
+  if (coins <= 0) {
+    return {
+      pricingMode: isWholesale ? 'wholesale' : 'retail',
+      coinsPerUsd,
+      appliedBonusPct: isWholesale ? 5 : 0,
+      effectiveCoinsPerUsd: isWholesale ? coinsPerUsd * 1.05 : coinsPerUsd,
+      estimatedUsd: 0,
+      retailUsd: 0,
+    };
+  }
+
+  const retailUsd = Math.round((coins / coinsPerUsd) * 100) / 100;
+
+  if (!isWholesale) {
+    return {
+      pricingMode: 'retail',
+      coinsPerUsd,
+      appliedBonusPct: 0,
+      effectiveCoinsPerUsd: coinsPerUsd,
+      estimatedUsd: retailUsd,
+      retailUsd,
+    };
+  }
+
+  const tiers =
+    Array.isArray(options?.bulkTiers) && options.bulkTiers.length > 0
+      ? options.bulkTiers
+      : DEFAULT_WHOLESALE_BULK_TIERS;
+
+  const sortedTiers = [...tiers].sort(
+    (a, b) =>
+      Number(b?.min_usd ?? b?.min_purchase_usd ?? 0) -
+      Number(a?.min_usd ?? a?.min_purchase_usd ?? 0)
+  );
+
+  let appliedBonusPct = 5;
+  for (const tier of sortedTiers) {
+    const minUsd = Number(tier?.min_usd ?? tier?.min_purchase_usd ?? 0);
+    const bonusPct = Number(tier?.bonus_pct ?? tier?.bonus_percentage ?? 5);
+    if (coins / (coinsPerUsd * (1 + bonusPct / 100)) >= minUsd) {
+      appliedBonusPct = bonusPct;
+      break;
+    }
+  }
+
+  const effectiveCoinsPerUsd = coinsPerUsd * (1 + appliedBonusPct / 100);
+  const estimatedUsd = Math.round((coins / effectiveCoinsPerUsd) * 100) / 100;
+
+  return {
+    pricingMode: 'wholesale',
+    coinsPerUsd,
+    appliedBonusPct,
+    effectiveCoinsPerUsd: Math.round(effectiveCoinsPerUsd * 100) / 100,
+    estimatedUsd,
+    retailUsd,
+  };
+}

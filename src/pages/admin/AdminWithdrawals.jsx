@@ -52,6 +52,7 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import OpenWithdrawalCycleModal from '@/components/admin/OpenWithdrawalCycleModal';
 import PayoutMethodsAdminPanel from '@/components/admin/PayoutMethodsAdminPanel';
+import AdminRegionalCashWithdrawalsPanel from '@/components/admin/AdminRegionalCashWithdrawalsPanel';
 import { useWithdrawalCycleStatus } from '@/hooks/useWithdrawalCycleStatus';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import { getWithdrawalGroupItems } from '@/lib/phase6Service';
@@ -360,6 +361,7 @@ export default function AdminWithdrawals() {
 
   // Cycle Modal State
   const [isCycleModalOpen, setIsCycleModalOpen] = useState(false);
+  const [regionalCashPendingCount, setRegionalCashPendingCount] = useState(0);
   const { cycleStatus: globalCycle, refresh: refreshGlobalCycle } = useWithdrawalCycleStatus();
   const [togglingGlobalCycle, setTogglingGlobalCycle] = useState(false);
 
@@ -407,7 +409,7 @@ export default function AdminWithdrawals() {
 
   // Tabs + Batch state
   const [searchParams] = useSearchParams();
-  const initialAdminTab = ['requests', 'batches', 'direct', 'escrow_disputes', 'payout_methods'].includes(
+  const initialAdminTab = ['requests', 'batches', 'direct', 'escrow_disputes', 'regional_payouts', 'payout_methods'].includes(
     searchParams.get('tab')
   )
     ? searchParams.get('tab')
@@ -1377,6 +1379,20 @@ export default function AdminWithdrawals() {
           )}
         </Button>
         <Button
+          variant={activeTab === 'regional_payouts' ? 'default' : 'ghost'}
+          size="sm"
+          onClick={() => setActiveTab('regional_payouts')}
+          className="relative gap-1.5"
+        >
+          <Building2 className="w-4 h-4" />
+          <span>{isAr ? 'سحوبات الإدارات الإقليمية' : 'Regional Payouts'}</span>
+          {regionalCashPendingCount > 0 && (
+            <span className="ms-1 bg-red-600 text-white text-xs font-extrabold px-1.5 py-0.5 rounded-full">
+              {regionalCashPendingCount}
+            </span>
+          )}
+        </Button>
+        <Button
           variant={activeTab === 'payout_methods' ? 'default' : 'ghost'}
           size="sm"
           onClick={() => setActiveTab('payout_methods')}
@@ -1386,6 +1402,13 @@ export default function AdminWithdrawals() {
           <span>{isAr ? 'وسائل السحب (إظهار / إخفاء)' : 'Payout Methods (Show / Hide)'}</span>
         </Button>
       </div>
+
+      {activeTab === 'regional_payouts' && (
+        <AdminRegionalCashWithdrawalsPanel
+          isAr={isAr}
+          onCountChange={setRegionalCashPendingCount}
+        />
+      )}
 
       {activeTab === 'payout_methods' && <PayoutMethodsAdminPanel />}
 
@@ -2197,6 +2220,31 @@ export default function AdminWithdrawals() {
                                   {isAr ? 'جزء' : 'Split'} #{s.split_id} • {isAr ? 'طلب' : 'Req'} #{s.request_id}
                                   {s.proof_note ? ` • "${s.proof_note}"` : ''}
                                 </p>
+                                {s.regional_review_status && s.regional_review_status !== 'not_required' && (
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                    <Badge
+                                      variant="outline"
+                                      className={
+                                        s.regional_review_status === 'approved'
+                                          ? 'text-[10px] border-emerald-300 bg-emerald-50 text-emerald-700'
+                                          : s.regional_review_status === 'flagged'
+                                            ? 'text-[10px] border-rose-300 bg-rose-50 text-rose-700'
+                                            : 'text-[10px] border-amber-300 bg-amber-50 text-amber-800'
+                                      }
+                                    >
+                                      {s.regional_review_status === 'approved'
+                                        ? isAr ? '✓ تمت المراجعة الإقليمية' : '✓ Regional Verified'
+                                        : s.regional_review_status === 'flagged'
+                                          ? isAr ? '⚠ بلاغ عدم مطابقة إقليمي' : '⚠ Regional Flagged'
+                                          : isAr ? '⏳ بانتظار المراجعة الإقليمية' : '⏳ Awaiting Regional Review'}
+                                    </Badge>
+                                    {s.regional_review_note && (
+                                      <span className="text-[11px] text-slate-500 italic">
+                                        {s.regional_review_note}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                               <div className="text-end shrink-0" dir="ltr">
                                 <p className="font-bold text-sm">

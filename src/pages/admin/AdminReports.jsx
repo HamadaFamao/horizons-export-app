@@ -11,6 +11,7 @@ import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import { Flame, Loader2, RefreshCw } from 'lucide-react';
 import { adminManageCrushGame } from '@/lib/crushApi';
 import AdminCrushReportsPanel from '@/features/crush/AdminCrushReportsPanel';
+import AdminRegionalEscalationsPanel from '@/components/admin/AdminRegionalEscalationsPanel';
 import {
   Select,
   SelectContent,
@@ -61,6 +62,7 @@ export default function AdminReports() {
   const [crushReports, setCrushReports] = useState([]);
   const [loadingCrushReports, setLoadingCrushReports] = useState(false);
   const [pendingCrushCount, setPendingCrushCount] = useState(0);
+  const [pendingRegionalCount, setPendingRegionalCount] = useState(0);
   const [crushSearch, setCrushSearch] = useState('');
 
   const fetchCrushReports = async (search = crushSearch) => {
@@ -573,6 +575,23 @@ export default function AdminReports() {
           {pendingCrushCount > 0 && (
             <span className="bg-rose-600 text-white text-xs font-bold rounded-full h-5 min-w-5 px-1.5 flex items-center justify-center">
               {pendingCrushCount}
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => {
+            setActiveTab('regional-escalations');
+          }}
+          className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors relative flex items-center gap-1.5 ${
+            activeTab === 'regional-escalations'
+              ? 'border-amber-500 text-amber-700'
+              : 'border-transparent text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          Regional Escalations
+          {pendingRegionalCount > 0 && (
+            <span className="bg-amber-600 text-white text-xs font-bold rounded-full h-5 min-w-5 px-1.5 flex items-center justify-center">
+              {pendingRegionalCount}
             </span>
           )}
         </button>
@@ -1111,6 +1130,10 @@ export default function AdminReports() {
       {/* ============================================ */}
       {/* FAMO CRUSH REPORTS TAB */}
       {/* ============================================ */}
+      {activeTab === 'regional-escalations' && (
+        <AdminRegionalEscalationsPanel onPendingCountChange={setPendingRegionalCount} />
+      )}
+
       {activeTab === 'crush-reports' && (
         <div className="space-y-4">
           <form

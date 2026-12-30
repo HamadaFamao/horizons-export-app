@@ -745,7 +745,7 @@ export default function AdminRegionalDivisionsPanel({
 
                 <CardContent className="space-y-4">
                   {/* KPIs */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex items-center justify-between dark:border-slate-800 dark:bg-slate-950/60">
                       <div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -774,18 +774,38 @@ export default function AdminRegionalDivisionsPanel({
                       <Store className="w-4 h-4 text-emerald-500" />
                     </div>
 
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 flex items-center justify-between dark:border-amber-800/70 dark:bg-amber-950/30">
+                      <div>
+                        <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                          {String(locale).toLowerCase().startsWith('ar')
+                            ? 'محفظة الإدارة (عملات)'
+                            : 'Division Wallet (Coins)'}
+                        </p>
+                        <p className="text-lg font-bold text-amber-700 dark:text-amber-200" dir="ltr">
+                          {Number(div.earnings_coins_balance || 0).toLocaleString('en-US')}
+                        </p>
+                        {Number(div.earnings_coins_on_hold || 0) > 0 && (
+                          <p className="text-[10px] text-amber-600/80" dir="ltr">
+                            {String(locale).toLowerCase().startsWith('ar') ? 'معلّق:' : 'On hold:'}{' '}
+                            {Number(div.earnings_coins_on_hold).toLocaleString('en-US')}
+                          </p>
+                        )}
+                      </div>
+                      <Coins className="w-4 h-4 text-amber-500" />
+                    </div>
+
                     <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex items-center justify-between dark:border-slate-800 dark:bg-slate-950/60">
                       <div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
                           {t('phase21.divisions.cardKpiPaid', {
-                            defaultValue: 'Commission Paid',
+                            defaultValue: 'Total Commission Paid',
                           })}
                         </p>
-                        <p className="text-lg font-bold text-amber-600 dark:text-amber-300">
+                        <p className="text-lg font-bold text-emerald-600 dark:text-emerald-300">
                           {Number(div.total_commission_paid || 0).toLocaleString(locale)}
                         </p>
                       </div>
-                      <Coins className="w-4 h-4 text-amber-500" />
+                      <Coins className="w-4 h-4 text-emerald-500" />
                     </div>
                   </div>
 

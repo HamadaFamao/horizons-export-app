@@ -1,0 +1,445 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Edit3,
+  Loader2,
+  Search,
+  ShieldCheck,
+  Trash2,
+  UserPlus,
+} from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/components/ui/use-toast';
+import { supabase } from '@/lib/supabaseClient';
+import {
+  DIVISION_STAFF_PERMISSIONS,
+  MAX_DIVISION_STAFF,
+  regionalDirectorRemoveStaff,
+  regionalDirectorUpsertStaff,
+} from '@/lib/regionalDivisionService';
+
+const DEFAULT_PERMS = {
+  can_view_analytics: true,
+  can_recruit_partners: false,
+  can_review_withdrawals: false,
+  can_moderate_temp_ban: false,
+  can_view_earnings: false,
+};
+
+export default function DivisionTeamManagerTab({
+  staff = [],
+  maxLimit = MAX_DIVISION_STAFF,
+  isDirector = false,
+  isAr = false,
+  onChanged,
+}) {
+  const { toast } = useToast();
+  const activeCount = staff.filter((s) => s.is_active !== false).length;
+
+  const [lookupId, setLookupId] = useState('');
+  const [lookingUp, setLookingUp] = useState(false);
+  const [foundUser, setFoundUser] = useState(null);
+  const [role, setRole] = useState('coordinator');
+  const [title, setTitle] = useState('');
+  const [permissions, setPermissions] = useState(DEFAULT_PERMS);
+  const [saving, setSaving] = useState(false);
+
+  const [editingMember, setEditingMember] = useState(null);
+  const [removingId, setRemovingId] = useState('');
+
+  const handleLookup = async () => {
+    const pid = Number(String(lookupId || '').replace(/[^0-9]/g, ''));
+    if (!Number.isInteger(pid) || pid <= 0) {
+      toast({
+        variant: 'destructive',
+        title: isAr ? 'أدخل رقم معرّف (#ID) صحيح' : 'Enter a valid numeric #ID',
+      });
+      return;
+    }
+    setLookingUp(true);
+    setFoundUser(null);
+    try {
+      const { data, error } = await supabase
+        .from('v_user_profile_public')
+        .select('id, profile_id, name, avatar_url')
+        .eq('profile_id', pid)
+        .maybeSingle();
+      if (error || !data) {
+        toast({
+          variant: 'destructive',
+          title: isAr ? 'لم يتم العثور على المستخدم' : 'User not found',
+        });
+      } else {
+        setFoundUser(data);
+      }
+    } finally {
+      setLookingUp(false);
+    }
+  };
+
+  const handleAddMember = async (e) => {
+    e.preventDefault();
+    if (!isDirector || saving) return;
+    const pid = Number(String(foundUser?.profile_id || lookupId || '').replace(/[^0-9]/g, ''));
+    if (!Number.isInteger(pid) || pid <= 0) {
+      toast({
+        variant: 'destructive',
+        title: isAr ? 'ابحث عن عضو أو أدخل رقمه أولاً' : 'Look up or enter a member #ID first',
+      });
+      return;
+    }
+    setSaving(true);
+    try {
+      await regionalDirectorUpsertStaff({
+        profileId: pid,
+        role,
+        title: title.trim() || null,
+        permissions,
+        isActive: true,
+      });
+      toast({
+        title: isAr ? 'تمت إضافة/تحديث المساعد بنجاح' : 'Assistant added/updated',
+      });
+      setLookupId('');
+      setFoundUser(null);
+      setTitle('');
+      setPermissions(DEFAULT_PERMS);
+      await onChanged?.();
+    } catch (err) {
+      toast({
+        variant: 'destructive',
+        title:
+          err?.code === 'max_staff_limit_reached'
+            ? isAr
+              ? `الحد الأقصى للفريق هو ${maxLimit} مساعد`
+              : `Maximum team limit is ${maxLimit} assistants`
+            : isAr
+              ? 'تعذر حفظ المساعد'
+              : 'Failed to save assistant',
+        description: err?.message,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingMember || saving) return;
+    setSaving(true);
+    try {
+      await regionalDirectorUpsertStaff({
+        profileId: editingMember.profile_id,
+        role: editingMember.role || 'coordinator',
+        title: editingMember.title || null,
+        permissions: editingMember.permissions || {},
+        isActive: editingMember.is_active !== false,
+      });
+      toast({ title: isAr ? 'تم تحديث الصلاحيات' : 'Permissions updated' });
+      setEditingMember(null);
+      await onChanged?.();
+    } catch (err) {
+      toast({
+        variant: 'destructive',
+        title: isAr ? 'تعذر تحديث الصلاحيات' : 'Update failed',
+        description: err?.message,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRemove = async (member) => {
+    if (!isDirector || !member?.id) return;
+    const msg = isAr
+      ? `هل تريد إزالة "${member.name}" من فريق الإدارة؟`
+      : `Remove "${member.name}" from your division team?`;
+    if (!window.confirm(msg)) return;
+    setRemovingId(member.id);
+    try {
+      await regionalDirectorRemoveStaff(member.id);
+      toast({ title: isAr ? 'تمت إزالة المساعد' : 'Assistant removed' });
+      await onChanged?.();
+    } catch (err) {
+      toast({
+        variant: 'destructive',
+        title: isAr ? 'تعذرت الإزالة' : 'Failed to remove',
+        description: err?.message,
+      });
+    } finally {
+      setRemovingId('');
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950">
+        <div className="space-y-0.5">
+          <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            {isAr ? 'فريق الإدارة الإقليمية والصلاحيات' : 'Regional Division Team & Permissions'}
+          </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            {isAr
+              ? 'يمكن للمدير تعيين حتى 12 مساعداً أو مشرفاً وتحديد صلاحيات كل شخص بدقة. تحويل العملات والسحب النقدي وإدارة الفريق حصرية للمدير فقط.'
+              : 'The Director may appoint up to 12 assistants and toggle granular permissions per person. Coin transfers, cash withdrawals, and team management stay Director-only.'}
+          </p>
+        </div>
+        <Badge
+          variant="outline"
+          className={`text-xs font-bold ${
+            activeCount >= maxLimit
+              ? 'border-rose-300 bg-rose-50 text-rose-700'
+              : 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200'
+          }`}
+        >
+          {activeCount} / {maxLimit} {isAr ? 'مساعدين' : 'Assistants'}
+        </Badge>
+      </div>
+
+      {isDirector && activeCount < maxLimit && (
+        <form
+          onSubmit={handleAddMember}
+          className="rounded-xl border border-indigo-200 bg-white p-4 space-y-4 dark:border-indigo-900/60 dark:bg-slate-900"
+        >
+          <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+            <UserPlus className="w-4 h-4 text-indigo-600" />
+            {isAr ? 'إضافة مساعد أو مشرف جديد' : 'Add Assistant or Supervisor'}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs">{isAr ? 'رقم معرّف المستخدم (#ID)' : 'User Profile #ID'}</Label>
+              <div className="flex gap-2">
+                <Input
+                  dir="ltr"
+                  inputMode="numeric"
+                  value={lookupId}
+                  onChange={(e) => {
+                    setLookupId(e.target.value.replace(/[^0-9]/g, ''));
+                    setFoundUser(null);
+                  }}
+                  placeholder="200152"
+                  className="h-9 text-xs dark:bg-slate-950"
+                />
+                <Button type="button" size="sm" variant="outline" onClick={handleLookup} disabled={lookingUp} className="h-9 px-3">
+                  {lookingUp ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                </Button>
+              </div>
+              {foundUser && (
+                <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">
+                  ✓ {foundUser.name} (#{foundUser.profile_id})
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">{isAr ? 'الدور' : 'Role'}</Label>
+              <select
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                className="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-xs dark:border-slate-700 dark:bg-slate-950"
+              >
+                <option value="coordinator">{isAr ? 'منسق / مشرف' : 'Coordinator / Supervisor'}</option>
+                <option value="viewer">{isAr ? 'مراقب (عرض فقط)' : 'Viewer'}</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">{isAr ? 'المسمى الوظيفي (اختياري)' : 'Title (optional)'}</Label>
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={isAr ? 'مثال: مشرف مراجعة الإيصالات' : 'e.g. Payout Auditor'}
+                className="h-9 text-xs dark:bg-slate-950"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1">
+            {DIVISION_STAFF_PERMISSIONS.map((perm) => (
+              <label
+                key={perm.key}
+                className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs cursor-pointer dark:border-slate-800 dark:bg-slate-950"
+              >
+                <Checkbox
+                  checked={Boolean(permissions[perm.key])}
+                  onCheckedChange={(v) =>
+                    setPermissions((prev) => ({ ...prev, [perm.key]: Boolean(v) }))
+                  }
+                  className="mt-0.5"
+                />
+                <span className="leading-snug text-slate-800 dark:text-slate-200">
+                  {isAr ? perm.ar : perm.en}
+                </span>
+              </label>
+            ))}
+          </div>
+
+          <div className="flex justify-end">
+            <Button type="submit" disabled={saving} size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5">
+              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {isAr ? 'حفظ المساعد والصلاحيات' : 'Save Assistant & Permissions'}
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {staff.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-xs text-slate-500">
+          {isAr
+            ? 'لا يوجد مساعدون أو مشرفون في هذه الإدارة حتى الآن.'
+            : 'No assistants or supervisors assigned to this division yet.'}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {staff.map((st) => {
+            const perms = st.permissions || {};
+            const granted = DIVISION_STAFF_PERMISSIONS.filter((p) => Boolean(perms[p.key]));
+            return (
+              <div
+                key={st.id}
+                className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5 dark:border-slate-800 dark:bg-slate-950"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <Link
+                    to={st.profile_id ? `/user/${st.profile_id}` : '#'}
+                    className="flex items-center gap-2.5 min-w-0 group"
+                  >
+                    <Avatar className="w-9 h-9 border border-slate-200 dark:border-slate-700 shrink-0">
+                      <AvatarImage src={st.avatar_url || ''} alt={st.name || ''} />
+                      <AvatarFallback>{(st.name || 'S').slice(0, 1).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <div className="font-bold text-xs text-slate-900 group-hover:underline dark:text-slate-100 truncate">
+                        {st.name || '—'}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        {st.title || st.role} • <span className="font-mono" dir="ltr">#{st.profile_id}</span>
+                      </div>
+                    </div>
+                  </Link>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {isDirector && st.role !== 'director' && (
+                      <>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            setEditingMember({
+                              ...st,
+                              permissions: { ...DEFAULT_PERMS, ...(st.permissions || {}) },
+                            })
+                          }
+                          className="h-7 w-7 p-0"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={removingId === st.id}
+                          onClick={() => handleRemove(st)}
+                          className="h-7 w-7 p-0 text-rose-600 hover:text-rose-700"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1">
+                  {granted.length === 0 ? (
+                    <Badge variant="outline" className="text-[10px] text-slate-400">
+                      {isAr ? 'بدون صلاحيات إضافية' : 'Basic view only'}
+                    </Badge>
+                  ) : (
+                    granted.map((g) => (
+                      <Badge
+                        key={g.key}
+                        variant="outline"
+                        className="text-[10px] border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200"
+                      >
+                        {isAr ? g.ar : g.en}
+                      </Badge>
+                    ))
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <Dialog open={Boolean(editingMember)} onOpenChange={(o) => !o && setEditingMember(null)}>
+        <DialogContent className="sm:max-w-md dark:bg-slate-900 dark:border-slate-800">
+          <DialogHeader>
+            <DialogTitle className="text-base">
+              {isAr ? 'تعديل صلاحيات المساعد' : 'Edit Assistant Permissions'}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              {editingMember && `${editingMember.name} (#${editingMember.profile_id})`}
+            </DialogDescription>
+          </DialogHeader>
+          {editingMember && (
+            <form onSubmit={handleSaveEdit} className="space-y-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">{isAr ? 'المسمى الوظيفي' : 'Title'}</Label>
+                <Input
+                  value={editingMember.title || ''}
+                  onChange={(e) => setEditingMember((p) => ({ ...p, title: e.target.value }))}
+                  className="h-9 text-xs dark:bg-slate-950"
+                />
+              </div>
+              <div className="space-y-2">
+                {DIVISION_STAFF_PERMISSIONS.map((perm) => (
+                  <label
+                    key={perm.key}
+                    className="flex items-start gap-2 rounded-lg border border-slate-200 p-2.5 text-xs cursor-pointer dark:border-slate-800"
+                  >
+                    <Checkbox
+                      checked={Boolean(editingMember.permissions?.[perm.key])}
+                      onCheckedChange={(v) =>
+                        setEditingMember((p) => ({
+                          ...p,
+                          permissions: { ...(p.permissions || {}), [perm.key]: Boolean(v) },
+                        }))
+                      }
+                      className="mt-0.5"
+                    />
+                    <span>{isAr ? perm.ar : perm.en}</span>
+                  </label>
+                ))}
+              </div>
+              <DialogFooter className="gap-2">
+                <Button type="button" variant="outline" onClick={() => setEditingMember(null)}>
+                  {isAr ? 'إلغاء' : 'Cancel'}
+                </Button>
+                <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                  {saving && <Loader2 className="w-3.5 h-3.5 animate-spin me-1.5" />}
+                  {isAr ? 'حفظ التعديلات' : 'Save Changes'}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

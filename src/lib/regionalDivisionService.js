@@ -239,3 +239,201 @@ export async function getUserRegionalDivisionBadge(userId) {
   if (error) return { has_badge: false };
   return data || { has_badge: false };
 }
+
+/**
+ * Granular permission flags that a Regional Division Director can grant
+ * to up to 12 assistants / coordinators.
+ */
+export const DIVISION_STAFF_PERMISSIONS = [
+  {
+    key: 'can_view_analytics',
+    en: 'View Agency Performance & Analytics',
+    ar: 'عرض أداء وأرباح العائلات والوكالات',
+  },
+  {
+    key: 'can_recruit_partners',
+    en: 'Generate Partner Recruitment Links',
+    ar: 'إنشاء روابط استقطاب وترشيح الوكالات',
+  },
+  {
+    key: 'can_review_withdrawals',
+    en: 'Pre-Review Agent Withdrawal Proofs',
+    ar: 'مراجعة إيصالات سحب وكلاء الشحن',
+  },
+  {
+    key: 'can_moderate_temp_ban',
+    en: 'Issue 5–60 Min Temp Bans (Escalated to HQ)',
+    ar: 'الحظر المؤقت 5–60 دقيقة مع إبلاغ الإدارة',
+  },
+  {
+    key: 'can_view_earnings',
+    en: 'View Earnings & Cash Withdrawal History',
+    ar: 'عرض سجل الأرباح والعمولات',
+  },
+];
+
+export const MAX_DIVISION_STAFF = 12;
+
+export async function regionalDivisionCreatePartnerOffer(payload) {
+  return callDivisionRpc(
+    'regional_division_create_partner_offer',
+    { p_payload: payload && typeof payload === 'object' ? payload : {} },
+    'regional_division_create_partner_offer_failed'
+  );
+}
+
+export async function regionalDivisionListAgentWithdrawalSplits(status = 'all') {
+  const res = await callDivisionRpc(
+    'regional_division_list_agent_withdrawal_splits',
+    { p_status: status || 'all' },
+    'regional_division_list_agent_withdrawal_splits_failed'
+  );
+  return Array.isArray(res?.splits) ? res.splits : [];
+}
+
+export async function regionalDivisionReviewWithdrawalSplit({
+  splitId,
+  decision,
+  verifiedAmountUsd = null,
+  note = null,
+}) {
+  return callDivisionRpc(
+    'regional_division_review_withdrawal_split',
+    {
+      p_split_id: Number(splitId),
+      p_decision: String(decision || '').trim().toLowerCase(),
+      p_verified_amount_usd:
+        verifiedAmountUsd === null || verifiedAmountUsd === '' || verifiedAmountUsd === undefined
+          ? null
+          : Number(verifiedAmountUsd),
+      p_note: note ? String(note).trim() : null,
+    },
+    'regional_division_review_withdrawal_split_failed'
+  );
+}
+
+export async function regionalDirectorUpsertStaff({
+  profileId,
+  role = 'coordinator',
+  title = null,
+  permissions = {},
+  isActive = true,
+}) {
+  return callDivisionRpc(
+    'regional_director_upsert_staff',
+    {
+      p_profile_id: Math.trunc(Number(profileId)),
+      p_role: role || 'coordinator',
+      p_title: title ? String(title).trim() : null,
+      p_permissions: permissions && typeof permissions === 'object' ? permissions : {},
+      p_is_active: Boolean(isActive),
+    },
+    'regional_director_upsert_staff_failed'
+  );
+}
+
+export async function regionalDirectorRemoveStaff(staffId) {
+  return callDivisionRpc(
+    'regional_director_remove_staff',
+    { p_staff_id: staffId },
+    'regional_director_remove_staff_failed'
+  );
+}
+
+export async function regionalDirectorRequestCashWithdrawal({
+  coinsRequested,
+  payoutMethod,
+  payoutDetails = {},
+  note = null,
+}) {
+  return callDivisionRpc(
+    'regional_director_request_cash_withdrawal',
+    {
+      p_coins_requested: Math.trunc(Number(coinsRequested)),
+      p_payout_method: String(payoutMethod || '').trim().toLowerCase(),
+      p_payout_details: payoutDetails && typeof payoutDetails === 'object' ? payoutDetails : {},
+      p_note: note ? String(note).trim() : null,
+    },
+    'regional_director_request_cash_withdrawal_failed'
+  );
+}
+
+export async function regionalDivisionListModerationTargets(search = '') {
+  return callDivisionRpc(
+    'regional_division_list_moderation_targets',
+    { p_search: String(search || '').trim() },
+    'regional_division_list_moderation_targets_failed'
+  );
+}
+
+export async function regionalDivisionIssueTempBan({
+  targetType,
+  targetId,
+  durationMinutes,
+  category = 'local_law_violation',
+  reason,
+}) {
+  return callDivisionRpc(
+    'regional_division_issue_temp_ban',
+    {
+      p_target_type: String(targetType || '').trim().toLowerCase(),
+      p_target_id: String(targetId || '').trim(),
+      p_duration_minutes: Math.trunc(Number(durationMinutes)),
+      p_category: String(category || 'local_law_violation').trim().toLowerCase(),
+      p_reason: String(reason || '').trim(),
+    },
+    'regional_division_issue_temp_ban_failed'
+  );
+}
+
+export async function adminListRegionalCashWithdrawals(status = 'all') {
+  const res = await callDivisionRpc(
+    'admin_list_regional_cash_withdrawals',
+    { p_status: status || 'all' },
+    'admin_list_regional_cash_withdrawals_failed'
+  );
+  return Array.isArray(res) ? res : [];
+}
+
+export async function adminReviewRegionalCashWithdrawal({
+  requestId,
+  decision,
+  adminNote = null,
+}) {
+  return callDivisionRpc(
+    'admin_review_regional_cash_withdrawal',
+    {
+      p_request_id: Number(requestId),
+      p_decision: String(decision || '').trim().toLowerCase(),
+      p_admin_note: adminNote ? String(adminNote).trim() : null,
+    },
+    'admin_review_regional_cash_withdrawal_failed'
+  );
+}
+
+export async function adminListRegionalModerationActions(status = 'all') {
+  const res = await callDivisionRpc(
+    'admin_list_regional_moderation_actions',
+    { p_status: status || 'all' },
+    'admin_list_regional_moderation_actions_failed'
+  );
+  return Array.isArray(res) ? res : [];
+}
+
+export async function adminReviewRegionalModerationAction({
+  actionId,
+  decision,
+  extendHours = null,
+  note = null,
+}) {
+  return callDivisionRpc(
+    'admin_review_regional_moderation_action',
+    {
+      p_action_id: actionId,
+      p_decision: String(decision || '').trim().toLowerCase(),
+      p_extend_hours: extendHours ? Math.trunc(Number(extendHours)) : null,
+      p_note: note ? String(note).trim() : null,
+    },
+    'admin_review_regional_moderation_action_failed'
+  );
+}

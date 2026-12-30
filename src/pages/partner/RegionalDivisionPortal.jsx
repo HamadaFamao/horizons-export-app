@@ -1,13 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   ArrowRightLeft,
+  Banknote,
   Building2,
   CheckCircle2,
   Coins,
   ExternalLink,
+  FileCheck2,
+  Gem,
   Globe,
   Layers,
   Loader2,
@@ -23,6 +26,7 @@ import {
   TrendingUp,
   Trophy,
   User,
+  UserPlus,
   Users,
   Wallet,
   XCircle,
@@ -32,6 +36,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -43,21 +55,23 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import DivisionRecruitPartnersTab from '@/components/partner/DivisionRecruitPartnersTab';
+import DivisionWithdrawalReviewTab from '@/components/partner/DivisionWithdrawalReviewTab';
+import DivisionTeamManagerTab from '@/components/partner/DivisionTeamManagerTab';
+import DivisionModerationTab from '@/components/partner/DivisionModerationTab';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { getOrCreateThread } from '@/lib/messagingUtils';
 import {
+  computeDivisionTransferValuation,
+  getPayoutMethodLabel,
+} from '@/lib/rechargeAgentCompensation';
+import {
+  MAX_DIVISION_STAFF,
   getMyRegionalDivisionPortal,
+  regionalDirectorRequestCashWithdrawal,
   regionalDirectorTransferCoins,
 } from '@/lib/regionalDivisionService';
 
@@ -71,10 +85,16 @@ const AVAILABILITY_STYLES = {
 };
 
 const EARNING_STATUS_STYLES = {
-  paid:
-    'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/80 dark:bg-emerald-950/50 dark:text-emerald-300',
-  reversed:
-    'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/80 dark:bg-rose-950/50 dark:text-rose-300',
+  paid: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/80 dark:bg-emerald-950/50 dark:text-emerald-300',
+  reversed: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/80 dark:bg-rose-950/50 dark:text-rose-300',
+};
+
+const CASH_WD_BADGE = {
+  pending: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200',
+  approved: 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-700 dark:bg-sky-950/50 dark:text-sky-200',
+  paid: 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200',
+  rejected: 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-200',
+  cancelled: 'border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
 };
 
 export default function RegionalDivisionPortal() {
@@ -91,7 +111,7 @@ export default function RegionalDivisionPortal() {
   const [activeTab, setActiveTab] = useState('agencies');
   const [messagingUserId, setMessagingUserId] = useState('');
 
-  // Direct Coin transfer / sale state (director only)
+  // Direct Coin transfer / sale state (director only — spent from separated Division Earnings Wallet)
   const [targetType, setTargetType] = useState('recharge_agent');
   const [targetProfileId, setTargetProfileId] = useState('');
   const [amountCoins, setAmountCoins] = useState('');
@@ -102,12 +122,28 @@ export default function RegionalDivisionPortal() {
   const [lookupResult, setLookupResult] = useState(null);
   const [lookupError, setLookupError] = useState('');
 
+  // Monthly cash withdrawal state (director only — Division Earnings Coins ONLY, never personal Gems)
+  const [wdCoins, setWdCoins] = useState('');
+  const [wdMethod, setWdMethod] = useState('bank_transfer');
+  const [wdAccount, setWdAccount] = useState('');
+  const [wdAccountName, setWdAccountName] = useState('');
+  const [wdNote, setWdNote] = useState('');
+  const [submittingWd, setSubmittingWd] = useState(false);
+
   const loadPortal = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
     try {
       const res = await getMyRegionalDivisionPortal();
       setPortalData(res || { has_access: false });
+      const enabledMethods = res?.pricing_config?.payout_methods;
+      if (Array.isArray(enabledMethods) && enabledMethods.length > 0) {
+        setWdMethod((prev) =>
+          enabledMethods.some((m) => m.method_code === prev)
+            ? prev
+            : enabledMethods[0].method_code
+        );
+      }
     } catch {
       setPortalData({ has_access: false });
     } finally {
@@ -122,11 +158,34 @@ export default function RegionalDivisionPortal() {
 
   const formatNumber = (val) => Number(val || 0).toLocaleString('en-US');
 
-  const formatUsd = (coins) =>
-    (Number(coins || 0) / 1000).toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+  const pricingConfig = portalData?.pricing_config || {};
+  const coinsPerUsd = Number(pricingConfig?.coins_per_usd || 1000);
+  const wholesaleTiers = Array.isArray(pricingConfig?.wholesale_tiers)
+    ? pricingConfig.wholesale_tiers
+    : [];
+  const payoutMethods = Array.isArray(pricingConfig?.payout_methods)
+    ? pricingConfig.payout_methods
+    : [];
+
+  const parsedAmountPreview = Math.max(
+    0,
+    Math.trunc(Number(String(amountCoins || '').replace(/[^0-9]/g, '')) || 0)
+  );
+
+  const transferValuation = useMemo(
+    () =>
+      computeDivisionTransferValuation(parsedAmountPreview, targetType, {
+        coinsPerUsd,
+        bulkTiers: wholesaleTiers,
+      }),
+    [parsedAmountPreview, targetType, coinsPerUsd, wholesaleTiers]
+  );
+
+  const parsedWdCoins = Math.max(
+    0,
+    Math.trunc(Number(String(wdCoins || '').replace(/[^0-9]/g, '')) || 0)
+  );
+  const wdEstimatedUsd = coinsPerUsd > 0 ? parsedWdCoins / coinsPerUsd : 0;
 
   const handleLookupUser = async () => {
     const cleanId = Number(String(targetProfileId || '').replace(/[^0-9]/g, ''));
@@ -160,9 +219,12 @@ export default function RegionalDivisionPortal() {
 
   const mapTransferError = (code) => {
     const map = {
+      insufficient_division_coins: isAr
+        ? 'رصيد محفظة أرباح الإدارة الإقليمية غير كافٍ لإتمام التحويل.'
+        : 'Insufficient balance in the Regional Division Earnings Wallet.',
       insufficient_coins: isAr
-        ? 'رصيدك الحالي من العملات غير كافٍ لإتمام التحويل.'
-        : 'Your current Coin balance is insufficient for this transfer.',
+        ? 'رصيد محفظة الإدارة غير كافٍ لإتمام التحويل.'
+        : 'Insufficient Division Coin balance.',
       recharge_agent_not_found: isAr
         ? 'لم يتم العثور على وكيل شحن معتمد ونشط بهذا الرقم.'
         : 'No active certified Recharge Agent was found with that #ID.',
@@ -206,7 +268,7 @@ export default function RegionalDivisionPortal() {
     e.preventDefault();
     const cleanProfileId = Number(String(targetProfileId || '').replace(/[^0-9]/g, ''));
     const cleanAmount = Math.trunc(Number(String(amountCoins || '').replace(/[^0-9]/g, '')));
-    const availableCoins = Number(portalData?.director_wallet_coins ?? 0);
+    const availableCoins = Number(portalData?.division_wallet_coins ?? 0);
 
     if (!Number.isInteger(cleanProfileId) || cleanProfileId <= 0) {
       toast({
@@ -227,8 +289,8 @@ export default function RegionalDivisionPortal() {
     if (cleanAmount > availableCoins) {
       toast({
         variant: 'destructive',
-        title: isAr ? 'رصيد غير كافٍ' : 'Insufficient balance',
-        description: mapTransferError('insufficient_coins'),
+        title: isAr ? 'رصيد محفظة الإدارة غير كافٍ' : 'Insufficient division balance',
+        description: mapTransferError('insufficient_division_coins'),
       });
       return;
     }
@@ -247,10 +309,10 @@ export default function RegionalDivisionPortal() {
         note: transferNote,
       });
       toast({
-        title: isAr ? 'تم تحويل العملات بنجاح' : 'Coins transferred successfully',
+        title: isAr ? 'تم تحويل العملات بنجاح' : 'Division Coins transferred successfully',
         description: isAr
-          ? `تم تحويل ${formatNumber(res.amount_coins || cleanAmount)} عملة إلى ${res.target_name || ''} (#${res.target_profile_id || cleanProfileId}) بدون رسوم تحويل.`
-          : `Transferred ${formatNumber(res.amount_coins || cleanAmount)} Coins to ${res.target_name || ''} (#${res.target_profile_id || cleanProfileId}) with 0% fee.`,
+          ? `تم تحويل ${formatNumber(res.amount_coins || cleanAmount)} عملة (${res.pricing_mode === 'wholesale' ? 'سعر جملة' : 'سعر مستخدم'}) إلى ${res.target_name || ''} (#${res.target_profile_id || cleanProfileId}).`
+          : `Transferred ${formatNumber(res.amount_coins || cleanAmount)} Coins (${res.pricing_mode}) to ${res.target_name || ''} (#${res.target_profile_id || cleanProfileId}).`,
       });
       setConfirmTransferOpen(false);
       setAmountCoins('');
@@ -269,6 +331,70 @@ export default function RegionalDivisionPortal() {
     }
   };
 
+  const handleRequestCashWithdrawal = async (e) => {
+    e.preventDefault();
+    if (submittingWd) return;
+    if (parsedWdCoins <= 0) {
+      toast({
+        variant: 'destructive',
+        title: isAr ? 'أدخل عدد عملات الإدارة المطلوب سحبها' : 'Enter Division Coins to withdraw',
+      });
+      return;
+    }
+    if (wdAccount.trim().length < 4) {
+      toast({
+        variant: 'destructive',
+        title: isAr ? 'أدخل بيانات الحساب أو المحفظة لاستلام المبلغ' : 'Enter payout destination details',
+      });
+      return;
+    }
+    setSubmittingWd(true);
+    try {
+      const res = await regionalDirectorRequestCashWithdrawal({
+        coinsRequested: parsedWdCoins,
+        payoutMethod: wdMethod,
+        payoutDetails: {
+          account: wdAccount.trim(),
+          account_name: wdAccountName.trim() || undefined,
+        },
+        note: wdNote.trim() || null,
+      });
+      toast({
+        title: isAr ? 'تم إرسال طلب السحب النقدي للإدارة العليا' : 'Cash withdrawal request submitted',
+        description: isAr
+          ? `طلب #${res?.request_id} بقيمة $${Number(res?.payout_usd || 0).toFixed(2)} من محفظة أرباح الإدارة الإقليمية.`
+          : `Request #${res?.request_id} for $${Number(res?.payout_usd || 0).toFixed(2)} from Division Earnings Wallet.`,
+      });
+      setWdCoins('');
+      setWdAccount('');
+      setWdAccountName('');
+      setWdNote('');
+      await loadPortal(true);
+    } catch (err) {
+      const map = {
+        withdrawal_not_in_window: isAr
+          ? 'نافذة السحب الشهري مغلقة حالياً (تُفتح من يوم 1 إلى 7 من كل شهر).'
+          : 'Monthly withdrawal window is currently closed (open days 1–7).',
+        already_submitted_this_cycle: isAr
+          ? 'تم إرسال طلب سحب نقدي لهذه الإدارة في الدورة الحالية بالفعل.'
+          : 'Your division already submitted a cash withdrawal request this cycle.',
+        insufficient_division_coins: isAr
+          ? 'رصيد محفظة أرباح الإدارة غير كافٍ.'
+          : 'Insufficient balance in the Division Earnings Wallet.',
+        below_method_minimum: isAr
+          ? 'المبلغ أقل من الحد الأدنى لوسيلة السحب المختارة.'
+          : 'Amount is below the minimum for the selected payout method.',
+      };
+      toast({
+        variant: 'destructive',
+        title: isAr ? 'تعذر إرسال طلب السحب' : 'Withdrawal request failed',
+        description: map[err?.code] || err?.message,
+      });
+    } finally {
+      setSubmittingWd(false);
+    }
+  };
+
   const formatDate = (val) => {
     if (!val) return '—';
     try {
@@ -284,26 +410,16 @@ export default function RegionalDivisionPortal() {
 
   const renderRoleLabel = (role) => {
     const clean = String(role || 'coordinator').toLowerCase();
-    if (clean === 'director') {
-      return t('phase21.divisions.roleDirector', { defaultValue: 'Director' });
-    }
-    if (clean === 'viewer') {
-      return t('phase21.divisions.roleViewer', { defaultValue: 'Viewer' });
-    }
+    if (clean === 'director') return t('phase21.divisions.roleDirector', { defaultValue: 'Director' });
+    if (clean === 'viewer') return t('phase21.divisions.roleViewer', { defaultValue: 'Viewer' });
     return t('phase21.divisions.roleCoordinator', { defaultValue: 'Coordinator' });
   };
 
   const renderSpecialtyLabel = (tag) => {
     const clean = String(tag || 'general').toLowerCase();
-    if (clean === 'live_broadcast') {
-      return t('phase21.agencies.specialtyLiveBroadcast', { defaultValue: 'Live Broadcast' });
-    }
-    if (clean === 'voice_rooms') {
-      return t('phase21.agencies.specialtyVoiceRooms', { defaultValue: 'Voice Rooms' });
-    }
-    if (clean === 'creators_ads') {
-      return t('phase21.agencies.specialtyCreatorsAds', { defaultValue: 'Creators & Ads' });
-    }
+    if (clean === 'live_broadcast') return t('phase21.agencies.specialtyLiveBroadcast', { defaultValue: 'Live Broadcast' });
+    if (clean === 'voice_rooms') return t('phase21.agencies.specialtyVoiceRooms', { defaultValue: 'Voice Rooms' });
+    if (clean === 'creators_ads') return t('phase21.agencies.specialtyCreatorsAds', { defaultValue: 'Creators & Ads' });
     return t('phase21.agencies.specialtyGeneral', { defaultValue: 'General' });
   };
 
@@ -347,27 +463,15 @@ export default function RegionalDivisionPortal() {
 
   const renderAvailabilityLabel = (status) => {
     const clean = String(status || 'active_now').toLowerCase();
-    if (clean === 'away_soon') {
-      return t('phase21.divisions.availabilityAwaySoon', { defaultValue: 'Away Soon' });
-    }
-    if (clean === 'offline') {
-      return t('phase21.divisions.availabilityOffline', { defaultValue: 'Offline' });
-    }
+    if (clean === 'away_soon') return t('phase21.divisions.availabilityAwaySoon', { defaultValue: 'Away Soon' });
+    if (clean === 'offline') return t('phase21.divisions.availabilityOffline', { defaultValue: 'Offline' });
     return t('phase21.divisions.availabilityActiveNow', { defaultValue: 'Active Now' });
   };
 
   const renderSourceKindLabel = (kind) => {
     const clean = String(kind || '').toLowerCase();
-    if (clean === 'recharge_wholesale') {
-      return t('phase21.divisions.sourceRechargeWholesale', {
-        defaultValue: 'Recharge Wholesale',
-      });
-    }
-    if (clean === 'influencer_sponsorship') {
-      return t('phase21.divisions.sourceInfluencerSponsorship', {
-        defaultValue: 'Influencer Sponsorship',
-      });
-    }
+    if (clean === 'recharge_wholesale') return t('phase21.divisions.sourceRechargeWholesale', { defaultValue: 'Recharge Wholesale' });
+    if (clean === 'influencer_sponsorship') return t('phase21.divisions.sourceInfluencerSponsorship', { defaultValue: 'Influencer Sponsorship' });
     const compLabels = {
       competition_daily: { ar: 'مكافأة بطولة يومية (5%)', en: 'Daily Championship Bonus (5%)' },
       competition_weekly: { ar: 'مكافأة بطولة أسبوعية (10%)', en: 'Weekly Championship Bonus (10%)' },
@@ -376,13 +480,8 @@ export default function RegionalDivisionPortal() {
       competition_pk_live: { ar: 'مكافأة تحدي PK / بث / غرف (8%)', en: 'PK / Live / Room Bonus (8%)' },
       competition_arcade_templates: { ar: 'مكافأة أركيد / قوالب فيديو (8%)', en: 'Arcade / Templates Bonus (8%)' },
     };
-    if (compLabels[clean]) {
-      const isAr = String(i18n.resolvedLanguage || i18n.language || '').toLowerCase().startsWith('ar');
-      return isAr ? compLabels[clean].ar : compLabels[clean].en;
-    }
-    return t('phase21.divisions.sourceFamilyAdVolume', {
-      defaultValue: 'Family & Ad Volume',
-    });
+    if (compLabels[clean]) return isAr ? compLabels[clean].ar : compLabels[clean].en;
+    return t('phase21.divisions.sourceFamilyAdVolume', { defaultValue: 'Family & Ad Volume' });
   };
 
   if (loading) {
@@ -392,9 +491,7 @@ export default function RegionalDivisionPortal() {
         <main className="mx-auto max-w-6xl px-4 py-16 flex flex-col items-center justify-center gap-3">
           <Loader2 className="w-8 h-8 animate-spin text-indigo-600 dark:text-indigo-400" />
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            {t('phase21.divisions.portalLoading', {
-              defaultValue: 'Loading Regional Division Portal...',
-            })}
+            {t('phase21.divisions.portalLoading', { defaultValue: 'Loading Regional Division Portal...' })}
           </p>
         </main>
       </div>
@@ -413,9 +510,7 @@ export default function RegionalDivisionPortal() {
               </div>
               <div className="space-y-1.5">
                 <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                  {t('phase21.divisions.accessRequiredTitle', {
-                    defaultValue: 'Regional Partner Access Required',
-                  })}
+                  {t('phase21.divisions.accessRequiredTitle', { defaultValue: 'Regional Partner Access Required' })}
                 </h1>
                 <p className="text-sm text-slate-600 dark:text-slate-400">
                   {t('phase21.divisions.accessRequiredDesc', {
@@ -431,9 +526,7 @@ export default function RegionalDivisionPortal() {
                   className="bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5"
                 >
                   <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
-                  {t('phase21.divisions.returnToProfile', {
-                    defaultValue: 'Return to Profile',
-                  })}
+                  {t('phase21.divisions.returnToProfile', { defaultValue: 'Return to Profile' })}
                 </Button>
               </div>
             </CardContent>
@@ -446,18 +539,35 @@ export default function RegionalDivisionPortal() {
   const {
     division,
     kpis = {},
+    my_permissions: myPerms = {},
+    max_staff_limit: maxStaffLimit = MAX_DIVISION_STAFF,
     agencies = [],
     recharge_agents: rechargeAgents = [],
     all_active_recharge_agents: allActiveRechargeAgents = [],
     staff = [],
     earnings = [],
     coin_transfers: coinTransfers = [],
+    recruited_offers: recruitedOffers = [],
+    cash_withdrawals: cashWithdrawals = [],
+    moderation_actions: moderationActions = [],
+    withdrawal_window_open: withdrawalWindowOpen = false,
   } = portalData;
+
   const countries = Array.isArray(division.country_codes) ? division.country_codes : [];
   const director = division.director || null;
   const isDirector = String(portalData.my_role || '').toLowerCase() === 'director';
-  const directorWalletCoins = Number(portalData.director_wallet_coins ?? 0);
-  const parsedAmountPreview = Math.max(0, Math.trunc(Number(String(amountCoins || '').replace(/[^0-9]/g, '')) || 0));
+  const divisionWalletCoins = Number(portalData.division_wallet_coins ?? 0);
+  const divisionWalletOnHold = Number(portalData.division_wallet_on_hold ?? 0);
+  const personalGems = portalData.director_personal_gems;
+
+  const canViewAnalytics = isDirector || Boolean(myPerms.can_view_analytics);
+  const canRecruit = isDirector || Boolean(myPerms.can_recruit_partners);
+  const canReviewWithdrawals = isDirector || Boolean(myPerms.can_review_withdrawals);
+  const canModerate = isDirector || Boolean(myPerms.can_moderate_temp_ban);
+  const canViewEarnings = isDirector || Boolean(myPerms.can_view_earnings);
+
+  const pendingProofsCount = Number(kpis.pending_proof_reviews_count || 0);
+  const pendingEscCount = Number(kpis.pending_moderation_escalations_count || 0);
 
   return (
     <div dir={i18n.dir()} className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-16">
@@ -544,19 +654,6 @@ export default function RegionalDivisionPortal() {
                       })}
                     </span>
                   </div>
-
-                  {isDirector && (
-                    <div className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-1.5 text-xs text-amber-900 dark:border-amber-800/80 dark:bg-amber-950/40 dark:text-amber-200">
-                      <Wallet className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                      <span>{isAr ? 'رصيدك القابل للتحويل/البيع:' : 'Transferable Balance:'}</span>
-                      <span className="font-extrabold" dir="ltr">
-                        {formatNumber(directorWalletCoins)} {isAr ? 'عملة' : 'Coins'}
-                      </span>
-                      <span className="text-amber-600/80 dark:text-amber-300/80 font-mono" dir="ltr">
-                        (~${formatUsd(directorWalletCoins)})
-                      </span>
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -569,7 +666,7 @@ export default function RegionalDivisionPortal() {
                     className="bg-amber-600 hover:bg-amber-700 text-white gap-1.5"
                   >
                     <ArrowRightLeft className="w-4 h-4" />
-                    {isAr ? 'تحويل / بيع العملات' : 'Transfer / Sell Coins'}
+                    {isAr ? 'تحويل / سحب الأرباح' : 'Transfer / Withdraw'}
                   </Button>
                 )}
                 <Button
@@ -595,6 +692,51 @@ export default function RegionalDivisionPortal() {
                 </Button>
               </div>
             </div>
+
+            {/* Separated Division Earnings Wallet Banner */}
+            {canViewEarnings && (
+              <div className="rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50/90 via-white to-indigo-50/50 p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 dark:border-amber-800/70 dark:from-amber-950/30 dark:via-slate-900 dark:to-indigo-950/30">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-200 shrink-0">
+                    <Wallet className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                      {isAr
+                        ? 'محفظة أرباح الإدارة الإقليمية (منفصلة تماماً عن المحفظة الشخصية)'
+                        : 'Regional Division Earnings Wallet (Separated from Personal Wallet)'}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 text-xs">
+                      <span className="font-black text-amber-700 dark:text-amber-300" dir="ltr">
+                        {formatNumber(divisionWalletCoins)} {isAr ? 'عملة متاحة' : 'Coins Available'}
+                      </span>
+                      {divisionWalletOnHold > 0 && (
+                        <span className="text-slate-600 dark:text-slate-300 font-medium" dir="ltr">
+                          • {formatNumber(divisionWalletOnHold)} {isAr ? 'معلّقة لطلب سحب' : 'Coins On Hold'}
+                        </span>
+                      )}
+                      <span className="text-slate-500 font-mono" dir="ltr">
+                        (≈ ${(divisionWalletCoins / coinsPerUsd).toFixed(2)})
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {isDirector && personalGems !== null && (
+                  <Link
+                    to="/wallet"
+                    className="inline-flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50/80 px-3 py-1.5 text-[11px] text-sky-900 hover:bg-sky-100 transition dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200 shrink-0"
+                  >
+                    <Gem className="w-3.5 h-3.5 text-sky-600" />
+                    <span>
+                      {isAr ? 'رصيدك الشخصي (جواهر):' : 'Personal Balance (Gems):'}{' '}
+                      <strong dir="ltr">{formatNumber(personalGems)}</strong>
+                    </span>
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                )}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -604,17 +746,13 @@ export default function RegionalDivisionPortal() {
             <CardContent className="p-4 flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {t('phase21.divisions.kpiAgencies', {
-                    defaultValue: 'Assigned Families & Agencies',
-                  })}
+                  {t('phase21.divisions.kpiAgencies', { defaultValue: 'Assigned Families & Agencies' })}
                 </p>
                 <p className="text-2xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
                   {formatNumber(kpis.agencies_count)}
                 </p>
                 <p className="text-[11px] text-indigo-600 dark:text-indigo-400 mt-0.5">
-                  {t('phase21.divisions.kpiAgenciesSub', {
-                    defaultValue: 'Active partner entities',
-                  })}
+                  {isAr ? `روابط استقطاب: ${formatNumber(kpis.recruited_offers_count)}` : `Recruited links: ${formatNumber(kpis.recruited_offers_count)}`}
                 </p>
               </div>
               <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300 shrink-0">
@@ -627,18 +765,15 @@ export default function RegionalDivisionPortal() {
             <CardContent className="p-4 flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {t('phase21.divisions.kpiAgents', {
-                    defaultValue: 'Assigned Recharge Agents',
-                  })}
+                  {t('phase21.divisions.kpiAgents', { defaultValue: 'Assigned Recharge Agents' })}
                 </p>
                 <p className="text-2xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
                   {formatNumber(kpis.recharge_agents_count)}
                 </p>
                 <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5">
-                  {t('phase21.divisions.kpiActiveAgentsNow', {
-                    defaultValue: '{{count}} active now',
-                    count: Number(kpis.active_agents_now || 0),
-                  })}
+                  {isAr
+                    ? `${Number(kpis.active_agents_now || 0)} نشط • ${pendingProofsCount} إيصال للمراجعة`
+                    : `${Number(kpis.active_agents_now || 0)} active • ${pendingProofsCount} proofs pending`}
                 </p>
               </div>
               <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300 shrink-0">
@@ -651,9 +786,7 @@ export default function RegionalDivisionPortal() {
             <CardContent className="p-4 flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {t('phase21.divisions.kpiBaseVolume', {
-                    defaultValue: 'Qualified Base Volume Coins',
-                  })}
+                  {t('phase21.divisions.kpiBaseVolume', { defaultValue: 'Qualified Base Volume Coins' })}
                 </p>
                 <p className="text-2xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
                   {formatNumber(kpis.total_base_volume_coins)}
@@ -672,9 +805,7 @@ export default function RegionalDivisionPortal() {
             <CardContent className="p-4 flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {t('phase21.divisions.kpiCommissionEarned', {
-                    defaultValue: 'Division Commission Earned',
-                  })}
+                  {t('phase21.divisions.kpiCommissionEarned', { defaultValue: 'Division Commission Earned' })}
                 </p>
                 <p className="text-2xl font-extrabold text-amber-600 dark:text-amber-300 mt-1">
                   {formatNumber(kpis.total_earned_coins)}
@@ -702,19 +833,16 @@ export default function RegionalDivisionPortal() {
           </Card>
         </div>
 
-        {/* Tabbed Tables */}
+        {/* Main Workspace Tabs */}
         <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <CardHeader className="pb-3">
             <CardTitle className="text-base text-slate-900 dark:text-slate-100">
-              {t('phase21.divisions.workspaceTitle', {
-                defaultValue: 'Regional Territory Operations',
-              })}
+              {t('phase21.divisions.workspaceTitle', { defaultValue: 'Regional Territory Operations' })}
             </CardTitle>
             <CardDescription className="text-xs dark:text-slate-400">
-              {t('phase21.divisions.workspaceDesc', {
-                defaultValue:
-                  'Scoped view of families, agencies, verified recharge agents, and division commission settlements in your territory.',
-              })}
+              {isAr
+                ? 'إدارة الوكالات، الاستقطاب، مراجعة إيصالات وكلاء الشحن، فريق المساعدين، التحويلات والسحب النقدي، والإيقاف المؤقت.'
+                : 'Manage territory agencies, recruitment, agent withdrawal proof verification, assistants, wholesale transfers & cashouts, and temporary moderation.'}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -722,77 +850,83 @@ export default function RegionalDivisionPortal() {
               <TabsList className="flex flex-wrap h-auto gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl mb-4">
                 <TabsTrigger value="agencies" className="gap-1.5 text-xs">
                   <Building2 className="w-3.5 h-3.5" />
-                  {t('phase21.divisions.tabAgencies', {
-                    defaultValue: 'Families & Agencies',
-                  })}{' '}
-                  ({agencies.length})
+                  {isAr ? 'العائلات والوكالات' : 'Agencies'} ({agencies.length})
                 </TabsTrigger>
                 <TabsTrigger value="agents" className="gap-1.5 text-xs">
                   <Store className="w-3.5 h-3.5" />
-                  {t('phase21.divisions.tabAgents', {
-                    defaultValue: 'Recharge Agents',
-                  })}{' '}
-                  ({rechargeAgents.length})
+                  {isAr ? 'وكلاء الشحن' : 'Recharge Agents'} ({rechargeAgents.length})
                 </TabsTrigger>
-                <TabsTrigger value="earnings" className="gap-1.5 text-xs">
-                  <Coins className="w-3.5 h-3.5" />
-                  {t('phase21.divisions.tabEarnings', {
-                    defaultValue: 'Earnings Ledger',
-                  })}{' '}
-                  ({earnings.length})
-                </TabsTrigger>
-                <TabsTrigger value="transfers" className="gap-1.5 text-xs">
-                  <ArrowRightLeft className="w-3.5 h-3.5" />
-                  {isAr ? 'تحويل / بيع العملات' : 'Transfer / Sell Coins'} ({coinTransfers.length})
-                </TabsTrigger>
+                {canReviewWithdrawals && (
+                  <TabsTrigger value="proofs" className="gap-1.5 text-xs">
+                    <FileCheck2 className="w-3.5 h-3.5" />
+                    {isAr ? 'مراجعة الإيصالات' : 'Agent Proofs'}
+                    {pendingProofsCount > 0 && (
+                      <Badge className="bg-rose-600 text-white text-[10px] px-1.5 py-0 ms-0.5">
+                        {pendingProofsCount}
+                      </Badge>
+                    )}
+                  </TabsTrigger>
+                )}
+                {canRecruit && (
+                  <TabsTrigger value="recruit" className="gap-1.5 text-xs">
+                    <UserPlus className="w-3.5 h-3.5" />
+                    {isAr ? 'استقطاب الوكالات' : 'Recruit Partners'} ({recruitedOffers.length})
+                  </TabsTrigger>
+                )}
+                {canViewEarnings && (
+                  <TabsTrigger value="earnings" className="gap-1.5 text-xs">
+                    <Coins className="w-3.5 h-3.5" />
+                    {isAr ? 'سجل العمولات' : 'Earnings'} ({earnings.length})
+                  </TabsTrigger>
+                )}
+                {(isDirector || canViewEarnings) && (
+                  <TabsTrigger value="transfers" className="gap-1.5 text-xs">
+                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                    {isAr ? 'تحويل / سحب نقدي' : 'Transfer / Cashout'}
+                  </TabsTrigger>
+                )}
+                {canModerate && (
+                  <TabsTrigger value="moderation" className="gap-1.5 text-xs">
+                    <ShieldAlert className="w-3.5 h-3.5" />
+                    {isAr ? 'الحظر المؤقت' : 'Moderation'}
+                    {pendingEscCount > 0 && (
+                      <Badge className="bg-amber-600 text-white text-[10px] px-1.5 py-0 ms-0.5">
+                        {pendingEscCount}
+                      </Badge>
+                    )}
+                  </TabsTrigger>
+                )}
                 <TabsTrigger value="team" className="gap-1.5 text-xs">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  {isAr ? 'فريق الإدارة' : 'Division Team'} ({staff.length})
+                  {isAr ? 'الفريق والصلاحيات' : 'Team'} ({staff.length}/{maxStaffLimit})
                 </TabsTrigger>
               </TabsList>
 
-              {/* Tab 1: Families & Agencies */}
+              {/* Tab 1: Families & Agencies (with Performance & Earnings Metrics) */}
               <TabsContent value="agencies">
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow className="dark:border-slate-800">
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colAgency', { defaultValue: 'Family / Agency' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colTrack', { defaultValue: 'Track' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colSpecialty', { defaultValue: 'Specialty' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colOwner', { defaultValue: 'Owner' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colMembers', { defaultValue: 'Members' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colCountry', { defaultValue: 'Country' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colStatus', { defaultValue: 'Status' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {isAr ? 'تواصل' : 'Contact'}
-                        </TableHead>
+                        <TableHead className="text-start">{isAr ? 'العائلة / الوكالة' : 'Family / Agency'}</TableHead>
+                        <TableHead className="text-start">{isAr ? 'المسار' : 'Track'}</TableHead>
+                        <TableHead className="text-start">{isAr ? 'المالك' : 'Owner'}</TableHead>
+                        <TableHead className="text-start">{isAr ? 'الأعضاء' : 'Members'}</TableHead>
+                        {canViewAnalytics && (
+                          <>
+                            <TableHead className="text-start">{isAr ? 'جواهر الشهر' : 'Month Gems'}</TableHead>
+                            <TableHead className="text-start">{isAr ? 'إجمالي الجواهر' : 'All-Time Gems'}</TableHead>
+                            <TableHead className="text-start">{isAr ? 'عمولة الإدارة' : 'Div. Commission'}</TableHead>
+                          </>
+                        )}
+                        <TableHead className="text-start">{isAr ? 'تواصل' : 'Contact'}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {agencies.length === 0 ? (
                         <TableRow>
-                          <TableCell
-                            colSpan={8}
-                            className="py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                          >
-                            {t('phase21.divisions.emptyAgencies', {
-                              defaultValue: 'No families or agencies assigned to this division yet.',
-                            })}
+                          <TableCell colSpan={canViewAnalytics ? 8 : 5} className="py-10 text-center text-xs text-slate-500">
+                            {isAr ? 'لا توجد عائلات أو وكالات مرتبطة بهذه الإدارة حالياً.' : 'No families or agencies assigned yet.'}
                           </TableCell>
                         </TableRow>
                       ) : (
@@ -820,33 +954,18 @@ export default function RegionalDivisionPortal() {
                                         <ExternalLink className="w-3 h-3" />
                                       </Link>
                                     ) : (
-                                      <div className="font-semibold text-slate-900 dark:text-slate-100">
-                                        {ag.name || '—'}
-                                      </div>
+                                      <div className="font-semibold text-slate-900 dark:text-slate-100">{ag.name || '—'}</div>
                                     )}
-                                    {ag.agency_code && (
-                                      <div className="font-mono text-[11px] text-slate-400" dir="ltr">
-                                        #{ag.agency_code}
-                                      </div>
-                                    )}
+                                    <div className="font-mono text-[11px] text-slate-400" dir="ltr">
+                                      #{ag.agency_code || '—'} • {renderSpecialtyLabel(ag.specialty_tag)}
+                                    </div>
                                   </div>
                                 </div>
                               </TableCell>
                               <TableCell>{renderAgencyTrackBadge(ag)}</TableCell>
-                              <TableCell className="text-xs text-slate-700 dark:text-slate-300">
-                                <Badge
-                                  variant="outline"
-                                  className="text-[11px] border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                                >
-                                  {renderSpecialtyLabel(ag.specialty_tag)}
-                                </Badge>
-                              </TableCell>
                               <TableCell className="text-xs">
                                 {ag.owner?.profile_id ? (
-                                  <Link
-                                    to={`/user/${ag.owner.profile_id}`}
-                                    className="group inline-block"
-                                  >
+                                  <Link to={`/user/${ag.owner.profile_id}`} className="group inline-block">
                                     <div className="font-medium text-slate-900 group-hover:underline dark:text-slate-100">
                                       {ag.owner.name || '—'}
                                     </div>
@@ -855,29 +974,30 @@ export default function RegionalDivisionPortal() {
                                     </div>
                                   </Link>
                                 ) : (
-                                  <span className="text-slate-400">—</span>
+                                  '—'
                                 )}
                               </TableCell>
-                              <TableCell className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                                {formatNumber(ag.members_count)}
-                              </TableCell>
-                              <TableCell className="text-xs font-mono text-slate-600 dark:text-slate-300">
-                                {ag.country_code || '—'}
-                              </TableCell>
-                              <TableCell>
-                                <Badge
-                                  variant="outline"
-                                  className={
-                                    ag.is_active
-                                      ? 'text-[11px] border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                      : 'text-[11px] border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
-                                  }
-                                >
-                                  {ag.is_active
-                                    ? t('phase21.divisions.statusActive', { defaultValue: 'Active' })
-                                    : t('phase21.divisions.statusInactive', { defaultValue: 'Inactive' })}
-                                </Badge>
-                              </TableCell>
+                              <TableCell className="text-xs font-semibold">{formatNumber(ag.members_count)}</TableCell>
+                              {canViewAnalytics && (
+                                <>
+                                  <TableCell className="text-xs" dir="ltr">
+                                    <div className="font-bold text-sky-700 dark:text-sky-300">
+                                      {formatNumber(ag.current_month_gems)}
+                                    </div>
+                                    {Number(ag.current_month_payout_usd || 0) > 0 && (
+                                      <div className="text-[10px] text-slate-400">
+                                        ≈ ${Number(ag.current_month_payout_usd).toFixed(2)}
+                                      </div>
+                                    )}
+                                  </TableCell>
+                                  <TableCell className="text-xs font-medium" dir="ltr">
+                                    {formatNumber(ag.all_time_gems)}
+                                  </TableCell>
+                                  <TableCell className="text-xs font-bold text-emerald-700 dark:text-emerald-300" dir="ltr">
+                                    +{formatNumber(ag.division_commission_coins)}
+                                  </TableCell>
+                                </>
+                              )}
                               <TableCell>
                                 {ag.owner?.id && (
                                   <Button
@@ -889,7 +1009,7 @@ export default function RegionalDivisionPortal() {
                                     className="h-7 px-2.5 text-[11px] gap-1"
                                   >
                                     <MessageCircle className="w-3 h-3" />
-                                    <span>{isAr ? 'مراسلة' : 'Message'}</span>
+                                    {isAr ? 'مراسلة' : 'Message'}
                                   </Button>
                                 )}
                               </TableCell>
@@ -902,44 +1022,25 @@ export default function RegionalDivisionPortal() {
                 </div>
               </TabsContent>
 
-              {/* Tab 2: Recharge Agents (Privacy-safe: NO private wholesale wallet balance shown) */}
+              {/* Tab 2: Recharge Agents */}
               <TabsContent value="agents">
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow className="dark:border-slate-800">
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colAgent', { defaultValue: 'Recharge Agent' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colCountry', { defaultValue: 'Country' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colAvailability', {
-                            defaultValue: 'Live Availability',
-                          })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colVerified', { defaultValue: 'Verification' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colStatus', { defaultValue: 'Status' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {isAr ? 'تواصل' : 'Contact'}
-                        </TableHead>
+                        <TableHead className="text-start">{isAr ? 'وكيل الشحن' : 'Recharge Agent'}</TableHead>
+                        <TableHead className="text-start">{isAr ? 'الدولة' : 'Country'}</TableHead>
+                        <TableHead className="text-start">{isAr ? 'التوافر المباشر' : 'Live Availability'}</TableHead>
+                        <TableHead className="text-start">{isAr ? 'إيصالات للمراجعة' : 'Pending Proofs'}</TableHead>
+                        <TableHead className="text-start">{isAr ? 'عمولة الإدارة' : 'Div. Commission'}</TableHead>
+                        <TableHead className="text-start">{isAr ? 'تواصل' : 'Contact'}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {rechargeAgents.length === 0 ? (
                         <TableRow>
-                          <TableCell
-                            colSpan={6}
-                            className="py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                          >
-                            {t('phase21.divisions.emptyAgents', {
-                              defaultValue: 'No recharge agents assigned to this division yet.',
-                            })}
+                          <TableCell colSpan={6} className="py-10 text-center text-xs text-slate-500">
+                            {isAr ? 'لا يوجد وكلاء شحن تابعون لهذه الإدارة حالياً.' : 'No recharge agents assigned yet.'}
                           </TableCell>
                         </TableRow>
                       ) : (
@@ -948,67 +1049,37 @@ export default function RegionalDivisionPortal() {
                           return (
                             <TableRow key={ag.id} className="dark:border-slate-800">
                               <TableCell className="text-xs">
-                                <Link
-                                  to={ag.profile_id ? `/user/${ag.profile_id}` : '#'}
-                                  className="flex items-center gap-2.5 group"
-                                >
+                                <Link to={ag.profile_id ? `/user/${ag.profile_id}` : '#'} className="flex items-center gap-2.5 group">
                                   <Avatar className="w-8 h-8 border border-slate-200 dark:border-slate-700 shrink-0">
                                     <AvatarImage src={ag.avatar_url || ''} alt={ag.name || 'Agent'} />
-                                    <AvatarFallback className="text-xs">
-                                      {(ag.name || 'A').slice(0, 1).toUpperCase()}
-                                    </AvatarFallback>
+                                    <AvatarFallback>{(ag.name || 'A').slice(0, 1).toUpperCase()}</AvatarFallback>
                                   </Avatar>
-                                  <div className="min-w-0">
+                                  <div>
                                     <div className="font-semibold text-slate-900 group-hover:underline dark:text-slate-100 flex items-center gap-1">
-                                      <span className="truncate">{ag.name || '—'}</span>
+                                      <span>{ag.name || '—'}</span>
                                       <VerifiedCheckBadge verified={Boolean(ag.verified)} size="sm" />
                                     </div>
-                                    <div className="font-mono text-[11px] text-slate-400" dir="ltr">
-                                      #{ag.profile_id || '—'}
-                                    </div>
+                                    <div className="font-mono text-[11px] text-slate-400" dir="ltr">#{ag.profile_id || '—'}</div>
                                   </div>
                                 </Link>
                               </TableCell>
-                              <TableCell className="text-xs font-mono text-slate-700 dark:text-slate-300">
-                                {ag.country_code || '—'}
-                              </TableCell>
+                              <TableCell className="text-xs font-mono">{ag.country_code || '—'}</TableCell>
                               <TableCell>
-                                <Badge
-                                  variant="outline"
-                                  className={`text-[11px] ${AVAILABILITY_STYLES[availKey] || AVAILABILITY_STYLES.offline}`}
-                                >
+                                <Badge variant="outline" className={`text-[11px] ${AVAILABILITY_STYLES[availKey] || AVAILABILITY_STYLES.offline}`}>
                                   {renderAvailabilityLabel(availKey)}
                                 </Badge>
                               </TableCell>
                               <TableCell className="text-xs">
-                                {ag.verified ? (
-                                  <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300 font-medium">
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
-                                    {t('phase21.divisions.verifiedLabel', {
-                                      defaultValue: 'Verified',
-                                    })}
-                                  </span>
+                                {Number(ag.pending_proof_reviews_count || 0) > 0 ? (
+                                  <Badge className="bg-amber-500 text-slate-950 text-[10px]">
+                                    {ag.pending_proof_reviews_count}
+                                  </Badge>
                                 ) : (
-                                  <span className="text-slate-400">
-                                    {t('phase21.divisions.unverifiedLabel', {
-                                      defaultValue: 'Standard',
-                                    })}
-                                  </span>
+                                  <span className="text-slate-400">0</span>
                                 )}
                               </TableCell>
-                              <TableCell>
-                                <Badge
-                                  variant="outline"
-                                  className={
-                                    ag.is_active
-                                      ? 'text-[11px] border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                      : 'text-[11px] border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                                  }
-                                >
-                                  {ag.is_active
-                                    ? t('phase21.divisions.statusActive', { defaultValue: 'Active' })
-                                    : t('phase21.divisions.statusInactive', { defaultValue: 'Inactive' })}
-                                </Badge>
+                              <TableCell className="text-xs font-bold text-emerald-700 dark:text-emerald-300" dir="ltr">
+                                +{formatNumber(ag.division_commission_coins)}
                               </TableCell>
                               <TableCell>
                                 {ag.user_id && (
@@ -1021,7 +1092,7 @@ export default function RegionalDivisionPortal() {
                                     className="h-7 px-2.5 text-[11px] gap-1"
                                   >
                                     <MessageCircle className="w-3 h-3" />
-                                    <span>{isAr ? 'مراسلة' : 'Message'}</span>
+                                    {isAr ? 'مراسلة' : 'Message'}
                                   </Button>
                                 )}
                               </TableCell>
@@ -1034,552 +1105,579 @@ export default function RegionalDivisionPortal() {
                 </div>
               </TabsContent>
 
-              {/* Tab 3: Earnings Ledger */}
-              <TabsContent value="earnings">
-                <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="dark:border-slate-800">
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colSource', { defaultValue: 'Source' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colEntity', { defaultValue: 'Entity' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colBaseCoins', { defaultValue: 'Base Coins' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colRate', { defaultValue: 'Rate %' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colCommission', { defaultValue: 'Commission' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colStatus', { defaultValue: 'Status' })}
-                        </TableHead>
-                        <TableHead className="text-start">
-                          {t('phase21.divisions.colDate', { defaultValue: 'Date' })}
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {earnings.length === 0 ? (
-                        <TableRow>
-                          <TableCell
-                            colSpan={7}
-                            className="py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                          >
-                            {t('phase21.divisions.emptyEarnings', {
-                              defaultValue: 'No commission earnings recorded yet.',
-                            })}
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        earnings.map((row) => (
-                          <TableRow key={row.id} className="dark:border-slate-800">
-                            <TableCell className="text-xs font-medium text-slate-800 dark:text-slate-200">
-                              {renderSourceKindLabel(row.source_kind)}
-                            </TableCell>
-                            <TableCell className="text-xs text-slate-700 dark:text-slate-300">
-                              {row.agency_name || row.agent_name || '—'}
-                            </TableCell>
-                            <TableCell className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                              {formatNumber(row.base_coins)}
-                            </TableCell>
-                            <TableCell className="text-xs font-mono text-slate-700 dark:text-slate-300">
-                              {row.rate_pct}%
-                            </TableCell>
-                            <TableCell className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                              +{formatNumber(row.commission_coins)}
-                            </TableCell>
-                            <TableCell className="text-xs">
-                              <div className="space-y-1">
-                                <Badge
-                                  variant="outline"
-                                  className={`text-[11px] inline-flex items-center gap-1 ${
-                                    EARNING_STATUS_STYLES[row.status] || EARNING_STATUS_STYLES.paid
-                                  }`}
-                                >
-                                  {row.status === 'reversed' ? (
-                                    <XCircle className="w-3 h-3" />
-                                  ) : (
-                                    <CheckCircle2 className="w-3 h-3" />
-                                  )}
-                                  {row.status === 'reversed'
-                                    ? t('phase21.divisions.statusReversed', {
-                                        defaultValue: 'Reversed',
-                                      })
-                                    : t('phase21.divisions.statusPaid', { defaultValue: 'Paid' })}
-                                </Badge>
-                                {row.status === 'reversed' && row.reverse_reason && (
-                                  <p className="text-[11px] text-rose-600 dark:text-rose-300 max-w-[180px] truncate">
-                                    {row.reverse_reason}
-                                  </p>
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-xs text-slate-500 dark:text-slate-400">
-                              {formatDate(row.created_at)}
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-              </TabsContent>
+              {/* Tab 3: Regional Pre-Review of Recharge Agent Withdrawal Proofs */}
+              {canReviewWithdrawals && (
+                <TabsContent value="proofs">
+                  <DivisionWithdrawalReviewTab isAr={isAr} onChanged={() => loadPortal(true)} />
+                </TabsContent>
+              )}
 
-              {/* Tab 4: Direct Coin Transfer / Sale (0% Fee) */}
-              <TabsContent value="transfers" className="space-y-5">
-                {isDirector ? (
-                  <form
-                    onSubmit={handleSubmitTransfer}
-                    className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50/60 via-white to-white p-4 sm:p-5 space-y-4 dark:border-amber-800/60 dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-amber-200/70 dark:border-amber-800/50">
-                      <div className="space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                            <Send className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                            {isAr
-                              ? 'تحويل أو بيع العملات مباشرة (بدون رسوم 0%)'
-                              : 'Direct Coin Transfer / Sale (0% Fee)'}
-                          </h3>
-                          <Badge
-                            variant="outline"
-                            className="text-[11px] border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
-                          >
-                            {isAr ? 'رسوم 0%' : '0% Fee'}
-                          </Badge>
-                        </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-400">
-                          {isAr
-                            ? 'حوّل أرباحك من العملات مباشرة لمخزون أي وكيل شحن معتمد أو لمحفظة أي مستخدم.'
-                            : 'Transfer your earned Coins directly to any Certified Recharge Agent inventory or directly to any user wallet.'}
-                        </p>
-                      </div>
-                      <div className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-start sm:text-end shrink-0 dark:border-amber-800/70 dark:bg-slate-950">
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {isAr ? 'الرصيد المتاح' : 'Available Balance'}
-                        </div>
-                        <div className="text-base font-extrabold text-amber-700 dark:text-amber-300" dir="ltr">
-                          {formatNumber(directorWalletCoins)} {isAr ? 'عملة' : 'Coins'}
-                        </div>
-                        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400" dir="ltr">
-                          ≈ ${formatUsd(directorWalletCoins)}
-                        </div>
-                      </div>
-                    </div>
+              {/* Tab 4: Partner Recruitment Links */}
+              {canRecruit && (
+                <TabsContent value="recruit">
+                  <DivisionRecruitPartnersTab
+                    offers={recruitedOffers}
+                    divisionName={division.name}
+                    isAr={isAr}
+                    canRecruit={canRecruit}
+                    onCreated={() => loadPortal(true)}
+                  />
+                </TabsContent>
+              )}
 
-                    {/* Recipient Type Selector */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTargetType('recharge_agent');
-                          setTargetProfileId('');
-                          setLookupResult(null);
-                          setLookupError('');
-                        }}
-                        className={`rounded-xl border p-3.5 text-start transition-colors flex items-start gap-3 ${
-                          targetType === 'recharge_agent'
-                            ? 'border-indigo-500 bg-indigo-50/80 dark:border-indigo-500 dark:bg-indigo-950/50'
-                            : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950'
-                        }`}
-                      >
-                        <div
-                          className={`p-2 rounded-lg shrink-0 ${
-                            targetType === 'recharge_agent'
-                              ? 'bg-indigo-600 text-white'
-                              : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                          }`}
-                        >
-                          <Store className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                            {isAr ? 'محفظة وكيل شحن معتمد' : 'Recharge Agent Inventory'}
-                          </div>
-                          <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-                            {isAr
-                              ? 'تُضاف العملات مباشرة لمخزون البيع الخاص بوكيل الشحن'
-                              : 'Coins go directly into the agent’s sellable stock'}
-                          </div>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTargetType('user');
-                          setTargetProfileId('');
-                          setLookupResult(null);
-                          setLookupError('');
-                        }}
-                        className={`rounded-xl border p-3.5 text-start transition-colors flex items-start gap-3 ${
-                          targetType === 'user'
-                            ? 'border-indigo-500 bg-indigo-50/80 dark:border-indigo-500 dark:bg-indigo-950/50'
-                            : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950'
-                        }`}
-                      >
-                        <div
-                          className={`p-2 rounded-lg shrink-0 ${
-                            targetType === 'user'
-                              ? 'bg-indigo-600 text-white'
-                              : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                          }`}
-                        >
-                          <User className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                            {isAr ? 'محفظة مستخدم مباشر' : 'Direct User Wallet'}
-                          </div>
-                          <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-                            {isAr
-                              ? 'تُضاف العملات فوراً لمحفظة أي مستخدم برقم #ID'
-                              : 'Coins credit immediately to any user’s wallet by #ID'}
-                          </div>
-                        </div>
-                      </button>
-                    </div>
-
-                    {/* Recipient Selector Inputs */}
-                    {targetType === 'recharge_agent' ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                            {isAr ? 'اختر وكيل شحن معتمد' : 'Select Certified Recharge Agent'}
-                          </Label>
-                          <select
-                            value={targetProfileId}
-                            onChange={(e) => setTargetProfileId(e.target.value)}
-                            className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                          >
-                            <option value="">
-                              {isAr ? '— اختر وكيلاً من القائمة —' : '— Choose an agent —'}
-                            </option>
-                            {allActiveRechargeAgents.map((ag) => (
-                              <option key={ag.id} value={String(ag.profile_id || '')}>
-                                {ag.name} (#{ag.profile_id}) {ag.country_code ? `— ${ag.country_code}` : ''}{' '}
-                                {ag.in_my_division
-                                  ? isAr
-                                    ? '★ ضمن إدارتك'
-                                    : '★ Your Division'
-                                  : ''}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                            {isAr ? 'أو أدخل رقم معرّف الوكيل (#ID)' : 'Or enter Agent #ID'}
-                          </Label>
-                          <Input
-                            type="text"
-                            inputMode="numeric"
-                            dir="ltr"
-                            value={targetProfileId}
-                            onChange={(e) =>
-                              setTargetProfileId(e.target.value.replace(/[^0-9]/g, ''))
-                            }
-                            placeholder="100042"
-                            className="h-10 text-xs dark:border-slate-700 dark:bg-slate-950"
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          {isAr ? 'رقم معرّف المستخدم (#ID)' : 'Recipient User #ID'}
-                        </Label>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            type="text"
-                            inputMode="numeric"
-                            dir="ltr"
-                            value={targetProfileId}
-                            onChange={(e) => {
-                              setTargetProfileId(e.target.value.replace(/[^0-9]/g, ''));
-                              setLookupResult(null);
-                              setLookupError('');
-                            }}
-                            placeholder="100042"
-                            className="h-10 text-xs max-w-xs dark:border-slate-700 dark:bg-slate-950"
-                          />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={handleLookupUser}
-                            disabled={lookupLoading}
-                            className="h-10 gap-1.5 dark:border-slate-700 dark:bg-slate-900"
-                          >
-                            {lookupLoading ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <Search className="w-3.5 h-3.5" />
-                            )}
-                            {isAr ? 'بحث' : 'Lookup'}
-                          </Button>
-                        </div>
-                        {lookupError && (
-                          <p className="text-[11px] text-rose-600 dark:text-rose-400">{lookupError}</p>
-                        )}
-                        {lookupResult && (
-                          <div className="inline-flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs dark:border-emerald-800/80 dark:bg-emerald-950/40">
-                            <Avatar className="w-7 h-7 border border-emerald-300">
-                              <AvatarImage src={lookupResult.avatar_url || ''} alt={lookupResult.name || ''} />
-                              <AvatarFallback className="text-[10px]">
-                                {(lookupResult.name || 'U').slice(0, 1).toUpperCase()}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="min-w-0">
-                              <div className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1">
-                                <span>{lookupResult.name || '—'}</span>
-                                <VerifiedCheckBadge verified={Boolean(lookupResult.verified)} size="sm" />
-                              </div>
-                              <div className="font-mono text-[11px] text-slate-500" dir="ltr">
-                                #{lookupResult.profile_id}
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Amount & Note */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                            {isAr ? 'عدد العملات (الحد الأدنى 100)' : 'Coins Amount (min 100)'}
-                          </Label>
-                          <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300" dir="ltr">
-                            ≈ ${formatUsd(parsedAmountPreview)}
-                          </span>
-                        </div>
-                        <Input
-                          type="text"
-                          inputMode="numeric"
-                          dir="ltr"
-                          value={amountCoins}
-                          onChange={(e) => setAmountCoins(e.target.value.replace(/[^0-9]/g, ''))}
-                          placeholder="1000"
-                          className="h-10 text-xs font-bold dark:border-slate-700 dark:bg-slate-950"
-                        />
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {[1000, 5000, 10000].map((preset) => (
-                            <Button
-                              key={preset}
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={directorWalletCoins < preset}
-                              onClick={() => setAmountCoins(String(preset))}
-                              className="h-7 px-2.5 text-[11px] dark:border-slate-700"
-                            >
-                              {formatNumber(preset)}
-                            </Button>
-                          ))}
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={directorWalletCoins < 100}
-                            onClick={() => setAmountCoins(String(directorWalletCoins))}
-                            className="h-7 px-2.5 text-[11px] border-amber-300 text-amber-700 dark:border-amber-700 dark:text-amber-300"
-                          >
-                            {isAr ? 'الكل' : 'Max'}
-                          </Button>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          {isAr ? 'ملاحظة اختيارية (مرجع البيع)' : 'Optional Note (Sale Reference)'}
-                        </Label>
-                        <Input
-                          type="text"
-                          maxLength={200}
-                          value={transferNote}
-                          onChange={(e) => setTransferNote(e.target.value)}
-                          placeholder={
-                            isAr ? 'مثال: تسوية مبيعات عملات ديسمبر' : 'e.g., December Coin sale settlement'
-                          }
-                          className="h-10 text-xs dark:border-slate-700 dark:bg-slate-950"
-                        />
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1">
-                          {isAr
-                            ? 'يصل إشعار فوري للمستلم ويُحفظ السجل للتدقيق. السعر المرجعي: 1,000 عملة = 1 دولار.'
-                            : 'Recipient gets an instant notification and the transfer is logged for auditing. Reference: 1,000 Coins = $1.'}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end pt-1">
-                      <Button
-                        type="submit"
-                        disabled={submittingTransfer || directorWalletCoins < 100}
-                        className="bg-amber-600 hover:bg-amber-700 text-white gap-1.5"
-                      >
-                        {submittingTransfer ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Send className="w-4 h-4" />
-                        )}
-                        {isAr ? 'تأكيد التحويل الآن' : 'Confirm Transfer Now'}
-                      </Button>
-                    </div>
-                  </form>
-                ) : (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 flex items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>
-                      {isAr
-                        ? 'تنفيذ تحويلات العملات مخصص للمدير الإقليمي فقط. يمكنك استعراض سجل التحويلات أدناه.'
-                        : 'Executing Coin transfers is restricted to the Regional Division Director. You can view the transfer history below.'}
-                    </span>
-                  </div>
-                )}
-
-                {/* Recent Coin Transfers History */}
-                <div className="space-y-2">
-                  <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                    {isAr ? 'سجل تحويلات ومبيعات العملات الأخيرة' : 'Recent Coin Transfers History'}
-                  </h4>
+              {/* Tab 5: Earnings Ledger */}
+              {canViewEarnings && (
+                <TabsContent value="earnings">
                   <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-x-auto">
                     <Table>
                       <TableHeader>
                         <TableRow className="dark:border-slate-800">
-                          <TableHead className="text-start">
-                            {isAr ? 'النوع' : 'Type'}
-                          </TableHead>
-                          <TableHead className="text-start">
-                            {isAr ? 'المستلم' : 'Recipient'}
-                          </TableHead>
-                          <TableHead className="text-start">
-                            {isAr ? 'المبلغ' : 'Amount'}
-                          </TableHead>
-                          <TableHead className="text-start">
-                            {isAr ? 'ملاحظة' : 'Note'}
-                          </TableHead>
-                          <TableHead className="text-start">
-                            {isAr ? 'التاريخ' : 'Date'}
-                          </TableHead>
+                          <TableHead className="text-start">{isAr ? 'المصدر' : 'Source'}</TableHead>
+                          <TableHead className="text-start">{isAr ? 'الكيان' : 'Entity'}</TableHead>
+                          <TableHead className="text-start">{isAr ? 'الحجم الأساسي' : 'Base Coins'}</TableHead>
+                          <TableHead className="text-start">{isAr ? 'النسبة' : 'Rate %'}</TableHead>
+                          <TableHead className="text-start">{isAr ? 'العمولة' : 'Commission'}</TableHead>
+                          <TableHead className="text-start">{isAr ? 'الحالة' : 'Status'}</TableHead>
+                          <TableHead className="text-start">{isAr ? 'التاريخ' : 'Date'}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {coinTransfers.length === 0 ? (
+                        {earnings.length === 0 ? (
                           <TableRow>
-                            <TableCell
-                              colSpan={5}
-                              className="py-10 text-center text-xs text-slate-500 dark:text-slate-400"
-                            >
-                              {isAr
-                                ? 'لا توجد تحويلات عملات مسجّلة حتى الآن.'
-                                : 'No Coin transfers recorded yet.'}
+                            <TableCell colSpan={7} className="py-10 text-center text-xs text-slate-500">
+                              {isAr ? 'لا توجد عمولات مسجلة بعد.' : 'No commission earnings recorded yet.'}
                             </TableCell>
                           </TableRow>
                         ) : (
-                          coinTransfers.map((tr) => (
-                            <TableRow key={tr.id} className="dark:border-slate-800">
-                              <TableCell className="text-xs">
-                                {tr.target_type === 'recharge_agent' ? (
-                                  <Badge
-                                    variant="outline"
-                                    className="text-[11px] gap-1 border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
-                                  >
-                                    <Store className="w-3 h-3" />
-                                    {isAr ? 'وكيل شحن' : 'Recharge Agent'}
-                                  </Badge>
-                                ) : (
-                                  <Badge
-                                    variant="outline"
-                                    className="text-[11px] gap-1 border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-300"
-                                  >
-                                    <User className="w-3 h-3" />
-                                    {isAr ? 'مستخدم' : 'User'}
-                                  </Badge>
-                                )}
+                          earnings.map((row) => (
+                            <TableRow key={row.id} className="dark:border-slate-800">
+                              <TableCell className="text-xs font-medium">{renderSourceKindLabel(row.source_kind)}</TableCell>
+                              <TableCell className="text-xs">{row.agency_name || row.agent_name || '—'}</TableCell>
+                              <TableCell className="text-xs">{formatNumber(row.base_coins)}</TableCell>
+                              <TableCell className="text-xs font-mono">{row.rate_pct}%</TableCell>
+                              <TableCell className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                                +{formatNumber(row.commission_coins)}
                               </TableCell>
                               <TableCell className="text-xs">
-                                <Link
-                                  to={tr.target_profile_id ? `/user/${tr.target_profile_id}` : '#'}
-                                  className="flex items-center gap-2 group"
-                                >
-                                  <Avatar className="w-7 h-7 border border-slate-200 dark:border-slate-700 shrink-0">
-                                    <AvatarImage src={tr.target_avatar_url || ''} alt={tr.target_name || ''} />
-                                    <AvatarFallback className="text-[10px]">
-                                      {(tr.target_name || '?').slice(0, 1).toUpperCase()}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                  <div className="min-w-0">
-                                    <div className="font-semibold text-slate-900 group-hover:underline dark:text-slate-100 truncate">
-                                      {tr.target_name || '—'}
-                                    </div>
-                                    <div className="font-mono text-[11px] text-slate-400" dir="ltr">
-                                      #{tr.target_profile_id}
-                                    </div>
-                                  </div>
-                                </Link>
+                                <Badge variant="outline" className={`text-[11px] inline-flex items-center gap-1 ${EARNING_STATUS_STYLES[row.status] || EARNING_STATUS_STYLES.paid}`}>
+                                  {row.status === 'reversed' ? <XCircle className="w-3 h-3" /> : <CheckCircle2 className="w-3 h-3" />}
+                                  {row.status === 'reversed' ? (isAr ? 'مسترجعة' : 'Reversed') : (isAr ? 'مدفوعة' : 'Paid')}
+                                </Badge>
                               </TableCell>
-                              <TableCell className="text-xs font-bold text-amber-700 dark:text-amber-300" dir="ltr">
-                                -{formatNumber(tr.amount_coins)} {isAr ? 'عملة' : 'Coins'}
-                              </TableCell>
-                              <TableCell className="text-xs text-slate-600 dark:text-slate-400 max-w-[200px] truncate">
-                                {tr.note || '—'}
-                              </TableCell>
-                              <TableCell className="text-xs text-slate-500 dark:text-slate-400">
-                                {formatDate(tr.created_at)}
-                              </TableCell>
+                              <TableCell className="text-xs text-slate-500">{formatDate(row.created_at)}</TableCell>
                             </TableRow>
                           ))
                         )}
                       </TableBody>
                     </Table>
                   </div>
-                </div>
-              </TabsContent>
+                </TabsContent>
+              )}
 
-              {/* Tab 5: Division Team (Staff Roster) */}
-              <TabsContent value="team">
-                {staff.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                    {isAr
-                      ? 'لا يوجد منسّقون أو موظفون مضافون في هذه الإدارة حالياً.'
-                      : 'No coordinators or staff members assigned to this division yet.'}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {staff.map((st) => (
-                      <Link
-                        key={st.id}
-                        to={st.profile_id ? `/user/${st.profile_id}` : '#'}
-                        className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex items-center justify-between gap-2 hover:border-indigo-400 transition dark:border-slate-800 dark:bg-slate-950"
+              {/* Tab 6: Transfer / Sell (Wholesale vs Retail) + Monthly Cash Withdrawal */}
+              {(isDirector || canViewEarnings) && (
+                <TabsContent value="transfers" className="space-y-6">
+                  {isDirector ? (
+                    <>
+                      {/* A) Wholesale/Retail Transfer Form */}
+                      <form
+                        onSubmit={handleSubmitTransfer}
+                        className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50/60 via-white to-white p-4 sm:p-5 space-y-4 dark:border-amber-800/60 dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <Avatar className="w-9 h-9 border border-slate-200 dark:border-slate-700 shrink-0">
-                            <AvatarImage src={st.avatar_url || ''} alt={st.name || ''} />
-                            <AvatarFallback>{(st.name || 'S').slice(0, 1).toUpperCase()}</AvatarFallback>
-                          </Avatar>
-                          <div className="min-w-0">
-                            <div className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">
-                              {st.name || '—'}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-amber-200/70 dark:border-amber-800/50">
+                          <div className="space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                                <Send className="w-4 h-4 text-amber-600" />
+                                {isAr
+                                  ? 'تحويل / بيع عملات أرباح الإدارة (رسوم 0%)'
+                                  : 'Transfer / Sell Division Earnings Coins (0% Fee)'}
+                              </h3>
+                              <Badge variant="outline" className="text-[11px] border-emerald-200 bg-emerald-50 text-emerald-700">
+                                {targetType === 'recharge_agent'
+                                  ? isAr
+                                    ? `تسعير الجملة (+${transferValuation.appliedBonusPct}%)`
+                                    : `Wholesale Pricing (+${transferValuation.appliedBonusPct}%)`
+                                  : isAr
+                                    ? 'تسعير المستخدم النهائي'
+                                    : 'Retail User Pricing'}
+                              </Badge>
                             </div>
-                            <div className="text-[11px] font-mono text-slate-400" dir="ltr">
-                              #{st.profile_id}
+                            <p className="text-xs text-slate-600 dark:text-slate-400">
+                              {isAr
+                                ? 'تُخصم العملات من محفظة أرباح الإدارة الإقليمية فقط (لا تمس رصيدك الشخصي). عند التحويل لوكيل شحن يُطبَّق تسعير الجملة، وللمستخدم تسعير التجزئة.'
+                                : 'Deducts strictly from the separated Division Earnings Wallet. Recharge Agent transfers apply official Wholesale tier pricing; User transfers apply Retail pricing.'}
+                            </p>
+                          </div>
+                          <div className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-start sm:text-end shrink-0 dark:border-amber-800/70 dark:bg-slate-950">
+                            <div className="text-[11px] text-slate-500">
+                              {isAr ? 'رصيد أرباح الإدارة المتاح' : 'Division Coins Available'}
+                            </div>
+                            <div className="text-base font-extrabold text-amber-700 dark:text-amber-300" dir="ltr">
+                              {formatNumber(divisionWalletCoins)} Coins
                             </div>
                           </div>
                         </div>
-                        <Badge variant="outline" className="text-[10px] shrink-0">
-                          {renderRoleLabel(st.role)}
-                        </Badge>
-                      </Link>
-                    ))}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTargetType('recharge_agent');
+                              setTargetProfileId('');
+                              setLookupResult(null);
+                              setLookupError('');
+                            }}
+                            className={`rounded-xl border p-3.5 text-start transition-colors flex items-start gap-3 ${
+                              targetType === 'recharge_agent'
+                                ? 'border-indigo-500 bg-indigo-50/80 dark:bg-indigo-950/50'
+                                : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950'
+                            }`}
+                          >
+                            <div className={`p-2 rounded-lg shrink-0 ${targetType === 'recharge_agent' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800'}`}>
+                              <Store className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <div className="text-xs font-bold">{isAr ? 'وكيل شحن معتمد (سعر الجملة)' : 'Recharge Agent (Wholesale)'}</div>
+                              <div className="text-[11px] text-slate-500 mt-0.5">
+                                {isAr
+                                  ? 'تُضاف لمخزون البيع وفق شرائح الجملة (+5% إلى +25%)'
+                                  : 'Credited to sellable stock using official bulk tiers (+5% to +25%)'}
+                              </div>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTargetType('user');
+                              setTargetProfileId('');
+                              setLookupResult(null);
+                              setLookupError('');
+                            }}
+                            className={`rounded-xl border p-3.5 text-start transition-colors flex items-start gap-3 ${
+                              targetType === 'user'
+                                ? 'border-indigo-500 bg-indigo-50/80 dark:bg-indigo-950/50'
+                                : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950'
+                            }`}
+                          >
+                            <div className={`p-2 rounded-lg shrink-0 ${targetType === 'user' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800'}`}>
+                              <User className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <div className="text-xs font-bold">{isAr ? 'محفظة مستخدم (سعر التجزئة)' : 'Direct User (Retail)'}</div>
+                              <div className="text-[11px] text-slate-500 mt-0.5">
+                                {isAr
+                                  ? `السعر النهائي للمستخدم (${formatNumber(coinsPerUsd)} عملة = $1)`
+                                  : `Standard end-user rate (${formatNumber(coinsPerUsd)} Coins = $1)`}
+                              </div>
+                            </div>
+                          </button>
+                        </div>
+
+                        {targetType === 'recharge_agent' ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                              <Label className="text-xs font-semibold">{isAr ? 'اختر وكيل شحن معتمد' : 'Select Certified Recharge Agent'}</Label>
+                              <select
+                                value={targetProfileId}
+                                onChange={(e) => setTargetProfileId(e.target.value)}
+                                className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-xs dark:border-slate-700 dark:bg-slate-950"
+                              >
+                                <option value="">{isAr ? '— اختر وكيلاً —' : '— Choose an agent —'}</option>
+                                {allActiveRechargeAgents.map((ag) => (
+                                  <option key={ag.id} value={String(ag.profile_id || '')}>
+                                    {ag.name} (#{ag.profile_id}) {ag.country_code ? `— ${ag.country_code}` : ''}{' '}
+                                    {ag.in_my_division ? (isAr ? '★ ضمن إدارتك' : '★ Your Division') : ''}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="space-y-1.5">
+                              <Label className="text-xs font-semibold">{isAr ? 'أو أدخل رقم الوكيل (#ID)' : 'Or enter Agent #ID'}</Label>
+                              <Input
+                                dir="ltr"
+                                inputMode="numeric"
+                                value={targetProfileId}
+                                onChange={(e) => setTargetProfileId(e.target.value.replace(/[^0-9]/g, ''))}
+                                placeholder="200151"
+                                className="h-10 text-xs dark:bg-slate-950"
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            <Label className="text-xs font-semibold">{isAr ? 'رقم معرّف المستخدم (#ID)' : 'Recipient User #ID'}</Label>
+                            <div className="flex items-center gap-2">
+                              <Input
+                                dir="ltr"
+                                inputMode="numeric"
+                                value={targetProfileId}
+                                onChange={(e) => {
+                                  setTargetProfileId(e.target.value.replace(/[^0-9]/g, ''));
+                                  setLookupResult(null);
+                                  setLookupError('');
+                                }}
+                                placeholder="200152"
+                                className="h-10 text-xs max-w-xs dark:bg-slate-950"
+                              />
+                              <Button type="button" variant="outline" size="sm" onClick={handleLookupUser} disabled={lookupLoading} className="h-10 gap-1.5">
+                                {lookupLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                                {isAr ? 'بحث' : 'Lookup'}
+                              </Button>
+                            </div>
+                            {lookupError && <p className="text-[11px] text-rose-600">{lookupError}</p>}
+                            {lookupResult && (
+                              <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs dark:border-emerald-800 dark:bg-emerald-950/40">
+                                <span className="font-semibold">{lookupResult.name}</span>
+                                <span className="font-mono text-slate-500" dir="ltr">#{lookupResult.profile_id}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-semibold">{isAr ? 'عدد عملات الإدارة (الحد الأدنى 100)' : 'Division Coins Amount (min 100)'}</Label>
+                            <Input
+                              dir="ltr"
+                              inputMode="numeric"
+                              value={amountCoins}
+                              onChange={(e) => setAmountCoins(e.target.value.replace(/[^0-9]/g, ''))}
+                              placeholder="100000"
+                              className="h-10 text-xs font-bold dark:bg-slate-950"
+                            />
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                              {[10000, 100000, 500000].map((preset) => (
+                                <Button
+                                  key={preset}
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={divisionWalletCoins < preset}
+                                  onClick={() => setAmountCoins(String(preset))}
+                                  className="h-7 px-2.5 text-[11px]"
+                                >
+                                  {formatNumber(preset)}
+                                </Button>
+                              ))}
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={divisionWalletCoins < 100}
+                                onClick={() => setAmountCoins(String(divisionWalletCoins))}
+                                className="h-7 px-2.5 text-[11px] border-amber-300 text-amber-700"
+                              >
+                                {isAr ? 'الكل' : 'Max'}
+                              </Button>
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-semibold">{isAr ? 'ملاحظة البيع / المرجع' : 'Sale Note / Reference'}</Label>
+                            <Input
+                              maxLength={200}
+                              value={transferNote}
+                              onChange={(e) => setTransferNote(e.target.value)}
+                              placeholder={isAr ? 'مثال: دفعة جملة شهر ديسمبر' : 'e.g., December wholesale settlement'}
+                              className="h-10 text-xs dark:bg-slate-950"
+                            />
+                            <div className="rounded-lg border border-slate-200 bg-white/80 p-2.5 text-[11px] space-y-1 dark:border-slate-700 dark:bg-slate-950">
+                              <div className="flex justify-between gap-2">
+                                <span className="text-slate-500">
+                                  {transferValuation.pricingMode === 'wholesale'
+                                    ? isAr
+                                      ? `القيمة بسعر الجملة (+${transferValuation.appliedBonusPct}% بونص):`
+                                      : `Wholesale Value (+${transferValuation.appliedBonusPct}% tier):`
+                                    : isAr
+                                      ? 'القيمة بسعر المستخدم النهائي:'
+                                      : 'Retail User Value:'}
+                                </span>
+                                <span className="font-black text-emerald-700 dark:text-emerald-300" dir="ltr">
+                                  ${transferValuation.estimatedUsd.toFixed(2)}
+                                </span>
+                              </div>
+                              {transferValuation.pricingMode === 'wholesale' && (
+                                <div className="flex justify-between gap-2 text-slate-400">
+                                  <span>{isAr ? 'المعادل بسعر التجزئة للمستخدم:' : 'Retail equivalent:'}</span>
+                                  <span className="line-through font-mono" dir="ltr">${transferValuation.retailUsd.toFixed(2)}</span>
+                                </div>
+                              )}
+                              <div className="text-slate-500 font-mono" dir="ltr">
+                                Rate: {formatNumber(transferValuation.effectiveCoinsPerUsd)} Coins / $1 USD
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end">
+                          <Button type="submit" disabled={submittingTransfer || divisionWalletCoins < 100} className="bg-amber-600 hover:bg-amber-700 text-white gap-1.5">
+                            {submittingTransfer ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                            {isAr ? 'مراجعة وتأكيد التحويل' : 'Review & Confirm Transfer'}
+                          </Button>
+                        </div>
+                      </form>
+
+                      {/* B) Monthly Cash Withdrawal Request from HQ (Division Coins ONLY vs Personal Gems) */}
+                      <form
+                        onSubmit={handleRequestCashWithdrawal}
+                        className="rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50/60 via-white to-white p-4 sm:p-5 space-y-4 dark:border-emerald-900/60 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-emerald-200/70 dark:border-emerald-900/40">
+                          <div>
+                            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                              <Banknote className="w-4 h-4 text-emerald-600" />
+                              {isAr
+                                ? 'طلب سحب نقدي شهري من الإدارة العليا (عملات الإدارة فقط)'
+                                : 'Monthly Cash Withdrawal Request (Division Coins Only)'}
+                            </h3>
+                            <p className="text-xs text-slate-600 dark:text-slate-400">
+                              {isAr
+                                ? 'هذا الطلب خاص بعملات أرباح الإدارة الإقليمية فقط. لسحب أرباحك الشخصية كمستخدم (الجواهر)، استخدم صفحة المحفظة الشخصية.'
+                                : 'Withdraws strictly from Regional Division Earnings (Coins). For personal creator Gems, use your personal Wallet page.'}
+                            </p>
+                          </div>
+                          <Badge
+                            variant="outline"
+                            className={
+                              withdrawalWindowOpen
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                                : 'border-rose-300 bg-rose-50 text-rose-700'
+                            }
+                          >
+                            {withdrawalWindowOpen
+                              ? isAr
+                                ? 'دورة السحب مفتوحة الآن'
+                                : 'Withdrawal Cycle OPEN'
+                              : isAr
+                                ? 'دورة السحب مغلقة (أيام 1–7)'
+                                : 'Cycle Closed (Days 1–7)'}
+                          </Badge>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-semibold">
+                              {isAr ? 'عدد العملات المطلوب سحبها' : 'Division Coins to Withdraw'}
+                            </Label>
+                            <Input
+                              dir="ltr"
+                              inputMode="numeric"
+                              value={wdCoins}
+                              onChange={(e) => setWdCoins(e.target.value.replace(/[^0-9]/g, ''))}
+                              placeholder="50000"
+                              disabled={!withdrawalWindowOpen}
+                              className="h-10 text-xs font-bold dark:bg-slate-950"
+                            />
+                            <div className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300" dir="ltr">
+                              ≈ ${wdEstimatedUsd.toFixed(2)} USD ({formatNumber(coinsPerUsd)} Coins = $1)
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-semibold">
+                              {isAr ? 'وسيلة الاستلام' : 'Payout Method'}
+                            </Label>
+                            <select
+                              value={wdMethod}
+                              onChange={(e) => setWdMethod(e.target.value)}
+                              disabled={!withdrawalWindowOpen}
+                              className="w-full h-10 rounded-md border border-slate-200 bg-white px-3 text-xs dark:border-slate-700 dark:bg-slate-950"
+                            >
+                              {payoutMethods.map((pm) => (
+                                <option key={pm.method_code} value={pm.method_code}>
+                                  {isAr ? pm.title_ar || pm.title_en : pm.title_en} (${pm.min_usd}–${pm.max_usd})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-semibold">
+                              {isAr ? 'اسم المستفيد / صاحب الحساب' : 'Account Holder Name'}
+                            </Label>
+                            <Input
+                              value={wdAccountName}
+                              onChange={(e) => setWdAccountName(e.target.value)}
+                              disabled={!withdrawalWindowOpen}
+                              placeholder={isAr ? 'الاسم الكامل' : 'Full name'}
+                              className="h-10 text-xs dark:bg-slate-950"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-semibold">
+                              {isAr ? 'رقم الحساب / IBAN / PayPal / المحفظة' : 'Account / IBAN / PayPal / Wallet Address'}
+                            </Label>
+                            <Input
+                              dir="ltr"
+                              value={wdAccount}
+                              onChange={(e) => setWdAccount(e.target.value)}
+                              disabled={!withdrawalWindowOpen}
+                              required
+                              placeholder="email@paypal.com / IBAN / USDT TRC20..."
+                              className="h-10 text-xs dark:bg-slate-950"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-semibold">{isAr ? 'ملاحظة اختيارية' : 'Note (optional)'}</Label>
+                            <Input
+                              value={wdNote}
+                              onChange={(e) => setWdNote(e.target.value)}
+                              disabled={!withdrawalWindowOpen}
+                              className="h-10 text-xs dark:bg-slate-950"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end">
+                          <Button
+                            type="submit"
+                            disabled={!withdrawalWindowOpen || submittingWd || divisionWalletCoins <= 0}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                          >
+                            {submittingWd && <Loader2 className="w-4 h-4 animate-spin" />}
+                            {isAr ? 'إرسال طلب السحب النقدي' : 'Submit Cash Withdrawal'}
+                          </Button>
+                        </div>
+                      </form>
+                    </>
+                  ) : (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 flex items-center gap-2">
+                      <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>
+                        {isAr
+                          ? 'تحويل العملات وطلب السحب النقدي حصري للمدير الإقليمي فقط.'
+                          : 'Coin transfers and cash withdrawals are restricted to the Regional Division Director.'}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Cash Withdrawal History */}
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      {isAr ? 'سجل طلبات السحب النقدي للإدارة' : 'Division Cash Withdrawal History'}
+                    </h4>
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow className="dark:border-slate-800">
+                            <TableHead className="text-start">#</TableHead>
+                            <TableHead className="text-start">{isAr ? 'العملات / المبلغ' : 'Coins / USD'}</TableHead>
+                            <TableHead className="text-start">{isAr ? 'الوسيلة' : 'Method'}</TableHead>
+                            <TableHead className="text-start">{isAr ? 'الحالة' : 'Status'}</TableHead>
+                            <TableHead className="text-start">{isAr ? 'التاريخ' : 'Date'}</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {cashWithdrawals.length === 0 ? (
+                            <TableRow>
+                              <TableCell colSpan={5} className="py-8 text-center text-xs text-slate-500">
+                                {isAr ? 'لا توجد طلبات سحب نقدي مسجّلة حتى الآن.' : 'No cash withdrawal requests yet.'}
+                              </TableCell>
+                            </TableRow>
+                          ) : (
+                            cashWithdrawals.map((w) => (
+                              <TableRow key={w.id} className="dark:border-slate-800">
+                                <TableCell className="text-xs font-mono">#{w.id}</TableCell>
+                                <TableCell className="text-xs" dir="ltr">
+                                  <strong>{formatNumber(w.coins_requested)} Coins</strong> • ${Number(w.payout_usd || 0).toFixed(2)}
+                                </TableCell>
+                                <TableCell className="text-xs">{getPayoutMethodLabel(w.payout_method, isAr)}</TableCell>
+                                <TableCell>
+                                  <Badge variant="outline" className={`text-[10px] ${CASH_WD_BADGE[w.status] || ''}`}>
+                                    {w.status}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="text-xs text-slate-500">{formatDate(w.created_at)}</TableCell>
+                              </TableRow>
+                            ))
+                          )}
+                        </TableBody>
+                      </Table>
+                    </div>
                   </div>
-                )}
+
+                  {/* Coin Transfer History */}
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      {isAr ? 'سجل تحويلات ومبيعات العملات الأخيرة' : 'Recent Coin Transfers History'}
+                    </h4>
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow className="dark:border-slate-800">
+                            <TableHead className="text-start">{isAr ? 'النوع / التسعير' : 'Type / Pricing'}</TableHead>
+                            <TableHead className="text-start">{isAr ? 'المستلم' : 'Recipient'}</TableHead>
+                            <TableHead className="text-start">{isAr ? 'العملات' : 'Coins'}</TableHead>
+                            <TableHead className="text-start">{isAr ? 'القيمة المقدّرة' : 'Est. USD'}</TableHead>
+                            <TableHead className="text-start">{isAr ? 'التاريخ' : 'Date'}</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {coinTransfers.length === 0 ? (
+                            <TableRow>
+                              <TableCell colSpan={5} className="py-8 text-center text-xs text-slate-500">
+                                {isAr ? 'لا توجد تحويلات عملات مسجّلة حتى الآن.' : 'No Coin transfers recorded yet.'}
+                              </TableCell>
+                            </TableRow>
+                          ) : (
+                            coinTransfers.map((tr) => (
+                              <TableRow key={tr.id} className="dark:border-slate-800">
+                                <TableCell className="text-xs">
+                                  <Badge variant="outline" className="text-[10px]">
+                                    {tr.target_type === 'recharge_agent'
+                                      ? isAr
+                                        ? `وكيل جملة (+${tr.applied_bonus_pct || 0}%)`
+                                        : `Agent Wholesale (+${tr.applied_bonus_pct || 0}%)`
+                                      : isAr
+                                        ? 'مستخدم (تجزئة)'
+                                        : 'User Retail'}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="text-xs font-medium">
+                                  {tr.target_name} <span className="font-mono text-slate-400" dir="ltr">#{tr.target_profile_id}</span>
+                                </TableCell>
+                                <TableCell className="text-xs font-bold text-amber-700 dark:text-amber-300" dir="ltr">
+                                  -{formatNumber(tr.amount_coins)}
+                                </TableCell>
+                                <TableCell className="text-xs font-mono" dir="ltr">
+                                  ${Number(tr.estimated_usd || 0).toFixed(2)}
+                                </TableCell>
+                                <TableCell className="text-xs text-slate-500">{formatDate(tr.created_at)}</TableCell>
+                              </TableRow>
+                            ))
+                          )}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </div>
+                </TabsContent>
+              )}
+
+              {/* Tab 7: Temporary Moderation (5-60 min) */}
+              {canModerate && (
+                <TabsContent value="moderation">
+                  <DivisionModerationTab
+                    actions={moderationActions}
+                    isAr={isAr}
+                    onChanged={() => loadPortal(true)}
+                  />
+                </TabsContent>
+              )}
+
+              {/* Tab 8: Self-Managed Division Team (max 12 assistants) */}
+              <TabsContent value="team">
+                <DivisionTeamManagerTab
+                  staff={staff}
+                  maxLimit={maxStaffLimit}
+                  isDirector={isDirector}
+                  isAr={isAr}
+                  onChanged={() => loadPortal(true)}
+                />
               </TabsContent>
             </Tabs>
           </CardContent>
@@ -1592,12 +1690,12 @@ export default function RegionalDivisionPortal() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <ShieldAlert className="w-5 h-5 text-amber-500" />
-              {isAr ? 'مراجعة وتأكيد تحويل العملات' : 'Confirm Coin Transfer'}
+              {isAr ? 'مراجعة وتأكيد تحويل عملات الإدارة' : 'Confirm Division Coin Transfer'}
             </DialogTitle>
             <DialogDescription className="text-xs dark:text-slate-400">
               {isAr
-                ? 'يرجى مراجعة بيانات المستلم والمبلغ قبل التنفيذ النهائي (العملية فورية ولا يمكن التراجع عنها).'
-                : 'Review recipient details and amount before executing this instant 0%-fee transfer.'}
+                ? 'تُخصم العملات من محفظة أرباح الإدارة الإقليمية فقط ولا يمكن التراجع بعد التنفيذ.'
+                : 'Coins are deducted from the Regional Division Earnings Wallet (0% fee, instant).'}
             </DialogDescription>
           </DialogHeader>
 
@@ -1612,58 +1710,43 @@ export default function RegionalDivisionPortal() {
             return (
               <div className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 text-xs dark:border-amber-800/70 dark:bg-amber-950/30">
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    {isAr ? 'نوع المستلم:' : 'Recipient Type:'}
-                  </span>
-                  <span className="font-bold text-slate-900 dark:text-slate-100">
-                    {targetType === 'recharge_agent'
-                      ? isAr ? 'مخزون وكيل شحن معتمد' : 'Recharge Agent Inventory'
-                      : isAr ? 'محفظة مستخدم مباشر' : 'Direct User Wallet'}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    {isAr ? 'المستلم:' : 'Recipient:'}
-                  </span>
-                  <span className="font-bold text-slate-900 dark:text-slate-100" dir="ltr">
-                    {displayRecipientName} (#{cleanId})
+                  <span className="text-slate-500">{isAr ? 'نوع التسعير:' : 'Pricing Mode:'}</span>
+                  <span className="font-bold">
+                    {transferValuation.pricingMode === 'wholesale'
+                      ? isAr
+                        ? `سعر الجملة (+${transferValuation.appliedBonusPct}%)`
+                        : `Wholesale (+${transferValuation.appliedBonusPct}%)`
+                      : isAr
+                        ? 'سعر المستخدم (تجزئة)'
+                        : 'Retail User Rate'}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    {isAr ? 'المبلغ:' : 'Amount:'}
-                  </span>
+                  <span className="text-slate-500">{isAr ? 'المستلم:' : 'Recipient:'}</span>
+                  <span className="font-bold" dir="ltr">{displayRecipientName} (#{cleanId})</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500">{isAr ? 'عدد العملات:' : 'Coins:'}</span>
                   <span className="font-black text-amber-700 dark:text-amber-300" dir="ltr">
-                    {formatNumber(parsedAmountPreview)} Coins (≈ ${formatUsd(parsedAmountPreview)})
+                    {formatNumber(parsedAmountPreview)} Coins
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    {isAr ? 'رسوم المنصة:' : 'Platform Fee:'}
+                  <span className="text-slate-500">{isAr ? 'القيمة المقدّرة:' : 'Estimated USD:'}</span>
+                  <span className="font-black text-emerald-700 dark:text-emerald-300" dir="ltr">
+                    ${transferValuation.estimatedUsd.toFixed(2)}
                   </span>
-                  <span className="font-bold text-emerald-700 dark:text-emerald-300">0%</span>
                 </div>
-                {transferNote.trim() && (
-                  <div className="flex justify-between gap-2 pt-1 border-t border-amber-200/70 dark:border-amber-800/50">
-                    <span className="text-slate-500 dark:text-slate-400">
-                      {isAr ? 'ملاحظة:' : 'Note:'}
-                    </span>
-                    <span className="text-slate-800 dark:text-slate-200 truncate max-w-[200px]">
-                      {transferNote.trim()}
-                    </span>
-                  </div>
-                )}
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500">{isAr ? 'رسوم المنصة:' : 'Platform Fee:'}</span>
+                  <span className="font-bold text-emerald-700">0%</span>
+                </div>
               </div>
             );
           })()}
 
           <DialogFooter>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={submittingTransfer}
-              onClick={() => setConfirmTransferOpen(false)}
-            >
+            <Button type="button" variant="ghost" disabled={submittingTransfer} onClick={() => setConfirmTransferOpen(false)}>
               {isAr ? 'إلغاء' : 'Cancel'}
             </Button>
             <Button

@@ -595,7 +595,17 @@ export default function AdminPartnerOffersPanel({
                         )}
                       </TableCell>
                       <TableCell>
-                        <PartnerTypeBadge partnerType={offer.partner_type} locale={locale} short />
+                        <div className="space-y-1">
+                          <PartnerTypeBadge partnerType={offer.partner_type} locale={locale} short />
+                          {offer.source_division?.name && (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200 block w-fit"
+                            >
+                              {ar ? 'ترشيح:' : 'Recruited by:'} {offer.source_division.name}
+                            </Badge>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="text-sm font-medium text-slate-900 dark:text-slate-100">
                         {entityName}
@@ -1003,6 +1013,17 @@ export default function AdminPartnerOffersPanel({
                 </div>
                 <PartnerTypeBadge partnerType={reviewOffer.partner_type} locale={locale} />
               </div>
+
+              {reviewOffer.source_division?.name && (
+                <div className="rounded-lg border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-xs text-indigo-900 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200 flex items-center gap-2">
+                  <Globe className="w-4 h-4 shrink-0 text-indigo-600" />
+                  <span>
+                    {ar
+                      ? `مرشَّح بواسطة الإدارة الإقليمية "${reviewOffer.source_division.name}" (${reviewOffer.source_division.region_code}). عند الاعتماد سيُلتحق الكيان تلقائياً بهذه الإدارة.`
+                      : `Recruited by Regional Division "${reviewOffer.source_division.name}" (${reviewOffer.source_division.region_code}). Approving will automatically link this partner to that division.`}
+                  </span>
+                </div>
+              )}
 
               {/* Applicant Submitted Data */}
               {reviewOffer.applicant_data && Object.keys(reviewOffer.applicant_data).length > 0 ? (
