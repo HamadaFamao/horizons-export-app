@@ -41,6 +41,13 @@ export function internalSharePath(value, origin) {
       }
       return null;
     }
+    if (url.pathname.startsWith('/ad-agency/offers/')) {
+      const code = url.pathname.slice('/ad-agency/offers/'.length).replace(/\/+$/, '');
+      if (/^[a-zA-Z0-9_-]{2,64}$/.test(code)) {
+        return `/ad-agency/offers/${encodeURIComponent(code)}`;
+      }
+      return null;
+    }
     if (url.pathname === '/ads' && url.searchParams.get('tab') === 'delegations') {
       const delegate = url.searchParams.get('delegate');
       const ref = url.searchParams.get('ref');

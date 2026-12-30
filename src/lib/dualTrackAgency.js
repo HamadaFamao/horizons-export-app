@@ -158,6 +158,59 @@ export function buildAdAgencyApplyUrl(origin, agencyCode, referredByProfileId = 
   }`;
 }
 
+export function buildAdAgencyOffersUrl(origin, codeOrId) {
+  const key = String(codeOrId || '').trim();
+  if (!key) return '';
+  return `${normalizeOrigin(origin)}/ad-agency/offers/${encodeURIComponent(key)}`;
+}
+
+export async function getAdAgencyPublicOffers(codeOrId) {
+  return callDualTrackRpc(
+    'get_ad_agency_public_offers',
+    { p_code_or_id: String(codeOrId || '').trim() },
+    'get_ad_agency_public_offers_failed'
+  );
+}
+
+export async function listMyAdAgencyPackages(agencyId) {
+  return callDualTrackRpc(
+    'list_my_ad_agency_packages',
+    { p_agency_id: agencyId },
+    'list_my_ad_agency_packages_failed'
+  );
+}
+
+export async function upsertAdAgencyPackage(agencyId, payload = {}) {
+  return callDualTrackRpc(
+    'upsert_ad_agency_package',
+    {
+      p_agency_id: agencyId,
+      p_payload: payload || {},
+    },
+    'upsert_ad_agency_package_failed'
+  );
+}
+
+export async function deleteAdAgencyPackage(packageId) {
+  return callDualTrackRpc(
+    'delete_ad_agency_package',
+    { p_package_id: packageId },
+    'delete_ad_agency_package_failed'
+  );
+}
+
+export async function updateAdAgencyOffersProfile(agencyId, headline, intro) {
+  return callDualTrackRpc(
+    'update_ad_agency_offers_profile',
+    {
+      p_agency_id: agencyId,
+      p_headline: String(headline || '').trim(),
+      p_intro: String(intro || '').trim(),
+    },
+    'update_ad_agency_offers_profile_failed'
+  );
+}
+
 function buildRpcError(code, message, payload = null) {
   const err = new Error(message || code || 'dual_track_rpc_failed');
   err.code = code || 'dual_track_rpc_failed';

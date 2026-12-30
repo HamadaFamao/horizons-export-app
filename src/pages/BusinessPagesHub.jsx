@@ -897,7 +897,12 @@ export default function BusinessPagesHub() {
                           )}
                           {isApprovedDigitalSeller(detail) && detail.affiliated_agency?.id && (
                             <Link
-                              to={detail.affiliated_agency.offers_path || '/ads'}
+                              to={
+                                detail.affiliated_agency.offers_path ||
+                                `/ad-agency/offers/${encodeURIComponent(
+                                  detail.affiliated_agency.agency_code || detail.affiliated_agency.id
+                                )}`
+                              }
                               data-testid="creator-affiliated-agency-badge"
                               className="inline-flex items-center gap-1 rounded-full border border-indigo-300 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-800 hover:bg-indigo-100 transition dark:border-indigo-400/40 dark:bg-indigo-500/15 dark:text-indigo-200"
                             >

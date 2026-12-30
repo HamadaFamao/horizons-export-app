@@ -1528,7 +1528,12 @@ export default function SpaceDigitalStoreSection({
                     </span>
                     {page?.affiliated_agency?.name && (
                       <Link
-                        to={page.affiliated_agency.offers_path || '/ads'}
+                        to={
+                          page.affiliated_agency.offers_path ||
+                          `/ad-agency/offers/${encodeURIComponent(
+                            page.affiliated_agency.agency_code || page.affiliated_agency.id
+                          )}`
+                        }
                         onClick={() => setShowcaseItem(null)}
                         className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:border-indigo-500/35 dark:text-indigo-200"
                       >

@@ -14,6 +14,7 @@ import {
   Film,
   Globe,
   ImagePlus,
+  Layers,
   Link2,
   Loader2,
   Megaphone,
@@ -67,6 +68,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
+import AdAgencyOffersBuilder from '@/components/family/AdAgencyOffersBuilder';
 
 const DEFAULT_SCOPES = {
   manage_campaigns: true,
@@ -1116,6 +1118,11 @@ export default function AdAgencyStudioPanel({
           },
           ...(isManager
             ? [
+                {
+                  id: 'offers',
+                  icon: Layers,
+                  label: isAr ? 'باقاتي وعروضي' : 'Offers & Packages',
+                },
                 {
                   id: 'creators',
                   icon: Sparkles,
@@ -2804,6 +2811,10 @@ export default function AdAgencyStudioPanel({
           )}
           </div>
         </div>
+      )}
+      {/* TAB 6: AGENCY OFFERS & PACKAGES BUILDER */}
+      {subTab === 'offers' && isManager && agency?.id && (
+        <AdAgencyOffersBuilder agencyId={agency.id} agencyCode={agency.agency_code} />
       )}
     </div>
   );

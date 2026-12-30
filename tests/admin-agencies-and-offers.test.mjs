@@ -948,3 +948,65 @@ test('ad agency refinements: Zenith plus, role-scoped invites/commissions, creat
     assert.match(src, /\/ads\?tab=delegations&/, `${rel} must link to /ads?tab=delegations`);
   }
 });
+
+test('ad agency service packages & dedicated offers page contracts hold', () => {
+  const mig = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261230010000_ad_agency_service_packages_and_offers_page.sql'),
+    'utf8'
+  );
+  for (const marker of [
+    'ad_agency_service_packages',
+    'get_ad_agency_public_offers',
+    'list_my_ad_agency_packages',
+    'upsert_ad_agency_package',
+    'delete_ad_agency_package',
+    'update_ad_agency_offers_profile',
+    "'/ad-agency/offers/'",
+    '5b8220b9-d317-436c-8e27-b28f58cb3310',
+    'باقة إطلاق وإدارة الحملات الإعلانية',
+    'باقة رعاية المشاهير والمذيعين (Escrow)',
+  ]) {
+    assert.ok(mig.includes(marker), `Migration missing ${marker}`);
+  }
+
+  assert.equal(
+    internalSharePath('https://getfamo.com/ad-agency/offers/078461', 'https://getfamo.com'),
+    '/ad-agency/offers/078461'
+  );
+  assert.equal(
+    internalSharePath('https://evil.example/ad-agency/offers/078461', 'https://getfamo.com'),
+    null
+  );
+
+  const appJsx = fs.readFileSync(path.join(ROOT, 'src/App.jsx'), 'utf8');
+  assert.match(appJsx, /path="\/ad-agency\/offers\/:agencyCode"/);
+
+  const offersPage = fs.readFileSync(path.join(ROOT, 'src/pages/AdAgencyOffersPage.jsx'), 'utf8');
+  assert.match(offersPage, /getAdAgencyPublicOffers/);
+  assert.match(offersPage, /clientAuthorizeAdAgency/);
+  assert.match(offersPage, /affiliated_spaces/);
+
+  const builder = fs.readFileSync(path.join(ROOT, 'src/components/family/AdAgencyOffersBuilder.jsx'), 'utf8');
+  assert.match(builder, /listMyAdAgencyPackages/);
+  assert.match(builder, /upsertAdAgencyPackage/);
+  assert.match(builder, /deleteAdAgencyPackage/);
+  assert.match(builder, /updateAdAgencyOffersProfile/);
+
+  const studio = fs.readFileSync(path.join(ROOT, 'src/components/family/AdAgencyStudioPanel.jsx'), 'utf8');
+  assert.match(studio, /AdAgencyOffersBuilder/);
+  assert.match(studio, /id:\s*'offers'/);
+
+  const clientPanel = fs.readFileSync(path.join(ROOT, 'src/components/business/ClientDelegationsPanel.jsx'), 'utf8');
+  assert.match(clientPanel, /import \{ Link \} from 'react-router-dom'/);
+  assert.match(clientPanel, /ExternalLink/);
+  assert.match(clientPanel, /\/ad-agency\/offers\//);
+
+  for (const rel of [
+    'src/pages/BusinessPagesHub.jsx',
+    'src/components/business/SpaceCreatorPortfolioApproval.jsx',
+    'src/components/business/SpaceDigitalStoreSection.jsx',
+  ]) {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.match(src, /\/ad-agency\/offers\//, `${rel} fallback must point to /ad-agency/offers/`);
+  }
+});

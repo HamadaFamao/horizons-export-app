@@ -259,7 +259,12 @@ export default function SpaceCreatorPortfolioApproval({
 
           {affiliatedAgency && (
             <Link
-              to={affiliatedAgency.offers_path || '/ads'}
+              to={
+                affiliatedAgency.offers_path ||
+                `/ad-agency/offers/${encodeURIComponent(
+                  affiliatedAgency.agency_code || affiliatedAgency.id
+                )}`
+              }
               data-testid="portfolio-affiliated-agency-card"
               className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-300/75 bg-gradient-to-r from-indigo-50/80 via-white to-sky-50/70 px-3.5 py-2.5 text-xs hover:border-indigo-400 transition dark:border-indigo-500/35 dark:from-indigo-950/30 dark:via-[#121625] dark:to-sky-950/20"
             >

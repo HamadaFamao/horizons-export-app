@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
@@ -7,6 +8,7 @@ import {
   CheckCircle2,
   Coins,
   CreditCard,
+  ExternalLink,
   Eye,
   FileText,
   Info,
@@ -604,24 +606,36 @@ export default function ClientDelegationsPanel({
                       </div>
                     </div>
                   </div>
-                  {existingActive ? (
-                    <span className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-100 text-emerald-800 px-2.5 py-1.5 text-[11px] font-bold">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      {isAr ? 'مفوّضة حالياً ✓' : 'Authorized ✓'}
-                    </span>
-                  ) : (
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => openAuthorizeModal(ag)}
-                      className="w-full h-8 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px]"
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Link
+                      to={
+                        ag.offers_path ||
+                        `/ad-agency/offers/${encodeURIComponent(ag.agency_code || ag.id)}`
+                      }
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 px-2.5 py-1.5 text-[11px] font-bold transition dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
                     >
-                      <ShieldCheck className="w-3.5 h-3.5 me-1" />
-                      {existingPending
-                        ? isAr ? 'قبول وتأكيد التفويض' : 'Confirm Authorization'
-                        : isAr ? 'تفويض هذه الوكالة' : 'Authorize Agency'}
-                    </Button>
-                  )}
+                      <ExternalLink className="w-3 h-3" />
+                      <span>{isAr ? 'عروض الوكالة' : 'View Offers'}</span>
+                    </Link>
+                    {existingActive ? (
+                      <span className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-100 text-emerald-800 px-2.5 py-1.5 text-[11px] font-bold flex-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        {isAr ? 'مفوّضة حالياً ✓' : 'Authorized ✓'}
+                      </span>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => openAuthorizeModal(ag)}
+                        className="flex-1 h-8 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px]"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5 me-1" />
+                        {existingPending
+                          ? isAr ? 'قبول وتأكيد التفويض' : 'Confirm Authorization'
+                          : isAr ? 'تفويض هذه الوكالة' : 'Authorize Agency'}
+                      </Button>
+                    )}
+                  </div>
                 </div>
               );
             })}

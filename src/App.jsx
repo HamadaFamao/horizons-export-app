@@ -81,6 +81,7 @@ const AgencyWithdrawal = lazy(() => import('@/pages/agency/AgencyWithdrawal'));
 const RegionalDivisionPortal = lazy(() => import('@/pages/partner/RegionalDivisionPortal'));
 const PartnerOfferPage = lazy(() => import('@/pages/PartnerOfferPage'));
 const AdAgencyApplyPage = lazy(() => import('@/pages/AdAgencyApplyPage'));
+const AdAgencyOffersPage = lazy(() => import('@/pages/AdAgencyOffersPage'));
 const GlobalSearchPage = lazy(() => import('@/pages/GlobalSearchPage'));
 
 const RechargeAgentPanel = lazy(() => import('@/pages/RechargeAgentPanel'));
@@ -618,6 +619,7 @@ function AppContent() {
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/data-deletion" element={<DataDeletionPage />} />
               <Route path="/partner-offer/:token" element={<PartnerOfferPage />} />
+              <Route path="/ad-agency/offers/:agencyCode" element={<AdAgencyOffersPage />} />
               <Route
                 path="/ad-agency/apply/:agencyCode"
                 element={
