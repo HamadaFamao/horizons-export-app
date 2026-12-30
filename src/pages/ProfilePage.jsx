@@ -22,6 +22,7 @@ import FamilyStudio from '@/components/family/FamilyStudio';
 import FamilyMeetingRoom from '@/components/family/FamilyMeetingRoom';
 import FamilyMeetingArchive from '@/components/family/FamilyMeetingArchive';
 import FamilyBadge, { FamilyLeaderBadge } from '@/components/family/FamilyBadge';
+import RegionalDirectorBadge from '@/components/RegionalDirectorBadge';
 import { FAMILY_HQ_PATH, headquartersFamily } from '@/lib/familyHeadquarters';
 import { profileWithFamily } from '@/lib/currentFamily';
 import { cn } from '@/lib/utils';
@@ -178,6 +179,7 @@ export default function ProfilePage() {
   const [pendingAdTeamInvitesCount, setPendingAdTeamInvitesCount] = useState(0);
   const [agencyPendingCount, setAgencyPendingCount] = useState(0);
   const [hasDivisionAccess, setHasDivisionAccess] = useState(false);
+  const [divisionBadge, setDivisionBadge] = useState(null);
 
   // Conversion & Quick Panel States
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
@@ -355,10 +357,27 @@ export default function ProfilePage() {
     }
     getMyRegionalDivisionPortal()
       .then((res) => {
-        if (active) setHasDivisionAccess(Boolean(res?.has_access));
+        if (!active) return;
+        const ok = Boolean(res?.has_access);
+        setHasDivisionAccess(ok);
+        setDivisionBadge(
+          ok && res?.division
+            ? {
+                has_badge: true,
+                role: res.my_role || 'director',
+                division_id: res.division.id,
+                division_name: res.division.name,
+                division_slug: res.division.slug,
+                region_code: res.division.region_code,
+              }
+            : null
+        );
       })
       .catch(() => {
-        if (active) setHasDivisionAccess(false);
+        if (active) {
+          setHasDivisionAccess(false);
+          setDivisionBadge(null);
+        }
       });
     return () => {
       active = false;
@@ -974,14 +993,17 @@ export default function ProfilePage() {
                     {vipInfo.expiresLabel}
                   </p>
                 )}
-                {currentFamily && (
+                {(currentFamily || divisionBadge) && (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <FamilyBadge
-                      name={currentFamily.name}
-                      headquarters
-                      pendingCount={agencyPendingCount}
-                    />
-                    {currentFamily.isLeader && (
+                    {divisionBadge && <RegionalDirectorBadge badge={divisionBadge} clickable />}
+                    {currentFamily && (
+                      <FamilyBadge
+                        name={currentFamily.name}
+                        headquarters
+                        pendingCount={agencyPendingCount}
+                      />
+                    )}
+                    {currentFamily?.isLeader && (
                       <FamilyLeaderBadge agencyType={currentFamily.agencyType} />
                     )}
                   </div>

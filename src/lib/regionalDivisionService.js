@@ -196,3 +196,46 @@ export async function regionalDirectorTransferCoins({
   );
   return data ?? {};
 }
+
+/**
+ * Admin HQ: award a competition win bonus to a Regional Division using one of the 6 programmed tiers.
+ */
+export async function adminAwardDivisionCompetitionBonus({
+  divisionId,
+  sourceKind,
+  baseCoins,
+  referenceLabel = null,
+  agencyId = null,
+}) {
+  if (!divisionId) {
+    throw buildDivisionRpcError('division_id_required', 'Division ID is required');
+  }
+  const cleanBase = Math.trunc(Number(baseCoins || 0));
+  if (!Number.isFinite(cleanBase) || cleanBase <= 0) {
+    throw buildDivisionRpcError('invalid_base_coins', 'Base prize Coins must be greater than zero');
+  }
+  const data = await callDivisionRpc(
+    'admin_award_division_competition_bonus',
+    {
+      p_division_id: divisionId,
+      p_source_kind: String(sourceKind || '').trim().toLowerCase(),
+      p_base_coins: cleanBase,
+      p_reference_label: referenceLabel ? String(referenceLabel).trim().slice(0, 60) : null,
+      p_agency_id: agencyId || null,
+    },
+    'admin_award_division_competition_bonus_failed'
+  );
+  return data ?? {};
+}
+
+/**
+ * Public lookup: returns official Regional Director / Staff badge info for any profile UUID.
+ */
+export async function getUserRegionalDivisionBadge(userId) {
+  if (!userId) return { has_badge: false };
+  const { data, error } = await supabase.rpc('get_user_regional_division_badge', {
+    p_user_id: userId,
+  });
+  if (error) return { has_badge: false };
+  return data || { has_badge: false };
+}

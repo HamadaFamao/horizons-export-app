@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
@@ -7,10 +7,12 @@ import {
   Building2,
   CheckCircle2,
   Coins,
+  ExternalLink,
   Globe,
   Layers,
   Loader2,
   Megaphone,
+  MessageCircle,
   Percent,
   RefreshCw,
   Search,
@@ -19,6 +21,7 @@ import {
   ShieldCheck,
   Store,
   TrendingUp,
+  Trophy,
   User,
   Users,
   Wallet,
@@ -40,9 +43,19 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
+import { getOrCreateThread } from '@/lib/messagingUtils';
 import {
   getMyRegionalDivisionPortal,
   regionalDirectorTransferCoins,
@@ -69,18 +82,21 @@ export default function RegionalDivisionPortal() {
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const isAr = String(locale).toLowerCase().startsWith('ar');
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [portalData, setPortalData] = useState(null);
   const [activeTab, setActiveTab] = useState('agencies');
+  const [messagingUserId, setMessagingUserId] = useState('');
 
   // Direct Coin transfer / sale state (director only)
   const [targetType, setTargetType] = useState('recharge_agent');
   const [targetProfileId, setTargetProfileId] = useState('');
   const [amountCoins, setAmountCoins] = useState('');
   const [transferNote, setTransferNote] = useState('');
+  const [confirmTransferOpen, setConfirmTransferOpen] = useState(false);
   const [submittingTransfer, setSubmittingTransfer] = useState(false);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupResult, setLookupResult] = useState(null);
@@ -169,7 +185,24 @@ export default function RegionalDivisionPortal() {
     return map[code] || (isAr ? 'تعذر إتمام التحويل، حاول مرة أخرى.' : 'Transfer failed. Please try again.');
   };
 
-  const handleSubmitTransfer = async (e) => {
+  const handleMessageUser = async (targetUserId, fallbackProfileId) => {
+    if (!user?.id || !targetUserId || targetUserId === user.id) {
+      if (fallbackProfileId) navigate(`/user/${fallbackProfileId}`);
+      return;
+    }
+    setMessagingUserId(targetUserId);
+    try {
+      const threadId = await getOrCreateThread(user.id, targetUserId);
+      if (threadId) navigate(`/messages/${threadId}`);
+      else if (fallbackProfileId) navigate(`/user/${fallbackProfileId}`);
+    } catch {
+      if (fallbackProfileId) navigate(`/user/${fallbackProfileId}`);
+    } finally {
+      setMessagingUserId('');
+    }
+  };
+
+  const handleSubmitTransfer = (e) => {
     e.preventDefault();
     const cleanProfileId = Number(String(targetProfileId || '').replace(/[^0-9]/g, ''));
     const cleanAmount = Math.trunc(Number(String(amountCoins || '').replace(/[^0-9]/g, '')));
@@ -199,7 +232,12 @@ export default function RegionalDivisionPortal() {
       });
       return;
     }
+    setConfirmTransferOpen(true);
+  };
 
+  const executeConfirmedTransfer = async () => {
+    const cleanProfileId = Number(String(targetProfileId || '').replace(/[^0-9]/g, ''));
+    const cleanAmount = Math.trunc(Number(String(amountCoins || '').replace(/[^0-9]/g, '')));
     setSubmittingTransfer(true);
     try {
       const res = await regionalDirectorTransferCoins({
@@ -214,6 +252,7 @@ export default function RegionalDivisionPortal() {
           ? `تم تحويل ${formatNumber(res.amount_coins || cleanAmount)} عملة إلى ${res.target_name || ''} (#${res.target_profile_id || cleanProfileId}) بدون رسوم تحويل.`
           : `Transferred ${formatNumber(res.amount_coins || cleanAmount)} Coins to ${res.target_name || ''} (#${res.target_profile_id || cleanProfileId}) with 0% fee.`,
       });
+      setConfirmTransferOpen(false);
       setAmountCoins('');
       setTransferNote('');
       setLookupResult(null);
@@ -280,7 +319,7 @@ export default function RegionalDivisionPortal() {
           className="text-[11px] gap-1 border-purple-300 bg-purple-50 text-purple-800 dark:border-purple-700/80 dark:bg-purple-950/50 dark:text-purple-200"
         >
           <Layers className="w-3 h-3" />
-          {t('phase21.divisions.trackHybrid', { defaultValue: 'Hybrid' })}
+          {isAr ? 'وكالة شاملة' : 'Full-Service'}
         </Badge>
       );
     }
@@ -410,6 +449,7 @@ export default function RegionalDivisionPortal() {
     agencies = [],
     recharge_agents: rechargeAgents = [],
     all_active_recharge_agents: allActiveRechargeAgents = [],
+    staff = [],
     earnings = [],
     coin_transfers: coinTransfers = [],
   } = portalData;
@@ -639,9 +679,21 @@ export default function RegionalDivisionPortal() {
                 <p className="text-2xl font-extrabold text-amber-600 dark:text-amber-300 mt-1">
                   {formatNumber(kpis.total_earned_coins)}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  {t('phase21.divisions.coinsUnit', { defaultValue: 'Coins' })}
-                </p>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 space-y-0.5">
+                  <div>
+                    {isAr ? 'عمولات حجم:' : 'Volume:'}{' '}
+                    <strong className="text-emerald-700 dark:text-emerald-300">
+                      {formatNumber(kpis.volume_commission_coins)}
+                    </strong>
+                  </div>
+                  <div className="inline-flex items-center gap-1">
+                    <Trophy className="w-2.5 h-2.5 text-amber-500" />
+                    {isAr ? 'مكافآت بطولات:' : 'Competitions:'}{' '}
+                    <strong className="text-amber-700 dark:text-amber-300">
+                      {formatNumber(kpis.competition_bonus_coins)}
+                    </strong>
+                  </div>
+                </div>
               </div>
               <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-300 shrink-0">
                 <Coins className="w-5 h-5" />
@@ -693,6 +745,10 @@ export default function RegionalDivisionPortal() {
                   <ArrowRightLeft className="w-3.5 h-3.5" />
                   {isAr ? 'تحويل / بيع العملات' : 'Transfer / Sell Coins'} ({coinTransfers.length})
                 </TabsTrigger>
+                <TabsTrigger value="team" className="gap-1.5 text-xs">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  {isAr ? 'فريق الإدارة' : 'Division Team'} ({staff.length})
+                </TabsTrigger>
               </TabsList>
 
               {/* Tab 1: Families & Agencies */}
@@ -722,13 +778,16 @@ export default function RegionalDivisionPortal() {
                         <TableHead className="text-start">
                           {t('phase21.divisions.colStatus', { defaultValue: 'Status' })}
                         </TableHead>
+                        <TableHead className="text-start">
+                          {isAr ? 'تواصل' : 'Contact'}
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {agencies.length === 0 ? (
                         <TableRow>
                           <TableCell
-                            colSpan={7}
+                            colSpan={8}
                             className="py-10 text-center text-xs text-slate-500 dark:text-slate-400"
                           >
                             {t('phase21.divisions.emptyAgencies', {
@@ -737,57 +796,106 @@ export default function RegionalDivisionPortal() {
                           </TableCell>
                         </TableRow>
                       ) : (
-                        agencies.map((ag) => (
-                          <TableRow key={ag.id} className="dark:border-slate-800">
-                            <TableCell className="text-xs">
-                              <div className="font-semibold text-slate-900 dark:text-slate-100">
-                                {ag.name || '—'}
-                              </div>
-                              {ag.agency_code && (
-                                <div className="font-mono text-[11px] text-slate-400" dir="ltr">
-                                  {ag.agency_code}
+                        agencies.map((ag, idx) => {
+                          const hasOffersPage =
+                            Boolean(ag.supports_ad_agency) ||
+                            ['ad_agency', 'hybrid'].includes(String(ag.agency_type || '').toLowerCase());
+                          const offersHref = hasOffersPage
+                            ? `/ad-agency/offers/${encodeURIComponent(ag.agency_code || ag.id)}`
+                            : null;
+                          return (
+                            <TableRow key={ag.id} className="dark:border-slate-800">
+                              <TableCell className="text-xs">
+                                <div className="flex items-center gap-2">
+                                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-slate-100 px-1 text-[10px] font-black text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                    #{idx + 1}
+                                  </span>
+                                  <div>
+                                    {offersHref ? (
+                                      <Link
+                                        to={offersHref}
+                                        className="font-semibold text-indigo-700 hover:underline dark:text-indigo-300 inline-flex items-center gap-1"
+                                      >
+                                        <span>{ag.name || '—'}</span>
+                                        <ExternalLink className="w-3 h-3" />
+                                      </Link>
+                                    ) : (
+                                      <div className="font-semibold text-slate-900 dark:text-slate-100">
+                                        {ag.name || '—'}
+                                      </div>
+                                    )}
+                                    {ag.agency_code && (
+                                      <div className="font-mono text-[11px] text-slate-400" dir="ltr">
+                                        #{ag.agency_code}
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
-                              )}
-                            </TableCell>
-                            <TableCell>{renderAgencyTrackBadge(ag)}</TableCell>
-                            <TableCell className="text-xs text-slate-700 dark:text-slate-300">
-                              <Badge
-                                variant="outline"
-                                className="text-[11px] border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                              >
-                                {renderSpecialtyLabel(ag.specialty_tag)}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-xs">
-                              <div className="font-medium text-slate-900 dark:text-slate-100">
-                                {ag.owner?.name || '—'}
-                              </div>
-                              <div className="font-mono text-[11px] text-slate-400" dir="ltr">
-                                #{ag.owner?.profile_id || '—'}
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                              {formatNumber(ag.members_count)}
-                            </TableCell>
-                            <TableCell className="text-xs font-mono text-slate-600 dark:text-slate-300">
-                              {ag.country_code || '—'}
-                            </TableCell>
-                            <TableCell>
-                              <Badge
-                                variant="outline"
-                                className={
-                                  ag.is_active
-                                    ? 'text-[11px] border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                    : 'text-[11px] border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
-                                }
-                              >
-                                {ag.is_active
-                                  ? t('phase21.divisions.statusActive', { defaultValue: 'Active' })
-                                  : t('phase21.divisions.statusInactive', { defaultValue: 'Inactive' })}
-                              </Badge>
-                            </TableCell>
-                          </TableRow>
-                        ))
+                              </TableCell>
+                              <TableCell>{renderAgencyTrackBadge(ag)}</TableCell>
+                              <TableCell className="text-xs text-slate-700 dark:text-slate-300">
+                                <Badge
+                                  variant="outline"
+                                  className="text-[11px] border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                >
+                                  {renderSpecialtyLabel(ag.specialty_tag)}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-xs">
+                                {ag.owner?.profile_id ? (
+                                  <Link
+                                    to={`/user/${ag.owner.profile_id}`}
+                                    className="group inline-block"
+                                  >
+                                    <div className="font-medium text-slate-900 group-hover:underline dark:text-slate-100">
+                                      {ag.owner.name || '—'}
+                                    </div>
+                                    <div className="font-mono text-[11px] text-slate-400" dir="ltr">
+                                      #{ag.owner.profile_id}
+                                    </div>
+                                  </Link>
+                                ) : (
+                                  <span className="text-slate-400">—</span>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                {formatNumber(ag.members_count)}
+                              </TableCell>
+                              <TableCell className="text-xs font-mono text-slate-600 dark:text-slate-300">
+                                {ag.country_code || '—'}
+                              </TableCell>
+                              <TableCell>
+                                <Badge
+                                  variant="outline"
+                                  className={
+                                    ag.is_active
+                                      ? 'text-[11px] border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                      : 'text-[11px] border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
+                                  }
+                                >
+                                  {ag.is_active
+                                    ? t('phase21.divisions.statusActive', { defaultValue: 'Active' })
+                                    : t('phase21.divisions.statusInactive', { defaultValue: 'Inactive' })}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>
+                                {ag.owner?.id && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={messagingUserId === ag.owner.id}
+                                    onClick={() => void handleMessageUser(ag.owner.id, ag.owner.profile_id)}
+                                    className="h-7 px-2.5 text-[11px] gap-1"
+                                  >
+                                    <MessageCircle className="w-3 h-3" />
+                                    <span>{isAr ? 'مراسلة' : 'Message'}</span>
+                                  </Button>
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })
                       )}
                     </TableBody>
                   </Table>
@@ -817,13 +925,16 @@ export default function RegionalDivisionPortal() {
                         <TableHead className="text-start">
                           {t('phase21.divisions.colStatus', { defaultValue: 'Status' })}
                         </TableHead>
+                        <TableHead className="text-start">
+                          {isAr ? 'تواصل' : 'Contact'}
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {rechargeAgents.length === 0 ? (
                         <TableRow>
                           <TableCell
-                            colSpan={5}
+                            colSpan={6}
                             className="py-10 text-center text-xs text-slate-500 dark:text-slate-400"
                           >
                             {t('phase21.divisions.emptyAgents', {
@@ -837,7 +948,10 @@ export default function RegionalDivisionPortal() {
                           return (
                             <TableRow key={ag.id} className="dark:border-slate-800">
                               <TableCell className="text-xs">
-                                <div className="flex items-center gap-2.5">
+                                <Link
+                                  to={ag.profile_id ? `/user/${ag.profile_id}` : '#'}
+                                  className="flex items-center gap-2.5 group"
+                                >
                                   <Avatar className="w-8 h-8 border border-slate-200 dark:border-slate-700 shrink-0">
                                     <AvatarImage src={ag.avatar_url || ''} alt={ag.name || 'Agent'} />
                                     <AvatarFallback className="text-xs">
@@ -845,7 +959,7 @@ export default function RegionalDivisionPortal() {
                                     </AvatarFallback>
                                   </Avatar>
                                   <div className="min-w-0">
-                                    <div className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1">
+                                    <div className="font-semibold text-slate-900 group-hover:underline dark:text-slate-100 flex items-center gap-1">
                                       <span className="truncate">{ag.name || '—'}</span>
                                       <VerifiedCheckBadge verified={Boolean(ag.verified)} size="sm" />
                                     </div>
@@ -853,7 +967,7 @@ export default function RegionalDivisionPortal() {
                                       #{ag.profile_id || '—'}
                                     </div>
                                   </div>
-                                </div>
+                                </Link>
                               </TableCell>
                               <TableCell className="text-xs font-mono text-slate-700 dark:text-slate-300">
                                 {ag.country_code || '—'}
@@ -895,6 +1009,21 @@ export default function RegionalDivisionPortal() {
                                     ? t('phase21.divisions.statusActive', { defaultValue: 'Active' })
                                     : t('phase21.divisions.statusInactive', { defaultValue: 'Inactive' })}
                                 </Badge>
+                              </TableCell>
+                              <TableCell>
+                                {ag.user_id && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={messagingUserId === ag.user_id}
+                                    onClick={() => void handleMessageUser(ag.user_id, ag.profile_id)}
+                                    className="h-7 px-2.5 text-[11px] gap-1"
+                                  >
+                                    <MessageCircle className="w-3 h-3" />
+                                    <span>{isAr ? 'مراسلة' : 'Message'}</span>
+                                  </Button>
+                                )}
                               </TableCell>
                             </TableRow>
                           );
@@ -1376,7 +1505,10 @@ export default function RegionalDivisionPortal() {
                                 )}
                               </TableCell>
                               <TableCell className="text-xs">
-                                <div className="flex items-center gap-2">
+                                <Link
+                                  to={tr.target_profile_id ? `/user/${tr.target_profile_id}` : '#'}
+                                  className="flex items-center gap-2 group"
+                                >
                                   <Avatar className="w-7 h-7 border border-slate-200 dark:border-slate-700 shrink-0">
                                     <AvatarImage src={tr.target_avatar_url || ''} alt={tr.target_name || ''} />
                                     <AvatarFallback className="text-[10px]">
@@ -1384,14 +1516,14 @@ export default function RegionalDivisionPortal() {
                                     </AvatarFallback>
                                   </Avatar>
                                   <div className="min-w-0">
-                                    <div className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                    <div className="font-semibold text-slate-900 group-hover:underline dark:text-slate-100 truncate">
                                       {tr.target_name || '—'}
                                     </div>
                                     <div className="font-mono text-[11px] text-slate-400" dir="ltr">
                                       #{tr.target_profile_id}
                                     </div>
                                   </div>
-                                </div>
+                                </Link>
                               </TableCell>
                               <TableCell className="text-xs font-bold text-amber-700 dark:text-amber-300" dir="ltr">
                                 -{formatNumber(tr.amount_coins)} {isAr ? 'عملة' : 'Coins'}
@@ -1410,10 +1542,142 @@ export default function RegionalDivisionPortal() {
                   </div>
                 </div>
               </TabsContent>
+
+              {/* Tab 5: Division Team (Staff Roster) */}
+              <TabsContent value="team">
+                {staff.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                    {isAr
+                      ? 'لا يوجد منسّقون أو موظفون مضافون في هذه الإدارة حالياً.'
+                      : 'No coordinators or staff members assigned to this division yet.'}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {staff.map((st) => (
+                      <Link
+                        key={st.id}
+                        to={st.profile_id ? `/user/${st.profile_id}` : '#'}
+                        className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex items-center justify-between gap-2 hover:border-indigo-400 transition dark:border-slate-800 dark:bg-slate-950"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Avatar className="w-9 h-9 border border-slate-200 dark:border-slate-700 shrink-0">
+                            <AvatarImage src={st.avatar_url || ''} alt={st.name || ''} />
+                            <AvatarFallback>{(st.name || 'S').slice(0, 1).toUpperCase()}</AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <div className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">
+                              {st.name || '—'}
+                            </div>
+                            <div className="text-[11px] font-mono text-slate-400" dir="ltr">
+                              #{st.profile_id}
+                            </div>
+                          </div>
+                        </div>
+                        <Badge variant="outline" className="text-[10px] shrink-0">
+                          {renderRoleLabel(st.role)}
+                        </Badge>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
             </Tabs>
           </CardContent>
         </Card>
       </main>
+
+      {/* 2-Step Transfer Confirmation Dialog */}
+      <Dialog open={confirmTransferOpen} onOpenChange={(o) => !submittingTransfer && setConfirmTransferOpen(o)}>
+        <DialogContent className="max-w-md dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <ShieldAlert className="w-5 h-5 text-amber-500" />
+              {isAr ? 'مراجعة وتأكيد تحويل العملات' : 'Confirm Coin Transfer'}
+            </DialogTitle>
+            <DialogDescription className="text-xs dark:text-slate-400">
+              {isAr
+                ? 'يرجى مراجعة بيانات المستلم والمبلغ قبل التنفيذ النهائي (العملية فورية ولا يمكن التراجع عنها).'
+                : 'Review recipient details and amount before executing this instant 0%-fee transfer.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {(() => {
+            const cleanId = Number(String(targetProfileId || '').replace(/[^0-9]/g, ''));
+            const matchedAgent =
+              targetType === 'recharge_agent'
+                ? allActiveRechargeAgents.find((a) => Number(a.profile_id) === cleanId)
+                : null;
+            const displayRecipientName =
+              matchedAgent?.name || lookupResult?.name || `#${cleanId}`;
+            return (
+              <div className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 text-xs dark:border-amber-800/70 dark:bg-amber-950/30">
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {isAr ? 'نوع المستلم:' : 'Recipient Type:'}
+                  </span>
+                  <span className="font-bold text-slate-900 dark:text-slate-100">
+                    {targetType === 'recharge_agent'
+                      ? isAr ? 'مخزون وكيل شحن معتمد' : 'Recharge Agent Inventory'
+                      : isAr ? 'محفظة مستخدم مباشر' : 'Direct User Wallet'}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {isAr ? 'المستلم:' : 'Recipient:'}
+                  </span>
+                  <span className="font-bold text-slate-900 dark:text-slate-100" dir="ltr">
+                    {displayRecipientName} (#{cleanId})
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {isAr ? 'المبلغ:' : 'Amount:'}
+                  </span>
+                  <span className="font-black text-amber-700 dark:text-amber-300" dir="ltr">
+                    {formatNumber(parsedAmountPreview)} Coins (≈ ${formatUsd(parsedAmountPreview)})
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {isAr ? 'رسوم المنصة:' : 'Platform Fee:'}
+                  </span>
+                  <span className="font-bold text-emerald-700 dark:text-emerald-300">0%</span>
+                </div>
+                {transferNote.trim() && (
+                  <div className="flex justify-between gap-2 pt-1 border-t border-amber-200/70 dark:border-amber-800/50">
+                    <span className="text-slate-500 dark:text-slate-400">
+                      {isAr ? 'ملاحظة:' : 'Note:'}
+                    </span>
+                    <span className="text-slate-800 dark:text-slate-200 truncate max-w-[200px]">
+                      {transferNote.trim()}
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={submittingTransfer}
+              onClick={() => setConfirmTransferOpen(false)}
+            >
+              {isAr ? 'إلغاء' : 'Cancel'}
+            </Button>
+            <Button
+              type="button"
+              disabled={submittingTransfer}
+              onClick={() => void executeConfirmedTransfer()}
+              className="bg-amber-600 hover:bg-amber-700 text-white font-bold gap-1.5"
+            >
+              {submittingTransfer ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              {isAr ? 'تأكيد وإرسال الآن' : 'Confirm & Send Now'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

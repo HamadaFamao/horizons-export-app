@@ -69,6 +69,8 @@ import { getSocialProfile, socialApiEnabled } from '@/lib/socialIdentity';
 import { friendState, sectionDisplay } from '@/lib/socialIdentityModel';
 import ProfileSection from '@/components/profile/ProfileSection';
 import FamilyBadge, { FamilyLeaderBadge } from '@/components/family/FamilyBadge';
+import RegionalDirectorBadge from '@/components/RegionalDirectorBadge';
+import { getUserRegionalDivisionBadge } from '@/lib/regionalDivisionService';
 import {
   loadProfileFamilyIdentity,
   profileFamilyIdentity,
@@ -136,6 +138,7 @@ export default function UserProfilePage() {
   // Room state
   const [activeRoom, setActiveRoom] = useState(null);
   const [userOwnRoomId, setUserOwnRoomId] = useState(null);
+  const [divisionBadge, setDivisionBadge] = useState(null);
 
   // Active tab
   const [activeTab, setActiveTab] = useState('posts');
@@ -252,6 +255,11 @@ export default function UserProfilePage() {
     setActiveRoom(null);
     setUserOwnRoomId(null);
     const fetchExtra = async () => {
+      if (profile?.id) {
+        getUserRegionalDivisionBadge(profile.id)
+          .then((b) => { if (!cancelled) setDivisionBadge(b?.has_badge ? b : null); })
+          .catch(() => { if (!cancelled) setDivisionBadge(null); });
+      }
       const [socialRes, roomRes] = await Promise.all([
         socialApiEnabled
           ? Promise.resolve({ data: null })
@@ -768,16 +776,19 @@ export default function UserProfilePage() {
               </div>
 
               {/* Social Stats */}
-              {displayedFamily && (
+              {(displayedFamily || divisionBadge) && (
                 <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <FamilyBadge
-                    name={displayedFamily.name}
-                    headquarters={
-                      !!displayedFamily.id &&
-                      displayedFamily.id === currentFamily?.id
-                    }
-                  />
-                  {displayedFamily.isLeader && (
+                  {divisionBadge && <RegionalDirectorBadge badge={divisionBadge} />}
+                  {displayedFamily && (
+                    <FamilyBadge
+                      name={displayedFamily.name}
+                      headquarters={
+                        !!displayedFamily.id &&
+                        displayedFamily.id === currentFamily?.id
+                      }
+                    />
+                  )}
+                  {displayedFamily?.isLeader && (
                     <FamilyLeaderBadge agencyType={displayedFamily.agencyType} />
                   )}
                 </div>

@@ -175,6 +175,7 @@ export default function ImportantInvitationsPage() {
     if (n.type === 'kyc_verified' || n.type === 'kyc_rejected') {
       return n.entity_type === 'business_page' ? '/business' : '/profile';
     }
+    if (n.entity_type === 'regional_division') return '/partner/division';
     if (n.type === 'ad_approved' || n.type === 'ad_rejected') return '/ads';
     return null;
   };

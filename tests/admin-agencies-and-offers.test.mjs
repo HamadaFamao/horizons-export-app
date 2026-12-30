@@ -1151,3 +1151,50 @@ test('english-first notifications, 3-tab offers page, split celebrity partners &
   const famMgmt = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyManagement.jsx'), 'utf8');
   assert.match(famMgmt, /ad_studio-requests/);
 });
+
+test('regional division portal fix, Region 1 assignments, director badge, award bonus modal & 2-step transfer', () => {
+  const mig = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261230050000_regional_division_portal_fix_and_enhancements.sql'),
+    'utf8'
+  );
+  assert.ok(!mig.includes('AS caller_role'), 'Must not include stray caller_role column into %rowtype');
+  for (const marker of [
+    'get_my_regional_division_portal',
+    'get_user_regional_division_badge',
+    'competition_bonus_coins',
+    'volume_commission_coins',
+    'dbbf0dc7-2654-429a-985c-04d129d0cd11',
+    '5b8220b9-d317-436c-8e27-b28f58cb3310',
+    '8677ab47-2858-4627-b8a1-a8e3bde9fc74',
+  ]) {
+    assert.ok(mig.includes(marker), `Migration 20261230050000 missing ${marker}`);
+  }
+  const insertBlocks = mig.match(/INSERT INTO public\.notifications[\s\S]*?;/gi) || [];
+  for (const blk of insertBlocks) {
+    assert.ok(!/[\u0600-\u06FF]/.test(blk), `Notification INSERT must be English-only:\n${blk}`);
+  }
+
+  assert.equal(
+    internalSharePath('https://getfamo.com/partner/division', 'https://getfamo.com'),
+    '/partner/division'
+  );
+
+  const badge = fs.readFileSync(path.join(ROOT, 'src/components/RegionalDirectorBadge.jsx'), 'utf8');
+  assert.match(badge, /regional-director-badge/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'src/pages/ProfilePage.jsx'), 'utf8'), /RegionalDirectorBadge/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'src/pages/UserProfilePage.jsx'), 'utf8'), /getUserRegionalDivisionBadge/);
+
+  const adminDiv = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminRegionalDivisionsPanel.jsx'), 'utf8');
+  assert.match(adminDiv, /adminAwardDivisionCompetitionBonus/);
+  assert.match(adminDiv, /award-division-bonus-btn/);
+  assert.match(adminDiv, /division-empty-warning/);
+  assert.match(adminDiv, /Full-Service/);
+
+  const portal = fs.readFileSync(path.join(ROOT, 'src/pages/partner/RegionalDivisionPortal.jsx'), 'utf8');
+  assert.match(portal, /Full-Service/);
+  assert.ok(!portal.includes("defaultValue: 'Hybrid'"), 'Portal must not keep Hybrid label');
+  assert.match(portal, /getOrCreateThread/);
+  assert.match(portal, /competition_bonus_coins/);
+  assert.match(portal, /value="team"/);
+  assert.match(portal, /confirmTransferOpen/);
+});

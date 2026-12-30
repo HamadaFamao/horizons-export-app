@@ -341,6 +341,10 @@ export default function NotificationBell({ className }) {
       navigate(notif.entity_type === 'business_page' ? '/business' : '/profile');
       return;
     }
+    if (notif.entity_type === 'regional_division') {
+      navigate('/partner/division');
+      return;
+    }
     if (notif.type === 'ad_approved' || notif.type === 'ad_rejected') {
       navigate('/ads');
       return;

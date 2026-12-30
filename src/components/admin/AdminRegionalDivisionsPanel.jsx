@@ -17,6 +17,7 @@ import {
   Save,
   ShieldCheck,
   Store,
+  Trophy,
   UserPlus,
   Users,
   X,
@@ -56,12 +57,33 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import {
   adminAssignEntityToDivision,
+  adminAwardDivisionCompetitionBonus,
   adminListRegionalDivisions,
   adminManageDivisionStaff,
   adminReverseDivisionEarning,
   adminUpsertRegionalDivision,
   computeDivisionCommissionPreview,
 } from '@/lib/regionalDivisionService';
+
+const COMPETITION_BONUS_TIERS = [
+  { id: 'competition_daily', ratePct: 5, ar: 'بطولة يومية (5%)', en: 'Daily Championship (5%)' },
+  { id: 'competition_weekly', ratePct: 10, ar: 'بطولة أسبوعية (10%)', en: 'Weekly Championship (10%)' },
+  { id: 'competition_monthly', ratePct: 12, ar: 'بطولة شهرية (12%)', en: 'Monthly Championship (12%)' },
+  { id: 'competition_yearly_seasonal', ratePct: 15, ar: 'سنوية / موسمية (15%)', en: 'Yearly / Seasonal (15%)' },
+  { id: 'competition_pk_live', ratePct: 8, ar: 'PK / بث مباشر / غرف (8%)', en: 'PK / Live / Rooms (8%)' },
+  { id: 'competition_arcade_templates', ratePct: 8, ar: 'أركيد / قوالب فيديو (8%)', en: 'Arcade / Video Templates (8%)' },
+];
+
+const formatAgencyTrackShort = (ag, isAr) => {
+  const t = String(ag?.agency_type || '').toLowerCase();
+  if (t === 'hybrid' || (ag?.supports_creator_management && ag?.supports_ad_agency)) {
+    return isAr ? 'وكالة شاملة' : 'Full-Service';
+  }
+  if (t === 'ad_agency' || ag?.supports_ad_agency) {
+    return isAr ? 'إعلان' : 'Ad';
+  }
+  return isAr ? 'مبدعون' : 'Creator';
+};
 
 const SOURCE_KIND_LABELS = {
   family_ad_volume: { ar: 'نشاط الوكالات والإعلانات', en: 'Family & Ad Volume' },
@@ -125,6 +147,14 @@ export default function AdminRegionalDivisionsPanel({
   const [reversingEarning, setReversingEarning] = useState(null);
   const [reverseReason, setReverseReason] = useState('');
   const [reversingBusy, setReversingBusy] = useState(false);
+
+  // Award Competition Bonus Modal
+  const [bonusDivision, setBonusDivision] = useState(null);
+  const [bonusKind, setBonusKind] = useState('competition_weekly');
+  const [bonusBaseCoins, setBonusBaseCoins] = useState('100000');
+  const [bonusRefLabel, setBonusRefLabel] = useState('');
+  const [bonusAgencyId, setBonusAgencyId] = useState('');
+  const [awardingBonus, setAwardingBonus] = useState(false);
 
   const loadDivisions = useCallback(async () => {
     setLoading(true);
@@ -411,6 +441,51 @@ export default function AdminRegionalDivisionsPanel({
     }
   };
 
+  const handleAwardCompetitionBonus = async (e) => {
+    e.preventDefault();
+    if (!bonusDivision || awardingBonus) return;
+    const baseNum = Math.trunc(Number(bonusBaseCoins || 0));
+    if (!Number.isFinite(baseNum) || baseNum <= 0) {
+      toast({
+        title: String(locale).toLowerCase().startsWith('ar')
+          ? 'أدخل قيمة جائزة أساسية أكبر من صفر'
+          : 'Enter a base prize amount greater than zero',
+        variant: 'destructive',
+      });
+      return;
+    }
+    setAwardingBonus(true);
+    try {
+      const res = await adminAwardDivisionCompetitionBonus({
+        divisionId: bonusDivision.id,
+        sourceKind: bonusKind,
+        baseCoins: baseNum,
+        referenceLabel: bonusRefLabel.trim() || null,
+        agencyId: bonusAgencyId || null,
+      });
+      toast({
+        title: String(locale).toLowerCase().startsWith('ar')
+          ? `تم صرف مكافأة البطولة (+${Number(res?.commission_coins || 0).toLocaleString('en-US')} عملة)`
+          : `Competition bonus awarded (+${Number(res?.commission_coins || 0).toLocaleString('en-US')} Coins)`,
+      });
+      setBonusDivision(null);
+      setBonusRefLabel('');
+      setBonusAgencyId('');
+      await loadDivisions();
+      onChanged?.();
+    } catch (err) {
+      toast({
+        title: String(locale).toLowerCase().startsWith('ar')
+          ? 'تعذر صرف المكافأة'
+          : 'Failed to award bonus',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setAwardingBonus(false);
+    }
+  };
+
   const formatDate = (val) => {
     if (!val) return '—';
     try {
@@ -537,6 +612,18 @@ export default function AdminRegionalDivisionsPanel({
                         <span className="text-[11px] font-mono text-slate-400" dir="ltr">
                           /{div.slug}
                         </span>
+                        {assignedAgencies.length === 0 && assignedAgents.length === 0 && (
+                          <Badge
+                            variant="outline"
+                            data-testid="division-empty-warning"
+                            className="text-[11px] font-bold border-rose-300 bg-rose-50 text-rose-700 gap-1 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-200"
+                          >
+                            <AlertTriangle className="w-3 h-3" />
+                            {String(locale).toLowerCase().startsWith('ar')
+                              ? 'لا توجد كيانات مرتبطة'
+                              : 'No Entities Assigned'}
+                          </Badge>
+                        )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
@@ -586,6 +673,24 @@ export default function AdminRegionalDivisionsPanel({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <Button
+                        type="button"
+                        size="sm"
+                        data-testid="award-division-bonus-btn"
+                        onClick={() => {
+                          setBonusDivision(div);
+                          setBonusKind('competition_weekly');
+                          setBonusBaseCoins('100000');
+                          setBonusRefLabel('');
+                          setBonusAgencyId('');
+                        }}
+                        className="gap-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold"
+                      >
+                        <Trophy className="w-3.5 h-3.5" />
+                        {String(locale).toLowerCase().startsWith('ar')
+                          ? 'صرف مكافأة بطولة'
+                          : 'Award Bonus'}
+                      </Button>
                       <Button
                         type="button"
                         variant="outline"
@@ -753,6 +858,9 @@ export default function AdminRegionalDivisionsPanel({
                               className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-800 dark:border-indigo-800 dark:bg-slate-900 dark:text-slate-200"
                             >
                               <span>{a.name}</span>
+                              <span className="rounded bg-indigo-100 text-indigo-800 px-1.5 py-0 text-[9px] font-bold dark:bg-indigo-900/60 dark:text-indigo-200">
+                                {formatAgencyTrackShort(a, String(locale).toLowerCase().startsWith('ar'))}
+                              </span>
                               <button
                                 type="button"
                                 disabled={Boolean(assigningKey)}
@@ -1473,6 +1581,107 @@ export default function AdminRegionalDivisionsPanel({
               </DialogFooter>
             </form>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Award Competition Bonus Modal */}
+      <Dialog open={Boolean(bonusDivision)} onOpenChange={(o) => !o && !awardingBonus && setBonusDivision(null)}>
+        <DialogContent className="max-w-md dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <Trophy className="w-5 h-5 text-amber-500" />
+              {String(locale).toLowerCase().startsWith('ar')
+                ? `صرف مكافأة بطولة — ${bonusDivision?.name || ''}`
+                : `Award Competition Bonus — ${bonusDivision?.name || ''}`}
+            </DialogTitle>
+            <DialogDescription className="text-xs dark:text-slate-400">
+              {String(locale).toLowerCase().startsWith('ar')
+                ? 'اختر نوع المسابقة وقيمة الجائزة الأساسية ليتم حساب وإيداع المكافأة في محفظة المدير الإقليمي.'
+                : 'Select the competition tier and base prize Coins to credit the director wallet.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {bonusDivision && (() => {
+            const isArLocal = String(locale).toLowerCase().startsWith('ar');
+            const tier = COMPETITION_BONUS_TIERS.find((x) => x.id === bonusKind) || COMPETITION_BONUS_TIERS[0];
+            const previewCoins = computeDivisionCommissionPreview(bonusBaseCoins, tier.ratePct);
+            const divAgencies = agencies.filter((a) => a.division_id === bonusDivision.id);
+            return (
+              <form onSubmit={handleAwardCompetitionBonus} className="space-y-3.5 text-xs py-1">
+                <div className="space-y-1">
+                  <Label className="text-xs">{isArLocal ? 'فئة البطولة / المسابقة' : 'Competition Tier'}</Label>
+                  <select
+                    value={bonusKind}
+                    onChange={(e) => setBonusKind(e.target.value)}
+                    className="w-full h-9 rounded-md border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                  >
+                    {COMPETITION_BONUS_TIERS.map((tItem) => (
+                      <option key={tItem.id} value={tItem.id}>
+                        {isArLocal ? tItem.ar : tItem.en}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-xs">{isArLocal ? 'قيمة الجائزة الأساسية (Coins)' : 'Base Prize Coins'}</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    dir="ltr"
+                    value={bonusBaseCoins}
+                    onChange={(e) => setBonusBaseCoins(e.target.value)}
+                    required
+                    className="dark:bg-slate-950 dark:border-slate-700"
+                  />
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                    {isArLocal
+                      ? `المكافأة المُضافة للمدير (${tier.ratePct}%): +${previewCoins.toLocaleString('en-US')} عملة`
+                      : `Bonus credited to Director (${tier.ratePct}%): +${previewCoins.toLocaleString('en-US')} Coins`}
+                  </div>
+                </div>
+
+                {divAgencies.length > 0 && (
+                  <div className="space-y-1">
+                    <Label className="text-xs">{isArLocal ? 'الوكالة الفائزة (اختياري)' : 'Winning Agency (optional)'}</Label>
+                    <select
+                      value={bonusAgencyId}
+                      onChange={(e) => setBonusAgencyId(e.target.value)}
+                      className="w-full h-9 rounded-md border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                    >
+                      <option value="">{isArLocal ? '— غير محدد —' : '— None —'}</option>
+                      {divAgencies.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <Label className="text-xs">{isArLocal ? 'اسم البطولة / مرجع الصرف (اختياري)' : 'Championship Label / Reference (optional)'}</Label>
+                  <Input
+                    maxLength={60}
+                    value={bonusRefLabel}
+                    onChange={(e) => setBonusRefLabel(e.target.value)}
+                    placeholder={isArLocal ? 'مثال: بطولة الأسبوع الأول' : 'e.g. Week 1 Championship'}
+                    className="dark:bg-slate-950 dark:border-slate-700"
+                  />
+                </div>
+
+                <DialogFooter>
+                  <Button type="button" variant="ghost" disabled={awardingBonus} onClick={() => setBonusDivision(null)}>
+                    {t('phase6.admin.cancel', { defaultValue: 'Cancel' })}
+                  </Button>
+                  <Button type="submit" disabled={awardingBonus} className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold gap-1.5">
+                    {awardingBonus ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trophy className="w-4 h-4" />}
+                    {isArLocal ? 'تأكيد صرف المكافأة' : 'Confirm Award'}
+                  </Button>
+                </DialogFooter>
+              </form>
+            );
+          })()}
         </DialogContent>
       </Dialog>
     </div>
