@@ -1196,7 +1196,7 @@ test('regional division portal fix, Region 1 assignments, director badge, award 
   assert.ok(!portal.includes("defaultValue: 'Hybrid'"), 'Portal must not keep Hybrid label');
   assert.match(portal, /getOrCreateThread/);
   assert.match(portal, /competition_bonus_coins/);
-  assert.match(portal, /value="team"/);
+  assert.match(portal, /activeTab === 'team'/);
   assert.match(portal, /confirmTransferOpen/);
 });
 
@@ -1307,4 +1307,28 @@ test('regional director profile edit button RTL/mobile fix & portal avatars/logo
   const recruit = fs.readFileSync(path.join(ROOT, 'src/components/partner/DivisionRecruitPartnersTab.jsx'), 'utf8');
   assert.match(recruit, /foundCandidate\.avatar_url/);
   assert.match(recruit, /v_user_profile_public/);
+});
+
+test('regional division portal mobile-first redesign: separate modals, closed agent dropdown, 2x2 KPIs, color-coded nav & toggled history', () => {
+  const portal = fs.readFileSync(path.join(ROOT, 'src/pages/partner/RegionalDivisionPortal.jsx'), 'utf8');
+  assert.match(portal, /transferModalOpen/);
+  assert.match(portal, /cashoutModalOpen/);
+  assert.match(portal, /agentDropdownOpen/);
+  assert.match(portal, /useState\(false\).*\/\/|const \[agentDropdownOpen, setAgentDropdownOpen\] = useState\(false\)/);
+  assert.match(portal, /grid-cols-2 lg:grid-cols-4/);
+  assert.match(portal, /SECTION_THEMES/);
+  assert.match(portal, /transfersHistoryTab/);
+  assert.match(portal, /md:hidden/);
+
+  const recruit = fs.readFileSync(path.join(ROOT, 'src/components/partner/DivisionRecruitPartnersTab.jsx'), 'utf8');
+  assert.match(recruit, /createOpen/);
+  assert.match(recruit, /<Dialog open=\{createOpen\}/);
+
+  const team = fs.readFileSync(path.join(ROOT, 'src/components/partner/DivisionTeamManagerTab.jsx'), 'utf8');
+  assert.match(team, /addOpen/);
+  assert.match(team, /<Dialog open=\{addOpen\}/);
+
+  const mod = fs.readFileSync(path.join(ROOT, 'src/components/partner/DivisionModerationTab.jsx'), 'utf8');
+  assert.match(mod, /viewMode/);
+  assert.match(mod, /setViewMode\('history'\)/);
 });

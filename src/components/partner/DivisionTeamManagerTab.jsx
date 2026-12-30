@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Edit3,
   Loader2,
+  Plus,
   Search,
   ShieldCheck,
   Trash2,
@@ -49,6 +50,7 @@ export default function DivisionTeamManagerTab({
   const { toast } = useToast();
   const activeCount = staff.filter((s) => s.is_active !== false).length;
 
+  const [addOpen, setAddOpen] = useState(false);
   const [lookupId, setLookupId] = useState('');
   const [lookingUp, setLookingUp] = useState(false);
   const [foundUser, setFoundUser] = useState(null);
@@ -110,13 +112,12 @@ export default function DivisionTeamManagerTab({
         permissions,
         isActive: true,
       });
-      toast({
-        title: isAr ? 'تمت إضافة/تحديث المساعد بنجاح' : 'Assistant added/updated',
-      });
+      toast({ title: isAr ? 'تمت إضافة/تحديث المساعد بنجاح' : 'Assistant added/updated' });
       setLookupId('');
       setFoundUser(null);
       setTitle('');
       setPermissions(DEFAULT_PERMS);
+      setAddOpen(false);
       await onChanged?.();
     } catch (err) {
       toast({
@@ -185,44 +186,142 @@ export default function DivisionTeamManagerTab({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950">
-        <div className="space-y-0.5">
-          <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-            {isAr ? 'فريق الإدارة الإقليمية والصلاحيات' : 'Regional Division Team & Permissions'}
+    <div className="space-y-3">
+      {/* Compact Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 p-3 dark:border-blue-800/70 dark:bg-blue-950/30">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="p-1.5 rounded-lg bg-blue-600 text-white shrink-0">
+            <ShieldCheck className="w-4 h-4" />
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            {isAr
-              ? 'يمكن للمدير تعيين حتى 12 مساعداً أو مشرفاً وتحديد صلاحيات كل شخص بدقة. تحويل العملات والسحب النقدي وإدارة الفريق حصرية للمدير فقط.'
-              : 'The Director may appoint up to 12 assistants and toggle granular permissions per person. Coin transfers, cash withdrawals, and team management stay Director-only.'}
-          </p>
+          <div className="min-w-0">
+            <div className="text-xs font-extrabold text-blue-950 dark:text-blue-100">
+              {isAr ? 'فريق الإدارة الإقليمية' : 'Division Team'}
+            </div>
+            <div className="text-[11px] text-blue-700/80 dark:text-blue-300">
+              {activeCount} / {maxLimit} {isAr ? 'مساعدين نشطين' : 'active assistants'}
+            </div>
+          </div>
         </div>
-        <Badge
-          variant="outline"
-          className={`text-xs font-bold ${
-            activeCount >= maxLimit
-              ? 'border-rose-300 bg-rose-50 text-rose-700'
-              : 'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200'
-          }`}
-        >
-          {activeCount} / {maxLimit} {isAr ? 'مساعدين' : 'Assistants'}
-        </Badge>
+
+        {isDirector && (
+          <Button
+            type="button"
+            size="sm"
+            disabled={activeCount >= maxLimit}
+            onClick={() => setAddOpen(true)}
+            className="h-9 bg-blue-600 hover:bg-blue-700 text-white font-bold gap-1.5 rounded-xl shadow-sm"
+          >
+            <Plus className="w-4 h-4" />
+            {isAr ? 'إضافة مساعد' : 'Add Assistant'}
+          </Button>
+        )}
       </div>
 
-      {isDirector && activeCount < maxLimit && (
-        <form
-          onSubmit={handleAddMember}
-          className="rounded-xl border border-indigo-200 bg-white p-4 space-y-4 dark:border-indigo-900/60 dark:bg-slate-900"
-        >
-          <div className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-            <UserPlus className="w-4 h-4 text-indigo-600" />
-            {isAr ? 'إضافة مساعد أو مشرف جديد' : 'Add Assistant or Supervisor'}
-          </div>
+      {/* Staff Cards */}
+      {staff.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-blue-300 dark:border-blue-800/70 p-8 text-center text-xs text-slate-500">
+          {isAr
+            ? 'لا يوجد مساعدون أو مشرفون في هذه الإدارة حتى الآن.'
+            : 'No assistants or supervisors assigned to this division yet.'}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          {staff.map((st) => {
+            const perms = st.permissions || {};
+            const granted = DIVISION_STAFF_PERMISSIONS.filter((p) => Boolean(perms[p.key]));
+            return (
+              <div
+                key={st.id}
+                className="rounded-xl border border-slate-200 bg-white p-3 space-y-2 shadow-xs dark:border-slate-800 dark:bg-slate-950"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <Link
+                    to={st.profile_id ? `/user/${st.profile_id}` : '#'}
+                    className="flex items-center gap-2.5 min-w-0 group"
+                  >
+                    <Avatar className="w-9 h-9 border border-blue-200 dark:border-blue-800 shrink-0">
+                      <AvatarImage src={st.avatar_url || ''} alt={st.name || ''} />
+                      <AvatarFallback>{(st.name || 'S').slice(0, 1).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <div className="font-bold text-xs text-slate-900 group-hover:underline dark:text-slate-100 truncate">
+                        {st.name || '—'}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        {st.title || st.role} • <span className="font-mono" dir="ltr">#{st.profile_id}</span>
+                      </div>
+                    </div>
+                  </Link>
+                  {isDirector && st.role !== 'director' && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          setEditingMember({
+                            ...st,
+                            permissions: { ...DEFAULT_PERMS, ...(st.permissions || {}) },
+                          })
+                        }
+                        className="h-7 w-7 p-0 border-blue-200 text-blue-700"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={removingId === st.id}
+                        onClick={() => handleRemove(st)}
+                        className="h-7 w-7 p-0 border-rose-200 text-rose-600"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="flex flex-wrap gap-1">
+                  {granted.length === 0 ? (
+                    <Badge variant="outline" className="text-[10px] text-slate-400">
+                      {isAr ? 'عرض فقط' : 'View only'}
+                    </Badge>
+                  ) : (
+                    granted.map((g) => (
+                      <Badge
+                        key={g.key}
+                        variant="outline"
+                        className="text-[10px] border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200"
+                      >
+                        {isAr ? g.ar : g.en}
+                      </Badge>
+                    ))
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Add Assistant Modal */}
+      <Dialog open={addOpen} onOpenChange={(o) => !saving && setAddOpen(o)}>
+        <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto dark:bg-slate-900 dark:border-slate-800">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <UserPlus className="w-5 h-5 text-blue-600" />
+              {isAr ? 'إضافة مساعد أو مشرف جديد' : 'Add Assistant or Supervisor'}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              {isAr
+                ? `الحد الأقصى ${maxLimit} مساعد. تحويل العملات والسحب النقدي وإدارة الفريق حصرية للمدير.`
+                : `Up to ${maxLimit} assistants. Transfers, cashouts, and team controls stay Director-only.`}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleAddMember} className="space-y-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">{isAr ? 'رقم معرّف المستخدم (#ID)' : 'User Profile #ID'}</Label>
+              <Label className="text-xs font-semibold">{isAr ? 'رقم معرّف المستخدم (#ID)' : 'User Profile #ID'}</Label>
               <div className="flex gap-2">
                 <Input
                   dir="ltr"
@@ -233,9 +332,9 @@ export default function DivisionTeamManagerTab({
                     setFoundUser(null);
                   }}
                   placeholder="200152"
-                  className="h-9 text-xs dark:bg-slate-950"
+                  className="h-10 text-xs dark:bg-slate-950"
                 />
-                <Button type="button" size="sm" variant="outline" onClick={handleLookup} disabled={lookingUp} className="h-9 px-3">
+                <Button type="button" size="sm" variant="outline" onClick={handleLookup} disabled={lookingUp} className="h-10 px-3">
                   {lookingUp ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
                 </Button>
               </div>
@@ -259,149 +358,68 @@ export default function DivisionTeamManagerTab({
               )}
             </div>
 
-            <div className="space-y-1.5">
-              <Label className="text-xs">{isAr ? 'الدور' : 'Role'}</Label>
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                className="w-full h-9 rounded-md border border-slate-200 bg-white px-3 text-xs dark:border-slate-700 dark:bg-slate-950"
-              >
-                <option value="coordinator">{isAr ? 'منسق / مشرف' : 'Coordinator / Supervisor'}</option>
-                <option value="viewer">{isAr ? 'مراقب (عرض فقط)' : 'Viewer'}</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs">{isAr ? 'المسمى الوظيفي (اختياري)' : 'Title (optional)'}</Label>
-              <Input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={isAr ? 'مثال: مشرف مراجعة الإيصالات' : 'e.g. Payout Auditor'}
-                className="h-9 text-xs dark:bg-slate-950"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1">
-            {DIVISION_STAFF_PERMISSIONS.map((perm) => (
-              <label
-                key={perm.key}
-                className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs cursor-pointer dark:border-slate-800 dark:bg-slate-950"
-              >
-                <Checkbox
-                  checked={Boolean(permissions[perm.key])}
-                  onCheckedChange={(v) =>
-                    setPermissions((prev) => ({ ...prev, [perm.key]: Boolean(v) }))
-                  }
-                  className="mt-0.5"
-                />
-                <span className="leading-snug text-slate-800 dark:text-slate-200">
-                  {isAr ? perm.ar : perm.en}
-                </span>
-              </label>
-            ))}
-          </div>
-
-          <div className="flex justify-end">
-            <Button type="submit" disabled={saving} size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5">
-              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              {isAr ? 'حفظ المساعد والصلاحيات' : 'Save Assistant & Permissions'}
-            </Button>
-          </div>
-        </form>
-      )}
-
-      {staff.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-xs text-slate-500">
-          {isAr
-            ? 'لا يوجد مساعدون أو مشرفون في هذه الإدارة حتى الآن.'
-            : 'No assistants or supervisors assigned to this division yet.'}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {staff.map((st) => {
-            const perms = st.permissions || {};
-            const granted = DIVISION_STAFF_PERMISSIONS.filter((p) => Boolean(perms[p.key]));
-            return (
-              <div
-                key={st.id}
-                className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5 dark:border-slate-800 dark:bg-slate-950"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <Link
-                    to={st.profile_id ? `/user/${st.profile_id}` : '#'}
-                    className="flex items-center gap-2.5 min-w-0 group"
-                  >
-                    <Avatar className="w-9 h-9 border border-slate-200 dark:border-slate-700 shrink-0">
-                      <AvatarImage src={st.avatar_url || ''} alt={st.name || ''} />
-                      <AvatarFallback>{(st.name || 'S').slice(0, 1).toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0">
-                      <div className="font-bold text-xs text-slate-900 group-hover:underline dark:text-slate-100 truncate">
-                        {st.name || '—'}
-                      </div>
-                      <div className="text-[11px] text-slate-500 truncate">
-                        {st.title || st.role} • <span className="font-mono" dir="ltr">#{st.profile_id}</span>
-                      </div>
-                    </div>
-                  </Link>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {isDirector && st.role !== 'director' && (
-                      <>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() =>
-                            setEditingMember({
-                              ...st,
-                              permissions: { ...DEFAULT_PERMS, ...(st.permissions || {}) },
-                            })
-                          }
-                          className="h-7 w-7 p-0"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          disabled={removingId === st.id}
-                          onClick={() => handleRemove(st)}
-                          className="h-7 w-7 p-0 text-rose-600 hover:text-rose-700"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-1">
-                  {granted.length === 0 ? (
-                    <Badge variant="outline" className="text-[10px] text-slate-400">
-                      {isAr ? 'بدون صلاحيات إضافية' : 'Basic view only'}
-                    </Badge>
-                  ) : (
-                    granted.map((g) => (
-                      <Badge
-                        key={g.key}
-                        variant="outline"
-                        className="text-[10px] border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200"
-                      >
-                        {isAr ? g.ar : g.en}
-                      </Badge>
-                    ))
-                  )}
-                </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">{isAr ? 'الدور' : 'Role'}</Label>
+                <select
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  className="w-full h-10 rounded-md border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+                >
+                  <option value="coordinator">{isAr ? 'منسق / مشرف' : 'Coordinator'}</option>
+                  <option value="viewer">{isAr ? 'مراقب' : 'Viewer'}</option>
+                </select>
               </div>
-            );
-          })}
-        </div>
-      )}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">{isAr ? 'المسمى (اختياري)' : 'Title (optional)'}</Label>
+                <Input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={isAr ? 'مشرف إيصالات' : 'Payout Auditor'}
+                  className="h-10 text-xs dark:bg-slate-950"
+                />
+              </div>
+            </div>
 
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">{isAr ? 'الصلاحيات الممنوحة' : 'Granted Permissions'}</Label>
+              <div className="space-y-1.5">
+                {DIVISION_STAFF_PERMISSIONS.map((perm) => (
+                  <label
+                    key={perm.key}
+                    className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs cursor-pointer dark:border-slate-800 dark:bg-slate-950"
+                  >
+                    <Checkbox
+                      checked={Boolean(permissions[perm.key])}
+                      onCheckedChange={(v) =>
+                        setPermissions((prev) => ({ ...prev, [perm.key]: Boolean(v) }))
+                      }
+                      className="mt-0.5"
+                    />
+                    <span className="leading-snug text-slate-800 dark:text-slate-200">
+                      {isAr ? perm.ar : perm.en}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2 pt-1">
+              <Button type="button" variant="outline" disabled={saving} onClick={() => setAddOpen(false)}>
+                {isAr ? 'إلغاء' : 'Cancel'}
+              </Button>
+              <Button type="submit" disabled={saving} className="bg-blue-600 hover:bg-blue-700 text-white font-bold gap-1.5">
+                {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {isAr ? 'حفظ المساعد' : 'Save Assistant'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Permissions Modal */}
       <Dialog open={Boolean(editingMember)} onOpenChange={(o) => !o && setEditingMember(null)}>
-        <DialogContent className="sm:max-w-md dark:bg-slate-900 dark:border-slate-800">
+        <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto dark:bg-slate-900 dark:border-slate-800">
           <DialogHeader>
             <DialogTitle className="text-base">
               {isAr ? 'تعديل صلاحيات المساعد' : 'Edit Assistant Permissions'}
@@ -444,7 +462,7 @@ export default function DivisionTeamManagerTab({
                 <Button type="button" variant="outline" onClick={() => setEditingMember(null)}>
                   {isAr ? 'إلغاء' : 'Cancel'}
                 </Button>
-                <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                <Button type="submit" disabled={saving} className="bg-blue-600 hover:bg-blue-700 text-white">
                   {saving && <Loader2 className="w-3.5 h-3.5 animate-spin me-1.5" />}
                   {isAr ? 'حفظ التعديلات' : 'Save Changes'}
                 </Button>
