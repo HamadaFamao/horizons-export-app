@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   BadgeCheck,
@@ -9,6 +9,7 @@ import {
   Crown,
   Film,
   Loader2,
+  MessageCircle,
   Radio,
   RefreshCw,
   Search,
@@ -17,7 +18,10 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
+import { DEFAULT_AVATAR } from '@/lib/constants';
+import { getOrCreateThread } from '@/lib/messagingUtils';
 import {
   cancelAdAgencyCelebrityInvite,
   listAdAgencyCelebrityCollaborations,
@@ -30,6 +34,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
 
 export default function AdAgencyCelebritiesPanel({ agencyId }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const { i18n } = useTranslation();
   const isAr = String(i18n.resolvedLanguage || i18n.language || 'en')
     .toLowerCase()
@@ -96,6 +102,26 @@ export default function AdAgencyCelebritiesPanel({ agencyId }) {
     };
   }, [targetProfileId]);
 
+  const handleMessageCreator = async (creatorUserId, profileId) => {
+    if (!user?.id || !creatorUserId) {
+      if (profileId) navigate(`/user/${profileId}`);
+      return;
+    }
+    setBusyId(`msg:${creatorUserId}`);
+    try {
+      const threadId = await getOrCreateThread(user.id, creatorUserId);
+      if (threadId) {
+        navigate(`/messages/${threadId}`);
+      } else if (profileId) {
+        navigate(`/user/${profileId}`);
+      }
+    } catch {
+      if (profileId) navigate(`/user/${profileId}`);
+    } finally {
+      setBusyId('');
+    }
+  };
+
   const handleSendInvite = async (e) => {
     e?.preventDefault?.();
     if (!targetProfileId.trim() || sending) return;
@@ -134,9 +160,8 @@ export default function AdAgencyCelebritiesPanel({ agencyId }) {
       await sendAdAgencyCelebrityInvite({
         agencyId,
         creatorProfileId: creator.profile_id,
-        message: isAr
-          ? 'يسرنا دعوتك للتعاون معنا في إنتاج إعلانات الفيديو لعملائنا المميزين على فامو.'
-          : 'We would love to collaborate with you on video-ad campaigns for our brands on FAMO.',
+        message:
+          'We would love to collaborate with you on video-ad campaigns for our brands on FAMO.',
       });
       toast({
         title: isAr ? `تم إرسال دعوة إلى ${creator.name}` : `Invited ${creator.name}`,
@@ -178,8 +203,136 @@ export default function AdAgencyCelebritiesPanel({ agencyId }) {
     }
   };
 
+  const approvedPartners = collabs.filter((c) => c.status === 'active');
+  const pendingOrPastInvites = collabs.filter((c) => c.status !== 'active');
+
   return (
     <div dir={isAr ? 'rtl' : 'ltr'} className="space-y-4">
+      {/* SECTION A: Approved Celebrity Partners (separated from pending invites, with photos!) */}
+      <div
+        data-testid="approved-celebrity-partners-section"
+        className="rounded-2xl border border-emerald-300/80 bg-gradient-to-br from-emerald-50/60 via-white to-white p-4 space-y-3 dark:border-emerald-500/35 dark:from-emerald-950/20 dark:via-slate-950 dark:to-slate-950"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <span>
+                {isAr
+                  ? `المذيعون والمشاهير الموافقون (${approvedPartners.length})`
+                  : `Approved Celebrity Partners (${approvedPartners.length})`}
+              </span>
+            </h4>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {isAr
+                ? 'صناع محتوى وافقوا على التعاون في إعلانات الفيديو مع الوكالة.'
+                : 'Creators who accepted video-ad collaboration with your agency.'}
+            </p>
+          </div>
+          <Button type="button" size="sm" variant="outline" className="h-8" onClick={loadAll}>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          </Button>
+        </div>
+
+        {approvedPartners.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-emerald-200 p-5 text-center text-xs text-slate-500 dark:border-emerald-800/50">
+            {isAr
+              ? 'لا يوجد مشاهير موافقون بعد. أرسل دعوة أدناه أو اختر من المرشحين تلقائياً.'
+              : 'No approved celebrity partners yet. Invite a creator below.'}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {approvedPartners.map((c) => (
+              <div
+                key={c.id}
+                className="rounded-2xl border border-emerald-200 bg-white p-3.5 space-y-2.5 text-xs shadow-xs dark:border-emerald-500/30 dark:bg-slate-900"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Link to={`/user/${c.profile_id}`} className="shrink-0">
+                      <img
+                        src={c.avatar_url || DEFAULT_AVATAR}
+                        alt={c.name}
+                        className="h-12 w-12 rounded-2xl object-cover border-2 border-emerald-400/70 shadow-sm"
+                      />
+                    </Link>
+                    <div className="min-w-0 space-y-0.5">
+                      <Link
+                        to={`/user/${c.profile_id}`}
+                        className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-1 hover:underline truncate"
+                      >
+                        <span className="truncate">{c.name}</span>
+                        {c.verified && <BadgeCheck className="h-3.5 w-3.5 text-sky-500 shrink-0" />}
+                      </Link>
+                      <div className="text-[11px] text-slate-500" dir="ltr">
+                        #{c.profile_id} · {Number(c.followers_count || 0).toLocaleString('en-US')}{' '}
+                        {isAr ? 'متابع' : 'followers'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <span className="rounded-full bg-indigo-100 text-indigo-800 px-2.5 py-0.5 text-[10px] font-bold shrink-0 dark:bg-indigo-500/20 dark:text-indigo-200">
+                    {c.show_in_agency_roster
+                      ? isAr ? 'ظاهر للعملاء' : 'On Roster'
+                      : isAr ? 'مخفي' : 'Private'}
+                  </span>
+                </div>
+
+                {(c.min_ad_price_coins != null ||
+                  c.min_ad_duration_seconds != null ||
+                  c.max_ad_duration_seconds != null) && (
+                  <div className="flex flex-wrap gap-2 text-[11px]">
+                    {c.min_ad_price_coins != null && (
+                      <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/15 px-2 py-0.5 rounded-full">
+                        <Coins className="h-3 w-3" />
+                        {isAr ? 'أقل سعر:' : 'Min:'} {Number(c.min_ad_price_coins).toLocaleString('en-US')}
+                      </span>
+                    )}
+                    {(c.min_ad_duration_seconds != null || c.max_ad_duration_seconds != null) && (
+                      <span className="inline-flex items-center gap-1 font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/15 px-2 py-0.5 rounded-full">
+                        <Clock className="h-3 w-3" />
+                        {c.min_ad_duration_seconds || '—'}–{c.max_ad_duration_seconds || '—'}s
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {c.terms_note && (
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">
+                    “{c.terms_note}”
+                  </p>
+                )}
+
+                <div className="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busyId === `msg:${c.creator_user_id}`}
+                    onClick={() => void handleMessageCreator(c.creator_user_id, c.profile_id)}
+                    className="h-7 text-[11px] flex-1"
+                  >
+                    <MessageCircle className="h-3 w-3 me-1" />
+                    <span>{isAr ? 'مراسلة' : 'Message'}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busyId === `cancel:${c.id}`}
+                    onClick={() => handleCancel(c)}
+                    className="h-7 text-[11px] border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300"
+                  >
+                    <XCircle className="h-3 w-3 me-1" />
+                    <span>{isAr ? 'إنهاء' : 'End'}</span>
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Send Direct VIP Video-Ad Invite */}
       <form
         onSubmit={handleSendInvite}
@@ -216,13 +369,11 @@ export default function AdAgencyCelebritiesPanel({ agencyId }) {
               <Loader2 className="h-4 w-4 animate-spin text-amber-500" />
             ) : preview ? (
               <>
-                {preview.avatar_url && (
-                  <img
-                    src={preview.avatar_url}
-                    alt={preview.name}
-                    className="h-7 w-7 rounded-full object-cover"
-                  />
-                )}
+                <img
+                  src={preview.avatar_url || DEFAULT_AVATAR}
+                  alt={preview.name}
+                  className="h-7 w-7 rounded-full object-cover"
+                />
                 <span className="font-bold text-slate-900 dark:text-white truncate">{preview.name}</span>
                 <span className="text-[11px] text-slate-400 font-mono" dir="ltr">
                   #{preview.profile_id}
@@ -269,8 +420,8 @@ export default function AdAgencyCelebritiesPanel({ agencyId }) {
               <Star className="h-4 w-4 text-amber-500" />
               <span>
                 {isAr
-                  ? `المشاهير المرشحون تلقائياً (10K متابع + 100س بث + 100س فيديو)`
-                  : `Auto-Nominated Celebrities (10K + 100h Live + 100h Video)`}
+                  ? 'المشاهير المرشحون تلقائياً (10K متابع + 100س بث + 100س فيديو)'
+                  : 'Auto-Nominated Celebrities (10K + 100h Live + 100h Video)'}
               </span>
             </h4>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -279,19 +430,14 @@ export default function AdAgencyCelebritiesPanel({ agencyId }) {
                 : 'Creators who met the thresholds and opted in to be discovered by agencies.'}
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
-            <div className="relative">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-2.5" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={isAr ? 'بحث بالاسم أو ID' : 'Search name/ID'}
-                className="h-8 ps-8 w-44 text-xs"
-              />
-            </div>
-            <Button type="button" size="sm" variant="outline" className="h-8" onClick={loadAll}>
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            </Button>
+          <div className="relative">
+            <Search className="h-3.5 w-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-2.5" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={isAr ? 'بحث بالاسم أو ID' : 'Search name/ID'}
+              className="h-8 ps-8 w-44 text-xs"
+            />
           </div>
         </div>
 
@@ -314,13 +460,11 @@ export default function AdAgencyCelebritiesPanel({ agencyId }) {
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="h-10 w-10 rounded-xl bg-slate-900 overflow-hidden flex items-center justify-center shrink-0">
-                      {cr.avatar_url ? (
-                        <img src={cr.avatar_url} alt={cr.name} className="h-full w-full object-cover" />
-                      ) : (
-                        <Star className="h-4 w-4 text-amber-400" />
-                      )}
-                    </div>
+                    <img
+                      src={cr.avatar_url || DEFAULT_AVATAR}
+                      alt={cr.name}
+                      className="h-10 w-10 rounded-xl object-cover shrink-0"
+                    />
                     <div className="min-w-0">
                       <Link
                         to={`/user/${cr.profile_id}`}
@@ -378,101 +522,80 @@ export default function AdAgencyCelebritiesPanel({ agencyId }) {
         )}
       </div>
 
-      {/* Pending & Active Collaborations List */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 dark:border-slate-800 dark:bg-slate-950">
+      {/* SECTION B: Pending & Past Invitations (with avatars!) */}
+      <div
+        data-testid="pending-celebrity-invites-section"
+        className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 dark:border-slate-800 dark:bg-slate-950"
+      >
         <h4 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+          <Clock className="h-4 w-4 text-amber-500" />
           <span>
             {isAr
-              ? `سجل دعوات وشركاء إعلانات الفيديو (${collabs.length})`
-              : `Video-Ad Invites & Active Celebrity Partners (${collabs.length})`}
+              ? `الدعوات قيد الانتظار والسابقة (${pendingOrPastInvites.length})`
+              : `Pending & Past Invitations (${pendingOrPastInvites.length})`}
           </span>
         </h4>
 
-        {collabs.length === 0 ? (
+        {pendingOrPastInvites.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500 dark:border-slate-700">
-            {isAr ? 'لم يتم إرسال أي دعوات تعاون لمشاهير بعد.' : 'No celebrity invitations sent yet.'}
+            {isAr ? 'لا توجد دعوات معلّقة حالياً.' : 'No pending invitations.'}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {collabs.map((c) => (
+            {pendingOrPastInvites.map((c) => (
               <div
                 key={c.id}
-                className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2 text-xs dark:border-slate-800 dark:bg-slate-900"
+                className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-2 text-xs dark:border-slate-800 dark:bg-slate-900"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <Link
-                      to={`/user/${c.profile_id}`}
-                      className="font-extrabold text-sm text-slate-900 dark:text-white hover:underline truncate block"
-                    >
-                      {c.name} (#{c.profile_id})
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Link to={`/user/${c.profile_id}`} className="shrink-0">
+                      <img
+                        src={c.avatar_url || DEFAULT_AVATAR}
+                        alt={c.name}
+                        className="h-10 w-10 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+                      />
                     </Link>
-                    <div className="flex flex-wrap gap-1.5 mt-1 text-[10px] font-bold">
+                    <div className="min-w-0">
+                      <Link
+                        to={`/user/${c.profile_id}`}
+                        className="font-extrabold text-sm text-slate-900 dark:text-white hover:underline truncate block"
+                      >
+                        {c.name} (#{c.profile_id})
+                      </Link>
                       <span
-                        className={`rounded-full px-2 py-0.5 ${
-                          c.status === 'active'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
-                            : c.status === 'pending'
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200'
-                              : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                        className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold mt-0.5 ${
+                          c.status === 'pending'
+                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200'
+                            : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                         }`}
                       >
-                        {c.status === 'active'
-                          ? isAr ? 'نشط ✓' : 'Active ✓'
-                          : c.status === 'pending'
-                            ? isAr ? 'قيد الانتظار' : 'Pending'
-                            : c.status === 'declined'
-                              ? isAr ? 'مرفوض' : 'Declined'
-                              : isAr ? 'منتهي' : 'Ended'}
+                        {c.status === 'pending'
+                          ? isAr ? 'قيد الانتظار' : 'Pending'
+                          : c.status === 'declined'
+                            ? isAr ? 'مرفوض' : 'Declined'
+                            : isAr ? 'منتهي' : 'Ended'}
                       </span>
-                      {c.status === 'active' && (
-                        <span className="rounded-full bg-indigo-100 text-indigo-800 px-2 py-0.5 dark:bg-indigo-500/20 dark:text-indigo-200">
-                          {c.show_in_agency_roster
-                            ? isAr ? 'ظاهر للعملاء' : 'On Public Roster'
-                            : isAr ? 'مخفي عن العملاء' : 'Private'}
-                        </span>
-                      )}
                     </div>
                   </div>
-                  {(c.status === 'pending' || c.status === 'active') && (
+                  {c.status === 'pending' && (
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
                       disabled={busyId === `cancel:${c.id}`}
                       onClick={() => handleCancel(c)}
-                      className="h-7 text-[11px] border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300"
+                      className="h-7 text-[11px] border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300 shrink-0"
                     >
                       <XCircle className="h-3 w-3 me-1" />
-                      <span>{c.status === 'pending' ? (isAr ? 'إلغاء' : 'Cancel') : isAr ? 'إنهاء' : 'End'}</span>
+                      <span>{isAr ? 'إلغاء' : 'Cancel'}</span>
                     </Button>
                   )}
                 </div>
 
-                {c.status === 'active' &&
-                  (c.min_ad_price_coins != null ||
-                    c.min_ad_duration_seconds != null ||
-                    c.max_ad_duration_seconds != null) && (
-                    <div className="flex flex-wrap gap-2 text-[11px]">
-                      {c.min_ad_price_coins != null && (
-                        <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
-                          <Coins className="h-3.5 w-3.5" />
-                          {isAr ? 'أقل سعر:' : 'Min:'} {Number(c.min_ad_price_coins).toLocaleString('en-US')}
-                        </span>
-                      )}
-                      {(c.min_ad_duration_seconds != null || c.max_ad_duration_seconds != null) && (
-                        <span className="inline-flex items-center gap-1 font-bold text-indigo-700 dark:text-indigo-300">
-                          <Clock className="h-3.5 w-3.5" />
-                          {c.min_ad_duration_seconds || '—'}–{c.max_ad_duration_seconds || '—'}s
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                {c.terms_note && (
+                {c.invite_message && (
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">
-                    “{c.terms_note}”
+                    “{c.invite_message}”
                   </p>
                 )}
               </div>

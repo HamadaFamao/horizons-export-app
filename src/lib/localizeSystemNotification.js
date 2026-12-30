@@ -511,6 +511,97 @@ export function localizeAdminSystemMessage(rawMsg, t) {
     }
   }
 
+  // Celebrity video-ad collaboration & client request notices (EN canonical + legacy AR)
+  if (!matchedBody) {
+    m = body.match(/^Agency "(.+?)" invited you to collaborate on video-ad campaigns\./i) ||
+        body.match(/^وكالة "(.+?)" تدعوك لتعاون إعلانات الفيديو/);
+    if (m) {
+      matchedBody = t('s4.dualTrack.notifs.celebrityInviteBody', {
+        agency: m[1].trim(),
+        defaultValue: `Agency "${m[1].trim()}" invited you to collaborate on video-ad campaigns. Review and respond in Important Invitations.`,
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^(.+?)\s*(?:\(#(\d+)\)\s*)?accepted the video-ad collaboration invite(?: from "(.+?)")?\.?$/i);
+    if (m) {
+      matchedBody = t('s4.dualTrack.notifs.celebrityAcceptedBody', {
+        name: m[1].trim(),
+        id: m[2] || '',
+        agency: m[3] || '',
+        defaultValue: `${m[1].trim()}${m[2] ? ` (#${m[2]})` : ''} accepted the video-ad collaboration invite${m[3] ? ` from "${m[3]}"` : ''}.`,
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^(.+?)\s*(?:\(#(\d+)\)\s*)?declined the video-ad collaboration invite(?: from "(.+?)")?\.?$/i);
+    if (m) {
+      matchedBody = t('s4.dualTrack.notifs.celebrityDeclinedBody', {
+        name: m[1].trim(),
+        id: m[2] || '',
+        agency: m[3] || '',
+        defaultValue: `${m[1].trim()}${m[2] ? ` (#${m[2]})` : ''} declined the video-ad collaboration invite${m[3] ? ` from "${m[3]}"` : ''}.`,
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^(.+?)\s*(?:\(#(\d+)\)\s*)?updated(?: their)? video-ad(?: collaboration)? terms(?: with "(.+?)")?(.*)$/i);
+    if (m) {
+      matchedBody = t('s4.dualTrack.notifs.celebrityTermsUpdatedBody', {
+        name: m[1].trim(),
+        id: m[2] || '',
+        agency: m[3] || '',
+        details: (m[4] || '').trim(),
+        defaultValue: `${m[1].trim()}${m[2] ? ` (#${m[2]})` : ''} updated video-ad terms${m[3] ? ` with "${m[3]}"` : ''}${m[4] || ''}`,
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^(.+?)\s*(?:\(#(\d+)\)\s*)?ended their video-ad collaboration(?: with "(.+?)")?\.?$/i);
+    if (m) {
+      matchedBody = t('s4.dualTrack.notifs.celebrityEndedBody', {
+        name: m[1].trim(),
+        id: m[2] || '',
+        agency: m[3] || '',
+        defaultValue: `${m[1].trim()}${m[2] ? ` (#${m[2]})` : ''} ended their video-ad collaboration${m[3] ? ` with "${m[3]}"` : ''}.`,
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^New client request from (.+?)\s*\(#(\d+)\)\s*in "(.+?)"(.*)$/i);
+    if (m) {
+      matchedBody = t('s4.dualTrack.notifs.clientRequestBody', {
+        client: m[1].trim(),
+        id: m[2],
+        agency: m[3].trim(),
+        details: (m[4] || '').replace(/\.$/, '').trim(),
+        defaultValue: `New client request from ${m[1].trim()} (#${m[2]}) in "${m[3].trim()}"${m[4] || ''}`,
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^Advertiser "(.+?)"\s*\(#(\d+)\)\s*selected you for a video-ad request via "(.+?)"/i);
+    if (m) {
+      matchedBody = t('s4.dualTrack.notifs.celebritySelectedBody', {
+        client: m[1].trim(),
+        id: m[2],
+        agency: m[3].trim(),
+        defaultValue: `Advertiser "${m[1].trim()}" (#${m[2]}) selected you for a video-ad request via "${m[3].trim()}" and sent the inquiry to the agency for review.`,
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^Agency "(.+?)" updated your request status to "([^"]+)"(.*)$/i);
+    if (m) {
+      matchedBody = t('s4.dualTrack.notifs.clientRequestUpdatedBody', {
+        agency: m[1].trim(),
+        status: m[2].trim(),
+        details: (m[3] || '').trim(),
+        defaultValue: `Agency "${m[1].trim()}" updated your request status to "${m[2].trim()}"${m[3] || ''}`,
+      });
+    }
+  }
+
   if (matchedBody) {
     content = matchedBody;
   }

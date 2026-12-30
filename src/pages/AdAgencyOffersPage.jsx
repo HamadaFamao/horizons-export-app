@@ -11,6 +11,7 @@ import {
   Clock,
   Coins,
   Copy,
+  Crown,
   ExternalLink,
   Film,
   Layers,
@@ -18,6 +19,7 @@ import {
   Megaphone,
   Palette,
   Rocket,
+  Send,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -31,10 +33,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import {
   buildAdAgencyOffersUrl,
-  clientAuthorizeAdAgency,
   getAdAgencyPublicOffers,
+  submitAdAgencyClientRequest,
 } from '@/lib/dualTrackAgency';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
@@ -100,16 +103,21 @@ export default function AdAgencyOffersPage() {
   const [spaces, setSpaces] = useState([]);
   const [celebrities, setCelebrities] = useState([]);
   const [viewerDelegation, setViewerDelegation] = useState(null);
-  const [activeView, setActiveView] = useState('packages'); // 'packages' | 'members'
+  const [activeView, setActiveView] = useState('packages'); // 'packages' | 'spaces' | 'celebrities'
   const [activeCategory, setActiveCategory] = useState('all');
   const [copied, setCopied] = useState(false);
 
-  // Authorize / Select package modal
-  const [authModalOpen, setAuthModalOpen] = useState(false);
+  // Full Client Ad Request Dialog
+  const [reqModalOpen, setReqModalOpen] = useState(false);
+  const [reqType, setReqType] = useState('custom_campaign'); // 'package_offer' | 'celebrity_video_ad' | 'custom_campaign'
   const [selectedPackage, setSelectedPackage] = useState(null);
+  const [selectedCelebrity, setSelectedCelebrity] = useState(null);
   const [myPages, setMyPages] = useState([]);
   const [selectedPageId, setSelectedPageId] = useState('');
-  const [authNote, setAuthNote] = useState('');
+  const [reqMessage, setReqMessage] = useState('');
+  const [budgetCoins, setBudgetCoins] = useState('');
+  const [desiredDuration, setDesiredDuration] = useState('');
+  const [alsoAuthorize, setAlsoAuthorize] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -167,8 +175,7 @@ export default function AdAgencyOffersPage() {
     setActiveView(view);
     if (typeof window !== 'undefined') {
       setTimeout(() => {
-        const targetId = view === 'members' ? 'agency-members-section' : 'agency-packages-section';
-        const el = document.getElementById(targetId);
+        const el = document.getElementById('agency-content-section');
         el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 60);
     }
@@ -225,55 +232,84 @@ export default function AdAgencyOffersPage() {
     await handleCopyShare();
   };
 
-  const openSelectPackage = (pkg = null, customNote = '') => {
+  const isAlreadyAuthorized = viewerDelegation?.status === 'active';
+
+  const openRequestDialog = ({ type = 'custom_campaign', pkg = null, celebrity = null } = {}) => {
     if (!user?.id) {
       toast({
-        title: isAr ? 'سجّل الدخول أولاً لتفويض الوكالة' : 'Sign in first to authorize this agency',
+        title: isAr ? 'سجّل الدخول أولاً لإرسال طلبك للوكالة' : 'Sign in first to send a request',
       });
       navigate('/auth');
       return;
     }
+    setReqType(type);
     setSelectedPackage(pkg);
+    setSelectedCelebrity(celebrity);
     setSelectedPageId(myPages[0]?.id || '');
-    setAuthNote(
-      customNote ||
-        (pkg
-          ? isAr
-            ? `أرغب في الاستفسار والبدء بباقة: ${pkg.title}`
-            : `I would like to start with package: ${pkg.title}`
-          : isAr
-            ? 'أرغب في تفويض الوكالة لمناقشة حملاتي الإعلانية.'
-            : 'I would like to authorize the agency to discuss my ad campaigns.')
+    setBudgetCoins(
+      pkg?.price_coins != null
+        ? String(pkg.price_coins)
+        : celebrity?.min_ad_price_coins != null
+          ? String(celebrity.min_ad_price_coins)
+          : ''
     );
-    setAuthModalOpen(true);
+    setDesiredDuration(
+      celebrity?.min_ad_duration_seconds != null ? String(celebrity.min_ad_duration_seconds) : ''
+    );
+    setAlsoAuthorize(!isAlreadyAuthorized && type === 'package_offer');
+    setReqMessage(
+      type === 'celebrity_video_ad' && celebrity
+        ? isAr
+          ? `أرغب في طلب إعلان فيديو مع "${celebrity.name}" (#${celebrity.profile_id}). تفاصيل المنتج/الحملة: `
+          : `I would like to request a video ad with "${celebrity.name}" (#${celebrity.profile_id}). Campaign details: `
+        : type === 'package_offer' && pkg
+          ? isAr
+            ? `أرغب في الاستفسار والبدء بباقة "${pkg.title}". `
+            : `I would like to start with package "${pkg.title}". `
+          : isAr
+            ? 'أرغب في الاستفسار عن حملة إعلانية مخصّصة. '
+            : 'I would like to inquire about a custom campaign. '
+    );
+    setReqModalOpen(true);
   };
 
-  const handleConfirmAuthorize = async (e) => {
+  const handleSubmitRequest = async (e) => {
     e.preventDefault();
     if (!agency?.id || submitting) return;
+    if (reqMessage.trim().length < 2) {
+      toast({
+        title: isAr ? 'يرجى كتابة رسالة أو تفاصيل الطلب' : 'Please enter your inquiry message',
+        variant: 'destructive',
+      });
+      return;
+    }
     setSubmitting(true);
     try {
-      await clientAuthorizeAdAgency({
-        agencyId: agency.id,
-        businessPageId: selectedPageId || null,
-        scopes: {
-          manage_campaigns: true,
-          publish_posts: true,
-          view_analytics: true,
-        },
-        note: authNote || null,
+      const res = await submitAdAgencyClientRequest(agency.id, {
+        request_type: reqType,
+        package_id: selectedPackage?.id || null,
+        celebrity_user_id: selectedCelebrity?.id || null,
+        business_page_id: selectedPageId || null,
+        budget_coins: budgetCoins.trim() === '' ? '' : Number(budgetCoins),
+        desired_duration_seconds: desiredDuration.trim() === '' ? '' : Number(desiredDuration),
+        message: reqMessage.trim(),
+        also_authorize: !isAlreadyAuthorized && Boolean(alsoAuthorize),
       });
       toast({
-        title: isAr ? 'تم تفويض الوكالة بنجاح!' : 'Agency authorized successfully!',
-        description: isAr
-          ? 'يمكنك الآن تمويل كرت الترويج ومتابعة حملاتك بأمان من مركز الإعلانات.'
-          : 'You can now fund a Promo Card and manage campaigns safely in the Ads Center.',
+        title: isAr ? 'تم إرسال طلبك للوكالة بنجاح!' : 'Request sent to agency!',
+        description: res?.notified_celebrity
+          ? isAr
+            ? 'وصل طلبك إلى لوحة الوكالة، وتم إشعار المذيع/المشهور باختياره فوراً.'
+            : 'Your inquiry reached the agency, and the selected creator has been notified.'
+          : isAr
+            ? 'سيقوم الوكيل بمراجعة طلبك والتواصل معك مباشرةً.'
+            : 'The agency will review your request and follow up shortly.',
       });
-      setAuthModalOpen(false);
+      setReqModalOpen(false);
       await loadOffers();
     } catch (err) {
       toast({
-        title: isAr ? 'تعذر إتمام التفويض' : 'Could not authorize agency',
+        title: isAr ? 'تعذر إرسال الطلب' : 'Could not send request',
         description: err?.message,
         variant: 'destructive',
       });
@@ -324,13 +360,11 @@ export default function AdAgencyOffersPage() {
     );
   }
 
-  const isAlreadyAuthorized = viewerDelegation?.status === 'active';
   const ownerProfileHref = agency.owner?.profile_id ? `/user/${agency.owner.profile_id}` : null;
   const stats = agency.stats || {};
-  const membersTotal =
-    Number(stats.approved_spaces_count ?? spaces.length) +
-    Number(stats.celebrity_creators_count ?? celebrities.length);
   const packagesTotal = Number(stats.active_packages_count ?? packages.length);
+  const spacesTotal = Number(stats.approved_spaces_count ?? spaces.length);
+  const celebsTotal = Number(stats.celebrity_creators_count ?? celebrities.length);
 
   return (
     <div
@@ -424,9 +458,9 @@ export default function AdAgencyOffersPage() {
             </div>
           </div>
 
-          {/* Clickable Stats + Primary Actions */}
+          {/* 3 Separate Hero Navigation Pills + Actions */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-3 border-t border-white/15">
-            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               <button
                 type="button"
                 data-testid="hero-stat-packages-btn"
@@ -439,47 +473,62 @@ export default function AdAgencyOffersPage() {
               >
                 <Layers className="h-3.5 w-3.5 text-amber-300" />
                 <span className="font-black text-white">{packagesTotal}</span>
-                <span className="text-slate-100">{isAr ? 'باقات متاحة' : 'Packages'}</span>
+                <span>{isAr ? 'الباقات' : 'Packages'}</span>
               </button>
-
-              <div className="rounded-xl bg-white/10 border border-white/10 px-3 py-1.5 flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-sky-300" />
-                <span className="font-black text-white">{stats.active_clients_count ?? 0}</span>
-                <span className="text-slate-300">{isAr ? 'عملاء مفوّضون' : 'Clients'}</span>
-              </div>
 
               <button
                 type="button"
-                data-testid="hero-stat-members-btn"
-                onClick={() => jumpToView('members')}
+                data-testid="hero-stat-spaces-btn"
+                onClick={() => jumpToView('spaces')}
                 className={`rounded-xl border px-3 py-1.5 flex items-center gap-1.5 transition cursor-pointer ${
-                  activeView === 'members'
-                    ? 'bg-emerald-400/25 border-emerald-300/70 text-white shadow-sm'
+                  activeView === 'spaces'
+                    ? 'bg-sky-400/25 border-sky-300/70 text-white shadow-sm'
                     : 'bg-white/10 border-white/15 hover:bg-white/20 text-slate-200'
                 }`}
               >
-                <Store className="h-3.5 w-3.5 text-emerald-300" />
-                <span className="font-black text-white">{membersTotal}</span>
-                <span className="text-slate-100">{isAr ? 'الأعضاء والمبدعون' : 'Members & Creators'}</span>
+                <Store className="h-3.5 w-3.5 text-sky-300" />
+                <span className="font-black text-white">{spacesTotal}</span>
+                <span>{isAr ? 'المصممون والمساحات' : 'Creators & Spaces'}</span>
               </button>
+
+              <button
+                type="button"
+                data-testid="hero-stat-celebrities-btn"
+                onClick={() => jumpToView('celebrities')}
+                className={`rounded-xl border px-3 py-1.5 flex items-center gap-1.5 transition cursor-pointer font-bold ${
+                  activeView === 'celebrities'
+                    ? 'bg-gradient-to-r from-amber-400 to-orange-500 border-amber-300 text-slate-950 shadow'
+                    : 'bg-amber-500/20 border-amber-400/50 hover:bg-amber-500/30 text-amber-100'
+                }`}
+              >
+                <Crown className={`h-3.5 w-3.5 ${activeView === 'celebrities' ? 'text-slate-950' : 'text-amber-300'}`} />
+                <span className="font-black">{celebsTotal}</span>
+                <span>{isAr ? 'المشاهير' : 'Celebrities'}</span>
+              </button>
+
+              <div className="rounded-xl bg-white/10 border border-white/10 px-3 py-1.5 flex items-center gap-1.5">
+                <Users className="h-3.5 w-3.5 text-emerald-300" />
+                <span className="font-black text-white">{stats.active_clients_count ?? 0}</span>
+                <span className="text-slate-300">{isAr ? 'عملاء' : 'Clients'}</span>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {isAlreadyAuthorized ? (
+              <Button
+                type="button"
+                onClick={() => openRequestDialog({ type: 'custom_campaign' })}
+                className="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold"
+              >
+                <Send className="h-4 w-4 me-1.5" />
+                <span>{isAr ? 'إرسال طلب أو استفسار' : 'Send Inquiry'}</span>
+              </Button>
+
+              {isAlreadyAuthorized && (
                 <Button asChild className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold">
                   <Link to="/ads?tab=delegations">
                     <CheckCircle2 className="h-4 w-4 me-1.5" />
-                    <span>{isAr ? 'الوكالة مفوّضة لك — إدارة الكروت' : 'Authorized — Manage Cards'}</span>
+                    <span>{isAr ? 'إدارة كروت الترويج' : 'Manage Cards'}</span>
                   </Link>
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  onClick={() => openSelectPackage(null)}
-                  className="bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold"
-                >
-                  <ShieldCheck className="h-4 w-4 me-1.5" />
-                  <span>{isAr ? 'تفويض الوكالة الآن' : 'Authorize Agency'}</span>
                 </Button>
               )}
 
@@ -512,13 +561,16 @@ export default function AdAgencyOffersPage() {
         </div>
       </section>
 
-      {/* Prominent View Switcher directly beneath Hero */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs dark:border-slate-800 dark:bg-slate-950">
+      {/* 3-Tab Dedicated Switcher */}
+      <div
+        id="agency-content-section"
+        className="scroll-mt-20 grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xs dark:border-slate-800 dark:bg-slate-950"
+      >
         <button
           type="button"
           data-testid="offers-tab-packages"
           onClick={() => setActiveView('packages')}
-          className={`flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition ${
+          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition ${
             activeView === 'packages'
               ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-sm'
               : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900'
@@ -530,23 +582,37 @@ export default function AdAgencyOffersPage() {
 
         <button
           type="button"
-          data-testid="offers-tab-members"
-          onClick={() => setActiveView('members')}
-          className={`flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition ${
-            activeView === 'members'
+          data-testid="offers-tab-spaces"
+          onClick={() => setActiveView('spaces')}
+          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition ${
+            activeView === 'spaces'
               ? 'bg-gradient-to-r from-indigo-600 to-sky-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900'
           }`}
         >
-          <Users className="h-4 w-4 shrink-0" />
-          <span>{isAr ? `الأعضاء والمبدعون (${membersTotal})` : `Members & Creators (${membersTotal})`}</span>
+          <Store className="h-4 w-4 shrink-0" />
+          <span>{isAr ? `المصممون والمساحات (${spacesTotal})` : `Creators & Spaces (${spacesTotal})`}</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="offers-tab-celebrities"
+          onClick={() => setActiveView('celebrities')}
+          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition ${
+            activeView === 'celebrities'
+              ? 'bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-amber-300 border border-amber-400/60 shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900'
+          }`}
+        >
+          <Crown className="h-4 w-4 shrink-0" />
+          <span>{isAr ? `المشاهير المرشحون (${celebsTotal})` : `Recommended Celebrities (${celebsTotal})`}</span>
         </button>
       </div>
 
-      {/* PACKAGES VIEW (renders immediately on top!) */}
+      {/* TAB 1: PACKAGES VIEW */}
       {activeView === 'packages' && (
         <div className="space-y-6">
-          <section id="agency-packages-section" className="scroll-mt-20 space-y-4">
+          <section className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
@@ -594,11 +660,16 @@ export default function AdAgencyOffersPage() {
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                   {isAr
-                    ? 'يمكنك تفويض الوكالة مباشرةً أو مراسلة الوكيل للحصول على عرض مخصّص يناسب نشاطك.'
-                    : 'You can authorize the agency directly or message the lead for a custom quote.'}
+                    ? 'يمكنك إرسال طلب مخصّص ومناقشة احتياجك مباشرة مع الوكالة.'
+                    : 'Send a custom inquiry to discuss a tailored offer directly with the agency.'}
                 </p>
-                <Button type="button" size="sm" onClick={() => openSelectPackage(null)} className="mt-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">
-                  {isAr ? 'طلب عرض مخصّص وتفويض' : 'Request Custom Offer'}
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => openRequestDialog({ type: 'custom_campaign' })}
+                  className="mt-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold"
+                >
+                  {isAr ? 'طلب عرض مخصّص' : 'Request Custom Offer'}
                 </Button>
               </div>
             ) : (
@@ -674,27 +745,18 @@ export default function AdAgencyOffersPage() {
                           )}
                         </div>
 
-                        {isAlreadyAuthorized ? (
-                          <Button asChild className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
-                            <Link to="/ads?tab=delegations">
-                              <CheckCircle2 className="h-4 w-4 me-1.5" />
-                              <span>{isAr ? 'متابعة وتنفيذ عبر كرت الترويج' : 'Proceed via Promo Card'}</span>
-                            </Link>
-                          </Button>
-                        ) : (
-                          <Button
-                            type="button"
-                            onClick={() => openSelectPackage(pkg)}
-                            className={`w-full font-extrabold ${
-                              pkg.is_featured
-                                ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950'
-                                : 'bg-slate-900 hover:bg-slate-800 text-white dark:bg-indigo-600 dark:hover:bg-indigo-500'
-                            }`}
-                          >
-                            <ShieldCheck className="h-4 w-4 me-1.5" />
-                            <span>{isAr ? 'اختيار هذه الباقة وتفويض الوكالة' : 'Select Package & Authorize'}</span>
-                          </Button>
-                        )}
+                        <Button
+                          type="button"
+                          onClick={() => openRequestDialog({ type: 'package_offer', pkg })}
+                          className={`w-full font-extrabold ${
+                            pkg.is_featured
+                              ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950'
+                              : 'bg-slate-900 hover:bg-slate-800 text-white dark:bg-indigo-600 dark:hover:bg-indigo-500'
+                          }`}
+                        >
+                          <Send className="h-4 w-4 me-1.5" />
+                          <span>{isAr ? 'طلب هذه الباقة الآن' : 'Request This Package'}</span>
+                        </Button>
                       </div>
                     </article>
                   );
@@ -715,10 +777,10 @@ export default function AdAgencyOffersPage() {
               {[
                 {
                   step: '1',
-                  title: isAr ? 'اختر الباقة وفوّض الوكالة' : 'Pick a Package & Authorize',
+                  title: isAr ? 'اختر الباقة أو المشهور وأرسل طلبك' : 'Pick a Package or Creator',
                   desc: isAr
-                    ? 'اضغط على الباقة المناسبة لفهم المزايا وتفويض الوكالة بأمان بدون مشاركة كلمة مرورك أبداً.'
-                    : 'Select the package that fits your goal and authorize safely with zero password sharing.',
+                    ? 'اكتب تفاصيل حملتك وميزانيتك المقترحة دون مشاركة كلمة مرورك أبداً.'
+                    : 'Send your campaign brief and optional budget with zero password sharing.',
                   icon: ShieldCheck,
                   tone: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30',
                 },
@@ -727,7 +789,7 @@ export default function AdAgencyOffersPage() {
                   title: isAr ? 'موّل حملتك بحماية كاملة' : 'Fund Safely via Promo Card',
                   desc: isAr
                     ? 'تُحجز ميزانية الإعلان في Promo Card مملوك لك أو عقد Escrow للمشاهير ولا تُصرف إلا لغرض الحملة.'
-                    : 'Budgets stay locked in your own Promo Card or Escrow deal until campaign delivery.',
+                    : 'Budgets stay locked in your own Promo Card or Escrow deal until delivery.',
                   icon: Coins,
                   tone: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
                 },
@@ -736,7 +798,7 @@ export default function AdAgencyOffersPage() {
                   title: isAr ? 'تابع النتائج مع تحكّم كامل' : 'Track Results & Stay in Control',
                   desc: isAr
                     ? 'اطّلع على التقارير، استرد أي رصيد غير مستخدم، وألغِ التفويض في أي وقت بضغطة واحدة.'
-                    : 'Monitor performance, refund unused balance, and revoke access anytime in one click.',
+                    : 'Monitor performance, refund unused balance, and revoke access anytime.',
                   icon: CheckCircle2,
                   tone: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
                 },
@@ -760,218 +822,249 @@ export default function AdAgencyOffersPage() {
         </div>
       )}
 
-      {/* MEMBERS & CREATORS VIEW */}
-      {activeView === 'members' && (
-        <section id="agency-members-section" className="scroll-mt-20 space-y-6">
-          {/* Affiliated Approved Creative Spaces */}
-          <div className="space-y-3">
-            <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <Store className="h-5 w-5 text-indigo-500" />
-                <span>
-                  {isAr
-                    ? `مساحات الأعمال والمبدعون المعتمدون بالوكالة (${spaces.length})`
-                    : `Approved Creative Spaces & Stores (${spaces.length})`}
-                </span>
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+      {/* TAB 2: DESIGNERS & APPROVED CREATIVE SPACES */}
+      {activeView === 'spaces' && (
+        <section className="space-y-4">
+          <div>
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <Store className="h-5 w-5 text-indigo-500" />
+              <span>
                 {isAr
-                  ? 'صناع محتوى ومتاجر رقمية معتمدة تعمل تحت إشراف هذه الوكالة.'
-                  : 'Verified digital creators and stores affiliated with this agency.'}
-              </p>
-            </div>
+                  ? `مساحات الأعمال والمبدعون المعتمدون بالوكالة (${spaces.length})`
+                  : `Approved Creative Spaces & Stores (${spaces.length})`}
+              </span>
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {isAr
+                ? 'صناع محتوى ومتاجر رقمية معتمدة تعمل تحت إشراف هذه الوكالة.'
+                : 'Verified digital creators and stores affiliated with this agency.'}
+            </p>
+          </div>
 
-            {spaces.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-950">
-                {isAr
-                  ? 'لا توجد مساحات أعمال معتمدة مرتبطة بالوكالة حالياً.'
-                  : 'No approved creative spaces are affiliated with this agency yet.'}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {spaces.map((sp) => (
-                  <Link
-                    key={sp.id}
-                    to={`/business/${sp.slug || sp.id}`}
-                    className="group rounded-2xl border border-slate-200 bg-white overflow-hidden hover:border-indigo-400 transition dark:border-slate-800 dark:bg-slate-950"
-                  >
-                    <div className="h-24 bg-gradient-to-br from-indigo-900/80 to-slate-900 relative overflow-hidden">
-                      {sp.cover_url && (
-                        <img src={sp.cover_url} alt={sp.name} className="h-full w-full object-cover opacity-80 group-hover:scale-105 transition" />
+          {spaces.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-950">
+              {isAr
+                ? 'لا توجد مساحات أعمال معتمدة مرتبطة بالوكالة حالياً.'
+                : 'No approved creative spaces are affiliated with this agency yet.'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {spaces.map((sp) => (
+                <Link
+                  key={sp.id}
+                  to={`/business/${sp.slug || sp.id}`}
+                  className="group rounded-2xl border border-slate-200 bg-white overflow-hidden hover:border-indigo-400 transition dark:border-slate-800 dark:bg-slate-950"
+                >
+                  <div className="h-24 bg-gradient-to-br from-indigo-900/80 to-slate-900 relative overflow-hidden">
+                    {sp.cover_url && (
+                      <img src={sp.cover_url} alt={sp.name} className="h-full w-full object-cover opacity-80 group-hover:scale-105 transition" />
+                    )}
+                  </div>
+                  <div className="p-3 flex items-center gap-2.5 -mt-6 relative">
+                    <div className="h-12 w-12 rounded-xl border-2 border-white bg-white overflow-hidden flex items-center justify-center shadow dark:border-slate-950 dark:bg-slate-900 shrink-0">
+                      {sp.logo_url ? (
+                        <img src={sp.logo_url} alt={sp.name} className="h-full w-full object-cover" />
+                      ) : (
+                        <Store className="h-5 w-5 text-indigo-500" />
                       )}
                     </div>
-                    <div className="p-3 flex items-center gap-2.5 -mt-6 relative">
-                      <div className="h-12 w-12 rounded-xl border-2 border-white bg-white overflow-hidden flex items-center justify-center shadow dark:border-slate-950 dark:bg-slate-900 shrink-0">
-                        {sp.logo_url ? (
-                          <img src={sp.logo_url} alt={sp.name} className="h-full w-full object-cover" />
-                        ) : (
-                          <Store className="h-5 w-5 text-indigo-500" />
-                        )}
+                    <div className="min-w-0 pt-4">
+                      <div className="flex items-center gap-1 font-extrabold text-sm text-slate-900 dark:text-white truncate">
+                        <span className="truncate">{sp.name}</span>
+                        {sp.is_verified && <BadgeCheck className="h-3.5 w-3.5 text-sky-500 shrink-0" />}
                       </div>
-                      <div className="min-w-0 pt-4">
-                        <div className="flex items-center gap-1 font-extrabold text-sm text-slate-900 dark:text-white truncate">
-                          <span className="truncate">{sp.name}</span>
-                          {sp.is_verified && <BadgeCheck className="h-3.5 w-3.5 text-sky-500 shrink-0" />}
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          {isAr ? 'اضغط لاستعراض الأعمال والمتجر' : 'Open creative space & store'}
-                        </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        {isAr ? 'اضغط لاستعراض الأعمال والمتجر' : 'Open creative space & store'}
                       </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Celebrity Video-Ad Creators Roster */}
-          <div className="space-y-3">
-            <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <Film className="h-5 w-5 text-amber-500" />
-                <span>
-                  {isAr
-                    ? `المشاهير المرشحون لإعلانات الفيديو (${celebrities.length})`
-                    : `Recommended Video-Ad Celebrities (${celebrities.length})`}
-                </span>
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {isAr
-                  ? 'صناع محتوى ومشاهير وافقوا اختيارياً على الظهور للعملاء لتلقّي طلبات الإعلانات الفيديو عبر الوكالة.'
-                  : 'Creators who opted in to appear here for video-ad requests coordinated by this agency.'}
-              </p>
-            </div>
-
-            {celebrities.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-amber-300/70 bg-amber-50/40 p-6 text-center text-xs text-amber-900/80 dark:border-amber-500/30 dark:bg-amber-950/15 dark:text-amber-200/80">
-                {isAr
-                  ? 'لم يقم أي من المشاهير بالظهور في قائمة الترشيحات بعد.'
-                  : 'No celebrity video-ad creators have opted into this agency roster yet.'}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {celebrities.map((cr) => (
-                  <div
-                    key={cr.id}
-                    className="rounded-2xl border border-amber-300/70 bg-gradient-to-b from-amber-50/60 via-white to-white p-4 flex flex-col justify-between gap-3 dark:border-amber-500/35 dark:from-amber-950/20 dark:via-slate-950 dark:to-slate-950"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <Link to={`/user/${cr.profile_id}`} className="shrink-0">
-                        <div className="h-14 w-14 rounded-2xl border-2 border-amber-400/60 overflow-hidden bg-slate-900 flex items-center justify-center">
-                          {cr.avatar_url ? (
-                            <img src={cr.avatar_url} alt={cr.name} className="h-full w-full object-cover" />
-                          ) : (
-                            <Star className="h-6 w-6 text-amber-400" />
-                          )}
-                        </div>
-                      </Link>
-                      <div className="min-w-0 space-y-0.5">
-                        <Link
-                          to={`/user/${cr.profile_id}`}
-                          className="flex items-center gap-1 font-extrabold text-sm text-slate-900 dark:text-white hover:underline truncate"
-                        >
-                          <span className="truncate">{cr.name}</span>
-                          {cr.verified && <BadgeCheck className="h-3.5 w-3.5 text-sky-500 shrink-0" />}
-                        </Link>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                          #{cr.profile_id} · {Number(cr.followers_count || 0).toLocaleString('en-US')}{' '}
-                          {isAr ? 'متابع' : 'followers'}
-                        </div>
-                      </div>
-                    </div>
-
-                    {(cr.min_ad_price_coins != null ||
-                      cr.min_ad_duration_seconds != null ||
-                      cr.max_ad_duration_seconds != null) && (
-                      <div className="flex flex-wrap gap-1.5 text-[11px]">
-                        {cr.min_ad_price_coins != null && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 font-bold dark:bg-amber-500/20 dark:text-amber-200">
-                            <Coins className="h-3 w-3" />
-                            <span>
-                              {isAr ? 'ابتداءً من' : 'From'} {Number(cr.min_ad_price_coins).toLocaleString('en-US')}
-                            </span>
-                          </span>
-                        )}
-                        {(cr.min_ad_duration_seconds != null || cr.max_ad_duration_seconds != null) && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 text-indigo-900 px-2.5 py-0.5 font-bold dark:bg-indigo-500/20 dark:text-indigo-200">
-                            <Clock className="h-3 w-3" />
-                            <span>
-                              {cr.min_ad_duration_seconds || '—'}–{cr.max_ad_duration_seconds || '—'} {isAr ? 'ث' : 's'}
-                            </span>
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    {cr.terms_note && (
-                      <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">
-                        {cr.terms_note}
-                      </p>
-                    )}
-
-                    <div className="flex items-center gap-2 pt-1">
-                      <Button asChild size="sm" variant="outline" className="flex-1 h-8 text-[11px]">
-                        <Link to={`/user/${cr.profile_id}`}>
-                          <span>{isAr ? 'الملف الشخصي' : 'Profile'}</span>
-                        </Link>
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() =>
-                          openSelectPackage(
-                            null,
-                            isAr
-                              ? `أرغب في طلب إعلان فيديو مع صانع المحتوى "${cr.name}" (#${cr.profile_id}) عبر الوكالة.`
-                              : `I would like to request a video ad with creator "${cr.name}" (#${cr.profile_id}) via the agency.`
-                          )
-                        }
-                        className="flex-1 h-8 text-[11px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold"
-                      >
-                        <Megaphone className="h-3 w-3 me-1" />
-                        <span>{isAr ? 'طلب إعلان' : 'Request Ad'}</span>
-                      </Button>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
-      {/* Select Package & Authorize Dialog */}
-      <Dialog open={authModalOpen} onOpenChange={setAuthModalOpen}>
-        <DialogContent className="max-w-md" dir={isAr ? 'rtl' : 'ltr'}>
+      {/* TAB 3: RECOMMENDED CELEBRITIES */}
+      {activeView === 'celebrities' && (
+        <section className="space-y-4">
+          <div>
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <Crown className="h-5 w-5 text-amber-500" />
+              <span>
+                {isAr
+                  ? `المشاهير المرشحون لإعلانات الفيديو (${celebrities.length})`
+                  : `Recommended Video-Ad Celebrities (${celebrities.length})`}
+              </span>
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {isAr
+                ? 'صناع محتوى ومشاهير وافقوا اختيارياً على الظهور للعملاء لتلقّي طلبات الإعلانات الفيديو عبر الوكالة.'
+                : 'Creators who opted in to receive video-ad requests coordinated by this agency.'}
+            </p>
+          </div>
+
+          {celebrities.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-amber-300/70 bg-amber-50/40 p-8 text-center text-xs text-amber-900/80 dark:border-amber-500/30 dark:bg-amber-950/15 dark:text-amber-200/80">
+              {isAr
+                ? 'لم يقم أي من المشاهير بالظهور في قائمة الترشيحات بعد.'
+                : 'No celebrity video-ad creators have opted into this agency roster yet.'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {celebrities.map((cr) => (
+                <div
+                  key={cr.id}
+                  className="rounded-2xl border border-amber-300/70 bg-gradient-to-b from-amber-50/60 via-white to-white p-4 flex flex-col justify-between gap-3 dark:border-amber-500/35 dark:from-amber-950/20 dark:via-slate-950 dark:to-slate-950"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Link to={`/user/${cr.profile_id}`} className="shrink-0">
+                      <div className="h-14 w-14 rounded-2xl border-2 border-amber-400/60 overflow-hidden bg-slate-900 flex items-center justify-center">
+                        {cr.avatar_url ? (
+                          <img src={cr.avatar_url} alt={cr.name} className="h-full w-full object-cover" />
+                        ) : (
+                          <Star className="h-6 w-6 text-amber-400" />
+                        )}
+                      </div>
+                    </Link>
+                    <div className="min-w-0 space-y-0.5">
+                      <Link
+                        to={`/user/${cr.profile_id}`}
+                        className="flex items-center gap-1 font-extrabold text-sm text-slate-900 dark:text-white hover:underline truncate"
+                      >
+                        <span className="truncate">{cr.name}</span>
+                        {cr.verified && <BadgeCheck className="h-3.5 w-3.5 text-sky-500 shrink-0" />}
+                      </Link>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        #{cr.profile_id} · {Number(cr.followers_count || 0).toLocaleString('en-US')}{' '}
+                        {isAr ? 'متابع' : 'followers'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {(cr.min_ad_price_coins != null ||
+                    cr.min_ad_duration_seconds != null ||
+                    cr.max_ad_duration_seconds != null) && (
+                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                      {cr.min_ad_price_coins != null && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 font-bold dark:bg-amber-500/20 dark:text-amber-200">
+                          <Coins className="h-3 w-3" />
+                          <span>
+                            {isAr ? 'ابتداءً من' : 'From'} {Number(cr.min_ad_price_coins).toLocaleString('en-US')}
+                          </span>
+                        </span>
+                      )}
+                      {(cr.min_ad_duration_seconds != null || cr.max_ad_duration_seconds != null) && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 text-indigo-900 px-2.5 py-0.5 font-bold dark:bg-indigo-500/20 dark:text-indigo-200">
+                          <Clock className="h-3 w-3" />
+                          <span>
+                            {cr.min_ad_duration_seconds || '—'}–{cr.max_ad_duration_seconds || '—'} {isAr ? 'ث' : 's'}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {cr.terms_note && (
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">
+                      {cr.terms_note}
+                    </p>
+                  )}
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <Button asChild size="sm" variant="outline" className="flex-1 h-8 text-[11px]">
+                      <Link to={`/user/${cr.profile_id}`}>
+                        <span>{isAr ? 'الملف الشخصي' : 'Profile'}</span>
+                      </Link>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() =>
+                        openRequestDialog({ type: 'celebrity_video_ad', celebrity: cr })
+                      }
+                      className="flex-1 h-8 text-[11px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold"
+                    >
+                      <Film className="h-3 w-3 me-1" />
+                      <span>{isAr ? 'طلب إعلان' : 'Request Ad'}</span>
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Full Client Ad Request Dialog */}
+      <Dialog open={reqModalOpen} onOpenChange={setReqModalOpen}>
+        <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto" dir={isAr ? 'rtl' : 'ltr'}>
           <DialogHeader>
-            <DialogTitle className="font-black text-base">
-              {selectedPackage
-                ? isAr
-                  ? `طلب باقة: ${selectedPackage.title}`
-                  : `Select Package: ${selectedPackage.title}`
-                : isAr
-                  ? `تفويض وكالة ${agency.name}`
-                  : `Authorize ${agency.name}`}
+            <DialogTitle className="font-black text-base flex items-center gap-2">
+              <Send className="h-4 w-4 text-amber-500" />
+              <span>
+                {reqType === 'celebrity_video_ad' && selectedCelebrity
+                  ? isAr
+                    ? `طلب إعلان فيديو مع ${selectedCelebrity.name}`
+                    : `Request Video Ad with ${selectedCelebrity.name}`
+                  : reqType === 'package_offer' && selectedPackage
+                    ? isAr
+                      ? `طلب باقة: ${selectedPackage.title}`
+                      : `Request Package: ${selectedPackage.title}`
+                    : isAr
+                      ? `إرسال طلب أو استفسار لوكالة ${agency.name}`
+                      : `Send Request to ${agency.name}`}
+              </span>
             </DialogTitle>
             <DialogDescription className="text-xs">
-              {isAr
-                ? 'سيتم فتح تفويض آمن مع الوكالة دون مشاركة كلمة المرور. يمكنك تمويل كرت الترويج أو إلغاء التفويض في أي وقت.'
-                : 'Creates a secure delegation without sharing your password. You control Promo Card funding and can revoke access anytime.'}
+              {reqType === 'celebrity_video_ad'
+                ? isAr
+                  ? 'سيصل طلبك مباشرةً إلى قائمة «طلبات العملاء» في لوحة الوكالة، كما سيُشعَر المذيع باختياره فوراً.'
+                  : 'Your request goes directly to the agency’s Client Requests tab, and the selected creator is notified immediately.'
+                : isAr
+                  ? 'اشرح هدفك الإعلاني وسيراجع الوكيل طلبك ويتواصل معك مباشرةً.'
+                  : 'Share your campaign brief and the agency lead will review and respond directly.'}
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleConfirmAuthorize} className="space-y-3 text-xs">
+          <form onSubmit={handleSubmitRequest} className="space-y-3.5 text-xs">
+            {/* Selected Celebrity or Package Preview */}
+            {reqType === 'celebrity_video_ad' && selectedCelebrity && (
+              <div className="flex items-center gap-3 rounded-2xl border border-amber-300/70 bg-amber-50/70 p-3 dark:border-amber-500/35 dark:bg-amber-950/25">
+                <div className="h-12 w-12 rounded-xl overflow-hidden bg-slate-900 flex items-center justify-center shrink-0">
+                  {selectedCelebrity.avatar_url ? (
+                    <img src={selectedCelebrity.avatar_url} alt={selectedCelebrity.name} className="h-full w-full object-cover" />
+                  ) : (
+                    <Star className="h-5 w-5 text-amber-400" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
+                    {selectedCelebrity.name} (#{selectedCelebrity.profile_id})
+                  </div>
+                  <div className="text-[11px] text-amber-900 dark:text-amber-200">
+                    {selectedCelebrity.min_ad_price_coins != null
+                      ? `${isAr ? 'أقل سعر:' : 'Min Price:'} ${Number(selectedCelebrity.min_ad_price_coins).toLocaleString('en-US')} Coins`
+                      : isAr ? 'السعر بالتفاوض' : 'Negotiable rate'}
+                    {selectedCelebrity.min_ad_duration_seconds != null || selectedCelebrity.max_ad_duration_seconds != null
+                      ? ` · ${selectedCelebrity.min_ad_duration_seconds || '—'}–${selectedCelebrity.max_ad_duration_seconds || '—'}s`
+                      : ''}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {myPages.length > 0 && (
               <div className="space-y-1">
                 <label className="font-bold text-slate-800 dark:text-slate-200 block">
-                  {isAr ? 'ربط التفويض بمساحة أعمال (اختياري)' : 'Link a Business Space (optional)'}
+                  {isAr ? 'المساحة أو النشاط المطلوب الإعلان عنه (اختياري)' : 'Business Space to Promote (optional)'}
                 </label>
                 <select
                   value={selectedPageId}
                   onChange={(e) => setSelectedPageId(e.target.value)}
                   className="w-full h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-900"
                 >
-                  <option value="">{isAr ? '— بدون ربط مساحة محددة —' : '— No specific page —'}</option>
+                  <option value="">{isAr ? '— بدون تحديد مساحة —' : '— No specific page —'}</option>
                   {myPages.map((pg) => (
                     <option key={pg.id} value={pg.id}>
                       {pg.name}
@@ -981,30 +1074,81 @@ export default function AdAgencyOffersPage() {
               </div>
             )}
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-800 dark:text-slate-200 block">
+                  {isAr ? 'الميزانية المقترحة بالعملات (اختياري)' : 'Proposed Budget in Coins (optional)'}
+                </label>
+                <Input
+                  type="number"
+                  min={0}
+                  dir="ltr"
+                  value={budgetCoins}
+                  onChange={(e) => setBudgetCoins(e.target.value)}
+                  placeholder="15000"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-slate-800 dark:text-slate-200 block">
+                  {isAr ? 'مدة الإعلان المطلوبة بالثواني (اختياري)' : 'Desired Duration in sec (optional)'}
+                </label>
+                <Input
+                  type="number"
+                  min={1}
+                  dir="ltr"
+                  value={desiredDuration}
+                  onChange={(e) => setDesiredDuration(e.target.value)}
+                  placeholder="30"
+                />
+              </div>
+            </div>
+
             <div className="space-y-1">
               <label className="font-bold text-slate-800 dark:text-slate-200 block">
-                {isAr ? 'رسالتك وتفاصيل هدفك للوكالة' : 'Your note / campaign goal'}
+                {isAr ? 'رسالتك وتفاصيل الطلب أو الاستفسار *' : 'Your Message / Campaign Brief *'}
               </label>
               <Textarea
-                rows={3}
-                value={authNote}
-                onChange={(e) => setAuthNote(e.target.value.slice(0, 500))}
+                required
+                rows={4}
+                value={reqMessage}
+                onChange={(e) => setReqMessage(e.target.value.slice(0, 1000))}
+                placeholder={
+                  isAr
+                    ? 'اكتب تفاصيل حملتك، المنتج المراد الترويج له، وأي استفسارات...'
+                    : 'Describe your product, campaign goal, timeline, and questions...'
+                }
                 className="text-xs"
               />
             </div>
 
+            {!isAlreadyAuthorized && (
+              <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-2.5 cursor-pointer dark:border-slate-800 dark:bg-slate-900">
+                <input
+                  type="checkbox"
+                  checked={alsoAuthorize}
+                  onChange={(e) => setAlsoAuthorize(e.target.checked)}
+                  className="mt-0.5 accent-amber-500"
+                />
+                <span className="text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                  {isAr
+                    ? 'تفويض هذه الوكالة أيضاً لإدارة حملاتي بأمان عبر كروت الترويج (يمكنك إلغاء التفويض لاحقاً في أي وقت).'
+                    : 'Also authorize this agency to run Promo Card campaigns safely (revocable anytime).'}
+                </span>
+              </label>
+            )}
+
             <div className="flex items-center justify-end gap-2 pt-1">
-              <Button type="button" variant="outline" size="sm" onClick={() => setAuthModalOpen(false)}>
+              <Button type="button" variant="outline" size="sm" onClick={() => setReqModalOpen(false)}>
                 {isAr ? 'إلغاء' : 'Cancel'}
               </Button>
               <Button
                 type="submit"
                 size="sm"
-                disabled={submitting}
-                className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold"
+                disabled={submitting || reqMessage.trim().length < 2}
+                className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold"
               >
-                {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" /> : <ShieldCheck className="h-3.5 w-3.5 me-1.5" />}
-                <span>{isAr ? 'تأكيد التفويض الآن' : 'Confirm Authorization'}</span>
+                {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin me-1.5" /> : <Send className="h-3.5 w-3.5 me-1.5" />}
+                <span>{isAr ? 'إرسال الطلب الآن' : 'Submit Request'}</span>
               </Button>
             </div>
           </form>

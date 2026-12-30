@@ -23,6 +23,7 @@ import {
   respondAdAgencyTeamInvite,
 } from '@/lib/dualTrackAgency';
 import { IMPORTANT_INBOX_UPDATED_EVENT } from '@/components/ImportantInboxEntry';
+import { localizeNotificationRow } from '@/lib/localizeSystemNotification';
 import CelebrityAdCollabInviteCard from '@/components/family/CelebrityAdCollabInviteCard';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
@@ -31,6 +32,7 @@ const AGENCY_INVITE_TYPES = new Set([
   'ad_celebrity_collab_invite',
   'ad_celebrity_collab_responded',
   'ad_celebrity_terms_updated',
+  'ad_celebrity_selected',
   'ad_team_invite',
   'ad_team_invite_accepted',
   'agency_invite',
@@ -39,6 +41,8 @@ const AGENCY_INVITE_TYPES = new Set([
 const DELEGATION_TYPES = new Set([
   'ad_delegation_invite',
   'ad_client_delegated',
+  'ad_client_request',
+  'ad_client_request_updated',
 ]);
 
 const APPROVAL_TYPES = new Set([
@@ -65,7 +69,7 @@ const TEAM_ROLE_LABEL = {
 
 export default function ImportantInvitationsPage() {
   const navigate = useNavigate();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
   const isAr = String(i18n.resolvedLanguage || i18n.language || 'en')
     .toLowerCase()
@@ -154,6 +158,11 @@ export default function ImportantInvitationsPage() {
     if (n.type === 'ad_celebrity_collab_responded' || n.type === 'ad_celebrity_terms_updated') {
       return '/profile?space=family-hq#family-section-ad_studio';
     }
+    if (n.type === 'ad_client_request') {
+      return '/profile?space=family-hq#family-section-ad_studio-requests';
+    }
+    if (n.type === 'ad_client_request_updated') return '/ads?tab=delegations';
+    if (n.type === 'ad_celebrity_selected') return null;
     if (n.type === 'ad_delegation_invite') return '/ads?tab=delegations';
     if (n.type === 'ad_client_delegated') return '/profile?space=family-hq#family-section-ad_studio';
     if (n.type === 'digital_seller_request' || n.type === 'ad_creator_application') {
@@ -415,7 +424,7 @@ export default function ImportantInvitationsPage() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="space-y-1 min-w-0">
                             <p className="text-slate-800 dark:text-slate-100 leading-relaxed font-medium">
-                              {n.message}
+                              {localizeNotificationRow(n, t)}
                             </p>
                             <div className="text-[10px] text-slate-400">
                               {new Date(n.created_at).toLocaleString(isAr ? 'ar-EG' : 'en-US')}

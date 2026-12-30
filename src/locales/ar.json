@@ -10650,7 +10650,17 @@
         "creatorManagementTitle": "إدارة المبدعين"
       },
       "unknownAgency": "وكالة إعلانات",
-      "walletBalanceShort": "المحفظة: {{coins}} عملة"
+      "walletBalanceShort": "المحفظة: {{coins}} عملة",
+      "notifs": {
+        "celebrityInviteBody": "دعتك وكالة \"{{agency}}\" للتعاون في حملات إعلانات الفيديو. راجع الدعوة ورد من مركز الدعوات الهامة.",
+        "celebrityAcceptedBody": "وافق \"{{name}}\" على دعوة تعاون إعلانات الفيديو مع وكالة \"{{agency}}\".",
+        "celebrityDeclinedBody": "رفض \"{{name}}\" دعوة تعاون إعلانات الفيديو مع وكالة \"{{agency}}\".",
+        "celebrityTermsUpdatedBody": "عدّل \"{{name}}\" شروط إعلانات الفيديو {{details}}",
+        "celebrityEndedBody": "أنهى \"{{name}}\" تعاون إعلانات الفيديو مع وكالة \"{{agency}}\".",
+        "clientRequestBody": "طلب عميل جديد من {{client}} (#{{id}}) في وكالة \"{{agency}}\" {{details}}",
+        "celebritySelectedBody": "اختارك المعلن \"{{client}}\" (#{{id}}) لطلب إعلان فيديو عبر وكالة \"{{agency}}\" وتم إرسال الاستفسار للوكالة للمراجعة.",
+        "clientRequestUpdatedBody": "حدّثت وكالة \"{{agency}}\" حالة طلبك إلى \"{{status}}\" {{details}}"
+      }
     }
   },
   "crush": {

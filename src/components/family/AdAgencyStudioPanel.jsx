@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   BarChart3,
@@ -15,6 +16,7 @@ import {
   Film,
   Globe,
   ImagePlus,
+  Inbox,
   Layers,
   Link2,
   Loader2,
@@ -61,6 +63,7 @@ import {
   getMyAgencyGrowthHub,
   hasAdAgencyTrack,
   hasCreatorTrack,
+  listAdAgencyClientRequests,
   listAdAgencyCreatorApplications,
   normalizeAgencyTrack,
   reviewAdAgencyCreatorApplication,
@@ -71,6 +74,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
 import AdAgencyOffersBuilder from '@/components/family/AdAgencyOffersBuilder';
 import AdAgencyCelebritiesPanel from '@/components/family/AdAgencyCelebritiesPanel';
+import AdAgencyClientRequestsPanel from '@/components/family/AdAgencyClientRequestsPanel';
 
 const DEFAULT_SCOPES = {
   manage_campaigns: true,
@@ -179,6 +183,7 @@ export default function AdAgencyStudioPanel({
   // Digital Creators Store Approval & Join Applications for this Ad Agency
   const [creatorRequests, setCreatorRequests] = useState([]);
   const [creatorApplications, setCreatorApplications] = useState([]);
+  const [newClientRequestsCount, setNewClientRequestsCount] = useState(0);
   const [loadingCreators, setLoadingCreators] = useState(false);
   const [busyCreatorPageId, setBusyCreatorPageId] = useState('');
   const [busyApplicationId, setBusyApplicationId] = useState('');
@@ -292,12 +297,15 @@ export default function AdAgencyStudioPanel({
     }
     setLoadingCreators(true);
     try {
-      const [items, appsRes] = await Promise.all([
+      const [items, appsRes, reqRes] = await Promise.all([
         listDigitalSellerRequests(agency.id).catch(() => []),
         listAdAgencyCreatorApplications(agency.id).catch(() => ({ items: [] })),
+        listAdAgencyClientRequests(agency.id).catch(() => ({ items: [] })),
       ]);
       setCreatorRequests(Array.isArray(items) ? items : []);
       setCreatorApplications(Array.isArray(appsRes?.items) ? appsRes.items : []);
+      const clientReqs = Array.isArray(reqRes?.items) ? reqRes.items : [];
+      setNewClientRequestsCount(clientReqs.filter((r) => r.status === 'new').length);
     } catch {
       setCreatorRequests([]);
       setCreatorApplications([]);
@@ -1121,6 +1129,12 @@ export default function AdAgencyStudioPanel({
           ...(isManager
             ? [
                 {
+                  id: 'requests',
+                  icon: Inbox,
+                  label: isAr ? 'طلبات العملاء' : 'Client Requests',
+                  pendingBadge: newClientRequestsCount,
+                },
+                {
                   id: 'offers',
                   icon: Layers,
                   label: isAr ? 'باقاتي وعروضي' : 'Offers & Packages',
@@ -1463,16 +1477,28 @@ export default function AdAgencyStudioPanel({
                   >
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                          {d.client?.name ||
-                            t('s4.dualTrack.studio.pendingExternalClient', {
-                              defaultValue: 'External Client Invite (Unclaimed)',
-                            })}
-                        </span>
                         {d.client?.profile_id ? (
-                          <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                            #{d.client.profile_id}
+                          <Link
+                            to={`/user/${d.client.profile_id}`}
+                            className="font-bold text-sm text-slate-900 dark:text-slate-100 hover:underline"
+                          >
+                            {d.client.name}
+                          </Link>
+                        ) : (
+                          <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
+                            {d.client?.name ||
+                              t('s4.dualTrack.studio.pendingExternalClient', {
+                                defaultValue: 'External Client Invite (Unclaimed)',
+                              })}
                           </span>
+                        )}
+                        {d.client?.profile_id ? (
+                          <Link
+                            to={`/user/${d.client.profile_id}`}
+                            className="font-mono text-xs text-slate-500 dark:text-slate-400 hover:underline"
+                          >
+                            #{d.client.profile_id}
+                          </Link>
                         ) : null}
                         <span
                           className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
@@ -1482,9 +1508,13 @@ export default function AdAgencyStudioPanel({
                           {renderStatusLabel(d.status)}
                         </span>
                         {d.business_page?.name ? (
-                          <span className="inline-flex rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300">
-                            {d.business_page.name}
-                          </span>
+                          <Link
+                            to={`/business/${d.business_page.slug || d.business_page.id}`}
+                            className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700 hover:bg-sky-100 transition dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300"
+                          >
+                            <span>{d.business_page.name}</span>
+                            <ExternalLink className="h-2.5 w-2.5" />
+                          </Link>
                         ) : null}
                       </div>
 
@@ -2819,7 +2849,16 @@ export default function AdAgencyStudioPanel({
           </div>
         </div>
       )}
-      {/* TAB 6: AGENCY OFFERS & PACKAGES BUILDER */}
+      {/* TAB 6: AGENCY CLIENT REQUESTS */}
+      {subTab === 'requests' && agency?.id && (
+        <AdAgencyClientRequestsPanel
+          agencyId={agency.id}
+          isManager={isManager}
+          onCountChange={setNewClientRequestsCount}
+        />
+      )}
+
+      {/* TAB 7: AGENCY OFFERS & PACKAGES BUILDER */}
       {subTab === 'offers' && isManager && agency?.id && (
         <AdAgencyOffersBuilder agencyId={agency.id} agencyCode={agency.agency_code} />
       )}

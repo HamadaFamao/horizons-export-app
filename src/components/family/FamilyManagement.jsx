@@ -133,6 +133,9 @@ export default function FamilyManagement({ profile }) {
     else if (raw === 'ad_studio-creators') {
       setActiveTab('ad_studio');
       setAdStudioSubTab('creators');
+    } else if (raw === 'ad_studio-requests') {
+      setActiveTab('ad_studio');
+      setAdStudioSubTab('requests');
     } else {
       setActiveTab(raw);
     }

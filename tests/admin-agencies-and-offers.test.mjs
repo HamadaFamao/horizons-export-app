@@ -983,7 +983,7 @@ test('ad agency service packages & dedicated offers page contracts hold', () => 
 
   const offersPage = fs.readFileSync(path.join(ROOT, 'src/pages/AdAgencyOffersPage.jsx'), 'utf8');
   assert.match(offersPage, /getAdAgencyPublicOffers/);
-  assert.match(offersPage, /clientAuthorizeAdAgency/);
+  assert.match(offersPage, /submitAdAgencyClientRequest/);
   assert.match(offersPage, /affiliated_spaces/);
 
   const builder = fs.readFileSync(path.join(ROOT, 'src/components/family/AdAgencyOffersBuilder.jsx'), 'utf8');
@@ -1049,9 +1049,11 @@ test('celebrity video-ad collaborations, offers tabs/scroll fixes & important in
 
   const offers = fs.readFileSync(path.join(ROOT, 'src/pages/AdAgencyOffersPage.jsx'), 'utf8');
   assert.match(offers, /offers-tab-packages/);
-  assert.match(offers, /offers-tab-members/);
+  assert.match(offers, /offers-tab-spaces/);
+  assert.match(offers, /offers-tab-celebrities/);
   assert.match(offers, /hero-stat-packages-btn/);
-  assert.match(offers, /hero-stat-members-btn/);
+  assert.match(offers, /hero-stat-spaces-btn/);
+  assert.match(offers, /hero-stat-celebrities-btn/);
   assert.match(offers, /celebrity_creators/);
   assert.ok(!offers.includes('Handshake'), 'Must not import unavailable Handshake icon');
 
@@ -1092,4 +1094,60 @@ test('celebrity video-ad collaborations, offers tabs/scroll fixes & important in
   assert.ok(fixMig.includes('send_ad_agency_celebrity_invite'));
   assert.ok(fixMig.includes('respond_ad_agency_celebrity_invite'));
   assert.ok(fixMig.includes('update_ad_agency_celebrity_terms'));
+});
+
+test('english-first notifications, 3-tab offers page, split celebrity partners & client requests panel', () => {
+  const mig = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261230040000_client_requests_english_notifs_and_celebrity_alerts.sql'),
+    'utf8'
+  );
+  for (const marker of [
+    'ad_agency_client_requests',
+    'submit_ad_agency_client_request',
+    'list_ad_agency_client_requests',
+    'update_ad_agency_client_request_status',
+    'ad_client_request',
+    'ad_celebrity_selected',
+    'ad_client_request_updated',
+    'client_requests',
+  ]) {
+    assert.ok(mig.includes(marker), `Migration 20261230040000 missing ${marker}`);
+  }
+
+  // Automated guard: ZERO hardcoded Arabic characters inside any INSERT INTO public.notifications block
+  const insertBlocks = mig.match(/INSERT INTO public\.notifications[\s\S]*?;/gi) || [];
+  assert.ok(insertBlocks.length >= 5, 'Expected notification insert blocks');
+  for (const blk of insertBlocks) {
+    assert.ok(!/[\u0600-\u06FF]/.test(blk), `Notification INSERT must be canonical English, found Arabic in:\n${blk}`);
+  }
+
+  const offers = fs.readFileSync(path.join(ROOT, 'src/pages/AdAgencyOffersPage.jsx'), 'utf8');
+  assert.match(offers, /offers-tab-packages/);
+  assert.match(offers, /offers-tab-spaces/);
+  assert.match(offers, /offers-tab-celebrities/);
+  assert.match(offers, /hero-stat-celebrities-btn/);
+  assert.match(offers, /submitAdAgencyClientRequest/);
+
+  const celebs = fs.readFileSync(path.join(ROOT, 'src/components/family/AdAgencyCelebritiesPanel.jsx'), 'utf8');
+  assert.match(celebs, /approved-celebrity-partners-section/);
+  assert.match(celebs, /pending-celebrity-invites-section/);
+  assert.match(celebs, /getOrCreateThread/);
+
+  const reqPanel = fs.readFileSync(path.join(ROOT, 'src/components/family/AdAgencyClientRequestsPanel.jsx'), 'utf8');
+  assert.match(reqPanel, /listAdAgencyClientRequests/);
+  assert.match(reqPanel, /updateAdAgencyClientRequestStatus/);
+  assert.match(reqPanel, /getOrCreateThread/);
+  assert.match(reqPanel, /\/business\//);
+
+  const studio = fs.readFileSync(path.join(ROOT, 'src/components/family/AdAgencyStudioPanel.jsx'), 'utf8');
+  assert.match(studio, /AdAgencyClientRequestsPanel/);
+  assert.match(studio, /id:\s*'requests'/);
+
+  const impPage = fs.readFileSync(path.join(ROOT, 'src/pages/ImportantInvitationsPage.jsx'), 'utf8');
+  assert.match(impPage, /localizeNotificationRow/);
+  const impEntry = fs.readFileSync(path.join(ROOT, 'src/components/ImportantInboxEntry.jsx'), 'utf8');
+  assert.match(impEntry, /localizeNotificationRow/);
+
+  const famMgmt = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyManagement.jsx'), 'utf8');
+  assert.match(famMgmt, /ad_studio-requests/);
 });

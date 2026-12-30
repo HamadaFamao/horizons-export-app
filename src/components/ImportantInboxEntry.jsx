@@ -5,12 +5,13 @@ import { BellRing, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { getMyImportantInboxSummary } from '@/lib/dualTrackAgency';
+import { localizeNotificationRow } from '@/lib/localizeSystemNotification';
 
 export const IMPORTANT_INBOX_UPDATED_EVENT = 'famo:important-inbox-updated';
 
 export default function ImportantInboxEntry() {
   const { user } = useAuth();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isAr = String(i18n.resolvedLanguage || i18n.language || 'en')
     .toLowerCase()
     .startsWith('ar');
@@ -64,11 +65,11 @@ export default function ImportantInboxEntry() {
   if (!user) return null;
 
   const badgeCount = summary.total_badge;
-  const previewText =
-    summary.latest_item?.message ||
-    (isAr
+  const previewText = summary.latest_item
+    ? localizeNotificationRow(summary.latest_item, t)
+    : isAr
       ? 'دعوات الوكالات والمشاهير، التفويضات، والاعتمادات الهامة تصل هنا مباشرةً'
-      : 'Agency & celebrity invites, delegations, and important approvals arrive here directly');
+      : 'Agency & celebrity invites, delegations, and important approvals arrive here directly';
 
   return (
     <Link

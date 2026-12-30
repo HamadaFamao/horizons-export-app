@@ -321,6 +321,37 @@ export async function markMyImportantNotificationsRead(ids = null) {
   );
 }
 
+export async function submitAdAgencyClientRequest(agencyId, payload = {}) {
+  return callDualTrackRpc(
+    'submit_ad_agency_client_request',
+    {
+      p_agency_id: agencyId,
+      p_payload: payload || {},
+    },
+    'submit_ad_agency_client_request_failed'
+  );
+}
+
+export async function listAdAgencyClientRequests(agencyId) {
+  return callDualTrackRpc(
+    'list_ad_agency_client_requests',
+    { p_agency_id: agencyId },
+    'list_ad_agency_client_requests_failed'
+  );
+}
+
+export async function updateAdAgencyClientRequestStatus(requestId, status, replyNote = null) {
+  return callDualTrackRpc(
+    'update_ad_agency_client_request_status',
+    {
+      p_request_id: requestId,
+      p_status: String(status || '').trim().toLowerCase(),
+      p_reply_note: replyNote ? String(replyNote).trim() : null,
+    },
+    'update_ad_agency_client_request_status_failed'
+  );
+}
+
 function buildRpcError(code, message, payload = null) {
   const err = new Error(message || code || 'dual_track_rpc_failed');
   err.code = code || 'dual_track_rpc_failed';

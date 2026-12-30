@@ -10650,7 +10650,17 @@
         "creatorManagementTitle": "Creator Management"
       },
       "unknownAgency": "Advertising Agency",
-      "walletBalanceShort": "Wallet: {{coins}} Coins"
+      "walletBalanceShort": "Wallet: {{coins}} Coins",
+      "notifs": {
+        "celebrityInviteBody": "Agency \"{{agency}}\" invited you to collaborate on video-ad campaigns. Review and respond in Important Invitations.",
+        "celebrityAcceptedBody": "{{name}} accepted the video-ad collaboration invite from \"{{agency}}\".",
+        "celebrityDeclinedBody": "{{name}} declined the video-ad collaboration invite from \"{{agency}}\".",
+        "celebrityTermsUpdatedBody": "{{name}} updated video-ad terms {{details}}",
+        "celebrityEndedBody": "{{name}} ended their video-ad collaboration with \"{{agency}}\".",
+        "clientRequestBody": "New client request from {{client}} (#{{id}}) in \"{{agency}}\" {{details}}",
+        "celebritySelectedBody": "Advertiser \"{{client}}\" (#{{id}}) selected you for a video-ad request via \"{{agency}}\" and sent the inquiry to the agency for review.",
+        "clientRequestUpdatedBody": "Agency \"{{agency}}\" updated your request status to \"{{status}}\" {{details}}"
+      }
     }
   },
   "crush": {

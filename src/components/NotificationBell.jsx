@@ -69,6 +69,9 @@ const NOTIFICATION_ICONS = {
   ad_celebrity_collab_invite: { icon: Megaphone, color: 'text-amber-600 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950' },
   ad_celebrity_collab_responded: { icon: CheckCircle2, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
   ad_celebrity_terms_updated: { icon: ShieldCheck, color: 'text-indigo-600 dark:text-indigo-300', bg: 'bg-indigo-50 dark:bg-indigo-950' },
+  ad_client_request: { icon: Briefcase, color: 'text-rose-600 dark:text-rose-300', bg: 'bg-rose-50 dark:bg-rose-950' },
+  ad_celebrity_selected: { icon: Megaphone, color: 'text-amber-600 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950' },
+  ad_client_request_updated: { icon: CheckCircle2, color: 'text-sky-600 dark:text-sky-300', bg: 'bg-sky-50 dark:bg-sky-950' },
   digital_seller_request: { icon: Gift, color: 'text-rose-600 dark:text-rose-300', bg: 'bg-rose-50 dark:bg-rose-950' },
   digital_seller_reviewed: { icon: BadgeCheck, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
   agency_invite: { icon: Users, color: 'text-indigo-600 dark:text-indigo-300', bg: 'bg-indigo-50 dark:bg-indigo-950' },
@@ -368,6 +371,18 @@ export default function NotificationBell({ className }) {
     }
     if (notif.type === 'ad_celebrity_collab_responded' || notif.type === 'ad_celebrity_terms_updated') {
       navigate('/profile?space=family-hq#family-section-ad_studio');
+      return;
+    }
+    if (notif.type === 'ad_client_request') {
+      navigate('/profile?space=family-hq#family-section-ad_studio-requests');
+      return;
+    }
+    if (notif.type === 'ad_celebrity_selected') {
+      navigate('/messages/invitations');
+      return;
+    }
+    if (notif.type === 'ad_client_request_updated') {
+      navigate('/ads?tab=delegations');
       return;
     }
     if (notif.type === 'ad_team_invite_accepted') {
