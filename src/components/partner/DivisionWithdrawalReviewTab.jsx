@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -7,6 +7,7 @@ import {
   Loader2,
   RefreshCw,
 } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -42,8 +43,17 @@ const REVIEW_BADGE = {
   not_required: 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
 };
 
-export default function DivisionWithdrawalReviewTab({ isAr = false, onChanged }) {
+export default function DivisionWithdrawalReviewTab({ rechargeAgents = [], isAr = false, onChanged }) {
   const { toast } = useToast();
+  const agentAvatarById = useMemo(() => {
+    const map = {};
+    for (const ag of Array.isArray(rechargeAgents) ? rechargeAgents : []) {
+      if (ag?.id != null && ag?.avatar_url) {
+        map[String(ag.id)] = ag.avatar_url;
+      }
+    }
+    return map;
+  }, [rechargeAgents]);
   const [filter, setFilter] = useState('pending_review');
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -228,19 +238,39 @@ export default function DivisionWithdrawalReviewTab({ isAr = false, onChanged })
               rows.map((r) => (
                 <TableRow key={r.split_id} className="dark:border-slate-800">
                   <TableCell className="text-xs">
-                    <div className="font-bold text-slate-900 dark:text-slate-100" dir="ltr">
-                      Req #{r.request_id} / Split #{r.split_id}
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      {r.agent_name} (#{r.agent_profile_id})
+                    <div className="flex items-center gap-2.5">
+                      <Avatar className="w-8 h-8 border border-slate-200 dark:border-slate-700 shrink-0">
+                        <AvatarImage src={r.agent_avatar_url || agentAvatarById[String(r.agent_id)] || ''} alt={r.agent_name || ''} />
+                        <AvatarFallback className="text-[10px]">
+                          {(r.agent_name || 'A').slice(0, 1).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-900 dark:text-slate-100" dir="ltr">
+                          Req #{r.request_id} / Split #{r.split_id}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">
+                          {r.agent_name} (#{r.agent_profile_id})
+                        </div>
+                      </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-xs">
-                    <div className="font-medium text-slate-800 dark:text-slate-200">
-                      {r.beneficiary_name || '—'}
-                    </div>
-                    <div className="font-mono text-[11px] text-slate-400" dir="ltr">
-                      #{r.beneficiary_profile_id}
+                    <div className="flex items-center gap-2">
+                      <Avatar className="w-7 h-7 border border-slate-200 dark:border-slate-700 shrink-0">
+                        <AvatarImage src={r.beneficiary_avatar_url || ''} alt={r.beneficiary_name || ''} />
+                        <AvatarFallback className="text-[10px]">
+                          {(r.beneficiary_name || 'U').slice(0, 1).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <div className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                          {r.beneficiary_name || '—'}
+                        </div>
+                        <div className="font-mono text-[11px] text-slate-400" dir="ltr">
+                          #{r.beneficiary_profile_id}
+                        </div>
+                      </div>
                     </div>
                   </TableCell>
                   <TableCell className="text-xs" dir="ltr">

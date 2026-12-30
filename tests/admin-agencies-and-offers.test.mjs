@@ -1277,3 +1277,34 @@ test('regional division full operations upgrade (6 features): separated wallet, 
   const adminDiv = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminRegionalDivisionsPanel.jsx'), 'utf8');
   assert.match(adminDiv, /earnings_coins_balance/);
 });
+
+test('regional director profile edit button RTL/mobile fix & portal avatars/logos/division-first agent picker', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'src/components/profile/owner-profile.css'), 'utf8');
+  assert.match(css, /padding-inline-end:\s*300px/);
+  assert.match(css, /inset-inline-end:\s*32px/);
+  assert.match(css, /inset-inline-end:\s*12px/);
+  assert.match(css, /white-space:\s*nowrap/);
+  assert.ok(!css.includes('right: 32px; max-width: 390px'), 'Physical right: 32px overlap must be removed');
+  assert.ok(!css.includes('grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr)'), 'Oversized mobile grid must be replaced');
+
+  const portal = fs.readFileSync(path.join(ROOT, 'src/pages/partner/RegionalDivisionPortal.jsx'), 'utf8');
+  assert.match(portal, /ag\.logo_url/);
+  assert.match(portal, /ag\.owner\.avatar_url/);
+  assert.match(portal, /tr\.target_avatar_url/);
+  assert.match(portal, /lookupResult\.avatar_url/);
+  assert.match(portal, /myDivisionAgents/);
+  assert.match(portal, /otherAgents/);
+  assert.match(portal, /Your Division Recharge Agents/);
+  assert.match(portal, /rechargeAgents=\{rechargeAgents\}/);
+
+  const proofs = fs.readFileSync(path.join(ROOT, 'src/components/partner/DivisionWithdrawalReviewTab.jsx'), 'utf8');
+  assert.match(proofs, /agentAvatarById/);
+  assert.match(proofs, /beneficiary_avatar_url/);
+
+  const team = fs.readFileSync(path.join(ROOT, 'src/components/partner/DivisionTeamManagerTab.jsx'), 'utf8');
+  assert.match(team, /foundUser\.avatar_url/);
+
+  const recruit = fs.readFileSync(path.join(ROOT, 'src/components/partner/DivisionRecruitPartnersTab.jsx'), 'utf8');
+  assert.match(recruit, /foundCandidate\.avatar_url/);
+  assert.match(recruit, /v_user_profile_public/);
+});

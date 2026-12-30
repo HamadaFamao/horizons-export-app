@@ -6,9 +6,11 @@ import {
   Link2,
   Loader2,
   Plus,
+  Search,
   Send,
   UserPlus,
 } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +25,8 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
+import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import { supabase } from '@/lib/supabaseClient';
 import { regionalDivisionCreatePartnerOffer } from '@/lib/regionalDivisionService';
 
 const PARTNER_OPTIONS = [
@@ -57,6 +61,37 @@ export default function DivisionRecruitPartnersTab({
   const [note, setNote] = useState('');
   const [creating, setCreating] = useState(false);
   const [lastLink, setLastLink] = useState('');
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [foundCandidate, setFoundCandidate] = useState(null);
+  const [lookupError, setLookupError] = useState('');
+
+  const handleLookupCandidate = async () => {
+    const pid = Number(String(recipientProfileId || '').replace(/[^0-9]/g, ''));
+    if (!Number.isInteger(pid) || pid <= 0) {
+      setFoundCandidate(null);
+      setLookupError(isAr ? 'أدخل رقم معرّف (#ID) صحيح' : 'Enter a valid numeric #ID');
+      return;
+    }
+    setLookupLoading(true);
+    setLookupError('');
+    setFoundCandidate(null);
+    try {
+      const { data, error } = await supabase
+        .from('v_user_profile_public')
+        .select('id, profile_id, name, avatar_url, verified')
+        .eq('profile_id', pid)
+        .maybeSingle();
+      if (error || !data) {
+        setLookupError(isAr ? 'لم يتم العثور على مستخدم بهذا الرقم' : 'No user found with that #ID');
+      } else {
+        setFoundCandidate(data);
+      }
+    } catch {
+      setLookupError(isAr ? 'تعذر البحث عن المرشح' : 'Failed to look up candidate');
+    } finally {
+      setLookupLoading(false);
+    }
+  };
 
   const typeLabel = (val) => {
     const found = PARTNER_OPTIONS.find((o) => o.value === val);
@@ -121,6 +156,8 @@ export default function DivisionRecruitPartnersTab({
               : 'Share this link; once submitted and approved by HQ, the partner auto-links to your division.',
       });
       setRecipientProfileId('');
+      setFoundCandidate(null);
+      setLookupError('');
       setNote('');
       await onCreated?.();
     } catch (err) {
@@ -212,14 +249,57 @@ export default function DivisionRecruitPartnersTab({
                 <Label className="text-xs font-semibold">
                   {isAr ? 'رقم معرّف المرشح (#ID)' : 'Candidate Profile #ID'}
                 </Label>
-                <Input
-                  dir="ltr"
-                  inputMode="numeric"
-                  value={recipientProfileId}
-                  onChange={(e) => setRecipientProfileId(e.target.value.replace(/[^0-9]/g, ''))}
-                  placeholder="200155"
-                  className="h-10 text-xs dark:border-slate-700 dark:bg-slate-950"
-                />
+                <div className="flex items-center gap-2">
+                  <Input
+                    dir="ltr"
+                    inputMode="numeric"
+                    value={recipientProfileId}
+                    onChange={(e) => {
+                      setRecipientProfileId(e.target.value.replace(/[^0-9]/g, ''));
+                      setFoundCandidate(null);
+                      setLookupError('');
+                    }}
+                    placeholder="200155"
+                    className="h-10 text-xs dark:border-slate-700 dark:bg-slate-950"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={lookupLoading}
+                    onClick={handleLookupCandidate}
+                    className="h-10 gap-1.5 shrink-0 dark:border-slate-700"
+                  >
+                    {lookupLoading ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Search className="w-3.5 h-3.5" />
+                    )}
+                    {isAr ? 'بحث' : 'Lookup'}
+                  </Button>
+                </div>
+                {lookupError && (
+                  <p className="text-[11px] text-rose-600 dark:text-rose-400">{lookupError}</p>
+                )}
+                {foundCandidate && (
+                  <div className="mt-1 inline-flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs dark:border-emerald-800 dark:bg-emerald-950/40">
+                    <Avatar className="w-8 h-8 border border-emerald-300 shrink-0">
+                      <AvatarImage src={foundCandidate.avatar_url || ''} alt={foundCandidate.name || ''} />
+                      <AvatarFallback className="text-[10px]">
+                        {(foundCandidate.name || 'U').slice(0, 1).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1">
+                        <span className="truncate">{foundCandidate.name}</span>
+                        <VerifiedCheckBadge verified={Boolean(foundCandidate.verified)} size="sm" />
+                      </div>
+                      <div className="font-mono text-[11px] text-slate-500" dir="ltr">
+                        #{foundCandidate.profile_id}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
             <div className={`space-y-1.5 ${mode === 'open' ? 'md:col-span-2' : ''}`}>

@@ -17,10 +17,10 @@
 .owner-profile .owner-profile__avatar-edit:hover { filter:brightness(1.08); }
 .owner-profile .owner-profile__identity h1 { font-size: 24px; line-height: 1.15; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .owner-profile .owner-profile__identity > div:last-child > .mt-3 { margin-top: 10px; gap: 6px; }
-.owner-profile .owner-profile__actions { border: 0; padding: 0; margin-top: 20px; display: flex; gap: 8px; }
-.owner-profile .owner-profile__actions > button:first-child { flex: 1; min-height: 44px; background: #25263f; color: white; box-shadow: none; border-radius: 12px; }
+.owner-profile .owner-profile__actions { border: 0; padding: 0; margin-top: 16px; display: flex; align-items: center; gap: 8px; }
+.owner-profile .owner-profile__actions > button:first-child { flex: 0 0 auto; min-height: 36px; height: 36px; padding-inline: 14px; font-size: 12px; font-weight: 700; white-space: nowrap; background: #25263f; color: white; box-shadow: none; border-radius: 12px; }
 .owner-profile .owner-profile__actions > button:first-child:hover { background: #414267; }
-.owner-profile .owner-profile__actions > button:last-child { border: 1px solid #e7e7ef; border-radius: 12px; background: white; }
+.owner-profile .owner-profile__actions > button:last-child { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid #e7e7ef; border-radius: 12px; background: white; }
 .owner-profile .owner-profile__body { display: flex; flex-direction: column; gap: 20px; margin-top: 20px; }
 .owner-profile .owner-profile__sidebar { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .owner-profile .owner-profile__about { padding: 20px; border: 1px solid #e7e8f0; background: white; border-radius: 20px; }
@@ -95,8 +95,8 @@
 }
 @media (min-width: 1100px) {
   .owner-profile .owner-profile__body { grid-template-columns: 320px minmax(0,1fr); gap: 28px; }
-  .owner-profile .owner-profile__identity > div:last-child { padding-right: 390px; }
-  .owner-profile .owner-profile__actions { position: absolute; top: 16px; right: 32px; max-width: 390px; }
+  .owner-profile .owner-profile__identity > div:last-child { padding-inline-end: 300px; }
+  .owner-profile .owner-profile__actions { position: absolute; top: 16px; inset-inline-end: 32px; max-width: 300px; margin-top: 0; }
 }
 @media (max-width: 767px) {
   .owner-profile .owner-profile__main { display: flex; flex-direction: column; gap: 12px; padding: 8px 10px 28px; }
@@ -113,9 +113,9 @@
   .owner-profile .owner-profile__identity h1 { font-size: 22px; line-height: 1.2; }
   .owner-profile .owner-profile__identity > div:last-child > .mt-3 { grid-column: 1 / -1; margin-top: 12px; gap: 6px 8px; }
   .owner-profile .owner-profile__identity > div:last-child > p { grid-column: 1 / -1; margin-top: 4px; font-size: 10px; }
-  .owner-profile .owner-profile__actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); margin-top: 14px; gap: 8px; }
-  .owner-profile .owner-profile__actions > button:first-child { font-size: 12px; padding-inline: 10px; }
-  .owner-profile .owner-profile__actions > button:last-child { position: absolute; right: 12px; top: -92px; width: 44px; height: 44px; display: grid; place-items: center; border-color: #ffffff50; background: #ffffffed; color: #514565; }
+  .owner-profile .owner-profile__actions { display: flex; align-items: center; justify-content: flex-start; margin-top: 12px; gap: 8px; }
+  .owner-profile .owner-profile__actions > button:first-child { flex: 0 0 auto; min-height: 36px; height: 36px; font-size: 12px; padding-inline: 14px; white-space: nowrap; }
+  .owner-profile .owner-profile__actions > button:last-child { position: absolute; inset-inline-end: 12px; top: -90px; width: 38px; height: 38px; display: grid; place-items: center; border-color: #ffffff50; background: #ffffffed; color: #514565; }
   .owner-profile .owner-profile__body, .owner-profile .owner-profile__sidebar { display: contents; }
   .owner-profile .owner-profile__about { order: 1; padding: 4px 16px 8px; border: 0; background: transparent; border-radius: 0; }
   .owner-profile .owner-profile__about > .owner-profile__eyebrow { display: none; }

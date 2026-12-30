@@ -240,8 +240,21 @@ export default function DivisionTeamManagerTab({
                 </Button>
               </div>
               {foundUser && (
-                <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">
-                  ✓ {foundUser.name} (#{foundUser.profile_id})
+                <div className="mt-1.5 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5 text-xs dark:border-emerald-800 dark:bg-emerald-950/40">
+                  <Avatar className="w-8 h-8 border border-emerald-300 shrink-0">
+                    <AvatarImage src={foundUser.avatar_url || ''} alt={foundUser.name || ''} />
+                    <AvatarFallback className="text-[10px]">
+                      {(foundUser.name || 'U').slice(0, 1).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <div className="font-bold text-emerald-900 dark:text-emerald-200 truncate">
+                      {foundUser.name}
+                    </div>
+                    <div className="font-mono text-[11px] text-emerald-700/80 dark:text-emerald-300/80" dir="ltr">
+                      #{foundUser.profile_id}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
