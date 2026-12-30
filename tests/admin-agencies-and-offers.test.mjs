@@ -1083,4 +1083,13 @@ test('celebrity video-ad collaborations, offers tabs/scroll fixes & important in
   const impPage = fs.readFileSync(path.join(ROOT, 'src/pages/ImportantInvitationsPage.jsx'), 'utf8');
   assert.match(impPage, /listMyImportantInvitations/);
   assert.match(impPage, /CelebrityAdCollabInviteCard/);
+
+  const fixMig = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261230030000_fix_celebrity_notif_entity_id_bigint.sql'),
+    'utf8'
+  );
+  assert.ok(!fixMig.includes('v_row.id::text'), 'Fix migration must not cast uuid to text for bigint entity_id');
+  assert.ok(fixMig.includes('send_ad_agency_celebrity_invite'));
+  assert.ok(fixMig.includes('respond_ad_agency_celebrity_invite'));
+  assert.ok(fixMig.includes('update_ad_agency_celebrity_terms'));
 });
