@@ -211,6 +211,116 @@ export async function updateAdAgencyOffersProfile(agencyId, headline, intro) {
   );
 }
 
+export async function getMyCelebrityAdEligibility() {
+  return callDualTrackRpc(
+    'get_my_celebrity_ad_eligibility',
+    undefined,
+    'get_my_celebrity_ad_eligibility_failed'
+  );
+}
+
+export async function upsertMyCelebrityAdProfile(payload = {}) {
+  return callDualTrackRpc(
+    'upsert_my_celebrity_ad_profile',
+    { p_payload: payload || {} },
+    'upsert_my_celebrity_ad_profile_failed'
+  );
+}
+
+export async function listDiscoverableCelebrityCreators(agencyId, search = '') {
+  return callDualTrackRpc(
+    'list_discoverable_celebrity_creators',
+    {
+      p_agency_id: agencyId,
+      p_search: search ? String(search).trim() : null,
+    },
+    'list_discoverable_celebrity_creators_failed'
+  );
+}
+
+export async function sendAdAgencyCelebrityInvite({
+  agencyId,
+  creatorProfileId,
+  message = null,
+} = {}) {
+  const num = Number(creatorProfileId);
+  if (!Number.isFinite(num) || num <= 0) {
+    throw buildRpcError('invalid_creator_profile_id', 'Valid creator profile ID is required');
+  }
+  return callDualTrackRpc(
+    'send_ad_agency_celebrity_invite',
+    {
+      p_agency_id: agencyId,
+      p_creator_profile_id: Math.trunc(num),
+      p_message: message ? String(message).trim() : null,
+    },
+    'send_ad_agency_celebrity_invite_failed'
+  );
+}
+
+export async function respondAdAgencyCelebrityInvite(collabId, decision, payload = {}) {
+  return callDualTrackRpc(
+    'respond_ad_agency_celebrity_invite',
+    {
+      p_collab_id: collabId,
+      p_decision: String(decision || '').trim().toLowerCase(),
+      p_payload: payload || {},
+    },
+    'respond_ad_agency_celebrity_invite_failed'
+  );
+}
+
+export async function updateAdAgencyCelebrityTerms(collabId, payload = {}) {
+  return callDualTrackRpc(
+    'update_ad_agency_celebrity_terms',
+    {
+      p_collab_id: collabId,
+      p_payload: payload || {},
+    },
+    'update_ad_agency_celebrity_terms_failed'
+  );
+}
+
+export async function cancelAdAgencyCelebrityInvite(collabId) {
+  return callDualTrackRpc(
+    'cancel_ad_agency_celebrity_invite',
+    { p_collab_id: collabId },
+    'cancel_ad_agency_celebrity_invite_failed'
+  );
+}
+
+export async function listAdAgencyCelebrityCollaborations(agencyId) {
+  return callDualTrackRpc(
+    'list_ad_agency_celebrity_collaborations',
+    { p_agency_id: agencyId },
+    'list_ad_agency_celebrity_collaborations_failed'
+  );
+}
+
+export async function getMyImportantInboxSummary() {
+  return callDualTrackRpc(
+    'get_my_important_inbox_summary',
+    undefined,
+    'get_my_important_inbox_summary_failed'
+  );
+}
+
+export async function listMyImportantInvitations(limit = 60) {
+  return callDualTrackRpc(
+    'list_my_important_invitations',
+    { p_limit: Math.max(10, Math.min(100, Number(limit) || 60)) },
+    'list_my_important_invitations_failed'
+  );
+}
+
+export async function markMyImportantNotificationsRead(ids = null) {
+  return callDualTrackRpc(
+    'mark_my_important_notifications_read',
+    { p_ids: Array.isArray(ids) && ids.length > 0 ? ids : null },
+    'mark_my_important_notifications_read_failed'
+  );
+}
+
 function buildRpcError(code, message, payload = null) {
   const err = new Error(message || code || 'dual_track_rpc_failed');
   err.code = code || 'dual_track_rpc_failed';

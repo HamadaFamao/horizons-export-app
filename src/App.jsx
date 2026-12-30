@@ -66,6 +66,7 @@ const CreativeWorldsPage = lazy(() => import('@/pages/CreativeWorldsPage'));
 const MessagesPage = lazy(() => import('@/pages/MessagesPage'));
 const ChatPage = lazy(() => import('@/pages/ChatPage'));
 const SystemChatPage = lazy(() => import('@/pages/SystemChatPage'));
+const ImportantInvitationsPage = lazy(() => import('@/pages/ImportantInvitationsPage'));
 const FamoCrushPage = lazy(() => import('@/pages/FamoCrushPage'));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 const PlansPage = lazy(() => import('@/pages/PlansPage'));
@@ -743,6 +744,14 @@ function AppContent() {
                 element={
                   <ProtectedRoute>
                     <SystemChatPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/messages/invitations"
+                element={
+                  <ProtectedRoute>
+                    <ImportantInvitationsPage />
                   </ProtectedRoute>
                 }
               />

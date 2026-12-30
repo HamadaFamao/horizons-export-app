@@ -38,6 +38,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
+import CelebrityAdEligibilityPanel from './CelebrityAdEligibilityPanel';
 
 const DELIVERABLE_TYPES = [
   'post',
@@ -566,6 +567,9 @@ export default function CreatorSponsorshipsPanel({
 
   return (
     <div dir={dir} className="space-y-5 text-xs">
+      {/* Celebrity Auto-Nomination & Video-Ad Collaboration Invites */}
+      <CelebrityAdEligibilityPanel />
+
       {/* Policy Summary Banner */}
       <div className="rounded-2xl border border-purple-200 bg-gradient-to-br from-purple-50 via-amber-50/60 to-white p-4 dark:border-purple-500/30 dark:from-purple-950/40 dark:via-amber-950/20 dark:to-slate-900 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

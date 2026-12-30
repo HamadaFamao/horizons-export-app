@@ -291,6 +291,11 @@ export default function BusinessPagesHub() {
 
   useEffect(() => {
     if (slugOrId) {
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        if (document.documentElement) document.documentElement.scrollTop = 0;
+        if (document.body) document.body.scrollTop = 0;
+      }
       const requestedTab = searchParams.get('tab');
       const allowedTabs = new Set([
         'posts',

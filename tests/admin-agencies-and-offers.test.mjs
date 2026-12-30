@@ -1010,3 +1010,77 @@ test('ad agency service packages & dedicated offers page contracts hold', () => 
     assert.match(src, /\/ad-agency\/offers\//, `${rel} fallback must point to /ad-agency/offers/`);
   }
 });
+
+test('celebrity video-ad collaborations, offers tabs/scroll fixes & important invitations inbox', () => {
+  const mig = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20261230020000_celebrity_ad_collabs_and_important_inbox.sql'),
+    'utf8'
+  );
+  for (const marker of [
+    'creator_celebrity_ad_profiles',
+    'ad_agency_celebrity_collaborations',
+    'compute_creator_celebrity_metrics',
+    'get_my_celebrity_ad_eligibility',
+    'upsert_my_celebrity_ad_profile',
+    'list_discoverable_celebrity_creators',
+    'send_ad_agency_celebrity_invite',
+    'respond_ad_agency_celebrity_invite',
+    'update_ad_agency_celebrity_terms',
+    'cancel_ad_agency_celebrity_invite',
+    'list_ad_agency_celebrity_collaborations',
+    'get_my_important_inbox_summary',
+    'list_my_important_invitations',
+    'mark_my_important_notifications_read',
+    'celebrity_creators',
+    'ad_celebrity_collab_invite',
+    'ad_celebrity_terms_updated',
+    '10000',
+  ]) {
+    assert.ok(mig.includes(marker), `Migration 20261230020000 missing ${marker}`);
+  }
+
+  assert.equal(
+    internalSharePath('https://getfamo.com/messages/invitations', 'https://getfamo.com'),
+    '/messages/invitations'
+  );
+
+  const hub = fs.readFileSync(path.join(ROOT, 'src/pages/BusinessPagesHub.jsx'), 'utf8');
+  assert.match(hub, /window\.scrollTo\(\{ top: 0, left: 0, behavior: 'auto' \}\)/);
+
+  const offers = fs.readFileSync(path.join(ROOT, 'src/pages/AdAgencyOffersPage.jsx'), 'utf8');
+  assert.match(offers, /offers-tab-packages/);
+  assert.match(offers, /offers-tab-members/);
+  assert.match(offers, /hero-stat-packages-btn/);
+  assert.match(offers, /hero-stat-members-btn/);
+  assert.match(offers, /celebrity_creators/);
+  assert.ok(!offers.includes('Handshake'), 'Must not import unavailable Handshake icon');
+
+  const inviteCard = fs.readFileSync(path.join(ROOT, 'src/components/family/CelebrityAdCollabInviteCard.jsx'), 'utf8');
+  assert.match(inviteCard, /consent_video_ad_requests/);
+  assert.match(inviteCard, /show_in_agency_roster/);
+  assert.match(inviteCard, /min_ad_price_coins/);
+  assert.match(inviteCard, /حرية كاملة لصانع المحتوى/);
+
+  const eligPanel = fs.readFileSync(path.join(ROOT, 'src/components/family/CelebrityAdEligibilityPanel.jsx'), 'utf8');
+  assert.match(eligPanel, /getMyCelebrityAdEligibility/);
+  assert.match(eligPanel, /upsertMyCelebrityAdProfile/);
+  assert.match(eligPanel, /updateAdAgencyCelebrityTerms/);
+
+  const agencyCeleb = fs.readFileSync(path.join(ROOT, 'src/components/family/AdAgencyCelebritiesPanel.jsx'), 'utf8');
+  assert.match(agencyCeleb, /sendAdAgencyCelebrityInvite/);
+  assert.match(agencyCeleb, /listDiscoverableCelebrityCreators/);
+
+  const studio = fs.readFileSync(path.join(ROOT, 'src/components/family/AdAgencyStudioPanel.jsx'), 'utf8');
+  assert.match(studio, /AdAgencyCelebritiesPanel/);
+  assert.match(studio, /id:\s*'celebrities'/);
+
+  const appJsx = fs.readFileSync(path.join(ROOT, 'src/App.jsx'), 'utf8');
+  assert.match(appJsx, /path="\/messages\/invitations"/);
+
+  const msgsPage = fs.readFileSync(path.join(ROOT, 'src/pages/MessagesPage.jsx'), 'utf8');
+  assert.match(msgsPage, /ImportantInboxEntry/);
+
+  const impPage = fs.readFileSync(path.join(ROOT, 'src/pages/ImportantInvitationsPage.jsx'), 'utf8');
+  assert.match(impPage, /listMyImportantInvitations/);
+  assert.match(impPage, /CelebrityAdCollabInviteCard/);
+});

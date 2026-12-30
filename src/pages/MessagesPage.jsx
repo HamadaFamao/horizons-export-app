@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/dialog';
 import AppHeader from '@/components/AppHeader';
 import FamoInboxEntry from '@/components/FamoInboxEntry';
+import ImportantInboxEntry from '@/components/ImportantInboxEntry';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import FamilyChatEntry from '@/components/family/FamilyChatEntry';
 import { useUnread } from '@/context/UnreadContext';
@@ -332,6 +333,7 @@ export default function MessagesPage() {
               {activeTab === 'inbox' && (
                 <>
                   <FamoInboxEntry />
+                  <ImportantInboxEntry />
                   <FamilyChatEntry />
                 </>
               )}

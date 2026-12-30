@@ -66,6 +66,9 @@ const NOTIFICATION_ICONS = {
   ad_team_invite_accepted: { icon: UserCheck, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
   ad_creator_application: { icon: Briefcase, color: 'text-indigo-600 dark:text-indigo-300', bg: 'bg-indigo-50 dark:bg-indigo-950' },
   ad_creator_application_reviewed: { icon: CheckCircle2, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
+  ad_celebrity_collab_invite: { icon: Megaphone, color: 'text-amber-600 dark:text-amber-300', bg: 'bg-amber-50 dark:bg-amber-950' },
+  ad_celebrity_collab_responded: { icon: CheckCircle2, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
+  ad_celebrity_terms_updated: { icon: ShieldCheck, color: 'text-indigo-600 dark:text-indigo-300', bg: 'bg-indigo-50 dark:bg-indigo-950' },
   digital_seller_request: { icon: Gift, color: 'text-rose-600 dark:text-rose-300', bg: 'bg-rose-50 dark:bg-rose-950' },
   digital_seller_reviewed: { icon: BadgeCheck, color: 'text-emerald-600 dark:text-emerald-300', bg: 'bg-emerald-50 dark:bg-emerald-950' },
   agency_invite: { icon: Users, color: 'text-indigo-600 dark:text-indigo-300', bg: 'bg-indigo-50 dark:bg-indigo-950' },
@@ -356,7 +359,15 @@ export default function NotificationBell({ className }) {
       return;
     }
     if (notif.type === 'ad_team_invite' || notif.entity_type === 'ad_agency_team_invite') {
-      navigate('/profile?space=family-hq#ad-team-invites');
+      navigate('/messages/invitations');
+      return;
+    }
+    if (notif.type === 'ad_celebrity_collab_invite') {
+      navigate('/messages/invitations');
+      return;
+    }
+    if (notif.type === 'ad_celebrity_collab_responded' || notif.type === 'ad_celebrity_terms_updated') {
+      navigate('/profile?space=family-hq#family-section-ad_studio');
       return;
     }
     if (notif.type === 'ad_team_invite_accepted') {
@@ -496,6 +507,20 @@ export default function NotificationBell({ className }) {
                   </button>
                 </p>
               )}
+              <button
+                className="w-full text-start p-3 font-semibold text-amber-800 dark:text-amber-200 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/70 dark:hover:bg-amber-950/50 transition flex items-center gap-2 border-b border-amber-200/70 dark:border-amber-800/40"
+                onClick={() => {
+                  setOpen(false);
+                  navigate('/messages/invitations');
+                }}
+              >
+                <ShieldCheck className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>
+                  {String(i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar')
+                    ? 'مركز الدعوات والإشعارات الهامة'
+                    : 'Important Invitations & Notices'}
+                </span>
+              </button>
               <button
                 className="w-full text-start p-3 font-semibold text-slate-800 dark:text-slate-100 hover:bg-gray-100 dark:hover:bg-slate-800/80 transition"
                 onClick={() => {

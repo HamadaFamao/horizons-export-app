@@ -8,6 +8,7 @@ import {
   Coins,
   Copy,
   CreditCard,
+  Crown,
   ExternalLink,
   Eye,
   FilePlus2,
@@ -69,6 +70,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/use-toast';
 import AdAgencyOffersBuilder from '@/components/family/AdAgencyOffersBuilder';
+import AdAgencyCelebritiesPanel from '@/components/family/AdAgencyCelebritiesPanel';
 
 const DEFAULT_SCOPES = {
   manage_campaigns: true,
@@ -1122,6 +1124,11 @@ export default function AdAgencyStudioPanel({
                   id: 'offers',
                   icon: Layers,
                   label: isAr ? 'باقاتي وعروضي' : 'Offers & Packages',
+                },
+                {
+                  id: 'celebrities',
+                  icon: Crown,
+                  label: isAr ? 'المشاهير وإعلانات الفيديو' : 'Celebrity Video Ads',
                 },
                 {
                   id: 'creators',
@@ -2815,6 +2822,11 @@ export default function AdAgencyStudioPanel({
       {/* TAB 6: AGENCY OFFERS & PACKAGES BUILDER */}
       {subTab === 'offers' && isManager && agency?.id && (
         <AdAgencyOffersBuilder agencyId={agency.id} agencyCode={agency.agency_code} />
+      )}
+
+      {/* TAB 7: CELEBRITY VIDEO-AD COLLABORATIONS */}
+      {subTab === 'celebrities' && isManager && agency?.id && (
+        <AdAgencyCelebritiesPanel agencyId={agency.id} />
       )}
     </div>
   );
