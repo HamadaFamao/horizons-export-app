@@ -3,7 +3,7 @@ import {readVideoFilter,saveVideoFilter} from '@/lib/liveVideoFilter';
 import {isProArStudioEnabled} from '@/lib/proArEngine';
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {Calendar,Camera,CameraOff,ChevronDown,ChevronUp,Coins,Film,FlipHorizontal2,Gamepad2,Globe,Image as ImageIcon,LayoutGrid,Link2,Lock,Mic,MicOff,MonitorUp,Music,Plus,Radio,RefreshCw,Eye,Settings2,Sparkles,Store,Wallet,Wand2,X} from 'lucide-react';
+import {Calendar,Camera,CameraOff,ChevronDown,ChevronUp,Coins,Crown,Film,FlipHorizontal2,Gamepad2,Globe,Image as ImageIcon,LayoutGrid,Link2,Lock,Mic,MicOff,MonitorUp,Music,Plus,Radio,RefreshCw,Eye,Settings2,ShieldCheck,Sparkles,Store,Wallet,Wand2,X} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {createLivePractice} from '@/lib/livePractice';
 import {formatLiveDuration} from '@/lib/liveUx';
@@ -14,6 +14,7 @@ import {studioPresentation,studioPresets,studioShots} from '@/lib/liveStudioPres
 import BroadcastToolsSheet from './BroadcastToolsSheet';
 import MusicLibraryManager from '@/components/audio/MusicLibraryManager';
 import CreatorMonetizationPanel from '@/components/monetization/CreatorMonetizationPanel';
+import CelebrityAdEligibilityPanel from '@/components/family/CelebrityAdEligibilityPanel';
 import AiVideoGeneratorModal from '@/components/studio/AiVideoGeneratorModal';
 import './invisible-studio.css';
 import './live-shell.css';
@@ -26,7 +27,7 @@ const PREP_STUDIOS=[
  {id:'gaming',ar:'ألعاب',en:'Gaming',Icon:Gamepad2},
  {id:'music',ar:'صوت وموسيقى',en:'Music',Icon:Music},
  {id:'create',ar:'فيديو ولحظات',en:'Create',Icon:Film},
- {id:'earnings',ar:'الأرباح والمتجر',en:'Earnings',Icon:Coins},
+ {id:'earnings',ar:'الأرباح والمتجر',en:'Earnings & Store',Icon:Coins},
 ];
 
 // No LiveKit connection or server session exists in this local rehearsal.
@@ -36,6 +37,7 @@ export default function LivePreparation({title,onTitleChange,category='',onCateg
  const [preview,setPreview]=useState({camera:false,mic:false,stream:null,pending:false,error:''}),[practice,setPractice]=useState(false),[practiceSeconds,setPracticeSeconds]=useState(0),[micLevel,setMicLevel]=useState(0),[countdown,setCountdown]=useState(null),[titleNeeded,setTitleNeeded]=useState(false),[audience,setAudience]=useState(false),[panel,setPanel]=useState(null),[filterStartTab,setFilterStartTab]=useState(()=>isProArStudioEnabled()?'ar':'beauty'),[layout,setLayout]=useState('solo'),[maxGuestSeats,setMaxGuestSeats]=useState(()=>initialStudio==='podcast'?3:4),[presentation,setPresentation]=useState(()=>studioPresentation({mode:initialStudio==='podcast'?'podcast':'classic'})),[studioFailed,setStudioFailed]=useState(false),[aiModalOpen,setAiModalOpen]=useState(false);
  const [activeStudio,setActiveStudio]=useState(()=>PREP_STUDIOS.some(s=>s.id===initialStudio)?initialStudio:'live');
  const [setupCollapsed,setSetupCollapsed]=useState(false);
+ const [showCelebrityProgram,setShowCelebrityProgram]=useState(false);
  const filtersOpen=panel==='filters',setFiltersOpen=next=>setPanel(current=>(typeof next==='function'?next(current==='filters'):next)?'filters':null);
  const fallback=useCallback(()=>setStudioFailed(true),[]);
  const localTrack=useMemo(()=>preview.stream?{attach(element){element.srcObject=preview.stream;return element;},detach(element){element.srcObject=null;}}:null,[preview.stream]);
@@ -238,8 +240,44 @@ export default function LivePreparation({title,onTitleChange,category='',onCateg
     <div className="space-y-3" data-testid="live-prep-earnings-sheet">
      <h2 className="text-sm font-extrabold text-white m-0">{isAr?'أرباح المبدع والمتجر الرقمي':'Creator Earnings & Store'}</h2>
      <div className="grid grid-cols-2 gap-2">
-      <Link to="/business" className="rounded-xl border border-amber-400/35 bg-amber-500/15 p-2.5 text-xs font-bold text-amber-100 inline-flex items-center gap-2 no-underline"><Store size={14}/><span>{isAr?'المتجر الرقمي':'Digital Store'}</span></Link>
-      <Link to="/wallet" className="rounded-xl border border-emerald-400/35 bg-emerald-500/15 p-2.5 text-xs font-bold text-emerald-100 inline-flex items-center gap-2 no-underline"><Wallet size={14}/><span>{isAr?'محفظة الجواهر':'Gems Wallet'}</span></Link>
+      <Link to="/business" className="rounded-xl border border-amber-400/45 bg-amber-500/20 p-2.5 text-xs font-bold text-amber-100 inline-flex items-center gap-2 no-underline hover:bg-amber-500/30 transition"><Store size={14}/><span>{isAr?'المتجر الرقمي':'Digital Store'}</span></Link>
+      <Link to="/wallet" className="rounded-xl border border-emerald-400/45 bg-emerald-500/20 p-2.5 text-xs font-bold text-emerald-100 inline-flex items-center gap-2 no-underline hover:bg-emerald-500/30 transition"><Wallet size={14}/><span>{isAr?'محفظة الجواهر':'Gems Wallet'}</span></Link>
+     </div>
+     <Link to="/ads?tab=delegations" data-testid="live-prep-delegate-agency" className="rounded-xl border border-sky-400/45 bg-gradient-to-r from-sky-500/20 to-indigo-500/20 p-3 flex items-center gap-2.5 text-sky-100 no-underline hover:from-sky-500/30 hover:to-indigo-500/30 transition">
+      <span className="w-8 h-8 rounded-lg bg-sky-500/25 border border-sky-300/30 text-sky-200 flex items-center justify-center shrink-0"><ShieldCheck size={16}/></span>
+      <span className="min-w-0 flex-1">
+       <span className="block text-xs font-extrabold text-white truncate">{isAr?'تفويض وكالات الإعلان للمبدعين':t('s4.dualTrack.delegateToAgencyCta',{defaultValue:'Delegate to Ad Agency'})}</span>
+       <span className="block text-[11px] text-sky-200/85 truncate">{isAr?'توكيل وكالة إعلان للترويج أو التعاون':'Authorize an Ad Agency for promotions & brand deals'}</span>
+      </span>
+     </Link>
+     <div className="live-prep-celebrity-wrap dark rounded-2xl border border-amber-400/35 bg-slate-900/95 overflow-hidden">
+      <button
+       type="button"
+       onClick={()=>setShowCelebrityProgram(prev=>!prev)}
+       aria-expanded={showCelebrityProgram}
+       data-testid="live-prep-celebrity-toggle"
+       className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-start hover:bg-amber-500/10 transition"
+      >
+       <div className="flex items-center gap-2.5 min-w-0">
+        <span className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
+         <Crown className="w-4 h-4"/>
+        </span>
+        <div className="min-w-0">
+         <div className="text-xs font-extrabold text-slate-100 truncate">
+          {isAr?'برنامج ترشيح المشاهير لوكالات الإعلان':'Celebrity Ad Agency Nomination Program'}
+         </div>
+         <div className="text-[11px] text-slate-400 truncate">
+          {isAr?'إحصائيات حسابك الشخصي كمبدع (اضغط للفتح)':'Your personal creator stats (tap to expand)'}
+         </div>
+        </div>
+       </div>
+       <ChevronDown className={`w-4 h-4 text-slate-300 shrink-0 transition-transform ${showCelebrityProgram?'rotate-180':''}`}/>
+      </button>
+      {showCelebrityProgram&&(
+       <div className="p-3 border-t border-amber-400/20 bg-slate-950/85">
+        <CelebrityAdEligibilityPanel compact/>
+       </div>
+      )}
      </div>
      <CreatorMonetizationPanel/>
     </div>

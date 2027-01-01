@@ -13710,7 +13710,7 @@
         "subtitle": "Transformez votre voix, votre créativité et votre audience en revenus durables grâce aux diffusions en direct, aux salles vocales, aux cadeaux publiés, aux récompenses affichées et aux publicités vidéo volontaires de célébrités.",
         "heroTagline": "5 flux de revenus · Auto-paiements directs · Contrôle total sur le prix des publicités",
         "stats": [
-          "Gemmes / 1 000 vues qualifiées",
+          "Gemmes / 1 000 vues vidéo",
           "Retrait minimum (10 000 gemmes)",
           "Abonnés pour les publicités de célébrités",
           "Jours de paiement mensuels"
@@ -13730,7 +13730,7 @@
           },
           {
             "title": "Pro Studio et outils de réalité augmentée",
-            "desc": "Effets beauté et 3D DeepAR intégrés, modèles vidéo, salles vocales d'une clarté cristalline et compétitions Team PK passionnantes."
+            "desc": "Effets de beauté et 3D Pro AR intégrés, modèles vidéo, salles vocales d'une clarté cristalline et compétitions Team PK passionnantes."
           }
         ],
         "earnings": [
@@ -13774,9 +13774,9 @@
           "celebBenefit": "Définir le prix minimum et la visibilité pour les agences de publicité"
         },
         "tools": [
-          "Studio de diffusion en direct avec filtres de beauté DeepAR en temps réel et effets 3D.",
+          "Studio de diffusion en direct avec filtres de beauté Pro AR en temps réel et effets 3D.",
           "Salles vocales multi-sièges, batailles Team PK et championnats quotidiens/hebdomadaires/mensuels.",
-          "Barre de progression pliable des nominations aux annonces de célébrités qui suit les abonnés, les heures de direct et les visionnages de vidéos.",
+          "Barre de nomination d'annonces de célébrités pliable (en haut de la page Famille et à l'intérieur de l'écran de démarrage de la diffusion en direct), ainsi que la délégation directe de l'agence de publicité, les raccourcis des revenus et de la boutique numérique.",
           "Boîte de réception dédiée aux invitations importantes afin que les briefs de marque et les invitations d'agence ne soient jamais enterrés.",
           "Portefeuille de gemmes détaillé et registre des sources indiquant l'origine et l'horodatage de chaque gemme."
         ],

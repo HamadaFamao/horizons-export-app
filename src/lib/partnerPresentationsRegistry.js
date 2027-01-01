@@ -326,12 +326,12 @@ export function buildPresentationTranslationBundle() {
         title: 'Content Creators & Live Hosts',
         subtitle: 'Turn your voice, creativity, and audience into sustainable income through Live Streams, Voice Rooms, Post Gifts, View Rewards, and voluntary Celebrity Video Ads.',
         heroTagline: '5 Income Streams · Direct Self-Payouts · Full Control Over Ad Pricing',
-        stats: ['Gems / 1,000 Qualified Views', 'Min Withdrawal (10k Gems)', 'Followers for Celebrity Ads', 'Monthly Payout Days'],
+        stats: ['Gems / 1,000 Video Views', 'Min Withdrawal (10k Gems)', 'Followers for Celebrity Ads', 'Monthly Payout Days'],
         pillars: [
           { title: '100% Direct Self-Payouts', desc: 'Your earned Gems belong directly to you—pick any fixed gem tier to withdraw and keep the remaining balance safely in your wallet.' },
           { title: 'Clear Unlock Milestones', desc: 'Start monetizing post gifts at just 500 followers, unlock view rewards next, then profile gifts and brand sponsorship deals.' },
           { title: 'Creative Independence', desc: 'Join a Creator Family for coaching while freely collaborating with Ad Agencies—always keeping the right to accept or decline any ad brief.' },
-          { title: 'Pro Studio & AR Tools', desc: 'Built-in DeepAR beauty & 3D effects, video templates, crystal-clear Voice Rooms, and exciting Team PK competitions.' },
+          { title: 'Pro Studio & AR Tools', desc: 'Built-in Pro AR beauty & 3D effects, video templates, crystal-clear Voice Rooms, and exciting Team PK competitions.' },
         ],
         earnings: [
           { tag: 'Live & Voice', title: 'Real-Time Broadcast & Voice Room Gifts', desc: 'Receive animated interactive gifts during Live Broadcasts, Voice Rooms, and PK battles—automatically credited as Gems.' },
@@ -355,9 +355,9 @@ export function buildPresentationTranslationBundle() {
           celebBenefit: 'Set min price & visibility to Ad Agencies',
         },
         tools: [
-          'Live Broadcast Studio with real-time DeepAR beauty filters and 3D effects.',
+          'Live Broadcast Studio with real-time Pro AR beauty filters and 3D effects.',
           'Multi-seat Voice Rooms, Team PK battles, and daily/weekly/monthly championships.',
-          'Collapsible Celebrity Ad Nomination progress bar tracking followers, live hours, and video views.',
+          'Collapsible Celebrity Ad Nomination bar (top of the Family page & inside the Live Broadcast start screen), alongside direct Ad Agency delegation, Earnings & Digital Store shortcuts.',
           'Dedicated Important Invitations Inbox so brand briefs & agency invites never get buried.',
           'Detailed Gems Wallet & Source Ledger showing the origin and timestamp of every Gem.',
         ],
@@ -709,12 +709,12 @@ export function buildPresentationTranslationBundle() {
         title: 'صنّاع المحتوى والمبدعون والمذيعون',
         subtitle: 'حوّل شغفك وموهبتك إلى دخل حقيقي ومستمر عبر البث المباشر، الغرف الصوتية، هدايا المنشورات، مكافآت المشاهدات، وإعلانات المشاهير الاختيارية.',
         heroTagline: '5 مسارات ربح · سحب ذاتي مباشر · تحكم كامل في أسعار إعلاناتك',
-        stats: ['جوهرة / 1,000 مشاهدة مؤهلة', 'أدنى جواهر للسحب ($5)', 'متابع لبرنامج إعلانات المشاهير', 'أيام السحب كل شهر'],
+        stats: ['جوهرة لكل 1,000 مشاهدة فيديو', 'أدنى جواهر للسحب ($5)', 'متابع لبرنامج إعلانات المشاهير', 'أيام السحب كل شهر'],
         pillars: [
           { title: 'سحب مباشر بدون وسطاء', desc: 'أرباحك من الجواهر لك وحدك بالكامل — تختار فئة الجواهر التي تريد سحبها في أيام السحب وتحتفظ بالباقي في محفظتك.' },
           { title: 'تدرّج واضح في مستويات الربح', desc: 'من 500 متابع فقط تفتح هدايا المنشورات، ثم مكافآت المشاهدات، ثم هدايا الملف الشخصي، وحتى تعاون العلامات التجارية.' },
           { title: 'استقلالية تامة مع الوكالات', desc: 'يمكنك الانضمام لعائلة مبدعين للتطوير، وفي نفس الوقت التعاون مع أي وكالة إعلانات أو رفض أي عرض إعلاني لا يناسبك.' },
-          { title: 'أدوات إنتاج وبث احترافية', desc: 'فلاتر وتجميل AR متقدمة (DeepAR)، قوالب فيديو، غرف صوتية عالية الجودة، ومنافسات PK حماسية.' },
+          { title: 'أدوات إنتاج وبث احترافية', desc: 'فلاتر وتجميل AR وتأثيرات 3D احترافية، قوالب فيديو، غرف صوتية عالية الجودة، ومنافسات PK حماسية.' },
         ],
         earnings: [
           { tag: 'البث والغرف', title: 'الهدايا المباشرة في البث والغرف الصوتية', desc: 'استقبل هدايا تفاعلية عالية الجودة من جمهورك أثناء البث المباشر أو داخل الغرف الصوتية ومباريات PK وتتحول تلقائياً إلى جواهر.' },
@@ -740,7 +740,7 @@ export function buildPresentationTranslationBundle() {
         tools: [
           'استوديو البث المباشر مع فلاتر وتجميل AR وتأثيرات 3D احترافية.',
           'الغرف الصوتية الجماعية والمباريات التنافسية (PK) والبطولات اليومية والأسبوعية والشهرية.',
-          'شريط متابعة تقدمك نحو برنامج ترشيح المشاهير للإعلانات أعلى صفحة العائلة.',
+          'شريط متابعة تقدمك نحو برنامج ترشيح المشاهير للإعلانات (أعلى صفحة العائلة وفي واجهة بدء البث المباشر)، بجانب اختصارات تفويض وكالات الإعلان والأرباح والمتجر الرقمي.',
           'صندوق دعوات وإشعارات هامة مخصص لضمان عدم ضياع أي عرض تعاون أو إعلان بين الإشعارات العادية.',
           'سجل محفظة جواهر مفصّل يوضح مصدر كل جوهرة بالتاريخ والساعة.',
         ],

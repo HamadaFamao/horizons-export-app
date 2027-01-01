@@ -1929,3 +1929,41 @@ test('all 21 locale JSON files contain complete translated partnerPresentations 
     }
   }
 });
+
+test('content-creators deck removes DeepAR and LivePreparation syncs Earnings, Agency delegation & Celebrity panel', () => {
+  const registrySrc = fs.readFileSync(path.join(ROOT, 'src/lib/partnerPresentationsRegistry.js'), 'utf8');
+  assert.ok(!/deepar/i.test(registrySrc), 'partnerPresentationsRegistry.js must not mention DeepAR');
+
+  const localesDir = path.join(ROOT, 'src/locales');
+  const files = fs.readdirSync(localesDir).filter((f) => f.endsWith('.json'));
+  assert.equal(files.length, 21);
+  for (const file of files) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(localesDir, file), 'utf8'));
+    assert.ok(
+      !/deepar/i.test(JSON.stringify(parsed.partnerPresentations || {})),
+      `${file} partnerPresentations must not mention DeepAR`
+    );
+  }
+
+  const en = JSON.parse(fs.readFileSync(path.join(localesDir, 'en.json'), 'utf8'));
+  const ar = JSON.parse(fs.readFileSync(path.join(localesDir, 'ar.json'), 'utf8'));
+  assert.match(en.partnerPresentations.decks['content-creators'].tools[2], /Live Broadcast start screen/i);
+  assert.match(ar.partnerPresentations.decks['content-creators'].tools[2], /واجهة بدء البث المباشر/);
+  assert.equal(en.partnerPresentations.decks['content-creators'].stats[0], 'Gems / 1,000 Video Views');
+  assert.equal(ar.partnerPresentations.decks['content-creators'].stats[0], 'جوهرة لكل 1,000 مشاهدة فيديو');
+
+  const livePrep = fs.readFileSync(path.join(ROOT, 'src/components/broadcast/LivePreparation.jsx'), 'utf8');
+  assert.match(livePrep, /import CelebrityAdEligibilityPanel from '@\/components\/family\/CelebrityAdEligibilityPanel'/);
+  assert.match(livePrep, /<CelebrityAdEligibilityPanel compact\s*\/>/);
+  assert.match(livePrep, /showCelebrityProgram/);
+  assert.match(livePrep, /live-prep-celebrity-toggle/);
+  assert.match(livePrep, /live-prep-delegate-agency/);
+  assert.match(livePrep, /to="\/ads\?tab=delegations"/);
+  assert.match(livePrep, /en:'Earnings & Store'/);
+
+  const css = fs.readFileSync(path.join(ROOT, 'src/components/broadcast/invisible-studio.css'), 'utf8');
+  assert.match(css, /\.studio-setup-chips\{[^}]*flex-wrap:wrap/);
+  assert.match(css, /button\[data-prep-studio="earnings"\]/);
+  const exclMatches = css.match(/\.live-prep-celebrity-wrap \*/g) || [];
+  assert.equal(exclMatches.length, 3, 'invisible-studio.css must exclude .live-prep-celebrity-wrap * in all 3 generic sheet button overrides');
+});

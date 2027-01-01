@@ -13710,7 +13710,7 @@
         "subtitle": "Zet uw stem, creativiteit en publiek om in een duurzaam inkomen via livestreams, stemkamers, postgeschenken, bekijk beloningen en vrijwillige videoadvertenties van beroemdheden.",
         "heroTagline": "5 inkomstenstromen · Directe zelfuitbetalingen · Volledige controle over advertentieprijzen",
         "stats": [
-          "Edelstenen / 1.000 gekwalificeerde weergaven",
+          "Edelstenen / 1.000 videoweergaven",
           "Min. opname (10k edelstenen)",
           "Volgers voor advertenties van beroemdheden",
           "Maandelijkse uitbetalingsdagen"
@@ -13730,7 +13730,7 @@
           },
           {
             "title": "Pro Studio- en AR-tools",
-            "desc": "Ingebouwde DeepAR-schoonheids- en 3D-effecten, videosjablonen, kristalheldere Voice Rooms en spannende Team PK-wedstrijden."
+            "desc": "Ingebouwde Pro AR-schoonheids- en 3D-effecten, videosjablonen, kristalheldere Voice Rooms en spannende Team PK-wedstrijden."
           }
         ],
         "earnings": [
@@ -13774,9 +13774,9 @@
           "celebBenefit": "Stel minimale prijs en zichtbaarheid in voor reclamebureaus"
         },
         "tools": [
-          "Live Broadcast Studio met realtime DeepAR-schoonheidsfilters en 3D-effecten.",
+          "Live Broadcast Studio met realtime Pro AR-schoonheidsfilters en 3D-effecten.",
           "Voice Rooms met meerdere zitplaatsen, Team PK-gevechten en dagelijkse/wekelijkse/maandelijkse kampioenschappen.",
-          "Opvouwbare voortgangsbalk voor beroemdheidsadvertenties waarmee volgers, live-uren en videoweergaven worden bijgehouden.",
+          "Inklapbare nominatiebalk voor beroemdhedenadvertenties (bovenaan de familiepagina en in het startscherm voor live uitzendingen), naast directe delegatie van advertentiebureaus, snelkoppelingen naar inkomsten en digitale winkel.",
           "Speciale inbox voor belangrijke uitnodigingen, zodat merkinformatie en uitnodigingen voor bureaus nooit verloren gaan.",
           "Gedetailleerde edelstenenportemonnee en brongrootboek met de oorsprong en tijdstempel van elke edelsteen."
         ],

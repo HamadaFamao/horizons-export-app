@@ -13710,7 +13710,7 @@
         "subtitle": "Gjør stemmen din, kreativiteten din og publikum til bærekraftig inntekt gjennom direktesendinger, talerom, legg ut gaver, se belønninger og frivillige videoannonser for kjendiser.",
         "heroTagline": "5 inntektsstrømmer · Direkte selvutbetalinger · Full kontroll over annonsepriser",
         "stats": [
-          "Edelstener / 1000 kvalifiserte visninger",
+          "Edelstener / 1000 videovisninger",
           "Minst uttak (10k edelstener)",
           "Følgere for kjendisannonser",
           "Månedlige utbetalingsdager"
@@ -13730,7 +13730,7 @@
           },
           {
             "title": "Pro Studio og AR-verktøy",
-            "desc": "Innebygd DeepAR skjønnhet og 3D-effekter, videomaler, krystallklare stemmerom og spennende Team PK-konkurranser."
+            "desc": "Innebygd Pro AR skjønnhet og 3D-effekter, videomaler, krystallklare stemmerom og spennende Team PK-konkurranser."
           }
         ],
         "earnings": [
@@ -13774,9 +13774,9 @@
           "celebBenefit": "Angi min pris og synlighet til annonsebyråer"
         },
         "tools": [
-          "Live Broadcast Studio med sanntids DeepAR-skjønnhetsfiltre og 3D-effekter.",
+          "Live Broadcast Studio med sanntids Pro AR-skjønnhetsfiltre og 3D-effekter.",
           "Stemmerom med flere seter, Team PK-kamper og daglige/ukentlige/månedlige mesterskap.",
-          "Sammenleggbar kjendisannonsenominasjon fremdriftslinje som sporer følgere, live timer og videovisninger.",
+          "Sammenleggbar nominasjonslinje for kjendisannonser (øverst på familiesiden og inne på startskjermen for direktesending), sammen med direkte delegering av annonsebyråer, inntekter og snarveier til digital butikk.",
           "Dedikert innboks for viktige invitasjoner, slik at truser og byråinvitasjoner aldri blir begravet.",
           "Detaljert Gems Wallet & Source Ledger som viser opprinnelsen og tidsstempelet til hver perle."
         ],

@@ -13727,7 +13727,7 @@
         "subtitle": "Turn your voice, creativity, and audience into sustainable income through Live Streams, Voice Rooms, Post Gifts, View Rewards, and voluntary Celebrity Video Ads.",
         "heroTagline": "5 Income Streams · Direct Self-Payouts · Full Control Over Ad Pricing",
         "stats": [
-          "Gems / 1,000 Qualified Views",
+          "Gems / 1,000 Video Views",
           "Min Withdrawal (10k Gems)",
           "Followers for Celebrity Ads",
           "Monthly Payout Days"
@@ -13747,7 +13747,7 @@
           },
           {
             "title": "Pro Studio & AR Tools",
-            "desc": "Built-in DeepAR beauty & 3D effects, video templates, crystal-clear Voice Rooms, and exciting Team PK competitions."
+            "desc": "Built-in Pro AR beauty & 3D effects, video templates, crystal-clear Voice Rooms, and exciting Team PK competitions."
           }
         ],
         "earnings": [
@@ -13791,9 +13791,9 @@
           "celebBenefit": "Set min price & visibility to Ad Agencies"
         },
         "tools": [
-          "Live Broadcast Studio with real-time DeepAR beauty filters and 3D effects.",
+          "Live Broadcast Studio with real-time Pro AR beauty filters and 3D effects.",
           "Multi-seat Voice Rooms, Team PK battles, and daily/weekly/monthly championships.",
-          "Collapsible Celebrity Ad Nomination progress bar tracking followers, live hours, and video views.",
+          "Collapsible Celebrity Ad Nomination bar (top of the Family page & inside the Live Broadcast start screen), alongside direct Ad Agency delegation, Earnings & Digital Store shortcuts.",
           "Dedicated Important Invitations Inbox so brand briefs & agency invites never get buried.",
           "Detailed Gems Wallet & Source Ledger showing the origin and timestamp of every Gem."
         ],

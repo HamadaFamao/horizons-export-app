@@ -13710,7 +13710,7 @@
         "subtitle": "Zamień swój głos, kreatywność i publiczność w trwały dochód dzięki transmisjom na żywo, pokojom głosowym, publikowaniu prezentów, oglądaniu nagród i dobrowolnym reklamom wideo gwiazd.",
         "heroTagline": "5 strumieni dochodu · Bezpośrednie wypłaty własne · Pełna kontrola nad cenami reklam",
         "stats": [
-          "Klejnoty / 1000 kwalifikujących się wyświetleń",
+          "Klejnoty / 1000 wyświetleń wideo",
           "Minimalna wypłata (10 tys. klejnotów)",
           "Obserwujący reklamy gwiazd",
           "Dni wypłaty miesięcznej"
@@ -13730,7 +13730,7 @@
           },
           {
             "title": "Narzędzia Pro Studio i AR",
-            "desc": "Wbudowane efekty upiększające i 3D DeepAR, szablony wideo, krystalicznie czyste pokoje głosowe i ekscytujące konkursy Team PK."
+            "desc": "Wbudowane efekty upiększające i 3D Pro AR, szablony wideo, krystalicznie czyste pokoje głosowe i ekscytujące konkursy Team PK."
           }
         ],
         "earnings": [
@@ -13774,9 +13774,9 @@
           "celebBenefit": "Ustaw cenę minimalną i widoczność dla agencji reklamowych"
         },
         "tools": [
-          "Studio transmisji na żywo z filtrami kosmetycznymi DeepAR działającymi w czasie rzeczywistym i efektami 3D.",
+          "Studio transmisji na żywo z filtrami upiększającymi Pro AR działającymi w czasie rzeczywistym i efektami 3D.",
           "Pokoje głosowe z wieloma miejscami, bitwy Team PK i codzienne/tygodniowe/miesięczne mistrzostwa.",
-          "Składany pasek postępu Nominacji do reklam gwiazd, śledzący obserwujących, godziny na żywo i wyświetlenia wideo.",
+          "Zwijany pasek nominacji do reklam gwiazd (na górze strony Rodzina i na ekranie startowym transmisji na żywo), obok bezpośredniego delegowania agencji reklamowych, skrótów do Zarobków i sklepu cyfrowego.",
           "Dedykowana skrzynka odbiorcza na ważne zaproszenia, dzięki czemu informacje dotyczące marki i zaproszenia agencji nigdy nie zostaną pogrzebane.",
           "Szczegółowy portfel klejnotów i księga źródłowa pokazujące pochodzenie i sygnaturę czasową każdego klejnotu."
         ],
