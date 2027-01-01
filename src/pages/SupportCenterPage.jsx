@@ -196,6 +196,7 @@ export default function SupportCenterPage() {
       setLoadingConv(true);
       try {
         const res = await startOrGetSupportConversation(deptId, forceNew);
+        setActiveConv(res.conversation);
         await loadDetail(res.conversation.id);
       } catch (err) {
         toast({
@@ -938,7 +939,7 @@ export default function SupportCenterPage() {
                 className="h-10 w-10 shrink-0 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white"
                 aria-label={isAr ? 'إرسال' : 'Send'}
               >
-                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={`w-4 h-4 ${isAr ? 'rotate-180' : ''}`} />}
+                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={`w-4 h-4 ${isAr ? '-scale-x-100' : ''}`} />}
               </Button>
             </form>
           </footer>

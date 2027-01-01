@@ -348,7 +348,7 @@ Deno.serve(async (req) => {
         .limit(14),
       admin
         .from('profiles')
-        .select('name, profile_id, is_verified, staff_role')
+        .select('name, profile_id, verified, staff_role')
         .eq('id', user.id)
         .maybeSingle(),
       admin.from('phase6_platform_config').select('config').limit(1).maybeSingle(),
@@ -378,7 +378,7 @@ Deno.serve(async (req) => {
       department: conv.department,
       accountSnapshot: {
         name: profile?.name || 'User',
-        is_verified: Boolean(profile?.is_verified),
+        is_verified: Boolean(profile?.verified),
         pending_withdrawals: pendingWithdrawals || 0,
         owned_agencies: (myAgencies || []).map((a) => ({ type: a.agency_type, active: a.is_active })),
       },

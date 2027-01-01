@@ -797,7 +797,7 @@ export default function AdminSupportDesk() {
                           onClick={() => void handleSendReply(false)}
                           className={`h-8 text-xs font-bold gap-1 text-white ${replyMode === 'internal' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-indigo-600 hover:bg-indigo-700'}`}
                         >
-                          {sendingReply ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                          {sendingReply ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className={`w-3.5 h-3.5 ${isAr ? '-scale-x-100' : ''}`} />}
                           {replyMode === 'internal' ? (isAr ? 'حفظ الملاحظة' : 'Add Note') : (isAr ? 'إرسال الرد' : 'Send')}
                         </Button>
                       </div>

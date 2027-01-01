@@ -122,3 +122,29 @@ test('SupportCenterPage & AdminSupportDesk satisfy UX, AI-first gate, transfers,
   const permsCtx = fs.readFileSync(path.join(ROOT, 'src/contexts/AdminPermissionsContext.jsx'), 'utf8');
   assert.match(permsCtx, /can_manage_support/);
 });
+
+test('support verified column fix and RTL Send icon mirroring hold', () => {
+  const fixSql = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20270101130000_fix_support_profiles_verified_column.sql'),
+    'utf8'
+  );
+  assert.ok(!/[\u0600-\u06FF]/.test(fixSql), 'Fix migration must be English-only');
+  assert.ok(fixSql.includes('COALESCE(p.verified, false)'));
+  assert.ok(!fixSql.includes('p.is_verified'));
+
+  const fn = fs.readFileSync(
+    path.join(ROOT, 'supabase/functions/support-ai-assistant/index.ts'),
+    'utf8'
+  );
+  assert.ok(fn.includes(".select('name, profile_id, verified, staff_role')"));
+  assert.ok(fn.includes('Boolean(profile?.verified)'));
+  assert.ok(!fn.includes('profile?.is_verified'));
+
+  const userPage = fs.readFileSync(path.join(ROOT, 'src/pages/SupportCenterPage.jsx'), 'utf8');
+  assert.match(userPage, /<Send className=\{`w-4 h-4 \$\{isAr \? '-scale-x-100' : ''\}`\} \/>/);
+  assert.ok(!userPage.includes("<Send className={`w-4 h-4 ${isAr ? 'rotate-180' : ''}`} />"));
+  assert.match(userPage, /setActiveConv\(res\.conversation\);/);
+
+  const adminPage = fs.readFileSync(path.join(ROOT, 'src/pages/admin/AdminSupportDesk.jsx'), 'utf8');
+  assert.match(adminPage, /<Send className=\{`w-3\.5 h-3\.5 \$\{isAr \? '-scale-x-100' : ''\}`\} \/>/);
+});
