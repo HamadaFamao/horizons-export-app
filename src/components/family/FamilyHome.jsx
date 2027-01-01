@@ -13,10 +13,11 @@ export default function FamilyHome({
   isRechargeAgent = null,
   agentPendingPayoutsCount = 0,
 }) {
+  const isLeader = Boolean(family?.isLeader || profile?.is_family_leader);
   return <FamilyHeadquarters family={family} profile={profile}>
     <div className="agency-layout">
       <AdTeamInvitesAndCollaborations />
-      {!family?.isLeader && <CelebrityAdEligibilityPanel compact />}
+      {!isLeader && <CelebrityAdEligibilityPanel compact />}
       {family
         ? (
           <FamilyManagement

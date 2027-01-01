@@ -1589,7 +1589,11 @@ test('full-service agency dashboard isolates each agency capability into separat
 
   const home = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyHome.jsx'), 'utf8');
   assert.match(home, /<FamilyManagement[\s\S]*?isRechargeAgent=\{isRechargeAgent\}[\s\S]*?agentPendingPayoutsCount=\{agentPendingPayoutsCount\}/);
-  assert.match(home, /\{!family\?\.isLeader && <CelebrityAdEligibilityPanel compact \/>\}/);
+  assert.match(home, /const isLeader = Boolean\(family\?\.isLeader \|\| profile\?\.is_family_leader\)/);
+  assert.match(home, /\{!isLeader && <CelebrityAdEligibilityPanel compact \/>\}/);
   assert.match(mgmt, /CelebrityAdEligibilityPanel/);
   assert.match(mgmt, /Celebrity Nomination Program \(Your Personal Creator Account\)/);
+
+  const hqLib = fs.readFileSync(path.join(ROOT, 'src/lib/familyHeadquarters.js'), 'utf8');
+  assert.match(hqLib, /isLeader:\s*Boolean\(profile\?\.is_family_leader\)/);
 });

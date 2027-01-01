@@ -11,7 +11,14 @@ export function headquartersFamily(profile) {
   if (!id) return null;
   const name = profile.family_name?.trim() || profile.agency_name?.trim() || '';
   const agencyType = profile?.family_type || profile?.agency_type || 'creator_management';
-  return { id, name, agencyType };
+  return {
+    id,
+    name,
+    agencyType,
+    isLeader: Boolean(profile?.is_family_leader),
+    supportsCreatorManagement: profile?.supports_creator_management,
+    supportsAdAgency: profile?.supports_ad_agency,
+  };
 }
 
 export const headquartersSpaces = [
