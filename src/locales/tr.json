@@ -13548,5 +13548,657 @@
     "depositLoadingGateways": "Checking active payment gateways...",
     "depositGatewayDisabledTag": "Disabled in Admin",
     "depositManageGatewaysBtn": "Manage Payment Gateways in Admin"
+  },
+  "partnerPresentations": {
+    "ui": {
+      "whyPartner": "Neden FAMO ile Ortak Olmalı?",
+      "earningPrograms": "Kazanç Programları ve Gelir Akışları",
+      "builtInTools": "Yerleşik Platform Araçları ve Özellikleri",
+      "howToStart": "Nasıl Başlanır?",
+      "keyTerms": "Temel Şartlar ve Politikalar",
+      "safeguards": "Tedbirler ve Koruma",
+      "openLiveDeck": "Canlı Sunumu Aç",
+      "copyLink": "Bağlantıyı Kopyala",
+      "downloadFile": "İndir",
+      "downloadOffline": "Çevrimdışı Dosyayı İndir",
+      "signInJoin": "Oturum Açın / FAMO'ya Katılın",
+      "contactHq": "FAMO Genel Merkezi ile iletişime geçin",
+      "allDecksAdmin": "Yönetici Merkezi",
+      "navOverview": "Genel Bakış",
+      "navWhy": "Neden FAMO",
+      "navEarnings": "Kazanç",
+      "navRates": "Oranlar",
+      "navTools": "Araçlar",
+      "navSteps": "Adımlar",
+      "navTerms": "Şartlar",
+      "restrictedTitle": "Gizli Özel Bağlantı Gerekli",
+      "restrictedDesc": "Her FAMO ortağı sunumu kesinlikle gizlidir ve doğrudan yöneticiniz veya FAMO Genel Merkezi tarafından paylaşılan kendine özgü bir bağlantı gerektirir.",
+      "linkCopiedTitle": "Sunum bağlantısı kopyalandı",
+      "downloadedTitle": "İndirilen sunum (.html)",
+      "downloadedDesc": "Telefonlarda ve masaüstü bilgisayarlarda çevrimdışı olarak açılır ve PDF olarak yazdırılabilir veya doğrudan paylaşılabilir.",
+      "backHome": "FAMO'ya geri dön",
+      "gemsUnit": "Taşlar",
+      "coinsUnit": "Paralar",
+      "eventsBadge": "Etkinlikler",
+      "liveGiftsBadge": "Canlı Hediyeler",
+      "yourPriceBadge": "Fiyatınız",
+      "customBadge": "Özel",
+      "verifiedBadge": "Doğrulandı",
+      "platformPaidTag": "Platform Ücretli",
+      "freedomLabel": "%100",
+      "confidentialFooter": "Gizli Sunum · FAMO DİJİTAL YETENEK · https://getfamo.com",
+      "colFixedGemTier": "Sabit Mücevher Seviyesi",
+      "colPayoutUsd": "Ödeme (USD)",
+      "colTierProgram": "Seviye / Program",
+      "colCoreReq": "Temel Gereksinim",
+      "colRewardBenefit": "Ödül / Fayda",
+      "colAdFormat": "Reklam Formatı",
+      "colDailyRateCoins": "Günlük Oran (Para)",
+      "colUsdApprox": "ABD Doları Yaklaşık.",
+      "colGeoScope": "Coğrafi Kapsam",
+      "colMultiplier": "Çarpan",
+      "colExampleDailyRate": "Örnek Günlük Ücret",
+      "colTier": "Seviye",
+      "colTotalSalesUsd": "Toplam Satışlar (ABD Doları Eşd.)",
+      "colPlatformFee": "Platform Ücreti",
+      "colCreatorKeeps": "Yaratıcı Tutar",
+      "colCategory": "Kategori",
+      "colPracticalExamples": "Pratik Örnekler",
+      "colBatchUsd": "Toplu (USD)",
+      "colBaseCoins": "Baz Paralar",
+      "colBonusCoins": "Bonus Paralar",
+      "colBonusPct": "Bonus yüzdesi",
+      "colManifestTotalUsd": "Bildiri Toplamı (USD)",
+      "colCompetitionEvent": "Yarışma / Etkinlik",
+      "colFixedPodiumBonus": "Sabit Podyum Bonusu",
+      "autoPerWinner": "Kazanan başına otomatik",
+      "under1000": "1.000 doların altında"
+    },
+    "decks": {
+      "creator-family-manager": {
+        "categoryTag": "Yönetici Ortak Destesi · Aile Yönetimi",
+        "title": "İçerik Üretici Aile Yöneticisi",
+        "subtitle": "FAMO'da Yaratıcı Ailenizi oluşturun ve yönetin, canlı sunuculara ve yaratıcılara koçluk yapın ve her üyenin doğrudan kendi kendine çekilmesiyle şeffaf, yinelenen komisyonlar kazanın.",
+        "heroTagline": "Sıfır Velayet Sorunu · Otomatik Komisyonlar · Yerleşik Toplantı Stüdyosu",
+        "stats": [
+          "Lider Mücevher Komisyonu",
+          "Tavsiye Bonusu ({{refDays}}d)",
+          "Minimum Sabit Mücevher Seviyesi",
+          "Aylık Ödeme Aralığı"
+        ],
+        "pillars": [
+          {
+            "title": "Şeffaf Otomatik Ödemeler",
+            "desc": "%{{leaderPct}} komisyonunuz, açılış bakiyesini, kaynakları ve her hareketi takip eden zaman damgalı bir defter ile doğrudan birleşik Gems cüzdanınıza gönderilir."
+          },
+          {
+            "title": "Doğrudan Üyenin Kendiliğinden Çekilme",
+            "desc": "Her üye, sıfır saklama riski, daha yüksek yaratıcı güveni ve sıfır manuel ödeme dağıtım yükü olmak üzere tercih ettiği yöntemle doğrudan para çeker."
+          },
+          {
+            "title": "Açık İşbirliği Ekosistemi",
+            "desc": "Bağlı yaratıcılarınız ve tasarımcılarınız, İçerik Üretici Ailenizden hiç ayrılmadan ekstra gelir elde etmek için Sertifikalı Reklam Ajansları ile işbirliği yapabilir."
+          },
+          {
+            "title": "Kusursuz Tam Hizmet Yükseltmesi",
+            "desc": "Kimlik veya selfie'nin yeniden yüklenmesine gerek kalmadan, daha sonra aynı doğrulanmış kimliğiniz altında Reklamcılık veya Yeniden Yükleme özelliklerini birleştirin."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Akış 1",
+            "title": "Tekrarlanan Aile Cevheri Komisyonu",
+            "desc": "Sunucularınız ve yaratıcılarınız tarafından Ses Odaları, Canlı Yayınlar ve hediyeler üzerinden kazanılan mücevherler üzerinden otomatik olarak hesaplanır (referans oranı: ${{leaderGemRate}} / mücevher)."
+          },
+          {
+            "tag": "Akış 2",
+            "title": "Kullanıcı ve Yeniden Yükleme Tavsiye Bonusu",
+            "desc": "Ajans yönlendirme bağlantınız aracılığıyla katılan her yeni kullanıcı için {{refDays}} günlük atıf bonusu."
+          },
+          {
+            "tag": "Akış 3",
+            "title": "Aile Başarıları ve Skor Tabloları",
+            "desc": "Görünürlüğü artıran ve yüksek performanslı sunucuların ilgisini çeken günlük, haftalık, aylık, sezonluk ve Takım PK sıralamaları."
+          }
+        ],
+        "tableTitles": [
+          "Sabit Mücevher Çekme Aşamaları (Doğrudan Aylık Ödeme)"
+        ],
+        "tools": [
+          "Şeffaf üye mücevher toplamları ile döngü başına en çok kazanan üye sıralama tablosu.",
+          "Günlük topluluk denetimini devretmek için Aile Moderatörleri paneli.",
+          "Aile Toplantısı Stüdyosu: satır içi sohbet, katılımcı listesi, el kaldırma/sahne onayı, resim/dosya paylaşımı ve kayan simge durumuna küçültme çubuğu.",
+          "Toplantı Kayıtları: 48 saat boyunca kaydedilen 60 ücretsiz haftalık dakika, böylece toplantıya katılmayan üyeler toplantıyı yakalayabilir, Coin'lerle genişletilebilir.",
+          "Satır içi tam boyutlu resim görüntüleme özelliğine sahip Özel Aile Sohbeti.",
+          "Ayrıntılı Taşlar ve Kaynak Defteri, tek bir birleşik para çekme talep formuyla entegre edilmiştir."
+        ],
+        "steps": [
+          {
+            "title": "Özel Genel Merkez Daveti Alın",
+            "desc": "Doğrudan iş ortağı teklif bağlantınızın FAMO hesabınıza (#ID) bağlanmasını sağlayın."
+          },
+          {
+            "title": "Ayrıntıları Gönderin ve Canlı KYC",
+            "desc": "Kimliğinizin ön tarafını yükleyin ve doğrudan teklif sayfasında FAMO Kamera aracılığıyla canlı bir selfie çekin."
+          },
+          {
+            "title": "Genel Merkez İncelemesi ve Onayı",
+            "desc": "Yönetim dosyanızı inceler ve ailenizi etkinleştirir (yalnızca talep edilmesi halinde isteğe bağlı iade edilebilir depozito)."
+          },
+          {
+            "title": "Ekibinizi Başlatın ve Büyütün",
+            "desc": "Doğrulanmış rozetiniz ve Aile Merkezi kontrol paneliniz anında etkinleşerek ev sahiplerini işe alabilir ve kazanabilirsiniz."
+          }
+        ],
+        "terms": [
+          "Para çekme işlemleri, Genel Merkez tarafından açıldığında her ay {{withdrawalStartDay}}–{{withdrawalEndDay}} günlerinde açık olup, döngü başına kullanıcı başına 1 taleple sınırlıdır.",
+          "Üyeler, kalan tüm mücevherleri çekmek ve cüzdanlarında güvenli bir şekilde saklamak için herhangi bir sabit mücevher kademesini seçerler.",
+          "Minimum ödeme, seçilen ödeme yöntemine göre yapılır (PayPal, Resmi Yükleme Temsilcisi, yerel cüzdanlar veya banka havalesi).",
+          "Yasal yaş sınırına sıkı uyumluluk (18+ veya yerel çoğunluk), sıfır sahte hesap ve sıfır gizli üye ücreti."
+        ],
+        "safeguards": [
+          "Liderler, havuzda toplanan üye kazançlarını geri çekemez; bu hem yaratıcıları hem de yöneticileri korur.",
+          "Açılış bakiyelerini, komisyonları, hediyeleri ve kesintileri gösteren, değişmez zaman damgalı defter.",
+          "İsteğe bağlı olarak iade edilebilir herhangi bir güvenlik depozitosu, özel bir kısıtlı banka rezervinde tutulur ve temiz kapanışta iade edilir."
+        ],
+        "ctaTitle": "FAMO'da En İyi İçerik Üretici Ailesine Liderlik Etmeye Hazır mısınız?",
+        "ctaSubtitle": "Özel katılım davetinizi almak için FAMO Yönetimi veya Bölge Direktörü ile bağlantı kurun."
+      },
+      "content-creators": {
+        "categoryTag": "İçerik Üretici Gelişim Sunumu · Canlı Yayın ve İçerik",
+        "title": "İçerik Oluşturucular ve Canlı Sunucular",
+        "subtitle": "Canlı Yayınlar, Sesli Odalar, Hediye Gönderin, Ödülleri Görüntüleyin ve gönüllü Ünlü Video Reklamları aracılığıyla sesinizi, yaratıcılığınızı ve hedef kitlenizi sürdürülebilir gelire dönüştürün.",
+        "heroTagline": "5 Gelir Akışı · Doğrudan Kendi Kendine Ödeme · Reklam Fiyatlandırması Üzerinde Tam Kontrol",
+        "stats": [
+          "Değerli Taşlar / 1.000 Nitelikli Görüntüleme",
+          "Min. Para Çekme (10k Taş)",
+          "Ünlü Reklamları için Takipçiler",
+          "Aylık Ödeme Günleri"
+        ],
+        "pillars": [
+          {
+            "title": "%100 Doğrudan Kendi Kendine Ödeme",
+            "desc": "Kazandığınız Mücevherler doğrudan size aittir; çekmek için herhangi bir sabit mücevher seviyesini seçin ve kalan bakiyeyi cüzdanınızda güvenle saklayın."
+          },
+          {
+            "title": "Kilit Açma Aşamalarını Temizle",
+            "desc": "Yalnızca 500 takipçide hediyeler yayınlayarak para kazanmaya başlayın, ardından ödülleri görüntülemenin kilidini açın, ardından hediyelerin ve marka sponsorluk anlaşmalarının profilini çıkarın."
+          },
+          {
+            "title": "Yaratıcı Bağımsızlık",
+            "desc": "Reklam Ajansları ile özgürce işbirliği yaparken koçluk için bir İçerik Oluşturucu Ailesine katılın; her zaman herhangi bir reklam özetini kabul etme veya reddetme hakkını saklı tutun."
+          },
+          {
+            "title": "Pro Studio ve AR Araçları",
+            "desc": "Yerleşik DeepAR güzelliği ve 3D efektleri, video şablonları, kristal netliğinde Ses Odaları ve heyecan verici Takım PK yarışmaları."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Canlı ve Sesli",
+            "title": "Gerçek Zamanlı Yayın ve Ses Odası Hediyeleri",
+            "desc": "Canlı Yayınlar, Sesli Odalar ve PK savaşları sırasında otomatik olarak Mücevher olarak aktarılan animasyonlu interaktif hediyeler alın."
+          },
+          {
+            "tag": "1. Kademe",
+            "title": "Post ve Kısa Video Hediyeleri",
+            "desc": "{{t1Followers}} takipçilerinde veya {{t1Views}} video görüntülemeleri ve temiz duruşla Oda Seviyesi {{t1RoomLevel}}+'da kilidi açılır."
+          },
+          {
+            "tag": "2. Kademe",
+            "title": "Video Görüntüleme Ödül Programı",
+            "desc": "1.000 nitelikli görüntüleme başına otomatik Mücevher kazanmak için {{t2Followers}} takipçilere ve {{t2Views}} görüntülemelere ulaşın."
+          },
+          {
+            "tag": "Marka Fırsatları",
+            "title": "Ünlü Video-Reklam İşbirlikleri",
+            "desc": "10.000'den fazla takipçi + 100 saat canlı + 100 saat video görüntüleme ile gönüllü olarak katılın, minimum fiyat ve sürenizi belirleyin ve her brifingi özgürce kabul edin/reddedin."
+          }
+        ],
+        "tableTitles": [
+          "İçerik Üreticilerden Para Kazanma Katmanı Gereksinimleri",
+          "Örnek Sabit Mücevher Ödeme Kademeleri"
+        ],
+        "rows": {
+          "t1Name": "1. Aşama: Hediye Gönderin",
+          "t1Req": "{{t1Followers}} takipçiler + {{t1Views}} görüntülemeler (veya Lvl {{t1RoomLevel}} odası)",
+          "t1Benefit": "Gönderilerde hediyeler alın",
+          "t2Name": "2. Kademe: Ödülleri Görüntüle",
+          "t2Req": "{{t2Followers}} takipçiler + {{t2Views}} görüntülemeler",
+          "t2Benefit": "{{t2GemsPer1k}} Taşlar / 1.000 görüntüleme",
+          "t3Name": "Aşama 3: Profil Hediyeleri",
+          "t3Req": "{{t3Followers}} takipçileri + {{t3Hours}}h canlı yayın",
+          "t3Benefit": "Doğrudan profil hediye etme",
+          "celebName": "Ünlü Video Reklamına Etkinleştirme",
+          "celebReq": "10.000 takipçi + 100 saat canlı + 100 saat video görüntüleme",
+          "celebBenefit": "Reklam Ajansları için minimum fiyat ve görünürlüğü ayarlayın"
+        },
+        "tools": [
+          "Gerçek zamanlı DeepAR güzellik filtreleri ve 3D efektleriyle Canlı Yayın Stüdyosu.",
+          "Çok koltuklu Ses Odaları, Takım PK savaşları ve günlük/haftalık/aylık şampiyonalar.",
+          "Daraltılabilir Ünlü Reklam Adaylığı ilerleme çubuğu takipçileri, canlı saatleri ve video görüntülemelerini takip eder.",
+          "Özel Önemli Davetiyeler Gelen Kutusu, böylece marka özetleri ve ajans davetleri asla gizlenmez.",
+          "Her Gem'in kökenini ve zaman damgasını gösteren ayrıntılı Gems Cüzdanı ve Kaynak Defteri."
+        ],
+        "steps": [
+          {
+            "title": "Profilinizi Oluşturun ve Parlatın",
+            "desc": "Avatarınızı, biyografinizi ve nişinizi oluşturun ve ardından özgün içerik yayınlamaya başlayın."
+          },
+          {
+            "title": "Yayın Yapın, Barındırın ve Büyütün",
+            "desc": "Para kazanma katmanlarının kilidini otomatik olarak açmak için takipçiler, canlı yayın saatleri ve görüntülemeler oluşturun."
+          },
+          {
+            "title": "İsteğe Bağlı Aile ve Marka Fırsatları",
+            "desc": "Koçluk için bir İçerik Oluşturucu Ailesine katılın ve Reklam Ajansı özetlerini kendi şartlarınıza göre kabul edin."
+          },
+          {
+            "title": "Her Ay Doğrudan Para Çekme",
+            "desc": "Seçtiğiniz ödeme kanalı aracılığıyla {{withdrawalStartDay}}–{{withdrawalEndDay}} günleri arasında 1 adet kendi kendine para çekme talebi gönderin."
+          }
+        ],
+        "terms": [
+          "Yaratıcılara ödeme yapılabilmesi için reşit olma yaşının (yerel yasaların gerektirdiği durumlarda 18+ veya üzeri) olması zorunludur.",
+          "Sponsorlu yaratıcı özetleri yürütülmeden önce Escrow tarafından korunur.",
+          "İçerik oluşturucular istedikleri zaman minimum reklam fiyatını/süresini güncelleyebilir veya ajans listelemelerinden vazgeçebilir.",
+          "Yasadışı içerik, taciz, sahte etkileşim veya kopya hesaplar kesinlikle yasaktır."
+        ],
+        "safeguards": [
+          "Bir ailenin veya bölümün şampiyonalarda kazandığı herhangi bir bonus asla kazanan ödülünüzden düşülmez; FAMO bunu ayrıca öder.",
+          "Söz konusu brifingle ilgili açık onayınız olmadan hiçbir reklam veya sponsorlu video, adınız altında yayınlanamaz."
+        ],
+        "ctaTitle": "FAMO'da İçerik Oluşturucu Yolculuğunuza Bugün Başlayın",
+        "ctaSubtitle": "Ücretsiz kaydolun, en iyi anlarınızı yayınlayın ve kitle ve markadan para kazanmanın kilidini açın."
+      },
+      "advertising-agency": {
+        "categoryTag": "Ticari Ortak Destesi · Reklam Ajansları",
+        "title": "Sertifikalı Reklam Ajansları",
+        "subtitle": "Tanıtılan kampanyalar, Promosyon Kartları, tasarım ve dijital ürünler ve ünlü sponsorlukları için eksiksiz bir ajans motoru; platform tarafından ödenen komisyonları tam fiyatlandırma özgürlüğüyle birleştiriyor.",
+        "heroTagline": "Platform Tarafından Ödenen Komisyonlar + Tam Fiyatlandırma Özgürlüğü + Halka Arzlar Sayfası",
+        "stats": [
+          "Platform Reklam Komisyonu",
+          "Yeni Müşteri Bonusu ({{adNewClientDays}}d)",
+          "Maksimum Ajans Bölünmesi (Emanet)",
+          "Yaratıcılık ve Yetenek Fiyatlandırması"
+        ],
+        "pillars": [
+          {
+            "title": "FAMO Tarafından Ödenen Ekstra Komisyon",
+            "desc": "Yetki verilen promosyon harcamalarından %{{adPct}} artı {{adNewClientDays}} gün boyunca yeni reklamveren yüklemelerinde %{{adNewClientPct}} kazanın (doğrudan FAMO tarafından ödenir)."
+          },
+          {
+            "title": "Tam Ticari Fiyatlandırma Özgürlüğü",
+            "desc": "Tasarımcılar yaratıcı çalışmaları, dijital ürünleri ve hazır mekanları fiyatlandırır; Ajansınız kampanya başına payını belirler ve ünlülerin reklam fiyatlandırmasını doğrudan görüşür."
+          },
+          {
+            "title": "Kamu Kurumu Teklifleri Vitrini",
+            "desc": "Özel /reklam ajansı/teklifler sayfanız, yapılandırılmış Müşteri İstekleri ile temiz sekmelerde hizmet paketlerini, doğrulanmış içerik oluşturucuları ve ünlü iş ortaklarını öne çıkarır."
+          },
+          {
+            "title": "Esnek Çok Rollü Yaratıcı Ekip",
+            "desc": "Yetenekli tasarımcıları ve içerik oluşturucuları İçerik Oluşturucu Ailesinden ayrılmaya zorlamadan Reklam Ajansı ekibinize dahil edin."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Platform Ücretli",
+            "title": "Promosyon & Promosyon Kartı Komisyonu",
+            "desc": "Yetki verilen tanıtılan gönderilere, Ses Odalarına, Canlı Yayınlara, pankartlara ve karusellere otomatik olarak aktarılır."
+          },
+          {
+            "tag": "Müşteri Kazanımı",
+            "title": "Yeni Reklamveren Tavsiye Bonusu",
+            "desc": "Kalıcı ajans bağlantınız aracılığıyla yönlendirilen yeni reklamverenlerin yüklemeleri karşılığında {{adNewClientDays}} gün boyunca FAMO tarafından ödenir."
+          },
+          {
+            "tag": "Yaratıcı Marj",
+            "title": "Tasarım, Dijital Ürünler ve Hazır Alanlar",
+            "desc": "Kampanya başına ajans tanımlı komisyon paylarıyla tasarım varlıkları ve mağaza şablonları için tam fiyatlandırma özgürlüğü."
+          },
+          {
+            "tag": "Emanet Fırsatları",
+            "title": "Ünlü ve Yayıncı Sponsorlukları",
+            "desc": "Min {{spMinCoins}} Coins: İlk önce %{{spFeePct}} platform emanet ücreti düşülür; kalan %{{spNetPoolPct}} anlaşmaya göre bölünür."
+          }
+        ],
+        "tableTitles": [
+          "Referans Günlük Promosyon Oranları ({{coinsPerUsd}} Coins = 1 USD)",
+          "Coğrafi Hedefleme Çarpanları (Tanıtılan Gönderi Örneği)"
+        ],
+        "rows": {
+          "post": "Tanıtılan Gönderi",
+          "room": "Tanıtılan Oda / Canlı",
+          "banner": "Ana Banner",
+          "carousel": "Öne Çıkan Döner Raf",
+          "single": "Tek Ülke (Temel)",
+          "multi": "Çok Ülkeli",
+          "global": "Küresel Erişim"
+        },
+        "tools": [
+          "Doğrudan Reklam Ajansı delegasyonu Gönderiler, İş Alanları, Ses Odaları ve Canlı Yayınlarda tetiklenir.",
+          "Paket Oluşturucu, canlı halka açık Ajans Teklifleri Sayfanızı otomatik olarak güçlendirir.",
+          "Mesaj, profil bağlantısı ve alan bağlamı içeren Özel Müşteri İstekleri kuyruğu (paketler + ünlü reklamları).",
+          "Onaylanmış iş ortaklarını (avatarlı) bekleyen davetlerden ayıran Ünlü Video Reklam daveti iş akışı.",
+          "Stüdyonuzun içinde Dijital Mağaza / Rising Creator portföy incelemesi ve onay kuyruğu.",
+          "İş alanı ve satışa hazırlık sorularını içeren yapılandırılmış yaratıcı başvuru formu bağlantısı."
+        ],
+        "steps": [
+          {
+            "title": "Özel Reklam Ajansı Teklifi Alın",
+            "desc": "FAMO #ID'nize resmi şartları ve komisyon oranlarını içeren doğrudan bağlantı."
+          },
+          {
+            "title": "Profili Gönder ve Canlı KYC",
+            "desc": "Benzersiz bir ajans adı seçin, kimliğin ön yüzünü yükleyin ve canlı bir FAMO kamera selfiesi çekin."
+          },
+          {
+            "title": "Onay ve Anında Etkinleştirme",
+            "desc": "Onaylandıktan sonra doğrulanmış Reklam Temsilcisi rozetinizi ve tam Ad Agency Studio'yu alın."
+          },
+          {
+            "title": "Paketleri Yayınlayın ve Anlaşmaları Kapatın",
+            "desc": "Hizmet paketlerini, yerleşik tasarımcıları ve ünlüleri başlatın ve herkese açık Teklifler URL'nizi paylaşın."
+          }
+        ],
+        "terms": [
+          "Ajans adları, kimliğe bürünmeyi önlemek için platform genelinde benzersiz bir şekilde uygulanır.",
+          "Müşteriler istedikleri zaman delegasyonu iptal edebilir veya harcanmamış Promosyon Kartı bakiyelerini iade edebilir.",
+          "Her ünlü/ev sahibi, brifingleri kabul etme/reddetme ve minimum fiyatlarını güncelleme konusunda tam özgürlüğe sahiptir.",
+          "Sıfır KYC yeniden yüklemesi ile İçerik Oluşturucu Ailesi veya Yeniden Yükleme özelliklerini eklemek için yerinde yükseltmeye uygundur."
+        ],
+        "safeguards": [
+          "Escrow, her sponsorluk anlaşmasında hem reklamverenleri hem de yaratıcıları korur.",
+          "Zorunlu reklam açıklama etiketleri ve katı ticari uyumluluk standartları.",
+          "İsteğe bağlı iade edilebilir güvenlik depozitosu sınırlı bir rezervde tutulur ve temiz kapanışta iade edilir."
+        ],
+        "ctaTitle": "Sertifikalı Reklam Ajansınızı FAMO'da Başlatın",
+        "ctaSubtitle": "FAMO Genel Merkezinden özel katılım davetiyenizi isteyin ve kampanyaları başlatmaya başlayın."
+      },
+      "digital-creator": {
+        "categoryTag": "Dijital Yaratıcı Destesi · Tasarım ve Mağaza",
+        "title": "Dijital Yaratıcılar ve Tasarımcılar",
+        "subtitle": "Yaratıcı İş Alanınızı ve korumalı Dijital Mağazanızı başlatın, tasarımları, şablonları ve dijital dosyaları tam fiyatlandırma özgürlüğüyle satın ve her satıştan %90'a kadar tasarruf edin.",
+        "heroTagline": "%80–%90'ı Koruyun · Tam Fiyatlandırma Özgürlüğü · Korumalı Dosya Teslimatı",
+        "stats": [
+          "Yaratıcı Satış Başına Tutar",
+          "En Düşük Ücret (Elit Seviye)",
+          "Dijital Ürün Kategorileri",
+          "Doğrudan Mağaza + Acente Fırsatları"
+        ],
+        "pillars": [
+          {
+            "title": "İçerik Üretici Gelir Payını Artırma",
+            "desc": "%80'i (Rising Creator) korumaya başlayın, otomatik olarak %85'e yükseltin (Pro Designer) ve satışlarınız arttıkça %90'a (Elite Studio) ulaşın."
+          },
+          {
+            "title": "Korumalı Dosya Teslimatı",
+            "desc": "Dijital varlıklarınız özel şifreli depolama alanında bulunur ve ödeme sonrasında imzalı indirme bağlantıları aracılığıyla yalnızca doğrulanmış alıcılar için kilidi açılır."
+          },
+          {
+            "title": "Özel Müşteri Siparişleri ve Acenteler",
+            "desc": "Müşterilerinize doğrudan özel teklifler gönderin ve ailenizden ayrılmadan birden fazla Sertifikalı Reklam Ajansıyla işbirliği yapın."
+          },
+          {
+            "title": "İkili Onay Yolu",
+            "desc": "Dijital Mağazanızın kilidini doğrudan Genel Merkez Yönetimi aracılığıyla veya bir Sertifikalı Reklam Ajansının onayı yoluyla açın."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Halka Açık Mağaza",
+            "title": "Hazır Dijital Ürünler",
+            "desc": "Grafik tasarımlar, video/hareket paketleri, fotoğraf varlıkları, hazır alan şablonları, ses dosyaları, PDF e-kitapları ve daha fazlasını satın."
+          },
+          {
+            "tag": "Özel Siparişler",
+            "title": "Ismarlama Müşteri Tasarımı Teslimatları",
+            "desc": "Bireysel müşteriler için özel fiyatlandırma belirleyin ve korumalı dosyaları doğrudan FAMO'nun içine gönderin."
+          },
+          {
+            "tag": "Acente Takibi",
+            "title": "Ajans Kampanya İşbirlikleri",
+            "desc": "Sertifikalı Reklam Ajansları aracılığıyla reklamveren kampanyaları için reklam öğelerini, kampanya başına şeffaf bölünmelerle üretin."
+          }
+        ],
+        "tableTitles": [
+          "Dijital Mağaza Oluşturucu Katmanları ve Gelir Paylaşımı",
+          "Desteklenen Dijital Ürün Türleri"
+        ],
+        "rows": {
+          "rising": "Yükselen Yaratıcı",
+          "pro": "Profesyonel Tasarımcı",
+          "elite": "Elit Stüdyo",
+          "catDesign": "Tasarım / Grafik",
+          "exDesign": "Logolar, marka kitleri, reklam posterleri, oda afişleri",
+          "catVideo": "Video / Hareket",
+          "exVideo": "Girişler, makara düzenlemeleri, kısa tanıtım videoları",
+          "catTemplate": "Hazır Alan Şablonları",
+          "exTemplate": "Anahtar teslim iş alanı düzenleri ve varlıkları",
+          "catOther": "Ses / PDF / Fotoğraflar",
+          "exOther": "Ses paketleri, kılavuzlar, varlık paketleri"
+        },
+        "tools": [
+          "Ön sıradaki Dijital Mağaza vitrin şeridiyle tam Yaratıcı İş Alanı.",
+          "Genel Merkez Yönetimine veya herhangi bir Sertifikalı Reklam Ajansına yerleşik portföy onayı gönderimi.",
+          "İşbirliği yaptığınız her harici Reklam Ajansı için yalıtılmış çalışma alanı sekmesi; karmaşa yok.",
+          "Yeni dijital öğeler yayınlanırken otomatik olarak oluşturulan isteğe bağlı yayın spot ışığı gönderisi.",
+          "IP'nizi koruyan imzalı, süresi dolan indirme bağlantılarıyla güvenli alıcı kitaplığı."
+        ],
+        "steps": [
+          {
+            "title": "İş Alanınızı Başlatın",
+            "desc": "FAMO'da yaratıcı alanınızı yaratın ve en iyi portföy örneklerinizi sergileyin."
+          },
+          {
+            "title": "Dijital Mağaza Onayını Alın",
+            "desc": "Portföyünüzü Genel Merkez Yönetimine veya Sertifikalı Reklam Ajansına gönderin."
+          },
+          {
+            "title": "Varlıkları Yükleyin ve Fiyatları Belirleyin",
+            "desc": "Korumalı dosyalar yükleyin, kendi fiyatlarınızı belirleyin ve doğrudan vitrininizde yayınlayın."
+          },
+          {
+            "title": "Ölçekli Satış ve Acente Anlaşmaları",
+            "desc": "Genel ve özel müşteri siparişlerini yerine getirin ve yaratıcıları elde tutma oranını %80'den %90'a çıkarın."
+          }
+        ],
+        "terms": [
+          "Yüklenen tüm varlıklar orijinal olmalı veya sıfır telif hakkı ihlaliyle uygun şekilde lisanslanmalıdır.",
+          "Yaratıcılar kendi fiyatlarını kontrol ediyor; ajans kampanyaları delegasyon başına şeffaf bir bölünme konusunda anlaşır.",
+          "Tüm komisyonlar ve platform ücreti kademeleri (%20 / %15 / %10) otomatik olarak hesaplanır ve canlı olarak gösterilir."
+        ],
+        "safeguards": [
+          "Özel şifrelenmiş depolama ve zaman sınırlı imzalı URL'ler, yaratıcı dosyalarınızı korur.",
+          "Garantili ön ödeme, dijital çalışmalarınızı asla ücretsiz olarak teslim etmemenizi sağlar."
+        ],
+        "ctaTitle": "Yaratıcılığınızı 7/24 Dijital Mağazaya Dönüştürün",
+        "ctaSubtitle": "FAMO'da İş Alanınızı bugün açın ve tasarımlarınızdan güvenle para kazanın."
+      },
+      "recharge-agent": {
+        "categoryTag": "Likidite Ortağı Destesi · Yeniden Yükleme Acenteleri",
+        "title": "Resmi Yükleme Acenteleri",
+        "subtitle": "FAMO'nun sertifikalı yerel likidite ortağı olun: %25'e kadar bonusla toptan Coin satın alın ve otomatik toptan Coin telafisi ile birleştirilmiş aylık yaratıcı ödemelerini gerçekleştirin.",
+        "heroTagline": "%10–%25 Toptan Satış Bonusu · Emanet Güvenliği · Otomatik Ödeme Tazminatı",
+        "stats": [
+          "Toptan Bonus Aralığı",
+          "1 ABD Doları başına Temel Paralar",
+          "Ödeme Tazminat Bonusu",
+          "Sipariş Koruması"
+        ],
+        "pillars": [
+          {
+            "title": "Artan Toptan Satış Marjları",
+            "desc": "Daha büyük yüklemelerde %10'dan %25'e kadar değişen ücretsiz toptan satış bonuslarıyla {{coinsPerUsd}} temel Jeton/1$ tutarında envanter satın alın."
+          },
+          {
+            "title": "Aylık Ödeme Tazminat Bonusu",
+            "desc": "Birleştirilmiş yaratıcı ödeme bildirimlerini yerine getirin ve otomatik toptan Coin tazminatı alın (1.000 ABD dolarının altında +%5, yukarıda toplu katmanlarla eşleşen %10–%25)."
+          },
+          {
+            "title": "Denetim Dereceli Etkinlik Defteri",
+            "desc": "Doğrudan yüklemeleri, ödeme tazminatlarını (istek kimlikleriyle), komisyonları, müşteri transferlerini (avatarlarla) ve emanet sürümlerini açıkça birbirinden ayırır."
+          },
+          {
+            "title": "Güvenli Mobil Operasyonlar",
+            "desc": "Canlı kullanılabilirlik anahtarları (Aktif / Dışarıda / Çevrimdışı), mobil cihazda yanlışlıkla yapılan tıklamaları önlemek için bir onay adımı içerir."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Doğrudan Satış",
+            "title": "Toptan Para Envanter Bonusu",
+            "desc": "Daha büyük toptan satış partileri daha yüksek bonus Coin yüzdelerinin kilidini açarak doğrudan yeniden satış marjınızı artırır."
+          },
+          {
+            "tag": "Ödeme Bildirimleri",
+            "title": "Yaratıcı Ödeme Tazminatı",
+            "desc": "Birleştirilmiş kullanıcı para çekme gruplarını yerel olarak ödeyin ve şeffaf bir şekilde önden görüntülenen anında toptan Coin tazminatı kazanın."
+          },
+          {
+            "tag": "Resmi Rehber",
+            "title": "Öne Çıkan Yerel Acente Listesi",
+            "desc": "Doğrulanmış rozet ve yerel ödeme yöntemleri, hem yükleme hem de ödeme işlemleri için doğrudan ülkenizdeki kullanıcılara gösterilir."
+          }
+        ],
+        "tableTitles": [
+          "Toptan Para Satın Alma ve Bonus Kademeleri",
+          "Aylık Ödeme Bildirimi Tazminat Oranları"
+        ],
+        "tools": [
+          "Özel Yeniden Yükleme Aracısı Paneli (veya birleştirilmiş bir Tam Hizmet Ajansı içindeki izole sekme).",
+          "Atanmış para çekme ödemeleri ve kanıtları üzerinde yüksek görünürlüklü kırmızı uyarı rozetleri.",
+          "Her aşamada kullanıcı toplamlarını ve tam toptan Coin ödemesini gösteren birleştirilmiş ödeme bildirimleri.",
+          "Yüklemeleri, tazminatları, komisyonları ve transferleri ayıran, filtrelenebilir ayrıntılı faaliyet defteri.",
+          "Canlı kullanılabilirlik anahtarları (Aktif / Dışarıda / Çevrimdışı) hakkında 2 adımlı onay iletişim kutusu."
+        ],
+        "steps": [
+          {
+            "title": "Özel Acente Teklifi Alın",
+            "desc": "Doğrudan teklif, FAMO #ID listenizin resmi toptan bonus kademelerine bağlıdır."
+          },
+          {
+            "title": "Ödeme Yöntemlerini ve Canlı KYC'yi Listeleyin",
+            "desc": "Desteklenen yerel ödeme kanallarını belirtin, kimlik ön yüzünü yükleyin ve canlı bir FAMO kamera selfiesi çekin."
+          },
+          {
+            "title": "İnceleme ve İsteğe Bağlı Para Yatırma",
+            "desc": "Genel Merkez profilinizi inceler (gerektiğinde sınırlı rezervde tutulan isteğe bağlı iade edilebilir güvenlik depozitosu)."
+          },
+          {
+            "title": "Siparişleri Etkinleştir ve Yerine Getir",
+            "desc": "Doğrulanmış Yükleme Temsilcisi rozetiniz hem yüklemeler hem de aylık ödeme bildirimleri için yayına girer."
+          }
+        ],
+        "terms": [
+          "Resmi tarifelere uyun, derhal yanıt verin ve doğrulanmış ödeme makbuzlarını saklayın.",
+          "Toptan satış bakiyeleri, acentenin kapatılması veya Genel Merkezin incelemesine tabi olarak askıya alınması gibi istisnai durumlar haricinde, kısmen kullanıldığında iade edilmez.",
+          "Asla kullanıcı şifreleri talep etmeyin veya doğrulanmamış üçüncü taraf hesapları aracılığıyla işlem yapmayın."
+        ],
+        "safeguards": [
+          "Escrow, işlemler sırasında doğrulanan makbuz onayına kadar Coin'leri güvenli bir şekilde kilitler.",
+          "Ödeme kanıtları, toptan tazminatın serbest bırakılmasından önce her bildirimde doğrulanır.",
+          "İsteğe bağlı iade edilebilir güvenlik depozitosu sınırlı bir rezervde tutulur ve temiz kapanışta iade edilir."
+        ],
+        "ctaTitle": "Bölgenizde Sertifikalı Şarj Acentesi Olun",
+        "ctaSubtitle": "Özel işe alım teklifinizi almak için FAMO Genel Merkezine veya Bölge Direktörünüze ulaşın."
+      },
+      "regional-director": {
+        "categoryTag": "Stratejik Genişleme Desteği · Bölgesel Bölüm",
+        "title": "Bölge Bölüm Direktörü",
+        "subtitle": "FAMO'nun ülkeniz veya bölgenizdeki genişlemesine liderlik edin, ajansları işe alın ve acenteleri yeniden doldurun, 12'ye kadar asistandan oluşan bir personel ekibini yönetin ve yinelenen geçersiz kılmaların yanı sıra rekabet kazanma bonusları kazanın.",
+        "heroTagline": "Geçersiz Kılma Komisyonları + Tam Podyum Bonusları + %0 Ücret Coin Tasfiyesi",
+        "stats": [
+          "Ajans ve Reklamı Geçersiz Kılma",
+          "Yeniden Şarj Sesi Geçersiz Kılma",
+          "Yarışma Kazanma Bonusları",
+          "İzinli Personel Koltukları"
+        ],
+        "pillars": [
+          {
+            "title": "Bölgesel Geçersiz Kılmaların Birleştirilmesi",
+            "desc": "Denetlenen İçerik Oluşturucu ve Reklam Ajansı etkinliğinden %{{divFamPct}}, ayrıca bağlantılı Yenileme Aracısı hacminden %{{divRechPct}} kazanın."
+          },
+          {
+            "title": "Ekstra Yarışma Kazanma Bonusları",
+            "desc": "Herhangi bir bağlı yaratıcı, aile veya ajans İlk 3'te yer aldığında FAMO, bölümünüze %{{minCompPct}} – %{{maxCompPct}} artı tam sabit podyum bonusunu öder; kazanandan sıfır kesinti yapılır."
+          },
+          {
+            "title": "Esnek %0 Ücret Tasfiyesi",
+            "desc": "Ayrılmış bölüm Coin'lerini toptan olarak Yeniden Şarj Acentelerine, perakende olarak herhangi bir kullanıcıya (#ID) aktarın/satın veya aylık para çekme talebi gönderin."
+          },
+          {
+            "title": "Tam Bölgesel Komuta Portalı",
+            "desc": "Özel izinlere sahip 12'ye kadar personel asistanı atayın, temsilci ödeme kanıtlarını ön inceleyin ve bölgenizde 5-60 dakikalık geçici denetim sağlayın."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Yinelenen Geçersiz Kılma",
+            "title": "Ajanslar, Aileler ve Reklam Etkinliği",
+            "desc": "Bölümünüze atanan her İçerik Oluşturucu, Reklam veya Tam Hizmet Ajansından otomatik olarak aylık geçersiz kılma."
+          },
+          {
+            "tag": "Şarj Hacmi",
+            "title": "Bağlantılı Yeniden Yükleme Aracısı Hacmi",
+            "desc": "Bölgenizde işe alınan veya atanan her Yeniden Yükleme Temsilcisini otomatik olarak takip eder."
+          },
+          {
+            "tag": "Etkinlik Bonusları",
+            "title": "Kazanan Başına İlk 3 Yarışma Bonusu",
+            "desc": "Örnek aylık kazanç ({{exMonthlyPrize}} Coin): %{{exMonthlyPct}} ({{exMonthlyPctBonus}}) + {{exMonthlyPodiumCoins}} tam podyum bonusu = {{exMonthlyTotal}} Coin."
+          }
+        ],
+        "tableTitles": [
+          "Etkinlik Başına Bölgesel Yarışma Kazanma Bonusları"
+        ],
+        "rows": {
+          "yearly": "Yıllık ve Büyük Sezonluk",
+          "monthly": "Aylık Şampiyona",
+          "weekly": "Haftalık Şampiyona",
+          "pkLive": "Takım PK / Canlı / Ses",
+          "arcade": "Atari Salonu ve Video Şablonları",
+          "daily": "Günlük Şampiyonalar"
+        },
+        "tools": [
+          "Kesin olarak ayrılmış Bölgesel Kazanç Cüzdanı (kişisel Madeni Paralar ve Mücevherlerden farklı).",
+          "Onaylı ortakları bölümünüze otomatik olarak bağlayan Doğrudan işe alım ve Yükseltme/Birleştirme (#ID) portalı.",
+          "Ayrıntılı yönetici tarafından atanan izinlere sahip, en fazla 12 asistan için Personel Yönetimi paneli.",
+          "Karargahın sonuçlandırılmasından önce bağlı Yeniden Yükleme Temsilcisi ödeme kanıtı makbuzları için ön inceleme kuyruğu.",
+          "Geçici bölgesel denetleme (5-60 dakikalık uzaklaştırma), Karargah uyarısı ile tam olarak bölümünüze yöneliktir.",
+          "Transfer/Tasfiye akışı, profil avatarlarıyla birlikte ilk önce kendi bölümünüzdeki Yeniden Yükleme Temsilcilerini listeler."
+        ],
+        "steps": [
+          {
+            "title": "Bölge Kapsamı Belirleme ve Stratejik Teklif",
+            "desc": "Genel Merkez, bölge kodunu, ülkeleri ve geçersiz kılma oranlarını belirten özel bir teklif yayınlar."
+          },
+          {
+            "title": "Canlı KYC ve Genişleme Planı",
+            "desc": "Kimlik ön yüzünü yükleyin, canlı FAMO kamera selfie'si çekin ve isteğe bağlı olarak iş kanıtını veya planını ekleyin."
+          },
+          {
+            "title": "Genel Merkez Onayı ve Portal Aktivasyonu",
+            "desc": "Bölge Direktörü rozetinizin ve portalınızın kilidi onaylandıktan sonra açılır (ve istenirse isteğe bağlı para yatırılır)."
+          },
+          {
+            "title": "Personel Oluşturun ve Ortakları Ölçeklendirin",
+            "desc": "Asistanları atayın, ajansları/temsilcileri işe alın ve bölgesel şampiyonluk galibiyetlerini artırın."
+          }
+        ],
+        "terms": [
+          "İlk 3 sıradaki 3 sıranın tamamının tek bir bölümden gelmesi gerekmez; her bağlı kazanan ayrı bir bonus kazanır.",
+          "Sabit podyum jetonu bonusları yüzdeye ek olarak TAM olarak ödenir (hiçbir zaman çarpılmaz).",
+          "Bölge Direktörleri yazılı izin olmadan FAMO'yu yasal olarak bağlayamaz veya harici sözleşmeler imzalayamaz.",
+          "Üç ayda bir yapılan Genel Merkez performans incelemeleri, sürdürülebilir büyümeyi ve bölgesel hizmet kalitesini garanti eder."
+        ],
+        "safeguards": [
+          "Geçici bölgesel uzaklaştırmalar (5-60 dakika) kesinlikle bölümünüz için geçerlidir ve Genel Merkezi anında uyarır.",
+          "İsteğe bağlı iade edilebilir güvenlik depozitosu sınırlı bir rezervde tutulur ve temiz kapanışta iade edilir."
+        ],
+        "ctaTitle": "FAMO'nun Bölgenizdeki Genişlemesine Liderlik Edin",
+        "ctaSubtitle": "Bölge atamasını görüşmek ve özel bölgesel ortaklık teklifinizi almak için FAMO Genel Merkezi ile iletişime geçin."
+      }
+    }
   }
 }

@@ -13565,5 +13565,657 @@
     "depositLoadingGateways": "Checking active payment gateways...",
     "depositGatewayDisabledTag": "Disabled in Admin",
     "depositManageGatewaysBtn": "Manage Payment Gateways in Admin"
+  },
+  "partnerPresentations": {
+    "ui": {
+      "whyPartner": "Why Partner With FAMO?",
+      "earningPrograms": "Earning Programs & Revenue Streams",
+      "builtInTools": "Built-In Platform Tools & Features",
+      "howToStart": "How to Get Started",
+      "keyTerms": "Key Terms & Policies",
+      "safeguards": "Safeguards & Protection",
+      "openLiveDeck": "Open Live Presentation",
+      "copyLink": "Copy Link",
+      "downloadFile": "Download",
+      "downloadOffline": "Download Offline File",
+      "signInJoin": "Sign In / Join FAMO",
+      "contactHq": "Contact FAMO HQ",
+      "allDecksAdmin": "Admin Hub",
+      "navOverview": "Overview",
+      "navWhy": "Why FAMO",
+      "navEarnings": "Earnings",
+      "navRates": "Rates",
+      "navTools": "Tools",
+      "navSteps": "Steps",
+      "navTerms": "Terms",
+      "restrictedTitle": "Confidential Private Link Required",
+      "restrictedDesc": "Each FAMO partner presentation is strictly confidential and requires its own unique link shared directly by your manager or FAMO HQ.",
+      "linkCopiedTitle": "Presentation link copied",
+      "downloadedTitle": "Presentation downloaded (.html)",
+      "downloadedDesc": "Opens offline on phones & desktops and can be printed as PDF or shared directly.",
+      "backHome": "Back to FAMO",
+      "gemsUnit": "Gems",
+      "coinsUnit": "Coins",
+      "eventsBadge": "Events",
+      "liveGiftsBadge": "Live Gifts",
+      "yourPriceBadge": "Your Price",
+      "customBadge": "Custom",
+      "verifiedBadge": "Verified",
+      "platformPaidTag": "Platform-Paid",
+      "freedomLabel": "100%",
+      "confidentialFooter": "Confidential Presentation · FAMO DIGITAL TALENT · https://getfamo.com",
+      "colFixedGemTier": "Fixed Gem Tier",
+      "colPayoutUsd": "Payout (USD)",
+      "colTierProgram": "Tier / Program",
+      "colCoreReq": "Core Requirement",
+      "colRewardBenefit": "Reward / Benefit",
+      "colAdFormat": "Ad Format",
+      "colDailyRateCoins": "Daily Rate (Coins)",
+      "colUsdApprox": "USD Approx.",
+      "colGeoScope": "Geo Scope",
+      "colMultiplier": "Multiplier",
+      "colExampleDailyRate": "Example Daily Rate",
+      "colTier": "Tier",
+      "colTotalSalesUsd": "Total Sales (USD Eq.)",
+      "colPlatformFee": "Platform Fee",
+      "colCreatorKeeps": "Creator Keeps",
+      "colCategory": "Category",
+      "colPracticalExamples": "Practical Examples",
+      "colBatchUsd": "Batch (USD)",
+      "colBaseCoins": "Base Coins",
+      "colBonusCoins": "Bonus Coins",
+      "colBonusPct": "Bonus %",
+      "colManifestTotalUsd": "Manifest Total (USD)",
+      "colCompetitionEvent": "Competition / Event",
+      "colFixedPodiumBonus": "Fixed Podium Bonus",
+      "autoPerWinner": "Auto per winner",
+      "under1000": "Under $1,000"
+    },
+    "decks": {
+      "creator-family-manager": {
+        "categoryTag": "Executive Partner Deck · Family Management",
+        "title": "Creator Family Manager",
+        "subtitle": "Build and lead your Creator Family on FAMO, coach live hosts & creators, and earn transparent recurring commissions with direct self-withdrawal for every member.",
+        "heroTagline": "Zero Custody Hassle · Automated Commissions · Built-in Meeting Studio",
+        "stats": [
+          "Leader Gem Commission",
+          "Referral Bonus ({{refDays}}d)",
+          "Min Fixed Gem Tier",
+          "Monthly Payout Window"
+        ],
+        "pillars": [
+          {
+            "title": "Transparent Automated Payouts",
+            "desc": "Your {{leaderPct}}% commission posts directly to your unified Gems wallet with a timestamped ledger tracking opening balance, sources, and every movement."
+          },
+          {
+            "title": "Direct Member Self-Withdrawal",
+            "desc": "Every member withdraws directly via their preferred method—zero custody risk, higher creator trust, and zero manual payout distribution burden."
+          },
+          {
+            "title": "Open Collaboration Ecosystem",
+            "desc": "Your affiliated creators and designers can collaborate with Certified Ad Agencies for extra income without ever leaving your Creator Family."
+          },
+          {
+            "title": "Seamless Full-Service Upgrade",
+            "desc": "Merge Advertising or Recharge capabilities later under your same verified identity with no ID or selfie re-upload required."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Stream 1",
+            "title": "Recurring Family Gem Commission",
+            "desc": "Calculated automatically on gems earned by your hosts & creators across Voice Rooms, Live Broadcasts, and gifts (reference rate: ${{leaderGemRate}} / gem)."
+          },
+          {
+            "tag": "Stream 2",
+            "title": "User & Recharge Referral Bonus",
+            "desc": "Ongoing {{refDays}}-day attribution bonus on every new user onboarded through your agency referral link."
+          },
+          {
+            "tag": "Stream 3",
+            "title": "Family Achievements & Leaderboards",
+            "desc": "Daily, weekly, monthly, seasonal, and Team PK rankings that boost visibility and attract high-performing hosts."
+          }
+        ],
+        "tableTitles": [
+          "Fixed Gem Withdrawal Tiers (Direct Monthly Payout)"
+        ],
+        "tools": [
+          "Top-earner member leaderboard per cycle with transparent member gem totals.",
+          "Family Moderators panel to delegate day-to-day community supervision.",
+          "Family Meeting Studio: inline chat, participant list, raise-hand/stage approval, image/file sharing, and floating minimize bar.",
+          "Meeting Recordings: 60 free weekly minutes saved for 48 hours so absent members can catch up, expandable with Coins.",
+          "Dedicated Family Chat with inline full-size image viewing.",
+          "Detailed Gems & Source Ledger integrated with one unified withdrawal request form."
+        ],
+        "steps": [
+          {
+            "title": "Receive Private HQ Invitation",
+            "desc": "Get your direct partner offer link bound to your FAMO account (#ID)."
+          },
+          {
+            "title": "Submit Details & Live KYC",
+            "desc": "Upload your ID front side and capture a live selfie via FAMO Camera directly on the offer page."
+          },
+          {
+            "title": "HQ Review & Approval",
+            "desc": "Administration reviews your file and activates your family (optional refundable deposit only if requested)."
+          },
+          {
+            "title": "Launch & Grow Your Team",
+            "desc": "Your verified badge and Family HQ dashboard activate immediately so you can recruit hosts and earn."
+          }
+        ],
+        "terms": [
+          "Withdrawals open days {{withdrawalStartDay}}–{{withdrawalEndDay}} each month when opened by HQ, limited to 1 request per user per cycle.",
+          "Members pick any fixed gem tier to withdraw and keep all remaining gems safely in their wallet.",
+          "Minimum payout follows the chosen payout method (PayPal, Official Recharge Agent, local wallets, or bank transfer).",
+          "Strict legal-age compliance (18+ or local majority), zero fake accounts, and zero hidden member fees."
+        ],
+        "safeguards": [
+          "Leaders cannot withdraw pooled member earnings—protecting both creators and managers.",
+          "Immutable timestamped ledger displaying opening balances, commissions, gifts, and deductions.",
+          "Any optional refundable security deposit is held in a dedicated restricted bank reserve and refunded on clean closure."
+        ],
+        "ctaTitle": "Ready to Lead a Top Creator Family on FAMO?",
+        "ctaSubtitle": "Connect with FAMO Administration or a Regional Director to receive your private onboarding invitation."
+      },
+      "content-creators": {
+        "categoryTag": "Creator Growth Deck · Live & Content",
+        "title": "Content Creators & Live Hosts",
+        "subtitle": "Turn your voice, creativity, and audience into sustainable income through Live Streams, Voice Rooms, Post Gifts, View Rewards, and voluntary Celebrity Video Ads.",
+        "heroTagline": "5 Income Streams · Direct Self-Payouts · Full Control Over Ad Pricing",
+        "stats": [
+          "Gems / 1,000 Qualified Views",
+          "Min Withdrawal (10k Gems)",
+          "Followers for Celebrity Ads",
+          "Monthly Payout Days"
+        ],
+        "pillars": [
+          {
+            "title": "100% Direct Self-Payouts",
+            "desc": "Your earned Gems belong directly to you—pick any fixed gem tier to withdraw and keep the remaining balance safely in your wallet."
+          },
+          {
+            "title": "Clear Unlock Milestones",
+            "desc": "Start monetizing post gifts at just 500 followers, unlock view rewards next, then profile gifts and brand sponsorship deals."
+          },
+          {
+            "title": "Creative Independence",
+            "desc": "Join a Creator Family for coaching while freely collaborating with Ad Agencies—always keeping the right to accept or decline any ad brief."
+          },
+          {
+            "title": "Pro Studio & AR Tools",
+            "desc": "Built-in DeepAR beauty & 3D effects, video templates, crystal-clear Voice Rooms, and exciting Team PK competitions."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Live & Voice",
+            "title": "Real-Time Broadcast & Voice Room Gifts",
+            "desc": "Receive animated interactive gifts during Live Broadcasts, Voice Rooms, and PK battles—automatically credited as Gems."
+          },
+          {
+            "tag": "Tier 1",
+            "title": "Post & Short-Video Gifts",
+            "desc": "Unlocks at {{t1Followers}} followers or Room Level {{t1RoomLevel}}+ with {{t1Views}} video views and clean standing."
+          },
+          {
+            "tag": "Tier 2",
+            "title": "Video View Rewards Program",
+            "desc": "Reach {{t2Followers}} followers and {{t2Views}} views to earn automatic Gems per 1,000 qualified views."
+          },
+          {
+            "tag": "Brand Deals",
+            "title": "Celebrity Video-Ad Collaborations",
+            "desc": "At 10,000+ followers + 100h live + 100h video views, opt in voluntarily, set your minimum price & duration, and accept/decline each brief freely."
+          }
+        ],
+        "tableTitles": [
+          "Creator Monetization Tier Requirements",
+          "Sample Fixed Gem Payout Tiers"
+        ],
+        "rows": {
+          "t1Name": "Tier 1: Post Gifts",
+          "t1Req": "{{t1Followers}} followers + {{t1Views}} views (or Lvl {{t1RoomLevel}} room)",
+          "t1Benefit": "Receive gifts on posts",
+          "t2Name": "Tier 2: View Rewards",
+          "t2Req": "{{t2Followers}} followers + {{t2Views}} views",
+          "t2Benefit": "{{t2GemsPer1k}} Gems / 1,000 views",
+          "t3Name": "Tier 3: Profile Gifts",
+          "t3Req": "{{t3Followers}} followers + {{t3Hours}}h live",
+          "t3Benefit": "Direct profile gifting",
+          "celebName": "Celebrity Video-Ad Opt-In",
+          "celebReq": "10,000 followers + 100h live + 100h video views",
+          "celebBenefit": "Set min price & visibility to Ad Agencies"
+        },
+        "tools": [
+          "Live Broadcast Studio with real-time DeepAR beauty filters and 3D effects.",
+          "Multi-seat Voice Rooms, Team PK battles, and daily/weekly/monthly championships.",
+          "Collapsible Celebrity Ad Nomination progress bar tracking followers, live hours, and video views.",
+          "Dedicated Important Invitations Inbox so brand briefs & agency invites never get buried.",
+          "Detailed Gems Wallet & Source Ledger showing the origin and timestamp of every Gem."
+        ],
+        "steps": [
+          {
+            "title": "Create & Polish Your Profile",
+            "desc": "Set up your avatar, bio, and niche—then start publishing authentic content."
+          },
+          {
+            "title": "Stream, Host & Grow",
+            "desc": "Build followers, live hours, and views to automatically unlock monetization tiers."
+          },
+          {
+            "title": "Optional Family & Brand Deals",
+            "desc": "Join a Creator Family for coaching and accept Ad Agency briefs on your own terms."
+          },
+          {
+            "title": "Withdraw Directly Each Month",
+            "desc": "Submit 1 self-withdrawal request during days {{withdrawalStartDay}}–{{withdrawalEndDay}} via your chosen payout channel."
+          }
+        ],
+        "terms": [
+          "Legal age of majority (18+ or higher where local law requires) is mandatory for creator payouts.",
+          "Sponsored creator briefs are protected by Escrow before execution.",
+          "Creators may update their minimum ad price/duration or opt out of agency listings anytime.",
+          "Illegal content, harassment, fake engagement, or duplicate accounts are strictly prohibited."
+        ],
+        "safeguards": [
+          "Any bonus earned by a family or division on championships never deducts from your winner prize—FAMO pays it separately.",
+          "No ad or sponsored video can ever run under your name without your explicit approval on that specific brief."
+        ],
+        "ctaTitle": "Start Your Creator Journey on FAMO Today",
+        "ctaSubtitle": "Sign up free, publish your best moments, and unlock audience & brand monetization."
+      },
+      "advertising-agency": {
+        "categoryTag": "Commercial Partner Deck · Ad Agencies",
+        "title": "Certified Advertising Agencies",
+        "subtitle": "A complete agency engine for promoted campaigns, Promo Cards, design & digital products, and celebrity sponsorships—combining platform-paid commissions with full pricing freedom.",
+        "heroTagline": "Platform-Paid Commissions + Full Pricing Freedom + Public Offers Page",
+        "stats": [
+          "Platform Ad Commission",
+          "New Client Bonus ({{adNewClientDays}}d)",
+          "Max Agency Split (Escrow)",
+          "Creative & Talent Pricing"
+        ],
+        "pillars": [
+          {
+            "title": "Extra Commission Paid by FAMO",
+            "desc": "Earn {{adPct}}% on delegated promotion spend plus {{adNewClientPct}}% on new advertiser recharges for {{adNewClientDays}} days—paid directly by FAMO."
+          },
+          {
+            "title": "Total Commercial Pricing Freedom",
+            "desc": "Designers price creative work, digital products, and ready-made spaces; your agency sets its split per campaign and negotiates celebrity ad pricing directly."
+          },
+          {
+            "title": "Public Agency Offers Showcase",
+            "desc": "Your dedicated /ad-agency/offers page highlights service packages, verified creators, and celebrity partners in clean tabs with structured Client Requests."
+          },
+          {
+            "title": "Flexible Multi-Role Creative Team",
+            "desc": "Recruit skilled designers and creators into your Ad Agency team without forcing them to leave their Creator Family."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Platform-Paid",
+            "title": "Promotion & Promo Card Commission",
+            "desc": "Auto-credited on delegated promoted posts, Voice Rooms, Live Broadcasts, banners, and carousels."
+          },
+          {
+            "tag": "Client Acquisition",
+            "title": "New Advertiser Referral Bonus",
+            "desc": "Paid by FAMO for {{adNewClientDays}} days on recharges by new advertisers referred via your permanent agency link."
+          },
+          {
+            "tag": "Creative Margin",
+            "title": "Design, Digital Products & Ready Spaces",
+            "desc": "Full pricing freedom for design assets and store templates, with agency-defined commission splits per campaign."
+          },
+          {
+            "tag": "Escrow Deals",
+            "title": "Celebrity & Broadcaster Sponsorships",
+            "desc": "Min {{spMinCoins}} Coins: {{spFeePct}}% platform escrow fee deducted first; remaining {{spNetPoolPct}}% split by agreement."
+          }
+        ],
+        "tableTitles": [
+          "Reference Daily Promotion Rates ({{coinsPerUsd}} Coins = $1 USD)",
+          "Geographic Targeting Multipliers (Promoted Post Example)"
+        ],
+        "rows": {
+          "post": "Promoted Post",
+          "room": "Promoted Room / Live",
+          "banner": "Main Banner",
+          "carousel": "Featured Carousel Shelf",
+          "single": "Single Country (Base)",
+          "multi": "Multi-Country",
+          "global": "Global Reach"
+        },
+        "tools": [
+          "Direct Ad Agency delegation triggers on Posts, Business Spaces, Voice Rooms, and Live Broadcasts.",
+          "Package Builder powering your live public Agency Offers Page automatically.",
+          "Dedicated Client Requests queue (packages + celebrity ads) with message, profile link & space context.",
+          "Celebrity Video-Ad invite workflow separating approved partners (with avatars) from pending invites.",
+          "Digital Store / Rising Creator portfolio review & approval queue inside your studio.",
+          "Structured creator application form link with business-space & sales readiness questions."
+        ],
+        "steps": [
+          {
+            "title": "Receive Private Ad Agency Offer",
+            "desc": "Direct link tied to your FAMO #ID with official terms and commission rates."
+          },
+          {
+            "title": "Submit Profile & Live KYC",
+            "desc": "Pick a unique agency name, upload ID front side, and capture a live FAMO camera selfie."
+          },
+          {
+            "title": "Approval & Instant Activation",
+            "desc": "Receive your verified Ads Agent badge and full Ad Agency Studio upon approval."
+          },
+          {
+            "title": "Publish Packages & Close Deals",
+            "desc": "Launch service packages, onboard designers & celebrities, and share your public Offers URL."
+          }
+        ],
+        "terms": [
+          "Agency names are enforced unique platform-wide to prevent impersonation.",
+          "Clients may revoke delegation or refund unspent Promo Card balances anytime.",
+          "Every celebrity/host retains full freedom to accept/decline briefs and update their minimum pricing.",
+          "Eligible for in-place upgrade to add Creator Family or Recharge capabilities with zero KYC re-upload."
+        ],
+        "safeguards": [
+          "Escrow safeguards both advertisers and creators on every sponsorship deal.",
+          "Mandatory ad disclosure labels and strict commercial compliance standards.",
+          "Any optional refundable security deposit is kept in a restricted reserve and refunded on clean closure."
+        ],
+        "ctaTitle": "Launch Your Certified Ad Agency on FAMO",
+        "ctaSubtitle": "Request your private onboarding invitation from FAMO HQ and start launching campaigns."
+      },
+      "digital-creator": {
+        "categoryTag": "Digital Creator Deck · Design & Store",
+        "title": "Digital Creators & Designers",
+        "subtitle": "Launch your Creative Business Space and protected Digital Store, sell designs, templates, and digital files with full pricing freedom, and keep up to 90% of every sale.",
+        "heroTagline": "Keep 80%–90% · Full Pricing Freedom · Protected File Delivery",
+        "stats": [
+          "Creator Keeps Per Sale",
+          "Lowest Fee (Elite Tier)",
+          "Digital Product Categories",
+          "Direct Store + Agency Deals"
+        ],
+        "pillars": [
+          {
+            "title": "Growing Creator Revenue Share",
+            "desc": "Start keeping 80% (Rising Creator), auto-upgrade to 85% (Pro Designer), and reach 90% (Elite Studio) as your sales grow."
+          },
+          {
+            "title": "Protected File Delivery",
+            "desc": "Your digital assets live in private encrypted storage and unlock only for verified buyers via signed download links after payment."
+          },
+          {
+            "title": "Custom Client Orders & Agencies",
+            "desc": "Send private custom offers directly to clients, and collaborate with multiple Certified Ad Agencies without leaving your family."
+          },
+          {
+            "title": "Dual Approval Pathway",
+            "desc": "Unlock your Digital Store either directly through HQ Administration or via endorsement from a Certified Advertising Agency."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Public Store",
+            "title": "Ready-Made Digital Products",
+            "desc": "Sell graphic designs, video/motion packs, photo assets, ready space templates, audio files, PDF e-books, and more."
+          },
+          {
+            "tag": "Custom Orders",
+            "title": "Bespoke Client Design Deliverables",
+            "desc": "Set custom pricing for individual clients and deliver protected files directly inside FAMO."
+          },
+          {
+            "tag": "Agency Track",
+            "title": "Agency Campaign Collaborations",
+            "desc": "Produce creatives for advertiser campaigns via Certified Ad Agencies with transparent per-campaign splits."
+          }
+        ],
+        "tableTitles": [
+          "Digital Store Creator Tiers & Revenue Share",
+          "Supported Digital Product Types"
+        ],
+        "rows": {
+          "rising": "Rising Creator",
+          "pro": "Pro Designer",
+          "elite": "Elite Studio",
+          "catDesign": "Design / Graphics",
+          "exDesign": "Logos, brand kits, ad posters, room banners",
+          "catVideo": "Video / Motion",
+          "exVideo": "Intros, reel edits, short promo videos",
+          "catTemplate": "Ready Space Templates",
+          "exTemplate": "Turnkey business space layouts & assets",
+          "catOther": "Audio / PDF / Photos",
+          "exOther": "Sound packs, guides, asset bundles"
+        },
+        "tools": [
+          "Full Creative Business Space with front-row Digital Store showcase strip.",
+          "Built-in portfolio approval submission to HQ Administration or any Certified Ad Agency.",
+          "Isolated workspace tab for every external Ad Agency you collaborate with—no clutter.",
+          "Optional feed spotlight post generated automatically when publishing new digital items.",
+          "Secure buyer library with signed expiring download links protecting your IP."
+        ],
+        "steps": [
+          {
+            "title": "Launch Your Business Space",
+            "desc": "Create your creative space on FAMO and showcase your best portfolio samples."
+          },
+          {
+            "title": "Get Digital Store Approved",
+            "desc": "Submit your portfolio to HQ Administration or a Certified Advertising Agency."
+          },
+          {
+            "title": "Upload Assets & Set Prices",
+            "desc": "Upload protected files, set your own prices, and publish directly to your storefront."
+          },
+          {
+            "title": "Scale Sales & Agency Deals",
+            "desc": "Fulfill public & custom client orders and grow from 80% to 90% creator keep rate."
+          }
+        ],
+        "terms": [
+          "All uploaded assets must be original or properly licensed with zero copyright infringement.",
+          "Creators control their own prices; agency campaigns agree on a transparent split per delegation.",
+          "All commissions and platform fee tiers (20% / 15% / 10%) are calculated automatically and shown live."
+        ],
+        "safeguards": [
+          "Private encrypted storage and time-limited signed URLs protect your creative files.",
+          "Guaranteed upfront checkout ensures you never deliver digital work unpaid."
+        ],
+        "ctaTitle": "Turn Your Creativity Into a 24/7 Digital Store",
+        "ctaSubtitle": "Open your Business Space on FAMO today and monetize your designs safely."
+      },
+      "recharge-agent": {
+        "categoryTag": "Liquidity Partner Deck · Recharge Agents",
+        "title": "Official Recharge Agents",
+        "subtitle": "Become FAMO’s certified local liquidity partner: buy wholesale Coins with up to 25% bonus and fulfill consolidated monthly creator payouts with automatic wholesale Coin compensation.",
+        "heroTagline": "10%–25% Wholesale Bonus · Escrow Safety · Auto Payout Compensation",
+        "stats": [
+          "Wholesale Bonus Range",
+          "Base Coins per $1 USD",
+          "Payout Compensation Bonus",
+          "Order Protection"
+        ],
+        "pillars": [
+          {
+            "title": "Escalating Wholesale Margins",
+            "desc": "Purchase inventory at {{coinsPerUsd}} base Coins/$1 with free wholesale bonuses scaling from 10% up to 25% on larger top-ups."
+          },
+          {
+            "title": "Monthly Payout Compensation Bonus",
+            "desc": "Fulfill consolidated creator payout manifests and receive automatic wholesale Coin compensation (+5% under $1,000, 10%–25% matching bulk tiers above)."
+          },
+          {
+            "title": "Audit-Grade Activity Ledger",
+            "desc": "Clearly distinguishes direct top-ups, payout compensations (with request IDs), commissions, client transfers (with avatars), and escrow releases."
+          },
+          {
+            "title": "Safe Mobile Operations",
+            "desc": "Live availability switches (Active / Away / Offline) include a confirmation step to prevent accidental taps on mobile."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Direct Sales",
+            "title": "Wholesale Coin Inventory Bonus",
+            "desc": "Larger wholesale batches unlock higher bonus Coin percentages, boosting your direct resale margin."
+          },
+          {
+            "tag": "Payout Manifests",
+            "title": "Creator Payout Compensation",
+            "desc": "Pay out consolidated user withdrawal batches locally and earn instant wholesale Coin compensation displayed transparently upfront."
+          },
+          {
+            "tag": "Official Directory",
+            "title": "Featured Local Agent Listing",
+            "desc": "Verified badge and local payment methods showcased directly to users in your country for both top-ups and payouts."
+          }
+        ],
+        "tableTitles": [
+          "Wholesale Coin Purchase & Bonus Tiers",
+          "Monthly Payout Manifest Compensation Rates"
+        ],
+        "tools": [
+          "Dedicated Recharge Agent Panel (or isolated tab inside a merged Full-Service Agency).",
+          "High-visibility red alert badges on assigned withdrawal payouts and proofs.",
+          "Consolidated payout manifests showing user totals and exact wholesale Coin compensation at every stage.",
+          "Filterable detailed activity ledger distinguishing top-ups, compensations, commissions, and transfers.",
+          "2-step confirmation dialog on live availability switches (Active / Away / Offline)."
+        ],
+        "steps": [
+          {
+            "title": "Receive Private Agent Offer",
+            "desc": "Direct offer bound to your FAMO #ID listing official wholesale bonus tiers."
+          },
+          {
+            "title": "List Payment Methods & Live KYC",
+            "desc": "Specify supported local payment rails, upload ID front, and take a live FAMO camera selfie."
+          },
+          {
+            "title": "Review & Optional Deposit",
+            "desc": "HQ reviews your profile (optional refundable security deposit held in restricted reserve if required)."
+          },
+          {
+            "title": "Activate & Fulfill Orders",
+            "desc": "Your verified Recharge Agent badge goes live for both top-ups and monthly payout manifests."
+          }
+        ],
+        "terms": [
+          "Honor official rates, respond promptly, and retain verified payment receipts.",
+          "Wholesale balances are non-refundable once partially used, except in exceptional cases such as agency closure or suspension subject to HQ review.",
+          "Never request user passwords or transact via unverified third-party accounts."
+        ],
+        "safeguards": [
+          "Escrow locks Coins securely during transactions until verified receipt confirmation.",
+          "Payment proofs are verified on every manifest prior to releasing wholesale compensation.",
+          "Any optional refundable security deposit is kept in a restricted reserve and refunded on clean closure."
+        ],
+        "ctaTitle": "Become a Certified Recharge Agent in Your Region",
+        "ctaSubtitle": "Reach out to FAMO HQ or your Regional Director to receive your private onboarding offer."
+      },
+      "regional-director": {
+        "categoryTag": "Strategic Expansion Deck · Regional Division",
+        "title": "Regional Division Director",
+        "subtitle": "Lead FAMO’s expansion across your country or region, recruit agencies & recharge agents, manage a staff team of up to 12 assistants, and earn recurring overrides plus competition win bonuses.",
+        "heroTagline": "Override Commissions + Full Podium Bonuses + 0% Fee Coin Liquidation",
+        "stats": [
+          "Agency & Ad Override",
+          "Recharge Volume Override",
+          "Competition Win Bonuses",
+          "Staff Seats w/ Permissions"
+        ],
+        "pillars": [
+          {
+            "title": "Compounding Regional Overrides",
+            "desc": "Earn {{divFamPct}}% on supervised Creator & Ad Agency activity plus {{divRechPct}}% on linked Recharge Agent volume."
+          },
+          {
+            "title": "Extra Competition Win Bonuses",
+            "desc": "Whenever any affiliated creator, family, or agency finishes Top-3, FAMO pays your division {{minCompPct}}%–{{maxCompPct}}% plus the full fixed podium bonus—zero deduction from the winner."
+          },
+          {
+            "title": "Flexible 0% Fee Liquidation",
+            "desc": "Transfer/sell separated division Coins at wholesale to Recharge Agents, at retail to any user (#ID), or submit a monthly cashout request."
+          },
+          {
+            "title": "Full Regional Command Portal",
+            "desc": "Appoint up to 12 staff assistants with custom permissions, pre-review agent payout proofs, and issue 5–60 min temporary moderation inside your territory."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Recurring Override",
+            "title": "Agencies, Families & Ads Activity",
+            "desc": "Automatic monthly override from every Creator, Ad, or Full-Service Agency assigned to your division."
+          },
+          {
+            "tag": "Recharge Volume",
+            "title": "Linked Recharge Agent Volume",
+            "desc": "Tracks automatically across every Recharge Agent recruited or assigned under your territory."
+          },
+          {
+            "tag": "Event Bonuses",
+            "title": "Per-Winner Top-3 Competition Bonuses",
+            "desc": "Example monthly win ({{exMonthlyPrize}} Coins): {{exMonthlyPct}}% ({{exMonthlyPctBonus}}) + {{exMonthlyPodiumCoins}} full podium bonus = {{exMonthlyTotal}} Coins."
+          }
+        ],
+        "tableTitles": [
+          "Per-Event Regional Competition Win Bonuses"
+        ],
+        "rows": {
+          "yearly": "Yearly & Major Seasonal",
+          "monthly": "Monthly Championship",
+          "weekly": "Weekly Championship",
+          "pkLive": "Team PK / Live / Voice",
+          "arcade": "Arcade & Video Templates",
+          "daily": "Daily Championships"
+        },
+        "tools": [
+          "Strictly separated Regional Earnings Wallet (distinct from personal Coins & Gems).",
+          "Direct recruitment & Upgrade/Merge (#ID) portal auto-linking approved partners to your division.",
+          "Staff Management panel for up to 12 assistants with granular director-assigned permissions.",
+          "Pre-review queue for affiliated Recharge Agent payout proof receipts prior to HQ finalization.",
+          "Temporary regional moderation (5–60 min suspensions) scoped strictly to your division with HQ alert.",
+          "Transfer/Liquidation flow listing your own division’s Recharge Agents first with profile avatars."
+        ],
+        "steps": [
+          {
+            "title": "Territory Scoping & Strategic Offer",
+            "desc": "HQ issues a tailored offer specifying region code, countries, and override rates."
+          },
+          {
+            "title": "Live KYC & Expansion Plan",
+            "desc": "Upload ID front, capture live FAMO camera selfie, and optionally attach business proof or plan."
+          },
+          {
+            "title": "HQ Approval & Portal Activation",
+            "desc": "Your Regional Director badge and portal unlock upon approval (and optional deposit if requested)."
+          },
+          {
+            "title": "Build Staff & Scale Partners",
+            "desc": "Appoint assistants, recruit agencies/agents, and drive regional championship wins."
+          }
+        ],
+        "terms": [
+          "All 3 Top-3 ranks do not need to come from one division—each affiliated winner earns a separate bonus.",
+          "Fixed podium Coin bonuses are paid in FULL on top of the percentage (never multiplied).",
+          "Regional Directors may not legally bind FAMO or sign external contracts without written authorization.",
+          "Quarterly HQ performance reviews ensure sustainable growth and regional service quality."
+        ],
+        "safeguards": [
+          "Temporary regional suspensions (5–60 min) apply strictly to your division and instantly alert HQ.",
+          "Any optional refundable security deposit is kept in a restricted reserve and refunded on clean closure."
+        ],
+        "ctaTitle": "Lead FAMO’s Expansion in Your Territory",
+        "ctaSubtitle": "Contact FAMO HQ to discuss territory assignment and receive your custom regional partnership offer."
+      }
+    }
   }
 }

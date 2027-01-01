@@ -622,6 +622,7 @@ function AppContent() {
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/data-deletion" element={<DataDeletionPage />} />
               <Route path="/partner-offer/:token" element={<PartnerOfferPage />} />
+              <Route path="/deck/:token" element={<PartnerPresentationPage />} />
               <Route path="/presentations" element={<PartnerPresentationsHubPage />} />
               <Route path="/presentations/:slug" element={<PartnerPresentationPage />} />
               <Route path="/ad-agency/offers/:agencyCode" element={<AdAgencyOffersPage />} />

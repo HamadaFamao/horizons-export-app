@@ -13548,5 +13548,657 @@
     "depositLoadingGateways": "Checking active payment gateways...",
     "depositGatewayDisabledTag": "Disabled in Admin",
     "depositManageGatewaysBtn": "Manage Payment Gateways in Admin"
+  },
+  "partnerPresentations": {
+    "ui": {
+      "whyPartner": "Mengapa Berkongsi Dengan FAMO?",
+      "earningPrograms": "Program Pendapatan & Aliran Hasil",
+      "builtInTools": "Alat & Ciri Platform Terbina Dalam",
+      "howToStart": "Bagaimana untuk Bermula",
+      "keyTerms": "Terma & Dasar Utama",
+      "safeguards": "Perlindungan & Perlindungan",
+      "openLiveDeck": "Buka Persembahan Langsung",
+      "copyLink": "Salin Pautan",
+      "downloadFile": "Muat turun",
+      "downloadOffline": "Muat Turun Fail Luar Talian",
+      "signInJoin": "Log Masuk / Sertai FAMO",
+      "contactHq": "Hubungi HQ FAMO",
+      "allDecksAdmin": "Hab Pentadbir",
+      "navOverview": "Gambaran keseluruhan",
+      "navWhy": "Kenapa FAMO",
+      "navEarnings": "Pendapatan",
+      "navRates": "Kadar",
+      "navTools": "Alatan",
+      "navSteps": "Langkah",
+      "navTerms": "Syarat",
+      "restrictedTitle": "Pautan Peribadi Sulit Diperlukan",
+      "restrictedDesc": "Setiap pembentangan rakan kongsi FAMO adalah sulit dan memerlukan pautan uniknya sendiri yang dikongsi secara langsung oleh pengurus anda atau HQ FAMO.",
+      "linkCopiedTitle": "Pautan pembentangan disalin",
+      "downloadedTitle": "Pembentangan dimuat turun (.html)",
+      "downloadedDesc": "Dibuka di luar talian pada telefon & desktop dan boleh dicetak sebagai PDF atau dikongsi secara langsung.",
+      "backHome": "Kembali ke FAMO",
+      "gemsUnit": "permata",
+      "coinsUnit": "syiling",
+      "eventsBadge": "Peristiwa",
+      "liveGiftsBadge": "Hadiah Langsung",
+      "yourPriceBadge": "Harga Anda",
+      "customBadge": "Adat",
+      "verifiedBadge": "Disahkan",
+      "platformPaidTag": "Platform-Berbayar",
+      "freedomLabel": "100%",
+      "confidentialFooter": "Persembahan Sulit · BAKAT DIGITAL FAMO · https://getfamo.com",
+      "colFixedGemTier": "Peringkat Permata Tetap",
+      "colPayoutUsd": "Pembayaran (USD)",
+      "colTierProgram": "Peringkat / Program",
+      "colCoreReq": "Keperluan Teras",
+      "colRewardBenefit": "Ganjaran / Faedah",
+      "colAdFormat": "Format Iklan",
+      "colDailyRateCoins": "Kadar Harian (Syiling)",
+      "colUsdApprox": "USD Lebih kurang.",
+      "colGeoScope": "Skop Geo",
+      "colMultiplier": "Pengganda",
+      "colExampleDailyRate": "Contoh Kadar Harian",
+      "colTier": "Peringkat",
+      "colTotalSalesUsd": "Jumlah Jualan (Persamaan USD)",
+      "colPlatformFee": "Yuran Platform",
+      "colCreatorKeeps": "Pencipta Keeps",
+      "colCategory": "kategori",
+      "colPracticalExamples": "Contoh Praktikal",
+      "colBatchUsd": "Kelompok (USD)",
+      "colBaseCoins": "Syiling Asas",
+      "colBonusCoins": "Syiling Bonus",
+      "colBonusPct": "Bonus %",
+      "colManifestTotalUsd": "Jumlah Manifes (USD)",
+      "colCompetitionEvent": "Pertandingan / Acara",
+      "colFixedPodiumBonus": "Bonus Podium Tetap",
+      "autoPerWinner": "Auto bagi setiap pemenang",
+      "under1000": "Bawah $1,000"
+    },
+    "decks": {
+      "creator-family-manager": {
+        "categoryTag": "Dek Rakan Kongsi Eksekutif · Pengurusan Keluarga",
+        "title": "Pengurus Keluarga Pencipta",
+        "subtitle": "Bina dan pimpin Keluarga Pencipta anda di FAMO, latih hos & pencipta langsung, dan dapatkan komisen berulang yang telus dengan pengeluaran sendiri terus untuk setiap ahli.",
+        "heroTagline": "Kerumitan Penjagaan Sifar · Komisen Automatik · Studio Mesyuarat Terbina dalam",
+        "stats": [
+          "Suruhanjaya Permata Pemimpin",
+          "Bonus Rujukan ({{refDays}}d)",
+          "Peringkat Permata Tetap Min",
+          "Tetingkap Pembayaran Bulanan"
+        ],
+        "pillars": [
+          {
+            "title": "Pembayaran Automatik Telus",
+            "desc": "Komisen {{leaderPct}}% anda disiarkan terus ke dompet Permata bersatu anda dengan lejar bercap masa menjejaki baki pembukaan, sumber dan setiap pergerakan."
+          },
+          {
+            "title": "Pengeluaran Diri Ahli Langsung",
+            "desc": "Setiap ahli menarik diri terus melalui kaedah pilihan mereka—sifar risiko penjagaan, kepercayaan pencipta yang lebih tinggi dan beban pengagihan pembayaran manual sifar."
+          },
+          {
+            "title": "Ekosistem Kerjasama Terbuka",
+            "desc": "Pencipta dan pereka bentuk gabungan anda boleh bekerjasama dengan Agensi Iklan Diperakui untuk mendapatkan pendapatan tambahan tanpa meninggalkan Keluarga Pencipta anda."
+          },
+          {
+            "title": "Naik Taraf Perkhidmatan Penuh Lancar",
+            "desc": "Gabungkan keupayaan Pengiklanan atau Caj semula kemudian di bawah identiti anda yang disahkan sama tanpa perlu memuat naik semula ID atau swafoto."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Aliran 1",
+            "title": "Suruhanjaya Permata Keluarga Berulang",
+            "desc": "Dikira secara automatik pada permata yang diperoleh oleh hos & pencipta anda merentas Bilik Suara, Siaran Langsung dan hadiah (kadar rujukan: ${{leaderGemRate}} / permata)."
+          },
+          {
+            "tag": "Aliran 2",
+            "title": "Bonus Rujukan Pengguna & Caj Semula",
+            "desc": "Bonus atribusi {{refDays}} hari yang berterusan pada setiap pengguna baharu yang dimasukkan melalui pautan rujukan agensi anda."
+          },
+          {
+            "tag": "Aliran 3",
+            "title": "Pencapaian & Papan Pendahulu Keluarga",
+            "desc": "Kedudukan harian, mingguan, bulanan, bermusim dan PK Pasukan yang meningkatkan keterlihatan dan menarik hos berprestasi tinggi."
+          }
+        ],
+        "tableTitles": [
+          "Peringkat Pengeluaran Permata Tetap (Bayaran Terus Bulanan)"
+        ],
+        "tools": [
+          "Papan pendahulu ahli berpendapatan tinggi setiap kitaran dengan jumlah permata ahli yang telus.",
+          "Panel Moderator Keluarga untuk mewakilkan penyeliaan komuniti sehari-hari.",
+          "Studio Pertemuan Keluarga: sembang sebaris, senarai peserta, kelulusan angkat tangan/pentas, perkongsian imej/fail dan bar minimum terapung.",
+          "Rakaman Mesyuarat: 60 minit mingguan percuma disimpan selama 48 jam supaya ahli yang tidak hadir boleh mengejar, boleh dikembangkan dengan Syiling.",
+          "Sembang Keluarga yang berdedikasi dengan paparan imej bersaiz penuh sebaris.",
+          "Permata Terperinci & Lejar Sumber disepadukan dengan satu borang permintaan pengeluaran bersatu."
+        ],
+        "steps": [
+          {
+            "title": "Terima Jemputan Ibu Pejabat Persendirian",
+            "desc": "Dapatkan pautan tawaran rakan kongsi langsung anda terikat pada akaun FAMO anda (#ID)."
+          },
+          {
+            "title": "Hantar Butiran & Live KYC",
+            "desc": "Muat naik bahagian hadapan ID anda dan tangkap swafoto langsung melalui Kamera FAMO terus pada halaman tawaran."
+          },
+          {
+            "title": "Semakan & Kelulusan HQ",
+            "desc": "Pentadbiran menyemak fail anda dan mengaktifkan keluarga anda (pilihan deposit boleh dikembalikan hanya jika diminta)."
+          },
+          {
+            "title": "Lancarkan & Kembangkan Pasukan Anda",
+            "desc": "Lencana anda yang disahkan dan papan pemuka HQ Keluarga diaktifkan serta-merta supaya anda boleh merekrut hos dan memperoleh pendapatan."
+          }
+        ],
+        "terms": [
+          "Pengeluaran hari terbuka {{withdrawalStartDay}}–{{withdrawalEndDay}} setiap bulan apabila dibuka oleh HQ, terhad kepada 1 permintaan setiap pengguna setiap kitaran.",
+          "Ahli memilih mana-mana peringkat permata tetap untuk dikeluarkan dan menyimpan semua permata yang tinggal dengan selamat di dalam dompet mereka.",
+          "Pembayaran minimum mengikut kaedah pembayaran yang dipilih (PayPal, Ejen Caj Semula Rasmi, dompet tempatan atau pindahan wang melalui bank).",
+          "Pematuhan umur undang-undang yang ketat (18+ atau majoriti tempatan), sifar akaun palsu dan sifar yuran ahli tersembunyi."
+        ],
+        "safeguards": [
+          "Pemimpin tidak boleh mengeluarkan pendapatan ahli terkumpul—melindungi kedua-dua pencipta dan pengurus.",
+          "Lejar cap masa tidak berubah yang memaparkan baki pembukaan, komisen, hadiah dan potongan.",
+          "Sebarang deposit keselamatan boleh dikembalikan pilihan disimpan dalam rizab bank terhad khusus dan dikembalikan pada penutupan bersih."
+        ],
+        "ctaTitle": "Bersedia untuk Memimpin Keluarga Pencipta Teratas di FAMO?",
+        "ctaSubtitle": "Berhubung dengan Pentadbiran FAMO atau Pengarah Serantau untuk menerima jemputan onboarding peribadi anda."
+      },
+      "content-creators": {
+        "categoryTag": "Dek Pertumbuhan Pencipta · Langsung & Kandungan",
+        "title": "Pencipta Kandungan & Hos Langsung",
+        "subtitle": "Tukar suara, kreativiti dan khalayak anda kepada pendapatan yang mampan melalui Strim Langsung, Bilik Suara, Siarkan Hadiah, Lihat Ganjaran dan Iklan Video Selebriti sukarela.",
+        "heroTagline": "5 Aliran Pendapatan · Bayaran Sendiri Terus · Kawalan Penuh Ke Atas Harga Iklan",
+        "stats": [
+          "Permata / 1,000 Pandangan Layak",
+          "Pengeluaran Min (10k Permata)",
+          "Pengikut untuk Iklan Selebriti",
+          "Hari Pembayaran Bulanan"
+        ],
+        "pillars": [
+          {
+            "title": "100% Bayaran Sendiri Terus",
+            "desc": "Permata yang anda perolehi adalah milik anda secara langsung—pilih mana-mana peringkat permata tetap untuk dikeluarkan dan simpan baki baki dengan selamat di dalam dompet anda."
+          },
+          {
+            "title": "Kosongkan Unlock Milestones",
+            "desc": "Mula mengewangkan hadiah siaran pada hanya 500 pengikut, buka kunci ganjaran paparan seterusnya, kemudian profil hadiah dan tawaran penajaan jenama."
+          },
+          {
+            "title": "Kemerdekaan Kreatif",
+            "desc": "Sertai Keluarga Pencipta untuk bimbingan sambil bekerjasama secara bebas dengan Agensi Iklan—sentiasa mengekalkan hak untuk menerima atau menolak sebarang ringkasan iklan."
+          },
+          {
+            "title": "Pro Studio & Alat AR",
+            "desc": "Kesan kecantikan & 3D DeepAR terbina dalam, templat video, Bilik Suara sejernih kristal dan pertandingan PK Pasukan yang menarik."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Langsung & Suara",
+            "title": "Hadiah Bilik Siaran & Suara Masa Nyata",
+            "desc": "Terima hadiah interaktif animasi semasa Siaran Langsung, Bilik Suara dan pertempuran PK—dikreditkan secara automatik sebagai Permata."
+          },
+          {
+            "tag": "Tahap 1",
+            "title": "Hadiah Siaran & Video Pendek",
+            "desc": "Dibuka kunci pada pengikut {{t1Followers}} atau Tahap Bilik {{t1RoomLevel}}+ dengan tontonan video {{t1Views}} dan kedudukan yang bersih."
+          },
+          {
+            "tag": "Tahap 2",
+            "title": "Program Ganjaran Tontonan Video",
+            "desc": "Jangkau pengikut {{t2Followers}} dan paparan {{t2Views}} untuk memperoleh Permata automatik bagi setiap 1,000 tontonan yang layak."
+          },
+          {
+            "tag": "Tawaran Jenama",
+            "title": "Kolaborasi Iklan Video Selebriti",
+            "desc": "Pada 10,000+ pengikut + 100j siaran langsung + 100j tontonan video, ikut serta secara sukarela, tetapkan harga & tempoh minimum anda dan terima/tolak setiap ringkasan secara bebas."
+          }
+        ],
+        "tableTitles": [
+          "Keperluan Peringkat Pengewangan Pencipta",
+          "Contoh Peringkat Pembayaran Permata Tetap"
+        ],
+        "rows": {
+          "t1Name": "Peringkat 1: Hantar Hadiah",
+          "t1Req": "Pengikut {{t1Followers}} + paparan {{t1Views}} (atau bilik Lvl {{t1RoomLevel}})",
+          "t1Benefit": "Terima hadiah pada siaran",
+          "t2Name": "Tahap 2: Lihat Ganjaran",
+          "t2Req": "Pengikut {{t2Followers}} + paparan {{t2Views}}",
+          "t2Benefit": "Permata {{t2GemsPer1k}} / 1,000 tontonan",
+          "t3Name": "Tahap 3: Hadiah Profil",
+          "t3Req": "Pengikut {{t3Followers}} + {{t3Hours}}h secara langsung",
+          "t3Benefit": "Pemberian profil langsung",
+          "celebName": "Ikut serta Iklan Video Selebriti",
+          "celebReq": "10,000 pengikut + 100j siaran langsung + 100j tontonan video",
+          "celebBenefit": "Tetapkan harga min & keterlihatan kepada Agensi Iklan"
+        },
+        "tools": [
+          "Studio Siaran Langsung dengan penapis kecantikan DeepAR masa nyata dan kesan 3D.",
+          "Bilik Suara berbilang tempat duduk, pertempuran PK Pasukan dan kejohanan harian/mingguan/bulanan.",
+          "Bar kemajuan Pencalonan Iklan Selebriti Boleh Dilipat menjejak pengikut, jam siaran langsung dan tontonan video.",
+          "Peti Masuk Jemputan Penting yang Didedikasikan supaya taklimat jenama & jemputan agensi tidak pernah dikebumikan.",
+          "Dompet Permata Terperinci & Lejar Sumber menunjukkan asal dan cap masa setiap Permata."
+        ],
+        "steps": [
+          {
+            "title": "Buat & Gilap Profil Anda",
+            "desc": "Sediakan avatar, bio dan niche anda—kemudian mula menerbitkan kandungan tulen."
+          },
+          {
+            "title": "Strim, Hos & Berkembang",
+            "desc": "Bina pengikut, waktu siaran langsung dan tontonan untuk membuka kunci peringkat pengewangan secara automatik."
+          },
+          {
+            "title": "Tawaran Keluarga & Jenama Pilihan",
+            "desc": "Sertai Keluarga Pencipta untuk bimbingan dan terima taklimat Agensi Iklan mengikut syarat anda sendiri."
+          },
+          {
+            "title": "Keluarkan Terus Setiap Bulan",
+            "desc": "Serahkan 1 permintaan pengeluaran sendiri sepanjang hari {{withdrawalStartDay}}–{{withdrawalEndDay}} melalui saluran pembayaran pilihan anda."
+          }
+        ],
+        "terms": [
+          "Umur dewasa yang sah (18+ atau lebih tinggi yang memerlukan undang-undang tempatan) adalah wajib untuk pembayaran pencipta.",
+          "Taklimat pencipta yang ditaja dilindungi oleh Escrow sebelum pelaksanaan.",
+          "Pencipta boleh mengemas kini harga/tempoh iklan minimum mereka atau menarik diri daripada penyenaraian agensi pada bila-bila masa.",
+          "Kandungan haram, gangguan, penglibatan palsu atau akaun pendua adalah dilarang sama sekali."
+        ],
+        "safeguards": [
+          "Sebarang bonus yang diperoleh oleh keluarga atau bahagian dalam kejohanan tidak pernah ditolak daripada hadiah pemenang anda—FAMO membayarnya secara berasingan.",
+          "Tiada iklan atau video yang ditaja boleh disiarkan di bawah nama anda tanpa kelulusan jelas anda pada ringkasan khusus itu."
+        ],
+        "ctaTitle": "Mulakan Perjalanan Pencipta Anda di FAMO Hari Ini",
+        "ctaSubtitle": "Daftar percuma, terbitkan detik terbaik anda dan buka kunci pengewangan khalayak & jenama."
+      },
+      "advertising-agency": {
+        "categoryTag": "Dek Rakan Kongsi Komersial · Agensi Iklan",
+        "title": "Agensi Pengiklanan Bertauliah",
+        "subtitle": "Enjin agensi yang lengkap untuk kempen yang dipromosikan, Kad Promo, reka bentuk & produk digital serta tajaan selebriti—menggabungkan komisen berbayar platform dengan kebebasan penetapan harga penuh.",
+        "heroTagline": "Komisen Berbayar Platform + Kebebasan Harga Penuh + Halaman Tawaran Awam",
+        "stats": [
+          "Suruhanjaya Iklan Platform",
+          "Bonus Pelanggan Baharu ({{adNewClientDays}}d)",
+          "Pemisahan Agensi Maks (Escrow)",
+          "Harga Kreatif & Bakat"
+        ],
+        "pillars": [
+          {
+            "title": "Komisen Tambahan Dibayar oleh FAMO",
+            "desc": "Peroleh {{adPct}}% daripada perbelanjaan promosi yang diwakilkan serta {{adNewClientPct}}% pada caj semula pengiklan baharu selama {{adNewClientDays}} hari—dibayar terus oleh FAMO."
+          },
+          {
+            "title": "Jumlah Kebebasan Penetapan Harga Komersial",
+            "desc": "Pereka bentuk harga kerja kreatif, produk digital dan ruang siap sedia; agensi anda menetapkan pembahagian setiap kempen dan merundingkan harga iklan selebriti secara langsung."
+          },
+          {
+            "title": "Pameran Tawaran Agensi Awam",
+            "desc": "Halaman khusus /agensi iklan/tawaran anda menyerlahkan pakej perkhidmatan, pencipta yang disahkan dan rakan kongsi selebriti dalam tab bersih dengan Permintaan Pelanggan berstruktur."
+          },
+          {
+            "title": "Pasukan Kreatif Pelbagai Peranan Fleksibel",
+            "desc": "Rekrut pereka dan pencipta mahir ke dalam pasukan Agensi Iklan anda tanpa memaksa mereka meninggalkan Keluarga Pencipta mereka."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Platform-Berbayar",
+            "title": "Komisen Kad Promosi & Promo",
+            "desc": "Dikreditkan secara automatik pada siaran promosi yang diwakilkan, Bilik Suara, Siaran Langsung, sepanduk dan karusel."
+          },
+          {
+            "tag": "Pemerolehan Pelanggan",
+            "title": "Bonus Rujukan Pengiklan Baharu",
+            "desc": "Dibayar oleh FAMO selama {{adNewClientDays}} hari atas caj semula oleh pengiklan baharu yang dirujuk melalui pautan agensi tetap anda."
+          },
+          {
+            "tag": "Margin Kreatif",
+            "title": "Reka Bentuk, Produk Digital & Ruang Sedia",
+            "desc": "Kebebasan penetapan harga penuh untuk aset reka bentuk dan templat kedai, dengan pembahagian komisen yang ditentukan oleh agensi bagi setiap kempen."
+          },
+          {
+            "tag": "Tawaran Escrow",
+            "title": "Tajaan Selebriti & Penyiar",
+            "desc": "Syiling Min {{spMinCoins}}: Yuran escrow platform {{spFeePct}}% dipotong dahulu; baki {{spNetPoolPct}}% berpecah mengikut perjanjian."
+          }
+        ],
+        "tableTitles": [
+          "Rujukan Kadar Promosi Harian (Syiling {{coinsPerUsd}} = $1 USD)",
+          "Pengganda Penyasaran Geografi (Contoh Catatan Digalakkan)"
+        ],
+        "rows": {
+          "post": "Jawatan Dinaikkan pangkat",
+          "room": "Bilik Naik Pangkat / Langsung",
+          "banner": "Sepanduk Utama",
+          "carousel": "Rak Karusel Pilihan",
+          "single": "Negara Tunggal (Pangkalan)",
+          "multi": "Pelbagai Negara",
+          "global": "Jangkauan Global"
+        },
+        "tools": [
+          "Delegasi Agen Iklan Langsung mencetuskan pada Siaran, Ruang Perniagaan, Bilik Suara dan Siaran Langsung.",
+          "Pembina Pakej memperkasakan Halaman Tawaran Agensi awam anda secara automatik.",
+          "Barisan Permintaan Pelanggan Khusus (pakej + iklan selebriti) dengan mesej, pautan profil & konteks ruang.",
+          "Aliran kerja jemputan Video-Iklan Selebriti yang memisahkan rakan kongsi yang diluluskan (dengan avatar) daripada jemputan yang belum selesai.",
+          "Kedai Digital / Rising Creator ulasan portfolio & baris gilir kelulusan di dalam studio anda.",
+          "Pautan borang permohonan pencipta berstruktur dengan soalan kesediaan ruang perniagaan & jualan."
+        ],
+        "steps": [
+          {
+            "title": "Terima Tawaran Agensi Iklan Persendirian",
+            "desc": "Pautan terus terikat pada #ID FAMO anda dengan syarat rasmi dan kadar komisen."
+          },
+          {
+            "title": "Hantar Profil & Live KYC",
+            "desc": "Pilih nama agensi yang unik, muat naik bahagian hadapan ID dan tangkap swafoto kamera FAMO secara langsung."
+          },
+          {
+            "title": "Kelulusan & Pengaktifan Segera",
+            "desc": "Terima lencana Ejen Iklan anda yang disahkan dan Studio Agensi Iklan penuh setelah diluluskan."
+          },
+          {
+            "title": "Terbitkan Pakej & Tutup Tawaran",
+            "desc": "Lancarkan pakej perkhidmatan, pereka & selebriti atas kapal dan kongsi URL Tawaran awam anda."
+          }
+        ],
+        "terms": [
+          "Nama agensi dikuatkuasakan di seluruh platform unik untuk mengelakkan penyamaran.",
+          "Pelanggan boleh membatalkan delegasi atau membayar balik baki Kad Promo yang tidak dibelanjakan pada bila-bila masa.",
+          "Setiap selebriti/hos mengekalkan kebebasan penuh untuk menerima/menolak taklimat dan mengemas kini harga minimum mereka.",
+          "Layak untuk naik taraf di tempat untuk menambah Keluarga Pencipta atau keupayaan Recharge dengan sifar muat naik semula KYC."
+        ],
+        "safeguards": [
+          "Escrow melindungi kedua-dua pengiklan dan pencipta pada setiap perjanjian penajaan.",
+          "Label pendedahan iklan mandatori dan piawaian pematuhan komersial yang ketat.",
+          "Sebarang deposit keselamatan yang boleh dikembalikan pilihan disimpan dalam rizab terhad dan dikembalikan pada penutupan bersih."
+        ],
+        "ctaTitle": "Lancarkan Agensi Iklan Diperakui Anda di FAMO",
+        "ctaSubtitle": "Minta jemputan onboarding peribadi anda daripada FAMO HQ dan mula melancarkan kempen."
+      },
+      "digital-creator": {
+        "categoryTag": "Dek Pencipta Digital · Reka Bentuk & Kedai",
+        "title": "Pencipta & Pereka Digital",
+        "subtitle": "Lancarkan Ruang Perniagaan Kreatif anda dan Kedai Digital yang dilindungi, jual reka bentuk, templat dan fail digital dengan kebebasan harga penuh dan simpan sehingga 90% daripada setiap jualan.",
+        "heroTagline": "Simpan 80%–90% · Kebebasan Harga Penuh · Penghantaran Fail Dilindungi",
+        "stats": [
+          "Creator Keeps Setiap Jualan",
+          "Yuran Terendah (Peringkat Elit)",
+          "Kategori Produk Digital",
+          "Tawaran Kedai + Agensi Langsung"
+        ],
+        "pillars": [
+          {
+            "title": "Bahagian Hasil Pencipta yang Berkembang",
+            "desc": "Mula mengekalkan 80% (Pencipta yang Meningkat), naik taraf automatik kepada 85% (Pro Designer) dan capai 90% (Elite Studio) apabila jualan anda berkembang."
+          },
+          {
+            "title": "Penghantaran Fail Dilindungi",
+            "desc": "Aset digital anda tinggal dalam storan disulitkan peribadi dan buka kunci hanya untuk pembeli yang disahkan melalui pautan muat turun yang ditandatangani selepas pembayaran."
+          },
+          {
+            "title": "Pesanan Pelanggan & Agensi Tersuai",
+            "desc": "Hantar tawaran peribadi peribadi terus kepada pelanggan dan bekerjasama dengan berbilang Agensi Iklan Diperakui tanpa meninggalkan keluarga anda."
+          },
+          {
+            "title": "Laluan Dwi Kelulusan",
+            "desc": "Buka kunci Kedai Digital anda sama ada secara langsung melalui Pentadbiran Ibu Pejabat atau melalui pengesahan daripada Agensi Pengiklanan Bertauliah."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Kedai Awam",
+            "title": "Produk Digital Sedia Dibuat",
+            "desc": "Jual reka bentuk grafik, pek video/gerakan, aset foto, templat ruang sedia, fail audio, e-buku PDF dan banyak lagi."
+          },
+          {
+            "tag": "Pesanan Tersuai",
+            "title": "Hasil Reka Bentuk Pelanggan Yang Dipesan Lebih dahulu",
+            "desc": "Tetapkan harga tersuai untuk pelanggan individu dan hantar fail yang dilindungi terus di dalam FAMO."
+          },
+          {
+            "tag": "Jejak Agensi",
+            "title": "Kerjasama Kempen Agensi",
+            "desc": "Hasilkan kreatif untuk kempen pengiklan melalui Agensi Iklan Diperakui dengan pemisahan setiap kempen yang telus."
+          }
+        ],
+        "tableTitles": [
+          "Peringkat Pencipta Kedai Digital & Bahagian Hasil",
+          "Jenis Produk Digital yang Disokong"
+        ],
+        "rows": {
+          "rising": "Pencipta yang Meningkat",
+          "pro": "Pereka Pro",
+          "elite": "Studio Elit",
+          "catDesign": "Reka bentuk / Grafik",
+          "exDesign": "Logo, kit jenama, poster iklan, sepanduk bilik",
+          "catVideo": "Video / Gerakan",
+          "exVideo": "Pengenalan, suntingan gelendong, video promosi pendek",
+          "catTemplate": "Templat Ruang Sedia",
+          "exTemplate": "Susun atur & aset ruang perniagaan turnkey",
+          "catOther": "Audio / PDF / Foto",
+          "exOther": "Pek bunyi, panduan, himpunan aset"
+        },
+        "tools": [
+          "Ruang Perniagaan Kreatif Penuh dengan jalur pameran Kedai Digital barisan hadapan.",
+          "Penyerahan kelulusan portfolio terbina dalam kepada Pentadbiran Ibu Pejabat atau mana-mana Agensi Iklan Diperakui.",
+          "Tab ruang kerja terpencil untuk setiap Agensi Iklan luaran yang anda bekerjasama—tiada kekacauan.",
+          "Siaran lampu sorot suapan pilihan dijana secara automatik apabila menerbitkan item digital baharu.",
+          "Pustaka pembeli selamat dengan pautan muat turun tamat tempoh yang ditandatangani melindungi IP anda."
+        ],
+        "steps": [
+          {
+            "title": "Lancarkan Ruang Perniagaan Anda",
+            "desc": "Cipta ruang kreatif anda di FAMO dan pamerkan sampel portfolio terbaik anda."
+          },
+          {
+            "title": "Dapatkan Kelulusan Kedai Digital",
+            "desc": "Serahkan portfolio anda kepada Pentadbiran HQ atau Agensi Pengiklanan Bertauliah."
+          },
+          {
+            "title": "Muat Naik Aset & Tetapkan Harga",
+            "desc": "Muat naik fail yang dilindungi, tetapkan harga anda sendiri dan terbitkan terus ke etalase anda."
+          },
+          {
+            "title": "Jualan Skala & Tawaran Agensi",
+            "desc": "Penuhi pesanan pelanggan awam & tersuai dan tingkatkan kadar kekal pencipta daripada 80% kepada 90%."
+          }
+        ],
+        "terms": [
+          "Semua aset yang dimuat naik mestilah asli atau dilesenkan dengan betul tanpa pelanggaran hak cipta.",
+          "Pencipta mengawal harga mereka sendiri; kempen agensi bersetuju mengenai pemisahan yang telus bagi setiap perwakilan.",
+          "Semua komisen dan peringkat yuran platform (20% / 15% / 10%) dikira secara automatik dan dipaparkan secara langsung."
+        ],
+        "safeguards": [
+          "Storan peribadi yang disulitkan dan URL bertandatangan terhad masa melindungi fail kreatif anda.",
+          "Pembayaran awal yang terjamin memastikan anda tidak pernah menghantar kerja digital tanpa bayaran."
+        ],
+        "ctaTitle": "Jadikan Kreativiti Anda Menjadi Kedai Digital 24/7",
+        "ctaSubtitle": "Buka Ruang Perniagaan anda di FAMO hari ini dan wangkan reka bentuk anda dengan selamat."
+      },
+      "recharge-agent": {
+        "categoryTag": "Dek Rakan Kongsi Kecairan · Ejen Recharge",
+        "title": "Ejen Recharge Rasmi",
+        "subtitle": "Jadi rakan kongsi mudah tunai tempatan FAMO yang diperakui: beli Syiling borong dengan bonus sehingga 25% dan penuhi pembayaran pencipta bulanan yang disatukan dengan pampasan Syiling borong automatik.",
+        "heroTagline": "10%–25% Bonus Borong · Keselamatan Escrow · Pampasan Pembayaran Auto",
+        "stats": [
+          "Julat Bonus Borong",
+          "Syiling Asas setiap $1 USD",
+          "Bonus Pampasan Pembayaran",
+          "Perlindungan Pesanan"
+        ],
+        "pillars": [
+          {
+            "title": "Meningkat Margin Borong",
+            "desc": "Beli inventori di Syiling asas {{coinsPerUsd}}/$1 dengan bonus borong percuma berskala daripada 10% sehingga 25% pada tambah nilai yang lebih besar."
+          },
+          {
+            "title": "Bonus Pampasan Bayaran Bulanan",
+            "desc": "Penuhi manifes pembayaran pencipta yang disatukan dan terima pampasan Syiling borong automatik (+5% di bawah $1,000, 10%–25% sepadan dengan peringkat pukal di atas)."
+          },
+          {
+            "title": "Lejar Aktiviti Gred Audit",
+            "desc": "Membezakan dengan jelas tambah nilai langsung, pampasan pembayaran (dengan ID permintaan), komisen, pemindahan pelanggan (dengan avatar) dan keluaran escrow."
+          },
+          {
+            "title": "Operasi Mudah Alih Selamat",
+            "desc": "Suis ketersediaan langsung (Aktif / Tiada / Luar Talian) termasuk langkah pengesahan untuk mengelakkan ketikan tidak sengaja pada mudah alih."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Jualan Langsung",
+            "title": "Bonus Inventori Syiling Borong",
+            "desc": "Kumpulan borong yang lebih besar membuka peratusan Syiling bonus yang lebih tinggi, meningkatkan margin jualan semula terus anda."
+          },
+          {
+            "tag": "Manifes Pembayaran",
+            "title": "Pampasan Bayaran Pencipta",
+            "desc": "Bayar kumpulan pengeluaran pengguna yang disatukan secara tempatan dan dapatkan pampasan Syiling borong segera yang dipaparkan secara telus di muka."
+          },
+          {
+            "tag": "Direktori Rasmi",
+            "title": "Penyenaraian Ejen Tempatan Pilihan",
+            "desc": "Lencana yang disahkan dan kaedah pembayaran tempatan dipamerkan terus kepada pengguna di negara anda untuk tambah nilai dan pembayaran."
+          }
+        ],
+        "tableTitles": [
+          "Belian Syiling Borong & Peringkat Bonus",
+          "Kadar Pampasan Manifest Pembayaran Bulanan"
+        ],
+        "tools": [
+          "Panel Ejen Caj Semula Khusus (atau tab terpencil di dalam Agensi Perkhidmatan Penuh yang digabungkan).",
+          "Lencana amaran merah keterlihatan tinggi pada pembayaran pengeluaran dan bukti yang ditetapkan.",
+          "Manifes pembayaran disatukan menunjukkan jumlah pengguna dan pampasan Syiling borong tepat pada setiap peringkat.",
+          "Lejar aktiviti terperinci boleh ditapis yang membezakan tambah nilai, pampasan, komisen dan pindahan.",
+          "Dialog pengesahan 2 langkah pada suis ketersediaan langsung (Aktif / Jauh / Luar Talian)."
+        ],
+        "steps": [
+          {
+            "title": "Terima Tawaran Ejen Persendirian",
+            "desc": "Tawaran terus terikat pada peringkat bonus borong rasmi penyenaraian FAMO #ID anda."
+          },
+          {
+            "title": "Senaraikan Kaedah Pembayaran & KYC Langsung",
+            "desc": "Tentukan landasan pembayaran tempatan yang disokong, muat naik bahagian hadapan ID dan ambil swafoto kamera FAMO secara langsung."
+          },
+          {
+            "title": "Semakan & Deposit Pilihan",
+            "desc": "HQ menyemak profil anda (pilihan deposit keselamatan boleh dikembalikan yang disimpan dalam rizab terhad jika perlu)."
+          },
+          {
+            "title": "Aktifkan & Penuhi Pesanan",
+            "desc": "Lencana Ejen Caj Semula anda yang disahkan disiarkan secara langsung untuk tambah nilai dan manifes pembayaran bulanan."
+          }
+        ],
+        "terms": [
+          "Hormati kadar rasmi, balas dengan segera dan simpan resit pembayaran yang disahkan.",
+          "Baki borong tidak akan dikembalikan setelah digunakan sebahagiannya, kecuali dalam kes luar biasa seperti penutupan agensi atau penggantungan tertakluk kepada semakan HQ.",
+          "Jangan sekali-kali meminta kata laluan pengguna atau berurus niaga melalui akaun pihak ketiga yang tidak disahkan."
+        ],
+        "safeguards": [
+          "Escrow mengunci Syiling dengan selamat semasa transaksi sehingga pengesahan resit yang disahkan.",
+          "Bukti pembayaran disahkan pada setiap manifes sebelum mengeluarkan pampasan borong.",
+          "Sebarang deposit keselamatan yang boleh dikembalikan pilihan disimpan dalam rizab terhad dan dikembalikan pada penutupan bersih."
+        ],
+        "ctaTitle": "Jadi Ejen Caj Semula Bertauliah di Wilayah Anda",
+        "ctaSubtitle": "Hubungi HQ FAMO atau Pengarah Wilayah anda untuk menerima tawaran onboarding peribadi anda."
+      },
+      "regional-director": {
+        "categoryTag": "Dek Perluasan Strategik · Bahagian Wilayah",
+        "title": "Pengarah Bahagian Wilayah",
+        "subtitle": "Pimpin pengembangan FAMO di seluruh negara atau wilayah anda, ambil agensi & ejen tambah nilai, urus pasukan kakitangan sehingga 12 pembantu, dan dapatkan penggantian berulang serta bonus kemenangan pertandingan.",
+        "heroTagline": "Tolak Komisen + Bonus Podium Penuh + 0% Yuran Pembubaran Syiling",
+        "stats": [
+          "Agensi & Penggantian Iklan",
+          "Isi semula Volume Override",
+          "Bonus Menang Pertandingan",
+          "Kerusi Kakitangan w/ Kebenaran"
+        ],
+        "pillars": [
+          {
+            "title": "Mengkompaun Penggantian Serantau",
+            "desc": "Peroleh {{divFamPct}}% daripada aktiviti Pencipta & Agensi Iklan yang diawasi serta {{divRechPct}}% daripada volum Agen Recharge yang dipautkan."
+          },
+          {
+            "title": "Bonus Menang Pertandingan Tambahan",
+            "desc": "Setiap kali mana-mana pencipta, keluarga atau agensi gabungan menamatkan Top-3, FAMO membayar bahagian anda {{minCompPct}}%–{{maxCompPct}}% serta bonus podium tetap penuh—potongan sifar daripada pemenang."
+          },
+          {
+            "title": "Pembubaran Yuran 0% Fleksibel",
+            "desc": "Pindahkan/jual Syiling bahagian yang diasingkan secara borong kepada Ejen Recharge, secara runcit kepada mana-mana pengguna (#ID), atau serahkan permintaan wang tunai bulanan."
+          },
+          {
+            "title": "Portal Perintah Serantau Penuh",
+            "desc": "Lantik sehingga 12 pembantu kakitangan dengan kebenaran tersuai, bukti pembayaran ejen prasemakan dan keluarkan penyederhanaan sementara selama 5–60 minit di dalam wilayah anda."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Override Berulang",
+            "title": "Aktiviti Agensi, Keluarga & Iklan",
+            "desc": "Pembatalan bulanan automatik daripada setiap Pencipta, Iklan atau Agensi Perkhidmatan Penuh yang diberikan kepada bahagian anda."
+          },
+          {
+            "tag": "Isi Ulang Isipadu",
+            "title": "Isipadu Agen Caj Semula Terpaut",
+            "desc": "Menjejaki secara automatik merentas setiap Ejen Recharge yang diambil atau ditugaskan di bawah wilayah anda."
+          },
+          {
+            "tag": "Bonus Acara",
+            "title": "Bonus Pertandingan 3 Terbaik Setiap Pemenang",
+            "desc": "Contoh kemenangan bulanan (Syiling {{exMonthlyPrize}}): {{exMonthlyPct}}% ({{exMonthlyPctBonus}}) + bonus podium penuh {{exMonthlyPodiumCoins}} = Syiling {{exMonthlyTotal}}."
+          }
+        ],
+        "tableTitles": [
+          "Bonus Menang Pertandingan Serantau Setiap Acara"
+        ],
+        "rows": {
+          "yearly": "Tahunan & Utama Bermusim",
+          "monthly": "Kejohanan Bulanan",
+          "weekly": "Kejohanan Mingguan",
+          "pkLive": "Pasukan PK / Langsung / Suara",
+          "arcade": "Arked & Templat Video",
+          "daily": "Kejohanan Harian"
+        },
+        "tools": [
+          "Dompet Pendapatan Serantau yang diasingkan secara ketat (berbeza daripada Syiling & Permata peribadi).",
+          "Pengambilan terus & Naik Taraf/Gabung (#ID) portal memautkan secara automatik rakan kongsi yang diluluskan ke bahagian anda.",
+          "Panel Pengurusan Kakitangan untuk sehingga 12 pembantu dengan kebenaran yang diberikan pengarah terperinci.",
+          "Barisan pra-semakan untuk resit bukti pembayaran Ejen Caj semula gabungan sebelum pemuktamadkan HQ.",
+          "Penyederhanaan serantau sementara (5–60 min penggantungan) meliputi bahagian anda dengan makluman HQ.",
+          "Aliran pemindahan/Pencairan menyenaraikan Ejen Recharge bahagian anda sendiri terlebih dahulu dengan avatar profil."
+        ],
+        "steps": [
+          {
+            "title": "Skop Wilayah & Tawaran Strategik",
+            "desc": "HQ mengeluarkan tawaran tersuai yang menyatakan kod wilayah, negara dan kadar penggantian."
+          },
+          {
+            "title": "Pelan KYC & Pengembangan Langsung",
+            "desc": "Muat naik bahagian hadapan ID, tangkap swafoto kamera FAMO secara langsung dan lampirkan bukti atau pelan perniagaan secara pilihan."
+          },
+          {
+            "title": "Kelulusan HQ & Pengaktifan Portal",
+            "desc": "Lencana Pengarah Wilayah anda dan buka kunci portal apabila diluluskan (dan deposit pilihan jika diminta)."
+          },
+          {
+            "title": "Bina Kakitangan & Rakan Skala",
+            "desc": "Melantik pembantu, merekrut agensi/ejen, dan memacu kemenangan kejohanan serantau."
+          }
+        ],
+        "terms": [
+          "Kesemua 3 kedudukan Top-3 tidak perlu datang dari satu bahagian—setiap pemenang gabungan memperoleh bonus yang berasingan.",
+          "Bonus Syiling podium tetap dibayar dengan PENUH di atas peratusan (tidak pernah didarab).",
+          "Pengarah Serantau tidak boleh mengikat FAMO secara sah atau menandatangani kontrak luar tanpa kebenaran bertulis.",
+          "Tinjauan prestasi ibu pejabat suku tahunan memastikan pertumbuhan yang mampan dan kualiti perkhidmatan serantau."
+        ],
+        "safeguards": [
+          "Penggantungan serantau sementara (5–60 min) dikenakan pada bahagian anda dan memberi amaran serta-merta kepada HQ.",
+          "Sebarang deposit keselamatan yang boleh dikembalikan pilihan disimpan dalam rizab terhad dan dikembalikan pada penutupan bersih."
+        ],
+        "ctaTitle": "Pimpin Pengembangan FAMO di Wilayah Anda",
+        "ctaSubtitle": "Hubungi HQ FAMO untuk membincangkan penugasan wilayah dan menerima tawaran perkongsian serantau tersuai anda."
+      }
+    }
   }
 }

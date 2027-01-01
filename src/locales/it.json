@@ -13548,5 +13548,657 @@
     "depositLoadingGateways": "Checking active payment gateways...",
     "depositGatewayDisabledTag": "Disabled in Admin",
     "depositManageGatewaysBtn": "Manage Payment Gateways in Admin"
+  },
+  "partnerPresentations": {
+    "ui": {
+      "whyPartner": "Perché collaborare con FAMO?",
+      "earningPrograms": "Programmi di guadagno e flussi di entrate",
+      "builtInTools": "Strumenti e funzionalità della piattaforma integrati",
+      "howToStart": "Come iniziare",
+      "keyTerms": "Termini e politiche chiave",
+      "safeguards": "Tutele e protezione",
+      "openLiveDeck": "Apri presentazione dal vivo",
+      "copyLink": "Copia collegamento",
+      "downloadFile": "Scarica",
+      "downloadOffline": "Scarica file offline",
+      "signInJoin": "Accedi / Iscriviti a FAMO",
+      "contactHq": "Contatta la sede centrale della FAMO",
+      "allDecksAdmin": "Hub di amministrazione",
+      "navOverview": "Panoramica",
+      "navWhy": "Perchè FAMO",
+      "navEarnings": "Guadagni",
+      "navRates": "Tariffe",
+      "navTools": "Strumenti",
+      "navSteps": "Passi",
+      "navTerms": "Termini",
+      "restrictedTitle": "È richiesto un collegamento privato riservato",
+      "restrictedDesc": "Ogni presentazione dei partner FAMO è strettamente confidenziale e richiede il proprio collegamento univoco condiviso direttamente dal tuo manager o dal quartier generale FAMO.",
+      "linkCopiedTitle": "Link della presentazione copiato",
+      "downloadedTitle": "Presentazione scaricata (.html)",
+      "downloadedDesc": "Si apre offline su telefoni e desktop e può essere stampato come PDF o condiviso direttamente.",
+      "backHome": "Torniamo alla FAMO",
+      "gemsUnit": "Gemme",
+      "coinsUnit": "Monete",
+      "eventsBadge": "Eventi",
+      "liveGiftsBadge": "Regali vivi",
+      "yourPriceBadge": "Il tuo prezzo",
+      "customBadge": "Personalizzato",
+      "verifiedBadge": "Verificato",
+      "platformPaidTag": "A pagamento tramite piattaforma",
+      "freedomLabel": "100%",
+      "confidentialFooter": "Presentazione riservata · FAMO DIGITAL TALENT · https://getfamo.com",
+      "colFixedGemTier": "Livello di gemme fisso",
+      "colPayoutUsd": "Pagamento (USD)",
+      "colTierProgram": "Livello/Programma",
+      "colCoreReq": "Requisito fondamentale",
+      "colRewardBenefit": "Premio/vantaggio",
+      "colAdFormat": "Formato dell'annuncio",
+      "colDailyRateCoins": "Tariffa giornaliera (monete)",
+      "colUsdApprox": "USD ca.",
+      "colGeoScope": "Ambito geografico",
+      "colMultiplier": "Moltiplicatore",
+      "colExampleDailyRate": "Esempio di tariffa giornaliera",
+      "colTier": "Livello",
+      "colTotalSalesUsd": "Vendite totali (equivalenti in USD)",
+      "colPlatformFee": "Tariffa della piattaforma",
+      "colCreatorKeeps": "Il Creatore mantiene",
+      "colCategory": "Categoria",
+      "colPracticalExamples": "Esempi pratici",
+      "colBatchUsd": "Lotto (USD)",
+      "colBaseCoins": "Monete di base",
+      "colBonusCoins": "Monete bonus",
+      "colBonusPct": "Bonus%",
+      "colManifestTotalUsd": "Totale manifesto (USD)",
+      "colCompetitionEvent": "Concorso/Evento",
+      "colFixedPodiumBonus": "Bonus podio fisso",
+      "autoPerWinner": "Auto per vincitore",
+      "under1000": "Meno di $ 1.000"
+    },
+    "decks": {
+      "creator-family-manager": {
+        "categoryTag": "Mazzo per partner esecutivi · Gestione familiare",
+        "title": "Gestore della famiglia Creator",
+        "subtitle": "Costruisci e guida la tua famiglia di creatori su FAMO, istruisci host e creatori dal vivo e guadagna commissioni ricorrenti trasparenti con prelievo automatico diretto per ogni membro.",
+        "heroTagline": "Zero problemi di custodia · Commissioni automatizzate · Meeting Studio integrato",
+        "stats": [
+          "Commissione per le gemme leader",
+          "Bonus di riferimento ({{refDays}}d)",
+          "Livello minimo di gemme fisse",
+          "Finestra di pagamento mensile"
+        ],
+        "pillars": [
+          {
+            "title": "Pagamenti automatizzati trasparenti",
+            "desc": "La tua commissione del {{leaderPct}}% viene pubblicata direttamente sul tuo portafoglio Gems unificato con un registro con timestamp che tiene traccia del saldo di apertura, delle fonti e di ogni movimento."
+          },
+          {
+            "title": "Recesso automatico del membro diretto",
+            "desc": "Ogni membro ritira direttamente tramite il metodo preferito: zero rischi di custodia, maggiore fiducia dei creatori e zero oneri di distribuzione manuale dei pagamenti."
+          },
+          {
+            "title": "Ecosistema di collaborazione aperto",
+            "desc": "I tuoi creatori e designer affiliati possono collaborare con agenzie pubblicitarie certificate per ottenere entrate extra senza mai lasciare la tua famiglia di creatori."
+          },
+          {
+            "title": "Aggiornamento completo del servizio senza interruzioni",
+            "desc": "Unisci le funzionalità di pubblicità o ricarica in un secondo momento con la stessa identità verificata senza che sia richiesto il ricaricamento di ID o selfie."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Flusso 1",
+            "title": "Commissione ricorrente sulle gemme di famiglia",
+            "desc": "Calcolato automaticamente sulle gemme guadagnate dai tuoi host e creatori attraverso Voice Room, trasmissioni in diretta e regali (tasso di riferimento: $ {{leaderGemRate}} / gemma)."
+          },
+          {
+            "tag": "Flusso 2",
+            "title": "Bonus referral utente e ricarica",
+            "desc": "Bonus di attribuzione continuativo di {{refDays}} giorni per ogni nuovo utente inserito tramite il link di riferimento della tua agenzia."
+          },
+          {
+            "tag": "Flusso 3",
+            "title": "Risultati familiari e classifiche",
+            "desc": "Classifiche giornaliere, settimanali, mensili, stagionali e Team PK che aumentano la visibilità e attirano host ad alte prestazioni."
+          }
+        ],
+        "tableTitles": [
+          "Livelli di prelievo di gemme fissi (pagamento mensile diretto)"
+        ],
+        "tools": [
+          "Classifica dei membri che guadagnano di più per ciclo con totali di gemme dei membri trasparenti.",
+          "Pannello dei moderatori familiari per delegare la supervisione quotidiana della comunità.",
+          "Family Meeting Studio: chat in linea, elenco dei partecipanti, approvazione per alzata di mano/messa in scena, condivisione di immagini/file e barra mobile di riduzione a icona.",
+          "Registrazioni delle riunioni: 60 minuti settimanali gratuiti risparmiati per 48 ore in modo che i membri assenti possano recuperare, espandibili con monete.",
+          "Chat familiare dedicata con visualizzazione di immagini a grandezza naturale in linea.",
+          "Gemme dettagliate e registro delle fonti integrati con un modulo di richiesta di prelievo unificato."
+        ],
+        "steps": [
+          {
+            "title": "Ricevi un invito al quartier generale privato",
+            "desc": "Ottieni il collegamento dell'offerta del tuo partner diretto associato al tuo account FAMO (#ID)."
+          },
+          {
+            "title": "Invia dettagli e KYC in tempo reale",
+            "desc": "Carica il lato anteriore del tuo documento d'identità e scatta un selfie dal vivo tramite FAMO Camera direttamente sulla pagina dell'offerta."
+          },
+          {
+            "title": "Revisione e approvazione del quartier generale",
+            "desc": "L'amministrazione esamina la tua pratica e attiva la tua famiglia (deposito rimborsabile facoltativo solo se richiesto)."
+          },
+          {
+            "title": "Avvia e fai crescere la tua squadra",
+            "desc": "Il tuo badge verificato e la dashboard di Family HQ si attivano immediatamente così puoi reclutare host e guadagnare."
+          }
+        ],
+        "terms": [
+          "Prelievi aperti nei giorni {{withdrawalStartDay}}–{{withdrawalEndDay}} ogni mese se aperti da HQ, limitati a 1 richiesta per utente per ciclo.",
+          "I membri scelgono qualsiasi livello di gemme fisso da ritirare e conservano tutte le gemme rimanenti al sicuro nel loro portafoglio.",
+          "Il pagamento minimo segue il metodo di pagamento scelto (PayPal, agente di ricarica ufficiale, portafogli locali o bonifico bancario).",
+          "Rigoroso rispetto dell'età legale (18+ o maggioranza locale), zero account falsi e zero commissioni nascoste per i membri."
+        ],
+        "safeguards": [
+          "I leader non possono ritirare i guadagni dei membri messi in comune, proteggendo sia i creatori che i manager.",
+          "Registro immutabile con timestamp che mostra saldi di apertura, commissioni, regali e detrazioni.",
+          "Qualsiasi deposito cauzionale rimborsabile opzionale viene trattenuto in una riserva bancaria riservata dedicata e rimborsato alla chiusura pulita."
+        ],
+        "ctaTitle": "Pronto a guidare una grande famiglia di creatori su FAMO?",
+        "ctaSubtitle": "Connettiti con l'amministrazione FAMO o un direttore regionale per ricevere il tuo invito privato all'onboarding."
+      },
+      "content-creators": {
+        "categoryTag": "Mazzo per la crescita del creatore · Live e contenuti",
+        "title": "Creatori di contenuti e host dal vivo",
+        "subtitle": "Trasforma la tua voce, la tua creatività e il tuo pubblico in entrate sostenibili attraverso live streaming, voice room, pubblicazione di regali, visualizzazione di premi e annunci video volontari di celebrità.",
+        "heroTagline": "5 flussi di reddito · Autopagamenti diretti · Controllo completo sui prezzi degli annunci",
+        "stats": [
+          "Gemme / 1.000 visualizzazioni qualificate",
+          "Prelievo minimo (10.000 gemme)",
+          "Follower per annunci di celebrità",
+          "Giorni di pagamento mensili"
+        ],
+        "pillars": [
+          {
+            "title": "Pagamenti automatici diretti al 100%.",
+            "desc": "Le gemme guadagnate appartengono direttamente a te: scegli un livello di gemme fisso da prelevare e mantieni il saldo rimanente al sicuro nel tuo portafoglio."
+          },
+          {
+            "title": "Cancella i traguardi di sblocco",
+            "desc": "Inizia a monetizzare pubblica regali con soli 500 follower, sblocca successivamente i premi per la visualizzazione, quindi profila i regali e le offerte di sponsorizzazione del marchio."
+          },
+          {
+            "title": "Indipendenza creativa",
+            "desc": "Unisciti a una famiglia di creatori per ricevere coaching e collaborare liberamente con le agenzie pubblicitarie, mantenendo sempre il diritto di accettare o rifiutare qualsiasi brief pubblicitario."
+          },
+          {
+            "title": "Strumenti Pro Studio e AR",
+            "desc": "Bellezza DeepAR integrata ed effetti 3D, modelli video, stanze vocali cristalline ed emozionanti competizioni Team PK."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Dal vivo e dalla voce",
+            "title": "Regali per trasmissioni in tempo reale e stanze vocali",
+            "desc": "Ricevi regali interattivi animati durante le trasmissioni in diretta, le stanze vocali e le battaglie PK, accreditati automaticamente come gemme."
+          },
+          {
+            "tag": "Livello 1",
+            "title": "Regali post e brevi video",
+            "desc": "Si sblocca ai follower {{t1Followers}} o al livello della stanza {{t1RoomLevel}}+ con visualizzazioni video {{t1Views}} e posizione pulita."
+          },
+          {
+            "tag": "Livello 2",
+            "title": "Programma di premi per la visualizzazione di video",
+            "desc": "Raggiungi follower {{t2Followers}} e visualizzazioni {{t2Views}} per guadagnare gemme automatiche ogni 1.000 visualizzazioni qualificate."
+          },
+          {
+            "tag": "Offerte di marca",
+            "title": "Collaborazioni video-annunci tra celebrità",
+            "desc": "Con oltre 10.000 follower + 100 ore di live + 100 ore di visualizzazioni video, iscriviti volontariamente, imposta il prezzo minimo e la durata e accetta/rifiuta ogni brief liberamente."
+          }
+        ],
+        "tableTitles": [
+          "Requisiti del livello di monetizzazione del creatore",
+          "Esempi di livelli di pagamento di gemme fisse"
+        ],
+        "rows": {
+          "t1Name": "Livello 1: Pubblica regali",
+          "t1Req": "Follower {{t1Followers}} + visualizzazioni {{t1Views}} (o stanza Lvl {{t1RoomLevel}})",
+          "t1Benefit": "Ricevi regali sui post",
+          "t2Name": "Livello 2: Visualizza i premi",
+          "t2Req": "Follower {{t2Followers}} + visualizzazioni {{t2Views}}",
+          "t2Benefit": "Gemme {{t2GemsPer1k}} / 1.000 visualizzazioni",
+          "t3Name": "Livello 3: regali del profilo",
+          "t3Req": "{{t3Followers}} follower + {{t3Hours}}h dal vivo",
+          "t3Benefit": "Regalo diretto del profilo",
+          "celebName": "Attivazione annunci video di celebrità",
+          "celebReq": "10.000 follower + 100 ore di live + 100 ore di visualizzazioni video",
+          "celebBenefit": "Imposta prezzo minimo e visibilità per le agenzie pubblicitarie"
+        },
+        "tools": [
+          "Live Broadcast Studio con filtri bellezza DeepAR in tempo reale ed effetti 3D.",
+          "Voice Room multiposto, battaglie Team PK e campionati giornalieri/settimanali/mensili.",
+          "Barra di avanzamento pieghevole per le nomine degli annunci di celebrità che tiene traccia dei follower, delle ore di diretta e delle visualizzazioni di video.",
+          "Posta in arrivo dedicata agli inviti importanti in modo che i brief del marchio e gli inviti delle agenzie non vengano mai sepolti.",
+          "Portafoglio dettagliato delle gemme e registro delle fonti che mostra l'origine e il timestamp di ogni gemma."
+        ],
+        "steps": [
+          {
+            "title": "Crea e perfeziona il tuo profilo",
+            "desc": "Imposta il tuo avatar, la tua biografia e la tua nicchia, quindi inizia a pubblicare contenuti autentici."
+          },
+          {
+            "title": "Trasmetti in streaming, ospita e cresci",
+            "desc": "Crea follower, orari live e visualizzazioni per sbloccare automaticamente i livelli di monetizzazione."
+          },
+          {
+            "title": "Offerte facoltative per famiglie e marchi",
+            "desc": "Unisciti a una famiglia di creatori per ricevere assistenza e accettare i brief dell'agenzia pubblicitaria alle tue condizioni."
+          },
+          {
+            "title": "Preleva direttamente ogni mese",
+            "desc": "Invia 1 richiesta di prelievo automatico durante i giorni {{withdrawalStartDay}}–{{withdrawalEndDay}} tramite il canale di pagamento prescelto."
+          }
+        ],
+        "terms": [
+          "La maggiore età legale (18+ o superiore ove richiesto dalla legge locale) è obbligatoria per i compensi ai creatori.",
+          "I brief dei creatori sponsorizzati sono protetti da Escrow prima dell'esecuzione.",
+          "I creatori possono aggiornare il prezzo/durata minima dell'annuncio o disattivare gli elenchi delle agenzie in qualsiasi momento.",
+          "Sono severamente vietati contenuti illegali, molestie, fidanzamenti falsi o account duplicati."
+        ],
+        "safeguards": [
+          "Qualsiasi bonus guadagnato da una famiglia o da una divisione nei campionati non viene mai detratto dal premio del vincitore: FAMO lo paga separatamente.",
+          "Nessun annuncio o video sponsorizzato potrà mai essere pubblicato sotto il tuo nome senza la tua esplicita approvazione su quel brief specifico."
+        ],
+        "ctaTitle": "Inizia oggi il tuo viaggio da creatore su FAMO",
+        "ctaSubtitle": "Iscriviti gratuitamente, pubblica i tuoi momenti migliori e sblocca la monetizzazione del pubblico e del marchio."
+      },
+      "advertising-agency": {
+        "categoryTag": "Mazzo partner commerciali · Agenzie pubblicitarie",
+        "title": "Agenzie pubblicitarie certificate",
+        "subtitle": "Un motore di agenzia completo per campagne promosse, carte promozionali, design e prodotti digitali e sponsorizzazioni di celebrità, che combina le commissioni pagate dalla piattaforma con la piena libertà di prezzo.",
+        "heroTagline": "Commissioni pagate dalla piattaforma + Piena libertà di prezzo + Pagina delle offerte pubbliche",
+        "stats": [
+          "Commissione pubblicitaria sulla piattaforma",
+          "Bonus per nuovi clienti ({{adNewClientDays}}d)",
+          "Divisione massima dell'agenzia (impegno)",
+          "Prezzi creativi e di talento"
+        ],
+        "pillars": [
+          {
+            "title": "Commissione extra pagata da FAMO",
+            "desc": "Guadagna {{adPct}}% sulla spesa promozionale delegata più {{adNewClientPct}}% sulle ricariche di nuovi inserzionisti per {{adNewClientDays}} giorni, pagate direttamente da FAMO."
+          },
+          {
+            "title": "Totale libertà di prezzo commerciale",
+            "desc": "I designer valutano il lavoro creativo, i prodotti digitali e gli spazi già pronti; la tua agenzia imposta la suddivisione per campagna e negozia direttamente i prezzi degli annunci sulle celebrità."
+          },
+          {
+            "title": "Vetrina delle Offerte degli Enti Pubblici",
+            "desc": "La tua pagina dedicata /ad-agency/offers evidenzia pacchetti di servizi, creatori verificati e partner famosi in schede pulite con richieste dei clienti strutturate."
+          },
+          {
+            "title": "Team creativo multiruolo flessibile",
+            "desc": "Recluta designer e creatori esperti nel team della tua agenzia pubblicitaria senza costringerli a lasciare la loro famiglia di creatori."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "A pagamento tramite piattaforma",
+            "title": "Promozione e commissione sulla carta promozionale",
+            "desc": "Accreditamento automatico su post promossi delegati, stanze vocali, trasmissioni in diretta, banner e caroselli."
+          },
+          {
+            "tag": "Acquisizione clienti",
+            "title": "Bonus referral per nuovi inserzionisti",
+            "desc": "Pagato da FAMO per {{adNewClientDays}} giorni sulle ricariche effettuate dai nuovi inserzionisti indirizzati tramite il collegamento permanente dell'agenzia."
+          },
+          {
+            "tag": "Margine creativo",
+            "title": "Design, prodotti digitali e spazi pronti",
+            "desc": "Piena libertà di determinazione dei prezzi per le risorse di progettazione e i modelli di negozio, con suddivisioni delle commissioni definite dall'agenzia per campagna."
+          },
+          {
+            "tag": "Offerte di deposito a garanzia",
+            "title": "Sponsorizzazioni di celebrità ed emittenti",
+            "desc": "Min {{spMinCoins}} Coin: {{spFeePct}}% commissione di deposito in garanzia della piattaforma detratta per prima; rimanente {{spNetPoolPct}}% suddiviso previo accordo."
+          }
+        ],
+        "tableTitles": [
+          "Tariffe promozionali giornaliere di riferimento (monete {{coinsPerUsd}} = $ 1 USD)",
+          "Moltiplicatori del targeting geografico (esempio di post promosso)"
+        ],
+        "rows": {
+          "post": "Posta promossa",
+          "room": "Sala promossa/Live",
+          "banner": "Stendardo principale",
+          "carousel": "Scaffale a carosello in evidenza",
+          "single": "Singolo paese (base)",
+          "multi": "Multipaese",
+          "global": "Portata globale"
+        },
+        "tools": [
+          "La delega diretta dell'agenzia pubblicitaria si attiva su post, spazi aziendali, stanze vocali e trasmissioni in diretta.",
+          "Il generatore di pacchetti alimenta automaticamente la pagina delle offerte pubbliche dell'agenzia in tempo reale.",
+          "Coda di richieste cliente dedicata (pacchetti + annunci di celebrità) con messaggio, collegamento al profilo e contesto dello spazio.",
+          "Flusso di lavoro di invito per annunci video di celebrità che separa i partner approvati (con avatar) dagli inviti in sospeso.",
+          "Coda di revisione e approvazione del portfolio Digital Store/Rising Creator all'interno del tuo studio.",
+          "Collegamento strutturato al modulo di domanda del creatore con domande sullo spazio aziendale e sulla preparazione alle vendite."
+        ],
+        "steps": [
+          {
+            "title": "Ricevi l'offerta di un'agenzia pubblicitaria privata",
+            "desc": "Link diretto legato al tuo #ID FAMO con termini ufficiali e tariffe di commissione."
+          },
+          {
+            "title": "Invia profilo e KYC live",
+            "desc": "Scegli un nome di agenzia univoco, carica il lato anteriore dell'ID e scatta un selfie con la fotocamera FAMO dal vivo."
+          },
+          {
+            "title": "Approvazione e attivazione immediata",
+            "desc": "Ricevi il badge di agente pubblicitario verificato e l'intero Ad Agency Studio previa approvazione."
+          },
+          {
+            "title": "Pubblica pacchetti e chiudi offerte",
+            "desc": "Lancia pacchetti di servizi, assumi designer e celebrità e condividi l'URL delle tue offerte pubbliche."
+          }
+        ],
+        "terms": [
+          "I nomi delle agenzie vengono applicati in modo univoco a livello di piattaforma per impedire la falsificazione di identità.",
+          "I clienti possono revocare la delega o rimborsare i saldi non spesi della Carta Promo in qualsiasi momento.",
+          "Ogni celebrità/conduttore mantiene la piena libertà di accettare/rifiutare brief e aggiornare il proprio prezzo minimo.",
+          "Idoneo per l'aggiornamento sul posto per aggiungere funzionalità Creator Family o Ricarica senza ricaricamento KYC."
+        ],
+        "safeguards": [
+          "L'impegno tutela sia gli inserzionisti che i creatori in ogni accordo di sponsorizzazione.",
+          "Etichette pubblicitarie obbligatorie e rigorosi standard di conformità commerciale.",
+          "Qualsiasi deposito cauzionale rimborsabile facoltativo viene conservato in una riserva vincolata e rimborsato alla chiusura pulita."
+        ],
+        "ctaTitle": "Avvia la tua agenzia pubblicitaria certificata su FAMO",
+        "ctaSubtitle": "Richiedi il tuo invito privato all'onboarding dal quartier generale di FAMO e inizia a lanciare campagne."
+      },
+      "digital-creator": {
+        "categoryTag": "Mazzo Creatore Digitale · Progetta e archivia",
+        "title": "Creatori e designer digitali",
+        "subtitle": "Avvia il tuo Creative Business Space e il tuo negozio digitale protetto, vendi progetti, modelli e file digitali con piena libertà di prezzo e ottieni fino al 90% di ogni vendita.",
+        "heroTagline": "Mantieni l'80%–90% · Piena libertà di prezzo · Consegna file protetta",
+        "stats": [
+          "Il creatore mantiene per vendita",
+          "Tariffa più bassa (livello Elite)",
+          "Categorie di prodotti digitali",
+          "Negozio diretto + offerte di agenzia"
+        ],
+        "pillars": [
+          {
+            "title": "Quota di compartecipazione alle entrate dei creatori in crescita",
+            "desc": "Inizia a mantenere l'80% (Rising Creator), esegui l'upgrade automatico all'85% (Pro Designer) e raggiungi il 90% (Elite Studio) man mano che le tue vendite crescono."
+          },
+          {
+            "title": "Consegna file protetta",
+            "desc": "Le tue risorse digitali risiedono in un archivio privato crittografato e si sbloccano solo per gli acquirenti verificati tramite collegamenti di download firmati dopo il pagamento."
+          },
+          {
+            "title": "Ordini e agenzie cliente personalizzati",
+            "desc": "Invia offerte personalizzate private direttamente ai clienti e collabora con più agenzie pubblicitarie certificate senza lasciare la tua famiglia."
+          },
+          {
+            "title": "Doppio percorso di approvazione",
+            "desc": "Sblocca il tuo negozio digitale direttamente tramite l'amministrazione HQ o tramite l'approvazione di un'agenzia pubblicitaria certificata."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Negozio pubblico",
+            "title": "Prodotti digitali già pronti",
+            "desc": "Vendi progetti grafici, pacchetti video/in movimento, risorse fotografiche, modelli Ready Space, file audio, e-book PDF e altro ancora."
+          },
+          {
+            "tag": "Ordini personalizzati",
+            "title": "Risultati finali di progettazione su misura per il cliente",
+            "desc": "Imposta prezzi personalizzati per i singoli clienti e consegna file protetti direttamente all'interno di FAMO."
+          },
+          {
+            "tag": "Traccia dell'agenzia",
+            "title": "Collaborazioni per campagne di agenzia",
+            "desc": "Produci creatività per le campagne degli inserzionisti tramite agenzie pubblicitarie certificate con suddivisioni trasparenti per campagna."
+          }
+        ],
+        "tableTitles": [
+          "Livelli e quota di compartecipazione alle entrate del creatore di negozi digitali",
+          "Tipi di prodotti digitali supportati"
+        ],
+        "rows": {
+          "rising": "Creatore nascente",
+          "pro": "Progettista professionista",
+          "elite": "Studio d'élite",
+          "catDesign": "Design/Grafica",
+          "exDesign": "Loghi, kit del marchio, manifesti pubblicitari, banner per stanze",
+          "catVideo": "Video/Movimento",
+          "exVideo": "Intro, modifiche ai reel, brevi video promozionali",
+          "catTemplate": "Modelli di spazio pronti",
+          "exTemplate": "Layout e risorse degli spazi aziendali chiavi in mano",
+          "catOther": "Audio/PDF/Foto",
+          "exOther": "Pacchetti audio, guide, pacchetti di risorse"
+        },
+        "tools": [
+          "Spazio aziendale creativo completo con vetrina del negozio digitale in prima fila.",
+          "Invio di approvazione del portfolio integrato all'amministrazione della sede centrale o a qualsiasi agenzia pubblicitaria certificata.",
+          "Scheda dell'area di lavoro isolata per ogni agenzia pubblicitaria esterna con cui collabori, senza confusione.",
+          "Post in evidenza del feed opzionale generato automaticamente durante la pubblicazione di nuovi elementi digitali.",
+          "Libreria sicura dell'acquirente con link di download firmati con scadenza che proteggono il tuo IP."
+        ],
+        "steps": [
+          {
+            "title": "Avvia il tuo spazio aziendale",
+            "desc": "Crea il tuo spazio creativo su FAMO e mostra i tuoi migliori campioni di portfolio."
+          },
+          {
+            "title": "Ottieni l'approvazione per il negozio digitale",
+            "desc": "Invia il tuo portfolio all'amministrazione HQ o a un'agenzia pubblicitaria certificata."
+          },
+          {
+            "title": "Carica risorse e imposta i prezzi",
+            "desc": "Carica file protetti, imposta i tuoi prezzi e pubblica direttamente sul tuo negozio."
+          },
+          {
+            "title": "Vendite su scala e accordi di agenzia",
+            "desc": "Soddisfa gli ordini dei clienti pubblici e personalizzati e aumenta la percentuale di mantenimento dei creatori dall'80% al 90%."
+          }
+        ],
+        "terms": [
+          "Tutte le risorse caricate devono essere originali o adeguatamente autorizzate con zero violazioni del copyright.",
+          "I creatori controllano i propri prezzi; le campagne delle agenzie concordano su una suddivisione trasparente per delegazione.",
+          "Tutte le commissioni e i livelli tariffari della piattaforma (20%/15%/10%) vengono calcolati automaticamente e mostrati in tempo reale."
+        ],
+        "safeguards": [
+          "L'archiviazione privata crittografata e gli URL firmati a tempo limitato proteggono i tuoi file creativi.",
+          "Il pagamento anticipato garantito ti garantisce di non consegnare mai lavoro digitale senza retribuzione."
+        ],
+        "ctaTitle": "Trasforma la tua creatività in un negozio digitale aperto 24 ore su 24, 7 giorni su 7",
+        "ctaSubtitle": "Apri oggi stesso il tuo Business Space su FAMO e monetizza i tuoi progetti in tutta sicurezza."
+      },
+      "recharge-agent": {
+        "categoryTag": "Mazzo partner liquidità · Agenti di ricarica",
+        "title": "Agenti di ricarica ufficiali",
+        "subtitle": "Diventa il partner di liquidità locale certificato di FAMO: acquista monete all'ingrosso con un bonus fino al 25% ed effettua pagamenti mensili consolidati ai creatori con compensazione automatica delle monete all'ingrosso.",
+        "heroTagline": "Bonus all'ingrosso del 10%–25% · Sicurezza del deposito in garanzia · Compensazione automatica del pagamento",
+        "stats": [
+          "Gamma bonus all'ingrosso",
+          "Monete base per $ 1 USD",
+          "Bonus di compensazione del pagamento",
+          "Protezione dell'ordine"
+        ],
+        "pillars": [
+          {
+            "title": "Aumento dei margini all’ingrosso",
+            "desc": "Acquista inventario a {{coinsPerUsd}} monete base/$ 1 con bonus all'ingrosso gratuiti scalabili dal 10% al 25% su ricariche maggiori."
+          },
+          {
+            "title": "Bonus di compensazione del pagamento mensile",
+            "desc": "Soddisfa i manifesti di pagamento consolidati dei creatori e ricevi un compenso automatico in monete all'ingrosso (+5% sotto i $ 1.000, 10%–25% corrispondenti ai livelli collettivi superiori)."
+          },
+          {
+            "title": "Registro delle attività di livello di audit",
+            "desc": "Distingue chiaramente le ricariche dirette, le compensazioni dei pagamenti (con ID di richiesta), le commissioni, i trasferimenti dei clienti (con avatar) e i rilasci di deposito a garanzia."
+          },
+          {
+            "title": "Operazioni mobili sicure",
+            "desc": "Gli interruttori di disponibilità in tempo reale (Attivo / Assente / Offline) includono un passaggio di conferma per evitare tocchi accidentali sul dispositivo mobile."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Vendite dirette",
+            "title": "Bonus inventario monete all'ingrosso",
+            "desc": "Lotti all'ingrosso più grandi sbloccano percentuali di monete bonus più elevate, aumentando il margine di rivendita diretto."
+          },
+          {
+            "tag": "Manifesti di pagamento",
+            "title": "Compensazione del pagamento del creatore",
+            "desc": "Paga localmente i lotti consolidati di prelievo degli utenti e guadagna un compenso istantaneo in monete all'ingrosso visualizzato in modo trasparente in anticipo."
+          },
+          {
+            "tag": "Direttorio ufficiale",
+            "title": "Elenco degli agenti locali in primo piano",
+            "desc": "Badge verificato e metodi di pagamento locali mostrati direttamente agli utenti nel tuo Paese sia per le ricariche che per i pagamenti."
+          }
+        ],
+        "tableTitles": [
+          "Acquisto di monete all'ingrosso e livelli bonus",
+          "Tassi di compensazione manifesti di pagamento mensili"
+        ],
+        "tools": [
+          "Pannello Agente di Ricarica dedicato (o scheda isolata all'interno di un'Agenzia Full-Service fusa).",
+          "Badge di allarme rosso ad alta visibilità sui pagamenti e sulle prove di prelievo assegnati.",
+          "Manifesti di pagamento consolidati che mostrano i totali degli utenti e l'esatto compenso in monete all'ingrosso in ogni fase.",
+          "Registro attività dettagliato filtrabile che distingue ricariche, compensi, commissioni e trasferimenti.",
+          "Finestra di dialogo di conferma in 2 passaggi sugli interruttori di disponibilità live (Attivo / Assente / Offline)."
+        ],
+        "steps": [
+          {
+            "title": "Ricevi l'offerta dell'agente privato",
+            "desc": "Offerta diretta vincolata al tuo #ID FAMO che elenca i livelli bonus ufficiali all'ingrosso."
+          },
+          {
+            "title": "Elenco metodi di pagamento e KYC in tempo reale",
+            "desc": "Specifica le modalità di pagamento locali supportate, carica l'ID frontale e scatta un selfie con la fotocamera FAMO dal vivo."
+          },
+          {
+            "title": "Revisione e deposito facoltativo",
+            "desc": "HQ esamina il tuo profilo (deposito cauzionale rimborsabile opzionale tenuto in riserva limitata, se richiesto)."
+          },
+          {
+            "title": "Attiva ed evadi gli ordini",
+            "desc": "Il tuo badge Agente di ricarica verificato diventa attivo sia per le ricariche che per i manifesti di pagamento mensili."
+          }
+        ],
+        "terms": [
+          "Rispetta le tariffe ufficiali, rispondi tempestivamente e conserva le ricevute di pagamento verificate.",
+          "I saldi all'ingrosso non sono rimborsabili una volta utilizzati parzialmente, tranne in casi eccezionali come la chiusura o la sospensione dell'agenzia soggetta a revisione da parte della sede centrale.",
+          "Non richiedere mai password utente né effettuare transazioni tramite account di terze parti non verificati."
+        ],
+        "safeguards": [
+          "L'impegno blocca le monete in modo sicuro durante le transazioni fino alla conferma della ricezione verificata.",
+          "Le prove di pagamento vengono verificate su ogni manifest prima di rilasciare il compenso all'ingrosso.",
+          "Qualsiasi deposito cauzionale rimborsabile facoltativo viene conservato in una riserva vincolata e rimborsato alla chiusura pulita."
+        ],
+        "ctaTitle": "Diventa un Agente di Ricarica Certificato nella tua Regione",
+        "ctaSubtitle": "Contatta la sede centrale di FAMO o il tuo direttore regionale per ricevere la tua offerta di onboarding privata."
+      },
+      "regional-director": {
+        "categoryTag": "Mazzo di espansione strategica · Divisione regionale",
+        "title": "Direttore della Divisione Regionale",
+        "subtitle": "Guida l'espansione di FAMO nel tuo paese o regione, recluta agenzie e ricarica agenti, gestisci un team di personale composto da un massimo di 12 assistenti e guadagna sostituzioni ricorrenti oltre a bonus per la vittoria della competizione.",
+        "heroTagline": "Commissioni di sostituzione + Bonus sul podio completo + Liquidazione monete con commissione dello 0%.",
+        "stats": [
+          "Sostituzione di agenzia e annuncio",
+          "Ricarica il volume di override",
+          "Bonus per la vincita della competizione",
+          "Posti del personale con autorizzazioni"
+        ],
+        "pillars": [
+          {
+            "title": "Override regionali complessive",
+            "desc": "Guadagna {{divFamPct}}% sull'attività supervisionata dei creatori e delle agenzie pubblicitarie più {{divRechPct}}% sul volume dell'agente di ricarica collegato."
+          },
+          {
+            "title": "Bonus extra per vincita della competizione",
+            "desc": "Ogni volta che un creatore, una famiglia o un'agenzia affiliata finisce tra i primi 3, FAMO paga alla tua divisione il {{minCompPct}}%–{{maxCompPct}}% più l'intero bonus fisso sul podio, senza alcuna detrazione dal vincitore."
+          },
+          {
+            "title": "Liquidazione flessibile con commissione dello 0%.",
+            "desc": "Trasferisci/vendi monete di divisioni separate all'ingrosso agli agenti di ricarica, al dettaglio a qualsiasi utente (#ID) o invia una richiesta di prelievo mensile."
+          },
+          {
+            "title": "Portale di comando regionale completo",
+            "desc": "Nomina fino a 12 assistenti del personale con autorizzazioni personalizzate, prove di pagamento degli agenti pre-revisione ed emetti una moderazione temporanea di 5-60 minuti all'interno del tuo territorio."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Override ricorrente",
+            "title": "Agenzie, famiglie e attività pubblicitaria",
+            "desc": "Sostituzione mensile automatica da ogni creatore, agenzia pubblicitaria o agenzia a servizio completo assegnata alla tua divisione."
+          },
+          {
+            "tag": "Ricarica volume",
+            "title": "Volume dell'agente di ricarica collegato",
+            "desc": "Tiene traccia automaticamente di ogni agente di ricarica reclutato o assegnato nel tuo territorio."
+          },
+          {
+            "tag": "Bonus eventi",
+            "title": "Bonus competizione Top-3 per vincitore",
+            "desc": "Esempio di vincita mensile (monete {{exMonthlyPrize}}): {{exMonthlyPct}}% ({{exMonthlyPctBonus}}) + {{exMonthlyPodiumCoins}} bonus podio completo = {{exMonthlyTotal}} monete."
+          }
+        ],
+        "tableTitles": [
+          "Bonus di vincita della competizione regionale per evento"
+        ],
+        "rows": {
+          "yearly": "Annuale e stagionale principale",
+          "monthly": "Campionato mensile",
+          "weekly": "Campionato settimanale",
+          "pkLive": "Team PK / Live / Voce",
+          "arcade": "Modelli arcade e video",
+          "daily": "Campionati giornalieri"
+        },
+        "tools": [
+          "Portafoglio dei guadagni regionali rigorosamente separato (distinto da monete e gemme personali).",
+          "Portale di reclutamento diretto e aggiornamento/unione (#ID) che collega automaticamente i partner approvati alla tua divisione.",
+          "Pannello di gestione del personale per un massimo di 12 assistenti con autorizzazioni granulari assegnate dal direttore.",
+          "Coda di pre-revisione per le ricevute di prova di pagamento dell'agente di ricarica affiliato prima della finalizzazione della sede centrale.",
+          "Moderazione regionale temporanea (sospensioni da 5 a 60 minuti) limitata esclusivamente alla tua divisione con avviso HQ.",
+          "Flusso di trasferimento/liquidazione che elenca prima gli agenti di ricarica della tua divisione con gli avatar del profilo."
+        ],
+        "steps": [
+          {
+            "title": "Ambito del territorio e offerta strategica",
+            "desc": "Il quartier generale emette un'offerta su misura specificando il codice regionale, i paesi e le tariffe di sostituzione."
+          },
+          {
+            "title": "KYC in tempo reale e piano di espansione",
+            "desc": "Carica l'ID frontale, scatta selfie con la fotocamera FAMO dal vivo e, facoltativamente, allega una prova o un piano aziendale."
+          },
+          {
+            "title": "Approvazione HQ e attivazione del portale",
+            "desc": "Il badge di Direttore regionale e il portale verranno sbloccati previa approvazione (e deposito facoltativo se richiesto)."
+          },
+          {
+            "title": "Costruisci personale e amplia i partner",
+            "desc": "Nomina assistenti, recluta agenzie/agenti e guida la vittoria dei campionati regionali."
+          }
+        ],
+        "terms": [
+          "Non è necessario che tutti e 3 i primi 3 ranghi provengano da una divisione: ciascun vincitore affiliato guadagna un bonus separato.",
+          "I bonus fissi in monete sul podio vengono pagati INTERAMENTE in aggiunta alla percentuale (mai moltiplicata).",
+          "I direttori regionali non possono vincolare legalmente la FAMO o firmare contratti esterni senza autorizzazione scritta.",
+          "Le revisioni trimestrali delle prestazioni della sede centrale garantiscono una crescita sostenibile e la qualità del servizio regionale."
+        ],
+        "safeguards": [
+          "Le sospensioni regionali temporanee (5-60 minuti) si applicano rigorosamente alla tua divisione e avvisano immediatamente il quartier generale.",
+          "Qualsiasi deposito cauzionale rimborsabile facoltativo viene conservato in una riserva vincolata e rimborsato alla chiusura pulita."
+        ],
+        "ctaTitle": "Guida l’espansione della FAMO nel tuo territorio",
+        "ctaSubtitle": "Contatta il quartier generale della FAMO per discutere l'assegnazione del territorio e ricevere la tua offerta di partnership regionale personalizzata."
+      }
+    }
   }
 }

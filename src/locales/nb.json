@@ -13548,5 +13548,657 @@
     "depositLoadingGateways": "Checking active payment gateways...",
     "depositGatewayDisabledTag": "Disabled in Admin",
     "depositManageGatewaysBtn": "Manage Payment Gateways in Admin"
+  },
+  "partnerPresentations": {
+    "ui": {
+      "whyPartner": "Hvorfor samarbeide med FAMO?",
+      "earningPrograms": "Tjenesteprogrammer og inntektsstrømmer",
+      "builtInTools": "Innebygde plattformverktøy og funksjoner",
+      "howToStart": "Hvordan komme i gang",
+      "keyTerms": "Viktige vilkår og retningslinjer",
+      "safeguards": "Sikkerhet og beskyttelse",
+      "openLiveDeck": "Åpne livepresentasjon",
+      "copyLink": "Kopier lenke",
+      "downloadFile": "Last ned",
+      "downloadOffline": "Last ned frakoblet fil",
+      "signInJoin": "Logg inn / Bli med FAMO",
+      "contactHq": "Kontakt FAMO HQ",
+      "allDecksAdmin": "Admin Hub",
+      "navOverview": "Oversikt",
+      "navWhy": "Hvorfor FAMO",
+      "navEarnings": "Inntekter",
+      "navRates": "Priser",
+      "navTools": "Verktøy",
+      "navSteps": "Trinn",
+      "navTerms": "Vilkår",
+      "restrictedTitle": "Konfidensiell privat lenke kreves",
+      "restrictedDesc": "Hver FAMO-partnerpresentasjon er strengt konfidensiell og krever sin egen unike lenke som deles direkte av din leder eller FAMO-hovedkvarteret.",
+      "linkCopiedTitle": "Presentasjonslenken er kopiert",
+      "downloadedTitle": "Presentasjon lastet ned (.html)",
+      "downloadedDesc": "Åpnes offline på telefoner og skrivebord og kan skrives ut som PDF eller deles direkte.",
+      "backHome": "Tilbake til FAMO",
+      "gemsUnit": "Edelstener",
+      "coinsUnit": "Mynter",
+      "eventsBadge": "Hendelser",
+      "liveGiftsBadge": "Live gaver",
+      "yourPriceBadge": "Din pris",
+      "customBadge": "Egendefinert",
+      "verifiedBadge": "Verifisert",
+      "platformPaidTag": "Plattformbetalt",
+      "freedomLabel": "100 %",
+      "confidentialFooter": "Konfidensiell presentasjon · FAMO DIGITAL TALENT · https://getfamo.com",
+      "colFixedGemTier": "Fast edelstensnivå",
+      "colPayoutUsd": "Utbetaling (USD)",
+      "colTierProgram": "Nivå / Program",
+      "colCoreReq": "Kjernekrav",
+      "colRewardBenefit": "Belønning / fordel",
+      "colAdFormat": "Annonseformat",
+      "colDailyRateCoins": "Dagskurs (mynter)",
+      "colUsdApprox": "USD Ca.",
+      "colGeoScope": "Geo omfang",
+      "colMultiplier": "Multiplikator",
+      "colExampleDailyRate": "Eksempel daglig pris",
+      "colTier": "Nivå",
+      "colTotalSalesUsd": "Totalt salg (USD-ekv.)",
+      "colPlatformFee": "Plattformavgift",
+      "colCreatorKeeps": "Creator Keeps",
+      "colCategory": "Kategori",
+      "colPracticalExamples": "Praktiske eksempler",
+      "colBatchUsd": "Batch (USD)",
+      "colBaseCoins": "Grunnmynter",
+      "colBonusCoins": "Bonusmynter",
+      "colBonusPct": "Bonus %",
+      "colManifestTotalUsd": "Manifest totalt (USD)",
+      "colCompetitionEvent": "Konkurranse / arrangement",
+      "colFixedPodiumBonus": "Fast podiumbonus",
+      "autoPerWinner": "Auto per vinner",
+      "under1000": "Under $1000"
+    },
+    "decks": {
+      "creator-family-manager": {
+        "categoryTag": "Executive Partner Deck · Family Management",
+        "title": "Creator Family Manager",
+        "subtitle": "Bygg og lede skaperfamilien din på FAMO, coach live-verter og skapere, og tjen gjennomsiktige tilbakevendende provisjoner med direkte selvuttak for hvert medlem.",
+        "heroTagline": "Null problemer med forvaring · Automatiserte provisjoner · Innebygd møtestudio",
+        "stats": [
+          "Leder Gem Commission",
+          "Henvisningsbonus ({{refDays}}d)",
+          "Min faste perlenivå",
+          "Månedlig utbetalingsvindu"
+        ],
+        "pillars": [
+          {
+            "title": "Transparent Automated Payouts",
+            "desc": "{{leaderPct}}%-provisjonen din legges direkte til din enhetlige Gems-lommebok med en tidsstemplet hovedbok som sporer åpningsbalansen, kilder og hver bevegelse."
+          },
+          {
+            "title": "Direkte selvuttak av medlemmer",
+            "desc": "Hvert medlem trekker seg direkte via sin foretrukne metode – null varetektsrisiko, høyere skapertillit og null manuell utbetalingsfordelingsbyrde."
+          },
+          {
+            "title": "Åpent samarbeidsøkosystem",
+            "desc": "Dine tilknyttede skapere og designere kan samarbeide med sertifiserte annonsebyråer for ekstra inntekt uten å forlate skaperfamilien din."
+          },
+          {
+            "title": "Sømløs fullserviceoppgradering",
+            "desc": "Slå sammen annonserings- eller ladefunksjoner senere under den samme bekreftede identiteten din uten behov for ID eller selfie-opplasting."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Strøm 1",
+            "title": "Tilbakevendende familieperlekommisjon",
+            "desc": "Beregnes automatisk på edelstener tjent av vertene og skaperne dine på tvers av talerom, direktesendinger og gaver (referansepris: ${{leaderGemRate}} / perle)."
+          },
+          {
+            "tag": "Stream 2",
+            "title": "Bruker- og ladehenvisningsbonus",
+            "desc": "Pågående {{refDays}}-dagers attribusjonsbonus for hver nye bruker som kommer inn via byråhenvisningslenken din."
+          },
+          {
+            "tag": "Stream 3",
+            "title": "Familieprestasjoner og poengtavler",
+            "desc": "Daglige, ukentlige, månedlige, sesongbaserte og Team PK-rangeringer som øker synlighet og tiltrekker seg verter med høy ytelse."
+          }
+        ],
+        "tableTitles": [
+          "Faste perleuttaksnivåer (direkte månedlig utbetaling)"
+        ],
+        "tools": [
+          "Topptjenerliste for medlemmer per syklus med gjennomsiktige medlemsperler.",
+          "Familiemoderatorpanel for å delegere daglig tilsyn i samfunnet.",
+          "Family Meeting Studio: innebygd chat, deltakerliste, godkjenning av hånden/scenen, bilde-/fildeling og flytende minimeringslinje.",
+          "Møteopptak: 60 gratis ukentlige minutter lagret i 48 timer slik at fraværende medlemmer kan følge med, utvides med mynter.",
+          "Dedikert familiechat med integrert bildevisning i full størrelse.",
+          "Detaljert Gems & Source Ledger integrert med ett enhetlig uttaksforespørselsskjema."
+        ],
+        "steps": [
+          {
+            "title": "Motta invitasjon til privat hovedkontor",
+            "desc": "Få linken til ditt direkte partnertilbud knyttet til FAMO-kontoen din (#ID)."
+          },
+          {
+            "title": "Send inn detaljer og live KYC",
+            "desc": "Last opp ID-en din på forsiden og ta en live selfie via FAMO-kamera direkte på tilbudssiden."
+          },
+          {
+            "title": "HQ gjennomgang og godkjenning",
+            "desc": "Administrasjonen gjennomgår filen din og aktiverer familien din (valgfritt refunderbart depositum bare hvis du blir bedt om det)."
+          },
+          {
+            "title": "Start og utvide teamet ditt",
+            "desc": "Ditt verifiserte merke og Family HQ-dashbordet aktiveres umiddelbart slik at du kan rekruttere verter og tjene penger."
+          }
+        ],
+        "terms": [
+          "Åpningsdager for uttak {{withdrawalStartDay}}–{{withdrawalEndDay}} hver måned når de åpnes av HQ, begrenset til 1 forespørsel per bruker per syklus.",
+          "Medlemmer velger hvilken som helst fast edelsten for å ta ut og oppbevarer alle gjenværende edelstener trygt i lommeboken.",
+          "Minimumsutbetalingen følger den valgte utbetalingsmetoden (PayPal, Official Recharge Agent, lokale lommebøker eller bankoverføring).",
+          "Streng overholdelse av lovlig alder (18+ eller lokalt flertall), null falske kontoer og null skjulte medlemsavgifter."
+        ],
+        "safeguards": [
+          "Ledere kan ikke trekke sammen medlemsinntekter – noe som beskytter både skapere og ledere.",
+          "Uforanderlig tidsstemplet hovedbok som viser åpningssaldoer, provisjoner, gaver og fradrag.",
+          "Ethvert valgfritt refunderbart depositum holdes i en dedikert begrenset bankreserve og refunderes ved ren stenging."
+        ],
+        "ctaTitle": "Klar til å lede en toppskaperfamilie på FAMO?",
+        "ctaSubtitle": "Ta kontakt med FAMO-administrasjonen eller en regional direktør for å motta din private onboarding-invitasjon."
+      },
+      "content-creators": {
+        "categoryTag": "Creator Growth Deck · Live og innhold",
+        "title": "Innholdsskapere og liveverter",
+        "subtitle": "Gjør stemmen din, kreativiteten din og publikum til bærekraftig inntekt gjennom direktesendinger, talerom, legg ut gaver, se belønninger og frivillige videoannonser for kjendiser.",
+        "heroTagline": "5 inntektsstrømmer · Direkte selvutbetalinger · Full kontroll over annonsepriser",
+        "stats": [
+          "Edelstener / 1000 kvalifiserte visninger",
+          "Minst uttak (10k edelstener)",
+          "Følgere for kjendisannonser",
+          "Månedlige utbetalingsdager"
+        ],
+        "pillars": [
+          {
+            "title": "100 % direkte selvutbetalinger",
+            "desc": "Dine opptjente edelstener tilhører deg direkte – velg en hvilken som helst fast edelsten for å ta ut og hold den gjenværende saldoen trygt i lommeboken din."
+          },
+          {
+            "title": "Fjern Lås opp milepæler",
+            "desc": "Begynn å tjene penger på å legge inn gaver med bare 500 følgere, lås opp visningsbelønninger neste gang, profiler deretter gaver og sponsoravtaler for merkevarer."
+          },
+          {
+            "title": "Kreativ uavhengighet",
+            "desc": "Bli med i en skaperfamilie for coaching mens du fritt samarbeider med annonsebyråer – behold alltid retten til å godta eller avslå annonsekort."
+          },
+          {
+            "title": "Pro Studio og AR-verktøy",
+            "desc": "Innebygd DeepAR skjønnhet og 3D-effekter, videomaler, krystallklare stemmerom og spennende Team PK-konkurranser."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Live & Voice",
+            "title": "Sanntidskringkasting og taleromsgaver",
+            "desc": "Motta animerte interaktive gaver under direktesendinger, stemmerom og PK-kamper – automatisk kreditert som edelstener."
+          },
+          {
+            "tag": "Nivå 1",
+            "title": "Post- og kortvideogaver",
+            "desc": "Låser opp på {{t1Followers}}-følgere eller romnivå {{t1RoomLevel}}+ med {{t1Views}}-videovisninger og ren stående."
+          },
+          {
+            "tag": "Nivå 2",
+            "title": "Belønningsprogram for videovisning",
+            "desc": "Nå {{t2Followers}}-følgere og {{t2Views}}-visninger for å tjene automatiske juveler per 1000 kvalifiserte visninger."
+          },
+          {
+            "tag": "Merketilbud",
+            "title": "Video-annonsesamarbeid for kjendiser",
+            "desc": "Med 10 000+ følgere + 100 timer live + 100 timer videovisninger, meld deg på frivillig, angi minimumspris og varighet, og godta/avslå hver brief fritt."
+          }
+        ],
+        "tableTitles": [
+          "Krav til skaperinntektsnivå",
+          "Eksempel på faste perleutbetalingsnivåer"
+        ],
+        "rows": {
+          "t1Name": "Nivå 1: Legg inn gaver",
+          "t1Req": "{{t1Followers}}-følgere + {{t1Views}}-visninger (eller Lvl {{t1RoomLevel}}-rom)",
+          "t1Benefit": "Motta gaver på innlegg",
+          "t2Name": "Nivå 2: Se belønninger",
+          "t2Req": "{{t2Followers}} følgere + {{t2Views}} visninger",
+          "t2Benefit": "{{t2GemsPer1k}} Gems / 1000 visninger",
+          "t3Name": "Nivå 3: Profilgaver",
+          "t3Req": "{{t3Followers}} følgere + {{t3Hours}}h live",
+          "t3Benefit": "Direkte profilgaver",
+          "celebName": "Registrering av videoannonser for kjendiser",
+          "celebReq": "10 000 følgere + 100 timer live + 100 timer videovisninger",
+          "celebBenefit": "Angi min pris og synlighet til annonsebyråer"
+        },
+        "tools": [
+          "Live Broadcast Studio med sanntids DeepAR-skjønnhetsfiltre og 3D-effekter.",
+          "Stemmerom med flere seter, Team PK-kamper og daglige/ukentlige/månedlige mesterskap.",
+          "Sammenleggbar kjendisannonsenominasjon fremdriftslinje som sporer følgere, live timer og videovisninger.",
+          "Dedikert innboks for viktige invitasjoner, slik at truser og byråinvitasjoner aldri blir begravet.",
+          "Detaljert Gems Wallet & Source Ledger som viser opprinnelsen og tidsstempelet til hver perle."
+        ],
+        "steps": [
+          {
+            "title": "Opprett og polsk profilen din",
+            "desc": "Sett opp din avatar, biografi og nisje – begynn deretter å publisere autentisk innhold."
+          },
+          {
+            "title": "Strøm, vert og vekst",
+            "desc": "Bygg følgere, live timer og visninger for automatisk å låse opp nivåer for inntektsgenerering."
+          },
+          {
+            "title": "Valgfrie familie- og merkevaretilbud",
+            "desc": "Bli med i en skaperfamilie for coaching og godta reklamebyråer på dine egne vilkår."
+          },
+          {
+            "title": "Trekk ut direkte hver måned",
+            "desc": "Send inn 1 selvuttaksforespørsel i løpet av dagene {{withdrawalStartDay}}–{{withdrawalEndDay}} via din valgte utbetalingskanal."
+          }
+        ],
+        "terms": [
+          "Myndighetsalder (18+ eller høyere der lokal lov krever det) er obligatorisk for utbetalinger fra skapere.",
+          "Sponsede skapertrusser er beskyttet av Escrow før utførelse.",
+          "Skapere kan når som helst oppdatere minimumsannonsepris/varighet eller velge bort byråoppføringer.",
+          "Ulovlig innhold, trakassering, falskt engasjement eller dupliserte kontoer er strengt forbudt."
+        ],
+        "safeguards": [
+          "Enhver bonus opptjent av en familie eller avdeling på mesterskap trekkes aldri fra vinnerpremien din – FAMO betaler den separat.",
+          "Ingen annonse eller sponset video kan noen gang kjøre under ditt navn uten din eksplisitte godkjenning for den spesifikke oppdraget."
+        ],
+        "ctaTitle": "Start din skaperreise på FAMO i dag",
+        "ctaSubtitle": "Registrer deg gratis, publiser de beste øyeblikkene dine, og lås opp inntektsgenerering for publikum og merkevarer."
+      },
+      "advertising-agency": {
+        "categoryTag": "Commercial Partner Deck · Reklamebyråer",
+        "title": "Sertifiserte reklamebyråer",
+        "subtitle": "En komplett byråmotor for promoterte kampanjer, kampanjekort, design og digitale produkter og kjendissponsing – som kombinerer plattformbetalte provisjoner med full prisfrihet.",
+        "heroTagline": "Plattformbetalte provisjoner + full prisfrihet + side med offentlige tilbud",
+        "stats": [
+          "Plattform Ad Commission",
+          "Ny klientbonus ({{adNewClientDays}}d)",
+          "Maks. byrådeling (deponert)",
+          "Priser for kreative og talenter"
+        ],
+        "pillars": [
+          {
+            "title": "Ekstra provisjon betalt av FAMO",
+            "desc": "Tjen {{adPct}} % på delegerte kampanjeutgifter pluss {{adNewClientPct}} % på nye annonsøroppladninger i {{adNewClientDays}} dager – betalt direkte av FAMO."
+          },
+          {
+            "title": "Total frihet for kommersiell prissetting",
+            "desc": "Designere priser kreativt arbeid, digitale produkter og ferdige rom; byrået ditt angir sin fordeling per kampanje og forhandler direkte prissetting for kjendisannonser."
+          },
+          {
+            "title": "Offentlig byrå tilbyr utstillingsvindu",
+            "desc": "Din dedikerte /ad-agency/offers-side fremhever tjenestepakker, verifiserte skapere og kjendispartnere i rene faner med strukturerte kundeforespørsler."
+          },
+          {
+            "title": "Fleksibelt kreativt team med flere roller",
+            "desc": "Rekrutter dyktige designere og skapere til annonsebyråteamet ditt uten å tvinge dem til å forlate skaperfamilien."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Plattformbetalt",
+            "title": "Kampanje- og kampanjekortkommisjon",
+            "desc": "Autokreditert på delegerte promoterte innlegg, talerom, direktesendinger, bannere og karuseller."
+          },
+          {
+            "tag": "Kundeanskaffelse",
+            "title": "Ny annonsørhenvisningsbonus",
+            "desc": "Betalt av FAMO for {{adNewClientDays}} dager ved opplading av nye annonsører henvist via din faste byrålink."
+          },
+          {
+            "tag": "Kreativ margin",
+            "title": "Design, digitale produkter og ferdige rom",
+            "desc": "Full prisfrihet for designelementer og butikkmaler, med byrådefinerte provisjonsfordelinger per kampanje."
+          },
+          {
+            "tag": "Escrow-tilbud",
+            "title": "Sponsing av kjendiser og kringkastere",
+            "desc": "Min. {{spMinCoins}}-mynter: {{spFeePct}} % plattformdeponeringsgebyr trekkes først; resterende {{spNetPoolPct}}% fordelt etter avtale."
+          }
+        ],
+        "tableTitles": [
+          "Referer til daglige kampanjepriser ({{coinsPerUsd}}-mynter = $1 USD)",
+          "Multiplikatorer for geografisk målretting (eksempel på promotert innlegg)"
+        ],
+        "rows": {
+          "post": "Forfremmet innlegg",
+          "room": "Promotert rom / Live",
+          "banner": "Hovedbanner",
+          "carousel": "Utvalgt karusellhylle",
+          "single": "Enkelt land (base)",
+          "multi": "Multi-land",
+          "global": "Global rekkevidde"
+        },
+        "tools": [
+          "Direkte annonsebyrådelegering utløses på innlegg, forretningsområder, talerom og direktesendinger.",
+          "Package Builder driver din direkte offentlige byråtilbudsside automatisk.",
+          "Dedikert klientforespørslerskø (pakker + kjendisannonser) med melding, profillink og romkontekst.",
+          "Invitasjonsarbeidsflyt for kjendisvideoannonser som skiller godkjente partnere (med avatarer) fra ventende invitasjoner.",
+          "Digital Store / Rising Creator-porteføljegjennomgang og godkjenningskø inne i studioet ditt.",
+          "Strukturert søknadsskjema for skapere med spørsmål om forretningsområde og salgsberedskap."
+        ],
+        "steps": [
+          {
+            "title": "Motta tilbud om privat reklamebyrå",
+            "desc": "Direkte lenke knyttet til din FAMO #ID med offisielle vilkår og provisjonssatser."
+          },
+          {
+            "title": "Send inn profil og live KYC",
+            "desc": "Velg et unikt byrånavn, last opp ID-forsiden og ta en live FAMO-kameraselfie."
+          },
+          {
+            "title": "Godkjenning og øyeblikkelig aktivering",
+            "desc": "Motta ditt bekreftede Ads Agent-merke og fullstendig Ad Agency Studio ved godkjenning."
+          },
+          {
+            "title": "Publiser pakker og lukk tilbud",
+            "desc": "Start tjenestepakker, ta med designere og kjendiser, og del din offentlige tilbuds-URL."
+          }
+        ],
+        "terms": [
+          "Byrånavn håndheves unike over hele plattformen for å forhindre etterligning.",
+          "Kunder kan når som helst tilbakekalle delegering eller refundere ubrukte saldoer på promokort.",
+          "Hver kjendis/vert beholder full frihet til å godta/avslå truser og oppdatere minimumspriser.",
+          "Kvalifisert for oppgradering på stedet for å legge til Creator Family eller Recharge-funksjoner med null KYC-opplasting."
+        ],
+        "safeguards": [
+          "Escrow beskytter både annonsører og skapere på hver sponsoravtale.",
+          "Obligatoriske etiketter for annonseavsløring og strenge kommersielle samsvarsstandarder.",
+          "Ethvert valgfritt refunderbart depositum holdes i en begrenset reserve og refunderes ved ren stenging."
+        ],
+        "ctaTitle": "Lanser ditt sertifiserte annonsebyrå på FAMO",
+        "ctaSubtitle": "Be om din private onboarding-invitasjon fra FAMO HQ og begynn å lansere kampanjer."
+      },
+      "digital-creator": {
+        "categoryTag": "Digital Creator Deck · Design og butikk",
+        "title": "Digitale skapere og designere",
+        "subtitle": "Lanser ditt kreative forretningsområde og den beskyttede digitale butikken, selg design, maler og digitale filer med full prisfrihet, og behold opptil 90 % av hvert salg.",
+        "heroTagline": "Behold 80–90 % · Full prisfrihet · Beskyttet fillevering",
+        "stats": [
+          "Skaperen holder per salg",
+          "Laveste avgift (Elite Tier)",
+          "Digitale produktkategorier",
+          "Direkte butikk- og byråtilbud"
+        ],
+        "pillars": [
+          {
+            "title": "Økende inntektsandel for skapere",
+            "desc": "Begynn å beholde 80 % (Rising Creator), oppgrader automatisk til 85 % (Pro Designer), og nå 90 % (Elite Studio) etter hvert som salget vokser."
+          },
+          {
+            "title": "Beskyttet fillevering",
+            "desc": "Dine digitale eiendeler lever i privat kryptert lagring og låses opp kun for bekreftede kjøpere via signerte nedlastingslenker etter betaling."
+          },
+          {
+            "title": "Tilpassede kundeordrer og -byråer",
+            "desc": "Send private tilpassede tilbud direkte til kunder, og samarbeid med flere sertifiserte annonsebyråer uten å forlate familien din."
+          },
+          {
+            "title": "Dual Approval Pathway",
+            "desc": "Lås opp den digitale butikken din enten direkte gjennom HQ Administration eller via godkjenning fra et sertifisert reklamebyrå."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Offentlig butikk",
+            "title": "Ferdiglagde digitale produkter",
+            "desc": "Selg grafisk design, video-/bevegelsespakker, bildeelementer, ferdige plassmaler, lydfiler, PDF-e-bøker og mer."
+          },
+          {
+            "tag": "Egendefinerte bestillinger",
+            "title": "Skreddersydde kundedesignleveranser",
+            "desc": "Angi tilpassede priser for individuelle kunder og lever beskyttede filer direkte i FAMO."
+          },
+          {
+            "tag": "Byråspor",
+            "title": "Byråkampanjesamarbeid",
+            "desc": "Produser reklamer for annonsørkampanjer via sertifiserte annonsebyråer med gjennomsiktige fordelinger per kampanje."
+          }
+        ],
+        "tableTitles": [
+          "Digital Store Creator Nivåer og inntektsandel",
+          "Støttede digitale produkttyper"
+        ],
+        "rows": {
+          "rising": "Rising Creator",
+          "pro": "Pro designer",
+          "elite": "Elite Studio",
+          "catDesign": "Design / grafikk",
+          "exDesign": "Logoer, merkesett, annonseplakater, rombannere",
+          "catVideo": "Video / Motion",
+          "exVideo": "Introer, haspelredigeringer, korte reklamevideoer",
+          "catTemplate": "Klar plass maler",
+          "exTemplate": "Nøkkelferdige layouter og eiendeler for forretningslokaler",
+          "catOther": "Lyd / PDF / Bilder",
+          "exOther": "Lydpakker, guider, aktivabunter"
+        },
+        "tools": [
+          "Fullt kreativt forretningsområde med utstillingsvindu for Digital Store på første rad.",
+          "Innebygd porteføljegodkjenning sendes til HQ Administration eller ethvert sertifisert annonsebyrå.",
+          "Isolert arbeidsområdefane for hvert eksternt annonsebyrå du samarbeider med – uten rot.",
+          "Valgfri feed-spotlight-innlegg genereres automatisk ved publisering av nye digitale elementer.",
+          "Sikkert kjøperbibliotek med signerte nedlastingslenker som utløper som beskytter IP-en din."
+        ],
+        "steps": [
+          {
+            "title": "Lanser forretningsområdet ditt",
+            "desc": "Lag ditt kreative rom på FAMO og vis frem dine beste porteføljeeksempler."
+          },
+          {
+            "title": "Få Digital Store-godkjent",
+            "desc": "Send inn porteføljen din til HQ Administration eller et sertifisert reklamebyrå."
+          },
+          {
+            "title": "Last opp eiendeler og angi priser",
+            "desc": "Last opp beskyttede filer, angi dine egne priser og publiser direkte til butikkfronten din."
+          },
+          {
+            "title": "Skaler salg og byråtilbud",
+            "desc": "Oppfyll offentlige og tilpassede kundeordrer og øk fra 80 % til 90 % av skaperbehold-frekvensen."
+          }
+        ],
+        "terms": [
+          "Alle opplastede eiendeler må være originale eller riktig lisensiert uten brudd på opphavsretten.",
+          "Skapere kontrollerer sine egne priser; byråkampanjer blir enige om en gjennomsiktig fordeling per delegasjon.",
+          "Alle provisjoner og plattformavgiftsnivåer (20% / 15% / 10%) beregnes automatisk og vises live."
+        ],
+        "safeguards": [
+          "Privat kryptert lagring og tidsbegrensede signerte URL-er beskytter dine kreative filer.",
+          "Garantert forhåndsbetaling sikrer at du aldri leverer digitalt arbeid ubetalt."
+        ],
+        "ctaTitle": "Gjør kreativiteten din om til en 24/7 digital butikk",
+        "ctaSubtitle": "Åpne forretningsområdet ditt på FAMO i dag og tjene penger på designene dine på en trygg måte."
+      },
+      "recharge-agent": {
+        "categoryTag": "Likviditetspartnerdekk · Recharge Agents",
+        "title": "Offisielle ladeagenter",
+        "subtitle": "Bli FAMOs sertifiserte lokale likviditetspartner: kjøp engrosmynter med opptil 25 % bonus og fullfør konsoliderte månedlige utbetalinger fra skapere med automatisk engrosmyntkompensasjon.",
+        "heroTagline": "10%–25% engrosbonus · Deponeringssikkerhet · Kompensasjon for automatisk utbetaling",
+        "stats": [
+          "Engros bonusutvalg",
+          "Basismynter per $1 USD",
+          "Utbetaling Kompensasjonsbonus",
+          "Ordrebeskyttelse"
+        ],
+        "pillars": [
+          {
+            "title": "Eskalerende engrosmarginer",
+            "desc": "Kjøp inventar hos {{coinsPerUsd}} basismynter/$1 med gratis grossistbonuser som skaleres fra 10 % til 25 % ved større påfyll."
+          },
+          {
+            "title": "Månedlig utbetalingskompensasjonsbonus",
+            "desc": "Oppfyll konsoliderte utbetalingsmanifester for skaperen og motta automatisk myntkompensasjon i engrossalg (+5 % under $1 000, 10 %–25 % samsvarende massenivåer ovenfor)."
+          },
+          {
+            "title": "Aktivitetsbok for revisjonsgrad",
+            "desc": "Skiller tydelig direkte påfyll, utbetalingskompensasjoner (med forespørsels-ID-er), provisjoner, klientoverføringer (med avatarer) og deponeringsutgivelser."
+          },
+          {
+            "title": "Sikker mobil drift",
+            "desc": "Live tilgjengelighetsbrytere (Aktiv / Borte / Frakoblet) inkluderer et bekreftelsestrinn for å forhindre utilsiktede trykk på mobil."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Direkte salg",
+            "title": "Engros myntlagerbonus",
+            "desc": "Større engrospartier låser opp høyere bonusmyntprosenter, noe som øker din direkte videresalgsmargin."
+          },
+          {
+            "tag": "Utbetalingsmanifester",
+            "title": "Skaperutbetalingskompensasjon",
+            "desc": "Betal ut konsoliderte brukeruttakspartier lokalt og tjen umiddelbar engrosmyntkompensasjon som vises på forhånd."
+          },
+          {
+            "tag": "Offisiell katalog",
+            "title": "Utvalgt lokal agentoppføring",
+            "desc": "Verifisert merke og lokale betalingsmåter vises direkte til brukere i landet ditt for både påfyll og utbetalinger."
+          }
+        ],
+        "tableTitles": [
+          "Engrossalg av myntkjøp og bonusnivåer",
+          "Månedlig utbetalingsmanifest kompensasjonssatser"
+        ],
+        "tools": [
+          "Dedikert Recharge Agent Panel (eller isolert fane inne i et sammenslått fullservicebyrå).",
+          "Røde varselmerker med høy synlighet på tildelte uttaksutbetalinger og bevis.",
+          "Konsoliderte utbetalingsmanifester som viser brukertotaler og nøyaktig engrosmyntkompensasjon på hvert trinn.",
+          "Filtrerbar detaljert aktivitetsbok som skiller påfyll, kompensasjoner, provisjoner og overføringer.",
+          "2-trinns bekreftelsesdialog på brytere for live tilgjengelighet (Aktiv / Borte / Frakoblet)."
+        ],
+        "steps": [
+          {
+            "title": "Motta tilbud fra privat agent",
+            "desc": "Direkte tilbud knyttet til din FAMO #ID med offisielle grossistbonusnivåer."
+          },
+          {
+            "title": "Liste over betalingsmåter og Live KYC",
+            "desc": "Spesifiser støttede lokale betalingsskinner, last opp ID foran og ta en live FAMO-kameraselfie."
+          },
+          {
+            "title": "Gjennomgang og valgfritt innskudd",
+            "desc": "HQ vurderer profilen din (valgfritt refunderbart depositum holdt i begrenset reserve om nødvendig)."
+          },
+          {
+            "title": "Aktiver og fullfør bestillinger",
+            "desc": "Ditt bekreftede Recharge Agent-merke blir publisert for både påfyllinger og månedlige utbetalingsmanifester."
+          }
+        ],
+        "terms": [
+          "Overhold offisielle priser, svar raskt og oppbevar bekreftede betalingskvitteringer.",
+          "Grossistsaldoene kan ikke refunderes når de er delvis brukt, bortsett fra i unntakstilfeller som for eksempel nedleggelse av byråer eller suspensjon underlagt gjennomgang av hovedkontoret.",
+          "Aldri be om brukerpassord eller handle via ubekreftede tredjepartskontoer."
+        ],
+        "safeguards": [
+          "Escrow låser mynter sikkert under transaksjoner inntil bekreftet mottaksbekreftelse.",
+          "Betalingsbevis bekreftes på hvert manifest før det frigis grossistkompensasjon.",
+          "Ethvert valgfritt refunderbart depositum holdes i en begrenset reserve og refunderes ved ren stenging."
+        ],
+        "ctaTitle": "Bli en sertifisert ladeagent i din region",
+        "ctaSubtitle": "Ta kontakt med FAMO HQ eller din regionale direktør for å motta ditt private ombordstigningstilbud."
+      },
+      "regional-director": {
+        "categoryTag": "Strategisk utvidelsesdekk · Regional avdeling",
+        "title": "Regiondirektør",
+        "subtitle": "Led FAMOs ekspansjon på tvers av landet eller regionen din, rekrutter byråer og oppladingsagenter, administrer et stabsteam på opptil 12 assistenter, og tjen gjentakende overstyringer pluss konkurransegevinstbonuser.",
+        "heroTagline": "Overstyr provisjoner + fulle podiumbonuser + 0 % gebyr Myntlikvidering",
+        "stats": [
+          "Byrå og annonseoverstyring",
+          "Overstyring av ladevolum",
+          "Konkurransevinn bonuser",
+          "Personalseter m/ tillatelser"
+        ],
+        "pillars": [
+          {
+            "title": "Sammensatte regionale overstyringer",
+            "desc": "Tjen {{divFamPct}} % på overvåket skaper- og annonsebyråaktivitet pluss {{divRechPct}} % på koblet Recharge Agent-volum."
+          },
+          {
+            "title": "Ekstra konkurransegevinstbonuser",
+            "desc": "Hver gang en tilknyttet skaper, familie eller byrå avslutter topp-3, betaler FAMO din avdeling {{minCompPct}}%–{{maxCompPct}}% pluss den fulle faste podiebonusen – null fradrag fra vinneren."
+          },
+          {
+            "title": "Fleksibel 0% gebyr Likvidering",
+            "desc": "Overfør/selg separerte divisjonsmynter på engros til Recharge Agents, i detaljhandelen til enhver bruker (#ID), eller send inn en månedlig utbetalingsforespørsel."
+          },
+          {
+            "title": "Full regional kommandoportal",
+            "desc": "Utnevne opptil 12 medarbeidere med egendefinerte tillatelser, forhåndsvurdering av agentutbetalingsbeviser og utsted 5–60 min midlertidig moderering innenfor ditt territorium."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Gjentakende overstyring",
+            "title": "Byråer, familier og annonseaktivitet",
+            "desc": "Automatisk månedlig overstyring fra hver skaper, annonse eller fullservicebyrå som er tildelt avdelingen din."
+          },
+          {
+            "tag": "Lad opp volum",
+            "title": "Koblet oppladingsagentvolum",
+            "desc": "Sporer automatisk på tvers av hver Recharge Agent rekruttert eller tildelt under ditt territorium."
+          },
+          {
+            "tag": "Eventbonuser",
+            "title": "Per-vinner Topp-3 konkurransebonuser",
+            "desc": "Eksempel på månedlig gevinst ({{exMonthlyPrize}} Mynter): {{exMonthlyPct}} % ({{exMonthlyPctBonus}}) + {{exMonthlyPodiumCoins}} full pallbonus = {{exMonthlyTotal}} Mynter."
+          }
+        ],
+        "tableTitles": [
+          "Per-Event Regional Konkurranse Vinn Bonuser"
+        ],
+        "rows": {
+          "yearly": "Årlig og store sesongmessige",
+          "monthly": "Månedlig mesterskap",
+          "weekly": "Ukentlig mesterskap",
+          "pkLive": "Team PK / Live / Voice",
+          "arcade": "Arkade- og videomaler",
+          "daily": "Daglige mesterskap"
+        },
+        "tools": [
+          "Strengt atskilt regional inntektslommebok (forskjellig fra personlige mynter og edelstener).",
+          "Direkte rekrutterings- og oppgraderings-/sammenslåingsportal (#ID) som automatisk kobler godkjente partnere til divisjonen din.",
+          "Personaladministrasjonspanel for opptil 12 assistenter med detaljerte direktørtildelte tillatelser.",
+          "Forhåndsvurderingskø for tilknyttede Recharge Agent-utbetalingsbeviser før ferdigstillelse av hovedkvarteret.",
+          "Midlertidig regional moderering (5–60 min suspensjoner) gjelder strengt for din avdeling med HQ-varsling.",
+          "Overførings-/likvidasjonsflyt som viser din egen avdelings ladeagenter først med profilavatarer."
+        ],
+        "steps": [
+          {
+            "title": "Områdeomfang og strategisk tilbud",
+            "desc": "HQ utsteder et skreddersydd tilbud som spesifiserer regionskode, land og overstyringspriser."
+          },
+          {
+            "title": "Live KYC og utvidelsesplan",
+            "desc": "Last opp ID foran, ta live FAMO-kamera-selfie, og legg eventuelt ved forretningsbevis eller plan."
+          },
+          {
+            "title": "HQ-godkjenning og portalaktivering",
+            "desc": "Regiondirektør-merket og portalen låses opp ved godkjenning (og valgfritt innskudd hvis du blir bedt om det)."
+          },
+          {
+            "title": "Bygg stab og skala partnere",
+            "desc": "Utnevne assistenter, rekruttere byråer/agenter og kjør regionale mesterskapsseire."
+          }
+        ],
+        "terms": [
+          "Alle 3 topp-3-rangene trenger ikke å komme fra én divisjon – hver tilknyttet vinner tjener en separat bonus.",
+          "Faste podium Myntbonuser utbetales i HELT på toppen av prosenten (aldri multiplisert).",
+          "Regionsdirektører kan ikke juridisk binde FAMO eller signere eksterne kontrakter uten skriftlig tillatelse.",
+          "Kvartalsvise ytelsesgjennomganger av HQ sikrer bærekraftig vekst og regional tjenestekvalitet."
+        ],
+        "safeguards": [
+          "Midlertidige regionale suspensjoner (5–60 min) gjelder strengt tatt for divisjonen din og varsler HQ umiddelbart.",
+          "Ethvert valgfritt refunderbart depositum holdes i en begrenset reserve og refunderes ved ren stenging."
+        ],
+        "ctaTitle": "Led FAMOs ekspansjon i ditt territorium",
+        "ctaSubtitle": "Kontakt FAMO HQ for å diskutere territorietildeling og motta ditt tilpassede regionale partnerskapstilbud."
+      }
+    }
   }
 }

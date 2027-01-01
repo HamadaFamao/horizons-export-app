@@ -13548,5 +13548,657 @@
     "depositLoadingGateways": "Checking active payment gateways...",
     "depositGatewayDisabledTag": "Disabled in Admin",
     "depositManageGatewaysBtn": "Manage Payment Gateways in Admin"
+  },
+  "partnerPresentations": {
+    "ui": {
+      "whyPartner": "Dlaczego warto współpracować z FAMO?",
+      "earningPrograms": "Programy zarobkowe i strumienie przychodów",
+      "builtInTools": "Wbudowane narzędzia i funkcje platformy",
+      "howToStart": "Jak zacząć",
+      "keyTerms": "Kluczowe warunki i zasady",
+      "safeguards": "Zabezpieczenia i ochrona",
+      "openLiveDeck": "Otwórz prezentację na żywo",
+      "copyLink": "Skopiuj link",
+      "downloadFile": "Pobierz",
+      "downloadOffline": "Pobierz plik offline",
+      "signInJoin": "Zaloguj się / Dołącz do FAMO",
+      "contactHq": "Skontaktuj się z centralą FAMO",
+      "allDecksAdmin": "Centrum administracyjne",
+      "navOverview": "Przegląd",
+      "navWhy": "Dlaczego FAMO",
+      "navEarnings": "Zarobki",
+      "navRates": "Stawki",
+      "navTools": "Narzędzia",
+      "navSteps": "Kroki",
+      "navTerms": "Warunki",
+      "restrictedTitle": "Wymagany poufny link prywatny",
+      "restrictedDesc": "Każda prezentacja partnera FAMO jest ściśle poufna i wymaga własnego, unikalnego linku udostępnionego bezpośrednio przez Twojego menedżera lub centralę FAMO.",
+      "linkCopiedTitle": "Link do prezentacji skopiowany",
+      "downloadedTitle": "Pobrano prezentację (.html)",
+      "downloadedDesc": "Otwiera się w trybie offline na telefonach i komputerach stacjonarnych i można go wydrukować w formacie PDF lub bezpośrednio udostępnić.",
+      "backHome": "Wracając do FAMO",
+      "gemsUnit": "Klejnoty",
+      "coinsUnit": "Monety",
+      "eventsBadge": "Wydarzenia",
+      "liveGiftsBadge": "Żywe prezenty",
+      "yourPriceBadge": "Twoja cena",
+      "customBadge": "Niestandardowe",
+      "verifiedBadge": "Zweryfikowano",
+      "platformPaidTag": "Platforma-płatna",
+      "freedomLabel": "100%",
+      "confidentialFooter": "Poufna prezentacja · FAMO DIGITAL TALENT · https://getfamo.com",
+      "colFixedGemTier": "Naprawiono poziom klejnotów",
+      "colPayoutUsd": "Wypłata (USD)",
+      "colTierProgram": "Poziom/program",
+      "colCoreReq": "Podstawowy wymóg",
+      "colRewardBenefit": "Nagroda/korzyść",
+      "colAdFormat": "Format reklamy",
+      "colDailyRateCoins": "Stawka dzienna (monety)",
+      "colUsdApprox": "USD ok.",
+      "colGeoScope": "Zakres geograficzny",
+      "colMultiplier": "Mnożnik",
+      "colExampleDailyRate": "Przykładowa stawka dzienna",
+      "colTier": "Poziom",
+      "colTotalSalesUsd": "Całkowita sprzedaż (równowartość USD)",
+      "colPlatformFee": "Opłata za platformę",
+      "colCreatorKeeps": "Twórca przechowuje",
+      "colCategory": "Kategoria",
+      "colPracticalExamples": "Praktyczne przykłady",
+      "colBatchUsd": "Partia (USD)",
+      "colBaseCoins": "Monety bazowe",
+      "colBonusCoins": "Monety bonusowe",
+      "colBonusPct": "Bonus%",
+      "colManifestTotalUsd": "Całkowita suma jawna (USD)",
+      "colCompetitionEvent": "Konkurs/wydarzenie",
+      "colFixedPodiumBonus": "Naprawiono premię za podium",
+      "autoPerWinner": "Automatycznie na zwycięzcę",
+      "under1000": "Poniżej 1000 dolarów"
+    },
+    "decks": {
+      "creator-family-manager": {
+        "categoryTag": "Talia Partnera Wykonawczego · Zarządzanie rodziną",
+        "title": "Menedżer rodziny twórców",
+        "subtitle": "Twórz i prowadź swoją Rodzinę Twórców na FAMO, trenuj na żywo gospodarzy i twórców oraz zarabiaj przejrzyste prowizje cykliczne dzięki bezpośredniej, samodzielnej wypłacie każdego członka.",
+        "heroTagline": "Zero problemów z opieką · Automatyczne prowizje · Wbudowane studio spotkań",
+        "stats": [
+          "Komisja Klejnotu Lidera",
+          "Premia za polecenie ({{refDays}}d)",
+          "Minimalny stały poziom klejnotów",
+          "Miesięczne okno wypłat"
+        ],
+        "pillars": [
+          {
+            "title": "Przejrzyste automatyczne wypłaty",
+            "desc": "Twoja prowizja {{leaderPct}}% jest przesyłana bezpośrednio do Twojego zunifikowanego portfela Gems z sygnaturą czasową śledzącą saldo otwarcia, źródła i każdy ruch w księdze."
+          },
+          {
+            "title": "Bezpośrednie wycofanie się członka",
+            "desc": "Każdy członek dokonuje wypłaty bezpośrednio za pomocą preferowanej przez siebie metody — zerowego ryzyka związanego z opieką, większe zaufanie twórcy i zerowe obciążenie związane z ręczną dystrybucją wypłat."
+          },
+          {
+            "title": "Otwarty ekosystem współpracy",
+            "desc": "Twoi stowarzyszeni twórcy i projektanci mogą współpracować z certyfikowanymi agencjami reklamowymi, aby uzyskać dodatkowy dochód bez opuszczania rodziny twórców."
+          },
+          {
+            "title": "Bezproblemowa aktualizacja z pełnym zakresem usług",
+            "desc": "Połącz możliwości reklamowania lub doładowania później w ramach tej samej zweryfikowanej tożsamości, bez konieczności ponownego przesyłania dokumentu tożsamości lub selfie."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Strumień 1",
+            "title": "Powtarzająca się prowizja za klejnot rodzinny",
+            "desc": "Obliczane automatycznie na podstawie klejnotów zdobytych przez gospodarzy i twórców w pokojach głosowych, transmisjach na żywo i prezentach (stawka referencyjna: {{leaderGemRate}} / klejnot)."
+          },
+          {
+            "tag": "Strumień 2",
+            "title": "Bonus za polecenie użytkownika i doładowania",
+            "desc": "Stała premia atrybucyjna {{refDays}}-day za każdego nowego użytkownika zarejestrowanego za pośrednictwem linku polecającego Twojej agencji."
+          },
+          {
+            "tag": "Strumień 3",
+            "title": "Osiągnięcia rodzinne i tabele wyników",
+            "desc": "Dzienne, tygodniowe, miesięczne, sezonowe i rankingi Team PK, które zwiększają widoczność i przyciągają wydajnych gospodarzy."
+          }
+        ],
+        "tableTitles": [
+          "Naprawiono poziomy wypłat klejnotów (bezpośrednia wypłata miesięczna)"
+        ],
+        "tools": [
+          "Tablica liderów najlepiej zarabiających członków na cykl z przejrzystymi sumami klejnotów członkowskich.",
+          "Panel Moderatorów Rodzinnych, który deleguje codzienny nadzór nad społecznością.",
+          "Family Meeting Studio: czat wbudowany, lista uczestników, podniesienie ręki/zatwierdzenie sceny, udostępnianie zdjęć/plików i pływający pasek minimalizacji.",
+          "Nagrania spotkań: 60 bezpłatnych minut tygodniowo zapisanych na 48 godzin, aby nieobecni członkowie mogli nadrobić zaległości, z możliwością rozszerzenia za pomocą monet.",
+          "Dedykowany czat rodzinny z możliwością przeglądania obrazów w pełnym rozmiarze.",
+          "Szczegółowa księga klejnotów i księgi źródłowej zintegrowana z jednym ujednoliconym formularzem żądania wypłaty."
+        ],
+        "steps": [
+          {
+            "title": "Otrzymaj zaproszenie do prywatnej siedziby",
+            "desc": "Uzyskaj link do bezpośredniej oferty partnerskiej powiązanej z Twoim kontem FAMO (#ID)."
+          },
+          {
+            "title": "Prześlij szczegóły i KYC na żywo",
+            "desc": "Prześlij przednią stronę swojego dokumentu tożsamości i zrób selfie na żywo za pomocą kamery FAMO bezpośrednio na stronie oferty."
+          },
+          {
+            "title": "Przegląd i zatwierdzenie centrali",
+            "desc": "Administracja przegląda Twoją dokumentację i aktywuje Twoją rodzinę (opcjonalna kaucja zwrotna tylko na żądanie)."
+          },
+          {
+            "title": "Uruchom i rozwijaj swój zespół",
+            "desc": "Twoja zweryfikowana plakietka i panel Family HQ aktywują się natychmiast, dzięki czemu możesz rekrutować gospodarzy i zarabiać."
+          }
+        ],
+        "terms": [
+          "Wypłaty w dni otwarte {{withdrawalStartDay}}–{{withdrawalEndDay}} każdego miesiąca w przypadku otwarcia przez centralę, ograniczone do 1 żądania na użytkownika w cyklu.",
+          "Członkowie wybierają dowolny ustalony poziom klejnotów, aby wypłacić i bezpiecznie przechowywać wszystkie pozostałe klejnoty w swoim portfelu.",
+          "Minimalna wypłata jest zgodna z wybraną metodą wypłaty (PayPal, oficjalny agent doładowania, portfele lokalne lub przelew bankowy).",
+          "Ścisła zgodność z przepisami dotyczącymi wieku (18+ lub większość lokalna), zero fałszywych kont i zero ukrytych opłat członkowskich."
+        ],
+        "safeguards": [
+          "Liderzy nie mogą wycofywać łącznych zarobków członków – chroniąc tym samym zarówno twórców, jak i menedżerów.",
+          "Niezmienna księga datowana, wyświetlająca salda początkowe, prowizje, prezenty i potrącenia.",
+          "Wszelkie opcjonalne zwrotne depozyty zabezpieczające są przechowywane w dedykowanej ograniczonej rezerwie bankowej i zwracane po czystym zamknięciu."
+        ],
+        "ctaTitle": "Gotowy do poprowadzenia rodziny najlepszych twórców w FAMO?",
+        "ctaSubtitle": "Połącz się z Administracją FAMO lub Dyrektorem Regionalnym, aby otrzymać prywatne zaproszenie na wdrożenie."
+      },
+      "content-creators": {
+        "categoryTag": "Talia rozwoju twórcy · Na żywo i w treści",
+        "title": "Twórcy treści i gospodarze na żywo",
+        "subtitle": "Zamień swój głos, kreatywność i publiczność w trwały dochód dzięki transmisjom na żywo, pokojom głosowym, publikowaniu prezentów, oglądaniu nagród i dobrowolnym reklamom wideo gwiazd.",
+        "heroTagline": "5 strumieni dochodu · Bezpośrednie wypłaty własne · Pełna kontrola nad cenami reklam",
+        "stats": [
+          "Klejnoty / 1000 kwalifikujących się wyświetleń",
+          "Minimalna wypłata (10 tys. klejnotów)",
+          "Obserwujący reklamy gwiazd",
+          "Dni wypłaty miesięcznej"
+        ],
+        "pillars": [
+          {
+            "title": "100% bezpośrednie wypłaty własne",
+            "desc": "Twoje zdobyte klejnoty należą bezpośrednio do ciebie — wybierz dowolny ustalony poziom klejnotów, aby je wypłacić, a pozostałe saldo bezpiecznie przechowuj w swoim portfelu."
+          },
+          {
+            "title": "Wyczyść kamienie milowe odblokowania",
+            "desc": "Zacznij zarabiać na publikowaniu prezentów już od 500 obserwujących, odblokuj nagrody za oglądanie, a następnie profiluj prezenty i oferty sponsorowania marki."
+          },
+          {
+            "title": "Twórcza niezależność",
+            "desc": "Dołącz do rodziny twórców, aby uzyskać coaching, swobodnie współpracując z agencjami reklamowymi – zawsze zachowując prawo do zaakceptowania lub odrzucenia dowolnego briefu reklamowego."
+          },
+          {
+            "title": "Narzędzia Pro Studio i AR",
+            "desc": "Wbudowane efekty upiększające i 3D DeepAR, szablony wideo, krystalicznie czyste pokoje głosowe i ekscytujące konkursy Team PK."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Na żywo i głos",
+            "title": "Prezenty w pokoju transmisji i głosu w czasie rzeczywistym",
+            "desc": "Otrzymuj animowane interaktywne prezenty podczas transmisji na żywo, pokojów głosowych i bitew PK — automatycznie uznawane za klejnoty."
+          },
+          {
+            "tag": "Poziom 1",
+            "title": "Prezenty pocztowe i krótkie filmy",
+            "desc": "Odblokowuje obserwujących {{t1Followers}} lub poziom pokoju {{t1RoomLevel}}+ z widokami wideo {{t1Views}} i czystą pozycją."
+          },
+          {
+            "tag": "Poziom 2",
+            "title": "Program nagród za obejrzenie wideo",
+            "desc": "Docieraj do obserwujących {{t2Followers}} i wyświetleń {{t2Views}}, aby zdobywać automatyczne klejnoty za 1000 kwalifikujących się wyświetleń."
+          },
+          {
+            "tag": "Oferty marki",
+            "title": "Współpraca z gwiazdami w zakresie reklam wideo",
+            "desc": "Mając ponad 10 000 obserwujących + 100 godzin na żywo + 100 godzin wyświetleń wideo, zgłoś się dobrowolnie, ustaw minimalną cenę i czas trwania oraz swobodnie zaakceptuj/odrzuć każdą ofertę."
+          }
+        ],
+        "tableTitles": [
+          "Wymagania dotyczące poziomu monetyzacji twórcy",
+          "Przykładowe stałe poziomy wypłat klejnotów"
+        ],
+        "rows": {
+          "t1Name": "Poziom 1: Przesyłaj prezenty",
+          "t1Req": "Obserwatorzy {{t1Followers}} + widoki {{t1Views}} (lub pokój Lvl {{t1RoomLevel}})",
+          "t1Benefit": "Otrzymuj prezenty w postach",
+          "t2Name": "Poziom 2: Zobacz nagrody",
+          "t2Req": "Obserwatorzy {{t2Followers}} + wyświetlenia {{t2Views}}",
+          "t2Benefit": "Klejnoty {{t2GemsPer1k}} / 1000 wyświetleń",
+          "t3Name": "Poziom 3: Prezenty profilowe",
+          "t3Req": "Obserwujący {{t3Followers}} + {{t3Hours}}h na żywo",
+          "t3Benefit": "Bezpośrednie prezenty profilowe",
+          "celebName": "Zgoda na reklamy wideo gwiazd",
+          "celebReq": "10 000 obserwujących + 100 godzin na żywo + 100 godzin wyświetleń wideo",
+          "celebBenefit": "Ustaw cenę minimalną i widoczność dla agencji reklamowych"
+        },
+        "tools": [
+          "Studio transmisji na żywo z filtrami kosmetycznymi DeepAR działającymi w czasie rzeczywistym i efektami 3D.",
+          "Pokoje głosowe z wieloma miejscami, bitwy Team PK i codzienne/tygodniowe/miesięczne mistrzostwa.",
+          "Składany pasek postępu Nominacji do reklam gwiazd, śledzący obserwujących, godziny na żywo i wyświetlenia wideo.",
+          "Dedykowana skrzynka odbiorcza na ważne zaproszenia, dzięki czemu informacje dotyczące marki i zaproszenia agencji nigdy nie zostaną pogrzebane.",
+          "Szczegółowy portfel klejnotów i księga źródłowa pokazujące pochodzenie i sygnaturę czasową każdego klejnotu."
+        ],
+        "steps": [
+          {
+            "title": "Utwórz i wypoleruj swój profil",
+            "desc": "Skonfiguruj swój awatar, biografię i niszę, a następnie zacznij publikować autentyczne treści."
+          },
+          {
+            "title": "Przesyłaj strumieniowo, hostuj i rozwijaj",
+            "desc": "Buduj obserwujących, godziny na żywo i liczbę wyświetleń, aby automatycznie odblokowywać poziomy monetyzacji."
+          },
+          {
+            "title": "Opcjonalne oferty rodzinne i markowe",
+            "desc": "Dołącz do rodziny twórców, aby uzyskać coaching i przyjmować wytyczne agencji reklamowych na własnych warunkach."
+          },
+          {
+            "title": "Wypłacaj bezpośrednio co miesiąc",
+            "desc": "Złóż 1 prośbę o samowypłatę w dniach {{withdrawalStartDay}}–{{withdrawalEndDay}} za pośrednictwem wybranego kanału wypłaty."
+          }
+        ],
+        "terms": [
+          "W przypadku wypłat dla twórców wymagany jest pełnoletni wiek (18+ lub więcej, jeśli wymaga tego lokalne prawo).",
+          "Treści sponsorowanych twórców są chronione przez Escrow przed wykonaniem.",
+          "Twórcy mogą w dowolnym momencie zaktualizować minimalną cenę/czas trwania reklamy lub zrezygnować z ofert agencji.",
+          "Nielegalne treści, nękanie, fałszywe zaangażowanie lub duplikowanie kont są surowo zabronione."
+        ],
+        "safeguards": [
+          "Jakakolwiek premia zarobiona przez rodzinę lub dywizję na mistrzostwach nigdy nie jest odliczana od nagrody dla zwycięzcy – FAMO wypłaca ją osobno.",
+          "Żadna reklama ani sponsorowany film nie może być wyświetlana pod Twoim imieniem i nazwiskiem bez Twojej wyraźnej zgody w tej konkretnej sprawie."
+        ],
+        "ctaTitle": "Rozpocznij swoją podróż twórczą na FAMO już dziś",
+        "ctaSubtitle": "Zarejestruj się bezpłatnie, publikuj swoje najlepsze momenty i odblokuj monetyzację odbiorców i marki."
+      },
+      "advertising-agency": {
+        "categoryTag": "Talia partnerów handlowych · Agencje reklamowe",
+        "title": "Certyfikowane agencje reklamowe",
+        "subtitle": "Kompletny silnik agencyjny do obsługi kampanii promowanych, kart promocyjnych, produktów projektowych i cyfrowych oraz sponsoringu gwiazd — łączący prowizje opłacane przez platformę z pełną swobodą ustalania cen.",
+        "heroTagline": "Prowizje opłacane przez platformę + pełna swoboda cenowa + strona z ofertami publicznymi",
+        "stats": [
+          "Komisja ds. reklam platformy",
+          "Premia za nowego klienta ({{adNewClientDays}}d)",
+          "Max podział agencji (Escrow)",
+          "Ceny kreatywności i talentów"
+        ],
+        "pillars": [
+          {
+            "title": "Dodatkowa prowizja płacona przez FAMO",
+            "desc": "Zarabiaj {{adPct}}% na wydatkach na delegowaną promocję plus {{adNewClientPct}}% na doładowaniach nowych reklamodawców przez {{adNewClientDays}} dni – opłacane bezpośrednio przez FAMO."
+          },
+          {
+            "title": "Całkowita swoboda cen komercyjnych",
+            "desc": "Projektanci wyceniają twórczość, produkty cyfrowe i gotowe przestrzenie; Twoja agencja ustala podział na kampanię i bezpośrednio negocjuje ceny reklam celebrytów."
+          },
+          {
+            "title": "Agencja publiczna oferuje prezentację",
+            "desc": "Twoja dedykowana strona /ad-agency/offers prezentuje pakiety usług, zweryfikowanych twórców i znanych partnerów w przejrzystych zakładkach z uporządkowanymi żądaniami klientów."
+          },
+          {
+            "title": "Elastyczny, wielozadaniowy zespół kreatywny",
+            "desc": "Rekrutuj wykwalifikowanych projektantów i twórców do swojego zespołu agencji reklamowej, nie zmuszając ich do opuszczenia rodziny twórców."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Platforma-płatna",
+            "title": "Prowizja za kartę promocyjną i promocyjną",
+            "desc": "Automatyczne doliczanie do delegowanych promowanych postów, pokoi głosowych, transmisji na żywo, banerów i karuzel."
+          },
+          {
+            "tag": "Pozyskanie Klienta",
+            "title": "Bonus za polecenie nowego reklamodawcy",
+            "desc": "Płatne przez FAMO za {{adNewClientDays}} dni za doładowania przez nowych reklamodawców, którzy zostali poleceni poprzez Twój stały link agencyjny."
+          },
+          {
+            "tag": "Margines kreatywny",
+            "title": "Projektowanie, produkty cyfrowe i gotowe przestrzenie",
+            "desc": "Pełna swoboda cenowa dla zasobów projektowych i szablonów sklepów, z podziałem prowizji definiowanym przez agencję na kampanię."
+          },
+          {
+            "tag": "Oferty depozytowe",
+            "title": "Sponsoring gwiazd i nadawców",
+            "desc": "Min. {{spMinCoins}} Monety: najpierw odliczana jest opłata za depozyt platformy {{spFeePct}}%; pozostałe {{spNetPoolPct}}% podzielone w drodze umowy."
+          }
+        ],
+        "tableTitles": [
+          "Referencyjne dzienne stawki promocyjne (monety {{coinsPerUsd}} = 1 USD)",
+          "Mnożniki kierowania geograficznego (przykład promowanego wpisu)"
+        ],
+        "rows": {
+          "post": "Promowany post",
+          "room": "Promowany pokój / na żywo",
+          "banner": "Główny sztandar",
+          "carousel": "Polecana półka karuzelowa",
+          "single": "Pojedynczy kraj (baza)",
+          "multi": "Wiele krajów",
+          "global": "Globalny zasięg"
+        },
+        "tools": [
+          "Delegowanie agencji reklam bezpośrednich uruchamia się w postach, przestrzeniach biznesowych, pokojach głosowych i transmisjach na żywo.",
+          "Konstruktor pakietów automatycznie zasila Twoją publiczną stronę z ofertami agencji.",
+          "Dedykowana kolejka żądań klientów (pakiety + reklamy gwiazd) z wiadomością, linkiem do profilu i kontekstem przestrzeni.",
+          "Przebieg zaproszeń do reklam wideo gwiazd, oddzielający zatwierdzonych partnerów (z awatarami) od zaproszeń oczekujących.",
+          "Kolejka do przeglądu i zatwierdzenia portfolio Digital Store / Rising Creator w Twoim studiu.",
+          "Ustrukturyzowany link do formularza aplikacji dla twórców z pytaniami dotyczącymi przestrzeni biznesowej i gotowości do sprzedaży."
+        ],
+        "steps": [
+          {
+            "title": "Skorzystaj z oferty prywatnej agencji reklamowej",
+            "desc": "Bezpośredni link powiązany z Twoim #ID FAMO z oficjalnymi warunkami i stawkami prowizji."
+          },
+          {
+            "title": "Prześlij profil i przeprowadź KYC na żywo",
+            "desc": "Wybierz unikalną nazwę agencji, prześlij identyfikator z przodu i zrób selfie z aparatu FAMO na żywo."
+          },
+          {
+            "title": "Zatwierdzenie i natychmiastowa aktywacja",
+            "desc": "Po zatwierdzeniu otrzymasz odznakę zweryfikowanego agenta reklamowego i pełne studio agencji reklamowej."
+          },
+          {
+            "title": "Publikuj pakiety i zamykaj oferty",
+            "desc": "Uruchamiaj pakiety usług, wdrażaj projektantów i celebrytów oraz udostępniaj swój publiczny adres URL ofert."
+          }
+        ],
+        "terms": [
+          "Nazwy agencji są wymuszane na całej platformie i są unikatowe, aby zapobiec podszywaniu się pod inne osoby.",
+          "Klienci mogą w każdej chwili odwołać delegację lub zwrócić niewydane saldo Karty Promocyjnej.",
+          "Każda gwiazda/gospodarz zachowuje pełną swobodę w akceptowaniu/odrzucaniu briefów i aktualizowaniu ich cen minimalnych.",
+          "Kwalifikuje się do aktualizacji na miejscu w celu dodania funkcji rodziny twórców lub doładowania bez konieczności ponownego przesyłania KYC."
+        ],
+        "safeguards": [
+          "Escrow chroni zarówno reklamodawców, jak i twórców w ramach każdej umowy sponsorskiej.",
+          "Obowiązkowe etykiety informujące o reklamach i rygorystyczne standardy zgodności handlowej.",
+          "Jakakolwiek opcjonalna kaucja zwrotna jest przechowywana w ograniczonej rezerwie i zwracana po czystym zamknięciu."
+        ],
+        "ctaTitle": "Uruchom swoją certyfikowaną agencję reklamową na FAMO",
+        "ctaSubtitle": "Poproś o prywatne zaproszenie na wdrożenie w centrali FAMO i rozpocznij uruchamianie kampanii."
+      },
+      "digital-creator": {
+        "categoryTag": "Talia kreatora cyfrowego · Projektuj i przechowuj",
+        "title": "Twórcy i projektanci cyfrowi",
+        "subtitle": "Uruchom Creative Business Space i chroniony sklep cyfrowy, sprzedawaj projekty, szablony i pliki cyfrowe z pełną swobodą cenową i utrzymuj do 90% każdej sprzedaży.",
+        "heroTagline": "Zachowaj 80%–90% · Pełna swoboda cenowa · Bezpieczna dostawa plików",
+        "stats": [
+          "Twórca utrzymuje się ze sprzedaży",
+          "Najniższa opłata (poziom Elite)",
+          "Kategorie produktów cyfrowych",
+          "Sklep bezpośredni + oferty agencyjne"
+        ],
+        "pillars": [
+          {
+            "title": "Rosnący udział twórców w przychodach",
+            "desc": "Zacznij utrzymywać 80% (Rising Creator), automatycznie uaktualnij do 85% (Pro Designer) i osiągnij 90% (Elite Studio) w miarę wzrostu sprzedaży."
+          },
+          {
+            "title": "Chronione dostarczanie plików",
+            "desc": "Twoje zasoby cyfrowe znajdują się w prywatnym zaszyfrowanym magazynie i odblokowują je tylko zweryfikowani kupujący za pośrednictwem podpisanych linków do pobrania po dokonaniu płatności."
+          },
+          {
+            "title": "Niestandardowe zamówienia klientów i agencje",
+            "desc": "Wysyłaj prywatne, niestandardowe oferty bezpośrednio do klientów i współpracuj z wieloma certyfikowanymi agencjami reklamowymi, nie opuszczając rodziny."
+          },
+          {
+            "title": "Ścieżka podwójnego zatwierdzania",
+            "desc": "Odblokuj swój Sklep Cyfrowy bezpośrednio poprzez administrację centrali lub poprzez poparcie Certyfikowanej Agencji Reklamowej."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Sklep publiczny",
+            "title": "Gotowe produkty cyfrowe",
+            "desc": "Sprzedawaj projekty graficzne, pakiety wideo/ruchome, zasoby fotograficzne, gotowe szablony przestrzeni, pliki audio, e-booki w formacie PDF i nie tylko."
+          },
+          {
+            "tag": "Zamówienia niestandardowe",
+            "title": "Dostawy projektów na zamówienie klienta",
+            "desc": "Ustaw niestandardowe ceny dla klientów indywidualnych i dostarczaj chronione pliki bezpośrednio w FAMO."
+          },
+          {
+            "tag": "Ścieżka agencyjna",
+            "title": "Współpraca agencji w ramach kampanii",
+            "desc": "Twórz kreacje na potrzeby kampanii reklamodawców za pośrednictwem certyfikowanych agencji reklamowych z przejrzystym podziałem na kampanie."
+          }
+        ],
+        "tableTitles": [
+          "Poziomy twórców sklepów cyfrowych i udział w przychodach",
+          "Obsługiwane typy produktów cyfrowych"
+        ],
+        "rows": {
+          "rising": "Wschodzący Twórca",
+          "pro": "Profesjonalny projektant",
+          "elite": "Elitarne studio",
+          "catDesign": "Projekt/Grafika",
+          "exDesign": "Logo, zestawy marki, plakaty reklamowe, banery do pomieszczeń",
+          "catVideo": "Wideo/ruch",
+          "exVideo": "Intra, edity, krótkie filmy promocyjne",
+          "catTemplate": "Gotowe szablony przestrzeni",
+          "exTemplate": "Układy i zasoby przestrzeni biznesowej pod klucz",
+          "catOther": "Dźwięk / PDF / Zdjęcia",
+          "exOther": "Pakiety dźwiękowe, przewodniki, pakiety zasobów"
+        },
+        "tools": [
+          "Pełna przestrzeń kreatywna biznesowa z pasem wystawowym Digital Store w pierwszym rzędzie.",
+          "Wbudowane przesyłanie zatwierdzenia portfolio do centrali lub dowolnej certyfikowanej agencji reklamowej.",
+          "Izolowana karta obszaru roboczego dla każdej zewnętrznej agencji reklamowej, z którą współpracujesz – bez bałaganu.",
+          "Opcjonalny post w centrum uwagi generowany automatycznie podczas publikowania nowych elementów cyfrowych.",
+          "Bezpieczna biblioteka kupujących z podpisanymi, wygasającymi linkami do pobrania chroniącymi Twoje IP."
+        ],
+        "steps": [
+          {
+            "title": "Uruchom swoją przestrzeń biznesową",
+            "desc": "Stwórz swoją kreatywną przestrzeń na FAMO i zaprezentuj swoje najlepsze próbki portfolio."
+          },
+          {
+            "title": "Uzyskaj zatwierdzenie sklepu cyfrowego",
+            "desc": "Prześlij swoje portfolio do HQ Administration lub Certyfikowanej Agencji Reklamowej."
+          },
+          {
+            "title": "Prześlij zasoby i ustal ceny",
+            "desc": "Przesyłaj chronione pliki, ustalaj własne ceny i publikuj bezpośrednio w swoim sklepie."
+          },
+          {
+            "title": "Skaluj oferty sprzedaży i agencji",
+            "desc": "Realizuj publiczne i niestandardowe zamówienia klientów i zwiększaj stopę utrzymania twórcy z 80% do 90%."
+          }
+        ],
+        "terms": [
+          "Wszystkie przesłane zasoby muszą być oryginalne lub posiadać odpowiednią licencję i nie naruszać praw autorskich.",
+          "Twórcy kontrolują własne ceny; kampanie agencji ustalają przejrzysty podział na delegację.",
+          "Wszystkie prowizje i poziomy opłat platformy (20% / 15% / 10%) są obliczane automatycznie i wyświetlane na żywo."
+        ],
+        "safeguards": [
+          "Prywatna, szyfrowana pamięć i ograniczone czasowo podpisane adresy URL chronią Twoje pliki kreatywne.",
+          "Gwarantowana płatność z góry gwarantuje, że nigdy nie dostarczysz pracy cyfrowej bez zapłaty."
+        ],
+        "ctaTitle": "Zmień swoją kreatywność w całodobowy sklep cyfrowy",
+        "ctaSubtitle": "Już dziś otwórz swoją Business Space na FAMO i bezpiecznie zarabiaj na swoich projektach."
+      },
+      "recharge-agent": {
+        "categoryTag": "Talia Partnerów ds. Płynności · Agenci doładowań",
+        "title": "Oficjalni agenci doładowania",
+        "subtitle": "Zostań certyfikowanym lokalnym partnerem FAMO w zakresie płynności: kupuj hurtowo monety z premią do 25% i realizuj skonsolidowane miesięczne wypłaty dla twórców z automatyczną hurtową rekompensatą za monety.",
+        "heroTagline": "10%–25% premii hurtowej · Bezpieczeństwo depozytu · Automatyczna rekompensata za wypłatę",
+        "stats": [
+          "Hurtowy zakres premii",
+          "Monety podstawowe za 1 USD",
+          "Premia za wypłatę",
+          "Ochrona zamówień"
+        ],
+        "pillars": [
+          {
+            "title": "Rosnące marże hurtowe",
+            "desc": "Kupuj zapasy po cenie bazowej {{coinsPerUsd}}/1 $ z darmowymi bonusami hurtowymi skalowanymi od 10% do 25% w przypadku większych doładowań."
+          },
+          {
+            "title": "Miesięczna premia za wypłatę",
+            "desc": "Wypełniaj skonsolidowane manifesty wypłat twórcy i otrzymuj automatyczną hurtową rekompensatę za monety (+5% poniżej 1000 USD, 10%–25% odpowiadające wyższym poziomom zbiorczym)."
+          },
+          {
+            "title": "Księga aktywności na poziomie audytu",
+            "desc": "Wyraźnie rozróżnia doładowania bezpośrednie, rekompensaty za wypłaty (z identyfikatorami żądań), prowizje, przelewy klientów (z awatarami) i zwolnienia z depozytu."
+          },
+          {
+            "title": "Bezpieczne operacje mobilne",
+            "desc": "Przełączniki dostępności na żywo (Aktywny / Poza domem / Offline) obejmują etap potwierdzenia, aby zapobiec przypadkowym dotknięciom telefonu komórkowego."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Sprzedaż bezpośrednia",
+            "title": "Premia za hurtowe zapasy monet",
+            "desc": "Większe partie hurtowe odblokowują wyższy procent bonusowych monet, zwiększając marżę bezpośredniej odsprzedaży."
+          },
+          {
+            "tag": "Manifesty wypłat",
+            "title": "Wynagrodzenie dla twórcy",
+            "desc": "Wypłacaj skonsolidowane partie wypłat użytkowników lokalnie i zarabiaj natychmiastową hurtową rekompensatę za monety, wyświetlaną w przejrzysty sposób z góry."
+          },
+          {
+            "tag": "Oficjalny katalog",
+            "title": "Wyróżniona lista lokalnych agentów",
+            "desc": "Zweryfikowana plakietka i lokalne metody płatności prezentowane bezpośrednio użytkownikom w Twoim kraju zarówno w przypadku doładowań, jak i wypłat."
+          }
+        ],
+        "tableTitles": [
+          "Hurtowy zakup monet i poziomy premii",
+          "Miesięczne stawki oczywistego wynagrodzenia za wypłaty"
+        ],
+        "tools": [
+          "Dedykowany Panel Agenta Doładowania (lub wydzielona zakładka w połączonej Agencji Full-Service).",
+          "Dobrze widoczne czerwone plakietki ostrzegawcze na przypisanych wypłatach i dowodach.",
+          "Skonsolidowane manifesty wypłat pokazujące sumy użytkowników i dokładną rekompensatę hurtową Coin na każdym etapie.",
+          "Filtrowalna szczegółowa księga działań rozróżniająca doładowania, odszkodowania, prowizje i przelewy.",
+          "Dwuetapowe okno dialogowe potwierdzenia dotyczące przełączników dostępności na żywo (Aktywny / Poza domem / Offline)."
+        ],
+        "steps": [
+          {
+            "title": "Otrzymaj ofertę prywatnego agenta",
+            "desc": "Oferta bezpośrednia powiązana z Twoim FAMO #ID wyświetlającym oficjalne poziomy premii hurtowych."
+          },
+          {
+            "title": "Lista metod płatności i KYC na żywo",
+            "desc": "Określ obsługiwane lokalne szyny płatnicze, prześlij przód identyfikatora i zrób sobie selfie z aparatu FAMO na żywo."
+          },
+          {
+            "title": "Recenzja i opcjonalny depozyt",
+            "desc": "HQ sprawdza Twój profil (opcjonalna kaucja zwrotna przechowywana w ograniczonej rezerwie, jeśli jest wymagana)."
+          },
+          {
+            "title": "Aktywuj i realizuj zamówienia",
+            "desc": "Twoja zweryfikowana odznaka Agenta doładowań będzie dostępna zarówno w przypadku doładowań, jak i miesięcznych manifestów wypłat."
+          }
+        ],
+        "terms": [
+          "Przestrzegaj oficjalnych stawek, reaguj szybko i zachowaj zweryfikowane pokwitowania płatności.",
+          "Salda hurtowe nie podlegają zwrotowi po częściowym wykorzystaniu, z wyjątkiem wyjątkowych przypadków, takich jak zamknięcie agencji lub zawieszenie, podlegające kontroli centrali.",
+          "Nigdy nie żądaj haseł użytkowników ani nie dokonuj transakcji za pośrednictwem niezweryfikowanych kont osób trzecich."
+        ],
+        "safeguards": [
+          "Escrow bezpiecznie blokuje Monety podczas transakcji do czasu zweryfikowania potwierdzenia odbioru.",
+          "Dowody płatności są weryfikowane na każdym manifeście przed zwolnieniem rekompensaty hurtowej.",
+          "Jakakolwiek opcjonalna kaucja zwrotna jest przechowywana w ograniczonej rezerwie i zwracana po czystym zamknięciu."
+        ],
+        "ctaTitle": "Zostań certyfikowanym agentem doładowań w swoim regionie",
+        "ctaSubtitle": "Skontaktuj się z centralą FAMO lub dyrektorem regionalnym, aby otrzymać prywatną ofertę wdrożenia."
+      },
+      "regional-director": {
+        "categoryTag": "Strategiczna Talia Ekspansji · Dywizja Regionalna",
+        "title": "Dyrektor Oddziału Regionalnego",
+        "subtitle": "Kieruj ekspansją FAMO w swoim kraju lub regionie, rekrutuj agencje i agentów doładowujących, zarządzaj zespołem składającym się z maksymalnie 12 asystentów i zdobywaj powtarzające się zastępstwa oraz premie za wygrane w konkursach.",
+        "heroTagline": "Prowizje za zastąpienie + premie za pełne podium + 0% opłaty za likwidację monet",
+        "stats": [
+          "Zastąpienie agencji i reklamy",
+          "Zastąpienie głośności ładowania",
+          "Premie za wygraną w konkursie",
+          "Miejsca dla personelu z uprawnieniami"
+        ],
+        "pillars": [
+          {
+            "title": "Łączenie zastąpień regionalnych",
+            "desc": "Zarabiaj {{divFamPct}}% na nadzorowanej działalności agencji reklamowych i twórców oraz {{divRechPct}}% na wolumenie połączonego agenta doładowującego."
+          },
+          {
+            "title": "Dodatkowe premie za wygraną w konkursie",
+            "desc": "Za każdym razem, gdy jakikolwiek stowarzyszony twórca, rodzina lub agencja znajdzie się w pierwszej trójce, FAMO wypłaci Twojej dywizji {{minCompPct}}%–{{maxCompPct}}% plus pełną stałą premię za podium – zerowe potrącenie od zwycięzcy."
+          },
+          {
+            "title": "Elastyczna likwidacja z opłatą 0%.",
+            "desc": "Przenieś/sprzedaj monety z oddzielną sekcją hurtowo agentom doładowania, detalicznie dowolnemu użytkownikowi (#ID) lub złóż miesięczną prośbę o wypłatę."
+          },
+          {
+            "title": "Pełny portal dowodzenia regionalnego",
+            "desc": "Wyznacz maksymalnie 12 asystentów personelu z niestandardowymi uprawnieniami, przedstaw dowody wypłat dla agentów i wydaj tymczasową moderację na 5–60 minut na swoim terytorium."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Powtarzające się zastąpienie",
+            "title": "Działalność agencji, rodzin i reklam",
+            "desc": "Automatyczne comiesięczne zastępowanie przez każdą agencję twórcy, reklamową lub świadczącą kompleksowe usługi przypisaną do Twojego działu."
+          },
+          {
+            "tag": "Naładuj głośność",
+            "title": "Połączony wolumen agenta ładowania",
+            "desc": "Śledzi automatycznie każdego agenta doładowania zrekrutowanego lub przydzielonego na Twoim terytorium."
+          },
+          {
+            "tag": "Bonusy eventowe",
+            "title": "Premie konkursowe dla trzech najlepszych zwycięzców",
+            "desc": "Przykładowa wygrana miesięczna (monety {{exMonthlyPrize}}): {{exMonthlyPct}}% ({{exMonthlyPctBonus}}) + premia za pełne podium {{exMonthlyPodiumCoins}} = monety {{exMonthlyTotal}}."
+          }
+        ],
+        "tableTitles": [
+          "Premie za wygraną w zawodach regionalnych w zależności od wydarzenia"
+        ],
+        "rows": {
+          "yearly": "Roczne i główne sezonowe",
+          "monthly": "Miesięczne Mistrzostwa",
+          "weekly": "Cotygodniowe mistrzostwa",
+          "pkLive": "Zespół PK / Na żywo / Głos",
+          "arcade": "Szablony gier i wideo",
+          "daily": "Codzienne mistrzostwa"
+        },
+        "tools": [
+          "Ściśle oddzielony regionalny portfel zarobków (inny niż osobiste monety i klejnoty).",
+          "Portal bezpośredniej rekrutacji i uaktualnień/scalania (#ID) automatycznie łączący zatwierdzonych partnerów z Twoim oddziałem.",
+          "Panel zarządzania personelem dla maksymalnie 12 asystentów ze szczegółowymi uprawnieniami przypisanymi przez dyrektora.",
+          "Kolejka wstępnego przeglądu potwierdzeń wypłat powiązanych agentów doładowujących przed finalizacją w centrali.",
+          "Tymczasowa moderacja regionalna (zawieszenia na 5–60 minut) obejmująca wyłącznie Twój oddział z alertem centrali.",
+          "Przebieg transferu/likwidacji, na początku wymieniający agentów doładowujących z twojego oddziału wraz z awatarami profilowymi."
+        ],
+        "steps": [
+          {
+            "title": "Zakres terytorialny i oferta strategiczna",
+            "desc": "Siedziba główna wystawia ofertę dostosowaną do indywidualnych potrzeb, podając kod regionu, kraje i stawki za zastępstwo."
+          },
+          {
+            "title": "KYC na żywo i plan ekspansji",
+            "desc": "Prześlij przód identyfikatora, zrób selfie na żywo z aparatu FAMO i opcjonalnie dołącz dowód biznesowy lub plan."
+          },
+          {
+            "title": "Zatwierdzenie centrali i aktywacja portalu",
+            "desc": "Twoja odznaka Dyrektora Regionalnego i portal zostaną odblokowane po zatwierdzeniu (i opcjonalnym depozycie, jeśli zostaniesz o to poproszony)."
+          },
+          {
+            "title": "Zbuduj personel i skaluj partnerów",
+            "desc": "Wyznaczaj asystentów, rekrutuj agencje/agentów i kieruj zwycięstwami w mistrzostwach regionalnych."
+          }
+        ],
+        "terms": [
+          "Wszystkie 3 miejsca w pierwszej trójce nie muszą pochodzić z jednej dywizji — każdy stowarzyszony zwycięzca otrzymuje osobną premię.",
+          "Stałe podium Premie monetowe są wypłacane w PEŁNI oprócz procentu (nigdy nie mnożone).",
+          "Dyrektorzy Regionalni nie mogą prawnie wiązać FAMO ani podpisywać umów zewnętrznych bez pisemnego upoważnienia.",
+          "Kwartalne przeglądy wyników centrali zapewniają zrównoważony rozwój i regionalną jakość usług."
+        ],
+        "safeguards": [
+          "Tymczasowe zawieszenia regionalne (5–60 min) dotyczą wyłącznie Twojego oddziału i natychmiast powiadamiają centralę.",
+          "Jakakolwiek opcjonalna kaucja zwrotna jest przechowywana w ograniczonej rezerwie i zwracana po czystym zamknięciu."
+        ],
+        "ctaTitle": "Poprowadź ekspansję FAMO na swoim terytorium",
+        "ctaSubtitle": "Skontaktuj się z centralą FAMO, aby omówić przydział terytorium i otrzymać indywidualną ofertę partnerstwa regionalnego."
+      }
+    }
   }
 }

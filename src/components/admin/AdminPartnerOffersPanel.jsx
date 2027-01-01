@@ -55,9 +55,13 @@ import {
   lookupPartnerUpgradeProfile,
 } from '@/lib/agencyPoliciesRegistry';
 import {
-  PRESENTATION_LIST,
   getPresentationSummaryCard,
 } from '@/lib/partnerPresentationsRegistry';
+import {
+  adminRotatePresentationToken,
+  buildPresentationDeckUrl,
+  getMyAuthorizedPresentationLinks,
+} from '@/lib/partnerPresentationsClient';
 
 const STATUS_BADGE = {
   sent: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-800',
@@ -106,6 +110,8 @@ export default function AdminPartnerOffersPanel({
 
   const [liveConfig, setLiveConfig] = useState({});
   const [payoutTiers, setPayoutTiers] = useState([]);
+  const [deckLinks, setDeckLinks] = useState([]);
+  const [rotatingDeckSlug, setRotatingDeckSlug] = useState(null);
 
   // Policy Preview Modal
   const [previewType, setPreviewType] = useState(null);
@@ -140,12 +146,14 @@ export default function AdminPartnerOffersPanel({
 
   const loadConfig = useCallback(async () => {
     try {
-      const [{ data: cfgRow }, { data: tiers }] = await Promise.all([
+      const [{ data: cfgRow }, { data: tiers }, deckRes] = await Promise.all([
         supabase.from('phase6_platform_config').select('config').limit(1).maybeSingle(),
         supabase.from('agency_payout_tiers').select('*').eq('is_active', true).order('min_gems', { ascending: true }),
+        getMyAuthorizedPresentationLinks().catch(() => ({ links: [] })),
       ]);
       setLiveConfig(cfgRow?.config || {});
       setPayoutTiers(Array.isArray(tiers) ? tiers : []);
+      setDeckLinks(Array.isArray(deckRes?.links) ? deckRes.links : []);
     } catch (err) {
       console.warn('Failed to load live partner config:', err);
     }
@@ -556,50 +564,48 @@ export default function AdminPartnerOffersPanel({
         </div>
       </section>
 
-      {/* Section A2: Public Standalone Partner Presentations (No Login Required) */}
+      {/* Section A2: Confidential Isolated Partner Presentations */}
       <section className="rounded-xl border border-indigo-200/80 bg-gradient-to-br from-indigo-50/60 via-white to-sky-50/50 dark:border-indigo-900/70 dark:from-indigo-950/30 dark:via-slate-900 dark:to-sky-950/20 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
               {ar
-                ? 'العروض التقديمية العامة الجاهزة (6 عروض — بدون تسجيل دخول)'
-                : 'Public Partner Presentations (6 Decks — No Login Required)'}
+                ? 'العروض التقديمية السرية المنفصلة (6 روابط مستقلة — 21 لغة)'
+                : 'Confidential Partner Presentations (6 Isolated Links — 21 Languages)'}
             </h3>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">
               {ar
-                ? 'روابط مباشرة متناسقة مع الهاتف والكمبيوتر مع إمكانية التحميل كملف مستقل يعمل بدون إنترنت.'
-                : 'Direct mobile-first links with offline standalone file download & PDF print support.'}
+                ? 'كل عرض له رابط سري مستقل لا يسمح برؤية عروض أو عقود أي فئة أخرى. يمكنك تدوير الرابط لإبطال القديم فوراً.'
+                : 'Each deck has its own unguessable private token link. Recipients cannot view any other partner tier. Rotate anytime to invalidate an old link.'}
             </p>
           </div>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => window.open(`/presentations?lang=${ar ? 'ar' : 'en'}`, '_blank', 'noopener,noreferrer')}
+            onClick={() => window.open('/presentations', '_blank', 'noopener,noreferrer')}
             className="gap-1.5 text-xs border-indigo-300 text-indigo-700 dark:border-indigo-700 dark:text-indigo-200"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            {ar ? 'معرض العروض' : 'Open Hub'}
+            {ar ? 'معرض الإدارة' : 'Admin Hub'}
           </Button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
-          {PRESENTATION_LIST.map((slug) => {
-            const card = getPresentationSummaryCard(slug, { locale, liveConfig, payoutTiers });
-            const baseOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://getfamo.com';
-            const enUrl = `${baseOrigin}/presentations/${slug}?lang=en`;
-            const arUrl = `${baseOrigin}/presentations/${slug}?lang=ar`;
+          {deckLinks.map((item) => {
+            const card = getPresentationSummaryCard(item.slug, { locale, liveConfig, payoutTiers });
+            const deckUrl = buildPresentationDeckUrl(item.access_token, ar ? 'ar' : 'en');
             return (
               <div
-                key={slug}
+                key={item.slug}
                 className="rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 p-3 flex flex-col gap-2"
               >
                 <div className="min-w-0">
                   <div className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
                     {card.title}
                   </div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                    {card.headlineStats.map((s) => `${s.value} ${s.label}`).join(' · ')}
+                  <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate" dir="ltr">
+                    /deck/{item.access_token?.slice(0, 10)}…
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -607,7 +613,7 @@ export default function AdminPartnerOffersPanel({
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => window.open(ar ? arUrl : enUrl, '_blank', 'noopener,noreferrer')}
+                    onClick={() => window.open(deckUrl, '_blank', 'noopener,noreferrer')}
                     className="h-7 px-2 text-[11px] gap-1"
                   >
                     <ExternalLink className="w-3 h-3" />
@@ -617,21 +623,45 @@ export default function AdminPartnerOffersPanel({
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => handleCopy(enUrl)}
+                    onClick={() => handleCopy(buildPresentationDeckUrl(item.access_token))}
                     className="h-7 px-2 text-[11px] gap-1"
                   >
                     <Copy className="w-3 h-3" />
-                    EN
+                    {ar ? 'نسخ الرابط' : 'Copy Link'}
                   </Button>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => handleCopy(arUrl)}
-                    className="h-7 px-2 text-[11px] gap-1"
+                    disabled={rotatingDeckSlug === item.slug}
+                    onClick={async () => {
+                      setRotatingDeckSlug(item.slug);
+                      try {
+                        const updated = await adminRotatePresentationToken(item.slug);
+                        setDeckLinks((prev) =>
+                          prev.map((row) => (row.slug === item.slug ? { ...row, ...updated } : row))
+                        );
+                        toast({
+                          title: ar ? 'تم تدوير الرابط السري بنجاح' : 'Private link rotated',
+                          description: ar
+                            ? 'الرابط القديم لم يعد صالحاً.'
+                            : 'The previous link has been invalidated.',
+                        });
+                      } catch (err) {
+                        toast({
+                          title: ar ? 'تعذر تدوير الرابط' : 'Failed to rotate link',
+                          description: err?.message,
+                          variant: 'destructive',
+                        });
+                      } finally {
+                        setRotatingDeckSlug(null);
+                      }
+                    }}
+                    className="h-7 px-2 text-[11px] gap-1 border-amber-300 text-amber-800 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-300"
+                    title={ar ? 'إنشاء رابط جديد وإبطال القديم' : 'Generate new token & invalidate old link'}
                   >
-                    <Copy className="w-3 h-3" />
-                    AR
+                    <RefreshCw className={`w-3 h-3 ${rotatingDeckSlug === item.slug ? 'animate-spin' : ''}`} />
+                    {ar ? 'تدوير' : 'Rotate'}
                   </Button>
                 </div>
               </div>

@@ -39,10 +39,12 @@ import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { supabase } from '@/lib/supabaseClient';
 import { lookupPartnerUpgradeProfile } from '@/lib/agencyPoliciesRegistry';
 import {
-  PRESENTATION_LIST,
-  PRESENTATION_SLUGS,
   getPresentationSummaryCard,
 } from '@/lib/partnerPresentationsRegistry';
+import {
+  buildPresentationDeckUrl,
+  getMyAuthorizedPresentationLinks,
+} from '@/lib/partnerPresentationsClient';
 import { regionalDivisionCreatePartnerOffer } from '@/lib/regionalDivisionService';
 
 const PARTNER_OPTIONS = [
@@ -85,6 +87,20 @@ export default function DivisionRecruitPartnersTab({
   const [creating, setCreating] = useState(false);
   const [lastLink, setLastLink] = useState('');
   const [showPresentations, setShowPresentations] = useState(false);
+  const [authorizedDecks, setAuthorizedDecks] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    getMyAuthorizedPresentationLinks()
+      .then((res) => {
+        if (!active) return;
+        setAuthorizedDecks(Array.isArray(res?.links) ? res.links : []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [foundCandidate, setFoundCandidate] = useState(null);
   const [existingEntities, setExistingEntities] = useState(null);
@@ -367,13 +383,12 @@ export default function DivisionRecruitPartnersTab({
         </button>
         {showPresentations && (
           <div className="px-3 pb-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {PRESENTATION_LIST.filter((s) => s !== PRESENTATION_SLUGS.REGIONAL_DIRECTOR).map((slug) => {
-              const card = getPresentationSummaryCard(slug, { locale: isAr ? 'ar' : 'en' });
-              const origin = typeof window !== 'undefined' ? window.location.origin : 'https://getfamo.com';
-              const link = `${origin}/presentations/${slug}?lang=${isAr ? 'ar' : 'en'}`;
+            {authorizedDecks.map((item) => {
+              const card = getPresentationSummaryCard(item.slug, { locale: isAr ? 'ar' : 'en' });
+              const link = buildPresentationDeckUrl(item.access_token, isAr ? 'ar' : 'en');
               return (
                 <div
-                  key={slug}
+                  key={item.slug}
                   className="rounded-lg border border-sky-200/70 bg-white dark:border-slate-800 dark:bg-slate-950 p-2.5 flex items-center justify-between gap-2"
                 >
                   <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
@@ -384,7 +399,7 @@ export default function DivisionRecruitPartnersTab({
                       type="button"
                       size="sm"
                       variant="outline"
-                      onClick={() => handleCopy(link)}
+                      onClick={() => handleCopy(buildPresentationDeckUrl(item.access_token))}
                       className="h-7 px-2 text-[10px] gap-1"
                     >
                       <Copy className="w-3 h-3" />

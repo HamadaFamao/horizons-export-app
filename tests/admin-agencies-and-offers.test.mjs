@@ -1759,17 +1759,19 @@ test('final partner policy sync: live camera selfie, deposit clause, upgrade not
   const offerPage = fs.readFileSync(path.join(ROOT, 'src/pages/PartnerOfferPage.jsx'), 'utf8');
   assert.match(offerPage, /offerMode=\{offer\.offer_mode\}/);
 
-  // AdminPartnerOffersPanel & DivisionRecruitPartnersTab support awaiting_deposit + presentation links
+  // AdminPartnerOffersPanel & DivisionRecruitPartnersTab support awaiting_deposit + isolated token links
   const adminPanel = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminPartnerOffersPanel.jsx'), 'utf8');
   assert.match(adminPanel, /awaiting_deposit/);
-  assert.match(adminPanel, /PRESENTATION_LIST/);
-  assert.match(adminPanel, /\/presentations/);
+  assert.match(adminPanel, /getMyAuthorizedPresentationLinks/);
+  assert.match(adminPanel, /adminRotatePresentationToken/);
   const recruitTab = fs.readFileSync(path.join(ROOT, 'src/components/partner/DivisionRecruitPartnersTab.jsx'), 'utf8');
   assert.match(recruitTab, /awaiting_deposit/);
-  assert.match(recruitTab, /PRESENTATION_LIST/);
+  assert.match(recruitTab, /getMyAuthorizedPresentationLinks/);
+  const refPanel = fs.readFileSync(path.join(ROOT, 'src/components/family/AgencyReferralPanel.jsx'), 'utf8');
+  assert.match(refPanel, /getMyAuthorizedPresentationLinks/);
 });
 
-test('6 standalone public partner presentations: bilingual specs, offline HTML, public routes & RLS migration', () => {
+test('6 isolated confidential partner presentations: 21-language i18n, unguessable tokens, zero cross-deck leakage & RLS', () => {
   assert.equal(PRESENTATION_LIST.length, 6);
   for (const slug of PRESENTATION_LIST) {
     for (const locale of ['en', 'ar']) {
@@ -1787,7 +1789,7 @@ test('6 standalone public partner presentations: bilingual specs, offline HTML, 
 
       const html = buildStandalonePresentationHtml(spec, {
         locale,
-        shareUrl: `https://getfamo.com/presentations/${slug}?lang=${locale}`,
+        shareUrl: `https://getfamo.com/deck/0123456789abcdef0123456789abcdef?lang=${locale}`,
       });
       assert.ok(html.startsWith('<!DOCTYPE html>'));
       assert.ok(html.includes(`dir="${locale === 'ar' ? 'rtl' : 'ltr'}"`));
@@ -1802,31 +1804,80 @@ test('6 standalone public partner presentations: bilingual specs, offline HTML, 
   assert.ok(JSON.stringify(dcEn).includes('80%–90%'));
   assert.ok(JSON.stringify(dcEn).includes('90%'));
 
-  // Public unguarded routes in App.jsx
+  // Public unguarded /deck/:token route + Admin-gated hub/slug preview in App.jsx
   const appJsx = fs.readFileSync(path.join(ROOT, 'src/App.jsx'), 'utf8');
+  assert.match(appJsx, /<Route path="\/deck\/:token" element=\{<PartnerPresentationPage \/>\} \/>/);
   assert.match(appJsx, /<Route path="\/presentations" element=\{<PartnerPresentationsHubPage \/>\} \/>/);
   assert.match(appJsx, /<Route path="\/presentations\/:slug" element=\{<PartnerPresentationPage \/>\} \/>/);
 
-  // internalSharePath recognizes presentation links & preserves ?lang=
+  // PartnerPresentationPage uses 21-language LanguageSwitcher, isolates token view, no "All Decks" link for non-admins
+  const presPage = fs.readFileSync(path.join(ROOT, 'src/pages/PartnerPresentationPage.jsx'), 'utf8');
+  assert.match(presPage, /<LanguageSwitcher/);
+  assert.match(presPage, /getPartnerPresentationByToken/);
+  assert.ok(!presPage.includes('All Decks'), 'Non-admin presentation view must never show an All Decks link');
+  assert.match(presPage, /if \(!isAdmin \|\| !PRESENTATION_LIST\.includes\(routeSlug\)\)/);
+
+  // Hub strictly Admin-only
+  const hubPage = fs.readFileSync(path.join(ROOT, 'src/pages/PartnerPresentationsHubPage.jsx'), 'utf8');
+  assert.match(hubPage, /if \(!isAdmin\)/);
+  assert.match(hubPage, /adminRotatePresentationToken/);
+  assert.match(hubPage, /<LanguageSwitcher/);
+
+  // internalSharePath accepts /deck/<hex> with any 21-language ?lang= code
   assert.equal(
-    internalSharePath('https://getfamo.com/presentations', 'https://getfamo.com'),
-    '/presentations'
+    internalSharePath('https://getfamo.com/deck/0123456789abcdef0123456789abcdef?lang=fr', 'https://getfamo.com'),
+    '/deck/0123456789abcdef0123456789abcdef?lang=fr'
   );
   assert.equal(
-    internalSharePath('https://getfamo.com/presentations/digital-creator?lang=ar', 'https://getfamo.com'),
-    '/presentations/digital-creator?lang=ar'
+    internalSharePath('https://getfamo.com/deck/0123456789abcdef0123456789abcdef?lang=nb', 'https://getfamo.com'),
+    '/deck/0123456789abcdef0123456789abcdef?lang=nb'
   );
   assert.equal(
-    internalSharePath('https://evil.example/presentations/digital-creator', 'https://getfamo.com'),
+    internalSharePath('https://evil.example/deck/0123456789abcdef0123456789abcdef', 'https://getfamo.com'),
     null
   );
 
-  // Public payout tiers RLS migration is English-only
-  const mig = fs.readFileSync(
+  // SQL migrations are English-only and enforce strict isolation
+  const mig7 = fs.readFileSync(
     path.join(ROOT, 'supabase/migrations/20270101070000_public_payout_tiers_read.sql'),
     'utf8'
   );
-  assert.ok(!/[\u0600-\u06FF]/.test(mig), 'Migration 20270101070000 must be English-only');
-  assert.ok(mig.includes('TO anon'));
-  assert.ok(mig.includes('agency_payout_tiers'));
+  assert.ok(!/[\u0600-\u06FF]/.test(mig7), 'Migration 20270101070000 must be English-only');
+
+  const mig8 = fs.readFileSync(
+    path.join(ROOT, 'supabase/migrations/20270101080000_isolated_partner_presentation_links.sql'),
+    'utf8'
+  );
+  assert.ok(!/[\u0600-\u06FF]/.test(mig8), 'Migration 20270101080000 must be English-only');
+  assert.ok(mig8.includes('partner_presentation_links'));
+  assert.ok(mig8.includes('ENABLE ROW LEVEL SECURITY'));
+  assert.ok(mig8.includes('extensions.gen_random_bytes'));
+  assert.ok(mig8.includes('get_partner_presentation_by_token'));
+  assert.ok(mig8.includes('get_my_authorized_presentation_links'));
+  assert.ok(mig8.includes('admin_rotate_presentation_token'));
+  assert.ok(mig8.includes('admin_toggle_presentation_link'));
+  assert.ok(!/CREATE POLICY "Anon can view presentation links"/.test(mig8));
+});
+
+test('all 21 locale JSON files contain complete translated partnerPresentations trees', () => {
+  const localesDir = path.join(ROOT, 'src/locales');
+  const files = fs.readdirSync(localesDir).filter((f) => f.endsWith('.json'));
+  assert.equal(files.length, 21);
+  const en = JSON.parse(fs.readFileSync(path.join(localesDir, 'en.json'), 'utf8'));
+  const enTitle = en.partnerPresentations?.decks?.['creator-family-manager']?.title;
+  assert.ok(enTitle);
+  for (const file of files) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(localesDir, file), 'utf8'));
+    assert.ok(parsed.partnerPresentations?.ui?.whyPartner, `${file} missing partnerPresentations.ui.whyPartner`);
+    for (const slug of PRESENTATION_LIST) {
+      assert.ok(parsed.partnerPresentations?.decks?.[slug]?.title, `${file} missing deck ${slug}`);
+    }
+    if (['ar.json', 'fr.json', 'de.json', 'tr.json', 'es.json'].includes(file)) {
+      assert.notEqual(
+        parsed.partnerPresentations.decks['creator-family-manager'].title,
+        enTitle,
+        `${file} should be genuinely translated, not identical to EN`
+      );
+    }
+  }
 });

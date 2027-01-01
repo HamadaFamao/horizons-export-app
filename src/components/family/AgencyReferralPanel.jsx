@@ -5,6 +5,7 @@ import {
   Check,
   Coins,
   Copy,
+  ExternalLink,
   Link2,
   Loader2,
   Megaphone,
@@ -22,6 +23,11 @@ import {
   getMyAgencyGrowthHub,
   normalizeAgencyTrack,
 } from '@/lib/dualTrackAgency';
+import { getPresentationSummaryCard } from '@/lib/partnerPresentationsRegistry';
+import {
+  buildPresentationDeckUrl,
+  getMyAuthorizedPresentationLinks,
+} from '@/lib/partnerPresentationsClient';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
 
@@ -36,6 +42,21 @@ export default function AgencyReferralPanel({ hubData = null, onRefresh = null }
   const [copied, setCopied] = useState(false);
   const [ensuringCode, setEnsuringCode] = useState(false);
   const [ledgerTab, setLedgerTab] = useState('referrals');
+  const [deckLinks, setDeckLinks] = useState([]);
+  const [showDecks, setShowDecks] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getMyAuthorizedPresentationLinks()
+      .then((res) => {
+        if (!active) return;
+        setDeckLinks(Array.isArray(res?.links) ? res.links : []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activeHub = hubData || localHub;
 
@@ -616,6 +637,72 @@ export default function AgencyReferralPanel({ hubData = null, onRefresh = null }
           </div>
         )}
       </div>
+
+      {/* Role-scoped confidential recruitment presentations */}
+      {deckLinks.length > 0 && (
+        <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/60 dark:border-indigo-900/70 dark:bg-indigo-950/25 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowDecks((v) => !v)}
+            className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-indigo-900 dark:text-indigo-100"
+          >
+            <span>
+              {t('partnerPresentations.ui.agencyShareTitle', {
+                defaultValue: 'Shareable Recruitment Presentation(s)',
+              })}
+            </span>
+            <span className="text-[11px] text-indigo-700 dark:text-indigo-300">
+              {showDecks ? '−' : '+'}
+            </span>
+          </button>
+          {showDecks && (
+            <div className="px-4 pb-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {deckLinks.map((item) => {
+                const card = getPresentationSummaryCard(item.slug, { locale, t });
+                const url = buildPresentationDeckUrl(item.access_token);
+                return (
+                  <div
+                    key={item.slug}
+                    className="rounded-lg border border-indigo-200/70 bg-white dark:border-slate-800 dark:bg-slate-950 p-2.5 flex items-center justify-between gap-2"
+                  >
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                      {card.title}
+                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2 text-[11px] gap-1"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(url);
+                            toast({ title: card.title, description: url });
+                          } catch {
+                            toast({ title: url });
+                          }
+                        }}
+                      >
+                        <Copy className="w-3 h-3" />
+                        {t('partnerPresentations.ui.copyLink', { defaultValue: 'Copy Link' })}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2"
+                        onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

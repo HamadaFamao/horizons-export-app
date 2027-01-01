@@ -13548,5 +13548,657 @@
     "depositLoadingGateways": "Checking active payment gateways...",
     "depositGatewayDisabledTag": "Disabled in Admin",
     "depositManageGatewaysBtn": "Manage Payment Gateways in Admin"
+  },
+  "partnerPresentations": {
+    "ui": {
+      "whyPartner": "Mengapa Bermitra Dengan FAMO?",
+      "earningPrograms": "Program Penghasilan & Aliran Pendapatan",
+      "builtInTools": "Alat & Fitur Platform Bawaan",
+      "howToStart": "Bagaimana Memulai",
+      "keyTerms": "Syarat & Kebijakan Utama",
+      "safeguards": "Pengamanan & Perlindungan",
+      "openLiveDeck": "Buka Presentasi Langsung",
+      "copyLink": "Salin Tautan",
+      "downloadFile": "Unduh",
+      "downloadOffline": "Unduh Berkas Offline",
+      "signInJoin": "Masuk / Gabung FAMO",
+      "contactHq": "Hubungi markas besar FAMO",
+      "allDecksAdmin": "Pusat Admin",
+      "navOverview": "Ikhtisar",
+      "navWhy": "Mengapa FAMO",
+      "navEarnings": "Penghasilan",
+      "navRates": "Tarif",
+      "navTools": "Alat",
+      "navSteps": "Langkah-langkah",
+      "navTerms": "Ketentuan",
+      "restrictedTitle": "Diperlukan Tautan Pribadi Rahasia",
+      "restrictedDesc": "Setiap presentasi mitra FAMO sangat rahasia dan memerlukan tautan uniknya sendiri yang dibagikan langsung oleh manajer Anda atau Kantor Pusat FAMO.",
+      "linkCopiedTitle": "Tautan presentasi disalin",
+      "downloadedTitle": "Presentasi diunduh (.html)",
+      "downloadedDesc": "Terbuka secara offline di ponsel & desktop dan dapat dicetak sebagai PDF atau dibagikan secara langsung.",
+      "backHome": "Kembali ke FAMO",
+      "gemsUnit": "Permata",
+      "coinsUnit": "Koin",
+      "eventsBadge": "Acara",
+      "liveGiftsBadge": "Hadiah Langsung",
+      "yourPriceBadge": "Harga Anda",
+      "customBadge": "Adat",
+      "verifiedBadge": "Terverifikasi",
+      "platformPaidTag": "Berbayar Platform",
+      "freedomLabel": "100%",
+      "confidentialFooter": "Presentasi Rahasia · FAMO DIGITAL TALENT · https://getfamo.com",
+      "colFixedGemTier": "Tingkat Permata Tetap",
+      "colPayoutUsd": "Pembayaran (USD)",
+      "colTierProgram": "Tingkat / Program",
+      "colCoreReq": "Persyaratan Inti",
+      "colRewardBenefit": "Imbalan/Manfaat",
+      "colAdFormat": "Format Iklan",
+      "colDailyRateCoins": "Tarif Harian (Koin)",
+      "colUsdApprox": "Perkiraan USD.",
+      "colGeoScope": "Lingkup Geo",
+      "colMultiplier": "Pengganda",
+      "colExampleDailyRate": "Contoh Tarif Harian",
+      "colTier": "Tingkat",
+      "colTotalSalesUsd": "Total Penjualan (Persamaan USD)",
+      "colPlatformFee": "Biaya Peron",
+      "colCreatorKeeps": "Penyimpanan Pencipta",
+      "colCategory": "Kategori",
+      "colPracticalExamples": "Contoh Praktis",
+      "colBatchUsd": "Kelompok (USD)",
+      "colBaseCoins": "Koin Dasar",
+      "colBonusCoins": "Koin Bonus",
+      "colBonusPct": "Bonus%",
+      "colManifestTotalUsd": "Total Manifes (USD)",
+      "colCompetitionEvent": "Kompetisi / Acara",
+      "colFixedPodiumBonus": "Bonus Podium Tetap",
+      "autoPerWinner": "Otomatis per pemenang",
+      "under1000": "Di bawah $1.000"
+    },
+    "decks": {
+      "creator-family-manager": {
+        "categoryTag": "Dek Mitra Eksekutif · Manajemen Keluarga",
+        "title": "Manajer Keluarga Kreator",
+        "subtitle": "Bangun dan pimpin Keluarga Kreator Anda di FAMO, latih pembawa acara & pembuat konten langsung, dan dapatkan komisi berulang yang transparan dengan penarikan mandiri langsung untuk setiap anggota.",
+        "heroTagline": "Kerumitan Tanpa Penahanan · Komisi Otomatis · Studio Rapat Terintegrasi",
+        "stats": [
+          "Komisi Permata Pemimpin",
+          "Bonus Referensi ({{refDays}}d)",
+          "Tingkat Permata Tetap Minimal",
+          "Jendela Pembayaran Bulanan"
+        ],
+        "pillars": [
+          {
+            "title": "Pembayaran Otomatis Transparan",
+            "desc": "Komisi {{leaderPct}}% Anda dikirim langsung ke dompet Permata terpadu Anda dengan buku besar yang diberi stempel waktu yang melacak saldo awal, sumber, dan setiap pergerakan."
+          },
+          {
+            "title": "Penarikan Diri Anggota Langsung",
+            "desc": "Setiap anggota menarik dana secara langsung melalui metode pilihan mereka—tanpa risiko hak asuh, kepercayaan kreator yang lebih tinggi, dan tanpa beban distribusi pembayaran manual."
+          },
+          {
+            "title": "Ekosistem Kolaborasi Terbuka",
+            "desc": "Kreator dan desainer terafiliasi Anda dapat berkolaborasi dengan Biro Iklan Tersertifikasi untuk mendapatkan penghasilan tambahan tanpa harus keluar dari Keluarga Kreator Anda."
+          },
+          {
+            "title": "Peningkatan Layanan Penuh yang Mulus",
+            "desc": "Gabungkan kemampuan Periklanan atau Isi Ulang nanti dengan identitas terverifikasi Anda yang sama tanpa perlu mengunggah ulang ID atau selfie."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Aliran 1",
+            "title": "Komisi Permata Keluarga Berulang",
+            "desc": "Dihitung secara otomatis berdasarkan permata yang diperoleh host & pembuat konten Anda di Ruang Suara, Siaran Langsung, dan hadiah (tarif referensi: ${{leaderGemRate}} / permata)."
+          },
+          {
+            "tag": "Aliran 2",
+            "title": "Bonus Referensi Pengguna & Isi Ulang",
+            "desc": "Bonus atribusi {{refDays}} hari yang berkelanjutan untuk setiap pengguna baru yang bergabung melalui tautan rujukan agensi Anda."
+          },
+          {
+            "tag": "Aliran 3",
+            "title": "Prestasi & Papan Peringkat Keluarga",
+            "desc": "Peringkat harian, mingguan, bulanan, musiman, dan PK Tim yang meningkatkan visibilitas dan menarik tuan rumah berkinerja tinggi."
+          }
+        ],
+        "tableTitles": [
+          "Tingkat Penarikan Permata Tetap (Pembayaran Bulanan Langsung)"
+        ],
+        "tools": [
+          "Papan peringkat anggota berpenghasilan tertinggi per siklus dengan total permata anggota yang transparan.",
+          "Panel Moderator Keluarga untuk mendelegasikan pengawasan komunitas sehari-hari.",
+          "Studio Pertemuan Keluarga: obrolan sebaris, daftar peserta, persetujuan angkat tangan/panggung, berbagi gambar/file, dan bilah perkecil mengambang.",
+          "Rekaman Rapat: 60 menit mingguan gratis disimpan selama 48 jam sehingga anggota yang tidak hadir dapat mengejar ketinggalan, dapat diperluas dengan Koin.",
+          "Obrolan Keluarga Khusus dengan tampilan gambar ukuran penuh sebaris.",
+          "Permata Terperinci & Buku Besar Sumber terintegrasi dengan satu formulir permintaan penarikan terpadu."
+        ],
+        "steps": [
+          {
+            "title": "Terima Undangan Markas Besar Pribadi",
+            "desc": "Dapatkan tautan penawaran mitra langsung Anda yang terikat ke akun FAMO Anda (#ID)."
+          },
+          {
+            "title": "Kirim Detail & KYC Langsung",
+            "desc": "Unggah sisi depan ID Anda dan ambil selfie langsung melalui Kamera FAMO langsung di halaman penawaran."
+          },
+          {
+            "title": "Tinjauan & Persetujuan Kantor Pusat",
+            "desc": "Administrasi meninjau file Anda dan mengaktifkan keluarga Anda (deposit opsional yang dapat dikembalikan hanya jika diminta)."
+          },
+          {
+            "title": "Luncurkan & Kembangkan Tim Anda",
+            "desc": "Lencana terverifikasi dan dasbor Kantor Pusat Keluarga Anda segera aktif sehingga Anda dapat merekrut tuan rumah dan memperoleh penghasilan."
+          }
+        ],
+        "terms": [
+          "Penarikan dibuka pada hari {{withdrawalStartDay}}–{{withdrawalEndDay}} setiap bulan ketika dibuka oleh Kantor Pusat, dibatasi hingga 1 permintaan per pengguna per siklus.",
+          "Anggota memilih tingkatan permata tetap mana pun untuk ditarik dan menyimpan semua permata yang tersisa dengan aman di dompet mereka.",
+          "Pembayaran minimum mengikuti metode pembayaran yang dipilih (PayPal, Agen Isi Ulang Resmi, dompet lokal, atau transfer bank).",
+          "Kepatuhan usia legal yang ketat (18+ atau mayoritas lokal), tidak ada akun palsu, dan tidak ada biaya anggota tersembunyi."
+        ],
+        "safeguards": [
+          "Pemimpin tidak dapat menarik pendapatan gabungan anggota—melindungi pencipta dan pengelola.",
+          "Buku besar dengan stempel waktu yang tidak dapat diubah yang menampilkan saldo awal, komisi, hadiah, dan potongan.",
+          "Setiap uang jaminan opsional yang dapat dikembalikan disimpan dalam cadangan bank khusus yang dibatasi dan dikembalikan pada saat penutupan bersih."
+        ],
+        "ctaTitle": "Siap Memimpin Keluarga Kreator Top di FAMO?",
+        "ctaSubtitle": "Terhubung dengan Administrasi FAMO atau Direktur Regional untuk menerima undangan orientasi pribadi Anda."
+      },
+      "content-creators": {
+        "categoryTag": "Dek Pertumbuhan Kreator · Siaran Langsung & Konten",
+        "title": "Pembuat Konten & Pembawa Acara Langsung",
+        "subtitle": "Ubah suara, kreativitas, dan pemirsa Anda menjadi pendapatan berkelanjutan melalui Streaming Langsung, Ruang Suara, Posting Hadiah, Lihat Hadiah, dan Iklan Video Selebriti sukarela.",
+        "heroTagline": "5 Aliran Pendapatan · Pembayaran Mandiri Langsung · Kontrol Penuh Atas Harga Iklan",
+        "stats": [
+          "Permata / 1.000 Tampilan Memenuhi Syarat",
+          "Penarikan Minimal (10rb Permata)",
+          "Pengikut untuk Iklan Selebriti",
+          "Hari Pembayaran Bulanan"
+        ],
+        "pillars": [
+          {
+            "title": "100% Pembayaran Mandiri Langsung",
+            "desc": "Permata yang Anda peroleh langsung menjadi milik Anda—pilih tingkatan permata tetap mana pun untuk ditarik dan simpan sisa saldo dengan aman di dompet Anda."
+          },
+          {
+            "title": "Hapus Tonggak Pencapaian Buka Kunci",
+            "desc": "Mulai monetisasi hadiah postingan hanya dengan 500 pengikut, selanjutnya buka tampilan hadiah, lalu buat profil hadiah dan penawaran sponsor merek."
+          },
+          {
+            "title": "Kemandirian Kreatif",
+            "desc": "Bergabunglah dengan Keluarga Kreator untuk mendapatkan pelatihan sambil berkolaborasi secara bebas dengan Agen Iklan—selalu berhak menerima atau menolak ringkasan iklan apa pun."
+          },
+          {
+            "title": "Alat Pro Studio & AR",
+            "desc": "Kecantikan DeepAR & efek 3D bawaan, templat video, Ruang Suara sejernih kristal, dan kompetisi Tim PK yang menarik."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Langsung & Suara",
+            "title": "Hadiah Siaran & Ruang Suara Waktu Nyata",
+            "desc": "Terima hadiah interaktif animasi selama Siaran Langsung, Ruang Suara, dan pertarungan PK—secara otomatis dikreditkan sebagai Permata."
+          },
+          {
+            "tag": "Tingkat 1",
+            "title": "Hadiah Posting & Video Pendek",
+            "desc": "Terbuka pada pengikut {{t1Followers}} atau Tingkat Kamar {{t1RoomLevel}}+ dengan penayangan video {{t1Views}} dan reputasi bersih."
+          },
+          {
+            "tag": "Tingkat 2",
+            "title": "Program Hadiah Tampilan Video",
+            "desc": "Jangkau {{t2Followers}} pengikut dan {{t2Views}} penayangan untuk mendapatkan Permata otomatis per 1.000 penayangan yang memenuhi syarat."
+          },
+          {
+            "tag": "Penawaran Merek",
+            "title": "Kolaborasi Iklan Video Selebriti",
+            "desc": "Dengan 10.000+ pengikut + 100 jam siaran langsung + 100 jam penayangan video, ikut serta secara sukarela, tetapkan harga & durasi minimum, dan terima/tolak setiap brief dengan bebas."
+          }
+        ],
+        "tableTitles": [
+          "Persyaratan Tingkat Monetisasi Kreator",
+          "Contoh Tingkat Pembayaran Permata Tetap"
+        ],
+        "rows": {
+          "t1Name": "Tingkat 1: Posting Hadiah",
+          "t1Req": "{{t1Followers}} pengikut + tampilan {{t1Views}} (atau ruang Lvl {{t1RoomLevel}})",
+          "t1Benefit": "Terima hadiah di postingan",
+          "t2Name": "Tingkat 2: Lihat Hadiah",
+          "t2Req": "{{t2Followers}} pengikut + {{t2Views}} penayangan",
+          "t2Benefit": "Permata {{t2GemsPer1k}} / 1.000 tampilan",
+          "t3Name": "Tingkat 3: Hadiah Profil",
+          "t3Req": "{{t3Followers}} pengikut + {{t3Hours}}h langsung",
+          "t3Benefit": "Pemberian profil langsung",
+          "celebName": "Keikutsertaan Iklan Video Selebriti",
+          "celebReq": "10.000 pengikut + 100 jam siaran langsung + 100 jam penayangan video",
+          "celebBenefit": "Tetapkan harga minimum & visibilitas ke Agen Iklan"
+        },
+        "tools": [
+          "Studio Siaran Langsung dengan filter kecantikan DeepAR real-time dan efek 3D.",
+          "Ruang Suara multi-kursi, pertarungan Tim PK, dan kejuaraan harian/mingguan/bulanan.",
+          "Bilah kemajuan Nominasi Iklan Selebriti yang Dapat Dilipat melacak pengikut, jam tayang, dan penayangan video.",
+          "Kotak Masuk Undangan Penting yang Didedikasikan agar ringkasan merek & undangan agensi tidak pernah terkubur.",
+          "Dompet Permata Terperinci & Buku Besar Sumber yang menunjukkan asal dan stempel waktu setiap Permata."
+        ],
+        "steps": [
+          {
+            "title": "Buat & Poles Profil Anda",
+            "desc": "Siapkan avatar, bio, dan niche Anda—lalu mulailah memublikasikan konten asli."
+          },
+          {
+            "title": "Streaming, Host & Kembangkan",
+            "desc": "Bangun pengikut, jam tayang, dan penayangan untuk membuka tingkat monetisasi secara otomatis."
+          },
+          {
+            "title": "Penawaran Keluarga & Merek Opsional",
+            "desc": "Bergabunglah dengan Keluarga Kreator untuk mendapatkan pelatihan dan menerima arahan Agen Iklan sesuai persyaratan Anda sendiri."
+          },
+          {
+            "title": "Tarik Langsung Tiap Bulan",
+            "desc": "Kirimkan 1 permintaan penarikan mandiri pada hari {{withdrawalStartDay}}–{{withdrawalEndDay}} melalui saluran pembayaran pilihan Anda."
+          }
+        ],
+        "terms": [
+          "Usia dewasa yang sah (18+ tahun ke atas jika diwajibkan oleh undang-undang setempat) bersifat wajib untuk pembayaran kepada kreator.",
+          "Ringkasan kreator yang disponsori dilindungi oleh Escrow sebelum dieksekusi.",
+          "Kreator dapat memperbarui harga/durasi iklan minimumnya atau memilih keluar dari daftar agensi kapan saja.",
+          "Konten ilegal, pelecehan, keterlibatan palsu, atau akun duplikat sangat dilarang."
+        ],
+        "safeguards": [
+          "Bonus apa pun yang diperoleh keluarga atau divisi pada kejuaraan tidak pernah dipotong dari hadiah pemenang Anda—FAMO membayarnya secara terpisah.",
+          "Tidak ada iklan atau video bersponsor yang dapat berjalan atas nama Anda tanpa persetujuan eksplisit Anda pada ringkasan spesifik tersebut."
+        ],
+        "ctaTitle": "Mulailah Perjalanan Kreator Anda di FAMO Sekarang",
+        "ctaSubtitle": "Daftar gratis, publikasikan momen terbaik Anda, dan dapatkan monetisasi pemirsa & merek."
+      },
+      "advertising-agency": {
+        "categoryTag": "Dek Mitra Komersial · Agen Iklan",
+        "title": "Agen Periklanan Bersertifikat",
+        "subtitle": "Mesin agensi lengkap untuk kampanye yang dipromosikan, Kartu Promo, desain & produk digital, dan sponsor selebriti—menggabungkan komisi berbayar platform dengan kebebasan harga penuh.",
+        "heroTagline": "Komisi Berbayar Platform + Kebebasan Penetapan Harga Penuh + Halaman Penawaran Umum",
+        "stats": [
+          "Komisi Iklan Platform",
+          "Bonus Klien Baru ({{adNewClientDays}}d)",
+          "Pembagian Agensi Maks (Escrow)",
+          "Penetapan Harga Kreatif & Bakat"
+        ],
+        "pillars": [
+          {
+            "title": "Komisi Ekstra Dibayar oleh FAMO",
+            "desc": "Dapatkan {{adPct}}% dari pembelanjaan promosi yang didelegasikan ditambah {{adNewClientPct}}% dari pengisian ulang pengiklan baru selama {{adNewClientDays}} hari—dibayar langsung oleh FAMO."
+          },
+          {
+            "title": "Kebebasan Penetapan Harga Komersial Total",
+            "desc": "Desainer menghargai karya kreatif, produk digital, dan ruang siap pakai; biro iklan Anda menetapkan pembagiannya per kampanye dan menegosiasikan harga iklan selebriti secara langsung."
+          },
+          {
+            "title": "Etalase Penawaran Badan Publik",
+            "desc": "Halaman khusus /agen iklan/penawaran Anda menyoroti paket layanan, pembuat terverifikasi, dan mitra selebriti dalam tab yang rapi dengan Permintaan Klien yang terstruktur."
+          },
+          {
+            "title": "Tim Kreatif Multi-Peran yang Fleksibel",
+            "desc": "Rekrut desainer dan pembuat konten yang terampil ke dalam tim Biro Iklan Anda tanpa memaksa mereka keluar dari Keluarga Pembuat Konten."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Berbayar Platform",
+            "title": "Komisi Promosi & Kartu Promo",
+            "desc": "Dikreditkan secara otomatis pada postingan promosi yang didelegasikan, Ruang Suara, Siaran Langsung, spanduk, dan carousel."
+          },
+          {
+            "tag": "Akuisisi Klien",
+            "title": "Bonus Referensi Pengiklan Baru",
+            "desc": "Dibayar oleh FAMO selama {{adNewClientDays}} hari dengan pengisian ulang oleh pengiklan baru yang dirujuk melalui tautan agensi permanen Anda."
+          },
+          {
+            "tag": "Margin Kreatif",
+            "title": "Desain, Produk Digital & Ruang Siap Pakai",
+            "desc": "Kebebasan penetapan harga penuh untuk aset desain dan template toko, dengan pembagian komisi yang ditentukan agensi per kampanye."
+          },
+          {
+            "tag": "Penawaran Escrow",
+            "title": "Sponsor Selebriti & Penyiar",
+            "desc": "Koin Min {{spMinCoins}}: Biaya escrow platform {{spFeePct}}% dipotong terlebih dahulu; sisa {{spNetPoolPct}}% dibagi berdasarkan kesepakatan."
+          }
+        ],
+        "tableTitles": [
+          "Referensi Tarif Promosi Harian (Koin {{coinsPerUsd}} = $1 USD)",
+          "Pengganda Penargetan Geografis (Contoh Postingan yang Dipromosikan)"
+        ],
+        "rows": {
+          "post": "Postingan yang Dipromosikan",
+          "room": "Kamar yang Dipromosikan / Langsung",
+          "banner": "Spanduk Utama",
+          "carousel": "Rak Korsel Unggulan",
+          "single": "Negara Tunggal (Dasar)",
+          "multi": "Multi-Negara",
+          "global": "Jangkauan Global"
+        },
+        "tools": [
+          "Delegasi Agen Iklan Langsung terpicu pada Postingan, Ruang Bisnis, Ruang Suara, dan Siaran Langsung.",
+          "Pembuat Paket mendukung Halaman Penawaran Agensi publik langsung Anda secara otomatis.",
+          "Antrian Permintaan Klien Khusus (paket + iklan selebriti) dengan pesan, tautan profil & konteks ruang.",
+          "Alur kerja undangan Iklan Video Selebriti memisahkan mitra yang disetujui (dengan avatar) dari undangan yang tertunda.",
+          "Tinjauan portofolio & antrean persetujuan Toko Digital / Kreator Meningkat di dalam studio Anda.",
+          "Tautan formulir permohonan pembuat konten terstruktur dengan pertanyaan ruang bisnis & kesiapan penjualan."
+        ],
+        "steps": [
+          {
+            "title": "Terima Penawaran Agen Iklan Swasta",
+            "desc": "Tautan langsung terkait dengan #ID FAMO Anda dengan ketentuan resmi dan tarif komisi."
+          },
+          {
+            "title": "Kirim Profil & KYC Langsung",
+            "desc": "Pilih nama agensi yang unik, unggah ID di sisi depan, dan ambil foto selfie kamera FAMO secara langsung."
+          },
+          {
+            "title": "Persetujuan & Aktivasi Instan",
+            "desc": "Dapatkan lencana Agen Iklan terverifikasi dan Studio Agen Iklan lengkap Anda setelah disetujui."
+          },
+          {
+            "title": "Publikasikan Paket & Tutup Penawaran",
+            "desc": "Luncurkan paket layanan, bergabunglah dengan desainer & selebritas, dan bagikan URL Penawaran publik Anda."
+          }
+        ],
+        "terms": [
+          "Nama agensi diterapkan secara unik di seluruh platform untuk mencegah peniruan identitas.",
+          "Klien dapat mencabut delegasi atau mengembalikan saldo Kartu Promo yang belum terpakai kapan saja.",
+          "Setiap selebriti/pembawa acara mempunyai kebebasan penuh untuk menerima/menolak brief dan memperbarui harga minimumnya.",
+          "Memenuhi syarat untuk peningkatan di tempat guna menambahkan Keluarga Kreator atau kemampuan Isi Ulang tanpa perlu mengunggah ulang KYC."
+        ],
+        "safeguards": [
+          "Escrow melindungi pengiklan dan pencipta pada setiap kesepakatan sponsorship.",
+          "Label pengungkapan iklan wajib dan standar kepatuhan komersial yang ketat.",
+          "Uang jaminan opsional yang dapat dikembalikan disimpan dalam cadangan terbatas dan dikembalikan pada saat penutupan bersih."
+        ],
+        "ctaTitle": "Luncurkan Biro Iklan Tersertifikasi Anda di FAMO",
+        "ctaSubtitle": "Minta undangan orientasi pribadi Anda dari FAMO HQ dan mulailah meluncurkan kampanye."
+      },
+      "digital-creator": {
+        "categoryTag": "Dek Kreator Digital · Desain & Penyimpanan",
+        "title": "Kreator & Desainer Digital",
+        "subtitle": "Luncurkan Ruang Bisnis Kreatif Anda dan Toko Digital yang terlindungi, jual desain, templat, dan file digital dengan kebebasan harga penuh, dan dapatkan hingga 90% dari setiap penjualan.",
+        "heroTagline": "Pertahankan 80%–90% · Kebebasan Penetapan Harga Penuh · Pengiriman File Terlindungi",
+        "stats": [
+          "Pencipta Menyimpan Per Penjualan",
+          "Biaya Terendah (Tingkat Elite)",
+          "Kategori Produk Digital",
+          "Penawaran Toko Langsung + Agensi"
+        ],
+        "pillars": [
+          {
+            "title": "Bagi Hasil Kreator yang Meningkat",
+            "desc": "Mulai pertahankan 80% (Rising Creator), tingkatkan otomatis ke 85% (Pro Designer), dan raih 90% (Elite Studio) seiring pertumbuhan penjualan Anda."
+          },
+          {
+            "title": "Pengiriman File Terlindungi",
+            "desc": "Aset digital Anda berada di penyimpanan terenkripsi pribadi dan hanya dapat dibuka untuk pembeli terverifikasi melalui tautan unduhan yang ditandatangani setelah pembayaran."
+          },
+          {
+            "title": "Pesanan & Agen Klien Kustom",
+            "desc": "Kirim penawaran khusus pribadi langsung ke klien, dan berkolaborasi dengan beberapa Agen Iklan Tersertifikasi tanpa meninggalkan keluarga Anda."
+          },
+          {
+            "title": "Jalur Persetujuan Ganda",
+            "desc": "Buka kunci Toko Digital Anda baik secara langsung melalui Administrasi Kantor Pusat atau melalui dukungan dari Agen Periklanan Bersertifikat."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Toko Umum",
+            "title": "Produk Digital Siap Pakai",
+            "desc": "Jual desain grafis, paket video/gerak, aset foto, templat ruang siap pakai, file audio, e-book PDF, dan banyak lagi."
+          },
+          {
+            "tag": "Pesanan Khusus",
+            "title": "Hasil Desain Klien yang dipesan lebih dahulu",
+            "desc": "Tetapkan harga khusus untuk masing-masing klien dan kirimkan file yang dilindungi langsung di dalam FAMO."
+          },
+          {
+            "tag": "Jalur Agensi",
+            "title": "Kolaborasi Kampanye Agensi",
+            "desc": "Menghasilkan materi iklan untuk kampanye pengiklan melalui Agen Iklan Tersertifikasi dengan pemisahan per kampanye yang transparan."
+          }
+        ],
+        "tableTitles": [
+          "Tingkatan & Bagi Hasil Pembuat Toko Digital",
+          "Jenis Produk Digital yang Didukung"
+        ],
+        "rows": {
+          "rising": "Pencipta yang sedang naik daun",
+          "pro": "Desainer Pro",
+          "elite": "Studio Elit",
+          "catDesign": "Desain / Grafis",
+          "exDesign": "Logo, kit merek, poster iklan, spanduk ruangan",
+          "catVideo": "Video / Gerakan",
+          "exVideo": "Intro, pengeditan gulungan, video promo pendek",
+          "catTemplate": "Templat Ruang Siap",
+          "exTemplate": "Tata letak & aset ruang bisnis turnkey",
+          "catOther": "Audio / PDF / Foto",
+          "exOther": "Paket suara, panduan, bundel aset"
+        },
+        "tools": [
+          "Ruang Bisnis Kreatif Penuh dengan strip etalase Toko Digital baris depan.",
+          "Pengajuan persetujuan portofolio bawaan ke Administrasi Kantor Pusat atau Agen Iklan Tersertifikasi mana pun.",
+          "Tab ruang kerja terisolasi untuk setiap Biro Iklan eksternal yang berkolaborasi dengan Anda—tanpa kekacauan.",
+          "Pos sorotan umpan opsional dihasilkan secara otomatis saat menerbitkan item digital baru.",
+          "Amankan perpustakaan pembeli dengan tautan unduhan kedaluwarsa yang ditandatangani untuk melindungi IP Anda."
+        ],
+        "steps": [
+          {
+            "title": "Luncurkan Ruang Bisnis Anda",
+            "desc": "Ciptakan ruang kreatif Anda di FAMO dan tunjukkan sampel portofolio terbaik Anda."
+          },
+          {
+            "title": "Dapatkan Persetujuan Toko Digital",
+            "desc": "Kirimkan portofolio Anda ke Administrasi Kantor Pusat atau Agen Periklanan Bersertifikat."
+          },
+          {
+            "title": "Unggah Aset & Tetapkan Harga",
+            "desc": "Unggah file yang dilindungi, tetapkan harga Anda sendiri, dan publikasikan langsung ke etalase Anda."
+          },
+          {
+            "title": "Skala Penjualan & Penawaran Agensi",
+            "desc": "Penuhi pesanan klien publik & khusus dan tingkatkan tingkat penyimpanan pembuat konten dari 80% menjadi 90%."
+          }
+        ],
+        "terms": [
+          "Semua aset yang diunggah harus asli atau memiliki lisensi yang sesuai dan tidak ada pelanggaran hak cipta.",
+          "Pembuat konten mengontrol harga mereka sendiri; kampanye lembaga menyetujui pembagian yang transparan per delegasi.",
+          "Semua komisi dan tingkat biaya platform (20% / 15% / 10%) dihitung secara otomatis dan ditampilkan secara langsung."
+        ],
+        "safeguards": [
+          "Penyimpanan terenkripsi pribadi dan URL bertanda tangan berbatas waktu melindungi file materi iklan Anda.",
+          "Jaminan pembayaran di muka memastikan Anda tidak pernah mengirimkan pekerjaan digital tanpa bayaran."
+        ],
+        "ctaTitle": "Ubah Kreativitas Anda Menjadi Toko Digital 24/7",
+        "ctaSubtitle": "Buka Ruang Bisnis Anda di FAMO hari ini dan uangkan desain Anda dengan aman."
+      },
+      "recharge-agent": {
+        "categoryTag": "Dek Mitra Likuiditas · Agen Isi Ulang",
+        "title": "Agen Isi Ulang Resmi",
+        "subtitle": "Menjadi mitra likuiditas lokal tersertifikasi FAMO: beli Koin grosir dengan bonus hingga 25% dan penuhi pembayaran bulanan kreator terkonsolidasi dengan kompensasi Koin grosir otomatis.",
+        "heroTagline": "Bonus Grosir 10%–25% · Keamanan Escrow · Kompensasi Pembayaran Otomatis",
+        "stats": [
+          "Kisaran Bonus Grosir",
+          "Koin Dasar per $1 USD",
+          "Bonus Kompensasi Pembayaran",
+          "Perlindungan Pesanan"
+        ],
+        "pillars": [
+          {
+            "title": "Meningkatnya Margin Grosir",
+            "desc": "Beli inventaris dengan Koin dasar {{coinsPerUsd}}/$1 dengan bonus grosir gratis yang ditingkatkan dari 10% hingga 25% untuk top-up yang lebih besar."
+          },
+          {
+            "title": "Bonus Kompensasi Pembayaran Bulanan",
+            "desc": "Penuhi manifes pembayaran kreator gabungan dan terima kompensasi Koin grosir otomatis (+5% di bawah $1.000, 10%–25% yang cocok dengan tingkatan massal di atas)."
+          },
+          {
+            "title": "Buku Besar Aktivitas Tingkat Audit",
+            "desc": "Membedakan dengan jelas top-up langsung, kompensasi pembayaran (dengan ID permintaan), komisi, transfer klien (dengan avatar), dan pelepasan escrow."
+          },
+          {
+            "title": "Operasi Seluler yang Aman",
+            "desc": "Sakelar ketersediaan langsung (Aktif / Jauh / Offline) menyertakan langkah konfirmasi untuk mencegah ketukan yang tidak disengaja pada ponsel."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Penjualan Langsung",
+            "title": "Bonus Persediaan Koin Grosir",
+            "desc": "Batch grosir yang lebih besar membuka persentase bonus Koin yang lebih tinggi, meningkatkan margin penjualan kembali langsung Anda."
+          },
+          {
+            "tag": "Manifes Pembayaran",
+            "title": "Kompensasi Pembayaran Kreator",
+            "desc": "Bayar kumpulan penarikan pengguna yang terkonsolidasi secara lokal dan dapatkan kompensasi Koin grosir instan yang ditampilkan secara transparan di muka."
+          },
+          {
+            "tag": "Direktori Resmi",
+            "title": "Daftar Agen Lokal Unggulan",
+            "desc": "Lencana terverifikasi dan metode pembayaran lokal ditampilkan langsung kepada pengguna di negara Anda untuk isi ulang dan pembayaran."
+          }
+        ],
+        "tableTitles": [
+          "Pembelian Koin Grosir & Tingkatan Bonus",
+          "Tarif Kompensasi Manifes Pembayaran Bulanan"
+        ],
+        "tools": [
+          "Panel Agen Isi Ulang Khusus (atau tab terisolasi di dalam Agen Layanan Lengkap yang digabungkan).",
+          "Lencana peringatan merah dengan visibilitas tinggi pada pembayaran dan bukti penarikan yang ditetapkan.",
+          "Manifes pembayaran terkonsolidasi yang menunjukkan total pengguna dan kompensasi Koin grosir yang tepat di setiap tahap.",
+          "Buku besar aktivitas terperinci yang dapat disaring yang membedakan top-up, kompensasi, komisi, dan transfer.",
+          "Dialog konfirmasi 2 langkah pada sakelar ketersediaan langsung (Aktif / Jauh / Offline)."
+        ],
+        "steps": [
+          {
+            "title": "Terima Penawaran Agen Pribadi",
+            "desc": "Penawaran langsung terikat pada tingkat bonus grosir resmi daftar FAMO #ID Anda."
+          },
+          {
+            "title": "Daftar Metode Pembayaran & KYC Langsung",
+            "desc": "Tentukan jalur pembayaran lokal yang didukung, unggah ID depan, dan ambil selfie kamera FAMO langsung."
+          },
+          {
+            "title": "Tinjauan & Setoran Opsional",
+            "desc": "Kantor Pusat meninjau profil Anda (uang jaminan opsional yang dapat dikembalikan disimpan dalam cadangan terbatas jika diperlukan)."
+          },
+          {
+            "title": "Aktifkan & Penuhi Pesanan",
+            "desc": "Lencana Agen Isi Ulang terverifikasi Anda akan aktif untuk isi ulang dan manifes pembayaran bulanan."
+          }
+        ],
+        "terms": [
+          "Hormati tarif resmi, tanggapi segera, dan simpan tanda terima pembayaran yang terverifikasi.",
+          "Saldo grosir tidak dapat dikembalikan setelah digunakan sebagian, kecuali dalam kasus luar biasa seperti penutupan agen atau penangguhan yang tunduk pada tinjauan Kantor Pusat.",
+          "Jangan pernah meminta kata sandi pengguna atau bertransaksi melalui akun pihak ketiga yang belum terverifikasi."
+        ],
+        "safeguards": [
+          "Escrow mengunci Koin dengan aman selama transaksi hingga konfirmasi penerimaan terverifikasi.",
+          "Bukti pembayaran diverifikasi pada setiap manifes sebelum mengeluarkan kompensasi grosir.",
+          "Uang jaminan opsional yang dapat dikembalikan disimpan dalam cadangan terbatas dan dikembalikan pada saat penutupan bersih."
+        ],
+        "ctaTitle": "Menjadi Agen Isi Ulang Bersertifikat di Wilayah Anda",
+        "ctaSubtitle": "Hubungi Kantor Pusat FAMO atau Direktur Regional Anda untuk menerima tawaran orientasi pribadi Anda."
+      },
+      "regional-director": {
+        "categoryTag": "Dek Ekspansi Strategis · Divisi Regional",
+        "title": "Direktur Divisi Regional",
+        "subtitle": "Pimpin ekspansi FAMO di negara atau wilayah Anda, agen perekrutan & agen isi ulang, kelola tim staf hingga 12 asisten, dan dapatkan penggantian berulang ditambah bonus kemenangan kompetisi.",
+        "heroTagline": "Komisi Override + Bonus Podium Penuh + Biaya Likuidasi Koin 0%.",
+        "stats": [
+          "Agensi & Penggantian Iklan",
+          "Penggantian Volume Isi Ulang",
+          "Bonus Kemenangan Kompetisi",
+          "Kursi Staf dengan Izin"
+        ],
+        "pillars": [
+          {
+            "title": "Memperparah Penggantian Regional",
+            "desc": "Hasilkan {{divFamPct}}% dari aktivitas Pembuat & Agen Iklan yang diawasi ditambah {{divRechPct}}% dari volume Agen Isi Ulang tertaut."
+          },
+          {
+            "title": "Bonus Kemenangan Kompetisi Ekstra",
+            "desc": "Setiap kali kreator, keluarga, atau agensi yang berafiliasi mencapai Top-3, FAMO membayar divisi Anda {{minCompPct}}%–{{maxCompPct}}% ditambah bonus podium tetap penuh—tanpa potongan dari pemenang."
+          },
+          {
+            "title": "Likuidasi Biaya 0% Fleksibel",
+            "desc": "Transfer/jual Koin divisi terpisah secara grosir ke Agen Isi Ulang, secara eceran ke pengguna mana pun (#ID), atau kirimkan permintaan pembayaran bulanan."
+          },
+          {
+            "title": "Portal Komando Daerah Lengkap",
+            "desc": "Tunjuk hingga 12 asisten staf dengan izin khusus, bukti pembayaran agen pra-tinjau, dan keluarkan moderasi sementara selama 5–60 menit di dalam wilayah Anda."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Penggantian Berulang",
+            "title": "Aktivitas Agensi, Keluarga & Iklan",
+            "desc": "Penggantian bulanan otomatis dari setiap Kreator, Iklan, atau Agensi Layanan Lengkap yang ditugaskan ke divisi Anda."
+          },
+          {
+            "tag": "Volume Isi Ulang",
+            "title": "Volume Agen Isi Ulang Tertaut",
+            "desc": "Melacak secara otomatis di setiap Agen Isi Ulang yang direkrut atau ditugaskan di bawah wilayah Anda."
+          },
+          {
+            "tag": "Bonus Acara",
+            "title": "Bonus Kompetisi 3 Teratas Per Pemenang",
+            "desc": "Contoh kemenangan bulanan (Koin {{exMonthlyPrize}}): {{exMonthlyPct}}% ({{exMonthlyPctBonus}}) + bonus podium penuh {{exMonthlyPodiumCoins}} = Koin {{exMonthlyTotal}}."
+          }
+        ],
+        "tableTitles": [
+          "Bonus Kemenangan Kompetisi Regional Per Acara"
+        ],
+        "rows": {
+          "yearly": "Tahunan & Musiman Utama",
+          "monthly": "Kejuaraan Bulanan",
+          "weekly": "Kejuaraan Mingguan",
+          "pkLive": "Tim PK / Langsung / Suara",
+          "arcade": "Arkade & Templat Video",
+          "daily": "Kejuaraan Harian"
+        },
+        "tools": [
+          "Dompet Pendapatan Regional yang dipisahkan secara ketat (berbeda dari Koin & Permata pribadi).",
+          "Portal perekrutan & Peningkatan/Penggabungan langsung (#ID) menghubungkan mitra yang disetujui secara otomatis ke divisi Anda.",
+          "Panel Manajemen Staf untuk hingga 12 asisten dengan izin terperinci yang diberikan kepada direktur.",
+          "Antrian pra-review untuk tanda terima bukti pembayaran Agen Isi Ulang yang terafiliasi sebelum finalisasi HQ.",
+          "Moderasi regional sementara (penangguhan 5–60 menit) yang diterapkan secara ketat pada divisi Anda dengan peringatan HQ.",
+          "Alur Transfer/Likuidasi mencantumkan Agen Isi Ulang divisi Anda terlebih dahulu dengan avatar profil."
+        ],
+        "steps": [
+          {
+            "title": "Pelingkupan Wilayah & Penawaran Strategis",
+            "desc": "HQ mengeluarkan penawaran khusus yang menentukan kode wilayah, negara, dan tarif penggantian."
+          },
+          {
+            "title": "KYC Langsung & Rencana Ekspansi",
+            "desc": "Unggah ID depan, ambil selfie kamera FAMO langsung, dan secara opsional lampirkan bukti atau rencana bisnis."
+          },
+          {
+            "title": "Persetujuan Kantor Pusat & Aktivasi Portal",
+            "desc": "Lencana Direktur Regional dan portal Anda terbuka setelah disetujui (dan deposit opsional jika diminta)."
+          },
+          {
+            "title": "Bangun Staf & Skalakan Mitra",
+            "desc": "Menunjuk asisten, merekrut agen/agen, dan mendorong kemenangan kejuaraan regional."
+          }
+        ],
+        "terms": [
+          "Ketiga peringkat 3 Teratas tidak harus berasal dari satu divisi—setiap pemenang yang berafiliasi mendapatkan bonus terpisah.",
+          "Bonus Koin podium tetap dibayarkan LENGKAP di atas persentase (tidak pernah dikalikan).",
+          "Direktur Regional tidak boleh mengikat FAMO secara hukum atau menandatangani kontrak eksternal tanpa izin tertulis.",
+          "Tinjauan kinerja Kantor Pusat setiap triwulan memastikan pertumbuhan berkelanjutan dan kualitas layanan regional."
+        ],
+        "safeguards": [
+          "Penangguhan regional sementara (5–60 menit) berlaku ketat untuk divisi Anda dan langsung mengingatkan markas besar.",
+          "Uang jaminan opsional yang dapat dikembalikan disimpan dalam cadangan terbatas dan dikembalikan pada saat penutupan bersih."
+        ],
+        "ctaTitle": "Pimpin Ekspansi FAMO di Wilayah Anda",
+        "ctaSubtitle": "Hubungi Kantor Pusat FAMO untuk mendiskusikan penetapan wilayah dan menerima tawaran kemitraan regional khusus Anda."
+      }
+    }
   }
 }

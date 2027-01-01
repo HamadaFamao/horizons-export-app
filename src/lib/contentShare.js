@@ -32,16 +32,25 @@ export function internalSharePath(value, origin) {
     const url=new URL(value);
     if (url.origin!==origin && url.origin!=='https://getfamo.com') return null;
     if (url.username||url.password) return null;
+    if (url.pathname.startsWith('/deck/')) {
+      const token = url.pathname.slice('/deck/'.length).replace(/\/+$/, '');
+      if (/^[a-fA-F0-9]{16,64}$/.test(token)) {
+        const lang = url.searchParams.get('lang');
+        const qs = lang && /^[a-z]{2}(-[a-z]{2})?$/i.test(lang) ? `?lang=${lang.toLowerCase()}` : '';
+        return `/deck/${token.toLowerCase()}${qs}`;
+      }
+      return null;
+    }
     if (url.pathname === '/presentations' || url.pathname === '/presentations/') {
       const lang = url.searchParams.get('lang');
-      const qs = lang === 'ar' || lang === 'en' ? `?lang=${lang}` : '';
+      const qs = lang && /^[a-z]{2}(-[a-z]{2})?$/i.test(lang) ? `?lang=${lang.toLowerCase()}` : '';
       return `/presentations${qs}`;
     }
     if (url.pathname.startsWith('/presentations/')) {
       const slug = url.pathname.slice('/presentations/'.length).replace(/\/+$/, '');
       if (/^[a-z0-9-]{2,64}$/.test(slug)) {
         const lang = url.searchParams.get('lang');
-        const qs = lang === 'ar' || lang === 'en' ? `?lang=${lang}` : '';
+        const qs = lang && /^[a-z]{2}(-[a-z]{2})?$/i.test(lang) ? `?lang=${lang.toLowerCase()}` : '';
         return `/presentations/${encodeURIComponent(slug)}${qs}`;
       }
       return null;

@@ -13548,5 +13548,657 @@
     "depositLoadingGateways": "Checking active payment gateways...",
     "depositGatewayDisabledTag": "Disabled in Admin",
     "depositManageGatewaysBtn": "Manage Payment Gateways in Admin"
+  },
+  "partnerPresentations": {
+    "ui": {
+      "whyPartner": "Waarom samenwerken met FAMO?",
+      "earningPrograms": "Verdienprogramma's en inkomstenstromen",
+      "builtInTools": "Ingebouwde platformtools en -functies",
+      "howToStart": "Hoe u aan de slag kunt gaan",
+      "keyTerms": "Belangrijkste voorwaarden en beleid",
+      "safeguards": "Beveiligingen en bescherming",
+      "openLiveDeck": "Live-presentatie openen",
+      "copyLink": "Kopieer link",
+      "downloadFile": "Downloaden",
+      "downloadOffline": "Offlinebestand downloaden",
+      "signInJoin": "Aanmelden / lid worden van FAMO",
+      "contactHq": "Neem contact op met het FAMO-hoofdkantoor",
+      "allDecksAdmin": "Beheerhub",
+      "navOverview": "Overzicht",
+      "navWhy": "Waarom FAMO",
+      "navEarnings": "Inkomsten",
+      "navRates": "Tarieven",
+      "navTools": "Gereedschap",
+      "navSteps": "Stappen",
+      "navTerms": "Voorwaarden",
+      "restrictedTitle": "Vertrouwelijke privélink vereist",
+      "restrictedDesc": "Elke FAMO-partnerpresentatie is strikt vertrouwelijk en vereist een eigen unieke link die rechtstreeks door uw manager of het FAMO-hoofdkantoor wordt gedeeld.",
+      "linkCopiedTitle": "Presentatielink gekopieerd",
+      "downloadedTitle": "Presentatie gedownload (.html)",
+      "downloadedDesc": "Opent offline op telefoons en desktops en kan worden afgedrukt als PDF of rechtstreeks worden gedeeld.",
+      "backHome": "Terug naar FAMO",
+      "gemsUnit": "Edelstenen",
+      "coinsUnit": "Munten",
+      "eventsBadge": "Evenementen",
+      "liveGiftsBadge": "Levende geschenken",
+      "yourPriceBadge": "Jouw prijs",
+      "customBadge": "Aangepast",
+      "verifiedBadge": "Geverifieerd",
+      "platformPaidTag": "Platformbetaald",
+      "freedomLabel": "100%",
+      "confidentialFooter": "Vertrouwelijke presentatie · FAMO DIGITAL TALENT · https://getfamo.com",
+      "colFixedGemTier": "Vaste edelstenenlaag",
+      "colPayoutUsd": "Uitbetaling (USD)",
+      "colTierProgram": "Niveau / programma",
+      "colCoreReq": "Kernvereiste",
+      "colRewardBenefit": "Beloning / voordeel",
+      "colAdFormat": "Advertentie-indeling",
+      "colDailyRateCoins": "Dagtarief (munten)",
+      "colUsdApprox": "USD Ca.",
+      "colGeoScope": "Geo-bereik",
+      "colMultiplier": "Vermenigvuldiger",
+      "colExampleDailyRate": "Voorbeeld dagtarief",
+      "colTier": "Niveau",
+      "colTotalSalesUsd": "Totale omzet (USD-eq.)",
+      "colPlatformFee": "Platformkosten",
+      "colCreatorKeeps": "Schepper houdt",
+      "colCategory": "Categorie",
+      "colPracticalExamples": "Praktische voorbeelden",
+      "colBatchUsd": "Partij (USD)",
+      "colBaseCoins": "Basismunten",
+      "colBonusCoins": "Bonusmunten",
+      "colBonusPct": "Bonus%",
+      "colManifestTotalUsd": "Manifest totaal (USD)",
+      "colCompetitionEvent": "Competitie / Evenement",
+      "colFixedPodiumBonus": "Vaste podiumbonus",
+      "autoPerWinner": "Auto per winnaar",
+      "under1000": "Minder dan $ 1.000"
+    },
+    "decks": {
+      "creator-family-manager": {
+        "categoryTag": "Executive Partner Deck · Familiebeheer",
+        "title": "Familiemanager van maker",
+        "subtitle": "Bouw en leid je Creator Family op FAMO, coach live hosts en makers, en verdien transparante terugkerende commissies met directe zelfintrekking voor elk lid.",
+        "heroTagline": "Geen gedoe met beheer · Geautomatiseerde commissies · Ingebouwde vergaderstudio",
+        "stats": [
+          "Leader Gem-commissie",
+          "Verwijzingsbonus ({{refDays}}d)",
+          "Min. niveau vaste edelstenen",
+          "Maandelijks uitbetalingsvenster"
+        ],
+        "pillars": [
+          {
+            "title": "Transparante geautomatiseerde uitbetalingen",
+            "desc": "Uw commissie van {{leaderPct}}% wordt rechtstreeks in uw uniforme Gems-portemonnee geplaatst, met een grootboek met tijdstempel dat het openingssaldo, de bronnen en elke beweging bijhoudt."
+          },
+          {
+            "title": "Zelfopzegging van rechtstreeks lid",
+            "desc": "Elk lid neemt rechtstreeks op via de door hem gewenste methode: geen bewaarrisico, meer vertrouwen van de maker en geen last van handmatige uitbetalingsdistributie."
+          },
+          {
+            "title": "Open samenwerkingsecosysteem",
+            "desc": "Je aangesloten makers en ontwerpers kunnen samenwerken met gecertificeerde reclamebureaus voor extra inkomsten zonder ooit je makersfamilie te verlaten."
+          },
+          {
+            "title": "Naadloze full-service upgrade",
+            "desc": "Voeg advertentie- of opwaardeermogelijkheden later samen onder dezelfde geverifieerde identiteit, zonder dat een ID of selfie opnieuw hoeft te worden geüpload."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Stroom 1",
+            "title": "Terugkerende Family Gem-commissie",
+            "desc": "Wordt automatisch berekend op basis van de edelstenen die je hosts en makers hebben verdiend in Voice Rooms, live-uitzendingen en geschenken (referentietarief: ${{leaderGemRate}} / edelsteen)."
+          },
+          {
+            "tag": "Stroom 2",
+            "title": "Verwijzingsbonus voor gebruikers en opwaarderen",
+            "desc": "Doorlopende toeschrijvingsbonus van {{refDays}} dagen voor elke nieuwe gebruiker die wordt aangemeld via de verwijzingslink van uw bureau."
+          },
+          {
+            "tag": "Stroom 3",
+            "title": "Familieprestaties en klassementen",
+            "desc": "Dagelijkse, wekelijkse, maandelijkse, seizoens- en team PK-ranglijsten die de zichtbaarheid vergroten en goed presterende hosts aantrekken."
+          }
+        ],
+        "tableTitles": [
+          "Vaste uitbetalingsniveaus voor edelstenen (directe maandelijkse uitbetaling)"
+        ],
+        "tools": [
+          "Leaderboard voor topverdieners per cyclus met transparante edelstenentotalen voor leden.",
+          "Familiemoderators kunnen het dagelijkse gemeenschapstoezicht delegeren.",
+          "Family Meeting Studio: inline chat, deelnemerslijst, handopsteken/podiumgoedkeuring, delen van afbeeldingen/bestanden en zwevende minimalisatiebalk.",
+          "Vergaderingsopnamen: 60 gratis wekelijkse minuten die 48 uur lang worden bewaard, zodat afwezige leden kunnen inhalen, uitbreidbaar met munten.",
+          "Speciale familiechat met inline weergave van afbeeldingen op volledige grootte.",
+          "Gedetailleerde Gems & Source Ledger geïntegreerd met één uniform opnameaanvraagformulier."
+        ],
+        "steps": [
+          {
+            "title": "Ontvang een privé-HQ-uitnodiging",
+            "desc": "Ontvang de link voor uw directe partneraanbieding gekoppeld aan uw FAMO-account (#ID)."
+          },
+          {
+            "title": "Gegevens indienen en live KYC",
+            "desc": "Upload uw identiteitsbewijs aan de voorkant en maak een live selfie via FAMO Camera rechtstreeks op de aanbiedingspagina."
+          },
+          {
+            "title": "HQ beoordeling en goedkeuring",
+            "desc": "De administratie beoordeelt uw dossier en activeert uw gezin (optionele borgsom alleen op aanvraag)."
+          },
+          {
+            "title": "Lanceer en laat uw team groeien",
+            "desc": "Uw geverifieerde badge en Family HQ-dashboard worden onmiddellijk geactiveerd, zodat u hosts kunt werven en verdienen."
+          }
+        ],
+        "terms": [
+          "Opnames open dagen {{withdrawalStartDay}}–{{withdrawalEndDay}} elke maand wanneer geopend door het hoofdkantoor, beperkt tot 1 verzoek per gebruiker per cyclus.",
+          "Leden kiezen een vast edelstenenniveau om op te nemen en bewaren alle resterende edelstenen veilig in hun portemonnee.",
+          "De minimale uitbetaling volgt de gekozen uitbetalingsmethode (PayPal, Official Recharge Agent, lokale portemonnee of bankoverschrijving).",
+          "Strikte naleving van de wettelijke leeftijd (18+ of lokale meerderheid), geen valse accounts en geen verborgen ledenkosten."
+        ],
+        "safeguards": [
+          "Leiders kunnen de samengevoegde ledeninkomsten niet opnemen, waardoor zowel makers als managers worden beschermd.",
+          "Onveranderlijk grootboek met tijdstempel waarin openingssaldi, commissies, geschenken en inhoudingen worden weergegeven.",
+          "Elke optionele restitueerbare borg wordt vastgehouden in een speciale, beperkte bankreserve en terugbetaald bij schone afsluiting."
+        ],
+        "ctaTitle": "Klaar om leiding te geven aan een topcreatorfamilie op FAMO?",
+        "ctaSubtitle": "Neem contact op met de FAMO-administratie of een regionale directeur om uw persoonlijke onboarding-uitnodiging te ontvangen."
+      },
+      "content-creators": {
+        "categoryTag": "Creator Growth Deck · Live en inhoud",
+        "title": "Contentmakers en live hosts",
+        "subtitle": "Zet uw stem, creativiteit en publiek om in een duurzaam inkomen via livestreams, stemkamers, postgeschenken, bekijk beloningen en vrijwillige videoadvertenties van beroemdheden.",
+        "heroTagline": "5 inkomstenstromen · Directe zelfuitbetalingen · Volledige controle over advertentieprijzen",
+        "stats": [
+          "Edelstenen / 1.000 gekwalificeerde weergaven",
+          "Min. opname (10k edelstenen)",
+          "Volgers voor advertenties van beroemdheden",
+          "Maandelijkse uitbetalingsdagen"
+        ],
+        "pillars": [
+          {
+            "title": "100% directe zelfuitbetalingen",
+            "desc": "Je verdiende edelstenen zijn rechtstreeks van jou: kies een vast edelstenenniveau om op te nemen en bewaar het resterende saldo veilig in je portemonnee."
+          },
+          {
+            "title": "Wis ontgrendelmijlpalen",
+            "desc": "Begin met het genereren van inkomsten met postcadeaus bij slechts 500 volgers, ontgrendel vervolgens weergavebeloningen en profileer vervolgens geschenken en merksponsoringsdeals."
+          },
+          {
+            "title": "Creatieve onafhankelijkheid",
+            "desc": "Sluit je aan bij een Creator Family voor coaching terwijl je vrijelijk samenwerkt met reclamebureaus, waarbij je altijd het recht behoudt om advertenties te accepteren of te weigeren."
+          },
+          {
+            "title": "Pro Studio- en AR-tools",
+            "desc": "Ingebouwde DeepAR-schoonheids- en 3D-effecten, videosjablonen, kristalheldere Voice Rooms en spannende Team PK-wedstrijden."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Leef en stem",
+            "title": "Geschenken voor realtime uitzendingen en spraakruimtes",
+            "desc": "Ontvang geanimeerde interactieve geschenken tijdens live-uitzendingen, Voice Rooms en PK-gevechten, die automatisch worden gecrediteerd als edelstenen."
+          },
+          {
+            "tag": "Niveau 1",
+            "title": "Cadeaus voor post- en korte video's",
+            "desc": "Ontgrendelt bij {{t1Followers}}-volgers of kamerniveau {{t1RoomLevel}}+ met {{t1Views}}-videoweergaven en een schone reputatie."
+          },
+          {
+            "tag": "Niveau 2",
+            "title": "Video Bekijk het beloningsprogramma",
+            "desc": "Bereik {{t2Followers}}-volgers en {{t2Views}}-weergaven om automatisch edelstenen te verdienen per 1.000 gekwalificeerde weergaven."
+          },
+          {
+            "tag": "Merkaanbiedingen",
+            "title": "Samenwerkingen tussen videoadvertenties en beroemdheden",
+            "desc": "Bij meer dan 10.000 volgers + 100 uur live + 100 uur videoweergaven kunt u zich vrijwillig aanmelden, uw minimumprijs en -duur instellen en elke opdracht vrijelijk accepteren/weigeren."
+          }
+        ],
+        "tableTitles": [
+          "Vereisten voor het niveau voor het genereren van inkomsten voor makers",
+          "Voorbeeld van uitbetalingsniveaus voor vaste edelstenen"
+        ],
+        "rows": {
+          "t1Name": "Niveau 1: Cadeaus posten",
+          "t1Req": "{{t1Followers}}-volgers + {{t1Views}}-weergaven (of Lvl {{t1RoomLevel}}-kamer)",
+          "t1Benefit": "Ontvang geschenken op berichten",
+          "t2Name": "Niveau 2: Beloningen bekijken",
+          "t2Req": "{{t2Followers}}-volgers + {{t2Views}}-weergaven",
+          "t2Benefit": "{{t2GemsPer1k}} Edelstenen / 1.000 keer bekeken",
+          "t3Name": "Niveau 3: Profielgeschenken",
+          "t3Req": "{{t3Followers}} volgers + {{t3Hours}}h live",
+          "t3Benefit": "Directe profielgiften",
+          "celebName": "Aanmelden voor videoadvertenties van beroemdheden",
+          "celebReq": "10.000 volgers + 100 uur live + 100 uur videoweergaven",
+          "celebBenefit": "Stel minimale prijs en zichtbaarheid in voor reclamebureaus"
+        },
+        "tools": [
+          "Live Broadcast Studio met realtime DeepAR-schoonheidsfilters en 3D-effecten.",
+          "Voice Rooms met meerdere zitplaatsen, Team PK-gevechten en dagelijkse/wekelijkse/maandelijkse kampioenschappen.",
+          "Opvouwbare voortgangsbalk voor beroemdheidsadvertenties waarmee volgers, live-uren en videoweergaven worden bijgehouden.",
+          "Speciale inbox voor belangrijke uitnodigingen, zodat merkinformatie en uitnodigingen voor bureaus nooit verloren gaan.",
+          "Gedetailleerde edelstenenportemonnee en brongrootboek met de oorsprong en tijdstempel van elke edelsteen."
+        ],
+        "steps": [
+          {
+            "title": "Maak en polijst uw profiel",
+            "desc": "Stel uw avatar, biografie en niche in en begin vervolgens met het publiceren van authentieke inhoud."
+          },
+          {
+            "title": "Stream, host en groei",
+            "desc": "Bouw volgers, live-uren en weergaven op om automatisch niveaus voor het genereren van inkomsten te ontgrendelen."
+          },
+          {
+            "title": "Optionele familie- en merkdeals",
+            "desc": "Sluit je aan bij een Creator Family voor coaching en accepteer de instructies van een reclamebureau op jouw eigen voorwaarden."
+          },
+          {
+            "title": "Elke maand direct opnemen",
+            "desc": "Dien tijdens de dagen {{withdrawalStartDay}} tot en met {{withdrawalEndDay}} één verzoek tot zelfopname in via het door u gekozen uitbetalingskanaal."
+          }
+        ],
+        "terms": [
+          "De wettelijke meerderjarigheid (18+ of hoger waar de lokale wetgeving dit vereist) is verplicht voor uitbetalingen aan makers.",
+          "Gesponsorde briefs van makers worden vóór uitvoering beschermd door Escrow.",
+          "Makers kunnen op elk gewenst moment hun minimale advertentieprijs/duur bijwerken of zich afmelden voor vermeldingen van bureaus.",
+          "Illegale inhoud, intimidatie, nepbetrokkenheid of dubbele accounts zijn ten strengste verboden."
+        ],
+        "safeguards": [
+          "Bonussen die door een familie of divisie op kampioenschappen worden verdiend, worden nooit afgetrokken van uw winnaarsprijs; FAMO betaalt deze afzonderlijk.",
+          "Geen enkele advertentie of gesponsorde video mag ooit onder uw naam worden weergegeven zonder uw uitdrukkelijke toestemming voor die specifieke opdracht."
+        ],
+        "ctaTitle": "Begin vandaag nog met je Creator Journey op FAMO",
+        "ctaSubtitle": "Meld u gratis aan, publiceer uw beste momenten en ontgrendel inkomsten uit uw doelgroep en merk."
+      },
+      "advertising-agency": {
+        "categoryTag": "Commercieel partnerdeck · Advertentiebureaus",
+        "title": "Gecertificeerde reclamebureaus",
+        "subtitle": "Een complete bureau-engine voor gepromote campagnes, promotiekaarten, ontwerp- en digitale producten en sponsoring van beroemdheden, waarbij platformbetaalde commissies worden gecombineerd met volledige prijsvrijheid.",
+        "heroTagline": "Platformbetaalde commissies + volledige prijsvrijheid + pagina met openbare aanbiedingen",
+        "stats": [
+          "Commissie voor platformadvertenties",
+          "Nieuwe klantbonus ({{adNewClientDays}}d)",
+          "Max. Agentschapsplitsing (Escrow)",
+          "Creatieve en talentprijzen"
+        ],
+        "pillars": [
+          {
+            "title": "Extra commissie betaald door FAMO",
+            "desc": "Verdien {{adPct}}% op gedelegeerde promotie-uitgaven plus {{adNewClientPct}}% op nieuwe adverteerdersopwaarderingen voor {{adNewClientDays}} dagen, rechtstreeks betaald door FAMO."
+          },
+          {
+            "title": "Totale commerciële prijsvrijheid",
+            "desc": "Ontwerpers prijzen creatief werk, digitale producten en kant-en-klare ruimtes; uw bureau bepaalt de verdeling per campagne en onderhandelt rechtstreeks over de prijzen voor advertenties voor beroemdheden."
+          },
+          {
+            "title": "Openbaar agentschap biedt showcase aan",
+            "desc": "Op uw speciale /ad-agency/offers-pagina worden servicepakketten, geverifieerde makers en beroemde partners in overzichtelijke tabbladen met gestructureerde klantverzoeken uitgelicht."
+          },
+          {
+            "title": "Flexibel multifunctioneel creatief team",
+            "desc": "Rekruteer bekwame ontwerpers en videomakers voor uw advertentiebureauteam, zonder hen te dwingen hun Creator Family te verlaten."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Platformbetaald",
+            "title": "Promotie- en promotiekaartcommissie",
+            "desc": "Automatisch gecrediteerd op gedelegeerde gepromote berichten, Voice Rooms, Live-uitzendingen, banners en carrousels."
+          },
+          {
+            "tag": "Acquisitie van klanten",
+            "title": "Nieuwe verwijzingsbonus voor adverteerders",
+            "desc": "Betaald door FAMO voor {{adNewClientDays}} dagen op opwaarderingen door nieuwe adverteerders die zijn doorverwezen via uw permanente bureaulink."
+          },
+          {
+            "tag": "Creatieve marge",
+            "title": "Ontwerp, digitale producten en kant-en-klare ruimtes",
+            "desc": "Volledige prijsvrijheid voor ontwerpmiddelen en winkelsjablonen, met door het bureau gedefinieerde commissieverdelingen per campagne."
+          },
+          {
+            "tag": "Escrow-deals",
+            "title": "Sponsoring van beroemdheden en omroeporganisaties",
+            "desc": "Min {{spMinCoins}}-munten: {{spFeePct}}% platform-escrow-kosten worden eerst afgetrokken; resterende {{spNetPoolPct}}% verdeeld in overleg."
+          }
+        ],
+        "tableTitles": [
+          "Referentie dagelijkse promotietarieven ({{coinsPerUsd}}-munten = $ 1 USD)",
+          "Multipliers voor geografische targeting (voorbeeld van gepromoot bericht)"
+        ],
+        "rows": {
+          "post": "Gepromoveerde post",
+          "room": "Gepromoveerde kamer/live",
+          "banner": "Hoofdbanner",
+          "carousel": "Uitgelichte carrouselplank",
+          "single": "Eén land (basis)",
+          "multi": "Meerlanden",
+          "global": "Mondiaal bereik"
+        },
+        "tools": [
+          "Delegatie van Direct Ad Agency wordt geactiveerd voor berichten, bedrijfsruimten, spraakruimten en live-uitzendingen.",
+          "Pakketbouwer die uw live openbare aanbiedingspagina voor bureaus automatisch aanstuurt.",
+          "Speciale wachtrij voor klantverzoeken (pakketten + advertenties van beroemdheden) met bericht, profiellink en ruimtecontext.",
+          "Workflow voor video-advertentie-uitnodigingen voor beroemdheden, waarbij goedgekeurde partners (met avatars) worden gescheiden van openstaande uitnodigingen.",
+          "Digitale winkel / Rising Creator portfoliobeoordeling en goedkeuringswachtrij in uw studio.",
+          "Gestructureerd aanvraagformulier voor makers met vragen over bedrijfsruimte en verkoopgereedheid."
+        ],
+        "steps": [
+          {
+            "title": "Ontvang een aanbieding voor een privéadvertentiebureau",
+            "desc": "Directe link gekoppeld aan uw FAMO #ID met officiële voorwaarden en commissietarieven."
+          },
+          {
+            "title": "Dien profiel in en live KYC",
+            "desc": "Kies een unieke bureaunaam, upload de voorkant van het identiteitsbewijs en maak een live FAMO-camera-selfie."
+          },
+          {
+            "title": "Goedkeuring en onmiddellijke activering",
+            "desc": "Ontvang na goedkeuring uw geverifieerde Ads Agent-badge en de volledige Ad Agency Studio."
+          },
+          {
+            "title": "Pakketten publiceren en deals sluiten",
+            "desc": "Lanceer servicepakketten, neem ontwerpers en beroemdheden aan en deel uw openbare aanbiedingen-URL."
+          }
+        ],
+        "terms": [
+          "Namen van bureaus worden op het hele platform uniek afgedwongen om nabootsing van identiteit te voorkomen.",
+          "Klanten kunnen op elk moment de delegatie intrekken of ongebruikte Promo Card-saldi terugbetalen.",
+          "Elke beroemdheid/presentator behoudt de volledige vrijheid om opdrachten te accepteren/weigeren en hun minimumprijzen bij te werken.",
+          "Komt in aanmerking voor een interne upgrade om Creator Family- of Recharge-mogelijkheden toe te voegen zonder KYC-herupload."
+        ],
+        "safeguards": [
+          "Escrow beschermt zowel adverteerders als makers bij elke sponsorovereenkomst.",
+          "Verplichte labels voor openbaarmaking van advertenties en strikte commerciële nalevingsnormen.",
+          "Elke optionele restitueerbare borg wordt in een beperkte reserve bewaard en terugbetaald bij schone afsluiting."
+        ],
+        "ctaTitle": "Lanceer uw gecertificeerde reclamebureau op FAMO",
+        "ctaSubtitle": "Vraag uw privé-onboarding-uitnodiging aan bij het FAMO-hoofdkantoor en begin met het lanceren van campagnes."
+      },
+      "digital-creator": {
+        "categoryTag": "Digital Creator Deck · Ontwerp en winkel",
+        "title": "Digitale makers en ontwerpers",
+        "subtitle": "Lanceer uw creatieve bedrijfsruimte en beveiligde digitale winkel, verkoop ontwerpen, sjablonen en digitale bestanden met volledige prijsvrijheid en behoud tot 90% van elke verkoop.",
+        "heroTagline": "Behoud 80%–90% · Volledige prijsvrijheid · Beveiligde bestandslevering",
+        "stats": [
+          "Maker behoudt per verkoop",
+          "Laagste tarief (Elite-niveau)",
+          "Digitale productcategorieën",
+          "Directe winkel- en makelaarsdeals"
+        ],
+        "pillars": [
+          {
+            "title": "Groeiend inkomstenaandeel van creators",
+            "desc": "Begin met het behouden van 80% (Rising Creator), upgrade automatisch naar 85% (Pro Designer) en bereik 90% (Elite Studio) naarmate uw omzet groeit."
+          },
+          {
+            "title": "Beveiligde bestandslevering",
+            "desc": "Uw digitale activa bevinden zich in een gecodeerde privéopslag en kunnen na betaling alleen worden ontgrendeld voor geverifieerde kopers via ondertekende downloadlinks."
+          },
+          {
+            "title": "Aangepaste klantbestellingen en agentschappen",
+            "desc": "Stuur privéaanbiedingen op maat rechtstreeks naar klanten en werk samen met meerdere gecertificeerde reclamebureaus zonder uw gezin te verlaten."
+          },
+          {
+            "title": "Dubbel goedkeuringstraject",
+            "desc": "Ontgrendel uw digitale winkel rechtstreeks via HQ Administration of via goedkeuring van een gecertificeerd reclamebureau."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Openbare winkel",
+            "title": "Kant-en-klare digitale producten",
+            "desc": "Verkoop grafische ontwerpen, video-/filmpakketten, fotomateriaal, sjablonen voor kant-en-klare ruimtes, audiobestanden, pdf-e-boeken en meer."
+          },
+          {
+            "tag": "Aangepaste bestellingen",
+            "title": "Op maat gemaakte klantontwerpresultaten",
+            "desc": "Stel aangepaste prijzen in voor individuele klanten en lever beveiligde bestanden rechtstreeks binnen FAMO."
+          },
+          {
+            "tag": "Agentschap spoor",
+            "title": "Samenwerkingen met bureaucampagnes",
+            "desc": "Produceer advertentiemateriaal voor adverteerderscampagnes via gecertificeerde reclamebureaus met transparante splitsingen per campagne."
+          }
+        ],
+        "tableTitles": [
+          "Niveaus van digitale winkelmakers en inkomstenaandeel",
+          "Ondersteunde digitale producttypen"
+        ],
+        "rows": {
+          "rising": "Opkomende Schepper",
+          "pro": "Pro-ontwerper",
+          "elite": "Elitestudio",
+          "catDesign": "Ontwerp / Grafisch",
+          "exDesign": "Logo's, merkkits, advertentieposters, kamerbanners",
+          "catVideo": "Video / Beweging",
+          "exVideo": "Intro's, reel-edits, korte promovideo's",
+          "catTemplate": "Klaar ruimte-sjablonen",
+          "exTemplate": "Kant-en-klare bedrijfsruimte-indelingen en activa",
+          "catOther": "Audio / PDF / Foto's",
+          "exOther": "Geluidspakketten, gidsen, activabundels"
+        },
+        "tools": [
+          "Volledige creatieve bedrijfsruimte met etalagestrip van de Digital Store op de eerste rij.",
+          "Ingebouwde indiening van portfoliogoedkeuring bij HQ Administration of een gecertificeerd reclamebureau.",
+          "Geïsoleerd werkruimtetabblad voor elk extern reclamebureau waarmee u samenwerkt: geen rommel.",
+          "Optionele feed spotlight-post die automatisch wordt gegenereerd bij het publiceren van nieuwe digitale items.",
+          "Beveiligde kopersbibliotheek met ondertekende, verlopende downloadlinks die uw IP beschermen."
+        ],
+        "steps": [
+          {
+            "title": "Lanceer uw bedrijfsruimte",
+            "desc": "Creëer uw creatieve ruimte op FAMO en presenteer uw beste portfoliovoorbeelden."
+          },
+          {
+            "title": "Laat de digitale winkel goedkeuren",
+            "desc": "Dien uw portfolio in bij de HQ Administration of een gecertificeerd reclamebureau."
+          },
+          {
+            "title": "Activa uploaden en prijzen instellen",
+            "desc": "Upload beveiligde bestanden, stel uw eigen prijzen in en publiceer rechtstreeks in uw winkel."
+          },
+          {
+            "title": "Schaal verkoop- en agentuurdeals",
+            "desc": "Vervul openbare en aangepaste klantbestellingen en groei van 80% naar 90% van het aantal makers."
+          }
+        ],
+        "terms": [
+          "Alle geüploade items moeten origineel zijn of de juiste licentie hebben, zonder inbreuk op het auteursrecht.",
+          "Makers bepalen hun eigen prijzen; campagnes van agentschappen komen een transparante verdeling per delegatie overeen.",
+          "Alle commissies en platformkosten (20% / 15% / 10%) worden automatisch berekend en live weergegeven."
+        ],
+        "safeguards": [
+          "Versleutelde privéopslag en in de tijd beperkte ondertekende URL's beschermen uw creatieve bestanden.",
+          "Gegarandeerd vooraf afrekenen zorgt ervoor dat u nooit digitaal werk onbetaald levert."
+        ],
+        "ctaTitle": "Verander uw creativiteit in een 24/7 digitale winkel",
+        "ctaSubtitle": "Open vandaag nog uw Business Space op FAMO en genereer veilig inkomsten met uw ontwerpen."
+      },
+      "recharge-agent": {
+        "categoryTag": "Liquiditeitspartnerdek · Opwaardeeragenten",
+        "title": "Officiële oplaadagenten",
+        "subtitle": "Word FAMO's gecertificeerde lokale liquiditeitspartner: koop munten in de groothandel met een bonus tot 25% en vervul geconsolideerde maandelijkse uitbetalingen aan makers met automatische compensatie voor munten in de groothandel.",
+        "heroTagline": "10%–25% groothandelsbonus · Escrow-veiligheid · Compensatie voor automatische uitbetaling",
+        "stats": [
+          "Groothandel bonusbereik",
+          "Basismunten per $ 1 USD",
+          "Uitbetalingscompensatiebonus",
+          "Bestel bescherming"
+        ],
+        "pillars": [
+          {
+            "title": "Escalerende groothandelsmarges",
+            "desc": "Koop voorraad bij {{coinsPerUsd}}-basismunten/$ 1 met gratis groothandelsbonussen die variëren van 10% tot 25% bij grotere opwaarderingen."
+          },
+          {
+            "title": "Maandelijkse uitbetalingscompensatiebonus",
+            "desc": "Vervul geconsolideerde uitbetalingsmanifesten voor makers en ontvang automatische groothandel Coin-compensatie (+5% onder $ 1.000, 10%–25% overeenkomende bulkniveaus hierboven)."
+          },
+          {
+            "title": "Activiteitenboek van auditkwaliteit",
+            "desc": "Er wordt duidelijk onderscheid gemaakt tussen directe opwaarderingen, uitbetalingscompensaties (met aanvraag-ID's), commissies, klantoverdrachten (met avatars) en borgvrijgaves."
+          },
+          {
+            "title": "Veilige mobiele operaties",
+            "desc": "Schakelaars voor live beschikbaarheid (Actief / Afwezig / Offline) bevatten een bevestigingsstap om onbedoelde tikken op mobiel te voorkomen."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Directe verkoop",
+            "title": "Bonus voor groothandel in munteninventaris",
+            "desc": "Grotere groothandelsbatches ontgrendelen hogere bonusmuntpercentages, waardoor uw directe wederverkoopmarge toeneemt."
+          },
+          {
+            "tag": "Uitbetalingsmanifesten",
+            "title": "Uitbetalingscompensatie voor makers",
+            "desc": "Betaal geconsolideerde gebruikersopnamebatches lokaal en verdien direct een groothandel Coin-compensatie die vooraf transparant wordt weergegeven."
+          },
+          {
+            "tag": "Officiële directory",
+            "title": "Uitgelichte lokale agentvermelding",
+            "desc": "Geverifieerde badge en lokale betaalmethoden die rechtstreeks aan gebruikers in uw land worden getoond voor zowel opwaarderingen als uitbetalingen."
+          }
+        ],
+        "tableTitles": [
+          "Groothandel in muntenaankoop en bonusniveaus",
+          "Maandelijkse uitbetalingspercentages"
+        ],
+        "tools": [
+          "Speciaal Recharge Agent-paneel (of geïsoleerd tabblad binnen een samengevoegd full-service bureau).",
+          "Goed zichtbare rode waarschuwingsbadges op toegewezen opname-uitbetalingen en bewijzen.",
+          "Geconsolideerde uitbetalingsmanifesten met gebruikerstotalen en exacte groothandel Coin-compensatie in elke fase.",
+          "Filterbaar gedetailleerd activiteitengrootboek waarin onderscheid wordt gemaakt tussen opwaarderingen, compensaties, commissies en overdrachten.",
+          "Bevestigingsdialoog in 2 stappen op schakelaars voor live beschikbaarheid (Actief / Afwezig / Offline)."
+        ],
+        "steps": [
+          {
+            "title": "Ontvang een aanbieding voor een privéagent",
+            "desc": "Directe aanbieding gebonden aan uw FAMO #ID met officiële groothandelsbonusniveaus."
+          },
+          {
+            "title": "Lijst met betalingsmethoden en live KYC",
+            "desc": "Specificeer ondersteunde lokale betalingsrails, upload ID-front en maak een live FAMO-camera-selfie."
+          },
+          {
+            "title": "Beoordeling en optionele aanbetaling",
+            "desc": "Het hoofdkantoor beoordeelt uw profiel (optionele restitueerbare borg, indien nodig in beperkte reserve gehouden)."
+          },
+          {
+            "title": "Bestellingen activeren en uitvoeren",
+            "desc": "Uw geverifieerde Recharge Agent-badge gaat live voor zowel opwaarderingen als maandelijkse uitbetalingsmanifesten."
+          }
+        ],
+        "terms": [
+          "Houd u aan officiële tarieven, reageer snel en bewaar geverifieerde betalingsbewijzen.",
+          "Groothandelssaldi worden niet gerestitueerd zodra ze gedeeltelijk zijn gebruikt, behalve in uitzonderlijke gevallen zoals de sluiting van een agentschap of opschorting onder voorbehoud van beoordeling door het hoofdkantoor.",
+          "Vraag nooit om gebruikerswachtwoorden en voer nooit transacties uit via niet-geverifieerde accounts van derden."
+        ],
+        "safeguards": [
+          "Escrow vergrendelt munten veilig tijdens transacties tot een geverifieerde ontvangstbevestiging.",
+          "Betalingsbewijzen worden op elk manifest geverifieerd voordat de groothandelsvergoeding wordt vrijgegeven.",
+          "Elke optionele restitueerbare borg wordt in een beperkte reserve bewaard en terugbetaald bij schone afsluiting."
+        ],
+        "ctaTitle": "Word een gecertificeerde oplaadagent in uw regio",
+        "ctaSubtitle": "Neem contact op met het FAMO-hoofdkantoor of uw regionale directeur voor uw privé-onboardingaanbod."
+      },
+      "regional-director": {
+        "categoryTag": "Strategisch uitbreidingsdek · Regionale divisie",
+        "title": "Directeur regionale afdeling",
+        "subtitle": "Leid de uitbreiding van FAMO in uw land of regio, rekruteer agentschappen en herlaadagenten, beheer een stafteam van maximaal twaalf assistenten en verdien terugkerende overschrijvingen plus bonussen voor concurrentiewinst.",
+        "heroTagline": "Overschrijvingscommissies + volledige podiumbonussen + 0% kosten voor muntliquidatie",
+        "stats": [
+          "Agentschap en advertentie overschrijven",
+          "Herlaadvolume opheffen",
+          "Competitiewinstbonussen",
+          "Personeelsstoelen met machtigingen"
+        ],
+        "pillars": [
+          {
+            "title": "Samengestelde regionale overschrijvingen",
+            "desc": "Verdien {{divFamPct}}% op de activiteiten onder toezicht van makers en reclamebureaus, plus {{divRechPct}}% op het gekoppelde Recharge Agent-volume."
+          },
+          {
+            "title": "Extra competitiewinstbonussen",
+            "desc": "Wanneer een aangesloten maker, familie of bureau in de Top-3 eindigt, betaalt FAMO jouw divisie {{minCompPct}}%–{{maxCompPct}}% plus de volledige vaste podiumbonus – nul aftrek van de winnaar."
+          },
+          {
+            "title": "Flexibele liquidatie tegen 0% kosten",
+            "desc": "Draag/verkoop gescheiden divisiemunten in de groothandel over aan Recharge Agents, in de detailhandel aan elke gebruiker (#ID), of dien een maandelijks uitbetalingsverzoek in."
+          },
+          {
+            "title": "Volledig regionaal commandoportaal",
+            "desc": "Stel maximaal twaalf stafassistenten aan met aangepaste machtigingen, controleer vooraf de uitbetalingsbewijzen van agenten en voer tijdelijke moderatie van 5 tot 60 minuten uit binnen uw regio."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Terugkerende overschrijving",
+            "title": "Activiteit voor bureaus, gezinnen en advertenties",
+            "desc": "Automatische maandelijkse overschrijving door elke maker, advertentie of full-service bureau dat aan uw divisie is toegewezen."
+          },
+          {
+            "tag": "Volume opladen",
+            "title": "Gekoppeld Recharge Agent-volume",
+            "desc": "Volgt automatisch alle Recharge-agenten die binnen uw territorium zijn gerekruteerd of toegewezen."
+          },
+          {
+            "tag": "Evenementbonussen",
+            "title": "Top-3 competitiebonussen per winnaar",
+            "desc": "Voorbeeld van een maandelijkse winst ({{exMonthlyPrize}}-munten): {{exMonthlyPct}}% ({{exMonthlyPctBonus}}) + {{exMonthlyPodiumCoins}} volledige podiumbonus = {{exMonthlyTotal}}-munten."
+          }
+        ],
+        "tableTitles": [
+          "Winbonussen voor regionale competities per evenement"
+        ],
+        "rows": {
+          "yearly": "Jaarlijks en groot seizoensgebonden",
+          "monthly": "Maandelijks kampioenschap",
+          "weekly": "Wekelijks kampioenschap",
+          "pkLive": "Team PK / Live / Stem",
+          "arcade": "Arcade- en videosjablonen",
+          "daily": "Dagelijkse kampioenschappen"
+        },
+        "tools": [
+          "Strikt gescheiden portemonnee voor regionale inkomsten (verschillend van persoonlijke munten en edelstenen).",
+          "Directe werving & Upgrade/Merge (#ID) portal waarmee goedgekeurde partners automatisch aan uw divisie worden gekoppeld.",
+          "Personeelsbeheerpaneel voor maximaal 12 assistenten met gedetailleerde, door de directeur toegewezen machtigingen.",
+          "Wachtrij vooraf beoordelen voor uitbetalingsbewijzen van aangesloten Recharge Agents voordat het hoofdkantoor wordt afgerond.",
+          "Tijdelijke regionale moderatie (opschortingen van 5-60 minuten) uitsluitend gericht op uw divisie met HQ-waarschuwing.",
+          "Overdrachts-/liquidatiestroom waarbij de Recharge Agents van uw eigen divisie eerst worden vermeld met profielavatars."
+        ],
+        "steps": [
+          {
+            "title": "Territoriumbereik en strategisch aanbod",
+            "desc": "HQ brengt een aanbieding op maat uit, waarin de regiocode, landen en overschrijvingstarieven worden vermeld."
+          },
+          {
+            "title": "Live KYC en uitbreidingsplan",
+            "desc": "Upload uw identiteitsbewijs, leg live een FAMO-camera-selfie vast en voeg optioneel een bedrijfsbewijs of plan toe."
+          },
+          {
+            "title": "HQ-goedkeuring en portalactivering",
+            "desc": "Uw Regional Director-badge en portal worden ontgrendeld na goedkeuring (en optionele storting indien gevraagd)."
+          },
+          {
+            "title": "Bouw personeel en schaalpartners",
+            "desc": "Benoem assistenten, rekruteer agentschappen/agenten en zorg voor regionale kampioenschappen."
+          }
+        ],
+        "terms": [
+          "Alle drie de Top-3-rangen hoeven niet uit één divisie te komen; elke aangesloten winnaar verdient een afzonderlijke bonus.",
+          "Vaste podiummuntbonussen worden VOLLEDIG uitbetaald bovenop het percentage (nooit vermenigvuldigd).",
+          "Regionale directeuren mogen FAMO niet juridisch binden of externe contracten ondertekenen zonder schriftelijke toestemming.",
+          "Driemaandelijkse prestatiebeoordelingen van het hoofdkantoor zorgen voor duurzame groei en regionale servicekwaliteit."
+        ],
+        "safeguards": [
+          "Tijdelijke regionale schorsingen (5-60 minuten) zijn strikt van toepassing op uw divisie en waarschuwen onmiddellijk het hoofdkantoor.",
+          "Elke optionele restitueerbare borg wordt in een beperkte reserve bewaard en terugbetaald bij schone afsluiting."
+        ],
+        "ctaTitle": "Leid de uitbreiding van FAMO in uw gebied",
+        "ctaSubtitle": "Neem contact op met het hoofdkantoor van FAMO om de toewijzing van gebieden te bespreken en ontvang uw op maat gemaakte regionale partnerschapsaanbieding."
+      }
+    }
   }
 }

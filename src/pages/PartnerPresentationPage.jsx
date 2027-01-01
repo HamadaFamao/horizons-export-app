@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft,
   CheckCircle2,
   Copy,
   Download,
   FileCheck2,
   Globe,
+  Loader2,
+  Lock,
   Megaphone,
   Palette,
   Printer,
@@ -17,7 +18,15 @@ import {
   Users,
   Video,
 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
+import {
+  RTL_LANGUAGES,
+  applyDocumentDirection,
+  ensureLocaleLoaded,
+  normalizeLanguage,
+} from '@/i18n';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import {
@@ -26,8 +35,11 @@ import {
   PRESENTATION_SLUGS,
   buildStandalonePresentationHtml,
   getPresentationSpec,
-  isArabicPresentationLocale,
 } from '@/lib/partnerPresentationsRegistry';
+import {
+  buildPresentationDeckUrl,
+  getPartnerPresentationByToken,
+} from '@/lib/partnerPresentationsClient';
 
 const SLUG_ICONS = {
   [PRESENTATION_SLUGS.CREATOR_FAMILY_MANAGER]: Users,
@@ -39,95 +51,170 @@ const SLUG_ICONS = {
 };
 
 export default function PartnerPresentationPage() {
-  const { slug } = useParams();
-  const { i18n } = useTranslation();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { token, slug: routeSlug } = useParams();
+  const [searchParams] = useSearchParams();
+  const { t, i18n } = useTranslation();
+  const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
 
-  const paramLang = searchParams.get('lang');
-  const initialLang =
-    paramLang === 'ar' || paramLang === 'en'
-      ? paramLang
-      : isArabicPresentationLocale(i18n.resolvedLanguage || i18n.language)
-        ? 'ar'
-        : 'en';
-  const [lang, setLang] = useState(initialLang);
-  const ar = lang === 'ar';
-  const dir = ar ? 'rtl' : 'ltr';
+  const isAdmin = String(user?.role || '').toLowerCase() === 'admin';
+  const activeLang = normalizeLanguage(i18n.resolvedLanguage || i18n.language || 'en');
+  const dir =
+    typeof i18n.dir === 'function'
+      ? i18n.dir(activeLang)
+      : RTL_LANGUAGES.has(activeLang)
+        ? 'rtl'
+        : 'ltr';
 
+  const [loading, setLoading] = useState(true);
+  const [denied, setDenied] = useState(false);
+  const [resolvedSlug, setResolvedSlug] = useState(null);
+  const [resolvedToken, setResolvedToken] = useState(null);
   const [liveConfig, setLiveConfig] = useState({});
   const [payoutTiers, setPayoutTiers] = useState(DEFAULT_PUBLIC_PAYOUT_TIERS);
 
-  const isValidSlug = PRESENTATION_LIST.includes(slug);
-  const safeSlug = isValidSlug ? slug : PRESENTATION_SLUGS.CREATOR_FAMILY_MANAGER;
-
+  // Honor optional ?lang=<code> for any of the 21 supported languages
   useEffect(() => {
+    const paramLang = searchParams.get('lang');
+    if (!paramLang) return;
+    const normalized = normalizeLanguage(paramLang);
+    if (normalized === activeLang) return;
     let active = true;
-    Promise.allSettled([
-      supabase.from('phase6_platform_config').select('config').limit(1).maybeSingle(),
-      supabase.from('agency_payout_tiers').select('min_gems, payout_usd, is_active').eq('is_active', true).order('min_gems', { ascending: true }),
-    ]).then(([cfgRes, tierRes]) => {
-      if (!active) return;
-      if (cfgRes.status === 'fulfilled' && cfgRes.value?.data?.config) {
-        setLiveConfig(cfgRes.value.data.config);
-      }
-      if (tierRes.status === 'fulfilled' && Array.isArray(tierRes.value?.data) && tierRes.value.data.length > 0) {
-        setPayoutTiers(tierRes.value.data);
-      }
-    });
+    ensureLocaleLoaded(normalized)
+      .then(() => {
+        if (!active) return;
+        applyDocumentDirection(normalized);
+        return i18n.changeLanguage(normalized, { skipDbSync: true });
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
-  }, []);
+  }, [searchParams, activeLang, i18n]);
+
+  // Strict confidential loading:
+  // - /deck/:token -> public token lookup (returns ONLY that single deck)
+  // - /presentations/:slug -> HQ Admin preview ONLY (never exposed to others)
+  useEffect(() => {
+    let active = true;
+    if (token) {
+      setLoading(true);
+      setDenied(false);
+      getPartnerPresentationByToken(token)
+        .then((res) => {
+          if (!active) return;
+          setResolvedSlug(res.slug);
+          setResolvedToken(res.access_token || token);
+          if (res.live_config && typeof res.live_config === 'object') {
+            setLiveConfig(res.live_config);
+          }
+          if (Array.isArray(res.payout_tiers) && res.payout_tiers.length > 0) {
+            setPayoutTiers(res.payout_tiers);
+          }
+        })
+        .catch(() => {
+          if (!active) return;
+          setDenied(true);
+          setResolvedSlug(null);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+      return () => {
+        active = false;
+      };
+    }
+
+    // No token: only HQ Admin can preview by slug directly
+    if (authLoading) return () => {};
+    if (!isAdmin || !PRESENTATION_LIST.includes(routeSlug)) {
+      setDenied(true);
+      setLoading(false);
+      return () => {};
+    }
+
+    setDenied(false);
+    setResolvedSlug(routeSlug);
+    setLoading(true);
+    Promise.allSettled([
+      supabase.from('phase6_platform_config').select('config').limit(1).maybeSingle(),
+      supabase
+        .from('agency_payout_tiers')
+        .select('min_gems, payout_usd, is_active')
+        .eq('is_active', true)
+        .order('min_gems', { ascending: true }),
+    ])
+      .then(([cfgRes, tierRes]) => {
+        if (!active) return;
+        if (cfgRes.status === 'fulfilled' && cfgRes.value?.data?.config) {
+          setLiveConfig(cfgRes.value.data.config);
+        }
+        if (
+          tierRes.status === 'fulfilled' &&
+          Array.isArray(tierRes.value?.data) &&
+          tierRes.value.data.length > 0
+        ) {
+          setPayoutTiers(tierRes.value.data);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, routeSlug, isAdmin, authLoading]);
 
   const spec = useMemo(
-    () => getPresentationSpec(safeSlug, { locale: lang, liveConfig, payoutTiers }),
-    [safeSlug, lang, liveConfig, payoutTiers]
+    () =>
+      getPresentationSpec(resolvedSlug || PRESENTATION_SLUGS.CREATOR_FAMILY_MANAGER, {
+        locale: activeLang,
+        t,
+        liveConfig,
+        payoutTiers,
+      }),
+    [resolvedSlug, activeLang, t, liveConfig, payoutTiers]
   );
 
   useEffect(() => {
-    document.title = `${spec.title} — FAMO`;
-  }, [spec.title]);
+    if (!denied && resolvedSlug) {
+      document.title = `${spec.title} — FAMO`;
+    }
+  }, [denied, resolvedSlug, spec.title]);
 
   const shareUrl = useMemo(() => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://getfamo.com';
-    return `${origin}/presentations/${safeSlug}?lang=${lang}`;
-  }, [safeSlug, lang]);
-
-  const toggleLang = () => {
-    const next = lang === 'ar' ? 'en' : 'ar';
-    setLang(next);
-    setSearchParams({ lang: next }, { replace: true });
-  };
+    if (resolvedToken) return buildPresentationDeckUrl(resolvedToken, activeLang);
+    if (typeof window !== 'undefined') return window.location.href;
+    return 'https://getfamo.com/';
+  }, [resolvedToken, activeLang]);
 
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
-      toast({
-        title: ar ? 'تم نسخ رابط العرض' : 'Presentation link copied',
-        description: shareUrl,
-      });
+      toast({ title: spec.ui.linkCopiedTitle, description: shareUrl });
     } catch {
-      toast({ title: ar ? 'انسخ الرابط يدوياً' : 'Copy link manually', description: shareUrl });
+      toast({ title: spec.ui.copyLink, description: shareUrl });
     }
   };
 
   const handleDownloadFile = () => {
-    const html = buildStandalonePresentationHtml(spec, { locale: lang, shareUrl });
+    const html = buildStandalonePresentationHtml(spec, {
+      locale: activeLang,
+      dir,
+      shareUrl,
+    });
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const blobUrl = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = blobUrl;
-    a.download = `FAMO-${safeSlug}-${lang}.html`;
+    a.download = `FAMO-Presentation-${activeLang}.html`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     toast({
-      title: ar ? 'تم تحميل العرض كملف مستقل (.html)' : 'Presentation downloaded (.html)',
-      description: ar
-        ? 'يعمل على الهاتف والكمبيوتر بدون إنترنت، ويمكن طباعته كـ PDF أو مشاركته عبر واتساب وتيليجرام.'
-        : 'Works offline on phones & desktops; shareable via WhatsApp/Telegram or printable as PDF.',
+      title: spec.ui.downloadedTitle,
+      description: spec.ui.downloadedDesc,
     });
   };
 
@@ -136,56 +223,97 @@ export default function PartnerPresentationPage() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const Icon = SLUG_ICONS[safeSlug] || Sparkles;
+  if (loading) {
+    return (
+      <div dir={dir} className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
+        <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
+      </div>
+    );
+  }
 
-  const sectionsNav = ar
-    ? [
-        { id: 'deck-overview', label: 'نظرة عامة' },
-        { id: 'deck-why', label: 'المزايا' },
-        { id: 'deck-earnings', label: 'برامج الربح' },
-        { id: 'deck-rates', label: 'النسب والأسعار' },
-        { id: 'deck-tools', label: 'الأدوات' },
-        { id: 'deck-steps', label: 'خطوات البدء' },
-        { id: 'deck-terms', label: 'الشروط' },
-      ]
-    : [
-        { id: 'deck-overview', label: 'Overview' },
-        { id: 'deck-why', label: 'Why FAMO' },
-        { id: 'deck-earnings', label: 'Earnings' },
-        { id: 'deck-rates', label: 'Rates' },
-        { id: 'deck-tools', label: 'Tools' },
-        { id: 'deck-steps', label: 'Steps' },
-        { id: 'deck-terms', label: 'Terms' },
-      ];
+  if (denied || !resolvedSlug) {
+    return (
+      <div dir={dir} className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
+        <div className="max-w-md w-full rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-7 text-center space-y-4 shadow-sm">
+          <img
+            src="/branding/famo-mark-approved-transparent.png"
+            alt="FAMO"
+            className="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 p-2 object-contain"
+          />
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 dark:bg-amber-950/50 dark:border-amber-800 px-3 py-1 text-xs font-bold text-amber-800 dark:text-amber-200">
+            <Lock className="w-3.5 h-3.5" />
+            <span>{spec.ui.restrictedTitle}</span>
+          </div>
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            {spec.ui.restrictedDesc}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <LanguageSwitcher variant="compact" align="center" />
+            <Button asChild variant="outline" size="sm">
+              <Link to="/">{spec.ui.backHome}</Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const Icon = SLUG_ICONS[resolvedSlug] || Sparkles;
+  const sectionsNav = [
+    { id: 'deck-overview', label: spec.ui.navOverview },
+    { id: 'deck-why', label: spec.ui.navWhy },
+    { id: 'deck-earnings', label: spec.ui.navEarnings },
+    { id: 'deck-rates', label: spec.ui.navRates },
+    { id: 'deck-tools', label: spec.ui.navTools },
+    { id: 'deck-steps', label: spec.ui.navSteps },
+    { id: 'deck-terms', label: spec.ui.navTerms },
+  ];
 
   return (
     <div dir={dir} className="min-h-screen w-full overflow-x-hidden bg-slate-50 dark:bg-slate-950 pb-16 print:bg-white print:pb-0">
-      {/* Sticky Top Action Bar */}
+      {/* Sticky Top Action Bar — NO cross-deck navigation for non-admins */}
       <header className="print:hidden sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90">
         <div className="mx-auto max-w-4xl px-2.5 sm:px-5 h-14 flex items-center justify-between gap-2">
-          <Link
-            to={`/presentations?lang=${lang}`}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-indigo-600 dark:text-slate-200 min-w-0"
-          >
-            <ArrowLeft className={`w-4 h-4 shrink-0 ${ar ? 'rotate-180' : ''}`} />
-            <span className="truncate">{ar ? 'جميع العروض' : 'All Decks'}</span>
-          </Link>
+          <div className="flex items-center gap-2 min-w-0">
+            <img
+              src="/branding/famo-mark-approved-transparent.png"
+              alt="FAMO"
+              className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 p-1 object-contain shrink-0"
+            />
+            <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
+              {spec.title}
+            </span>
+            {isAdmin && (
+              <Link
+                to="/presentations"
+                className="hidden md:inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-[10px] font-bold text-violet-700 hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-200 shrink-0"
+              >
+                {spec.ui.allDecksAdmin}
+              </Link>
+            )}
+          </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <Button type="button" variant="outline" size="sm" onClick={toggleLang} className="h-8 px-2.5 text-xs font-bold">
-              {ar ? 'EN' : 'عربي'}
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={handleCopyLink} className="h-8 px-2.5 text-xs font-bold gap-1">
+            <LanguageSwitcher variant="compact" align="end" />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleCopyLink}
+              className="h-8 px-2.5 text-xs font-bold gap-1"
+              title={spec.ui.copyLink}
+            >
               <Copy className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{ar ? 'نسخ الرابط' : 'Copy'}</span>
+              <span className="hidden sm:inline">{spec.ui.copyLink}</span>
             </Button>
             <Button
               type="button"
               size="sm"
               onClick={handleDownloadFile}
               className="h-8 px-2.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
+              title={spec.ui.downloadFile}
             >
               <Download className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{ar ? 'تحميل الملف' : 'Download'}</span>
+              <span className="hidden sm:inline">{spec.ui.downloadFile}</span>
             </Button>
             <Button
               type="button"
@@ -193,7 +321,6 @@ export default function PartnerPresentationPage() {
               size="sm"
               onClick={() => window.print()}
               className="hidden sm:inline-flex h-8 px-2.5 text-xs font-bold gap-1"
-              title={ar ? 'طباعة أو حفظ PDF' : 'Print / Save PDF'}
             >
               <Printer className="w-3.5 h-3.5" />
               <span>PDF</span>
@@ -256,7 +383,7 @@ export default function PartnerPresentationPage() {
             {spec.heroStats.map((st, idx) => (
               <div
                 key={idx}
-                className="min-w-0 rounded-2xl bg-white/12 border border-white/20 p-3 sm:p-3.5 backdrop-blur-xs"
+                className="min-w-0 rounded-2xl bg-white/12 border border-white/20 p-3 sm:p-3.5"
               >
                 <div className="text-lg sm:text-2xl font-black leading-tight break-words" dir="ltr">
                   <bdi>{st.value}</bdi>
@@ -275,7 +402,7 @@ export default function PartnerPresentationPage() {
           className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 sm:p-7 shadow-sm space-y-4 break-inside-avoid"
         >
           <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-            {ar ? 'لماذا الشراكة مع فامو؟' : 'Why Partner With FAMO?'}
+            {spec.ui.whyPartner}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {spec.valuePillars.map((pillar, idx) => (
@@ -303,7 +430,7 @@ export default function PartnerPresentationPage() {
           className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 sm:p-7 shadow-sm space-y-4 break-inside-avoid"
         >
           <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-            {ar ? 'برامج ومصادر الأرباح' : 'Earning Programs & Revenue Streams'}
+            {spec.ui.earningPrograms}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {spec.earningPrograms.map((prog, idx) => (
@@ -330,7 +457,7 @@ export default function PartnerPresentationPage() {
           </div>
         </section>
 
-        {/* Slide 4: Rate Tables (Mobile Cards + Desktop Table) */}
+        {/* Slide 4: Rate Tables */}
         <section id="deck-rates" className="scroll-mt-28 space-y-4">
           {spec.rateTables.map((tbl, ti) => (
             <div
@@ -341,7 +468,6 @@ export default function PartnerPresentationPage() {
                 {tbl.title}
               </h2>
 
-              {/* Mobile Stacked Cards */}
               <div className="sm:hidden print:hidden space-y-2.5">
                 {tbl.rows.map((row, ri) => (
                   <div
@@ -362,7 +488,6 @@ export default function PartnerPresentationPage() {
                 ))}
               </div>
 
-              {/* Desktop / Print Table */}
               <div className="hidden sm:block print:block w-full overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-sm">
                   <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200">
@@ -397,7 +522,7 @@ export default function PartnerPresentationPage() {
           className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 sm:p-7 shadow-sm space-y-4 break-inside-avoid"
         >
           <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-            {ar ? 'الأدوات والمزايا الجاهزة داخل فامو' : 'Built-In Platform Tools & Features'}
+            {spec.ui.builtInTools}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {spec.platformTools.map((tool, idx) => (
@@ -418,7 +543,7 @@ export default function PartnerPresentationPage() {
           className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 sm:p-7 shadow-sm space-y-4 break-inside-avoid"
         >
           <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-            {ar ? 'خطوات البدء والتفعيل' : 'How to Get Started'}
+            {spec.ui.howToStart}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {spec.onboardingSteps.map((st, idx) => (
@@ -451,7 +576,7 @@ export default function PartnerPresentationPage() {
           <div className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 sm:p-6 shadow-sm space-y-3">
             <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
               <FileCheck2 className={`w-5 h-5 shrink-0 ${spec.theme.twAccentText}`} />
-              <span>{ar ? 'أهم الشروط والسياسات' : 'Key Terms & Policies'}</span>
+              <span>{spec.ui.keyTerms}</span>
             </h2>
             <ul className="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 list-disc ps-5">
               {spec.termsHighlights.map((item, idx) => (
@@ -465,7 +590,7 @@ export default function PartnerPresentationPage() {
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 dark:border-emerald-800/70 dark:bg-emerald-950/30 p-4 sm:p-6 shadow-sm space-y-3">
             <h2 className="text-base sm:text-lg font-black text-emerald-950 dark:text-emerald-100 flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>{ar ? 'الضمانات والحماية' : 'Safeguards & Protection'}</span>
+              <span>{spec.ui.safeguards}</span>
             </h2>
             <ul className="space-y-2 text-xs sm:text-sm text-emerald-950/90 dark:text-emerald-100/90 list-disc ps-5">
               {spec.safeguards.map((item, idx) => (
@@ -485,10 +610,10 @@ export default function PartnerPresentationPage() {
           </p>
           <div className="print:hidden flex flex-wrap items-center justify-center gap-2.5 pt-1">
             <Button asChild className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
-              <Link to="/auth">{ar ? 'سجّل الدخول / أنشئ حسابك' : 'Sign In / Join FAMO'}</Link>
+              <Link to="/auth">{spec.ui.signInJoin}</Link>
             </Button>
             <Button asChild variant="outline" className="border-white/30 bg-white/10 text-white hover:bg-white/20">
-              <Link to="/contact">{ar ? 'تواصل مع الإدارة' : 'Contact FAMO HQ'}</Link>
+              <Link to="/contact">{spec.ui.contactHq}</Link>
             </Button>
             <Button
               type="button"
@@ -497,13 +622,13 @@ export default function PartnerPresentationPage() {
               className="border-white/30 bg-white/10 text-white hover:bg-white/20 gap-1.5"
             >
               <Download className="w-4 h-4" />
-              {ar ? 'تحميل العرض كملف' : 'Download Offline File'}
+              {spec.ui.downloadOffline}
             </Button>
           </div>
         </section>
 
         <footer className="text-center text-[11px] text-slate-500 dark:text-slate-400 py-2 space-y-0.5 break-all">
-          <div>FAMO DIGITAL TALENT · https://getfamo.com</div>
+          <div>{spec.ui.confidentialFooter}</div>
           <div dir="ltr">{shareUrl}</div>
         </footer>
       </main>

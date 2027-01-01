@@ -13548,5 +13548,657 @@
     "depositLoadingGateways": "Checking active payment gateways...",
     "depositGatewayDisabledTag": "Disabled in Admin",
     "depositManageGatewaysBtn": "Manage Payment Gateways in Admin"
+  },
+  "partnerPresentations": {
+    "ui": {
+      "whyPartner": "Tại sao nên hợp tác với FAMO?",
+      "earningPrograms": "Chương trình kiếm tiền & dòng doanh thu",
+      "builtInTools": "Các công cụ và tính năng nền tảng tích hợp",
+      "howToStart": "Làm thế nào để bắt đầu",
+      "keyTerms": "Điều khoản & Chính sách chính",
+      "safeguards": "Bảo vệ & Bảo vệ",
+      "openLiveDeck": "Mở bản trình bày trực tiếp",
+      "copyLink": "Sao chép liên kết",
+      "downloadFile": "Tải xuống",
+      "downloadOffline": "Tải xuống tệp ngoại tuyến",
+      "signInJoin": "Đăng nhập / Tham gia FAMO",
+      "contactHq": "Liên hệ với FAMO HQ",
+      "allDecksAdmin": "Trung tâm quản trị",
+      "navOverview": "Tổng quan",
+      "navWhy": "Tại sao FAMO",
+      "navEarnings": "Thu nhập",
+      "navRates": "Giá",
+      "navTools": "Công cụ",
+      "navSteps": "bước",
+      "navTerms": "Điều khoản",
+      "restrictedTitle": "Yêu cầu liên kết riêng tư bí mật",
+      "restrictedDesc": "Mỗi bài thuyết trình của đối tác FAMO đều được bảo mật nghiêm ngặt và yêu cầu liên kết riêng được chia sẻ trực tiếp bởi người quản lý của bạn hoặc FAMO HQ.",
+      "linkCopiedTitle": "Đã sao chép liên kết bản trình bày",
+      "downloadedTitle": "Đã tải xuống bản trình bày (.html)",
+      "downloadedDesc": "Mở ngoại tuyến trên điện thoại và máy tính để bàn và có thể in dưới dạng PDF hoặc chia sẻ trực tiếp.",
+      "backHome": "Quay lại FAMO",
+      "gemsUnit": "đá quý",
+      "coinsUnit": "tiền xu",
+      "eventsBadge": "Sự kiện",
+      "liveGiftsBadge": "Quà tặng trực tiếp",
+      "yourPriceBadge": "Giá của bạn",
+      "customBadge": "tùy chỉnh",
+      "verifiedBadge": "Đã xác minh",
+      "platformPaidTag": "Nền tảng trả phí",
+      "freedomLabel": "100%",
+      "confidentialFooter": "Bài thuyết trình bí mật · TÀI NĂNG KỸ THUẬT SỐ FAMO · https://getfamo.com",
+      "colFixedGemTier": "Cấp đá quý cố định",
+      "colPayoutUsd": "Thanh toán (USD)",
+      "colTierProgram": "Bậc/Chương trình",
+      "colCoreReq": "Yêu cầu cốt lõi",
+      "colRewardBenefit": "Phần thưởng/Lợi ích",
+      "colAdFormat": "Định dạng quảng cáo",
+      "colDailyRateCoins": "Tỷ lệ hàng ngày (Tiền xu)",
+      "colUsdApprox": "Khoảng USD",
+      "colGeoScope": "Phạm vi địa lý",
+      "colMultiplier": "Số nhân",
+      "colExampleDailyRate": "Ví dụ về tỷ lệ hàng ngày",
+      "colTier": "cấp",
+      "colTotalSalesUsd": "Tổng doanh thu (tương đương USD)",
+      "colPlatformFee": "Phí nền tảng",
+      "colCreatorKeeps": "Người sáng tạo lưu giữ",
+      "colCategory": "Danh mục",
+      "colPracticalExamples": "Ví dụ thực tế",
+      "colBatchUsd": "Lô (USD)",
+      "colBaseCoins": "Tiền cơ sở",
+      "colBonusCoins": "Tiền thưởng",
+      "colBonusPct": "% tiền thưởng",
+      "colManifestTotalUsd": "Tổng số kê khai (USD)",
+      "colCompetitionEvent": "Cuộc thi / Sự kiện",
+      "colFixedPodiumBonus": "Tiền thưởng bục cố định",
+      "autoPerWinner": "Tự động cho mỗi người chiến thắng",
+      "under1000": "Dưới 1.000 USD"
+    },
+    "decks": {
+      "creator-family-manager": {
+        "categoryTag": "Sàn đối tác điều hành · Quản lý gia đình",
+        "title": "Người quản lý gia đình người sáng tạo",
+        "subtitle": "Xây dựng và dẫn dắt Gia đình người sáng tạo của bạn trên FAMO, huấn luyện những người tổ chức và người sáng tạo trực tiếp, đồng thời kiếm tiền hoa hồng định kỳ minh bạch bằng tính năng tự rút tiền trực tiếp cho mọi thành viên.",
+        "heroTagline": "Không rắc rối về quyền giám sát · Hoa hồng tự động · Studio họp tích hợp",
+        "stats": [
+          "Ủy ban đá quý lãnh đạo",
+          "Tiền thưởng giới thiệu ({{refDays}}d)",
+          "Cấp đá quý cố định tối thiểu",
+          "Khoảng thời gian thanh toán hàng tháng"
+        ],
+        "pillars": [
+          {
+            "title": "Thanh toán tự động minh bạch",
+            "desc": "Hoa hồng {{leaderPct}}% của bạn được đăng trực tiếp vào ví Đá quý hợp nhất của bạn với sổ cái được đánh dấu thời gian theo dõi số dư mở, nguồn và mọi chuyển động."
+          },
+          {
+            "title": "Thành viên trực tiếp tự rút tiền",
+            "desc": "Mọi thành viên đều rút tiền trực tiếp thông qua phương thức ưa thích của họ—không có rủi ro về quyền giám hộ, độ tin cậy của người sáng tạo cao hơn và gánh nặng phân phối thanh toán thủ công bằng không."
+          },
+          {
+            "title": "Hệ sinh thái hợp tác mở",
+            "desc": "Những người sáng tạo và nhà thiết kế được liên kết của bạn có thể cộng tác với các Đại lý quảng cáo được chứng nhận để có thêm thu nhập mà không cần rời khỏi Nhóm người sáng tạo của bạn."
+          },
+          {
+            "title": "Nâng cấp toàn bộ dịch vụ liền mạch",
+            "desc": "Hợp nhất các khả năng Quảng cáo hoặc Nạp tiền sau này dưới cùng một danh tính đã được xác minh của bạn mà không cần tải lên lại ID hoặc ảnh selfie."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Luồng 1",
+            "title": "Hoa hồng đá quý gia đình định kỳ",
+            "desc": "Được tính toán tự động dựa trên số đá quý mà người tổ chức và người sáng tạo của bạn kiếm được trên Phòng thoại, Chương trình phát sóng trực tiếp và quà tặng (tỷ lệ tham chiếu: ${{leaderGemRate}} / đá quý)."
+          },
+          {
+            "tag": "Luồng 2",
+            "title": "Tiền thưởng giới thiệu người dùng và nạp tiền",
+            "desc": "Phần thưởng phân bổ ngày {{refDays}} liên tục cho mỗi người dùng mới tham gia thông qua liên kết giới thiệu đại lý của bạn."
+          },
+          {
+            "tag": "Luồng 3",
+            "title": "Thành tích & bảng xếp hạng gia đình",
+            "desc": "Bảng xếp hạng PK hàng ngày, hàng tuần, hàng tháng, theo mùa và Team PK giúp tăng cường khả năng hiển thị và thu hút các chủ nhà có hiệu suất cao."
+          }
+        ],
+        "tableTitles": [
+          "Mức rút ngọc cố định (Thanh toán trực tiếp hàng tháng)"
+        ],
+        "tools": [
+          "Bảng xếp hạng thành viên có thu nhập cao nhất trong mỗi chu kỳ với tổng số đá quý thành viên minh bạch.",
+          "Bảng điều khiển của Người điều hành Gia đình để ủy quyền giám sát cộng đồng hàng ngày.",
+          "Family Meet Studio: trò chuyện nội tuyến, danh sách người tham gia, phê duyệt giơ tay/giai đoạn, chia sẻ hình ảnh/tệp và thanh thu nhỏ nổi.",
+          "Bản ghi cuộc họp: 60 phút miễn phí hàng tuần được lưu trong 48 giờ để các thành viên vắng mặt có thể bắt kịp, có thể mở rộng bằng Xu.",
+          "Trò chuyện gia đình chuyên dụng với tính năng xem hình ảnh kích thước đầy đủ nội tuyến.",
+          "Sổ cái chi tiết về Đá quý & Nguồn được tích hợp với một biểu mẫu yêu cầu rút tiền thống nhất."
+        ],
+        "steps": [
+          {
+            "title": "Nhận lời mời HQ riêng",
+            "desc": "Nhận liên kết ưu đãi đối tác trực tiếp được liên kết với tài khoản FAMO của bạn (#ID)."
+          },
+          {
+            "title": "Gửi chi tiết & KYC trực tiếp",
+            "desc": "Tải lên mặt trước ID của bạn và chụp ảnh selfie trực tiếp qua Camera FAMO ngay trên trang ưu đãi."
+          },
+          {
+            "title": "HQ Xem xét & Phê duyệt",
+            "desc": "Cơ quan quản lý xem xét hồ sơ của bạn và kích hoạt gia đình bạn (tiền đặt cọc được hoàn lại tùy chọn chỉ nếu được yêu cầu)."
+          },
+          {
+            "title": "Ra mắt và phát triển nhóm của bạn",
+            "desc": "Huy hiệu đã xác minh và bảng điều khiển Family HQ của bạn sẽ kích hoạt ngay lập tức để bạn có thể tuyển dụng chủ nhà và kiếm tiền."
+          }
+        ],
+        "terms": [
+          "Ngày mở rút tiền {{withdrawalStartDay}}–{{withdrawalEndDay}} mỗi tháng khi được mở bởi HQ, giới hạn 1 yêu cầu cho mỗi người dùng trong mỗi chu kỳ.",
+          "Thành viên chọn bất kỳ cấp đá quý cố định nào để rút và giữ tất cả số đá quý còn lại an toàn trong ví của họ.",
+          "Khoản thanh toán tối thiểu tuân theo phương thức thanh toán đã chọn (PayPal, Đại lý nạp tiền chính thức, ví địa phương hoặc chuyển khoản ngân hàng).",
+          "Tuân thủ nghiêm ngặt độ tuổi pháp lý (18+ hoặc đa số tại địa phương), không có tài khoản giả và không có phí thành viên ẩn."
+        ],
+        "safeguards": [
+          "Người lãnh đạo không thể rút thu nhập gộp của thành viên—bảo vệ cả người sáng tạo và người quản lý.",
+          "Sổ cái có dấu thời gian bất biến hiển thị số dư đầu kỳ, hoa hồng, quà tặng và các khoản khấu trừ.",
+          "Bất kỳ khoản tiền đặt cọc bảo đảm hoàn lại tùy chọn nào đều được giữ trong khoản dự trữ ngân hàng hạn chế chuyên dụng và được hoàn trả khi đóng cửa hoàn toàn."
+        ],
+        "ctaTitle": "Bạn đã sẵn sàng dẫn dắt một gia đình người sáng tạo hàng đầu trên FAMO chưa?",
+        "ctaSubtitle": "Kết nối với Cơ quan quản lý FAMO hoặc Giám đốc khu vực để nhận lời mời tham gia riêng của bạn."
+      },
+      "content-creators": {
+        "categoryTag": "Sàn phát triển người sáng tạo · Trực tiếp và nội dung",
+        "title": "Người tạo nội dung & Người tổ chức trực tiếp",
+        "subtitle": "Biến tiếng nói, sự sáng tạo và khán giả của bạn thành thu nhập bền vững thông qua Phát trực tiếp, Phòng hội thoại, Đăng quà tặng, Xem phần thưởng và Quảng cáo video tự nguyện dành cho người nổi tiếng.",
+        "heroTagline": "5 dòng thu nhập · Tự thanh toán trực tiếp · Kiểm soát hoàn toàn giá quảng cáo",
+        "stats": [
+          "Đá quý / 1.000 lượt xem đủ điều kiện",
+          "Rút tiền tối thiểu (10k đá quý)",
+          "Người theo dõi quảng cáo của người nổi tiếng",
+          "Ngày thanh toán hàng tháng"
+        ],
+        "pillars": [
+          {
+            "title": "Tự thanh toán trực tiếp 100%",
+            "desc": "Đá quý kiếm được trực tiếp thuộc về bạn—chọn bất kỳ cấp đá quý cố định nào để rút và giữ số dư còn lại an toàn trong ví của bạn."
+          },
+          {
+            "title": "Xóa các mốc mở khóa",
+            "desc": "Bắt đầu kiếm tiền từ quà tặng từ bài đăng chỉ với 500 người theo dõi, tiếp theo mở khóa phần thưởng lượt xem, sau đó lập hồ sơ quà tặng và thỏa thuận tài trợ thương hiệu."
+          },
+          {
+            "title": "Độc lập sáng tạo",
+            "desc": "Tham gia Gia đình người sáng tạo để được huấn luyện đồng thời tự do cộng tác với Đại lý quảng cáo—luôn có quyền chấp nhận hoặc từ chối bất kỳ bản tóm tắt quảng cáo nào."
+          },
+          {
+            "title": "Công cụ AR & Studio chuyên nghiệp",
+            "desc": "Tích hợp vẻ đẹp DeepAR & hiệu ứng 3D, mẫu video, Phòng thoại trong trẻo và các cuộc thi PK đồng đội thú vị."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Trực tiếp & Giọng nói",
+            "title": "Quà tặng phòng phát sóng và thoại theo thời gian thực",
+            "desc": "Nhận quà tặng tương tác sinh động trong các buổi Phát sóng trực tiếp, Phòng thoại và trận chiến PK—được tự động ghi nhận là Đá quý."
+          },
+          {
+            "tag": "Cấp 1",
+            "title": "Quà tặng bài đăng và video ngắn",
+            "desc": "Mở khóa ở những người theo dõi {{t1Followers}} hoặc Cấp phòng {{t1RoomLevel}}+ với lượt xem video {{t1Views}} và trạng thái rõ ràng."
+          },
+          {
+            "tag": "Cấp 2",
+            "title": "Chương trình phần thưởng xem video",
+            "desc": "Tiếp cận những người theo dõi {{t2Followers}} và lượt xem {{t2Views}} để kiếm Đá quý tự động trên 1.000 lượt xem đủ điều kiện."
+          },
+          {
+            "tag": "Ưu đãi thương hiệu",
+            "title": "Cộng tác quảng cáo video của người nổi tiếng",
+            "desc": "Với hơn 10.000 người theo dõi + 100 giờ trực tiếp + 100 giờ xem video, hãy tự nguyện tham gia, đặt mức giá và thời lượng tối thiểu của bạn, đồng thời tự do chấp nhận/từ chối từng bản tóm tắt."
+          }
+        ],
+        "tableTitles": [
+          "Yêu cầu về cấp độ kiếm tiền của người sáng tạo",
+          "Các bậc thanh toán đá quý cố định mẫu"
+        ],
+        "rows": {
+          "t1Name": "Cấp 1: Đăng quà tặng",
+          "t1Req": "Người theo dõi {{t1Followers}} + lượt xem {{t1Views}} (hoặc phòng Lvl {{t1RoomLevel}})",
+          "t1Benefit": "Nhận quà trên bài viết",
+          "t2Name": "Cấp 2: Xem phần thưởng",
+          "t2Req": "Người theo dõi {{t2Followers}} + lượt xem {{t2Views}}",
+          "t2Benefit": "Đá quý {{t2GemsPer1k}} / 1.000 lượt xem",
+          "t3Name": "Cấp 3: Quà tặng hồ sơ",
+          "t3Req": "Người theo dõi {{t3Followers}} + {{t3Hours}}h trực tiếp",
+          "t3Benefit": "Tặng hồ sơ trực tiếp",
+          "celebName": "Chọn tham gia quảng cáo video của người nổi tiếng",
+          "celebReq": "10.000 người theo dõi + 100 giờ phát trực tiếp + 100 giờ xem video",
+          "celebBenefit": "Đặt giá tối thiểu và khả năng hiển thị cho Đại lý quảng cáo"
+        },
+        "tools": [
+          "Studio phát sóng trực tiếp với các bộ lọc làm đẹp DeepAR thời gian thực và hiệu ứng 3D.",
+          "Phòng Thoại nhiều chỗ ngồi, các trận chiến PK đồng đội và chức vô địch hàng ngày/tuần/tháng.",
+          "Người theo dõi thanh tiến trình Đề cử Quảng cáo Người nổi tiếng có thể thu gọn, số giờ trực tiếp và lượt xem video.",
+          "Hộp thư đến dành riêng cho các lời mời quan trọng để các bản tóm tắt thương hiệu và lời mời của đại lý không bao giờ bị chôn vùi.",
+          "Ví đá quý chi tiết & Sổ cái nguồn hiển thị nguồn gốc và dấu thời gian của mỗi viên Đá quý."
+        ],
+        "steps": [
+          {
+            "title": "Tạo và đánh bóng hồ sơ của bạn",
+            "desc": "Thiết lập hình đại diện, tiểu sử và vị trí thích hợp của bạn—sau đó bắt đầu xuất bản nội dung xác thực."
+          },
+          {
+            "title": "Truyền phát, lưu trữ và phát triển",
+            "desc": "Xây dựng người theo dõi, giờ trực tiếp và lượt xem để tự động mở khóa các cấp độ kiếm tiền."
+          },
+          {
+            "title": "Ưu đãi dành cho gia đình và thương hiệu tùy chọn",
+            "desc": "Tham gia Gia đình người sáng tạo để được huấn luyện và chấp nhận các bản tóm tắt của Đại lý quảng cáo theo điều kiện của riêng bạn."
+          },
+          {
+            "title": "Rút trực tiếp mỗi tháng",
+            "desc": "Gửi 1 yêu cầu tự rút tiền trong các ngày {{withdrawalStartDay}}–{{withdrawalEndDay}} thông qua kênh thanh toán bạn đã chọn."
+          }
+        ],
+        "terms": [
+          "Độ tuổi thành niên hợp pháp (18+ trở lên nếu luật pháp địa phương yêu cầu) là bắt buộc đối với khoản thanh toán của người sáng tạo.",
+          "Bản tóm tắt của người sáng tạo được tài trợ sẽ được Escrow bảo vệ trước khi thực hiện.",
+          "Người sáng tạo có thể cập nhật giá/thời lượng quảng cáo tối thiểu hoặc chọn không tham gia danh sách đại lý bất cứ lúc nào.",
+          "Nội dung bất hợp pháp, quấy rối, tương tác giả mạo hoặc tài khoản trùng lặp đều bị nghiêm cấm."
+        ],
+        "safeguards": [
+          "Bất kỳ khoản tiền thưởng nào mà một gia đình hoặc bộ phận kiếm được khi vô địch sẽ không bao giờ bị trừ khỏi giải thưởng người chiến thắng của bạn—FAMO sẽ thanh toán riêng.",
+          "Không có quảng cáo hoặc video được tài trợ nào có thể chạy dưới tên của bạn mà không có sự chấp thuận rõ ràng của bạn về bản tóm tắt cụ thể đó."
+        ],
+        "ctaTitle": "Bắt đầu hành trình sáng tạo của bạn trên FAMO ngay hôm nay",
+        "ctaSubtitle": "Đăng ký miễn phí, xuất bản những khoảnh khắc đẹp nhất của bạn và mở khóa khả năng kiếm tiền từ khán giả và thương hiệu."
+      },
+      "advertising-agency": {
+        "categoryTag": "Sàn đối tác thương mại · Đại lý quảng cáo",
+        "title": "Đại lý quảng cáo được chứng nhận",
+        "subtitle": "Một công cụ đại lý hoàn chỉnh dành cho các chiến dịch quảng cáo, Thẻ khuyến mãi, sản phẩm thiết kế & kỹ thuật số cũng như tài trợ của người nổi tiếng—kết hợp hoa hồng được trả trên nền tảng với quyền tự do định giá hoàn toàn.",
+        "heroTagline": "Hoa hồng trả phí trên nền tảng + Tự do định giá đầy đủ + Trang ưu đãi công khai",
+        "stats": [
+          "Hoa hồng quảng cáo nền tảng",
+          "Tiền thưởng cho khách hàng mới ({{adNewClientDays}}d)",
+          "Chia đại lý tối đa (Ký quỹ)",
+          "Định giá sáng tạo & tài năng"
+        ],
+        "pillars": [
+          {
+            "title": "Hoa hồng bổ sung do FAMO trả",
+            "desc": "Kiếm {{adPct}}% trên chi tiêu khuyến mãi được ủy quyền cộng với {{adNewClientPct}}% khi nhà quảng cáo mới nạp tiền trong {{adNewClientDays}} ngày—được FAMO thanh toán trực tiếp."
+          },
+          {
+            "title": "Tổng số tự do định giá thương mại",
+            "desc": "Các nhà thiết kế định giá tác phẩm sáng tạo, sản phẩm kỹ thuật số và không gian làm sẵn; đại lý của bạn đặt mức phân chia cho mỗi chiến dịch và trực tiếp thương lượng giá quảng cáo của người nổi tiếng."
+          },
+          {
+            "title": "Cơ quan công cộng cung cấp giới thiệu",
+            "desc": "Trang /đại lý quảng cáo/ưu đãi dành riêng của bạn làm nổi bật các gói dịch vụ, người sáng tạo đã được xác minh và đối tác nổi tiếng trong các tab rõ ràng với Yêu cầu khách hàng có cấu trúc."
+          },
+          {
+            "title": "Nhóm sáng tạo đa vai trò linh hoạt",
+            "desc": "Tuyển dụng các nhà thiết kế và người sáng tạo lành nghề vào nhóm Đại lý quảng cáo của bạn mà không buộc họ phải rời khỏi Nhóm người sáng tạo của mình."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Nền tảng trả phí",
+            "title": "Hoa Hồng Khuyến Mãi & Thẻ Khuyến Mãi",
+            "desc": "Tự động ghi có vào các bài đăng được quảng cáo được ủy quyền, Phòng thoại, Chương trình phát sóng trực tiếp, biểu ngữ và băng chuyền."
+          },
+          {
+            "tag": "Thu hút khách hàng",
+            "title": "Tiền thưởng giới thiệu nhà quảng cáo mới",
+            "desc": "Được FAMO thanh toán cho {{adNewClientDays}} ngày khi các nhà quảng cáo mới nạp tiền qua liên kết đại lý thường trực của bạn."
+          },
+          {
+            "tag": "Biên độ sáng tạo",
+            "title": "Thiết kế, Sản phẩm Kỹ thuật số & Không gian Sẵn sàng",
+            "desc": "Hoàn toàn tự do định giá đối với nội dung thiết kế và mẫu cửa hàng, với mức phân chia hoa hồng do đại lý xác định cho mỗi chiến dịch."
+          },
+          {
+            "tag": "Giao dịch ký quỹ",
+            "title": "Tài trợ của người nổi tiếng và đài truyền hình",
+            "desc": "Tiền xu {{spMinCoins}} tối thiểu: Phí ký quỹ nền tảng {{spFeePct}}% được khấu trừ đầu tiên; {{spNetPoolPct}}% còn lại được chia theo thỏa thuận."
+          }
+        ],
+        "tableTitles": [
+          "Tỷ lệ khuyến mãi hàng ngày tham khảo ({{coinsPerUsd}} Xu = $1 USD)",
+          "Hệ số nhắm mục tiêu theo địa lý (Ví dụ về bài đăng được quảng cáo)"
+        ],
+        "rows": {
+          "post": "Bài đăng được quảng cáo",
+          "room": "Phòng Khuyến mãi / Trực tiếp",
+          "banner": "Biểu ngữ chính",
+          "carousel": "Kệ băng chuyền nổi bật",
+          "single": "Một quốc gia (Cơ sở)",
+          "multi": "Đa quốc gia",
+          "global": "Phạm vi tiếp cận toàn cầu"
+        },
+        "tools": [
+          "Kích hoạt ủy quyền Đại lý quảng cáo trực tiếp trên Bài đăng, Không gian kinh doanh, Phòng thoại và Chương trình phát sóng trực tiếp.",
+          "Trình tạo gói tự động cấp nguồn cho Trang Ưu đãi đại lý công trực tiếp của bạn.",
+          "Hàng đợi Yêu cầu của Khách hàng Chuyên dụng (gói + quảng cáo của người nổi tiếng) với tin nhắn, liên kết hồ sơ và bối cảnh không gian.",
+          "Quy trình mời quảng cáo video của người nổi tiếng tách biệt các đối tác được phê duyệt (có hình đại diện) khỏi những lời mời đang chờ xử lý.",
+          "Hàng đợi phê duyệt và đánh giá danh mục đầu tư của Cửa hàng kỹ thuật số / Người sáng tạo đang lên bên trong studio của bạn.",
+          "Liên kết biểu mẫu đơn đăng ký dành cho người sáng tạo có cấu trúc với các câu hỏi về mức độ sẵn sàng bán hàng và không gian kinh doanh."
+        ],
+        "steps": [
+          {
+            "title": "Nhận ưu đãi của đại lý quảng cáo tư nhân",
+            "desc": "Liên kết trực tiếp được gắn với FAMO #ID của bạn với các điều khoản và tỷ lệ hoa hồng chính thức."
+          },
+          {
+            "title": "Gửi hồ sơ & KYC trực tiếp",
+            "desc": "Chọn một tên đại lý duy nhất, tải mặt trước ID lên và chụp ảnh selfie trực tiếp bằng máy ảnh FAMO."
+          },
+          {
+            "title": "Phê duyệt & Kích hoạt tức thì",
+            "desc": "Nhận huy hiệu Đại lý quảng cáo đã được xác minh và Ad Agency Studio đầy đủ sau khi được phê duyệt."
+          },
+          {
+            "title": "Xuất bản gói & Đóng giao dịch",
+            "desc": "Ra mắt các gói dịch vụ, nhà thiết kế & người nổi tiếng tham gia, đồng thời chia sẻ URL Ưu đãi công khai của bạn."
+          }
+        ],
+        "terms": [
+          "Tên đại lý được thực thi duy nhất trên toàn nền tảng để ngăn chặn việc mạo danh.",
+          "Khách hàng có thể thu hồi ủy quyền hoặc hoàn trả số dư Thẻ Khuyến mãi chưa chi tiêu bất kỳ lúc nào.",
+          "Mọi người nổi tiếng/người dẫn chương trình đều có toàn quyền tự do chấp nhận/từ chối các bản tóm tắt và cập nhật mức giá tối thiểu của họ.",
+          "Đủ điều kiện để nâng cấp tại chỗ để thêm các chức năng Nhóm sáng tạo hoặc Nạp tiền mà không cần tải lại KYC."
+        ],
+        "safeguards": [
+          "Ký quỹ bảo vệ cả nhà quảng cáo và người sáng tạo trong mọi thỏa thuận tài trợ.",
+          "Nhãn tiết lộ quảng cáo bắt buộc và các tiêu chuẩn tuân thủ thương mại nghiêm ngặt.",
+          "Bất kỳ khoản tiền đặt cọc bảo đảm có hoàn lại tùy chọn nào đều được giữ trong khoản dự trữ hạn chế và được hoàn trả khi đóng cửa hoàn toàn."
+        ],
+        "ctaTitle": "Ra mắt Đại lý quảng cáo được chứng nhận của bạn trên FAMO",
+        "ctaSubtitle": "Yêu cầu lời mời tham gia riêng tư của bạn từ FAMO HQ và bắt đầu khởi động các chiến dịch."
+      },
+      "digital-creator": {
+        "categoryTag": "Digital Creator Deck · Thiết kế & Cửa hàng",
+        "title": "Nhà sáng tạo và thiết kế kỹ thuật số",
+        "subtitle": "Khởi động Không gian kinh doanh sáng tạo và Cửa hàng kỹ thuật số được bảo vệ của bạn, bán các thiết kế, mẫu và tệp kỹ thuật số với sự tự do hoàn toàn về giá và giữ tới 90% mỗi lần bán hàng.",
+        "heroTagline": "Giữ 80%–90% · Tự do định giá hoàn toàn · Phân phối tệp được bảo vệ",
+        "stats": [
+          "Người sáng tạo giữ lại mỗi lần bán",
+          "Phí thấp nhất (Cấp Elite)",
+          "Danh mục sản phẩm kỹ thuật số",
+          "Cửa hàng trực tiếp + Ưu đãi đại lý"
+        ],
+        "pillars": [
+          {
+            "title": "Chia sẻ doanh thu của người sáng tạo ngày càng tăng",
+            "desc": "Bắt đầu giữ lại 80% (Rising Creator), tự động nâng cấp lên 85% (Pro Designer) và đạt 90% (Elite Studio) khi doanh số của bạn tăng lên."
+          },
+          {
+            "title": "Phân phối tệp được bảo vệ",
+            "desc": "Tài sản kỹ thuật số của bạn tồn tại trong bộ lưu trữ được mã hóa riêng tư và chỉ mở khóa cho những người mua đã được xác minh thông qua các liên kết tải xuống đã ký sau khi thanh toán."
+          },
+          {
+            "title": "Đơn đặt hàng và đại lý của khách hàng tùy chỉnh",
+            "desc": "Gửi trực tiếp các ưu đãi tùy chỉnh riêng tư tới khách hàng và cộng tác với nhiều Đại lý quảng cáo được chứng nhận mà không cần rời khỏi gia đình bạn."
+          },
+          {
+            "title": "Lộ trình phê duyệt kép",
+            "desc": "Mở khóa Cửa hàng kỹ thuật số của bạn trực tiếp thông qua Cơ quan quản lý HQ hoặc thông qua chứng thực từ Đại lý quảng cáo được chứng nhận."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Cửa hàng công cộng",
+            "title": "Sản phẩm kỹ thuật số làm sẵn",
+            "desc": "Bán các thiết kế đồ họa, gói video/chuyển động, nội dung ảnh, mẫu không gian sẵn sàng, tệp âm thanh, sách điện tử PDF, v.v."
+          },
+          {
+            "tag": "Đơn đặt hàng tùy chỉnh",
+            "title": "Sản phẩm thiết kế riêng cho khách hàng",
+            "desc": "Đặt giá tùy chỉnh cho từng khách hàng và phân phối các tệp được bảo vệ trực tiếp trong FAMO."
+          },
+          {
+            "tag": "Theo dõi đại lý",
+            "title": "Hợp tác chiến dịch đại lý",
+            "desc": "Tạo quảng cáo cho chiến dịch của nhà quảng cáo thông qua Đại lý quảng cáo được chứng nhận với sự phân chia minh bạch cho mỗi chiến dịch."
+          }
+        ],
+        "tableTitles": [
+          "Cấp bậc của người sáng tạo cửa hàng kỹ thuật số và chia sẻ doanh thu",
+          "Các loại sản phẩm kỹ thuật số được hỗ trợ"
+        ],
+        "rows": {
+          "rising": "Người sáng tạo đang lên",
+          "pro": "Nhà thiết kế chuyên nghiệp",
+          "elite": "Studio ưu tú",
+          "catDesign": "Thiết kế / Đồ họa",
+          "exDesign": "Logo, bộ thương hiệu, áp phích quảng cáo, biểu ngữ phòng",
+          "catVideo": "Video / Chuyển động",
+          "exVideo": "Phần giới thiệu, chỉnh sửa cuộn phim, video quảng cáo ngắn",
+          "catTemplate": "Mẫu không gian sẵn sàng",
+          "exTemplate": "Bố trí và tài sản không gian kinh doanh chìa khóa trao tay",
+          "catOther": "Âm thanh / PDF / Hình ảnh",
+          "exOther": "Gói âm thanh, hướng dẫn, gói tài sản"
+        },
+        "tools": [
+          "Không gian kinh doanh sáng tạo đầy đủ với dải trưng bày Cửa hàng kỹ thuật số ở hàng ghế đầu.",
+          "Gửi phê duyệt danh mục đầu tư tích hợp cho Cơ quan quản lý HQ hoặc bất kỳ Đại lý quảng cáo được chứng nhận nào.",
+          "Tab không gian làm việc riêng biệt dành cho mọi Đại lý quảng cáo bên ngoài mà bạn cộng tác—không có sự lộn xộn.",
+          "Bài đăng tiêu điểm nguồn cấp dữ liệu tùy chọn được tạo tự động khi xuất bản các mục kỹ thuật số mới.",
+          "Thư viện người mua an toàn với các liên kết tải xuống hết hạn đã ký để bảo vệ IP của bạn."
+        ],
+        "steps": [
+          {
+            "title": "Khởi động không gian kinh doanh của bạn",
+            "desc": "Tạo không gian sáng tạo của bạn trên FAMO và giới thiệu các mẫu portfolio đẹp nhất của bạn."
+          },
+          {
+            "title": "Được cửa hàng kỹ thuật số phê duyệt",
+            "desc": "Gửi danh mục đầu tư của bạn đến Cơ quan quản lý HQ hoặc Cơ quan quảng cáo được chứng nhận."
+          },
+          {
+            "title": "Tải lên tài sản và đặt giá",
+            "desc": "Tải lên các tệp được bảo vệ, đặt giá của riêng bạn và xuất bản trực tiếp lên mặt tiền cửa hàng của bạn."
+          },
+          {
+            "title": "Bán hàng quy mô & Ưu đãi đại lý",
+            "desc": "Thực hiện các đơn đặt hàng của khách hàng công khai và tùy chỉnh và tăng tỷ lệ giữ chân người sáng tạo từ 80% lên 90%."
+          }
+        ],
+        "terms": [
+          "Tất cả nội dung được tải lên phải là bản gốc hoặc được cấp phép hợp lệ và không vi phạm bản quyền.",
+          "Người sáng tạo kiểm soát giá của chính họ; các chiến dịch của đại lý đồng ý về sự phân chia minh bạch cho mỗi ủy quyền.",
+          "Tất cả các khoản hoa hồng và mức phí nền tảng (20% / 15% / 10%) đều được tính toán tự động và hiển thị trực tiếp."
+        ],
+        "safeguards": [
+          "Bộ nhớ được mã hóa riêng tư và các URL được ký có giới hạn thời gian sẽ bảo vệ các tệp sáng tạo của bạn.",
+          "Thanh toán trả trước được đảm bảo đảm bảo bạn không bao giờ giao tác phẩm kỹ thuật số mà chưa thanh toán."
+        ],
+        "ctaTitle": "Biến khả năng sáng tạo của bạn thành cửa hàng kỹ thuật số 24/7",
+        "ctaSubtitle": "Hãy mở Không gian kinh doanh của bạn trên FAMO ngay hôm nay và kiếm tiền từ thiết kế của bạn một cách an toàn."
+      },
+      "recharge-agent": {
+        "categoryTag": "Sàn đối tác thanh khoản · Đại lý nạp tiền",
+        "title": "Đại lý nạp tiền chính thức",
+        "subtitle": "Trở thành đối tác thanh khoản địa phương được chứng nhận của FAMO: mua Xu bán buôn với tiền thưởng lên tới 25% và thực hiện các khoản thanh toán tổng hợp hàng tháng cho người sáng tạo với khoản bồi thường Xu bán buôn tự động.",
+        "heroTagline": "Tiền thưởng bán buôn 10%–25% · An toàn ký quỹ · Bồi thường thanh toán tự động",
+        "stats": [
+          "Phạm vi tiền thưởng bán buôn",
+          "Số xu cơ bản trên mỗi $1 USD",
+          "Tiền thưởng bồi thường thanh toán",
+          "Bảo vệ đơn hàng"
+        ],
+        "pillars": [
+          {
+            "title": "Tăng lợi nhuận bán buôn",
+            "desc": "Mua hàng tồn kho tại {{coinsPerUsd}} Base Coins/$1 với phần thưởng bán buôn miễn phí với tỷ lệ từ 10% đến 25% khi nạp tiền lớn hơn."
+          },
+          {
+            "title": "Tiền thưởng thanh toán hàng tháng",
+            "desc": "Hoàn thành các bảng kê khai thanh toán tổng hợp dành cho người sáng tạo và nhận khoản bồi thường bằng Xu bán buôn tự động (+5% dưới 1.000 USD, 10%–25% phù hợp với các bậc số lượng lớn ở trên)."
+          },
+          {
+            "title": "Sổ cái hoạt động cấp kiểm toán",
+            "desc": "Phân biệt rõ ràng các khoản nạp tiền trực tiếp, bồi thường thanh toán (có ID yêu cầu), hoa hồng, chuyển khoản khách hàng (có hình đại diện) và phát hành ký quỹ."
+          },
+          {
+            "title": "Hoạt động di động an toàn",
+            "desc": "Công tắc tính khả dụng trực tiếp (Đang hoạt động / Đi vắng / Ngoại tuyến) bao gồm bước xác nhận để ngăn chặn những lần nhấn vô tình trên thiết bị di động."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Bán hàng trực tiếp",
+            "title": "Tiền thưởng hàng tồn kho tiền xu bán buôn",
+            "desc": "Lô bán buôn lớn hơn sẽ mở ra tỷ lệ phần trăm Xu thưởng cao hơn, tăng tỷ suất lợi nhuận bán lại trực tiếp của bạn."
+          },
+          {
+            "tag": "Bản kê khai thanh toán",
+            "title": "Bồi thường thanh toán cho người sáng tạo",
+            "desc": "Thanh toán các đợt rút tiền tổng hợp của người dùng tại địa phương và kiếm tiền bồi thường bán buôn ngay lập tức được hiển thị trả trước một cách minh bạch."
+          },
+          {
+            "tag": "Danh mục chính thức",
+            "title": "Danh sách đại lý địa phương nổi bật",
+            "desc": "Huy hiệu đã xác minh và phương thức thanh toán địa phương được hiển thị trực tiếp cho người dùng ở quốc gia của bạn cho cả khoản nạp tiền và khoản thanh toán."
+          }
+        ],
+        "tableTitles": [
+          "Mua xu bán buôn và các cấp thưởng",
+          "Tỷ lệ bồi thường trong bản kê khai thanh toán hàng tháng"
+        ],
+        "tools": [
+          "Bảng đại lý nạp tiền chuyên dụng (hoặc tab biệt lập bên trong Đại lý dịch vụ đầy đủ được hợp nhất).",
+          "Huy hiệu cảnh báo màu đỏ có khả năng hiển thị cao trên các khoản thanh toán và bằng chứng rút tiền được chỉ định.",
+          "Bảng kê khai thanh toán tổng hợp hiển thị tổng số tiền của người dùng và khoản bồi thường bằng Xu bán buôn chính xác ở mọi giai đoạn.",
+          "Sổ cái hoạt động chi tiết có thể lọc được, phân biệt các khoản nạp tiền, bồi thường, hoa hồng và chuyển khoản.",
+          "Hộp thoại xác nhận 2 bước trên các nút chuyển khả dụng trực tiếp (Hoạt động / Đi vắng / Ngoại tuyến)."
+        ],
+        "steps": [
+          {
+            "title": "Nhận ưu đãi đại lý tư nhân",
+            "desc": "Ưu đãi trực tiếp được ràng buộc với FAMO #ID của bạn trong danh sách các bậc thưởng bán buôn chính thức."
+          },
+          {
+            "title": "Liệt kê các phương thức thanh toán & KYC trực tiếp",
+            "desc": "Chỉ định các đường ray thanh toán địa phương được hỗ trợ, tải ID mặt trước lên và chụp ảnh tự sướng trực tiếp bằng máy ảnh FAMO."
+          },
+          {
+            "title": "Xem xét & Gửi tiền tùy chọn",
+            "desc": "HQ xem xét hồ sơ của bạn (tiền đặt cọc có thể hoàn lại, được giữ trong khoản dự trữ hạn chế nếu được yêu cầu)."
+          },
+          {
+            "title": "Kích hoạt và thực hiện đơn hàng",
+            "desc": "Huy hiệu Đại lý nạp tiền đã được xác minh của bạn sẽ hiển thị trực tuyến cho cả các khoản nạp tiền và bảng kê khai thanh toán hàng tháng."
+          }
+        ],
+        "terms": [
+          "Tôn trọng mức giá chính thức, phản hồi kịp thời và giữ lại biên lai thanh toán đã được xác minh.",
+          "Số dư bán buôn sẽ không được hoàn lại sau khi được sử dụng một phần, ngoại trừ các trường hợp đặc biệt như đóng cửa hoặc đình chỉ đại lý phải được HQ xem xét.",
+          "Không bao giờ yêu cầu mật khẩu người dùng hoặc giao dịch qua tài khoản của bên thứ ba chưa được xác minh."
+        ],
+        "safeguards": [
+          "Ký quỹ khóa Tiền xu một cách an toàn trong quá trình giao dịch cho đến khi xác nhận đã nhận được xác minh.",
+          "Bằng chứng thanh toán được xác minh trên mọi bảng kê khai trước khi đưa ra khoản bồi thường bán buôn.",
+          "Bất kỳ khoản tiền đặt cọc bảo đảm có hoàn lại tùy chọn nào đều được giữ trong khoản dự trữ hạn chế và được hoàn trả khi đóng cửa hoàn toàn."
+        ],
+        "ctaTitle": "Trở thành Đại lý nạp tiền được chứng nhận trong khu vực của bạn",
+        "ctaSubtitle": "Hãy liên hệ với FAMO HQ hoặc Giám đốc khu vực của bạn để nhận được ưu đãi giới thiệu riêng của bạn."
+      },
+      "regional-director": {
+        "categoryTag": "Bộ phận mở rộng chiến lược · Bộ phận khu vực",
+        "title": "Giám đốc khu vực",
+        "subtitle": "Dẫn dắt việc mở rộng FAMO trên khắp quốc gia hoặc khu vực của bạn, tuyển dụng đại lý và đại lý nạp tiền, quản lý đội ngũ nhân viên lên tới 12 trợ lý và kiếm được phần ghi đè định kỳ cùng với tiền thưởng khi giành chiến thắng trong cuộc thi.",
+        "heroTagline": "Hoa hồng ghi đè + Tiền thưởng toàn bộ bục + Thanh lý tiền xu phí 0%",
+        "stats": [
+          "Ghi đè Đại lý & Quảng cáo",
+          "Ghi đè khối lượng nạp tiền",
+          "Cuộc thi giành được tiền thưởng",
+          "Chỗ ngồi của nhân viên có quyền"
+        ],
+        "pillars": [
+          {
+            "title": "Tổng hợp các ghi đè khu vực",
+            "desc": "Kiếm {{divFamPct}}% cho hoạt động của Người sáng tạo và Đại lý quảng cáo được giám sát cộng với {{divRechPct}}% trên khối lượng Đại lý nạp tiền được liên kết."
+          },
+          {
+            "title": "Cạnh tranh bổ sung Giành được tiền thưởng",
+            "desc": "Bất cứ khi nào người sáng tạo, gia đình hoặc đại lý liên kết nào hoàn thành Top 3, FAMO sẽ trả cho phần của bạn {{minCompPct}}%–{{maxCompPct}}% cộng với toàn bộ phần thưởng bục cố định—không bị khấu trừ từ người chiến thắng."
+          },
+          {
+            "title": "Thanh lý phí 0% linh hoạt",
+            "desc": "Chuyển/bán các Coin phân chia riêng lẻ với giá bán buôn cho Đại lý nạp tiền, bán lẻ cho bất kỳ người dùng nào (#ID) hoặc gửi yêu cầu rút tiền hàng tháng."
+          },
+          {
+            "title": "Cổng thông tin chỉ huy khu vực đầy đủ",
+            "desc": "Bổ nhiệm tối đa 12 trợ lý nhân viên với quyền tùy chỉnh, xem xét trước bằng chứng thanh toán của đại lý và đưa ra kiểm duyệt tạm thời trong 5–60 phút trong lãnh thổ của bạn."
+          }
+        ],
+        "earnings": [
+          {
+            "tag": "Ghi đè định kỳ",
+            "title": "Đại lý, Gia đình & Hoạt động quảng cáo",
+            "desc": "Tự động ghi đè hàng tháng từ mọi Người tạo, Quảng cáo hoặc Đại lý cung cấp đầy đủ dịch vụ được chỉ định cho bộ phận của bạn."
+          },
+          {
+            "tag": "Khối lượng nạp lại",
+            "title": "Khối lượng đại lý nạp tiền được liên kết",
+            "desc": "Tự động theo dõi mọi Đại lý nạp tiền được tuyển dụng hoặc chỉ định trong lãnh thổ của bạn."
+          },
+          {
+            "tag": "Tiền thưởng sự kiện",
+            "title": "Tiền thưởng cạnh tranh Top 3 cho mỗi người chiến thắng",
+            "desc": "Ví dụ về chiến thắng hàng tháng ({{exMonthlyPrize}} Coins): {{exMonthlyPct}}% ({{exMonthlyPctBonus}}) + {{exMonthlyPodiumCoins}} toàn bộ phần thưởng trên bục = {{exMonthlyTotal}} Coins."
+          }
+        ],
+        "tableTitles": [
+          "Cuộc thi khu vực theo sự kiện Giành được tiền thưởng"
+        ],
+        "rows": {
+          "yearly": "Hàng năm & Chính theo mùa",
+          "monthly": "Giải vô địch hàng tháng",
+          "weekly": "Giải vô địch hàng tuần",
+          "pkLive": "PK đồng đội / Trực tiếp / Giọng nói",
+          "arcade": "Mẫu trò chơi điện tử & video",
+          "daily": "Giải vô địch hàng ngày"
+        },
+        "tools": [
+          "Ví Thu nhập Khu vực được tách biệt nghiêm ngặt (khác biệt với Tiền xu & Đá quý cá nhân).",
+          "Cổng thông tin tuyển dụng & Nâng cấp/Hợp nhất (#ID) trực tiếp tự động liên kết các đối tác được phê duyệt với bộ phận của bạn.",
+          "Bảng quản lý nhân viên cho tối đa 12 trợ lý với các quyền chi tiết do giám đốc giao.",
+          "Hàng đợi xem xét trước đối với biên lai bằng chứng thanh toán của Đại lý nạp tiền liên kết trước khi hoàn tất quyết toán tại trụ sở chính.",
+          "Kiểm duyệt tạm thời theo khu vực (tạm dừng từ 5–60 phút) chỉ áp dụng trong phạm vi bộ phận của bạn với cảnh báo từ trụ sở chính.",
+          "Luồng chuyển nhượng/thanh lý liệt kê các Đại lý nạp tiền của bộ phận của bạn trước tiên cùng với hình đại diện hồ sơ."
+        ],
+        "steps": [
+          {
+            "title": "Phạm vi lãnh thổ và ưu đãi chiến lược",
+            "desc": "HQ đưa ra một ưu đãi phù hợp chỉ định mã vùng, quốc gia và tỷ lệ ghi đè."
+          },
+          {
+            "title": "KYC trực tiếp & Kế hoạch mở rộng",
+            "desc": "Tải ID mặt trước lên, chụp ảnh selfie trực tiếp trên máy ảnh FAMO và tùy chọn đính kèm bằng chứng hoặc kế hoạch kinh doanh."
+          },
+          {
+            "title": "Phê duyệt HQ & Kích hoạt cổng thông tin",
+            "desc": "Huy hiệu Giám đốc khu vực và cổng thông tin của bạn sẽ mở khóa sau khi được phê duyệt (và tiền gửi tùy chọn nếu được yêu cầu)."
+          },
+          {
+            "title": "Xây dựng đối tác nhân sự và quy mô",
+            "desc": "Bổ nhiệm trợ lý, tuyển dụng đại lý/đại lý và giành chức vô địch khu vực."
+          }
+        ],
+        "terms": [
+          "Tất cả 3 cấp bậc trong Top 3 không nhất thiết phải đến từ một bộ phận—mỗi người chiến thắng liên kết sẽ nhận được một phần thưởng riêng.",
+          "Phần thưởng bằng xu trên bục cố định được trả ĐẦY ĐỦ theo tỷ lệ phần trăm (không bao giờ nhân lên).",
+          "Giám đốc khu vực không được ràng buộc FAMO về mặt pháp lý hoặc ký hợp đồng bên ngoài mà không có sự cho phép bằng văn bản.",
+          "Đánh giá hiệu suất HQ hàng quý đảm bảo tăng trưởng bền vững và chất lượng dịch vụ trong khu vực."
+        ],
+        "safeguards": [
+          "Việc đình chỉ tạm thời trong khu vực (5–60 phút) áp dụng nghiêm ngặt cho bộ phận của bạn và cảnh báo ngay lập tức cho trụ sở chính.",
+          "Bất kỳ khoản tiền đặt cọc bảo đảm có hoàn lại tùy chọn nào đều được giữ trong khoản dự trữ hạn chế và được hoàn trả khi đóng cửa hoàn toàn."
+        ],
+        "ctaTitle": "Dẫn đầu việc mở rộng FAMO trong lãnh thổ của bạn",
+        "ctaSubtitle": "Liên hệ với FAMO HQ để thảo luận về việc phân bổ lãnh thổ và nhận lời đề nghị hợp tác khu vực tùy chỉnh của bạn."
+      }
+    }
   }
 }
