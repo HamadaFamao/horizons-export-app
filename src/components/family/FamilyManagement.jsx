@@ -3,12 +3,13 @@ import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Award,
+  Briefcase,
   Coins,
   CreditCard,
-  Crown,
   Gem,
   Landmark,
   Loader2,
+  LogOut,
   Megaphone,
   Settings,
   Store,
@@ -22,7 +23,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AgencyReferralPanel from './AgencyReferralPanel';
 import AdAgencyStudioPanel from './AdAgencyStudioPanel';
 import AdAgencyTeamPanel from './AdAgencyTeamPanel';
-import CelebrityAdEligibilityPanel from './CelebrityAdEligibilityPanel';
 import CreatorSponsorshipsPanel from './CreatorSponsorshipsPanel';
 import FamilyAchievementsTab from './FamilyAchievementsTab';
 import MemberGemsLedgerDialog from './MemberGemsLedgerDialog';
@@ -37,10 +37,21 @@ import {
   getMyAgencyPendingCounts,
   hasAdAgencyTrack,
   hasCreatorTrack,
+  leaveAdAgencyTeam,
+  listMyAdTeamMembershipsAndInvites,
   normalizeAgencyTrack,
 } from '@/lib/dualTrackAgency';
+import { toast } from '@/components/ui/use-toast';
+import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabaseClient';
 import './family-management.css';
+
+const AD_TEAM_ROLE_LABELS = {
+  designer: { ar: 'مصمم إعلانات', en: 'Ad Designer' },
+  campaign_manager: { ar: 'مدير حملات', en: 'Campaign Manager' },
+  account_manager: { ar: 'مدير حسابات', en: 'Account Manager' },
+  creator_partner: { ar: 'شريك مبدع', en: 'Creator Partner' },
+};
 
 const RechargeAgentPanel = lazy(() => import('@/pages/RechargeAgentPanel'));
 
@@ -106,6 +117,8 @@ export default function FamilyManagement({
   profile,
   isRechargeAgent: isRechargeAgentProp = null,
   agentPendingPayoutsCount = 0,
+  collabRefreshKey = 0,
+  onCollaborationsChanged = null,
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
@@ -115,6 +128,31 @@ export default function FamilyManagement({
 
   const [detectedRechargeAgent, setDetectedRechargeAgent] = useState(false);
   const [detectedRechargePending, setDetectedRechargePending] = useState(0);
+  const [externalAdCollabs, setExternalAdCollabs] = useState([]);
+  const [leavingCollabId, setLeavingCollabId] = useState('');
+
+  const collabRoleText = useCallback(
+    (role) => {
+      const r = AD_TEAM_ROLE_LABELS[role];
+      return r ? (isAr ? r.ar : r.en) : role;
+    },
+    [isAr]
+  );
+
+  const loadExternalCollabs = useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      const res = await listMyAdTeamMembershipsAndInvites();
+      const list = Array.isArray(res?.memberships) ? res.memberships : [];
+      setExternalAdCollabs(list.filter((m) => m.agency_id && m.agency_id !== family?.id));
+    } catch {
+      setExternalAdCollabs([]);
+    }
+  }, [user?.id, family?.id]);
+
+  useEffect(() => {
+    void loadExternalCollabs();
+  }, [loadExternalCollabs, collabRefreshKey]);
 
   useEffect(() => {
     if (isRechargeAgentProp !== null || !user?.id) return;
@@ -257,9 +295,16 @@ export default function FamilyManagement({
     };
   }, [family?.id, activeTab, activeWorkspace]);
 
-  // Keep activeWorkspace aligned with the partner's active capabilities
+  // Keep activeWorkspace aligned with the partner's active capabilities & collaborations
   useEffect(() => {
     if (hash && hash.startsWith('#family-section-')) return;
+    if (activeWorkspace.startsWith('collab:')) {
+      const exists = externalAdCollabs.some((m) => `collab:${m.agency_id}` === activeWorkspace);
+      if (!exists) {
+        setActiveWorkspace(hasCreatorPreview ? 'creator' : hasAdPreview ? 'ad' : 'creator');
+      }
+      return;
+    }
     if (activeWorkspace === 'creator' && !hasCreatorPreview && hasAdPreview) {
       setActiveWorkspace('ad');
       setActiveTab('ad_studio');
@@ -273,7 +318,35 @@ export default function FamilyManagement({
       setActiveTab('ad_studio');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [family?.id, isPureAdPreview, hasCreatorPreview, hasAdPreview, hasRechargeAgent]);
+  }, [family?.id, isPureAdPreview, hasCreatorPreview, hasAdPreview, hasRechargeAgent, externalAdCollabs]);
+
+  const handleLeaveExternalCollab = async (collab) => {
+    if (!collab?.agency_id) return;
+    const ok = window.confirm(
+      isAr
+        ? `هل تريد مغادرة فريق وكالة "${collab.agency_name}"؟ (لن يؤثر ذلك على عائلتك الحالية)`
+        : `Leave "${collab.agency_name}" advertising team? (Your Creator Family will not be affected)`
+    );
+    if (!ok) return;
+    setLeavingCollabId(collab.agency_id);
+    try {
+      await leaveAdAgencyTeam(collab.agency_id);
+      toast({
+        title: isAr ? 'تمت مغادرة فريق الإعلانات' : 'Left advertising team',
+      });
+      setActiveWorkspace(hasCreatorPreview ? 'creator' : hasAdPreview ? 'ad' : 'creator');
+      await loadExternalCollabs();
+      onCollaborationsChanged?.();
+    } catch (err) {
+      toast({
+        title: isAr ? 'تعذرت المغادرة' : 'Failed to leave team',
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setLeavingCollabId('');
+    }
+  };
 
   const refreshInsights = useCallback(
     async (nextCycle = cycleMonth) => {
@@ -367,10 +440,23 @@ export default function FamilyManagement({
           },
         ]
       : []),
+    ...externalAdCollabs.map((m) => ({
+      id: `collab:${m.agency_id}`,
+      label: m.agency_name,
+      subLabel: collabRoleText(m.team_role),
+      icon: Briefcase,
+      badge: 0,
+      activeClass: 'bg-sky-600 text-white border-sky-600 shadow-sm',
+      idleClass:
+        'bg-white text-sky-900 border-sky-200 hover:bg-sky-50 dark:bg-slate-900 dark:text-sky-200 dark:border-sky-900/70',
+    })),
   ];
   const showWorkspaceSwitcher = workspaces.length > 1;
-  const isViewingAdWorkspace = activeWorkspace === 'ad' && hasAdAgency;
-  const isViewingRechargeWorkspace = activeWorkspace === 'recharge' && hasRechargeAgent;
+  const activeCollab = activeWorkspace.startsWith('collab:')
+    ? externalAdCollabs.find((m) => `collab:${m.agency_id}` === activeWorkspace) || null
+    : null;
+  const isViewingAdWorkspace = !activeCollab && activeWorkspace === 'ad' && hasAdAgency;
+  const isViewingRechargeWorkspace = !activeCollab && activeWorkspace === 'recharge' && hasRechargeAgent;
 
   const stats = insights?.achievements?.stats || {};
   const availableCycles = Array.isArray(insights?.available_cycles)
@@ -431,11 +517,7 @@ export default function FamilyManagement({
           aria-label={isAr ? 'اختر الوكالة' : 'Select Agency Workspace'}
           className="rounded-2xl border border-stone-200 bg-white/90 p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900"
         >
-          <div
-            className={`grid gap-2 ${
-              workspaces.length >= 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'
-            }`}
-          >
+          <div className="flex flex-wrap gap-2">
             {workspaces.map((ws) => {
               const Icon = ws.icon;
               const isSelected = activeWorkspace === ws.id;
@@ -446,14 +528,25 @@ export default function FamilyManagement({
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => handleWorkspaceChange(ws.id)}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-bold transition whitespace-nowrap ${
+                  className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-bold transition ${
                     isSelected ? ws.activeClass : ws.idleClass
                   }`}
                 >
                   <Icon size={16} className="shrink-0" aria-hidden="true" />
-                  <span className="truncate">{ws.label}</span>
+                  <span className="flex flex-col items-start min-w-0 leading-tight">
+                    <span className="truncate max-w-full">{ws.label}</span>
+                    {ws.subLabel && (
+                      <span
+                        className={`text-[10px] font-medium truncate max-w-full ${
+                          isSelected ? 'text-white/85' : 'opacity-75'
+                        }`}
+                      >
+                        {ws.subLabel}
+                      </span>
+                    )}
+                  </span>
                   {ws.badge > 0 && (
-                    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold animate-pulse">
+                    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold animate-pulse shrink-0">
                       {ws.badge}
                     </span>
                   )}
@@ -464,7 +557,45 @@ export default function FamilyManagement({
         </div>
       )}
 
-      {isViewingRechargeWorkspace ? (
+      {activeCollab ? (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-sky-200 bg-white p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm dark:border-sky-800/60 dark:bg-slate-900">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+                <Briefcase className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                  {activeCollab.agency_name}
+                </div>
+                <div className="text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                  {collabRoleText(activeCollab.team_role)} •{' '}
+                  {isAr ? 'لوحة تعاون مستقلة' : 'Isolated Collaboration Workspace'}
+                </div>
+              </div>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={leavingCollabId === activeCollab.agency_id}
+              onClick={() => handleLeaveExternalCollab(activeCollab)}
+              className="text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-800/70 dark:hover:bg-rose-950/40 gap-1.5 text-xs"
+            >
+              {leavingCollabId === activeCollab.agency_id ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <LogOut className="w-3.5 h-3.5" />
+              )}
+              {isAr ? 'مغادرة الفريق' : 'Leave Team'}
+            </Button>
+          </div>
+          <AdAgencyStudioPanel
+            key={activeCollab.agency_id}
+            agencyIdOverride={activeCollab.agency_id}
+          />
+        </div>
+      ) : isViewingRechargeWorkspace ? (
         <Suspense
           fallback={
             <div className="py-12 flex justify-center">
@@ -637,7 +768,7 @@ export default function FamilyManagement({
               </TabsContent>
             )}
 
-            <TabsContent value="settings" className="mt-0 space-y-4">
+            <TabsContent value="settings" className="mt-0">
               <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4 dark:border-slate-800 dark:bg-slate-900">
                 <div>
                   <h3 className="text-sm font-bold text-stone-900 dark:text-slate-100">
@@ -664,22 +795,6 @@ export default function FamilyManagement({
                   <FamilyChatMode context={context.data} refresh={context.refresh} />
                 )}
               </div>
-
-              {family.isLeader && (
-                <details className="rounded-2xl border border-amber-200/80 bg-white dark:border-amber-500/30 dark:bg-slate-900 p-4">
-                  <summary className="cursor-pointer flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 select-none">
-                    <Crown className="w-4 h-4 text-amber-500 shrink-0" />
-                    <span>
-                      {isAr
-                        ? 'برنامج ترشيح المشاهير (لحسابك الشخصي كمبدع)'
-                        : 'Celebrity Nomination Program (Your Personal Creator Account)'}
-                    </span>
-                  </summary>
-                  <div className="pt-3">
-                    <CelebrityAdEligibilityPanel compact />
-                  </div>
-                </details>
-              )}
             </TabsContent>
           </Tabs>
 

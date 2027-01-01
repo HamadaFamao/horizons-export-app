@@ -26,7 +26,11 @@ const ROLE_LABELS = {
   creator_partner: { ar: 'شريك مبدع', en: 'Creator Partner' },
 };
 
-export default function AdTeamInvitesAndCollaborations({ onCountChange = null }) {
+export default function AdTeamInvitesAndCollaborations({
+  onCountChange = null,
+  hideCollaborationsList = false,
+  onChanged = null,
+}) {
   const { i18n } = useTranslation();
   const isAr = String(i18n.resolvedLanguage || i18n.language || 'en')
     .toLowerCase()
@@ -85,6 +89,7 @@ export default function AdTeamInvitesAndCollaborations({ onCountChange = null })
             : undefined,
       });
       await loadData();
+      onChanged?.();
     } catch (err) {
       toast({
         title: isAr ? 'تعذر تنفيذ الإجراء' : 'Action failed',
@@ -111,6 +116,7 @@ export default function AdTeamInvitesAndCollaborations({ onCountChange = null })
       });
       if (openAgency?.agency_id === m.agency_id) setOpenAgency(null);
       await loadData();
+      onChanged?.();
     } catch (err) {
       toast({
         title: isAr ? 'تعذرت المغادرة' : 'Failed to leave team',
@@ -122,7 +128,9 @@ export default function AdTeamInvitesAndCollaborations({ onCountChange = null })
     }
   };
 
-  if (loading || (invites.length === 0 && memberships.length === 0)) {
+  const showCollaborations = !hideCollaborationsList && memberships.length > 0;
+
+  if (loading || (invites.length === 0 && !showCollaborations)) {
     return null;
   }
 
@@ -213,7 +221,7 @@ export default function AdTeamInvitesAndCollaborations({ onCountChange = null })
       )}
 
       {/* Active Ad Agency Collaborations */}
-      {memberships.length > 0 && (
+      {showCollaborations && (
         <section className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 space-y-2.5 shadow-sm dark:border-sky-800/50 dark:bg-sky-950/25">
           <h3 className="text-sm font-bold text-sky-950 dark:text-sky-100 flex items-center gap-2">
             <Megaphone className="w-4 h-4 text-sky-600" />
