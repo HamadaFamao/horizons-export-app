@@ -1694,6 +1694,9 @@ test('optional refundable partner security deposits: net fee gross-up, all 5 par
   assert.match(offerPage, /deposit_gateway/);
   assert.match(offerPage, /submitPartnerDepositBankProof/);
   assert.match(offerPage, /refreshFamily/);
+  assert.match(offerPage, /getFastPayPalPublicConfig/);
+  assert.match(offerPage, /depositNoGatewayAvailable/);
+  assert.match(offerPage, /to="\/admin\/plans"/);
 
   const mgmt = fs.readFileSync(path.join(ROOT, 'src/components/family/FamilyManagement.jsx'), 'utf8');
   assert.match(mgmt, /getMyPartnerSecurityDeposits/);

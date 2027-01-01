@@ -13561,6 +13561,9 @@
     "depositFeeRuleOur": "Sender covers wire fees (OUR) so the exact net deposit reaches FAMO.",
     "depositHeldPill": "Refundable Security Deposit Held",
     "depositHeldRef": "Ref",
-    "depositNoGatewayAvailable": "No online payment gateways are currently active. Please use Bank Transfer or contact HQ Administration."
+    "depositNoGatewayAvailable": "No online payment gateways are currently active. Please use Bank Transfer or contact HQ Administration.",
+    "depositLoadingGateways": "Checking active payment gateways...",
+    "depositGatewayDisabledTag": "Disabled in Admin",
+    "depositManageGatewaysBtn": "Manage Payment Gateways in Admin"
   }
 }

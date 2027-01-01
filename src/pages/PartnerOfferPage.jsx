@@ -54,7 +54,7 @@ import {
   createPayPalOrder,
   createStripeCheckoutSession,
   createVippsCheckoutPayment,
-  getPayPalPublicConfig,
+  getFastPayPalPublicConfig,
   getStripePublicConfig,
   getVippsPublicConfig,
   verifyStripeCheckoutSession,
@@ -94,6 +94,7 @@ export default function PartnerOfferPage() {
     paypal: null,
     vipps: null,
   });
+  const [loadingGateways, setLoadingGateways] = useState(false);
   const [payingDeposit, setPayingDeposit] = useState(false);
   const [verifyingDeposit, setVerifyingDeposit] = useState(false);
   const [bankRefInput, setBankRefInput] = useState('');
@@ -267,21 +268,26 @@ export default function PartnerOfferPage() {
   useEffect(() => {
     if (payload?.offer?.status !== 'awaiting_deposit') return;
     let active = true;
+    setLoadingGateways(true);
     Promise.allSettled([
       getStripePublicConfig(),
-      getPayPalPublicConfig(),
+      getFastPayPalPublicConfig(),
       getVippsPublicConfig(),
-    ]).then(([sRes, pRes, vRes]) => {
-      if (!active) return;
-      const stripe = sRes.status === 'fulfilled' ? sRes.value : null;
-      const paypal = pRes.status === 'fulfilled' ? pRes.value : null;
-      const vipps = vRes.status === 'fulfilled' ? vRes.value : null;
-      setGatewayConfigs({ stripe, paypal, vipps });
-      if (stripe?.enabled) setDepositMethod('stripe_card');
-      else if (paypal?.enabled) setDepositMethod('paypal');
-      else if (vipps?.enabled) setDepositMethod('vipps');
-      else setDepositMethod('bank_transfer');
-    });
+    ])
+      .then(([sRes, pRes, vRes]) => {
+        if (!active) return;
+        const stripe = sRes.status === 'fulfilled' ? sRes.value : null;
+        const paypal = pRes.status === 'fulfilled' ? pRes.value : null;
+        const vipps = vRes.status === 'fulfilled' ? vRes.value : null;
+        setGatewayConfigs({ stripe, paypal, vipps });
+        if (stripe?.enabled) setDepositMethod('stripe_card');
+        else if (paypal?.enabled) setDepositMethod('paypal');
+        else if (vipps?.enabled) setDepositMethod('vipps');
+        else setDepositMethod('bank_transfer');
+      })
+      .finally(() => {
+        if (active) setLoadingGateways(false);
+      });
     return () => {
       active = false;
     };
@@ -903,6 +909,8 @@ export default function PartnerOfferPage() {
   const stripeVippsEnabled = Boolean(stripeEnabled && gatewayConfigs.stripe?.vippsNokEnabled);
   const paypalEnabled = Boolean(gatewayConfigs.paypal?.enabled);
   const vippsEnabled = Boolean(gatewayConfigs.vipps?.enabled);
+  const anyOnlineGatewayEnabled = stripeEnabled || stripeVippsEnabled || paypalEnabled || vippsEnabled;
+  const isAdminUser = Boolean(isAdminPreview || String(user?.role || '').toLowerCase() === 'admin');
 
   return (
     <div
@@ -1178,6 +1186,83 @@ export default function PartnerOfferPage() {
                         </button>
                       ))}
                   </div>
+
+                  {loadingGateways ? (
+                    <div className="rounded-xl border border-slate-200 bg-white/80 dark:border-slate-800 dark:bg-slate-950/60 px-3.5 py-2.5 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                      <Loader2 className="w-4 h-4 animate-spin text-violet-600 shrink-0" />
+                      <span>
+                        {t(
+                          'partnerOffer.depositLoadingGateways',
+                          'Checking active payment gateways...'
+                        )}
+                      </span>
+                    </div>
+                  ) : (
+                    !anyOnlineGatewayEnabled && (
+                      <div className="rounded-xl border border-amber-200 bg-amber-50/75 dark:border-amber-800/70 dark:bg-amber-950/35 p-3.5 space-y-3 text-xs">
+                        <div className="flex items-start gap-2 text-amber-900 dark:text-amber-200">
+                          <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                          <p className="font-medium leading-relaxed">
+                            {t(
+                              'partnerOffer.depositNoGatewayAvailable',
+                              'No online payment gateways are currently active. Please use Bank Transfer or contact HQ Administration.'
+                            )}
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          {[
+                            {
+                              id: 'stripe_preview',
+                              label: t(
+                                'partnerOffer.depositMethodStripeCard',
+                                'Card / Apple Pay / Google Pay (Stripe)'
+                              ),
+                            },
+                            {
+                              id: 'paypal_preview',
+                              label: t('partnerOffer.depositMethodPayPal', 'PayPal'),
+                            },
+                            {
+                              id: 'vipps_preview',
+                              label: t('partnerOffer.depositMethodVipps', 'Vipps Direct (Norway)'),
+                            },
+                          ].map((gw) => (
+                            <div
+                              key={gw.id}
+                              aria-disabled="true"
+                              className="rounded-xl border border-dashed border-slate-300 bg-white/70 dark:border-slate-700 dark:bg-slate-900/60 px-3 py-2 flex flex-col gap-1 opacity-60 cursor-not-allowed"
+                            >
+                              <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
+                                <CreditCard className="w-3.5 h-3.5 shrink-0" />
+                                <span className="truncate">{gw.label}</span>
+                              </div>
+                              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                {t('partnerOffer.depositGatewayDisabledTag', 'Disabled in Admin')}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                        {isAdminUser && (
+                          <div className="pt-0.5">
+                            <Button
+                              asChild
+                              size="sm"
+                              variant="outline"
+                              className="border-amber-300 bg-white text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-amber-950/60 gap-1.5"
+                            >
+                              <Link to="/admin/plans">
+                                <ExternalLink className="w-3.5 h-3.5" />
+                                {t(
+                                  'partnerOffer.depositManageGatewaysBtn',
+                                  'Manage Payment Gateways in Admin'
+                                )}
+                              </Link>
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  )}
                 </div>
 
                 {/* Transparent Breakdown */}
